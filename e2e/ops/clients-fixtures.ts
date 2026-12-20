@@ -79,6 +79,7 @@ export const NOBODY_LISTED = {
   cities: [],
   packages: [],
   care_people: [],
+  links: [],
 } satisfies OpsReply<"/api/clients">;
 
 /** The opening the API logs, at India's 10:42 by its own clock, and one before it. */

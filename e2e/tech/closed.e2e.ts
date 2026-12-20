@@ -30,6 +30,48 @@ test("a one visit's unpaid link is texted again from the close", async ({ page }
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("Resend says a link that has closed has, and that ops can send a new one", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  fake.oneVisit = true;
+  fake.clientChoice = { product: "natural" };
+  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false };
+  fake.resendOutcome = "closed";
+  startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.goto(`/jobs/${JOB_ID}/done`);
+
+  const link = page.getByRole("region", { name: closeOut.payment.title });
+  await link.getByRole("button", { name: closeOut.payment.resend }).click();
+  await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.closed);
+  // Nothing more to send from here: the line says the link closed, and Resend goes, its keyboard taken by the line.
+  await expect(link).toContainText(closeOut.payment.closed);
+  await expect(link.getByRole("button", { name: closeOut.payment.resend })).toHaveCount(0);
+  await expect(link.getByRole("status")).toBeFocused();
+});
+
+test("Resend that finds the link closed after a refused try still hands the keyboard to the line", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  fake.oneVisit = true;
+  fake.clientChoice = { product: "natural" };
+  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false };
+  fake.resendRefused = "rate_limited";
+  startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.goto(`/jobs/${JOB_ID}/done`);
+
+  const link = page.getByRole("region", { name: closeOut.payment.title });
+  const resend = link.getByRole("button", { name: closeOut.payment.resend });
+  await resend.click();
+  await expect(link.getByRole("status")).toHaveText(closeOut.payment.failed.rate_limited);
+  fake.resendRefused = null;
+  fake.resendOutcome = "closed";
+  await resend.click();
+  await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.closed);
+  await expect(link.getByRole("status")).toBeFocused();
+});
+
 test("a visit left partly done asks ops for a time to finish it", async ({ page }) => {
   const fake = await fakeTech(page);
   startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos", "outcome");

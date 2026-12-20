@@ -150,19 +150,19 @@ describe("ops sending it again", () => {
     expect(queued).toEqual([]);
   });
 
-  it("sends nothing, by WhatsApp or Razorpay, for a link closed", async () => {
-    await bookedFrom("app");
-    await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
-    const linkId = await env.DB.prepare("SELECT id FROM payment_links").first<string>("id");
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM pay_links"),
-      env.DB.prepare("UPDATE payment_links SET closes_at = ?1").bind("2026-09-21T06:00:00.000Z"),
-    ]);
-    queued = [];
-    expect(await resendLink(env.DB, linkDeps(), linkId ?? "", NOW)).toBe("unavailable");
-    expect(payments().made.resent).toEqual([]);
-    expect(queued).toEqual([]);
-  });
+  it.each([["app"], ["ops"]] as const)(
+    "sends nothing, by WhatsApp or Razorpay, for a link closed, and says so (booked from %s)",
+    async (from) => {
+      await bookedFrom(from);
+      await sendPaymentLink(env.DB, linkDeps(), FITTED, NOW);
+      const linkId = await env.DB.prepare("SELECT id FROM payment_links").first<string>("id");
+      await env.DB.prepare("UPDATE payment_links SET closes_at = ?1").bind("2026-09-21T06:00:00.000Z").run();
+      queued = [];
+      expect(await resendLink(env.DB, linkDeps(), linkId ?? "", NOW)).toBe("closed");
+      expect(payments().made.resent).toEqual([]);
+      expect(queued).toEqual([]);
+    },
+  );
 
   it("has Razorpay text it again where the visit was booked elsewhere", async () => {
     await bookedFrom("ops");

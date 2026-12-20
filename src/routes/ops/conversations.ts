@@ -37,6 +37,10 @@ const listRoute = opsRoute({
       person: z.uuid().optional().openapi({
         description: "One client's chats alone, for their page, one whose number is theirs no more included.",
       }),
+      ours: z.enum(["include"]).optional().openapi({
+        description:
+          "Chats nobody has written in, kept for our own messages alone, listed too; left out, they are not.",
+      }),
       cursor: CursorQuery,
     }),
   },
@@ -256,14 +260,14 @@ export function registerOpsConversations(app: App): void {
 
   app.openapi(listRoute, async (c) => {
     const me = staffMemberOf(c)?.id ?? "";
-    const { view, search, person, cursor, city } = c.req.valid("query");
+    const { view, search, person, cursor, city, ours } = c.req.valid("query");
     const before = cursor === undefined ? undefined : placeOf(cursor);
     if (before === null || (before !== undefined && !THREAD_PLACE.test(before))) return refuse(c, "invalid_request");
     const context = await inboxContext(c);
     const reached = narrowedTo(await routeReach(c), city);
     const cities = reached.kind === "everywhere" ? undefined : [...reached.cities];
     const [page, counts] = await Promise.all([
-      listConversations(c.env.DB, { view, me, search, person, before, cities }, context),
+      listConversations(c.env.DB, { view, me, search, person, before, cities, ours: ours === "include" }, context),
       countConversations(c.env.DB, { me, search, person, cities }, context),
     ]);
     const next = page.nextBefore === null ? null : cursorOf(page.nextBefore);

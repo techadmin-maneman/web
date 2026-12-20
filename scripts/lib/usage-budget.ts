@@ -83,10 +83,11 @@ export const TASKS_ROWS_READ_PER_LOOK = 400;
 export const TASKS_ROWS_READ_PER_NEW_LEAD = 16;
 /**
  * What one look at Leads reads (src/domain/leads/lead-list.ts), which an open page does each minute: the page of fifty it
- * draws, and each person on record, a lead with a full history at 44 rows when measured.
+ * draws, 1,857 rows when measured with whether each one's number is checked (about a row each, ADR 0419), and each
+ * person on record, a lead with a full history at 44 rows when measured.
  * test/worker/leads/lead-reads.test.ts holds it to these.
  */
-export const LEADS_ROWS_READ_FIXED = 1800;
+export const LEADS_ROWS_READ_FIXED = 1900;
 export const LEADS_ROWS_READ_PER_PERSON = 50;
 /** How far past what a board load or a look at Leads was measured to read one may go while a release soaks. */
 const BOARD_READS_MARGIN = 2;

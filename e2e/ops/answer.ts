@@ -109,7 +109,10 @@ function answering(call: string, reply: Answer): Answering {
   return { method, path: pathPattern(path), placeholders: path.split("{").length, reply };
 }
 
-/** Answers the console's calls from `answers`, by method and path; anything else goes to the local mm-api. */
+/**
+ * Answers the console's calls from `answers`, by method and path; anything else goes to the answers given before, then
+ * to the local mm-api.
+ */
 export async function answer(page: Page, answers: Answers): Promise<void> {
   const table = Object.entries(answers)
     .flatMap(([call, reply]) => (reply === undefined ? [] : [answering(call, reply)]))
@@ -117,6 +120,6 @@ export async function answer(page: Page, answers: Answers): Promise<void> {
   await page.route("**/api/**", (route) => {
     const { method, pathname } = sent(route);
     const match = table.find((entry) => entry.method === method && entry.path.test(pathname));
-    return match === undefined ? route.continue() : match.reply(route);
+    return match === undefined ? route.fallback() : match.reply(route);
   });
 }

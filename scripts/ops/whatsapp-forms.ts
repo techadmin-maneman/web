@@ -126,8 +126,8 @@ async function makeForm(form: Form, environment: "staging" | "production", langu
 
 /** A draft given the form's file now, in a language, under the ID it has; WhatsApp refuses it for a published one. */
 async function replaceFile(form: Form, asked: string): Promise<void> {
-  const [language, id] = asked.split(":");
-  if ((language !== "en" && language !== "hi") || id === undefined || !/^\d+$/.test(id)) {
+  const [language, id, ...more] = asked.split(":");
+  if ((language !== "en" && language !== "hi") || id === undefined || !/^\d+$/.test(id) || more.length > 0) {
     throw new Error(`--replace takes en:<form ID> or hi:<form ID>, not ${asked}`);
   }
   const file = new FormData();

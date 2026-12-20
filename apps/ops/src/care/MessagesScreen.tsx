@@ -4,6 +4,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
+import { Checkbox } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
@@ -144,12 +145,14 @@ function useCounted(counts: ConversationCounts | null, onCounts: (counts: Conver
 function Conversations(props: {
   view: ConversationView;
   search: string;
+  /** Whether chats of our own messages alone are listed too. */
+  ours: boolean;
   tools: ReactNode;
   /** The chips' counts, each time the list is read. */
   onCounts: (counts: ConversationCounts) => void;
 }) {
-  const { view, search, tools, onCounts } = props;
-  const { loaded, refresh, retry, loadingOlder, olderFailed, showOlder } = useChats(view, search);
+  const { view, search, ours, tools, onCounts } = props;
+  const { loaded, refresh, retry, loadingOlder, olderFailed, showOlder } = useChats(view, search, ours);
   const latest = valueOfLoad(loaded)?.latest ?? null;
   const pane = useRef<HTMLDivElement>(null);
   const { opened, open: openChat, close, changed, filling } = useOpenChat(pane, loaded.state === "loaded", refresh);
@@ -219,6 +222,9 @@ function Conversations(props: {
 export function MessagesScreen() {
   const [view, setView] = useState<ConversationView>("open");
   const [search, setSearch] = useState("");
+  // Clients we have only written to have a chat for our messages, closed until they write: hidden unless asked for.
+  const [ours, setOurs] = useState(false);
+  const holdsOurs = view === "closed" || view === "all";
   // Kept here, so another view's chips keep their counts while it is read.
   const [counts, setCounts] = useState<Counts>(null);
   return (
@@ -226,11 +232,21 @@ export function MessagesScreen() {
       key={`${view}:${search}`}
       view={view}
       search={search}
+      ours={holdsOurs && ours}
       onCounts={setCounts}
       tools={
         <div className={styles.tools}>
           <ViewChoice view={view} onView={setView} counts={counts} />
           <Search search={search} onSearch={setSearch} />
+          {holdsOurs && (
+            <Checkbox
+              label={copy.ours}
+              checked={ours}
+              onChange={(event) => {
+                setOurs(event.target.checked);
+              }}
+            />
+          )}
         </div>
       }
     />

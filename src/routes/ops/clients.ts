@@ -150,6 +150,9 @@ const listRoute = opsRoute({
       }),
       joined_from: z.iso.date().optional().openapi({ description: "India's day they were first on record, or after." }),
       joined_to: z.iso.date().optional().openapi({ description: "That day, or before." }),
+      link: z.uuid().optional().openapi({
+        description: "One of `links`, by its ID: those who came through it at least, by a visit to the site or a chat.",
+      }),
       cursor: CursorQuery,
     }),
   },
@@ -207,6 +210,9 @@ const listRoute = opsRoute({
             cities: z.array(z.string()).openapi({ description: "The cities served that the caller reaches, by name." }),
             packages: z.array(z.object({ code: z.string(), name: z.string() }).strict()),
             care_people: z.array(z.string()).openapi({ description: "Whoever is a client's Care person, by e-mail." }),
+            links: z.array(z.object({ id: z.uuid(), name: z.string() }).strict()).openapi({
+              description: "The campaign links someone we know in the caller's cities came through, by name.",
+            }),
           })
           .strict()
           .openapi("ClientList"),
@@ -256,12 +262,12 @@ export function registerOpsClients(app: App): void {
     ]);
     const narrowed = {
       ...{ source: asked.source, package: asked.package, carePerson: asked.care_person, lastVisit: asked.last_visit },
-      ...{ joinedFrom: asked.joined_from, joinedTo: asked.joined_to },
+      ...{ joinedFrom: asked.joined_from, joinedTo: asked.joined_to, link: asked.link },
     };
     const [listed, served, offered] = await Promise.all([
       listClients(c.env.DB, { view, needs: waited?.ids, city, page, reach, days, narrowed }),
       clientCities(c.env.DB, reach),
-      narrowingChoices(c.env.DB),
+      narrowingChoices(c.env.DB, reach),
     ]);
     return c.json(
       {
@@ -275,6 +281,7 @@ export function registerOpsClients(app: App): void {
         cities: served,
         packages: offered.packages,
         care_people: offered.carePeople,
+        links: offered.links,
       },
       200,
     );

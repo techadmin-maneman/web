@@ -31,10 +31,12 @@ export const chatPhotoPath = (id: string, photoId: string): string =>
   `/api/conversations/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`;
 
 export const careApi = {
-  conversations: (view: ConversationView, search: string, cursor?: string) =>
-    client.get("/api/conversations", { query: { view, ...(search === "" ? {} : { search }), cursor } }),
-  /** One client's chats, one for each number they write from or wrote from. */
-  chatsOf: (person: string) => client.get("/api/conversations", { query: { view: "all", person } }),
+  conversations: (view: ConversationView, search: string, ours: boolean, cursor?: string) =>
+    client.get("/api/conversations", {
+      query: { view, ...(search === "" ? {} : { search }), ...(ours ? { ours: "include" as const } : {}), cursor },
+    }),
+  /** One client's chats, one for each number they write from or wrote from, those of our own messages alone too. */
+  chatsOf: (person: string) => client.get("/api/conversations", { query: { view: "all", person, ours: "include" } }),
   conversation: (id: string) => client.get("/api/conversations/{id}", { path: { id } }),
   /** The photographs the client sent with their reports, listed; each is read on its own, its viewing logged. */
   reportPhotos: (id: string) => client.get("/api/conversations/{id}/report-photos", { path: { id } }),

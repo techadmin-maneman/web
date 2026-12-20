@@ -65,6 +65,8 @@ interface ClientNarrowing {
   /** India's days they were first on record, each included. */
   readonly joinedFrom?: string | undefined;
   readonly joinedTo?: string | undefined;
+  /** A campaign link they came through at least once, by its ID: a visit to the site, or a chat, from it. */
+  readonly link?: string | undefined;
 }
 
 interface ClientListing {
@@ -97,7 +99,9 @@ const IS_KEPT = (narrowed: string): string => `(${asked(narrowed, "source")} IS 
     AND (${asked(narrowed, "since")} IS NULL OR ${LAST_DONE} >= ${asked(narrowed, "since")})
     AND (${asked(narrowed, "before")} IS NULL OR ${LAST_DONE} < ${asked(narrowed, "before")})
     AND (${asked(narrowed, "joined")} IS NULL OR client.created_at >= ${asked(narrowed, "joined")})
-    AND (${asked(narrowed, "until")} IS NULL OR client.created_at < ${asked(narrowed, "until")})`;
+    AND (${asked(narrowed, "until")} IS NULL OR client.created_at < ${asked(narrowed, "until")})
+    AND (${asked(narrowed, "link")} IS NULL OR EXISTS (SELECT 1 FROM touches came INDEXED BY touches_by_person
+      WHERE came.person_id = client.id AND came.link_id = ${asked(narrowed, "link")}))`;
 
 /** The narrowing as IS_KEPT reads it, its days as instants. */
 function narrowingOf(narrowed: ClientNarrowing, today: string): string {
@@ -106,7 +110,7 @@ function narrowingOf(narrowed: ClientNarrowing, today: string): string {
   const month = starts(addDays(today, -30));
   const quarter = starts(addDays(today, -90));
   return JSON.stringify({
-    ...{ source: narrowed.source, package: narrowed.package, care: narrowed.carePerson },
+    ...{ source: narrowed.source, package: narrowed.package, care: narrowed.carePerson, link: narrowed.link },
     ...(lastVisit === "none" ? { never: 1 } : {}),
     ...(lastVisit === "within_30" ? { since: month } : {}),
     ...(lastVisit === "within_90" ? { since: quarter, before: month } : {}),
@@ -243,17 +247,33 @@ export async function listClients(
   };
 }
 
-/** What the list may be narrowed to of what is ours to change: the packages, and whoever is a client's Care person. */
-export async function narrowingChoices(
-  db: D1Database,
-): Promise<{ readonly packages: { readonly code: string; readonly name: string }[]; readonly carePeople: string[] }> {
-  const [packages, people] = await db.batch<Record<string, string>>([
+interface NarrowingChoices {
+  readonly packages: { readonly code: string; readonly name: string }[];
+  readonly carePeople: string[];
+  readonly links: { readonly id: string; readonly name: string }[];
+}
+
+/**
+ * What the list may be narrowed to of what is ours to change: the packages, whoever is a client's Care person, and the
+ * campaign links someone we know came through, only those that brought someone in the cities bound at `reach`
+ * (reachBinding), so a link elsewhere is not named to staff who reach none it brought.
+ */
+export async function narrowingChoices(db: D1Database, reach: string | null): Promise<NarrowingChoices> {
+  const [packages, people, links] = await db.batch<Record<string, string>>([
     db.prepare(`SELECT DISTINCT s.tier AS code, s.name FROM services s WHERE s.kind = 'first_fit'
       AND EXISTS (SELECT 1 FROM people p WHERE p.package = s.tier) ORDER BY s.name`),
     db.prepare("SELECT DISTINCT email FROM care_owners ORDER BY email"),
+    db
+      .prepare(
+        `SELECT l.id, l.name FROM campaign_links l
+         WHERE EXISTS (SELECT 1 FROM touches t JOIN people came ON came.id = t.person_id
+           WHERE t.link_id = l.id AND ${withinReach("client", "came", "?1")}) ORDER BY l.name`,
+      )
+      .bind(reach),
   ]);
   return {
     packages: (packages?.results ?? []).map(({ code = "", name = "" }) => ({ code, name })),
     carePeople: (people?.results ?? []).flatMap(({ email }) => (email === undefined ? [] : [email])),
+    links: (links?.results ?? []).map(({ id = "", name = "" }) => ({ id, name })),
   };
 }

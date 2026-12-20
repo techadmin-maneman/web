@@ -149,6 +149,8 @@ export interface paths {
                     joined_from?: string;
                     /** @description That day, or before. */
                     joined_to?: string;
+                    /** @description One of `links`, by its ID: those who came through it at least, by a visit to the site or a chat. */
+                    link?: string;
                     /** @description The next page: `next_cursor` from the last one. Left out, the first. */
                     cursor?: string;
                 };
@@ -9606,6 +9608,8 @@ export interface paths {
                     search?: string;
                     /** @description One client's chats alone, for their page, one whose number is theirs no more included. */
                     person?: string;
+                    /** @description Chats nobody has written in, kept for our own messages alone, listed too; left out, they are not. */
+                    ours?: "include";
                     /** @description The next page: `next_cursor` from the last one. Left out, the first. */
                     cursor?: string;
                 };
@@ -34109,6 +34113,12 @@ export interface components {
             }[];
             /** @description Whoever is a client's Care person, by e-mail. */
             care_people: string[];
+            /** @description The campaign links someone we know in the caller's cities came through, by name. */
+            links: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
         };
         ClientSearch: {
             mobile: string;
@@ -34179,6 +34189,15 @@ export interface components {
             is_lead: boolean;
             /** @description Whether they only wrote to us, and Care marked them no client. */
             not_a_client: boolean;
+            /** @description Whether their number is shown to be theirs: a WhatsApp code proved it, on a lead or a try-on's claim; they wrote to us from it or pressed a button in its chat; they hold an app session on it; or a visit was booked or held for them. True for a record with no number, which has nothing to check. */
+            number_checked: boolean;
+            /** @description Another record they may be, while neither is a client: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none. */
+            same_as: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                mobile: string;
+            } | null;
             /** @description The address visits go to now. */
             address: components["schemas"]["ClientAddress"] | null;
             city: components["schemas"]["CityOfClient"];
@@ -35191,6 +35210,10 @@ export interface components {
                 label: string;
                 objection: string | null;
             } | null;
+            /** @description Whether their number is shown to be theirs: a WhatsApp code proved it, on a lead or a try-on's claim; they wrote to us from it or pressed a button in its chat; they hold an app session on it; or a visit was booked or held for them. True for a record with no number, which has nothing to check. */
+            number_checked: boolean;
+            /** @description Whether another record the caller reaches may be them (see the client's record for which). */
+            same_as: boolean;
         };
         LeadChoices: {
             /** @description The cities that may be set, in the console's order. */
@@ -39171,10 +39194,10 @@ export interface components {
         };
         PaymentLinkResent: {
             /**
-             * @description resent: sent again, by Razorpay's text and WhatsApp, or WhatsApp alone for a visit booked in the app; sent: the link was never made, and now is and has been sent, the same way; not_texted: messaging may not text this number (a staging test record), so nothing was sent; paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from Razorpay's dashboard.
+             * @description resent: sent again, by Razorpay's text and WhatsApp, or WhatsApp alone for a visit booked in the app; sent: the link was never made, and now is and has been sent, the same way; not_texted: messaging may not text this number (a staging test record), so nothing was sent; paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from Razorpay's dashboard; closed: the link has closed, so nothing was sent, and ops send one from the dashboard.
              * @enum {string}
              */
-            outcome: "resent" | "sent" | "not_texted" | "paid" | "refused";
+            outcome: "resent" | "sent" | "not_texted" | "paid" | "refused" | "closed";
         };
         TechnicianId: {
             /** Format: uuid */

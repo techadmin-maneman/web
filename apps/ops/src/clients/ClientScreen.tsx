@@ -32,7 +32,7 @@ import styles from "./client-screen.module.css";
 import { useBookVisit, type Booking } from "./BookOne.tsx";
 import { CityRow } from "./CityRow.tsx";
 import { ClientAside } from "./ClientAside.tsx";
-import { ClientHead, WhatsApp } from "./ClientHead.tsx";
+import { ClientHead, SameAs, WhatsApp } from "./ClientHead.tsx";
 import { ClientPackage } from "./ClientPackage.tsx";
 import { Consents } from "./Consents.tsx";
 import { EditClient } from "./EditClient.tsx";
@@ -239,6 +239,7 @@ function ClientPage({
           label={clients.journey.label}
         />
       )}
+      <SameAs record={record} />
       {booking.panel}
       <OpenTasks clientId={clientId} name={record.name} />
       <TabBody

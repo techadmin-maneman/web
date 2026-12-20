@@ -147,7 +147,14 @@ export const clients = {
     care: (who: string) => keptWhole(`Care: ${who}`),
     owner: (who: string) => keptWhole(`Owner: ${who}`),
     replacementLate: "Replacement overdue",
+    /** Nobody has shown the number to be theirs: no code proved it, nor have they written, signed in or booked. */
+    numberUnchecked: "Number not checked",
     call: "Call",
+    /** Another record a mistyped number may have made of them (docs/decisions/0419-a-number-not-checked.md). */
+    sameAs: (name: string, number: string) =>
+      keptWhole(`Possibly the same person as ${name}, ${number}: one digit apart.`),
+    sameAsNumber: (number: string) => keptWhole(`Possibly the same person as ${number}: one digit apart.`),
+    openSameAs: (name: string) => keptWhole(`Open ${name}`),
   },
   /** The four figures at the right of a client's page. */
   glance: {

@@ -7,8 +7,9 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { api, unreachable, type FinishAsk, type Job, type JobSummary } from "../api.ts";
 import { closeOut as copy, job as jobCopy } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
@@ -20,33 +21,47 @@ import styles from "./close-out.module.css";
 
 const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops_call"];
 
-/** A one visit's link: paid, or sent and not paid, with Resend and what sending it again came to. */
+/**
+ * A one visit's link: paid, or sent and not paid, with Resend and what sending it again came to; one found closed when
+ * sent again says so, and offers no Resend.
+ */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
   const [said, setSaid] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
   const [busy, once] = useOneAtATime();
   const resend = () =>
     once(async () => {
       const answer = await api.resendLink(job.id);
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
-      if (answer.ok) setSaid(copy.payment.said[answer.body.outcome]);
-      else if (answer.code === "rate_limited") setSaid(copy.payment.failed.rate_limited);
+      if (answer.ok) {
+        setClosed(answer.body.outcome === "closed");
+        // An outcome this build does not know yet says what no outcome does, never nothing.
+        setSaid(
+          (copy.payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? copy.payment.failed.unknown,
+        );
+      } else if (answer.code === "rate_limited") setSaid(copy.payment.failed.rate_limited);
       else setSaid(answer.code === "offline" ? copy.payment.failed.offline : copy.payment.failed.unknown);
     });
+  // Resend goes once the link is found closed, so the line saying so takes the keyboard it had; keyed by what it
+  // says, a new outcome draws it anew, so this runs for a line already showing too.
+  const line = useCallback((here: HTMLParagraphElement | null) => {
+    focusIfLost(here, { preventScroll: true });
+  }, []);
+  const unpaid = closed ? copy.payment.closed : copy.payment.notPaid;
+  const state = link.paid ? copy.payment.paid : unpaid;
   return (
     <section className={styles.section} aria-labelledby="closed-payment">
       <SectionHead id="closed-payment" size="list" title={copy.payment.title} />
       <div className={styles.linkLine}>
-        <span className={link.paid ? styles.paid : styles.notPaid}>
-          {link.paid ? copy.payment.paid : copy.payment.notPaid}
-        </span>
-        {!link.paid && (
+        <span className={link.paid ? styles.paid : styles.notPaid}>{state}</span>
+        {!link.paid && !closed && (
           <Button variant="outline" size="control" busy={busy} onClick={() => void resend()}>
             {busy ? copy.payment.sending : copy.payment.resend}
           </Button>
         )}
       </div>
       {said !== null && (
-        <p className={styles.said} role="status">
+        <p key={said} className={styles.said} role="status" ref={line}>
           {said}
         </p>
       )}

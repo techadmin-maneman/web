@@ -16,8 +16,9 @@ const STRANGER = "33333333-3333-4333-8333-333333334412";
 
 async function aChat(id: string, personId: string | null, mobile: string): Promise<void> {
   await env.DB.prepare(
-    `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, created_at, updated_at)
-     VALUES (?1, ?2, ?3, 'open', ?4, ?4, ?4, ?4)`,
+    `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, last_inbound_at,
+       created_at, updated_at)
+     VALUES (?1, ?2, ?3, 'open', ?4, ?4, ?4, ?4, ?4)`,
   )
     .bind(id, personId, mobile, AT)
     .run();

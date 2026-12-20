@@ -159,6 +159,65 @@ describe("GET /api/clients", () => {
     });
   });
 
+  it("narrows to those a campaign link brought, by a visit or a chat, and offers only links that brought someone", async () => {
+    const link = (id: string, name: string, code: string) =>
+      writeRow(
+        "campaign_links",
+        {},
+        {
+          id,
+          kind: "offer",
+          slug: code.toLowerCase(),
+          code,
+          name,
+          utm_source: "meta",
+          utm_medium: "paid_social",
+          utm_campaign: code.toLowerCase(),
+          created_by: "growth@maneman.test",
+          created_at: NOW.toISOString(),
+        },
+      );
+    const touch = (id: string, linkId: string, personId: string | null, via: "site" | "whatsapp") =>
+      writeRow(
+        "touches",
+        {},
+        {
+          id,
+          at: NOW.toISOString(),
+          via,
+          channel: "meta_ads",
+          campaign_signal: 1,
+          link_id: linkId,
+          person_id: personId,
+        },
+      );
+    const DIWALI = "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c21";
+    const QUIET = "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c22";
+    await link(DIWALI, "Diwali offer", "DIWALI");
+    await link(QUIET, "Nobody yet", "QUIET");
+    await touch("t1", DIWALI, KABIR, "site");
+    await touch("t2", DIWALI, KABIR, "whatsapp");
+    await touch("t3", DIWALI, ARJUN, "whatsapp");
+    // A visitor the link brought whom we do not know yet is nobody on the list.
+    await touch("t4", QUIET, null, "site");
+
+    expect(await names(`?link=${DIWALI}`)).toEqual(["Kabir Suri", "Arjun Shah"]);
+    expect(await names(`?link=${QUIET}`)).toEqual([]);
+    expect(await names(`?link=${DIWALI}&package=natural`)).toEqual(["Arjun Shah"]);
+    expect(await counted(`?link=${DIWALI}`)).toMatchObject({ all: 2 });
+    expect((await request(ops, "/api/clients?link=diwali")).status).toBe(400);
+    const offered = await (await request(ops, "/api/clients")).json<{ links: unknown }>();
+    expect(offered.links).toEqual([{ id: DIWALI, name: "Diwali offer" }]);
+    // A link is offered only to staff who reach someone it brought: everyone it brought is in Gurgaon.
+    await enforce();
+    const linksFor = async (email: string, city: string) => {
+      await listStaff(email, [`clients_care:view:city:${city}`]);
+      return (await (await request(opsAs(staffPerson(email)), "/api/clients")).json<{ links: unknown }>()).links;
+    };
+    expect(await linksFor("care.delhi@maneman.in", "Delhi")).toEqual([]);
+    expect(await linksFor("care.gurgaon@maneman.in", "Gurgaon")).toEqual([{ id: DIWALI, name: "Diwali offer" }]);
+  });
+
   // 30 days and the week's grace after 14 August end on 20 September, so a fit on the 14th is fitted again today,
   // and one on the 15th still active.
   it("holds a fitted client active until their cadence and its grace run out, and fitted after", async () => {

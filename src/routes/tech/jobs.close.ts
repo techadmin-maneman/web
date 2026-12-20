@@ -30,10 +30,11 @@ const resendRoute = techRoute({
       ...json(
         z
           .object({
-            outcome: z.enum(["resent", "sent", "not_texted", "paid", "refused"]).openapi({
+            outcome: z.enum(["resent", "sent", "not_texted", "paid", "refused", "closed"]).openapi({
               description:
                 "resent or sent: sent to the client, on WhatsApp alone for a visit booked in the app; not_texted: messaging may not text this number; paid: the client has paid; " +
-                "refused: Razorpay would not make it, and ops are told on the Tasks board.",
+                "refused: Razorpay would not make it, and ops are told on the Tasks board; closed: the link has closed, " +
+                "so nothing was sent.",
             }),
           })
           .strict()

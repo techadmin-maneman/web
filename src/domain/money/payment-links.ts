@@ -297,7 +297,7 @@ function fittedVisitOf(row: UnsentRow): FittedVisit {
 }
 
 /** What ops sending a client's link again came to: texted again, made now, or why it was not sent. */
-type Resent = "resent" | "sent" | "not_texted" | "paid" | "refused" | "unavailable" | "not_found";
+type Resent = "resent" | "sent" | "not_texted" | "paid" | "refused" | "closed" | "unavailable" | "not_found";
 
 interface ResendRow extends UnsentRow {
   razorpay_link_id: string | null;
@@ -330,7 +330,7 @@ async function resendOnWhatsapp(db: D1Database, deps: LinkDeps, row: ResendRow, 
   const subject = { kind: "payment_link", id: row.id } as const;
   const sentAgain = await payLinkSentAgain(db, subject, now, deps.sendNow);
   if (!sentAgain) {
-    if (row.short_url === null || row.closes_at === null || row.closes_at <= now.toISOString()) return "unavailable";
+    if (row.short_url === null || row.closes_at === null) return "unavailable";
     const what = `visit of ${shortDate(fittedVisitOf(row).day)}`;
     const paidFor = { personId: row.person_id, subject, amount: row.amount, what, url: row.short_url };
     if (!(await queuePayLink(db, { ...paidFor, openUntil: new Date(row.closes_at) }, now, deps))) return "unavailable";
@@ -367,6 +367,8 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
   if (row === null) return "not_found";
   if (row.paid_at !== null) return "paid";
   if (row.refused_at !== null) return "refused";
+  // Razorpay takes no payment on a link past its close, so sending it again sends nothing that could be paid.
+  if (row.closes_at !== null && row.closes_at <= now.toISOString()) return "closed";
   if (row.razorpay_link_id === null) return askRazorpay({ db, deps, link: row, visit: fittedVisitOf(row), now });
   const client = await db.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(row.person_id).first<{
     mobile_e164: string;

@@ -1,5 +1,5 @@
 // How the list of clients is narrowed beneath its views: by city, how they found us, package, Care person, when their
-// last visit was and the day they joined, every one of them together.
+// last visit was, the day they joined and a campaign link they came through, every one of them together.
 
 import { CHANNELS } from "@rules/policy/channels.ts";
 import type { ClientList as Listed, ClientListQuery } from "../api.ts";
@@ -9,6 +9,15 @@ import { JoinedPeriod } from "../lib/ListNarrowing.tsx";
 import { narrowedBy, Pick } from "../lib/Pick.tsx";
 import { staffName } from "../lib/who.ts";
 import { LAST_VISITS } from "./clients-asked.ts";
+
+/**
+ * The campaign links to narrow to: those offered, and one from the address the list has not offered, or not yet, by the
+ * filter's own name rather than its ID.
+ */
+function linkChoices(link: string | undefined, offered: Listed | null): (readonly [string, string])[] {
+  const links = (offered?.links ?? []).map(({ id, name }) => [id, name] as const);
+  return link === undefined || links.some(([id]) => id === link) ? links : [[link, copy.link], ...links];
+}
 
 export function ClientFilters(props: {
   readonly query: ClientListQuery;
@@ -69,6 +78,15 @@ export function ClientFilters(props: {
         choices={LAST_VISITS.map((each) => [each, copy.lastVisits[each]])}
         onPick={(value) => {
           narrow({ last_visit: LAST_VISITS.find((each) => each === value) });
+        }}
+      />
+      <Pick
+        label={copy.link}
+        all={copy.anyLink}
+        value={query.link}
+        choices={linkChoices(query.link, offered)}
+        onPick={(value) => {
+          narrow({ link: value });
         }}
       />
       <JoinedPeriod
