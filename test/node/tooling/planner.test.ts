@@ -156,8 +156,8 @@ describe("the plan", () => {
     const [steps = "", template = ""] = readFileSync(join(".claude", "skills", "pr", "SKILL.md"), "utf8").split(
       "## HANDOFF.md template",
     );
-    expect(steps).toContain("Open it ready, not as a draft");
-    expect(steps).toMatch(/Never merge it yourself, add the `reviewed` label or take\s+`hold-for-review` off/);
+    expect(steps).toMatch(/Open it ready,\s+not\s+as\s+a\s+draft/);
+    expect(steps).toMatch(/Never merge it yourself, add the `reviewed` label or take\s+`hold-for-review`\s+off/);
     expect(template).toContain("Open the PR ready, not as a draft");
     expect(template).toContain("Never run gh pr merge");
   });
@@ -182,6 +182,33 @@ describe("the plan", () => {
     ]);
     // A stranger's fork can name its branch as ours, so no run is looked up by branch.
     expect(master).not.toMatch(/gh run list[^`]*--branch/);
+  });
+
+  // A plan has no pull request of its own, so main's PLAN.md is only the shape: a skill that read it there would find
+  // no plan.
+  it("is read from its own local branch, never from main", () => {
+    const skill = (name: string) => readFileSync(join(".claude", "skills", name, "SKILL.md"), "utf8");
+    for (const name of ["planner", "pr", "master"]) {
+      expect(skill(name), name).toMatch(/git show '<(that|plan) branch>:(docs\/planner\/PLAN\.md|<path>)'/);
+      expect(skill(name), name).not.toMatch(/origin\/main:docs\/planner\/PLAN\.md|PLAN\.md` on `origin\/main`/);
+    }
+    expect(skill("planner")).toContain("Push nothing and open no pull request");
+    expect(skill("pr")).toContain("git checkout '<plan branch>' --");
+    // main's copy always says 1, so numbers taken from it would be used twice.
+    expect(skill("planner")).toMatch(/The number line is the last plan's[^.]*\.3\), never the one on `main`/);
+    // The plan keeps the row of a merged or closed pull request, which must not be started again.
+    expect(skill("pr")).toContain("gh pr list --state all --head '<its branch>'");
+    expect(skill("pr")).toMatch(/In both, leave\s+out\s+a\s+fork's\s+pull\s+request/);
+    expect(skill("master")).toMatch(/no `\.\.\/web-pr-<n>`, and no pull request from its branch in\s+any state/);
+    // A worker at work has no pull request yet: its row dropped, it would still open one, and that would merge itself.
+    expect(skill("planner")).toMatch(/none means not started, or being built if `\.\.\/web-pr-<n>` is there/);
+    expect(skill("planner")).toMatch(/but never one\s+being built/);
+  });
+
+  // A pull request built by hand leaves the same trace as a launch that never came.
+  it("has the master ask before it launches in a worktree no worker was started in", () => {
+    const master = readFileSync(join(".claude", "skills", "master", "SKILL.md"), "utf8");
+    expect(master).toMatch(/\*\*never started:\*\*[^*]*never\s+`launch`\s+it\s+on\s+this\s+alone/);
   });
 
   it("has the four skills that write, build and run it", () => {

@@ -39,7 +39,8 @@ const MAX_RUNS = 8;
 const QUIET_MINUTES = 60;
 /**
  * What an unattended run is refused outright, whatever the machine's own settings allow: merging, pushing to main, the
- * labels a person gives, and production. It catches the usual ways of writing each; `/pr`'s own rules cover the rest.
+ * labels a person gives, through the API as well, and production. It catches the usual ways of writing each; `/pr`'s
+ * own rules cover the rest.
  */
 const REFUSED = [
   "gh pr merge *",
@@ -49,7 +50,12 @@ const REFUSED = [
   "gh pr edit *--remove-label*",
   "gh issue edit *label*",
   "gh api *labels*",
-  ...["* main", "* main *", "*:main", "*:main *"].map((to) => `git push ${to}`),
+  // auto-merge trusts the reviewed label by its presence, and the API can give it, merge or turn auto-merge on.
+  "gh api *abel*",
+  "gh api *pulls/*/merge*",
+  "gh api *mergePullRequest*",
+  "gh api graphql *",
+  ...["* main", "* main *", "*:main", "*:main *", "*refs/heads/main*"].map((to) => `git push ${to}`),
   // Without the endings that go on past main, which a commit message can hold.
   ...["* main", "*:main", "*refs/heads/main*"].map((to) => `git * push ${to}`),
   "gh workflow run *",
@@ -176,7 +182,8 @@ function start(dir: string, runs: number): void {
     cwd: dir,
     detached: true,
     stdio: ["ignore", out, out],
-    env: { ...process.env, PLANNER_HEADLESS: "1" },
+    // A run that ends its turn to wait for its reviewers is closed on them past this ceiling: half an hour outlasts one.
+    env: { ...process.env, PLANNER_HEADLESS: "1", CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "1800000" },
     windowsHide: true,
   });
   child.unref();

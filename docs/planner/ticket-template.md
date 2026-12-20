@@ -27,7 +27,7 @@
 ## Questions asked
 
 1. <The question.> Options: <1. …; 2. …; 3. Something else, or the tool's Other>. **Answer:** "<the owner's words>"
-2. Said back, always the last entry, after every question: <the meaning, in two or three sentences>. Is that right?
+2. <Always the last entry, numbered on from the last question.> Said back: <the meaning, in two or three sentences>. Is that right?
    **Answer:** "<the owner's words>"
 
 ## Open
