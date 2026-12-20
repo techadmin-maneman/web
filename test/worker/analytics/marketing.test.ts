@@ -352,6 +352,14 @@ describe("the people behind a count", () => {
     expect(await peopleOf("google_ads", "done")).toEqual([]);
   });
 
+  it("leaves out someone since erased, as Cohorts' list does", async () => {
+    const erased = await aLead("2026-09-19T06:00:00.000Z", "meta_ads", { utm_content: "2001" });
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(READ, erased).run();
+    const listed = (await peopleOf("meta_ads", "leads")).map((each) => each.id);
+    expect(listed).toHaveLength(2);
+    expect(listed).not.toContain(erased);
+  });
+
   it("names nobody to a login without Growth everywhere, as the figures are every city's", async () => {
     await enforce();
     await listStaff("growth@maneman.in", ["growth:view:city:Delhi"]);
