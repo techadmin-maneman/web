@@ -44,17 +44,14 @@ export function ClientAside(props: {
   readonly onSaved: (
     saved: Partial<Pick<ClientRecord, "address" | "birth_year" | "city" | "current_patch" | "service_every">>,
   ) => void;
-  /** Reads the record again, as their own days move the day their next service falls due. */
-  readonly onChanged: () => void;
 }) {
-  const { clientId, record, onSaved, onChanged } = props;
+  const { clientId, record, onSaved } = props;
   const every = (
     <ServiceEveryRow
       clientId={clientId}
       every={record.service_every}
       onSaved={(saved) => {
         onSaved({ service_every: saved });
-        onChanged();
       }}
     />
   );
