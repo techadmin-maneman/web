@@ -5,9 +5,11 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
-import { resendLink } from "../../domain/money/payment-links.ts";
+import { resendLink, visitOfOwnLink } from "../../domain/money/payment-links.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { actorOf } from "../../http/audit.ts";
+import { logIfNothingSent } from "../../http/link-not-sent.ts";
 import { linkDepsOf } from "../../http/queue-message.ts";
 
 const ResentSchema = z
@@ -40,9 +42,12 @@ const resendRoute = opsRoute({
 export function registerOpsPaymentLinks(app: App): void {
   app.openapi(resendRoute, async (c) => {
     const { deps } = c.var;
-    const outcome = await resendLink(c.env.DB, linkDepsOf(c), c.req.valid("param").id, deps.now());
-    if (outcome === "not_found") return refuse(c, "not_found");
+    const { id } = c.req.valid("param");
+    const outcome = await resendLink(c.env.DB, linkDepsOf(c), id, deps.now());
+    const visit = outcome === "not_found" ? null : await visitOfOwnLink(c.env.DB, id);
+    if (outcome === "not_found" || visit === null) return refuse(c, "not_found");
     if (outcome === "unavailable") return refuse(c, "unavailable");
+    await logIfNothingSent(c, { actor: actorOf(c), visit, outcome });
     return c.json({ outcome }, 200);
   });
 }

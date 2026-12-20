@@ -272,6 +272,8 @@ export const AUDIT_ACTIONS = [
   "custom_order.refund",
   "payment.refund",
   "payment.upi_record",
+  // A one visit's payment link sent again, where nothing went: paid, closed, refused, or a number not to be texted.
+  "payment.link_not_sent",
   "plan_line.approve",
   "plan_line.reject",
   "demand_event.add",

@@ -47127,7 +47127,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Another record they may be, while neither is a client: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none."
+      "description": "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none."
     },
     "address": {
       "anyOf": [
@@ -63477,6 +63477,7 @@ Request body:
         "custom_order.refund",
         "payment.refund",
         "payment.upi_record",
+        "payment.link_not_sent",
         "plan_line.approve",
         "plan_line.reject",
         "demand_event.add",

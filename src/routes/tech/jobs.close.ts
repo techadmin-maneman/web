@@ -15,6 +15,7 @@ import { technicianOf } from "../../http/technician-session.ts";
 import { FINISH_ASKS } from "../../policy/finish-the-work.ts";
 import type { Context } from "hono";
 import type { AppEnv } from "../../http/context.ts";
+import { logIfNothingSent } from "../../http/link-not-sent.ts";
 import { linkDepsOf } from "../../http/queue-message.ts";
 
 const jobId = z.object({ id: z.uuid() });
@@ -95,6 +96,8 @@ export function registerTechCloseActions(app: App): void {
     const outcome = await resendLink(c.env.DB, linkDepsOf(c), link, now);
     if (outcome === "not_found") return refuse(c, "not_found");
     if (outcome === "unavailable") return refuse(c, "unavailable");
+    const actor = { kind: "technician", id: technicianOf(c).technicianId } as const;
+    await logIfNothingSent(c, { actor, visit, outcome });
     return c.json({ outcome }, 200);
   });
 
