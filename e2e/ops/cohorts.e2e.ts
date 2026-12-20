@@ -26,6 +26,7 @@ import { care } from "../../apps/ops/src/content/care.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
 import { leadStages } from "../../apps/ops/src/content/lead-stages.ts";
+import { leads as leadWords } from "../../apps/ops/src/content/leads.ts";
 import { CLOSE, DISMISS, review } from "../../packages/ui/words.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
 import { LEAD_GROUPS } from "../../src/policy/lead-groups.ts";
@@ -361,7 +362,7 @@ for (const size of [
     await expect(person(drawer, "Kabir Sethi")).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
     await choice(drawer, copy.people.all).click();
-    await expect(row(drawer, "Kabir Sethi")).toContainText("Demo booked");
+    await expect(row(drawer, "Kabir Sethi")).toContainText(leadWords.booked.consultation);
     await choice(drawer, copy.people.notBooked).click();
 
     // Narrowed to one, the message and the call list are for that one; the people come back as they were narrowed.

@@ -16,12 +16,13 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "activity/Entries.tsx": 2,
   // A link's name, and a figure that opens the people it counts.
   "campaign-links/CampaignLinksScreen.tsx": 2,
+  // A cohort's name, and the figures that open the people they count.
+  "cohorts/LeadGroups.tsx": 3,
+  "cohorts/PosthogCohorts.tsx": 2,
   // A record's name, or its number, that opens it.
   "areas/Waiting.tsx": 1,
   "care/TeamTable.tsx": 1,
   "cities/CityList.tsx": 1,
-  "cohorts/CohortsScreen.tsx": 1,
-  "cohorts/LeadGroups.tsx": 1,
   "deletion-requests/DeletionsScreen.tsx": 1,
   "discount-codes/CodesTable.tsx": 1,
   "grievances/GrievancesScreen.tsx": 1,

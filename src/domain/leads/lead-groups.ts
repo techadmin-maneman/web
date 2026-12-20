@@ -3,7 +3,6 @@
 // joined; where each stands, booked and lost among them, is ./cohort-status.ts's.
 
 import { instantsOf, type Days } from "../../lib/india-time.ts";
-import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import {
   COHORT_STATUSES,
   LEAD_GROUP_IDS,
@@ -14,13 +13,11 @@ import {
 } from "../../policy/lead-groups.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import type { LeadStep } from "../../policy/leads.ts";
-import { campaignSql } from "../attribution/person-link.ts";
 import { notAClientSql } from "../clients/not-a-client.ts";
-import { clientCityOf, withinReach } from "../clients/places.ts";
-import { REACH, type Reached } from "../privacy/reached-by.ts";
-import { cohortStatusSql, lastMessagedSql } from "./cohort-status.ts";
-import { joinedSql, joinedWithinSql } from "./joined.ts";
-import { lastContactColumns, type LastContactRow } from "./last-contact.ts";
+import { withinReach } from "../clients/places.ts";
+import { COHORT_PERSON, type CohortPersonRow } from "./cohort-person.ts";
+import { cohortStatusSql } from "./cohort-status.ts";
+import { joinedWithinSql } from "./joined.ts";
 import { nextVisitSql, stepSql } from "./lead-steps.ts";
 import { periodBefore, type PeriodBefore } from "./period-before.ts";
 
@@ -43,25 +40,14 @@ export interface LeadGroupsListed {
   readonly before: (PeriodBefore & CameAndBooked) | null;
 }
 
-export interface GroupedLead extends LastContactRow {
-  readonly id: string;
-  readonly name: string;
-  readonly mobile_e164: string;
+export interface GroupedLead extends CohortPersonRow {
   readonly lead_group: LeadGroupId;
-  readonly status: CohortStatus;
   /** Where the Leads list says they stand. */
   readonly step: LeadStep;
   readonly visit_type: VisitType | null;
   readonly lost_reason: string | null;
-  readonly city: string | null;
   /** The pincode they last gave, on /book or a waitlist: where they are, for one in no city of ours. */
   readonly pincode: string | null;
-  readonly channel: ChannelCode;
-  readonly campaign: string | null;
-  readonly joined_at: string;
-  /** When a cohort's message last went to them. */
-  readonly messaged_at: string | null;
-  readonly reach: Reached;
 }
 
 /** That something had happened by the moment asked about (?4; null for now), in SQL over when it did. */
@@ -130,15 +116,11 @@ const LISTED_BEFORE = `SELECT got.step AS id, COUNT(*) AS came, SUM(${bookedSql(
 
 /** One cohort's people (?5), or for null those in every cohort; of `?6`'s status alone where it names one. */
 const IN_GROUP = `SELECT * FROM (
-  SELECT client.id, client.name, client.mobile_e164, got.step AS lead_group, ${STATUS} AS status,
+  SELECT ${COHORT_PERSON}, got.step AS lead_group, ${STATUS} AS status,
     ${stepSql("client.id", "pa.lost_reason")} AS step, ${nextVisitSql("client.id", "type")} AS visit_type, pa.lost_reason,
-    ${clientCityOf("client")} AS city,
     (SELECT pincode FROM (SELECT g.pincode, g.pincode_at AS at FROM leads g WHERE g.person_id = client.id
         UNION ALL SELECT w.pincode, w.created_at FROM waitlist_entries w WHERE w.person_id = client.id)
-      WHERE pincode IS NOT NULL ORDER BY at DESC LIMIT 1) AS pincode,
-    COALESCE(${clientChannelSql("pa")}, 'direct') AS channel, ${campaignSql("pa")} AS campaign,
-    ${joinedSql("client")} AS joined_at, ${lastContactColumns("client.id")},
-    ${lastMessagedSql("client.id")} AS messaged_at, ${REACH} AS reach
+      WHERE pincode IS NOT NULL ORDER BY at DESC LIMIT 1) AS pincode
   ${came(furthest())} AND (?5 IS NULL OR got.step = ?5))
   WHERE ?6 IS NULL OR status = ?6 ORDER BY joined_at DESC, name, id`;
 

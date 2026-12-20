@@ -6,17 +6,14 @@
 import { usageActionNameOf } from "../../config/usage-actions.ts";
 import { sha256Hex } from "../../lib/hash.ts";
 import { instantsOf, type Days } from "../../lib/india-time.ts";
-import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
-import { NOT_CONTACTED, type CohortStatus } from "../../policy/lead-groups.ts";
+import { NOT_CONTACTED } from "../../policy/lead-groups.ts";
 import type { UsagePlatform, UsageRecent } from "../../providers/posthog/index.ts";
 import { stageSql, type ClientStage, type StageDays } from "../clients/client-stage.ts";
-import { clientCityOf, withinReach } from "../clients/places.ts";
-import { campaignSql } from "../attribution/person-link.ts";
-import { cohortStatusSql, lastMessagedSql } from "../leads/cohort-status.ts";
-import { joinedSql, joinedWithinSql } from "../leads/joined.ts";
-import { lastContactColumns, type LastContactRow } from "../leads/last-contact.ts";
+import { withinReach } from "../clients/places.ts";
+import { COHORT_PERSON, type CohortPersonRow } from "../leads/cohort-person.ts";
+import { cohortStatusSql } from "../leads/cohort-status.ts";
+import { joinedWithinSql } from "../leads/joined.ts";
 import { bookedSql } from "../leads/lead-groups.ts";
-import { REACH, type Reached } from "../privacy/reached-by.ts";
 import { usageMeasured, usageMeasuredSql } from "./usage-choice.ts";
 
 const NAMED = 10;
@@ -40,19 +37,8 @@ export interface CohortListed {
 
 export type OpenCohort = Pick<CohortListed, "id" | "name" | "posthog_count" | "synced_at">;
 
-export interface CohortMember extends LastContactRow {
-  readonly id: string;
-  readonly name: string;
-  readonly mobile_e164: string;
-  readonly status: CohortStatus;
-  readonly city: string | null;
+export interface CohortMember extends CohortPersonRow {
   readonly stage: ClientStage;
-  readonly channel: ChannelCode;
-  readonly campaign: string | null;
-  /** When they joined us, which may be long before they came into the cohort. */
-  readonly joined_at: string;
-  readonly messaged_at: string | null;
-  readonly reach: Reached;
 }
 
 export interface ClientUsage {
@@ -108,11 +94,7 @@ const LISTED = `SELECT c.posthog_id AS id, c.name, COALESCE(present.members, 0) 
 const OPEN_COHORT = `SELECT posthog_id AS id, name, posthog_count, synced_at FROM usage_cohorts
   WHERE posthog_id = ?1 AND removed_at IS NULL`;
 
-const MEMBERS = `SELECT client.id, client.name, client.mobile_e164, ${MEMBER_STATUS} AS status,
-    ${clientCityOf("client")} AS city, ${stageSql("client", "?5", "?6")} AS stage,
-    COALESCE(${clientChannelSql("pa")}, 'direct') AS channel, ${campaignSql("pa")} AS campaign,
-    ${joinedSql("client")} AS joined_at, ${lastContactColumns("client.id")},
-    ${lastMessagedSql("client.id")} AS messaged_at, ${REACH} AS reach
+const MEMBERS = `SELECT ${COHORT_PERSON}, ${MEMBER_STATUS} AS status, ${stageSql("client", "?5", "?6")} AS stage
   FROM ${PEOPLE} WHERE m.cohort_id = ?4 AND ${IN_NOW}
   ORDER BY joined_at DESC, client.name, client.id`;
 

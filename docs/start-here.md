@@ -229,8 +229,10 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
   `lost-words` (why one may be lost), `try-again` (those lost until today), `stopped` (a STOP of theirs), `lead-steps` (where each stands now),
   `lead-owners` (who in Growth has each), `lead-contacts` (a contact logged, and the next), `next-contact` (when each is
   contacted next, and why), `lead-list` (the Leads page), `lead-tasks` (Growth's
-  on the board), `call-lead` (a lead taken on a call), `lead-groups` (the people who have not booked yet, by how far they
-  got, on Growth › Cohorts)
+  on the board), `call-lead` (a lead taken on a call), `lead-groups` (the people who reached us, by how far they
+  got, on Growth › Cohorts), `cohort-person` and `cohort-status` (what a cohort's list shows of each, and where they
+  stand), `joined` (the day each first reached us), `period-before` (the days a cohort's figures are set against),
+  `last-contact` (the last time we were in touch)
 - **Rules** (`src/policy/`): `leads`, `lost-leads`
 - **Routes** (`src/routes/`): `ops/leads`, `ops/lead-groups`, `ops/attribution`
 - **Jobs** (`src/scheduled/`): `lead-jobs`
