@@ -198,7 +198,7 @@
     "tests"
    ],
    "check": "manual",
-   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app); they stand in test/dom and test/worker as well as test/node",
+   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app); they stand in test/dom and test/worker as well as test/node. Importing the changed file is not what finds them: list them with grep -lE 'readdirSync|globSync|ls-files|ROUTE_NEEDS|buildOpenApiDocument' -r test --include=*.test.ts and run those by name; and, for each route, field or list whose answer changed, every test and fake that asks for it by its path, as a hand-typed json<...>() passes the type check",
    "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
    "added": "2026-12-13"
   },
