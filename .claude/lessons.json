@@ -2736,6 +2736,35 @@
    "added": "2026-12-20",
    "ref": "test/worker/ops/ops-client-timeline-work.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M301",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a table in a window of 601 to 760 px, between a phone's cards and a desk's widths",
+   "source": "PR 10 cohorts, review round 1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/cohorts.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M302",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a message WhatsApp refused (state failed) counted as one that reached them",
+   "source": "PR 10 cohorts, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/leads/lead-groups.test.ts",
+   "automate": "test"
   }
  ]
 }
