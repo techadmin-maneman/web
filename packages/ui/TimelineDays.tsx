@@ -55,7 +55,7 @@ function Days({ days }: { readonly days: readonly TimelineDay[] }) {
                     {line.what}
                   </Link>
                 )}
-                {line.by !== undefined && <span className={styles.by}> · {line.by}</span>}
+                {line.by !== undefined && <span className={styles.by}>{`\u00a0· ${line.by}`}</span>}
               </p>
               {line.text !== undefined && <p className={styles.text}>{line.text}</p>}
             </div>

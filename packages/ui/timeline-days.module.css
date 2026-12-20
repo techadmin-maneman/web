@@ -139,7 +139,7 @@
 
   .line:hover .link {
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-underline-offset: var(--sp-4);
   }
 
   .link:focus-visible {
@@ -147,7 +147,7 @@
   }
 
   .line:has(.link:focus-visible) {
-    outline: var(--focus-width) solid var(--ui-strong);
+    outline: var(--focus-width) solid var(--focus-colour);
   }
 
   @media (max-width: 600px) {
