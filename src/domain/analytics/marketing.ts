@@ -5,6 +5,7 @@
 // Spend is the ad accounts' by ad beside spend_entries' campaign totals, and our own site visitors are counted from the
 // touches of the days. Records marked as tests are left out.
 
+import { indiaDateSql } from "../../lib/india-time.ts";
 import { CHANNELS, clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import { NET } from "./acquisition.ts";
 import { CREDITS_USED } from "./spend.ts";
@@ -114,7 +115,10 @@ export function adFinder(ads: readonly Ad[]) {
   };
 }
 
-interface Person {
+export interface Person {
+  readonly person_id: string;
+  /** The day in India their first lead came. */
+  readonly day: string;
   readonly channel: string | null;
   readonly utm_content: string | null;
   readonly ad_source_id: string | null;
@@ -128,12 +132,12 @@ interface Person {
 }
 
 /** The people whose first lead came in the days, with where their first touch came from and all they have done since. */
-async function peopleIn(db: D1Database, days: Days): Promise<readonly Person[]> {
+export async function peopleIn(db: D1Database, days: Days): Promise<readonly Person[]> {
   const ever = (event: string) =>
     `EXISTS (SELECT 1 FROM conversions c WHERE c.person_id = f.person_id AND c.event = '${event}')`;
   const { results } = await db
     .prepare(
-      `SELECT ${clientChannelSql("a")} AS channel, t.utm_content, t.ad_source_id, t.link_id, a.tagged_link_id,
+      `SELECT f.person_id, ${indiaDateSql("f.first_at")} AS day, ${clientChannelSql("a")} AS channel, t.utm_content, t.ad_source_id, t.link_id, a.tagged_link_id,
          ${ever("consult_booked")} AS booked, ${ever("consult_done")} AS done, ${ever("first_fit_paid")} AS fit,
          (SELECT COALESCE(SUM(${NET}), 0) FROM payments y
           WHERE y.person_id = f.person_id AND y.amount > 0 AND y.captured_at IS NOT NULL) AS revenue,
@@ -224,7 +228,7 @@ interface Line {
   readonly figures: Partial<Figures>;
 }
 
-interface Names {
+export interface Names {
   readonly ads: readonly Ad[];
   readonly links: ReadonlyMap<string, string>;
   readonly campaigns: Map<string, string>;
@@ -271,7 +275,7 @@ interface Carried {
  * Where what a person or a visit carried falls: the campaign link they were tagged to, their ad, their link, or the
  * channel's line for those no ad or link matched.
  */
-function placer(names: Names) {
+export function placer(names: Names) {
   const find = adFinder(names.ads);
   return (carried: Carried): Pick<Line, "path" | "kind"> => {
     const channel = channelOf(carried.channel);
@@ -398,16 +402,16 @@ function rowOf(node: Node, channel: MarketingChannel, names: Names): MarketingRo
  * Every channel with anything in the days or the days before, each opening to its campaigns or links and those to their
  * ads, every line adding up to the one above it: the ads first, then the rest, each by its spend.
  */
-export async function marketingRows(db: D1Database, days: Days, before: Days): Promise<readonly MarketingRow[]> {
+export async function namesOf(db: D1Database): Promise<Names> {
   const [ads, links] = await Promise.all([
     db.prepare("SELECT channel, ad_id, account_campaign_id, name, ad_group FROM ads").all<Ad>(),
     db.prepare("SELECT id, name FROM campaign_links").all<{ id: string; name: string }>(),
   ]);
-  const names: Names = {
-    ads: ads.results,
-    links: new Map(links.results.map((link) => [link.id, link.name])),
-    campaigns: new Map(),
-  };
+  return { ads: ads.results, links: new Map(links.results.map((link) => [link.id, link.name])), campaigns: new Map() };
+}
+
+export async function marketingRows(db: D1Database, days: Days, before: Days): Promise<readonly MarketingRow[]> {
+  const names = await namesOf(db);
   const [now, then] = await Promise.all([linesOf(db, days, names), linesOf(db, before, names)]);
   const top = new Map<string, Node>();
   const place = (line: Line, which: "now" | "before") => {

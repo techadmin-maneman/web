@@ -1,8 +1,9 @@
-// The Marketing page's figures (src/domain/analytics/marketing.ts, src/routes/ops/marketing.ts; ADR 0425): people whose
-// first lead came in the days, under the ad their first touch names, by its ID or a name no other ad has, or under the
-// campaign link they were tagged to; each ad's spend adding up to its campaign's; the sources side by side; and revenue
-// only for who sees money. Every name and figure is invented. NOW is Monday 21 September 2026; the days asked for are
-// 14 to 20 September, against 7 to 13 September.
+// The Marketing page's figures (src/domain/analytics/marketing.ts, src/domain/analytics/marketing-people.ts,
+// src/routes/ops/marketing.ts; ADR 0425): people whose first lead came in the days, under the ad their first touch
+// names, by its ID or a name no other ad has, or under the campaign link they were tagged to; each ad's spend adding up
+// to its campaign's; the sources side by side; revenue only for who sees money; and a count opening to its people by
+// name. Every name and figure is invented. NOW is Monday 21 September 2026; the days asked for are 14 to 20 September,
+// against 7 to 13 September.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -54,6 +55,21 @@ async function aLead(
   );
   return id;
 }
+
+/** That the person has booked a demo. */
+const aBooking = (personId: string) =>
+  writeRow(
+    "conversions",
+    { event_id: crypto.randomUUID(), meta_state: "sent", google_state: "sent", created_at: READ },
+    {
+      person_id: personId,
+      event: "consult_booked",
+      subject_id: crypto.randomUUID(),
+      occurred_at: READ,
+      attributed_channel: "meta_ads",
+      last_touch_channel: "meta_ads",
+    },
+  );
 
 /** A captured payment of `net` paise before GST, at 18% GST; a first fit's where `fit`. */
 async function aPayment(personId: string, net: number, fit: boolean) {
@@ -204,7 +220,7 @@ interface Answer {
       rows: { id: string; kind: string; name: string; group: string | null; now: Record<string, number> }[];
     }[];
   }[];
-  spend_days: { day: string; google_ads: number; meta_ads: number }[];
+  spend_days: { day: string; google_ads: number; meta_ads: number; leads: number; booked: number }[];
   sources: { day: string; channel: string; clicks: number; sessions: number | null; visitors: number }[];
   reads: { source: string; set_up: boolean }[];
   limits: Record<string, number>;
@@ -269,10 +285,13 @@ describe("the Marketing page's figures", () => {
   });
 
   it("sets the ad accounts' clicks beside our own visitors, and GA4 as not read where no property is named", async () => {
+    await aBooking(await aLead("2026-09-17T09:00:00.000Z", "meta_ads", { utm_content: "Wedding day" }));
     const figures = await marketing();
+    // The lead tagged to a campaign link on the 18th counts under that link's channel, not an ad's.
     expect(figures.spend_days).toEqual([
-      { day: "2026-09-15", google_ads: 55_000, meta_ads: 0 },
-      { day: "2026-09-16", google_ads: 0, meta_ads: 30_000 },
+      { day: "2026-09-15", google_ads: 55_000, meta_ads: 0, leads: 1, booked: 0 },
+      { day: "2026-09-16", google_ads: 0, meta_ads: 30_000, leads: 1, booked: 0 },
+      { day: "2026-09-17", google_ads: 0, meta_ads: 0, leads: 2, booked: 1 },
     ]);
     expect(figures.sources).toContainEqual({
       day: "2026-09-15",
@@ -298,5 +317,48 @@ describe("the Marketing page's figures", () => {
       .bind(JSON.stringify({ budget_lost: 10, rank_lost: 40, seen_often: 3, weak_opening: 30, few_arrive: 70 }))
       .run();
     expect((await marketing()).limits.seen_often).toBe(3);
+  });
+});
+
+interface People {
+  people: { id: string; name: string; status: string; step: string; place: string | null }[];
+}
+
+const peopleOf = async (row: string, step: string, app: App = appFor("local", fakeDependencies(), {}, "ops")) => {
+  const answer = await request(
+    app,
+    `/api/growth/marketing/people?from=2026-09-14&to=2026-09-20&row=${encodeURIComponent(row)}&step=${step}`,
+  );
+  expect(answer.status).toBe(200);
+  return (await answer.json<People>()).people;
+};
+
+describe("the people behind a count", () => {
+  it("names each person under exactly the row whose count holds them", async () => {
+    const named = await aLead("2026-09-19T06:00:00.000Z", "meta_ads", { utm_content: "2001" });
+    await env.DB.prepare("UPDATE people SET name = 'Kabir Sethi' WHERE id = ?1").bind(named).run();
+    await aBooking(named);
+    expect((await peopleOf("meta_ads>campaign:m-1>ad:2001", "leads")).length).toBe(2);
+    expect(await peopleOf("meta_ads>campaign:m-1>ad:2001", "booked")).toEqual([
+      expect.objectContaining({ id: named, name: "Kabir Sethi", place: null }),
+    ]);
+    expect((await peopleOf("meta_ads>unmatched", "leads")).length).toBe(1);
+    expect((await peopleOf("meta_ads", "leads")).length).toBe(3);
+    // The one tagged to a campaign link is under that link, never under the ad their visit named.
+    expect((await peopleOf("google_ads>campaign:g-1>ad:1001", "leads")).length).toBe(1);
+    expect((await peopleOf("society>link:link-1", "leads")).length).toBe(1);
+    // Nothing reaches the people these tests make, so Cohorts' own mark says so.
+    expect((await peopleOf("google_ads", "fits")).map((each) => each.status)).toEqual(["dont_contact"]);
+    expect(await peopleOf("google_ads", "done")).toEqual([]);
+  });
+
+  it("names nobody to a login without Growth everywhere, as the figures are every city's", async () => {
+    await enforce();
+    await listStaff("growth@maneman.in", ["growth:view:city:Delhi"]);
+    const answer = await request(
+      opsAs(person("growth@maneman.in")),
+      "/api/growth/marketing/people?from=2026-09-14&to=2026-09-20&row=meta_ads&step=leads",
+    );
+    expect(answer.status).toBe(403);
   });
 });

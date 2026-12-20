@@ -5,28 +5,43 @@
 
 import { indiaDateSql } from "../../lib/india-time.ts";
 import { touchChannel } from "../../policy/channels.ts";
-import { channelOf, PAID, type Days, type MarketingChannel } from "./marketing.ts";
+import { channelOf, PAID, peopleIn, type Days, type MarketingChannel } from "./marketing.ts";
 
 export interface SpendDay {
   readonly day: string;
   /** Paise before GST, by paid channel. */
   readonly google_ads: number;
   readonly meta_ads: number;
+  /** The people the two channels brought whose first lead came that day, and those of them who have booked since. */
+  readonly leads: number;
+  readonly booked: number;
 }
 
-/** The ad accounts' spend on each day with any, typed spend on those channels among it. */
+/**
+ * The ad accounts' spend on each day with any, typed spend on those channels among it, and the leads the two brought:
+ * every day with either.
+ */
 export async function spendByDay(db: D1Database, days: Days): Promise<readonly SpendDay[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT spent_date AS day, SUM(CASE WHEN channel = 'google_ads' THEN amount ELSE 0 END) AS google_ads,
+  const [{ results }, people] = await Promise.all([
+    db
+      .prepare(
+        `SELECT spent_date AS day, SUM(CASE WHEN channel = 'google_ads' THEN amount ELSE 0 END) AS google_ads,
          SUM(CASE WHEN channel = 'meta_ads' THEN amount ELSE 0 END) AS meta_ads
        FROM spend_entries
        WHERE removed_at IS NULL AND spent_date >= ?1 AND spent_date < ?2 AND channel IN ('google_ads', 'meta_ads')
-       GROUP BY spent_date ORDER BY spent_date`,
-    )
-    .bind(days.fromDate, days.toDate)
-    .all<SpendDay>();
-  return results;
+       GROUP BY spent_date`,
+      )
+      .bind(days.fromDate, days.toDate)
+      .all<Pick<SpendDay, "day" | "google_ads" | "meta_ads">>(),
+    peopleIn(db, days),
+  ]);
+  const found = new Map<string, SpendDay>(results.map((row) => [row.day, { ...row, leads: 0, booked: 0 }]));
+  for (const person of people) {
+    if (!PAID.includes(channelOf(person.channel))) continue;
+    const day = found.get(person.day) ?? { day: person.day, google_ads: 0, meta_ads: 0, leads: 0, booked: 0 };
+    found.set(person.day, { ...day, leads: day.leads + 1, booked: day.booked + person.booked });
+  }
+  return [...found.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
 export interface SourcesDay {

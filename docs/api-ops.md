@@ -16043,6 +16043,91 @@ Spend, leads, consultations, first fits and their revenue by channel, for a week
 }
 ```
 
+### GET /api/growth/marketing/people
+
+The people behind a row's count in the days, the latest to join first
+
+**200**: The people
+
+```json
+{
+  "$ref": "#/components/schemas/MarketingPeople"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/growth/marketing
 
 What each channel, campaign and ad cost and brought, against as many days before
@@ -63391,6 +63476,207 @@ Request body:
 }
 ```
 
+### MarketingPeople
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty for someone who has given us none: their number stands in."
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once it is someone else's."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "booked",
+              "contacted",
+              "not_contacted",
+              "dont_contact",
+              "lost"
+            ],
+            "description": "booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "meta_ads",
+              "chatgpt_ads",
+              "reddit_ads",
+              "other_ads",
+              "referral",
+              "organic_search",
+              "business_profile",
+              "direct",
+              "partner",
+              "society",
+              "organic_social",
+              "referral_site",
+              "whatsapp",
+              "phone",
+              "email"
+            ],
+            "description": "The channel that brought them."
+          },
+          "campaign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The campaign link they count on, else the campaign their first touch named."
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they first reached us."
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "contact",
+                      "wrote",
+                      "replied",
+                      "messaged"
+                    ]
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "way": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "call",
+                          "whatsapp",
+                          "met"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "spoke",
+                          "later",
+                          "no_answer",
+                          "wrong",
+                          "not_interested"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "at",
+                  "way",
+                  "outcome"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last time we were in touch: a contact logged, their message, our reply or a cohort's message."
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "call",
+              "none"
+            ],
+            "description": "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none."
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "new",
+              "trying",
+              "talking",
+              "booked",
+              "deciding",
+              "lost"
+            ],
+            "description": "Where the Leads list says they stand."
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their city; null for none."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mobile",
+          "status",
+          "channel",
+          "campaign",
+          "joined_at",
+          "last",
+          "reach",
+          "step",
+          "place"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "people"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Marketing
 
 ```json
@@ -63940,12 +64226,22 @@ Request body:
           },
           "meta_ads": {
             "type": "integer"
+          },
+          "leads": {
+            "type": "integer",
+            "description": "People the two brought whose first lead came that day."
+          },
+          "booked": {
+            "type": "integer",
+            "description": "Of them, those who have booked a demo since."
           }
         },
         "required": [
           "day",
           "google_ads",
-          "meta_ads"
+          "meta_ads",
+          "leads",
+          "booked"
         ],
         "additionalProperties": false
       }
@@ -63964,12 +64260,22 @@ Request body:
           },
           "meta_ads": {
             "type": "integer"
+          },
+          "leads": {
+            "type": "integer",
+            "description": "People the two brought whose first lead came that day."
+          },
+          "booked": {
+            "type": "integer",
+            "description": "Of them, those who have booked a demo since."
           }
         },
         "required": [
           "day",
           "google_ads",
-          "meta_ads"
+          "meta_ads",
+          "leads",
+          "booked"
         ],
         "additionalProperties": false
       }

@@ -11930,6 +11930,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/growth/marketing/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people behind a row's count in the days, the latest to join first */
+        get: {
+            parameters: {
+                query: {
+                    /** @description India's first day; every day since we began where left out. */
+                    from?: string;
+                    /** @description India's last day; yesterday where left out. */
+                    to?: string;
+                    /** @description The row's ID after those above it, the channel first, joined by '>': google_ads>campaign:1>ad:2. */
+                    row: string;
+                    step: "leads" | "booked" | "done" | "fits";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarketingPeople"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/growth/marketing": {
         parameters: {
             query?: never;
@@ -38583,6 +38663,54 @@ export interface components {
                 }[];
             }[];
         };
+        MarketingPeople: {
+            people: {
+                /** Format: uuid */
+                id: string;
+                /** @description Empty for someone who has given us none: their number stands in. */
+                name: string;
+                /** @description Null once it is someone else's. */
+                mobile: string | null;
+                /**
+                 * @description booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these.
+                 * @enum {string}
+                 */
+                status: "booked" | "contacted" | "not_contacted" | "dont_contact" | "lost";
+                /**
+                 * @description The channel that brought them.
+                 * @enum {string}
+                 */
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
+                /** @description The campaign link they count on, else the campaign their first touch named. */
+                campaign: string | null;
+                /**
+                 * Format: date-time
+                 * @description When they first reached us.
+                 */
+                joined_at: string;
+                /** @description The last time we were in touch: a contact logged, their message, our reply or a cohort's message. */
+                last: {
+                    /** @enum {string} */
+                    kind: "contact" | "wrote" | "replied" | "messaged";
+                    /** Format: date-time */
+                    at: string;
+                    way: ("call" | "whatsapp" | "met") | null;
+                    outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
+                } | null;
+                /**
+                 * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.
+                 * @enum {string}
+                 */
+                reach: "whatsapp" | "call" | "none";
+                /**
+                 * @description Where the Leads list says they stand.
+                 * @enum {string}
+                 */
+                step: "new" | "trying" | "talking" | "booked" | "deciding" | "lost";
+                /** @description Their city; null for none. */
+                place: string | null;
+            }[];
+        };
         Marketing: {
             /** @description The days chosen; a null from for every day since we began. */
             days: {
@@ -38754,12 +38882,20 @@ export interface components {
                 day: string;
                 google_ads: number;
                 meta_ads: number;
+                /** @description People the two brought whose first lead came that day. */
+                leads: number;
+                /** @description Of them, those who have booked a demo since. */
+                booked: number;
             }[];
             spend_days_before: {
                 /** Format: date */
                 day: string;
                 google_ads: number;
                 meta_ads: number;
+                /** @description People the two brought whose first lead came that day. */
+                leads: number;
+                /** @description Of them, those who have booked a demo since. */
+                booked: number;
             }[];
             sources: {
                 /** Format: date */

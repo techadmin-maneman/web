@@ -2,9 +2,10 @@
 // days in India and as many days before them, what each channel, campaign and ad cost and brought
 // (../../domain/analytics/marketing.ts), and beside it the ad accounts' spend by day, whether the sources agree, and
 // what Google and Meta say of each campaign and ad (../../domain/analytics/marketing-sources.ts). Revenue is sent only
-// to a caller who sees money everywhere.
+// to a caller who sees money everywhere. A count opens to its people by name (../../domain/analytics/marketing-people.ts).
 
 import { z } from "@hono/zod-openapi";
+import { marketingPeople } from "../../domain/analytics/marketing-people.ts";
 import { marketingRows, type Days, type Figures, type MarketingRow } from "../../domain/analytics/marketing.ts";
 import {
   metaAds,
@@ -20,6 +21,8 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { reachOf } from "../../http/staff-access.ts";
 import { addDays, indiaDate, instantsOf } from "../../lib/india-time.ts";
+import { LEAD_STEPS } from "../../policy/leads.ts";
+import { COHORT_PERSON, cohortPerson } from "../schemas/cohorts.ts";
 
 const count = z.number().int();
 const share = z.union([z.number(), z.null()]);
@@ -58,7 +61,24 @@ const AdRowSchema = z.object(ROW).strict();
 const CampaignRowSchema = z.object({ ...ROW, rows: z.array(AdRowSchema) }).strict();
 const ChannelRowSchema = z.object({ ...ROW, rows: z.array(CampaignRowSchema) }).strict();
 
+const PLACES = ["reels", "feed", "stories", "other"] as const;
+
+const DAYS_QUERY = {
+  from: z.iso.date().optional().openapi({ description: "India's first day; every day since we began where left out." }),
+  to: z.iso.date().optional().openapi({ description: "India's last day; yesterday where left out." }),
+};
+
 const DaysSchema = z.object({ from: z.iso.date(), to: z.iso.date() }).strict();
+
+const SpendDaySchema = z
+  .object({
+    day: z.iso.date(),
+    google_ads: count,
+    meta_ads: count,
+    leads: count.openapi({ description: "People the two brought whose first lead came that day." }),
+    booked: count.openapi({ description: "Of them, those who have booked a demo since." }),
+  })
+  .strict();
 
 const MarketingSchema = z
   .object({
@@ -71,8 +91,8 @@ const MarketingSchema = z
     before: z.union([DaysSchema, z.null()]).openapi({ description: "As many days just before; null since we began." }),
     money: z.boolean().openapi({ description: "Whether revenue is sent." }),
     channels: z.array(ChannelRowSchema),
-    spend_days: z.array(z.object({ day: z.iso.date(), google_ads: count, meta_ads: count }).strict()),
-    spend_days_before: z.array(z.object({ day: z.iso.date(), google_ads: count, meta_ads: count }).strict()),
+    spend_days: z.array(SpendDaySchema),
+    spend_days_before: z.array(SpendDaySchema),
     sources: z.array(
       z
         .object({
@@ -111,7 +131,7 @@ const MarketingSchema = z
     meta_places: z.array(
       z
         .object({
-          place: z.enum(["reels", "feed", "stories", "other"]),
+          place: z.enum(PLACES),
           spend: count,
           impressions: count,
           clicks: count,
@@ -147,15 +167,40 @@ const marketingRoute = opsRoute({
   path: "/api/growth/marketing",
   summary: "What each channel, campaign and ad cost and brought, against as many days before",
   request: {
-    query: z.object({
-      from: z.iso
-        .date()
-        .optional()
-        .openapi({ description: "India's first day; every day since we began where left out." }),
-      to: z.iso.date().optional().openapi({ description: "India's last day; yesterday where left out." }),
-    }),
+    query: z.object(DAYS_QUERY),
   },
   responses: { 200: { description: "The figures", ...json(MarketingSchema) } },
+});
+
+const MarketingPeopleSchema = z
+  .object({
+    people: z.array(
+      z
+        .object({
+          ...COHORT_PERSON,
+          step: z.enum(LEAD_STEPS).openapi({ description: "Where the Leads list says they stand." }),
+          place: z.union([z.string(), z.null()]).openapi({ description: "Their city; null for none." }),
+        })
+        .strict(),
+    ),
+  })
+  .strict()
+  .openapi("MarketingPeople");
+
+const peopleRoute = opsRoute({
+  method: "get",
+  path: "/api/growth/marketing/people",
+  summary: "The people behind a row's count in the days, the latest to join first",
+  request: {
+    query: z.object({
+      ...DAYS_QUERY,
+      row: z.string().min(1).max(400).openapi({
+        description: "The row's ID after those above it, the channel first, joined by '>': google_ads>campaign:1>ad:2.",
+      }),
+      step: z.enum(["leads", "booked", "done", "fits"]),
+    }),
+  },
+  responses: { 200: { description: "The people", ...json(MarketingPeopleSchema) } },
 });
 
 /** The earliest day anything could have happened, for days chosen with no start. */
@@ -185,11 +230,29 @@ function rowOut(row: MarketingRow, money: boolean) {
   };
 }
 
+/** The days asked for: from the beginning, and to yesterday, where either is left out. */
+function askedDays(query: { readonly from?: string; readonly to?: string }, now: Date) {
+  return { from: query.from ?? BEGINNING, to: query.to ?? addDays(indiaDate(now), -1) };
+}
+
 export function registerOpsMarketing(app: App): void {
+  app.openapi(peopleRoute, async (c) => {
+    const query = c.req.valid("query");
+    const { from, to } = askedDays(query, c.var.deps.now());
+    const people = await marketingPeople(c.env.DB, {
+      days: daysOf(from, to),
+      path: query.row.split(">"),
+      step: query.step,
+    });
+    return c.json(
+      { people: people.map((person) => ({ ...cohortPerson(person), step: person.step, place: person.city })) },
+      200,
+    );
+  });
+
   app.openapi(marketingRoute, async (c) => {
     const query = c.req.valid("query");
-    const to = query.to ?? addDays(indiaDate(c.var.deps.now()), -1);
-    const from = query.from ?? BEGINNING;
+    const { from, to } = askedDays(query, c.var.deps.now());
     const length = Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
     const days = daysOf(from, to);
     const before = query.from === undefined ? null : { from: addDays(from, -length), to: addDays(from, -1) };
@@ -227,11 +290,10 @@ export function registerOpsMarketing(app: App): void {
         })),
         search_shares: [...shares],
         meta_ads: [...ads],
-        meta_places: places.flatMap((place) =>
-          place.place === "reels" || place.place === "feed" || place.place === "stories" || place.place === "other"
-            ? [{ ...place, place: place.place }]
-            : [],
-        ),
+        meta_places: places.flatMap((place) => {
+          const where = PLACES.find((each) => each === place.place);
+          return where === undefined ? [] : [{ ...place, place: where }];
+        }),
         reads: reads.map((read) => ({ ...read, set_up: read.source !== "ga4" || ga4SetUp })),
         limits: inputs.adLimits,
       },

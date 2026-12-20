@@ -246,6 +246,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/spend": need("growth", "view"),
   "GET /api/growth/acquisition": need("growth", "view"),
   "GET /api/growth/marketing": need("growth", "view"),
+  "GET /api/growth/marketing/people": need("growth", "view"),
   "POST /api/spend": need("growth", "manage"),
   "POST /api/spend/import": need("growth", "manage"),
   ...LINK_ROUTES,
