@@ -1,7 +1,7 @@
 // The Tasks board's How they heard of us (docs/decisions/0288-attribution-and-conversions.md): a client whose first
 // consultation is done, recorded as its conversion, with nothing kept of what they said of how they heard of us, on the
-// call that brought them either, and whose channel does not say it. It waits from the consultation, and goes once ops
-// keep an answer on the client's page; nobody is asked who asked us not to contact them.
+// call that brought them either, and whose channel, as their touches gave it, does not say it. It waits from the
+// consultation, and goes once ops keep an answer on the client's page; nobody is asked who asked us not to contact them.
 // A consultation further back than the board's lapse days is not asked about, and not read: what the board reads stays
 // the consultations of those days.
 

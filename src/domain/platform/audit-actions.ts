@@ -78,6 +78,9 @@ export const AUDIT_ACTIONS = [
   "lead.owner",
   "client.city",
   "client.heard_from",
+  // The campaign link ops tagged a client to, and the tag taken off (docs/decisions/0421-one-campaign-link-a-person.md).
+  "client.link_tag",
+  "client.link_untag",
   "client.named",
   // A client's name corrected, two records of one client made one, and a second number of theirs taken off
   // (docs/decisions/0397-merging-two-clients.md).

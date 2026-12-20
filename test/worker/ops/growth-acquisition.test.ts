@@ -6,7 +6,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
+import { removeLinkTag, tagToLink } from "../../../src/domain/attribution/link-tag.ts";
+import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { writeRow, type RowOf } from "../fixtures/rows.ts";
 import { insertJob } from "../tryon-fixtures.ts";
@@ -219,6 +220,48 @@ describe("the acquisition figures", () => {
     });
     expect(rows.find((row) => row.channel === "direct")).toMatchObject({ first_fit_revenue: 0, revenue: 150_000 });
     expect(totals).toMatchObject({ first_fit_revenue: 3_000_000, revenue: 3_150_000 });
+  });
+
+  it("put everything of a client's under the link ops tagged them to, and back when the tag comes off", async () => {
+    const link = await writeRow(
+      "campaign_links",
+      { kind: "society", utm_source: "society", utm_medium: "offline", utm_campaign: "palm-court" },
+      {
+        id: crypto.randomUUID(),
+        name: "Palm Court",
+        slug: "palm-court",
+        code: "PALM22",
+        created_by: "growth@maneman.test",
+        created_at: "2026-09-01T00:00:00.000Z",
+      },
+    );
+    const byChannel = async () => {
+      const { rows } = await (await figures("first")).json<{ rows: Record<string, unknown>[] }>();
+      return rows.find((row) => row.channel === "society");
+    };
+    const before = await byChannel();
+    const fitted = await env.DB.prepare(
+      "SELECT person_id FROM conversions WHERE event = 'first_fit_paid' AND attributed_channel = 'google_ads'",
+    ).first<string>("person_id");
+    const personId = fitted ?? "";
+    const change = {
+      personId,
+      actor: { kind: "staff", id: "asha@maneman.test" },
+      requestId: "tag",
+      now: NOW,
+      reach: null,
+    } as const;
+    expect(await tagToLink(env.DB, { ...change, linkId: link.id ?? "" })).toBe("tagged");
+    expect(await byChannel()).toMatchObject({
+      leads: 1,
+      consults_booked: 1,
+      consults_done: 1,
+      first_fits: 1,
+      first_fit_revenue: 3_000_000,
+      revenue: 3_000_000,
+    });
+    await removeLinkTag(env.DB, change);
+    expect(await byChannel()).toEqual(before);
   });
 
   it("put a payment's revenue under the channel recorded when it was paid, by last touch too", async () => {

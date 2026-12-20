@@ -136,10 +136,19 @@
     inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
   }
 
+  .figure::after {
+    inset-inline: min(0%, calc((100% - var(--tap)) / 2));
+  }
+
   /* In a table a row's name reads as its name, not as a link: no line until the pointer is on it. */
   :where(table) .words:not(.danger) {
     font-weight: var(--weight-medium);
     text-decoration-line: none;
+  }
+
+  /* At a table's foot a figure that opens what it counts has no row's name beside it to open, so it keeps its line. */
+  :where(table tfoot) .words:not(.danger) {
+    text-decoration-line: underline;
   }
 
   /* Its height is the row's, not a button's: a row with a name in it stands as high as one without. */

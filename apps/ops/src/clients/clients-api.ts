@@ -20,6 +20,7 @@ import {
 import type { components, paths } from "../api-schema.ts";
 
 export type ClientAttribution = Success<paths["/api/clients/{id}/attribution"]["get"]>;
+export type TagLink = Success<paths["/api/clients/{id}/link-tag/links"]["get"]>["links"][number];
 export type ClientUsage = Success<paths["/api/clients/{id}/usage"]["get"]>;
 export type HeardFromAnswer = Sent<paths["/api/clients/{id}/heard-from"]["post"]>;
 export type LeadLost = Sent<paths["/api/clients/{id}/lost"]["post"]>;
@@ -40,6 +41,10 @@ export const clientsApi = {
   usage: (id: string) => client.get("/api/clients/{id}/usage", { path: { id } }),
   setHeardFrom: (id: string, body: HeardFromAnswer) =>
     client.post("/api/clients/{id}/heard-from", { path: { id }, body }),
+  tagLinks: (id: string) => client.get("/api/clients/{id}/link-tag/links", { path: { id } }),
+  tagToLink: (id: string, linkId: string) =>
+    client.post("/api/clients/{id}/link-tag", { path: { id }, body: { link_id: linkId } }),
+  untag: (id: string) => client.delete("/api/clients/{id}/link-tag", { path: { id } }),
   setLost: (id: string, body: LeadLost) => client.post("/api/clients/{id}/lost", { path: { id }, body }),
   /** The city they are in, one of ours or elsewhere; null to go by their visits and pincodes. */
   setCity: (id: string, city: string | null) => client.post("/api/clients/{id}/city", { path: { id }, body: { city } }),

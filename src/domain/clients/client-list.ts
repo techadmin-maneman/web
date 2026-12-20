@@ -5,11 +5,11 @@
 // Finding one by name or number is src/routes/ops/clients.ts.
 
 import { stageSql, type ClientStage, type StageDays } from "./client-stage.ts";
-import { notAClientSql } from "./not-a-client.ts";
-import { clientCityOf, withinReach } from "./places.ts";
+import { isHeldSql } from "./not-a-client.ts";
+import { broughtWithinReachSql, clientCityOf, withinReach } from "./places.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
-import type { ChannelCode } from "../../policy/channels.ts";
+import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 
 /** How many clients a page lists. */
 export const CLIENTS_PER_PAGE = 50;
@@ -91,7 +91,7 @@ const LAST_DONE = `(SELECT MAX(done.window_start) FROM appointments done WHERE d
 
 /** That the client is one the narrowing keeps, where `narrowed` binds narrowingOf's JSON. */
 const IS_KEPT = (narrowed: string): string => `(${asked(narrowed, "source")} IS NULL OR ${asked(narrowed, "source")} =
-      COALESCE((SELECT found.attributed_channel FROM person_attribution found WHERE found.person_id = client.id), 'direct'))
+      COALESCE((SELECT ${clientChannelSql("found")} FROM person_attribution found WHERE found.person_id = client.id), 'direct'))
     AND (${asked(narrowed, "package")} IS NULL OR client.package = ${asked(narrowed, "package")})
     AND (${asked(narrowed, "care")} IS NULL OR EXISTS (SELECT 1 FROM care_owners care
       WHERE care.person_id = client.id AND care.email = ${asked(narrowed, "care")}))
@@ -121,7 +121,7 @@ function narrowingOf(narrowed: ClientNarrowing, today: string): string {
 }
 
 /** Everyone but the erased, and those who wrote to us and are marked not a client. */
-const IS_LISTED = `client.erased_at IS NULL AND NOT ${notAClientSql("client")}`;
+const IS_LISTED = isHeldSql("client");
 
 /** What the person whose ID `person` is has paid, less what was refunded, in paise, in SQL: Paid to date. */
 export const paidToDateSql = (person: string): string =>
@@ -266,8 +266,7 @@ export async function narrowingChoices(db: D1Database, reach: string | null): Pr
     db
       .prepare(
         `SELECT l.id, l.name FROM campaign_links l
-         WHERE EXISTS (SELECT 1 FROM touches t JOIN people came ON came.id = t.person_id
-           WHERE t.link_id = l.id AND ${withinReach("client", "came", "?1")}) ORDER BY l.name`,
+         WHERE ${broughtWithinReachSql("l.id", "?1")} ORDER BY l.name`,
       )
       .bind(reach),
   ]);

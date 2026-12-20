@@ -12,6 +12,9 @@ export const onlyWroteSql = (alias: string): string => `(${alias}.client_since I
 export const notAClientSql = (alias: string): string =>
   `(${alias}.not_client_at IS NOT NULL AND ${onlyWroteSql(alias)})`;
 
+/** That the person `alias` names is a lead or a client we hold, in SQL: not erased, nor marked not a client. */
+export const isHeldSql = (alias: string): string => `(${alias}.erased_at IS NULL AND NOT ${notAClientSql(alias)})`;
+
 /** That the person `alias` names may be marked so, in SQL: all they did was write, and nobody has marked them. */
 export const markableSql = (alias: string): string => `(${alias}.not_client_at IS NULL AND ${onlyWroteSql(alias)})`;
 

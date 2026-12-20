@@ -16,8 +16,8 @@ import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
-import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
-import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
+import { Narrowing, SortHeads, TableEnd, TableTotal, type FootRow } from "@maneman/ui/TableTools";
+import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -31,13 +31,13 @@ import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
-import { OpsLink } from "../frame/Shell.tsx";
-import { useAccess } from "../lib/access.ts";
+import { NAMING_A_LINKS_PEOPLE, useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
 import { campaignLinksApi, type CampaignLink, type CampaignLinks } from "./campaign-links-api.ts";
 import { OfferForm, SocietyForm } from "./CampaignLinkForms.tsx";
 import { LinkRecord } from "./LinkRecord.tsx";
+import { LinkPeople, OtherPeople, ReferredPeople } from "./PeopleDrawer.tsx";
 import styles from "./campaign-links.module.css";
 
 const dayOf = (at: string) => listDate(indiaDate(at), yearInIndia(apiNow()));
@@ -72,7 +72,7 @@ const MADE = "early";
 const CODE = "first";
 const HOST = "first";
 
-/** The table's columns; People has no total, since one person may have come through two links. */
+/** The table's columns; People adds up, as each person is on one link alone. */
 const COLUMNS: readonly Column<CampaignLink>[] = [
   { label: copy.columns.name, sort: (link) => link.name },
   { label: copy.columns.state, choice: (link) => copy.states[stateOf(link)], width: "count" },
@@ -100,7 +100,14 @@ const COLUMNS: readonly Column<CampaignLink>[] = [
     figure: true,
     width: "count",
   },
-  { label: copy.columns.people, sort: (link) => link.people, figure: true, width: "count", givesWay: PEOPLE },
+  {
+    label: copy.columns.people,
+    sort: (link) => link.people,
+    total: (links) => quantity(sumOf(links, (link) => link.people)),
+    figure: true,
+    width: "count",
+    givesWay: PEOPLE,
+  },
   {
     label: copy.columns.made,
     sort: (link) => link.created_at,
@@ -160,21 +167,59 @@ function useLinkActions(): readonly ChosenAction<CampaignLink>[] {
   ];
 }
 
-/** How many people the link brought, opening Clients narrowed to them; none, a figure alone. */
-function People({ link }: { link: CampaignLink }) {
-  if (link.people === 0) return <>{quantity(link.people)}</>;
+/** What a figure of people opens: a link's, by its ID, those referred, or those neither brought. */
+type PeopleOpened = { readonly link: string } | "referred" | "neither";
+
+/** Opens the people a figure counts; null where the caller may not see who they are. */
+type OpenPeople = ((opened: PeopleOpened) => void) | null;
+
+/** How many people, opening the list of them; nobody, or people the caller may not see, a figure alone. */
+function People(props: { count: number; of: PeopleOpened; name: string; onOpen: OpenPeople }) {
+  const { count, of, onOpen } = props;
+  if (count === 0 || onOpen === null) return <>{quantity(count)}</>;
   return (
-    <OpsLink
-      className={textLinkLook({ compact: true, tight: true })}
-      to={`/clients?link=${link.id}`}
-      label={copy.peopleFrom(link.people, link.name)}
+    <TextButton
+      compact
+      tight="figure"
+      aria-label={props.name}
+      aria-haspopup="dialog"
+      onClick={() => {
+        onOpen(of);
+      }}
     >
-      {quantity(link.people)}
-    </OpsLink>
+      {quantity(count)}
+    </TextButton>
   );
 }
 
-function LinkCells({ link }: { link: CampaignLink }) {
+/** Beneath the links' total: those on no link, and everyone; while the table holds every link. */
+function footOf(counts: CampaignLinks["people"], onOpen: OpenPeople): readonly FootRow[] {
+  const { referred, neither, everyone } = counts;
+  const column = copy.columns.people;
+  return [
+    {
+      ...copy.foot.referrals,
+      column,
+      figure: <People count={referred} of="referred" name={copy.people.ofReferrals(referred)} onOpen={onOpen} />,
+    },
+    {
+      ...copy.foot.neither,
+      column,
+      figure: <People count={neither} of="neither" name={copy.people.ofNeither(neither)} onOpen={onOpen} />,
+    },
+    { label: copy.foot.everyone, column, figure: quantity(everyone), sum: true },
+  ];
+}
+
+function LinkCells({ link, onPeople }: { link: CampaignLink; onPeople: OpenPeople }) {
+  const people = (
+    <People
+      count={link.people}
+      of={{ link: link.id }}
+      name={copy.peopleFrom(link.people, link.name)}
+      onOpen={onPeople}
+    />
+  );
   return (
     <>
       <td>
@@ -199,27 +244,26 @@ function LinkCells({ link }: { link: CampaignLink }) {
       <td className={FIGURE}>
         {quantity(link.touches)}
         <CellDetail once={PEOPLE} name={copy.columns.people}>
-          <People link={link} />
+          {people}
         </CellDetail>
       </td>
-      <td className={classes(FIGURE, givesWay(PEOPLE))}>
-        <People link={link} />
-      </td>
+      <td className={classes(FIGURE, givesWay(PEOPLE))}>{people}</td>
       <td className={classes(styles.day, givesWay(MADE))}>{madeOn(link)}</td>
     </>
   );
 }
 
-function LinksTable(props: { links: readonly CampaignLink[]; onOpen: (id: string) => void }) {
-  const view = useTableView(props.links, COLUMNS, {
+function LinksTable(props: { list: CampaignLinks; onOpen: (id: string) => void; onPeople: OpenPeople }) {
+  const { links, people } = props.list;
+  const view = useTableView(links, COLUMNS, {
     search: (link) => `${link.name} ${link.code} ${link.utm_campaign}`,
   });
   const choosing = useChoosing(view.shown, (link) => link.id, useLinkActions());
   return (
     <>
-      {props.links.length > 0 && <Narrowing view={view} label={copy.find} />}
+      {links.length > 0 && <Narrowing view={view} label={copy.find} />}
       <ChosenActions choosing={choosing} />
-      {props.links.length === 0 ? (
+      {links.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
         <>
@@ -236,11 +280,16 @@ function LinksTable(props: { links: readonly CampaignLink[]; onOpen: (id: string
                   <tr key={link.id}>
                     <ChooseRow choosing={choosing} row={link} name={link.name} />
                     <LinkHead link={link} onOpen={props.onOpen} />
-                    <LinkCells link={link} />
+                    <LinkCells link={link} onPeople={props.onPeople} />
                   </tr>
                 ))}
               </tbody>
-              <TableTotal view={view} before={choosing.columns} />
+              <TableTotal
+                view={view}
+                label={view.narrowed ? undefined : copy.foot.links}
+                before={choosing.columns}
+                rows={view.narrowed ? [] : footOf(people, props.onPeople)}
+              />
             </Table>
           </TableScroll>
           <TableEnd view={view} />
@@ -248,6 +297,15 @@ function LinksTable(props: { links: readonly CampaignLink[]; onOpen: (id: string
       )}
     </>
   );
+}
+
+/** The people a figure opened, beside the list; nothing for a link deleted meanwhile. */
+function OpenedPeople(props: { opened: PeopleOpened; list: CampaignLinks; onClose: () => void }) {
+  const { opened, list, onClose } = props;
+  if (opened === "referred") return <ReferredPeople figure={list.people.referred} onClose={onClose} />;
+  if (opened === "neither") return <OtherPeople figure={list.people.neither} onClose={onClose} />;
+  const link = list.links.find(({ id }) => id === opened.link);
+  return link && <LinkPeople id={link.id} name={link.name} figure={link.people} onClose={onClose} />;
 }
 
 /** A link's record, beside the list. */
@@ -305,8 +363,10 @@ const EVERY_MS = 10 * 60_000;
 export function CampaignLinksScreen() {
   const { loaded, refresh, retry } = useLiveLoad(campaignLinksApi.list, EVERY_MS);
   const [open, setOpen] = useState<string | null>(null);
+  const [people, setPeople] = useState<PeopleOpened | null>(null);
   const [said, say] = useSaid();
   const access = useAccess();
+  const seesPeople = access.mayCall("GET /api/campaign-links/{id}/people") && access.reaches(NAMING_A_LINKS_PEOPLE);
   const links = loaded.state === "loaded" ? loaded.value.links : [];
   const live = links.filter((link) => link.retired_at === null).length;
   useHeaderSub(live === 0 ? undefined : copy.live(live));
@@ -322,10 +382,20 @@ export function CampaignLinksScreen() {
         {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
         {loaded.state === "loaded" && (
           <LinksTable
-            links={links}
+            list={loaded.value}
             onOpen={(id) => {
               say(null);
               setOpen(id);
+            }}
+            onPeople={seesPeople ? setPeople : null}
+          />
+        )}
+        {loaded.state === "loaded" && people !== null && (
+          <OpenedPeople
+            opened={people}
+            list={loaded.value}
+            onClose={() => {
+              setPeople(null);
             }}
           />
         )}

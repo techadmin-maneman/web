@@ -1,0 +1,187 @@
+// Tagging a client to the campaign link ops know brought them (docs/decisions/0421-one-campaign-link-a-person.md): the
+// links found by name, city or code, one of them picked, retired ones too; and the tag changed or taken off, which puts
+// back what was recorded.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Badge } from "@maneman/ui/Badge";
+import { ChoiceCard } from "@maneman/ui/ChoiceCard";
+import { DeleteAction } from "@maneman/ui/DeleteAction";
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { Fieldset } from "@maneman/ui/Field";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { Refused } from "@maneman/ui/Refusal";
+import { SearchInput } from "@maneman/ui/SearchInput";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { useLoad } from "@maneman/ui/useLoad";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { LIST_TOOLS } from "@maneman/ui/words";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { useCallback, useId, useState } from "react";
+import { campaignLinks } from "../content/campaign-links.ts";
+import { foundUs } from "../content/found-us.ts";
+import { dayOf } from "../cohorts/index.ts";
+import { clientsApi, type ClientAttribution, type TagLink } from "./clients-api.ts";
+import styles from "./tag-to-link.module.css";
+
+const copy = foundUs.tagging;
+
+/** "Society · Gurgaon · 12 Sep" */
+const aboutLink = (link: TagLink) =>
+  [campaignLinks.kinds[link.kind], link.city, dayOf(link.created_at)].filter((word) => word !== null).join(" · ");
+
+const matches = (link: TagLink, typed: string) =>
+  `${link.name} ${link.code} ${link.city ?? ""}`.toLowerCase().includes(typed.trim().toLowerCase());
+
+/** The links, narrowed as a name, a city or a code is typed, each to pick. */
+function LinkChoices(props: {
+  links: readonly TagLink[];
+  typed: string;
+  onType: (typed: string) => void;
+  picked: string | null;
+  onPick: (id: string) => void;
+  busy: boolean;
+}) {
+  const found = props.links.filter((link) => matches(link, props.typed));
+  return (
+    <div className={styles.stack}>
+      <SearchInput label={campaignLinks.find} value={props.typed} onChange={props.onType} />
+      {found.length === 0 ? (
+        <EmptyState look="panel" line={LIST_TOOLS.none(props.typed)} />
+      ) : (
+        <Fieldset legend={campaignLinks.title}>
+          <div className={styles.stack}>
+            {found.map((link) => (
+              <ChoiceCard
+                key={link.id}
+                name="link"
+                look="round"
+                checked={props.picked === link.id}
+                disabled={props.busy}
+                onChange={() => {
+                  props.onPick(link.id);
+                }}
+              >
+                <span className={styles.link}>
+                  <span className={styles.words}>
+                    <span>{link.name}</span>
+                    <span className={styles.about}>{aboutLink(link)}</span>
+                  </span>
+                  {link.retired_at !== null && <Badge tone="neutral">{campaignLinks.states.retired}</Badge>}
+                </span>
+              </ChoiceCard>
+            ))}
+          </div>
+        </Fieldset>
+      )}
+    </div>
+  );
+}
+
+interface Tagging {
+  readonly clientId: string;
+  readonly name: string;
+  /** The tag they have; null for none. */
+  readonly tag: ClientAttribution["tag"];
+  /** What was recorded of their first touch, in words; null for nothing. */
+  readonly recorded: string | null;
+  readonly onClose: () => void;
+  /** What was done, once it is. */
+  readonly onDone: (said: string) => void;
+}
+
+/** The pick on its way to us, one at a time, and why the last was refused. */
+function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[]) {
+  const now = tag?.link_id ?? null;
+  const [picked, setPicked] = useState(now);
+  const [typed, setTyped] = useState("");
+  const [refused, setRefused] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const chosen = links.find((link) => link.id === picked);
+  return {
+    picked,
+    typed,
+    refused,
+    busy,
+    ready: chosen !== undefined && picked !== now,
+    pick: (id: string) => {
+      setRefused(null);
+      setPicked(id);
+    },
+    /** A pick the words typed hide is let go, so what is saved is always in view. */
+    type: (words: string) => {
+      setTyped(words);
+      if (chosen !== undefined && !matches(chosen, words)) setPicked(now);
+    },
+    save: () =>
+      once(async () => {
+        if (chosen === undefined || picked === now) return;
+        setRefused(null);
+        const answer = await clientsApi.tagToLink(clientId, chosen.id);
+        if (answer.ok) onDone(copy.tagged(chosen.name));
+        else setRefused(answer);
+      }),
+  };
+}
+
+export function TagToLink(props: Tagging) {
+  const { clientId, name, recorded } = props;
+  const form = useId();
+  const read = useCallback(() => clientsApi.tagLinks(clientId), [clientId]);
+  const [loaded, retry] = useLoad(read);
+  const links = loaded.state === "loaded" ? loaded.value.links : [];
+  const tagging = useTagging(props, links);
+  const foot = (
+    <div className={styles.foot}>
+      <SubmitButton form={form} busy={tagging.busy} disabled={!tagging.ready}>
+        {tagging.busy ? copy.saving : copy.save}
+      </SubmitButton>
+      {props.tag !== null && (
+        <DeleteAction
+          icon={ACTION_ICONS.undo2}
+          tone="danger"
+          name={name}
+          disabled={tagging.busy}
+          words={{ ...copy.removing, warning: () => copy.removing.warning(recorded) }}
+          send={() => clientsApi.untag(clientId)}
+          refusal={(code) => errorText(foundUs.errors, { code })}
+          onDeleted={() => {
+            props.onDone(copy.removed);
+          }}
+        />
+      )}
+    </div>
+  );
+  return (
+    <FormDrawer
+      title={copy.title(name)}
+      busy={tagging.busy}
+      onClose={props.onClose}
+      foot={links.length > 0 ? foot : undefined}
+    >
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {loaded.state === "loaded" && links.length === 0 && <EmptyState look="panel" line={campaignLinks.none} />}
+      {links.length > 0 && (
+        <form
+          id={form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void tagging.save();
+          }}
+        >
+          <LinkChoices
+            links={links}
+            typed={tagging.typed}
+            onType={tagging.type}
+            picked={tagging.picked}
+            onPick={tagging.pick}
+            busy={tagging.busy}
+          />
+          <Refused failed={tagging.refused} errors={foundUs.errors} />
+        </form>
+      )}
+    </FormDrawer>
+  );
+}

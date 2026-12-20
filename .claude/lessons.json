@@ -2610,6 +2610,49 @@
    "added": "2026-12-20",
    "ref": "eslint.config.ts",
    "automate": "lint"
+  },
+  {
+   "id": "M292",
+   "class": "security",
+   "triggers": [
+    "api",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a list of records to choose from, offered on a person's page: a login of some cities gets only those its other lists name, and the write refuses the rest",
+   "source": "PR 9 review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/attribution/link-tag.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M293",
+   "class": "layout",
+   "triggers": [
+    "form",
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a refusal beneath a long list in a drawer: brought into view whole above the pinned foot, measured against the foot's own top and not its button",
+   "source": "PR 9 review round 1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/link-tag.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M294",
+   "class": "data",
+   "triggers": [
+    "data",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a value that now stands over a recorded one (a tag's channel): every reader of the recorded one is listed with its reason, each is tested with the new one set, and what the client said is never derived from it",
+   "source": "PR 9 review round 1",
+   "added": "2026-12-20",
+   "ref": "test/node/architecture/client-channel-readers.test.ts",
+   "automate": "test"
   }
  ]
 }

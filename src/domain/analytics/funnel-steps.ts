@@ -7,7 +7,7 @@
 
 import { tierOf } from "../../config/visit-types.ts";
 import { careMinutesBetween, type CareHours } from "../../policy/care-hours.ts";
-import { CHANNELS, type ChannelCode } from "../../policy/channels.ts";
+import { CHANNELS, clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
 import { leadLostReasons } from "../leads/lost-words.ts";
 import type { ChannelBy } from "./acquisition.ts";
@@ -45,7 +45,7 @@ const FIRST_FITS = `SELECT a.person_id, MIN(a.window_start) AS at,
 /** Each client's first lead, when it came. */
 const FIRST_LEADS = "SELECT person_id, MIN(created_at) AS first_at FROM leads GROUP BY person_id";
 
-const channelOf = (by: ChannelBy) => (by === "first" ? "pa.attributed_channel" : "pa.last_touch_channel");
+const channelOf = (by: ChannelBy) => (by === "first" ? clientChannelSql("pa") : "pa.last_touch_channel");
 
 const known = (code: string | null): ChannelCode => CHANNELS.find((each) => each.code === code)?.code ?? "direct";
 

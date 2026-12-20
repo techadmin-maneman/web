@@ -5,6 +5,7 @@
 
 import { Link } from "@maneman/ui/router";
 import { Tabs, TAB } from "@maneman/ui/Tabs";
+import { STOCK_VIEW_NAMES } from "../content.ts";
 import { useMayCall, type OpsCall } from "../lib/access.ts";
 import {
   mayOpen,
@@ -21,7 +22,6 @@ import {
   STOCK_VIEWS,
   stockPath,
 } from "../route.ts";
-import { stock } from "../content/stock.ts";
 import { mayOpenView } from "../stock/views.ts";
 import type { Waiting } from "../tasks/decided.ts";
 import styles from "./group-tabs.module.css";
@@ -90,7 +90,7 @@ function StockTabs({ route }: { readonly route: WorkRoute }) {
   const mayAsk = (call: OpsCall) => mayCall === null || mayCall.has(call);
   return STOCK_VIEWS.filter((view) => mayOpenView(view, mayAsk)).map((view) => (
     <Link key={view} className={TAB} to={stockPath(view)} current={route.page === "stock" && route.view === view}>
-      {stock.views.names[view]}
+      {STOCK_VIEW_NAMES[view]}
     </Link>
   ));
 }
@@ -122,7 +122,7 @@ export function GroupTabs({ route }: { readonly route: WorkRoute }) {
         )}
       </Tabs>
       {inventory && route.page === "stock" && (
-        <Tabs label={stock.title} className={styles.stockViews}>
+        <Tabs label={SECTION_NAMES.stock} className={styles.stockViews}>
           <StockTabs route={route} />
         </Tabs>
       )}

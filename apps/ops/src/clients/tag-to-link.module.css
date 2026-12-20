@@ -1,0 +1,39 @@
+/* Tagging a client to a campaign link, in a drawer at the page's right (./TagToLink.tsx). */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+/* A link to choose: its words, and at the end whether it is retired. */
+.link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  min-width: 0;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.about {
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  width: 100%;
+}

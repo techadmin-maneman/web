@@ -13,13 +13,14 @@ import {
 import { auditStatementIfDeleted, type AuditActor } from "../platform/audit.ts";
 
 /**
- * Nobody who came through the link has left their details, by a form or a message with their number, and no cost
- * stands on it; `id` is the SQL for its ID.
+ * Nobody who came through the link has left their details, by a form or a message with their number, nobody is tagged
+ * to it, and no cost stands on it; `id` is the SQL for its ID.
  */
 export function convertedNoOne(id: string): string {
   return `(NOT EXISTS (SELECT 1 FROM touches v WHERE v.link_id = ${id} AND (v.person_id IS NOT NULL
       OR (v.visitor_id IS NOT NULL AND EXISTS (SELECT 1 FROM touches o WHERE o.visitor_id = v.visitor_id
         AND (o.person_id IS NOT NULL OR o.mobile_e164 IS NOT NULL)))))
+    AND NOT EXISTS (SELECT 1 FROM person_attribution WHERE tagged_link_id = ${id})
     AND NOT EXISTS (SELECT 1 FROM spend_entries WHERE link_id = ${id} AND removed_at IS NULL))`;
 }
 

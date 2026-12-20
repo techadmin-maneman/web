@@ -229,6 +229,14 @@ export function withinReach(kind: PlacedRecord, row: string, param: string): str
 }
 
 /**
+ * Whether a campaign link brought someone in the cities bound at `reach` (reachBinding), in SQL over the link's ID, so that one
+ * elsewhere is not named to staff who reach none it brought.
+ */
+export const broughtWithinReachSql = (link: string, reach: string): string =>
+  `EXISTS (SELECT 1 FROM touches t JOIN people came ON came.id = t.person_id
+     WHERE t.link_id = ${link} AND ${withinReach("client", "came", reach)})`;
+
+/**
  * The same condition for a record named by its id alone, `id` an SQL expression, as a list read from elsewhere carries
  * it.
  */

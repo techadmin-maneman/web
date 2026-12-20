@@ -14,9 +14,10 @@ const COMPONENT = /<([A-Z][A-Za-z]*)(?![A-Za-z])/g;
 const KEEPS_WORDS: Readonly<Record<string, number>> = {
   // A line's time, on Activity's page and on a client's History thread, opening what was kept.
   "activity/Entries.tsx": 2,
+  // A link's name, and a figure that opens the people it counts.
+  "campaign-links/CampaignLinksScreen.tsx": 2,
   // A record's name, or its number, that opens it.
   "areas/Waiting.tsx": 1,
-  "campaign-links/CampaignLinksScreen.tsx": 1,
   "care/TeamTable.tsx": 1,
   "cities/CityList.tsx": 1,
   "cohorts/CohortsScreen.tsx": 1,

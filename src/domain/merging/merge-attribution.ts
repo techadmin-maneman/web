@@ -29,6 +29,9 @@ export const endedNotesLetGo = (db: D1Database, { kept, merged }: Pair): D1Prepa
     )
     .bind(kept, merged);
 
+/** The campaign link ops tagged them to: the kept record's, else the other's, so the two are one person on one link. */
+const TAGGED = ["tagged_link_id", "tagged_channel", "tagged_by", "tagged_at"] as const;
+
 /** The statements, to follow the touches' own move in the merge's batch. */
 export function attributionStatements(db: D1Database, { kept, merged }: Pair, at: string): D1PreparedStatement[] {
   const answers = [
@@ -36,6 +39,10 @@ export function attributionStatements(db: D1Database, { kept, merged }: Pair, at
       (column) => `${column} = iif(person_attribution.heard_from IS NULL, was.${column}, person_attribution.${column})`,
     ),
     ...LOST.map((column) => `${column} = iif(${THEIRS_STANDS}, was.${column}, person_attribution.${column})`),
+    ...TAGGED.map(
+      (column) =>
+        `${column} = iif(person_attribution.tagged_link_id IS NULL, was.${column}, person_attribution.${column})`,
+    ),
     "lost_no_contact = MAX(person_attribution.lost_no_contact, was.lost_no_contact)",
     "calls_stopped_at = COALESCE(person_attribution.calls_stopped_at, was.calls_stopped_at)",
   ];
