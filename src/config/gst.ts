@@ -14,6 +14,12 @@ export const GST_CODES: Readonly<Record<VisitType, string>> = {
   consultation: "999721",
 };
 
+/**
+ * Dye, on a line of its own on every visit, first fits and replacements too: a service, by its SAC, at 5%, the one
+ * place its rate is held while the CA has still to confirm it (docs/decisions/0428-dye.md).
+ */
+export const DYE_GST = { code: "999721", percent: 5 } as const;
+
 /** The part of a GST-inclusive amount before GST. */
 export function exGst(amount: number, percent: number): number {
   return Math.round((amount * 100) / (100 + percent));

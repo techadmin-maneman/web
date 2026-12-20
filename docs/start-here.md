@@ -44,7 +44,7 @@ this map, or when the map names something that no longer exists.
   night from the drives done), `driving-report` (Reports › Driving: drives planned against taken), `packages` (each package and its figures, and when its
   visits fall due), `packages-console` (a package added, changed, ordered or deleted in the console), `client-prices`
   (a first fit priced by the hair system made to the client, and any visit's price from its parts),
-  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch)
+  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch), `dye` (dye's minutes and price on a service)
 - **Rules** (`src/policy/`): `booking`, `slot-times`, `site-booking`, `moving-a-visit`, `prepayment`, `services`,
   `visit-length`, `day-plan` (where a visit can start in a technician's day), `learned-drives` (which drives are
   learned from, and the pace a day takes), `packages` (a visit's price from its

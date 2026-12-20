@@ -40,6 +40,17 @@ export interface Rows {
     readonly told_at: string | null;
     readonly last_told_at: string | null;
   };
+  readonly appointment_dyes: {
+    readonly appointment_id: string;
+    readonly added_at: string;
+    readonly added_from: string;
+    readonly minutes: number;
+    readonly amount: number;
+    readonly amount_ex_gst: number;
+    readonly gst_percent: number;
+    readonly agreed_at: string | null;
+    readonly removed_at: string | null;
+  };
   readonly appointments: {
     readonly id: string;
     readonly fsm_id: string;
@@ -661,6 +672,12 @@ export interface Rows {
     readonly factor_pct: number;
     readonly drives: number;
     readonly learned_at: string;
+  };
+  readonly dye_minutes: {
+    readonly id: number;
+    readonly minutes: number;
+    readonly updated_by: string;
+    readonly updated_at: string;
   };
   readonly erasure_follow_ups: {
     readonly person_id: string;
@@ -1718,6 +1735,7 @@ export interface Rows {
     readonly updated_at: string;
     readonly books_item_id: string | null;
     readonly description: string | null;
+    readonly dye_minutes: number | null;
   };
   readonly sessions: {
     readonly id: string;
@@ -1796,6 +1814,10 @@ export interface Rows {
     readonly starts_at: string | null;
     readonly technician_chosen: number;
     readonly booked_from: string | null;
+    readonly dye_minutes: number | null;
+    readonly dye_amount: number | null;
+    readonly dye_amount_ex_gst: number | null;
+    readonly dye_gst_percent: number | null;
   };
   readonly slot_times: {
     readonly id: string;

@@ -22917,7 +22917,7 @@ export interface paths {
                 header?: never;
                 path: {
                     name: string;
-                    item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement";
+                    item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement" | "dye" | "dye_first_fit" | "dye_service" | "dye_replacement";
                     tier: string;
                     valid_from: string;
                 };
@@ -41121,7 +41121,7 @@ export interface components {
         };
         Price: {
             /** @enum {string} */
-            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement";
+            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement" | "dye" | "dye_first_fit" | "dye_service" | "dye_replacement";
             tier: string;
             /** @description In paise, before GST. */
             amount_ex_gst: number;
@@ -41140,7 +41140,7 @@ export interface components {
              * @description A kind of visit, a hair system, or one of the two late fees.
              * @enum {string}
              */
-            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement";
+            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement" | "dye" | "dye_first_fit" | "dye_service" | "dye_replacement";
             /** @description For a visit, the code of one of its kind's services; for a hair system, its stock code; for a late fee, standard. */
             tier: string;
             /** @description In paise, GST included: what the client pays. */
@@ -41154,7 +41154,7 @@ export interface components {
              * @description A kind of visit, a hair system, or one of the two late fees.
              * @enum {string}
              */
-            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement";
+            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement" | "dye" | "dye_first_fit" | "dye_service" | "dye_replacement";
             /** @description For a visit, the code of one of its kind's services; for a hair system, its stock code; for a late fee, standard. */
             tier: string;
             /** @description In paise, GST included: what the client pays. */
@@ -41170,7 +41170,7 @@ export interface components {
         };
         PriceWithdrawal: {
             /** @enum {string} */
-            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement";
+            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement" | "dye" | "dye_first_fit" | "dye_service" | "dye_replacement";
             tier: string;
             /** Format: date */
             valid_from: string;
@@ -41264,7 +41264,7 @@ export interface components {
         CityPrice: {
             city: string;
             /** @enum {string} */
-            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement";
+            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement" | "dye" | "dye_first_fit" | "dye_service" | "dye_replacement";
             tier: string;
             amount_ex_gst: number;
             /** @description In paise, GST included. */
@@ -41290,7 +41290,7 @@ export interface components {
         };
         CityPriceChange: {
             /** @enum {string} */
-            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement";
+            item: "consultation" | "first_fit" | "service" | "replacement" | "hair_system" | "late_fee_first_fit" | "late_fee_replacement" | "dye" | "dye_first_fit" | "dye_service" | "dye_replacement";
             tier: string;
             /** @description In paise, GST included: what the client pays. */
             amount: number;

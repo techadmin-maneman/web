@@ -74802,7 +74802,11 @@ Request body:
         "replacement",
         "hair_system",
         "late_fee_first_fit",
-        "late_fee_replacement"
+        "late_fee_replacement",
+        "dye",
+        "dye_first_fit",
+        "dye_service",
+        "dye_replacement"
       ]
     },
     "tier": {
@@ -74856,7 +74860,11 @@ Request body:
         "replacement",
         "hair_system",
         "late_fee_first_fit",
-        "late_fee_replacement"
+        "late_fee_replacement",
+        "dye",
+        "dye_first_fit",
+        "dye_service",
+        "dye_replacement"
       ],
       "description": "A kind of visit, a hair system, or one of the two late fees."
     },
@@ -74907,7 +74915,11 @@ Request body:
         "replacement",
         "hair_system",
         "late_fee_first_fit",
-        "late_fee_replacement"
+        "late_fee_replacement",
+        "dye",
+        "dye_first_fit",
+        "dye_service",
+        "dye_replacement"
       ],
       "description": "A kind of visit, a hair system, or one of the two late fees."
     },
@@ -74964,7 +74976,11 @@ Request body:
         "replacement",
         "hair_system",
         "late_fee_first_fit",
-        "late_fee_replacement"
+        "late_fee_replacement",
+        "dye",
+        "dye_first_fit",
+        "dye_service",
+        "dye_replacement"
       ]
     },
     "tier": {
@@ -75413,7 +75429,11 @@ Request body:
         "replacement",
         "hair_system",
         "late_fee_first_fit",
-        "late_fee_replacement"
+        "late_fee_replacement",
+        "dye",
+        "dye_first_fit",
+        "dye_service",
+        "dye_replacement"
       ]
     },
     "tier": {
@@ -75544,7 +75564,11 @@ Request body:
         "replacement",
         "hair_system",
         "late_fee_first_fit",
-        "late_fee_replacement"
+        "late_fee_replacement",
+        "dye",
+        "dye_first_fit",
+        "dye_service",
+        "dye_replacement"
       ]
     },
     "tier": {

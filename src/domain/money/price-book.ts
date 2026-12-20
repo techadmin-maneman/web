@@ -22,13 +22,31 @@ import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { STANDARD_TIER, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstPriceDay } from "../../policy/prices.ts";
+import { DYE_VISITS, type DyeVisit } from "../../policy/dye.ts";
 import { isOffered } from "../../policy/services.ts";
 import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
 import { serviceOf } from "../booking/services.ts";
 import { amountOf, priceFrom, priceInForce, type Price } from "./price-lookup.ts";
 
-/** What the book prices: each kind of visit, by its services' tiers, each hair system, and the two late fees. */
-export const PRICE_ITEMS = [...VISIT_TYPES, "hair_system", "late_fee_first_fit", "late_fee_replacement"] as const;
+/**
+ * Dye's prices (docs/decisions/0428-dye.md): the usual one under `dye`, its standard tier, and a service's own, where it
+ * differs, under `dye_<kind>` and that service's tier.
+ */
+export const DYE_ITEMS = ["dye", "dye_first_fit", "dye_service", "dye_replacement"] as const satisfies readonly (
+  "dye" | `dye_${DyeVisit}`
+)[];
+
+/** The kind of visit a service's own dye price is for; null for the usual price or anything not dye. */
+const dyeVisitOf = (item: PriceItem): DyeVisit | null => DYE_VISITS.find((kind) => item === `dye_${kind}`) ?? null;
+
+/** What the book prices: each kind of visit, by its services' tiers, each hair system, the two late fees, and dye. */
+export const PRICE_ITEMS = [
+  ...VISIT_TYPES,
+  "hair_system",
+  "late_fee_first_fit",
+  "late_fee_replacement",
+  ...DYE_ITEMS,
+] as const;
 export type PriceItem = (typeof PRICE_ITEMS)[number];
 
 export type { Price };
@@ -141,11 +159,21 @@ export async function priceRefusal(
     return { field: "item", says: "A replacement costs a new hair patch and its service visit. Price those." };
   }
   if (price.item === "hair_system") return hairSystemRefusal(db, price);
+  if (price.item === "dye") {
+    return price.tier === STANDARD_TIER ? null : { field: "tier", says: "Dye's usual price is the standard tier's." };
+  }
+  const dyeOn = dyeVisitOf(price.item);
+  if (dyeOn !== null) return serviceRefusal(db, dyeOn, price);
   if (!isVisit(price.item)) {
     if (price.tier === STANDARD_TIER) return null;
     return { field: "tier", says: "A late fee has one figure for its kind of visit, the standard tier's." };
   }
-  const service = await serviceOf(db, price.item, price.tier);
+  return serviceRefusal(db, price.item, price);
+}
+
+/** Why a price for a service cannot be set: no service of that kind and code, or one retired by the day. */
+async function serviceRefusal(db: D1Database, kind: VisitType, price: PriceChange): Promise<PriceRefusal | null> {
+  const service = await serviceOf(db, kind, price.tier);
   if (service === null) return { field: "tier", says: "No service of that kind has that code. Add the service first." };
   if (!isOffered(service.retired_date, price.valid_from)) {
     return { field: "valid_from", says: "The service is retired by that day.", retired: true };

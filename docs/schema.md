@@ -35,7 +35,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
 | Two records of one client merged | `second_numbers`, `people` | A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing | The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand |
-| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `changed_demos`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to | Adding the rows since `<T>`, checked against Razorpay's dashboard |
+| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `changed_demos`, `appointment_dyes`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and dye booked or added since is gone from its visit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
@@ -46,7 +46,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Stock | `stock_movements`, `stock_places`, `stock_lots`, `stock_lot_moves`, `kit_deliveries`, `stock_transfers`, `stock_units`, `stock_unit_events`, `piece_returns` | A delivery, transfer, count or loss recorded since, or a job's use, is lost, so what each place holds is wrong; a hub or stockroom added or changed since goes back, and each piece is where it was | Adding the rows since `<T>`, and setting each unit where its latest line of history puts it |
 | Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions`, `retarget_signals`, `audience_members` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion or a look shared since is never sent, and a client fitted since joins no list of our clients | Adding the touches, conversions, looks shared and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears | The rows since `<T>`. `credit_ledger` is only ever added to |
-| Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
+| Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `dye_minutes`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
 | Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a role taken back, is let in again | Setting it again on the Staff page, before anything else |
 | Tasks | `task_owners`, `task_closures`, `task_spans`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
 | The audit log | `audit_log` | Who did what since `<T>` | Adding the rows since `<T>`: they are only ever added |
@@ -70,6 +70,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
+- [appointment_dyes](#appointment_dyes): Dye on a visit, booked with it or added there: its minutes and price, and when the client agreed (ADR 0428).
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
@@ -121,6 +122,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [discount_codes](#discount_codes): The discount codes ops make: a percentage with an optional cap or an amount, the kinds of visit each covers, its last day and limits, and whether it is switched off (ADR 0108).
 - [dispatch_moves](#dispatch_moves): Every move ops make on the dispatch board: from where to where, by whom, why, what FSM said, and whether the client was told (ADR 0069).
 - [drive_factors](#drive_factors): Each city's drive times learned from its technicians' drives, a row a weekday or the weekend and hour: the middle drive's time as a per cent of its estimate and how many drives stand behind it, written afresh each night (ADR 0294).
+- [dye_minutes](#dye_minutes): How long dye usually adds to a visit, as ops set it; no row until they have, so dye is offered nowhere (ADR 0428).
 - [erasure_follow_ups](#erasure_follow_ups): Each erasure Care still finish by hand in the CRM, which the Tasks board lists until they close it (ADR 0066).
 - [events](#events): What happened, for analysis, with no personal data in its payload.
 - [failure_reasons](#failure_reasons): Why a hair system failed, as ops set them, one they took off kept as retired; none means the committed list (ADR 0273).
@@ -341,6 +343,24 @@ Indexes:
 - `alerts_open_by_key`: unique on (`key`), where `resolved_at IS NULL`
 - `alerts_open_told`: on (`told_at`), where `resolved_at IS NULL AND told_at IS NOT NULL`
 - `alerts_resolved`: on (`resolved_at`), where `resolved_at IS NOT NULL`
+
+## appointment_dyes
+
+Dye on a visit, booked with it or added there: its minutes and price, and when the client agreed (ADR 0428).
+
+Made by `0298_dye.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `appointment_id` | TEXT | no |  | primary key; → `appointments.id` |  |
+| `added_at` | TEXT | no |  |  |  |
+| `added_from` | TEXT | no |  |  | 'booking' when it came with the slot, 'visit' when the technician added it there. |
+| `minutes` | INTEGER | no |  |  | How long it adds, from then. |
+| `amount` | INTEGER | no |  |  | In paise: the price with GST, and its parts, as they stood then; 0 on a visit a credit or free visit covers. |
+| `amount_ex_gst` | INTEGER | no |  |  |  |
+| `gst_percent` | INTEGER | no |  |  |  |
+| `agreed_at` | TEXT | yes |  |  | When the client agreed to it; at booking, when the slot was booked. Null until they have. |
+| `removed_at` | TEXT | yes |  |  | When the technician took it off; null while it stands. |
 
 ## appointments
 
@@ -1556,6 +1576,19 @@ Made by `0231_drive_factors.sql`.
 | `factor_pct` | INTEGER | no |  |  |  |
 | `drives` | INTEGER | no |  |  |  |
 | `learned_at` | TEXT | no |  |  |  |
+
+## dye_minutes
+
+How long dye usually adds to a visit, as ops set it; no row until they have, so dye is offered nowhere (ADR 0428).
+
+Made by `0298_dye.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | INTEGER | no |  | primary key | There is only ever the one row. |
+| `minutes` | INTEGER | no |  |  |  |
+| `updated_by` | TEXT | no |  |  | The Access identity that last set it, and when; the audit log holds each change. |
+| `updated_at` | TEXT | no |  |  |  |
 
 ## erasure_follow_ups
 
@@ -3661,7 +3694,7 @@ Triggers: `serviceable_pincodes_in_a_city`, `serviceable_pincodes_moved_to_a_cit
 
 What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).
 
-Made by `0050_services.sql`; changed by `0070_field_record_ours.sql`, `0092_service_description.sql`.
+Made by `0050_services.sql`; changed by `0070_field_record_ours.sql`, `0092_service_description.sql`, `0298_dye.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3676,6 +3709,7 @@ Made by `0050_services.sql`; changed by `0070_field_record_ours.sql`, `0092_serv
 | `updated_at` | TEXT | no |  |  |  |
 | `books_item_id` | TEXT | yes |  |  | The service's item in Zoho Books, once found by name or made. |
 | `description` | TEXT | yes |  |  |  |
+| `dye_minutes` | INTEGER | yes |  |  | How long dye adds to this service, where it differs from the usual; null to take that. |
 
 Indexes:
 
@@ -3746,7 +3780,7 @@ Indexes:
 
 A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).
 
-Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`.
+Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`, `0298_dye.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3802,6 +3836,10 @@ Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_chan
 | `starts_at` | TEXT | yes |  |  | The start a hold keeps (docs/decisions/0210-booking-by-start-time.md), in place of the window's half-slot, and the claims by their day, which booking reads every technician's lock on. Only a new column and an index; the code deployed neither reads nor writes the column. |
 | `technician_chosen` | INTEGER | no | `0` |  | A technician ops chose when booking in the console: the visit is booked fixed with them, never a draft the re-plan may give another. |
 | `booked_from` | TEXT | yes |  |  | Migration number: 0265 contract: docs/decisions/0376-booking-inside-whatsapp.md slot_holds.booked_from gains 'whatsapp', swapped in place as 0120 did for leads.source; no index reads it. backfill: under 2,000 holds on either database, one write each. |
+| `dye_minutes` | INTEGER | yes |  |  | Dye booked with a slot, as part of the hold's minutes and amount, which stay the whole: null when none was. |
+| `dye_amount` | INTEGER | yes |  |  | In paise: dye's price with GST, and its parts. |
+| `dye_amount_ex_gst` | INTEGER | yes |  |  |  |
+| `dye_gst_percent` | INTEGER | yes |  |  |  |
 
 Indexes:
 

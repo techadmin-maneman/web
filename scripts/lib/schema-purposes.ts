@@ -181,6 +181,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   own_patch_acceptances:
     "That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).",
   changed_demos: "A demo made a service of the client's own hair patch: its price, once agreed (ADR 0425).",
+  appointment_dyes:
+    "Dye on a visit, booked with it or added there: its minutes and price, and when the client agreed (ADR 0428).",
   fit_sign_offs:
     "The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).",
   kit_requests:
@@ -256,6 +258,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).",
   services:
     "What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).",
+  dye_minutes:
+    "How long dye usually adds to a visit, as ops set it; no row until they have, so dye is offered nowhere (ADR 0428).",
   packages:
     "Each package a client chooses and stays on: how often its service visit falls due and how many months its hair system is worn; its first fit, service visit and replacement are rows of `services` under its code, which its hair systems name as their product (ADR 0211).",
   sessions:
