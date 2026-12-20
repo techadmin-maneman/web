@@ -36,6 +36,7 @@ import {
 import { cohorts } from "../content/cohorts.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
+import { stepWords } from "../lib/lead-standing.ts";
 import { loadedAs } from "./cells.ts";
 import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer, type OpenAt } from "./CohortDrawer.tsx";
@@ -44,7 +45,6 @@ import type { CohortMessage } from "./CohortSend.tsx";
 import { leadGroupsApi, type Lead, type LeadGroup, type LeadGroupList } from "./cohorts-api.ts";
 import styles from "./cohorts.module.css";
 import { countOf, Square, StandingBar, type Standing } from "./standing.tsx";
-import { stepWords } from "../leads/index.ts";
 
 const copy = cohorts.leads;
 
