@@ -394,7 +394,7 @@ test.describe("the service area", () => {
     const after: OpsReply<"/api/service-area"> = {
       ...before,
       pincodes: [...SERVICE_AREA.pincodes, { ...BANDRA, served: true }],
-      cities_waiting: [{ city: "Mumbai", waiting: 1, to_alert: 0 }],
+      cities_waiting: [],
     };
     const area = changedBy(before, after, json({ changed: 1, served: 3, alerted: 3 }));
     await open(page, "/settings/areas", { "GET /api/service-area": area.read, "POST /api/service-area": area.write });

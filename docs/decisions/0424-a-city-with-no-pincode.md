@@ -28,7 +28,8 @@ city for a pincode we do not hold.
    told us not to contact them. The rule is read as the list is drawn, as a pincode is launched and as each message
    leaves, so a no since then stops it and a yes since then counts. Everyone else stays on the list as "No consent".
    A stop link on such a message records a no even from someone who had never given a yes.
-4. **They hear once,** at the first pincode launched in their city, whose area the message names.
+4. **They hear once,** at the first pincode launched in their city, whose area the message names. Told, they wait no
+   more; nor, once the city is served, does anyone who has not agreed to hear (`stillWaitsSql`).
 5. **Joining by a pincode keeps the city it is in** on the entry, which the person's page shows where nothing says
    better: after an address, the city staff set, and any pincode of theirs in a city of ours.
 6. **The expiry of records holds only for those who agreed to wait.** A place staff gave someone who never agreed to be

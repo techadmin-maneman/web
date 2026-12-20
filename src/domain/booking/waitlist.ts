@@ -18,7 +18,7 @@ import { reachBinding, withinReach } from "../clients/places.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { hindiPlace } from "../../policy/hindi-messages.ts";
 import { cityOfDistrict } from "../../policy/india-cities.ts";
-import { hearsOfLaunches, launchConsentAtSql } from "./city-waitlist.ts";
+import { hearsOfLaunches, launchConsentAtSql, stillWaitsSql } from "./city-waitlist.ts";
 
 interface WaitlistArea {
   /** Null for those who gave a city and no pincode, one row for each city (./city-waitlist.ts). */
@@ -41,9 +41,6 @@ interface WaitlistArea {
 /** Whether a waitlist entry `w` by city is of one who has agreed to hear of a launch there. */
 const CITY_HEARS = `${launchConsentAtSql("w.person_id")} IS NOT NULL`;
 
-/** Whether the city an entry `w` waits for is served, so that only those still to be told wait for it. */
-const CITY_IS_SERVED = `EXISTS (SELECT 1 FROM cities c WHERE c.name = w.city AND c.served = 1 AND c.active = 1)`;
-
 /**
  * The pincodes with someone waiting within reach, and the cities with someone who gave no pincode, the longest wait
  * first, `limit` of them at most. One in none of our cities is seen only by a role given nationally. Once a pincode or a
@@ -63,8 +60,7 @@ export async function waitlistByPincode(
        FROM waitlist_entries w LEFT JOIN serviceable_pincodes p ON p.pincode = w.pincode
          LEFT JOIN pincode_directory d ON d.pincode = w.pincode
        WHERE ${withinReach("waitlist_entry", "w", "?2")}
-         AND iif(w.pincode IS NULL,
-           NOT ${CITY_IS_SERVED} OR (w.alerted_at IS NULL AND ${CITY_HEARS}),
+         AND iif(w.pincode IS NULL, ${stillWaitsSql("w")},
            COALESCE(p.served, 0) = 0 OR (w.launch_alert = 1 AND w.alerted_at IS NULL))
        GROUP BY w.pincode, iif(w.pincode IS NULL, w.city, NULL) ORDER BY oldest, w.pincode, w.city LIMIT ?1`,
     )
@@ -138,7 +134,7 @@ export async function launchPreview(db: D1Database, pincode: string): Promise<La
   const waiting = await db
     .prepare(
       `SELECT COALESCE(SUM(w.pincode IS NOT NULL), 0) AS waiting, COALESCE(SUM(w.pincode IS NULL), 0) AS in_city
-       FROM waitlist_entries w WHERE w.id IN ${WAITING_FOR} AND (w.pincode IS NOT NULL OR w.alerted_at IS NULL)`,
+       FROM waitlist_entries w WHERE w.id IN ${WAITING_FOR} AND (w.pincode IS NOT NULL OR ${stillWaitsSql("w")})`,
     )
     .bind(pincode)
     .first<{ waiting: number; in_city: number }>();
@@ -174,7 +170,7 @@ export async function waitingByCity(db: D1Database): Promise<WaitingInCity[]> {
   const { results } = await db
     .prepare(
       `SELECT w.city, COUNT(*) AS waiting, SUM(CASE WHEN ${TOLD_ON_LAUNCH} THEN 1 ELSE 0 END) AS to_alert
-       FROM waitlist_entries w JOIN people p ON p.id = w.person_id WHERE w.pincode IS NULL AND w.alerted_at IS NULL
+       FROM waitlist_entries w JOIN people p ON p.id = w.person_id WHERE w.pincode IS NULL AND ${stillWaitsSql("w")}
        GROUP BY w.city ORDER BY w.city`,
     )
     .all<WaitingInCity>();

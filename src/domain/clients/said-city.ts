@@ -3,7 +3,7 @@
 // (./places.ts).
 
 import { ELSEWHERE } from "../../policy/leads.ts";
-import { cityWaitlistStatements, launchConsentAtSql } from "../booking/city-waitlist.ts";
+import { cityWaitlistStatements, launchConsentAtSql, stillWaitsSql } from "../booking/city-waitlist.ts";
 import { allCities, listCities } from "../cities/cities.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { indiaCities } from "./india-cities.ts";
@@ -53,7 +53,8 @@ export async function cityOfClient(db: D1Database, personId: string): Promise<Ci
     db
       .prepare(
         `SELECT ${clientCityOf("p")} AS name, p.said_city AS "set", ${addressCityOf("p")} IS NOT NULL AS by_address,
-           EXISTS (SELECT 1 FROM waitlist_entries w WHERE w.person_id = p.id AND w.pincode IS NULL) AS on_waitlist,
+           EXISTS (SELECT 1 FROM waitlist_entries w WHERE w.person_id = p.id AND w.pincode IS NULL
+             AND ${stillWaitsSql("w")}) AS on_waitlist,
            ${launchConsentAtSql("p.id")} IS NOT NULL AS hears_of_launches
          FROM people p WHERE p.id = ?1`,
       )

@@ -32,6 +32,16 @@ export const launchConsentAtSql = (person: string): string => {
     WHEN ${visits} = 1 THEN ${givenAt(person, "whatsapp_visits")} END)`;
 };
 
+/**
+ * Whether `row`, a place by city with no pincode, still waits: nobody has told them of a launch there, and its city is
+ * not served yet, or they have agreed to hear of the next pincode in it. The one rule, for a person's page, the list,
+ * its names and what a launch counts.
+ */
+export const stillWaitsSql = (row: string): string =>
+  `(${row}.alerted_at IS NULL AND (${launchConsentAtSql(`${row}.person_id`)} IS NOT NULL
+    OR NOT EXISTS (SELECT 1 FROM cities gone_to WHERE gone_to.name = ${row}.city AND gone_to.served = 1
+                   AND gone_to.active = 1)))`;
+
 /** Whether the person would be told of a launch now. */
 export const hearsOfLaunches = async (db: D1Database, personId: string): Promise<boolean> =>
   (await db
@@ -92,7 +102,7 @@ export async function peopleWaitingIn(db: D1Database, city: string, reach: strin
       `SELECT p.id, p.name, p.mobile_e164, ${leadSql("p")} AS is_lead, w.created_at AS added_at,
          ${launchConsentAtSql("p.id")} IS NOT NULL AS hears
        FROM waitlist_entries w JOIN people p ON p.id = w.person_id
-       WHERE w.pincode IS NULL AND w.city = ?1 AND w.alerted_at IS NULL AND p.erased_at IS NULL
+       WHERE w.pincode IS NULL AND w.city = ?1 AND ${stillWaitsSql("w")} AND p.erased_at IS NULL
          AND ${withinReach("waitlist_entry", "w", "?2")}
        ORDER BY w.created_at, p.id`,
     )

@@ -20,9 +20,9 @@ import { expiredMessagesStatement } from "../messages/queued-messages.ts";
 
 /**
  * People who never had a visit or a payment (`client_since`, which a visit's write stamps, and migration 0099's
- * triggers for a payment), are on no waitlist (a place by
- * city counts only where they agreed to hear from us), and have done nothing with us since `DORMANT_MONTHS` ago: no booking
- * held, no form sent, no sign-in, no try-on, no message. The oldest first.
+ * triggers for a payment), are on no waitlist (a place by city counts only where they agreed to hear from us), and have
+ * done nothing with us since `DORMANT_MONTHS` ago: no booking held, no form sent, no sign-in, no try-on, no message. The
+ * oldest first.
  */
 export async function dormantPeople(db: D1Database, now: Date, limit: number): Promise<string[]> {
   const { results } = await db

@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { DEPARTMENTS } from "../../../src/policy/access.ts";
 import { ROUTE_NEEDS, SIGNED_IN } from "../../../src/policy/console-routes.ts";
 import type { App } from "../../../src/http/context.ts";
-import { aPayment, aPerson, anAddress, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aPayment, aPerson, anAddress, aTechnician, aVisit } from "../fixtures/index.ts";
 import { AT, writeRow } from "../fixtures/rows.ts";
 import { captureLogs, markDatabase, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person, post } from "./staff-fixtures.ts";
@@ -111,6 +111,7 @@ beforeEach(async () => {
     { id: crypto.randomUUID(), person_id: LEAD, created_at: AT, source: "form", request_id: "r", city: "Gurgaon" },
     {},
   );
+  await aConsent(LEAD, { purpose: "contact", notice_version: "waitlist-v1" });
   await writeRow("waitlist_entries", { id: crypto.randomUUID(), city: "Gurgaon", person_id: LEAD, created_at: AT }, {});
   await aPayment({ id: PAYMENT, person_id: CLIENT, appointment_id: VISIT, method: "card" });
   await writeRow("sos_alerts", { id: SOS, technician_id: TECHNICIAN, sent_at: AT }, {});

@@ -78,8 +78,15 @@ const told = async (id: string) =>
       .all<{ subject_id: string }>()
   ).results.map((row) => row.subject_id);
 
+const onTheirPage = async (id: string) =>
+  (await (await request(ops, `/api/clients/${id}`)).json<{ city: { on_waitlist: boolean } }>()).city.on_waitlist;
+
 const listed = async () =>
-  (await (await request(ops, "/api/waitlist")).json<{ areas: Record<string, unknown>[] }>()).areas;
+  (
+    await (
+      await request(ops, "/api/waitlist")
+    ).json<{ areas: { pincode: string | null; place: string | null; waiting: number }[] }>()
+  ).areas;
 
 describe("the city staff set for someone", () => {
   it("puts them on its waitlist where we do not go, under the consent they gave before", async () => {
@@ -170,6 +177,25 @@ describe("a launch, to those who gave only its city", () => {
     expect(await (await launch("400026")).json()).toMatchObject({ in_city: 0, alerts: 0 });
     expect(await told(asha)).toEqual(["400050"]);
     expect(await listed()).toEqual([]);
+    expect(await onTheirPage(asha)).toBe(false);
+  });
+
+  it("leaves nobody waiting in a city it made live who has not agreed to hear, until they do", async () => {
+    const [asha, kiran] = [await lead("Asha Rao"), await lead("Kiran Shah", null)];
+    for (const id of [asha, kiran]) await setCity(id, "Mumbai");
+    expect(await (await launch("400050")).json()).toMatchObject({ in_city: 2, alerts: 1 });
+    // Their page, the list, its names and the next launch all say the same of them.
+    const said = async () => ({
+      page: await onTheirPage(kiran),
+      listed: (await listed()).map((row) => row.waiting),
+      named: (await (await request(ops, "/api/waitlist/people?city=Mumbai")).json<{ people: { id: string }[] }>())
+        .people,
+      next: (await (await launch("400026", false)).json<{ in_city: number }>()).in_city,
+      served: (await (await request(ops, "/api/service-area")).json<{ cities_waiting: unknown[] }>()).cities_waiting,
+    });
+    expect(await said()).toEqual({ page: false, listed: [], named: [], next: 0, served: [] });
+    await aConsent(kiran, LAUNCHES);
+    expect(await said()).toMatchObject({ page: true, listed: [1], named: [{ id: kiran }], next: 1, served: [{}] });
   });
 
   it("tells them once of several launched together from Served", async () => {
