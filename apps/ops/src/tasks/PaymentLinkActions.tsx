@@ -6,6 +6,8 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { Refusal } from "@maneman/ui/Refusal";
+import { useRefreshPage } from "@maneman/ui/refresh";
+import { LATEST } from "@maneman/ui/words";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -25,6 +27,7 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
   const [said, say] = useSaid();
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
+  const refresh = useRefreshPage();
   const mayResend = useAccess().mayCall("POST /api/payment-links/{id}/resend");
   const link = task.facts.group === "payment_owed" ? task.facts : null;
   // A refused link, or one closed unpaid, is sent again from Razorpay's dashboard: there is nothing here to copy or resend.
@@ -47,8 +50,11 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
       say(null);
       setFailed(null);
       const answer = await tasksApi.resendPaymentLink(task.id);
-      if (answer.ok) say(copy.outcomes[answer.body.outcome]);
-      else setFailed(errorLine(answer.code));
+      if (!answer.ok) setFailed(errorLine(answer.code));
+      // A link that closed meanwhile is read again, so its row says so and offers nothing more to send.
+      else if (answer.body.outcome === "closed") refresh(`${copy.outcomes.closed} ${LATEST}`);
+      else
+        say((copy.outcomes as Partial<Record<string, string>>)[answer.body.outcome] ?? errorLine(answer.body.outcome));
     });
 
   return (

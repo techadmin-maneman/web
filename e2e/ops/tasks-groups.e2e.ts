@@ -4,6 +4,7 @@ import { answer, empty, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtu
 import { CLOSABLE, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { LATEST } from "../../packages/ui/words.ts";
 
 /** What a task turns on, as the board answers it. */
 type Facts = OpsReply<"/api/tasks">["groups"][number]["tasks"][number]["facts"];
@@ -230,7 +231,7 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
     due: "2027-09-22T07:30:00.000Z",
     owner: null,
   });
-  await open(page, {
+  const board: OpsReply<"/api/tasks"> = {
     overdue: 0,
     truncated: false,
     low_stock_places: 0,
@@ -298,7 +299,8 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
         ],
       },
     ],
-  });
+  };
+  await open(page, board);
   await expect
     .poll(() => kindsListed(page))
     .toEqual([opsCopy.tasks.groups.consultation_request, opsCopy.tasks.groups.payment_owed].sort());
@@ -332,10 +334,27 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   await expect(nikhil.getByRole("status")).toHaveText(opsCopy.tasks.link.outcomes.resent);
   // Busy while it sends, never disabled, so the focus stays on it.
   await expect(sendAgain).toBeFocused();
-  // One that closed while the drawer was open says so, and that Razorpay's dashboard sends a new one.
-  await answer(page, { "POST /api/payment-links/{id}/resend": json({ outcome: "closed" }) });
+  // One that closed while the drawer was open says so, that Razorpay's dashboard sends a new one, and the board is read
+  // again: the row says the link closed and offers nothing more to copy or send.
+  const closedBoard: OpsReply<"/api/tasks"> = {
+    ...board,
+    groups: board.groups.map((group) => ({
+      ...group,
+      tasks: group.tasks.map((each) =>
+        each.person?.name === "Nikhil Suri" && each.facts.group === "payment_owed"
+          ? { ...each, facts: { ...each.facts, state: "closed" as const, url: null } }
+          : each,
+      ),
+    })),
+  };
+  await answer(page, {
+    "POST /api/payment-links/{id}/resend": json({ outcome: "closed" }),
+    "GET /api/tasks": json(closedBoard),
+  });
   await sendAgain.click();
-  await expect(nikhil.getByRole("status")).toHaveText(opsCopy.tasks.link.outcomes.closed);
+  await expect(page.getByText(`${opsCopy.tasks.link.outcomes.closed} ${LATEST}`)).toBeVisible();
+  await expect(row(page, "Nikhil Suri")).toContainText("link closed unpaid");
+  await expect(page.getByRole("button", { name: /^(Copy link|Send again) · Nikhil Suri/ })).toHaveCount(0);
 });
 
 // Money owed back that no refund reached waited nowhere.
