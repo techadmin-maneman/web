@@ -49,8 +49,8 @@ export function reached(access: CallerAccess, need: RouteNeed): PlacesReached {
 }
 
 /**
- * Where the caller sees who a client is: by a role that views Clients & Care for more than following up leads, as
- * Growth see leads only (docs/decisions/0419-a-number-not-checked.md).
+ * Where a lead's page tells the caller which client the lead may be: by a role that views Clients & Care for more than
+ * following up leads (docs/decisions/0419-a-number-not-checked.md).
  */
 export function seesClients(access: CallerAccess): PlacesReached {
   const roles = access.roles.filter((role) => !followsLeads(role.levels));

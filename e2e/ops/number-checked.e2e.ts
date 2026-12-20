@@ -7,6 +7,7 @@ import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD } from "./clients-fixtures.ts";
 import { answer, CLIENT, json, NEW_RECORD, RECORD, signedInLocally } from "./fixtures.ts";
+import { holding } from "./fixtures/whoami.ts";
 import { KARAN, LEADS_READ_AT, leadsFound, NEW_LEAD, OPEN_LEADS } from "./fixtures/leads.ts";
 
 const head = opsCopy.clients.head;
@@ -36,6 +37,7 @@ test("names one with no name by their number, once", async ({ page }) => {
 
 test("says only that the other record is a client to staff who see leads only", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    "GET /api/whoami": holding("growth"),
     [READ_RECORD]: json({ ...A_LEAD, same_as_a_client: true }),
   });
   const notice = page.getByText(head.sameAsAClient);
