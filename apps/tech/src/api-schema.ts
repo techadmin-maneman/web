@@ -3664,12 +3664,14 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Changed, now or before: the job's card says what it now is */
-                204: {
+                /** @description The change, made now or before: the job's card says what it now is */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["TechnicianChangedDemo"];
+                    };
                 };
                 /** @description invalid_request */
                 400: {
@@ -7363,6 +7365,13 @@ export interface components {
             } | null;
             /** @description Why it is not offered: not_offered (not this technician's demo under way, the service not on sale, the client fitted by us, or no payment taken online), no_room (it would run past the end of their day or into the drive to their next visit). Null with an offer. */
             refusal: ("not_offered" | "no_room") | null;
+        };
+        TechnicianChangedDemo: {
+            /** Format: date-time */
+            changed_at: string;
+            minutes: number;
+            /** @description In paise, GST included: what the client agrees to. */
+            price: number;
         };
         /** @description What the label names, and whether it is this job's. */
         PieceLookup: {

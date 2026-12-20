@@ -5055,7 +5055,13 @@ Whether the demo under way may become a service of the client's own hair patch, 
 
 Change the demo under way into a service of the client's own hair patch
 
-**204**: Changed, now or before: the job's card says what it now is
+**201**: The change, made now or before: the job's card says what it now is
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianChangedDemo"
+}
+```
 
 **400**: invalid_request
 
@@ -13606,6 +13612,33 @@ One of the client's try-on looks, under the card's own unlock, never cached
   "required": [
     "offer",
     "refusal"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianChangedDemo
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "changed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client agrees to."
+    }
+  },
+  "required": [
+    "changed_at",
+    "minutes",
+    "price"
   ],
   "additionalProperties": false
 }

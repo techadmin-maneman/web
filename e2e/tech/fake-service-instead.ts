@@ -7,6 +7,8 @@ import type { Fake } from "./fake-tech.ts";
 import { JOB_ID, type TechReply } from "./fixtures.ts";
 
 const PATH = `/api/tech/jobs/${JOB_ID}/service-instead`;
+/** When the fake says the demo was changed; the screens never show it. */
+const CHANGED_AT = "2026-09-21T07:30:00.000Z";
 
 /** What is offered, and what the change is refused with; a test sets either as it goes. */
 export interface Instead {
@@ -39,8 +41,9 @@ export async function fakeServiceInstead(page: Page, fake: Fake, answer: Instead
       const error = { code: instead.refused, request_id: "test", fields: [] };
       return reply(instead.refused === "taken" ? 409 : 404, { error });
     }
-    change(fake, instead.answer.offer?.price ?? null);
-    return reply(204);
+    const offer = instead.answer.offer;
+    change(fake, offer?.price ?? null);
+    return reply(201, { changed_at: CHANGED_AT, minutes: offer?.minutes ?? 0, price: offer?.price ?? 0 });
   });
   return instead;
 }

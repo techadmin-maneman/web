@@ -4892,6 +4892,28 @@
         ],
         "additionalProperties": false
       },
+      "TechnicianChangedDemo": {
+        "type": "object",
+        "properties": {
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "price": {
+            "type": "integer",
+            "description": "In paise, GST included: what the client agrees to."
+          }
+        },
+        "required": [
+          "changed_at",
+          "minutes",
+          "price"
+        ],
+        "additionalProperties": false
+      },
       "PieceLookup": {
         "type": "object",
         "properties": {
@@ -12832,8 +12854,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Changed, now or before: the job's card says what it now is"
+          "201": {
+            "description": "The change, made now or before: the job's card says what it now is",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnicianChangedDemo"
+                }
+              }
+            }
           },
           "400": {
             "description": "invalid_request",

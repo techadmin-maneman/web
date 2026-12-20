@@ -114,16 +114,22 @@ export async function serviceInsteadOf(db: D1Database, asked: Asked): Promise<Of
   return { ok: true, instead: { personId: visit.person_id, service, endsAt } };
 }
 
-/** Whether the visit, still this technician's, was changed already: a change asked again is answered as made. */
-async function changedAlready(db: D1Database, { jobId, technicianId }: Asked): Promise<boolean> {
-  const row = await db
+/** A demo changed into the service: when, how long the service takes, and its price in paise, GST included. */
+export interface ChangedDemo {
+  readonly changed_at: string;
+  readonly minutes: number;
+  readonly price: number;
+}
+
+/** The change, where the visit, still this technician's, was changed already: a change asked again is answered as made. */
+async function changedAlready(db: D1Database, { jobId, technicianId }: Asked): Promise<ChangedDemo | null> {
+  return db
     .prepare(
-      `SELECT 1 FROM changed_demos c JOIN appointments a ON a.id = c.appointment_id
+      `SELECT c.changed_at, c.minutes, c.amount AS price FROM changed_demos c JOIN appointments a ON a.id = c.appointment_id
        WHERE c.appointment_id = ?1 AND a.technician_id = ?2`,
     )
     .bind(jobId, technicianId)
-    .first();
-  return row !== null;
+    .first<ChangedDemo>();
 }
 
 /**
@@ -133,8 +139,11 @@ async function changedAlready(db: D1Database, { jobId, technicianId }: Asked): P
 export async function changeToService(
   db: D1Database,
   asked: Asked,
-): Promise<{ readonly ok: true } | { readonly ok: false; readonly refusal: ServiceRefusal }> {
-  if (await changedAlready(db, asked)) return { ok: true };
+): Promise<
+  { readonly ok: true; readonly changed: ChangedDemo } | { readonly ok: false; readonly refusal: ServiceRefusal }
+> {
+  const before = await changedAlready(db, asked);
+  if (before !== null) return { ok: true, changed: before };
   const offered = await serviceInsteadOf(db, asked);
   if (!offered.ok) return offered;
   const { jobId, technicianId, now } = asked;
@@ -163,5 +172,6 @@ export async function changeToService(
     ...visitUpkeep(db, { visits: [jobId] }, at),
   ]);
   // Lost to the visit's close, or to another tap of the same change, which made it.
-  return (await changedAlready(db, asked)) ? { ok: true } : { ok: false, refusal: "not_offered" };
+  const made = await changedAlready(db, asked);
+  return made === null ? { ok: false, refusal: "not_offered" } : { ok: true, changed: made };
 }

@@ -36,6 +36,15 @@ const ServiceInsteadSchema = z
   .strict()
   .openapi("TechnicianServiceInstead");
 
+const ChangedDemoSchema = z
+  .object({
+    changed_at: z.iso.datetime(),
+    minutes: z.number().int(),
+    price: z.number().int().openapi({ description: "In paise, GST included: what the client agrees to." }),
+  })
+  .strict()
+  .openapi("TechnicianChangedDemo");
+
 const SIGNED_IN = errorResponse("session_required; device_revoked; technician_inactive");
 
 const offerRoute = techRoute({
@@ -55,7 +64,10 @@ const changeRoute = techRoute({
   summary: "Change the demo under way into a service of the client's own hair patch",
   request: { params: jobId },
   responses: {
-    204: { description: "Changed, now or before: the job's card says what it now is" },
+    201: {
+      description: "The change, made now or before: the job's card says what it now is",
+      ...json(ChangedDemoSchema),
+    },
     401: SIGNED_IN,
     404: errorResponse("not_found: not this technician's demo under way, or not a service this client may have"),
     409: errorResponse("taken: the technician's day has no room for it from now"),
@@ -85,6 +97,6 @@ export function registerTechServiceInstead(app: App): void {
     const changed = await changeToService(c.env.DB, asked);
     if (!changed.ok) return refuse(c, CODE_OF[changed.refusal]);
     c.var.log.info("demo_changed_to_service", { appointment_id: id });
-    return c.body(null, 204);
+    return c.json(changed.changed, 201);
   });
 }

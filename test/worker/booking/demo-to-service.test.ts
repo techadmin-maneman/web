@@ -200,8 +200,11 @@ describe("the change", () => {
   beforeEach(() => theDemo());
 
   it("makes the visit the service, once, and marks the client without welcoming them", async () => {
-    expect((await change()).status).toBe(204);
-    expect((await change()).status).toBe(204);
+    const made = { changed_at: NOW.toISOString(), minutes: 60, price: PRICE };
+    for (const answer of [await change(), await change()]) {
+      expect(answer.status).toBe(201);
+      expect(await answer.json()).toEqual(made);
+    }
     expect(await visitRow()).toEqual({
       ...{ type: "service", tier: "own_patch", status: "in_progress" },
       ...{ window_start: "2026-09-21T07:30:00.000Z", window_end: "2026-09-21T09:00:00.000Z" },
