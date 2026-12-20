@@ -2,7 +2,13 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { citiesOf, cityOfDistrict, type District } from "../../../src/policy/india-cities.ts";
+import {
+  citiesOf,
+  cityOfDistrict,
+  districtsCalled,
+  ONE_CITY,
+  type District,
+} from "../../../src/policy/india-cities.ts";
 
 const DISTRICTS: District[] = [
   ...new Map(
@@ -38,6 +44,15 @@ describe("the city of a district", () => {
       statesOf.set(name, (statesOf.get(name) ?? new Set()).add(each.state));
     }
     expect([...statesOf].filter(([, states]) => states.size > 1).map(([name]) => name)).toEqual([]);
+  });
+
+  it("is found again from its name, for every district", () => {
+    const oneCity = new Set(ONE_CITY.map((city) => city.name));
+    const lost = DISTRICTS.filter(
+      (each) => !oneCity.has(cityOfDistrict(each)) && !districtsCalled(cityOfDistrict(each)).includes(each.district),
+    );
+    expect(lost).toEqual([]);
+    expect(ONE_CITY.filter((city) => !citiesOf(DISTRICTS).some((each) => each.name === city.name))).toEqual([]);
   });
 
   it("is listed once, by name, with its state as a title", () => {

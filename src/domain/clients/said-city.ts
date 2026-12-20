@@ -6,13 +6,13 @@ import { ELSEWHERE } from "../../policy/leads.ts";
 import { cityWaitlistStatements, launchConsentAtSql, stillWaitsSql } from "../booking/city-waitlist.ts";
 import { allCities, listCities } from "../cities/cities.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
-import { indiaCities } from "./india-cities.ts";
+import { indiaCities, indiaCitiesNamed } from "./india-cities.ts";
 import { addressCityOf, clientCityOf } from "./places.ts";
 
 /** Whether a city may be set: one offered, any other in India, or elsewhere. */
 export async function isCityToSay(db: D1Database, city: string): Promise<boolean> {
   if (city === ELSEWHERE || (await listCities(db)).some((ours) => ours.name === city)) return true;
-  return (await indiaCities(db)).some((each) => each.name === city);
+  return (await indiaCitiesNamed(db, [city])).length > 0;
 }
 
 /** The cities that may be set: where we come, and where someone waits, ours first, each with its state. */

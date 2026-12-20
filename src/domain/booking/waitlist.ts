@@ -25,6 +25,7 @@ interface WaitlistArea {
   readonly pincode: string | null;
   /** Null until ops have named the area, and for a pincode we do not know. */
   readonly area: string | null;
+  /** The city it is held in, or the one they gave with no pincode; null for a pincode we do not hold. */
   readonly city: string | null;
   /** The city as a list says it, with its state where it is none of ours; null for a pincode India Post does not list. */
   readonly place: string | null;
@@ -53,7 +54,8 @@ export async function waitlistByPincode(
 ): Promise<WaitlistArea[]> {
   const { results } = await db
     .prepare(
-      `SELECT w.pincode, ${namedArea("p")} AS area, COALESCE(p.city, MAX(w.city)) AS city, d.district, d.state,
+      `SELECT w.pincode, ${namedArea("p")} AS area, iif(w.pincode IS NULL, w.city, p.city) AS city,
+         MAX(w.city) AS joined_city, d.district, d.state,
          p.served, p.launched_at, COUNT(*) AS waiting, MIN(w.created_at) AS oldest,
          SUM(CASE WHEN w.referral_code IS NOT NULL THEN 1 ELSE 0 END) AS referred,
          SUM(iif(w.pincode IS NULL, ${CITY_HEARS}, w.launch_alert)) AS alerts
@@ -69,6 +71,7 @@ export async function waitlistByPincode(
       pincode: string | null;
       area: string | null;
       city: string | null;
+      joined_city: string | null;
       district: string | null;
       state: string | null;
       served: number | null;
@@ -78,12 +81,18 @@ export async function waitlistByPincode(
       referred: number;
       alerts: number;
     }>();
-  const placeOf = await placesNamed(db);
-  return results.map(({ district, state, ...row }) => ({
+  const places = await placesNamed(
+    db,
+    results.map(({ city, joined_city, district, state }) => ({
+      city: city ?? joined_city ?? (district === null || state === null ? null : cityOfDistrict({ district, state })),
+      state,
+    })),
+  );
+  return results.map((row, nth) => ({
     pincode: row.pincode,
     area: row.area,
     city: row.city,
-    place: placeOf(row.city ?? (district === null || state === null ? null : cityOfDistrict({ district, state }))),
+    place: places[nth] ?? null,
     served: row.served === 1,
     launchedAt: row.launched_at,
     waiting: row.waiting,

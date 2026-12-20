@@ -72,7 +72,7 @@ const SAME_NAME: ReadonlySet<string> = new Set([
 const SMALL_WORDS: ReadonlySet<string> = new Set(["and"]);
 
 /** A name the directory spells in capitals, as a title: "JAMMU AND KASHMIR" → "Jammu and Kashmir". */
-const titledPlace = (name: string): string =>
+export const titledPlace = (name: string): string =>
   name
     .toLowerCase()
     .split(" ")
@@ -86,6 +86,24 @@ export function cityOfDistrict({ district, state }: District): string {
   const own = titledPlace(district);
   return SAME_NAME.has(`${state}|${district}`) ? `${own}, ${titledPlace(state)}` : own;
 }
+
+/**
+ * The districts a city's name may stand for, as the directory spells them: "Gurgaon" for GURUGRAM, "Aurangabad, Bihar"
+ * for AURANGABAD. Where one is found, cityOfDistrict says whether it is that city's. None for a state that is one city.
+ */
+export function districtsCalled(city: string): string[] {
+  const renamed = Object.values(CITY_OF_DISTRICT).flatMap((districts) =>
+    Object.keys(districts).filter((district) => districts[district] === city),
+  );
+  const [own = city] = city.split(", ");
+  return [...renamed, own.toUpperCase()];
+}
+
+/** The states that are one city, as cities. */
+export const ONE_CITY: readonly IndiaCity[] = Object.entries(ONE_CITY_STATES).map(([state, name]) => ({
+  name,
+  state: titledPlace(state),
+}));
 
 /** The cities these districts are in, each once, by name. */
 export function citiesOf(districts: readonly District[]): IndiaCity[] {

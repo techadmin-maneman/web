@@ -89,11 +89,21 @@ export const TASKS_ROWS_READ_PER_NEW_LEAD = 16;
  */
 export const LEADS_ROWS_READ_FIXED = 1900;
 export const LEADS_ROWS_READ_PER_PERSON = 50;
+/**
+ * What finding a city of India reads (src/domain/clients/india-cities.ts): three rows a district of the 785 India Post
+ * lists, 2,432 when measured. And what a look at the waitlist reads, for each person on record: eight rows for one
+ * waiting when measured, and 37, a row a state, for each city that is not ours and was given with no pincode.
+ * test/worker/ops/city-reads.test.ts holds both to these.
+ */
+export const CITIES_TO_FIND_ROWS_READ = 3000;
+export const WAITLIST_ROWS_READ_FIXED = 400;
+export const WAITLIST_ROWS_READ_PER_PERSON = 20;
 /** How far past what a board load or a look at Leads was measured to read one may go while a release soaks. */
 const BOARD_READS_MARGIN = 2;
 /**
  * The most rows a request to a route may read, on average while a release soaks, before it is rolled back. The
- * dispatch board's grows with the visits in the busiest week it shows, and Leads' with the people on record. A look at
+ * dispatch board's grows with the visits in the busiest week it shows, and Leads' and the waitlist's with the people on
+ * record. A look at
  * Tasks reads its queues' first pages, however long they are, and each lead of the last week. A route not named has
  * OTHER_ROUTE_ROWS_READ, several times what the busiest of them read when measured.
  */
@@ -105,8 +115,10 @@ export function routeRowsRead(size: {
 }): Readonly<Record<string, number>> {
   return {
     "/api/dispatch": BOARD_READS_MARGIN * (BOARD_ROWS_READ_FIXED + BOARD_ROWS_READ_PER_VISIT * size.boardVisits),
+    "/api/cities/to-find": CITIES_TO_FIND_ROWS_READ,
     "/api/leads/find": BOARD_READS_MARGIN * (LEADS_ROWS_READ_FIXED + LEADS_ROWS_READ_PER_PERSON * size.people),
     "/api/tasks": TASKS_ROWS_READ_PER_LOOK + TASKS_ROWS_READ_PER_NEW_LEAD * size.newLeads,
+    "/api/waitlist": WAITLIST_ROWS_READ_FIXED + WAITLIST_ROWS_READ_PER_PERSON * size.people,
   };
 }
 export const OTHER_ROUTE_ROWS_READ = 300;

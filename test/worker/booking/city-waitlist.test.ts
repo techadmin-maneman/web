@@ -330,6 +330,15 @@ describe("joining the waitlist by a pincode", () => {
     expect((await cityNow()).name).toBe("Jaipur");
   });
 
+  it("lists a pincode we do not hold as one to add, with a place and no city of ours", async () => {
+    expect((await joins("411001")).status).toBe(201);
+    expect((await joins("201310")).status).toBe(201);
+    expect(await listed()).toMatchObject([
+      { pincode: "201310", city: null, place: "Noida" },
+      { pincode: "411001", city: null, place: "Pune, Maharashtra" },
+    ]);
+  });
+
   it("takes the place of waiting for that city alone", async () => {
     expect((await joins("411001")).status).toBe(201);
     const { id } = await cityNow();

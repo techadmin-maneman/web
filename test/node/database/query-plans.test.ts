@@ -122,7 +122,8 @@ const SMALL_TABLES = new Set([
   "drive_factors",
   "zones",
   "serviceable_pincodes",
-  // India Post's pincodes, refreshed a quarter: read whole, by its index, for the cities of India.
+  // India Post's pincodes, refreshed a quarter, and the cron reads none of them. They are some twenty thousand, so what
+  // the console reads of them is held to a ceiling in test/worker/ops/city-reads.test.ts.
   "pincode_directory",
   "ops_settings",
   "ops_settings_snapshot",
@@ -194,6 +195,9 @@ const ALLOWED = [
     file: "src/domain/booking/bookings.ts",
     sql: "WHERE EXISTS (SELECT 1 FROM slot_holds WHERE id = ?12 AND state = 'held')",
   },
+  // The cities of India: each steps from one name to the next by the index, and the scans are of the names it has found.
+  { file: "src/domain/clients/india-cities.ts", sql: "WITH RECURSIVE districts (state, district) AS" },
+  { file: "src/domain/clients/india-cities.ts", sql: "WITH RECURSIVE states (name) AS" },
   // The console's own lists, in modules the cron imports for something else; the cron never runs them.
   // The Stock page's demand, every code's stock by city; the hourly risks read only the codes they need.
   { file: "src/domain/purchasing/stock-demand.ts", sql: "WHERE b.quantity > 0 GROUP BY 1, 2" },
