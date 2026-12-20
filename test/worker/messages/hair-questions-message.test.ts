@@ -181,12 +181,12 @@ describe("the reminder that asks them", () => {
     if ("skip" in composed) throw new Error(composed.skip);
     expect(composed.template).toBe("visit_reminder_questions_v1");
     expect(renderMessage("visit_reminder_questions_v1", composed.params)).toBe(
-      "Hi Rohit, see you tomorrow.\nYour consultation is Tue 22 Sep, 10:30–11 am, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+      "Hi Rohit, see you tomorrow.\nYour consultation is Tue 22 Sep, 10:30–11 am, with your technician. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
     );
     expect(
       renderMessage("visit_reminder_questions_v1", hindiParams(composed), HINDI_TEXTS.visit_reminder_questions_v1),
     ).toBe(
-      "नमस्ते Rohit, कल मिलते हैं।\nमंगल 22 सितंबर को सुबह 10:30 से 11 बजे के बीच Imran के साथ आपका कंसल्टेशन है। कुछ सवालों के जवाब दें, ताकि टेक्नीशियन तैयारी कर सकें।\nसमय बदलना हो तो Mane Man ऐप खोलें।",
+      "नमस्ते Rohit, कल मिलते हैं।\nमंगल 22 सितंबर को सुबह 10:30 से 11 बजे के बीच आपके टेक्नीशियन के साथ आपका कंसल्टेशन है। कुछ सवालों के जवाब दें, ताकि टेक्नीशियन तैयारी कर सकें।\nसमय बदलना हो तो Mane Man ऐप खोलें।",
     );
   });
 });

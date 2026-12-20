@@ -96,6 +96,10 @@ export const hoursOfWindow = (date: string, window: BookingWindow, schedule: Slo
 
 /** What a message calls a consultation and fit in one visit while it is still to happen (ADR 0105). */
 const ONE_VISIT_WORDS = ONE_VISIT_NAME.toLowerCase();
+/** Who comes, whom no WhatsApp message names (docs/decisions/0420-the-demo-and-the-hair-patch.md). */
+export const YOUR_TECHNICIAN = "your technician";
+/** The same where the sentence starts with them, as a no-show's ruling does. */
+const YOUR_TECHNICIAN_FIRST = "Your technician";
 /** Where a refund goes back to, by the payment's method, as a message names it. */
 export const DESTINATIONS: Readonly<Record<string, string>> = { upi: "UPI", card: "card", netbanking: "bank account" };
 
@@ -165,10 +169,8 @@ async function composeVisitText(
 ): Promise<Composed> {
   const visit = await db
     .prepare(
-      // A draft technician is not named (src/domain/booking/allotment-lock.ts): the client hears "our technician".
-      `SELECT a.type, a.one_visit, a.window_start, a.status, a.technician_id, p.name,
-         CASE WHEN a.technician_draft = 1 THEN NULL ELSE t.name END AS technician
-       FROM appointments a JOIN people p ON p.id = a.person_id LEFT JOIN technicians t ON t.id = a.technician_id
+      `SELECT a.type, a.one_visit, a.window_start, a.status, a.technician_id, p.name
+       FROM appointments a JOIN people p ON p.id = a.person_id
        WHERE a.id = ?1 AND a.person_id = ?2 AND a.deleted_at IS NULL`,
     )
     .bind(appointmentId, personId)
@@ -179,7 +181,6 @@ async function composeVisitText(
       status: AppointmentStatus;
       technician_id: string | null;
       name: string;
-      technician: string | null;
     }>();
   if (visit === null) return { skip: "no such visit" };
   if (visit.type === null || visit.window_start === null) return { skip: "the visit has no type or time" };
@@ -193,15 +194,14 @@ async function composeVisitText(
     oneVisit ? ONE_VISIT_WORDS : VISIT_TYPE_NAMES[visit.type].toLowerCase(),
     shortDate(indiaDate(start)),
     timeRange(hours.start, hours.end),
-    visit.technician === null ? "our technician" : firstNameOf(visit.technician),
+    YOUR_TECHNICIAN,
     "",
     "",
     "",
   ];
   const composed = await textOf(db, kind, { ...visit, id: appointmentId, personId, start }, params);
   if ("skip" in composed || (!oneVisit && visit.type !== "consultation")) return composed;
-  const { technician } = visit;
-  return { ...composed, hindi: hindiVisitParams({ oneVisit, date: indiaDate(start), hours, technician }) };
+  return { ...composed, hindi: hindiVisitParams({ oneVisit, date: indiaDate(start), hours }) };
 }
 
 /** What a message of its kind says of the visit, with a visit's params. */
@@ -419,6 +419,7 @@ async function noShowRuling(db: D1Database, visit: VisitArrivedAt, params: strin
       refund_amount: number | null;
     }>();
   if (ruling === null || ruling.decision === "undecided") return { skip: "ops have not ruled on it" };
+  params[4] = YOUR_TECHNICIAN_FIRST;
   // The ninth param, which only these templates take.
   params.push(String(minutesBetween(ruling.wait_started_at, ruling.ended_at)));
   if (ruling.charge !== null && ruling.kept_amount !== null && ruling.refund_amount !== null) {

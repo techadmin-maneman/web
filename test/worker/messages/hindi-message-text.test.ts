@@ -51,17 +51,17 @@ describe("a consultation's messages, in Hindi", () => {
       "नमस्ते Rohit, आपकी बुकिंग हो गई।\nआपका मुफ़्त कंसल्टेशन गुरु 24 सितंबर, दोपहर 12 से 12:30 बजे के बीच, आपके घर पर है। बदलने के लिए Mane Man ऐप खोलें।",
     );
     expect(await visitMessage("visit_reminder")).toBe(
-      "नमस्ते Rohit, कल मिलते हैं।\nगुरु 24 सितंबर को दोपहर 12 से 12:30 बजे के बीच Imran के साथ आपका कंसल्टेशन है। कुछ सवालों के जवाब दें, ताकि टेक्नीशियन तैयारी कर सकें।\nसमय बदलना हो तो Mane Man ऐप खोलें।",
+      "नमस्ते Rohit, कल मिलते हैं।\nगुरु 24 सितंबर को दोपहर 12 से 12:30 बजे के बीच आपके टेक्नीशियन के साथ आपका कंसल्टेशन है। कुछ सवालों के जवाब दें, ताकि टेक्नीशियन तैयारी कर सकें।\nसमय बदलना हो तो Mane Man ऐप खोलें।",
     );
     expect(await visitMessage("visit_moved")).toBe(
-      "नमस्ते Rohit, आपकी बुकिंग का समय बदल गया है।\nImran के साथ आपका कंसल्टेशन अब गुरु 24 सितंबर, दोपहर 12 से 12:30 बजे के बीच है। इसे Mane Man ऐप में देखें।",
+      "नमस्ते Rohit, आपकी बुकिंग का समय बदल गया है।\nआपके टेक्नीशियन के साथ आपका कंसल्टेशन अब गुरु 24 सितंबर, दोपहर 12 से 12:30 बजे के बीच है। इसे Mane Man ऐप में देखें।",
     );
   });
 
-  it("say our technician until they have one", async () => {
+  it("say your technician when none is allotted", async () => {
     await visit({ technician_id: null });
     expect(await visitMessage("consultation_soon")).toBe(
-      "नमस्ते Rohit, थोड़ी देर में मिलते हैं।\nहमारे टेक्नीशियन के साथ आपका कंसल्टेशन आज दोपहर 12 से 12:30 बजे के बीच, आपके घर पर है।",
+      "नमस्ते Rohit, थोड़ी देर में मिलते हैं।\nआपके टेक्नीशियन के साथ आपका कंसल्टेशन आज दोपहर 12 से 12:30 बजे के बीच, आपके घर पर है।",
     );
   });
 
@@ -70,7 +70,7 @@ describe("a consultation's messages, in Hindi", () => {
     const confirmed = await composeVisitMessage(env.DB, "consultation_confirmation", VISIT, PERSON);
     expect(hindi(paidInApp(confirmed, true))).toContain("आपका कंसल्टेशन और फ़िट गुरु 24 सितंबर");
     expect(hindi(paidInApp(confirmed, false))).toBeNull();
-    expect(await visitMessage("visit_reminder")).toContain("Imran के साथ आपका कंसल्टेशन और फ़िट है");
+    expect(await visitMessage("visit_reminder")).toContain("आपके टेक्नीशियन के साथ आपका कंसल्टेशन और फ़िट है");
   });
 
   it("say it is cancelled", async () => {
@@ -95,7 +95,7 @@ describe("a consultation's messages, in Hindi", () => {
       .bind(VISIT, NOW.toISOString())
       .run();
     expect(hindi(await composeTechnicianUpdate(env.DB, "u1", PERSON, NOW))).toBe(
-      "नमस्ते Rohit, Imran रास्ते में हैं, पहुंचने में करीब 20 मिनट लगेंगे।",
+      "नमस्ते Rohit, आपके टेक्नीशियन रास्ते में हैं, पहुंचने में करीब 20 मिनट लगेंगे।",
     );
   });
 
@@ -117,7 +117,7 @@ describe("a consultation's messages, in Hindi", () => {
     ]);
     expect(await visitMessage("no_show_decided")).toBe(
       `नमस्ते Rohit, आपसे मुलाकात नहीं हो पाई।
-गुरु 24 सितंबर को आपके कंसल्टेशन के लिए Imran ने 15 मिनट इंतज़ार किया, पर आपसे बात नहीं हो पाई।${owed}`,
+गुरु 24 सितंबर को आपके कंसल्टेशन के लिए आपके टेक्नीशियन ने 15 मिनट इंतज़ार किया, पर आपसे बात नहीं हो पाई।${owed}`,
     );
   });
 
@@ -142,7 +142,7 @@ describe("a move ops ask for, in Hindi", () => {
   it("says the consultation's day, and the one it would move to", async () => {
     await visit();
     expect(await proposed()).toBe(
-      "नमस्ते Rohit, हमें आपकी बुकिंग का समय बदलना होगा।\nगुरु 24 सितंबर का आपका कंसल्टेशन: क्या शुक्र 25 सितंबर, सुबह 11:30 से दोपहर 12 बजे के बीच, Imran के साथ ठीक रहेगा? Mane Man ऐप में हां करें या दूसरा समय चुनें।",
+      "नमस्ते Rohit, हमें आपकी बुकिंग का समय बदलना होगा।\nगुरु 24 सितंबर का आपका कंसल्टेशन: क्या शुक्र 25 सितंबर, सुबह 11:30 से दोपहर 12 बजे के बीच, आपके टेक्नीशियन के साथ ठीक रहेगा? Mane Man ऐप में हां करें या दूसरा समय चुनें।",
     );
   });
 

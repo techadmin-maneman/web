@@ -12,7 +12,13 @@ import { hindiHours, hindiVisit, unnamedTechnician } from "../../policy/hindi-me
 import type { OneVisitState } from "../../policy/one-visit.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { arrivalHours, hoursOfWindow, underVisitsConsent, type Composed } from "./visit-message-text.ts";
+import {
+  arrivalHours,
+  hoursOfWindow,
+  underVisitsConsent,
+  YOUR_TECHNICIAN,
+  type Composed,
+} from "./visit-message-text.ts";
 
 interface Row {
   date: string;
@@ -26,10 +32,9 @@ interface Row {
   window_start: string;
   status: string;
   name: string;
-  technician: string | null;
 }
 
-/** "Hi Rohit, we need to move your service visit on Mon 12 Oct. Could you do Tue 13 Oct, 12–12:30 pm, with Imran …" */
+/** "Hi Rohit, we need to move your service visit on Mon 12 Oct. Could you do Tue 13 Oct, 12–12:30 pm, with your technician …" */
 export async function composeMoveProposed(
   db: D1Database,
   proposalId: string,
@@ -39,9 +44,8 @@ export async function composeMoveProposed(
   const row = await db
     .prepare(
       `SELECT p.date, p.window_label, p.starts_at, p.answered_at, p.expires_at, p.expected_start, a.type, a.one_visit,
-         a.window_start, a.status, pe.name, t.name AS technician
+         a.window_start, a.status, pe.name
        FROM move_proposals p JOIN appointments a ON a.id = p.appointment_id JOIN people pe ON pe.id = a.person_id
-         LEFT JOIN technicians t ON t.id = p.technician_id
        WHERE p.id = ?1 AND a.person_id = ?2`,
     )
     .bind(proposalId, personId)
@@ -64,7 +68,7 @@ export async function composeMoveProposed(
     3: hindiDate(bookedFor),
     4: hindiDate(row.date),
     5: hindiHours(hours),
-    ...unnamedTechnician(6, row.technician),
+    ...unnamedTechnician(6),
   };
   return underVisitsConsent(db, personId, {
     template: "move_proposed_v1",
@@ -74,7 +78,7 @@ export async function composeMoveProposed(
       shortDate(bookedFor),
       shortDate(row.date),
       timeRange(hours.start, hours.end),
-      row.technician === null ? "our technician" : firstNameOf(row.technician),
+      YOUR_TECHNICIAN,
     ],
     ...(oneVisit || row.type === "consultation" ? { hindi } : {}),
   });

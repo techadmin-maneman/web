@@ -19,20 +19,20 @@ describe("a message's params in Hindi", () => {
   it("are a visit's name, day and hours, and its technician until they have one", () => {
     const visit = { date: "2026-09-24", hours: { start: "11:30", end: "12:00" } };
     const when = { 3: "गुरु 24 सितंबर", 4: "सुबह 11:30 से दोपहर 12" };
-    expect(hindiVisitParams({ ...visit, oneVisit: false, technician: "Imran Qureshi" })).toEqual({
+    expect(hindiVisitParams({ ...visit, oneVisit: false })).toEqual({
       2: "कंसल्टेशन",
       ...when,
+      5: "आपके टेक्नीशियन",
     });
-    expect(hindiVisitParams({ ...visit, oneVisit: true, technician: null })).toEqual({
+    expect(hindiVisitParams({ ...visit, oneVisit: true })).toEqual({
       2: "कंसल्टेशन और फ़िट",
       ...when,
-      5: "हमारे टेक्नीशियन",
+      5: "आपके टेक्नीशियन",
     });
   });
 
-  it("name a technician at the param a message has them", () => {
-    expect(unnamedTechnician(6, null)).toEqual({ 6: "हमारे टेक्नीशियन" });
-    expect(unnamedTechnician(6, "Imran Qureshi")).toEqual({});
+  it("say your technician at the param a message has them", () => {
+    expect(unnamedTechnician(6)).toEqual({ 6: "आपके टेक्नीशियन" });
   });
 
   it("say the hours between two times", () => {

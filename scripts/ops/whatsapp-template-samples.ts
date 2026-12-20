@@ -12,7 +12,7 @@ const VISIT = [
   "service visit",
   "Thu 24 Sep",
   "11:30 am–12 pm",
-  "Imran",
+  "your technician",
   "Rs. 2,000",
   "MM-1042",
   "UPI",
@@ -32,7 +32,7 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   login_code_v1: ["482913"],
   link_paid_v1: withVisit({ 2: "Mane Man Essential hair patch", 6: "Rs. 25,000" }),
   fit_refunded_v1: withVisit({ 2: "Mane Man Essential hair patch", 6: "Rs. 25,000" }),
-  move_proposed_v1: ["Rohit", "service visit", "Thu 24 Sep", "Fri 25 Sep", "11:30 am–12 pm", "Imran"],
+  move_proposed_v1: ["Rohit", "service visit", "Thu 24 Sep", "Fri 25 Sep", "11:30 am–12 pm", "your technician"],
   consultation_exists_v2: withVisit({ 2: "free consultation" }),
   waitlist_listed_v1: ["Rohit", "Bandra, Mumbai"],
   waitlist_listed_alert_v1: ["Rohit", "Bandra, Mumbai"],
@@ -66,13 +66,19 @@ const HINDI_VISIT = hindiParams({
     oneVisit: false,
     date: "2026-09-24",
     hours: { start: "11:30", end: "12:00" },
-    technician: "Imran",
   }),
 });
 
 /** Each Hindi template's samples that differ from a visit's, or from the English. */
 const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
-  move_proposed_v1: ["Rohit", "कंसल्टेशन", "गुरु 24 सितंबर", "शुक्र 25 सितंबर", "सुबह 11:30 से दोपहर 12", "Imran"],
+  move_proposed_v1: [
+    "Rohit",
+    "कंसल्टेशन",
+    "गुरु 24 सितंबर",
+    "शुक्र 25 सितंबर",
+    "सुबह 11:30 से दोपहर 12",
+    "आपके टेक्नीशियन",
+  ],
   waitlist_listed_v1: ["Rohit", "फ़रीदाबाद"],
   waitlist_listed_alert_v1: ["Rohit", "फ़रीदाबाद"],
   launch_alert_v1: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],

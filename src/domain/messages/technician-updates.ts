@@ -6,7 +6,7 @@ import { MINUTE_MS } from "../../lib/durations.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { unnamedTechnician } from "../../policy/hindi-messages.ts";
-import { underVisitsConsent, type Composed } from "./visit-message-text.ts";
+import { underVisitsConsent, YOUR_TECHNICIAN, type Composed } from "./visit-message-text.ts";
 
 export const PRESETS = ["on_the_way", "at_gate", "running_late"] as const;
 export type Preset = (typeof PRESETS)[number];
@@ -121,9 +121,9 @@ export async function composeTechnicianUpdate(
 ): Promise<Composed> {
   const update = await db
     .prepare(
-      `SELECT u.preset, u.minutes, u.written_at, a.status, p.name, t.name AS technician
+      `SELECT u.preset, u.minutes, u.written_at, a.status, p.name
        FROM technician_updates u JOIN appointments a ON a.id = u.appointment_id
-       JOIN people p ON p.id = a.person_id LEFT JOIN technicians t ON t.id = u.technician_id
+       JOIN people p ON p.id = a.person_id
        WHERE u.id = ?1 AND a.person_id = ?2`,
     )
     .bind(updateId, personId)
@@ -133,16 +133,14 @@ export async function composeTechnicianUpdate(
       written_at: string;
       status: string;
       name: string;
-      technician: string | null;
     }>();
   if (update === null) return { skip: "no such word, or not this client's visit" };
   if (["completed", "cancelled", "terminated"].includes(update.status)) return { skip: "the visit has closed" };
   if (tooLate(update.preset, new Date(update.written_at), now)) return { skip: "too late to help the client" };
-  const technician = update.technician === null ? "our technician" : firstNameOf(update.technician);
   return underVisitsConsent(db, personId, {
     template: TEMPLATES[update.preset],
     // A visit's params, as the visit messages number them: {{1}} the first name, {{5}} the technician, {{9}} minutes.
-    params: [firstNameOf(update.name), "", "", "", technician, "", "", "", String(update.minutes ?? "")],
-    hindi: unnamedTechnician(5, update.technician),
+    params: [firstNameOf(update.name), "", "", "", YOUR_TECHNICIAN, "", "", "", String(update.minutes ?? "")],
+    hindi: unnamedTechnician(5),
   });
 }

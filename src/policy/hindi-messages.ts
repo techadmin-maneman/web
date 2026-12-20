@@ -28,9 +28,8 @@ export const HINDI_SERVICE = "सर्विस विज़िट";
 export const hindiHours = (hours: { readonly start: string; readonly end: string }): string =>
   hindiTimeRange(minuteOf(hours.start), minuteOf(hours.end));
 
-/** A technician the client is not told the name of yet, as a param; none where they are. */
-export const unnamedTechnician = (param: number, technician: string | null): HindiParams =>
-  technician === null ? { [param]: "हमारे टेक्नीशियन" } : {};
+/** The technician, whom no message names, as a param. */
+export const unnamedTechnician = (param: number): HindiParams => ({ [param]: "आपके टेक्नीशियन" });
 
 /** A place people wait for us to come to: the area ops named, else its pincode. */
 export const hindiPlace = (area: string | null, pincode: string): string =>
@@ -41,10 +40,9 @@ export const hindiVisitParams = (visit: {
   readonly oneVisit: boolean;
   readonly date: string;
   readonly hours: { readonly start: string; readonly end: string };
-  readonly technician: string | null;
 }): HindiParams => ({
   2: hindiVisit(visit.oneVisit),
   3: hindiDate(visit.date),
   4: hindiHours(visit.hours),
-  ...unnamedTechnician(5, visit.technician),
+  ...unnamedTechnician(5),
 });
