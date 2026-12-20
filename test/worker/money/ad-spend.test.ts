@@ -29,7 +29,7 @@ beforeEach(async () => {
 });
 
 /** An hour's read: what Google's account answers, and Meta's, where it is on. */
-async function hour(google: CostsRead | null, meta: CostsRead | null = null, now = NOW, calls = 10): Promise<void> {
+async function hour(google: CostsRead | null, meta: CostsRead | null = null, now = NOW, calls = 16): Promise<void> {
   const account = (answer: CostsRead | null) =>
     answer === null
       ? null
@@ -38,11 +38,12 @@ async function hour(google: CostsRead | null, meta: CostsRead | null = null, now
             asked.push(range);
             return Promise.resolve(answer);
           },
+          readAds: () => Promise.resolve({ days: [], ads: [], weeks: [], places: [], shares: [] }),
         };
   await readAdSpend(
     env.DB,
     {
-      accounts: { google: account(google), meta: account(meta) },
+      accounts: { google: account(google), meta: account(meta), copyPicture: () => Promise.resolve(null) },
       alertOnce: ({ key, after }) => {
         told.push({ key, after });
         return Promise.resolve();
@@ -107,7 +108,7 @@ describe("what our ads cost", () => {
       { ...entry(SEARCH.campaign, 1_250_000), channel: "google_ads", city: "Gurgaon" },
       { ...entry(BRAND.campaign, 300_000), channel: "google_ads", city: null },
     ]);
-    expect(closed).toEqual(["ad_spend:google", "ad_spend:meta"]);
+    expect(closed).toEqual(["ad_spend:google", "ad_figures:google", "ad_spend:meta", "ad_figures:meta"]);
   });
 
   it("is in the city its campaign's links were all made for, where the name starts with none", async () => {

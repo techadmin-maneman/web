@@ -205,6 +205,206 @@ describe("which accounts are read", () => {
     };
     const on = createAdAccounts("accounts", { google, meta: null }, { fetch, log, now });
     expect([on.google === null, on.meta === null]).toEqual([false, true]);
-    expect(createAdAccounts("none", { google, meta: null }, { fetch, log, now })).toEqual({ google: null, meta: null });
+    expect(createAdAccounts("none", { google, meta: null }, { fetch, log, now })).toMatchObject({
+      google: null,
+      meta: null,
+    });
+  });
+});
+
+describe("each ad's figures", () => {
+  it("are asked of Google by ad and by search campaign, named by the first headline where the ad has no name", async () => {
+    const answers = [
+      {
+        results: [
+          {
+            campaign: { id: "1" },
+            adGroup: { name: "Hair systems" },
+            adGroupAd: { ad: { id: "71", responsiveSearchAd: { headlines: [{ text: "Hair that stays" }] } } },
+            metrics: { costMicros: "2500000000", impressions: "900", clicks: "40" },
+            segments: { date: "2026-09-20" },
+            customer: { currencyCode: "INR" },
+          },
+        ],
+      },
+      {
+        results: [
+          {
+            campaign: { id: "1" },
+            metrics: {
+              impressions: "900",
+              searchImpressionShare: 0.42,
+              searchBudgetLostImpressionShare: 0.31,
+              searchRankLostImpressionShare: 0.27,
+            },
+            segments: { date: "2026-09-20" },
+          },
+        ],
+      },
+    ];
+    let page = 0;
+    const { fetch, calls } = fakeFetch({
+      "https://oauth2.googleapis.com/token": () => json({ access_token: "token-1", expires_in: 3600 }),
+      "https://googleads.googleapis.com/": () => json(answers[page++]),
+    });
+    const serviceAccount = { clientEmail: "reader@test.iam.gserviceaccount.com", privateKey: await throwawayKey() };
+    const account = createGoogleAdAccount(
+      { customerId: "1234567890", loginCustomerId: null, serviceAccount },
+      { fetch, log, now },
+    );
+
+    expect(await account.readAds(RANGE)).toEqual({
+      days: [
+        {
+          day: "2026-09-20",
+          adId: "71",
+          campaignId: "1",
+          amount: 250_000,
+          impressions: 900,
+          clicks: 40,
+          linkClicks: null,
+          arrived: null,
+          views3s: null,
+          viewsToEnd: null,
+          chats: null,
+        },
+      ],
+      ads: [{ adId: "71", campaignId: "1", name: "Hair that stays", adGroup: "Hair systems", pictureUrl: null }],
+      weeks: [],
+      places: [],
+      shares: [{ day: "2026-09-20", campaignId: "1", impressions: 900, shown: 0.42, budgetLost: 0.31, rankLost: 0.27 }],
+    });
+    expect(calls.map((call) => call.body)).toEqual([
+      expect.any(String),
+      expect.stringContaining("FROM ad_group_ad"),
+      expect.stringContaining("advertising_channel_type = 'SEARCH'"),
+    ]);
+  });
+
+  it("are asked of Meta by ad, over the last seven days, by place, and with each ad's picture", async () => {
+    const day = (ad_id: string, extra: object) => ({
+      ad_id,
+      ad_name: `name-${ad_id}`,
+      campaign_id: "1202",
+      spend: "120.5",
+      impressions: "1000",
+      clicks: "30",
+      inline_link_clicks: "25",
+      account_currency: "INR",
+      date_start: "2026-09-20",
+      ...extra,
+    });
+    const answers = [
+      {
+        data: [
+          day("9001", {
+            actions: [
+              { action_type: "landing_page_view", value: "20" },
+              { action_type: "video_view", value: "300" },
+            ],
+            video_p100_watched_actions: [{ action_type: "video_view", value: "45" }],
+          }),
+          day("9002", {}),
+        ],
+      },
+      {
+        data: [
+          { ad_id: "9001", frequency: "4.2", quality_ranking: "BELOW_AVERAGE_20", engagement_rate_ranking: "AVERAGE" },
+          { ad_id: "9002", quality_ranking: "UNKNOWN" },
+        ],
+      },
+      {
+        data: [
+          {
+            ad_id: "9001",
+            spend: "60",
+            impressions: "500",
+            clicks: "10",
+            platform_position: "instagram_reels",
+            date_start: "2026-09-20",
+          },
+          {
+            ad_id: "9001",
+            spend: "40",
+            impressions: "300",
+            clicks: "8",
+            platform_position: "facebook_reels",
+            date_start: "2026-09-20",
+          },
+          {
+            ad_id: "9001",
+            spend: "20.5",
+            impressions: "200",
+            clicks: "12",
+            platform_position: "marketplace",
+            date_start: "2026-09-20",
+          },
+        ],
+      },
+      {
+        data: [
+          {
+            id: "9001",
+            name: "Before and after",
+            campaign_id: "1202",
+            adset: { name: "Gurgaon men" },
+            creative: { thumbnail_url: "https://pictures.test/9001.jpg" },
+          },
+        ],
+      },
+    ];
+    let page = 0;
+    const { fetch, calls } = fakeFetch({ "https://graph.facebook.com/": () => json(answers[page++]) });
+    const found = await createMetaAdAccount({ accountId: "555", token: "meta-token" }, { fetch, log }).readAds(RANGE);
+
+    expect(found).toMatchObject({
+      days: [
+        { adId: "9001", amount: 12_050, linkClicks: 25, arrived: 20, views3s: 300, viewsToEnd: 45, chats: null },
+        { adId: "9002", amount: 12_050, linkClicks: 25, arrived: 0, views3s: null, viewsToEnd: null, chats: null },
+      ],
+      ads: [
+        {
+          adId: "9001",
+          name: "Before and after",
+          adGroup: "Gurgaon men",
+          pictureUrl: "https://pictures.test/9001.jpg",
+        },
+        { adId: "9002", name: "name-9002", adGroup: null, pictureUrl: null },
+      ],
+      weeks: [
+        { adId: "9001", frequency: 4.2, quality: "below_average_20", engagement: "average", conversion: null },
+        { adId: "9002", frequency: null, quality: null, engagement: null, conversion: null },
+      ],
+      places: [
+        { adId: "9001", place: "reels", amount: 10_000, impressions: 800, clicks: 18 },
+        { adId: "9001", place: "other", amount: 2_050, impressions: 200, clicks: 12 },
+      ],
+    });
+    const asked = calls.map((call) => new URL(call.url).searchParams);
+    expect(asked.map((each) => each.get("level"))).toEqual(["ad", "ad", "ad", null]);
+    expect(asked[1]?.get("time_range")).toBe(JSON.stringify({ since: "2026-09-15", until: "2026-09-21" }));
+    expect(asked[2]?.get("breakdowns")).toBe("publisher_platform,platform_position");
+    expect(calls.every((call) => call.headers.get("Authorization") === "Bearer meta-token")).toBe(true);
+  });
+
+  it("are none from Meta where an answer is in another currency", async () => {
+    const { fetch } = fakeFetch({
+      "https://graph.facebook.com/": () =>
+        json({
+          data: [
+            {
+              ad_id: "1",
+              ad_name: "a",
+              campaign_id: "2",
+              spend: "1",
+              account_currency: "USD",
+              date_start: "2026-09-20",
+            },
+          ],
+        }),
+    });
+    expect(await createMetaAdAccount({ accountId: "555", token: "t" }, { fetch, log }).readAds(RANGE)).toEqual({
+      error: "the account is in USD, not rupees",
+    });
   });
 });

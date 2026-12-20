@@ -67,7 +67,7 @@ export interface Rows {
     readonly account_campaign_id: string;
     readonly name: string;
     readonly ad_group: string | null;
-    readonly picture_key: string | null;
+    readonly picture: string | null;
     readonly read_at: string;
   };
   readonly alerts: {

@@ -10,6 +10,10 @@ import type { ProvidersRead } from "./settings-sections.ts";
 /** Calls an account's read may take: a sign-in and a page for Google, two pages for Meta. */
 export const CALLS_PER_ACCOUNT = 2;
 
+/** Calls an account's read of its ads may take: two searches for Google; for Meta the days, the seven days, the places
+ * and the ads' names, a page each, and two to spare. */
+export const ADS_CALLS_PER_ACCOUNT = 6;
+
 export interface AdSpendSettings {
   readonly google: Pick<GoogleSettings, "customerId" | "loginCustomerId" | "serviceAccount"> | null;
   readonly meta: { readonly accountId: string; readonly token: string } | null;

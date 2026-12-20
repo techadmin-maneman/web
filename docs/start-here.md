@@ -326,7 +326,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
   invites' free visits), `client-months` (where each client stood each month), `stock` (the stock ledger, and each week's position),
   `credits` (free visits given, used and owed), `pieces` (each hair system fitted, and the areas), `targets`, `access` (who may read what, from the Staff list),
   `client-key` (a client as the copy knows them)
-- **Database work** (`src/domain/money/`): `spend` (spend by the day, typed on the Spend page), `ad-spend` (what our
+- **Database work** (`src/domain/money/`): `spend` (spend by the day, typed on the Spend page), `ad-figures` (each ad's figures by the day, kept beside its campaign's cost), `ad-spend` (what our
   ads cost, read from Google and Meta each hour), `spend-import` (an ad account's CSV), `campaign-cities` (the city a
   campaign's cost and clients count in), `standard-costs` (what each hair system costs us)
 - **Rules** (`src/policy/`): `channels` (how a lead found us, and a campaign's city), `client-standing` (active,

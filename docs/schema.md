@@ -393,7 +393,7 @@ Made by `0293_ad_level.sql`.
 | `account_campaign_id` | TEXT | no |  |  |  |
 | `name` | TEXT | no |  |  |  |
 | `ad_group` | TEXT | yes |  |  |  |
-| `picture_key` | TEXT | yes |  |  |  |
+| `picture` | TEXT | yes |  |  |  |
 | `read_at` | TEXT | no |  |  |  |
 
 ## alerts

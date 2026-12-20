@@ -23,14 +23,15 @@ CREATE TABLE ad_days (
 CREATE INDEX ad_days_by_day ON ad_days (spent_date);
 
 -- What each ad is called and where it belongs, as last read: Meta's ad name, or a Google ad's first headline under its
--- ad group. picture_key is our own copy of Meta's picture of the ad, as its address there runs out.
+-- ad group. picture is our own small copy of Meta's picture of the ad, a data: address, as Meta's address for it runs
+-- out.
 CREATE TABLE ads (
   channel TEXT NOT NULL CHECK (channel IN ('google_ads', 'meta_ads')),
   ad_id TEXT NOT NULL,
   account_campaign_id TEXT NOT NULL,
   name TEXT NOT NULL,
   ad_group TEXT,
-  picture_key TEXT,
+  picture TEXT,
   read_at TEXT NOT NULL,
   PRIMARY KEY (channel, ad_id)
 );

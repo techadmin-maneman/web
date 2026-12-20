@@ -162,6 +162,16 @@ const HISTORY = [
      '${AGO}' FROM n`,
   `INSERT INTO spend_entries (id, month, city, channel, amount, entered_by, entered_at)
    SELECT 'se-' || i, '2026-08', 'Gurgaon', 'partner', 2500000, 'growth@maneman.in', '${AGO}' FROM n`,
+  // Each ad's figures by the day, as the ad accounts gave them (docs/decisions/0400-ad-spend-from-the-ad-accounts.md).
+  `INSERT INTO ads (channel, ad_id, account_campaign_id, name, read_at)
+   SELECT 'meta_ads', 'ad-' || i, 'camp-' || (i % 20), 'Ad ' || i, '${AGO}' FROM n`,
+  `INSERT INTO ad_days (channel, spent_date, ad_id, account_campaign_id, amount, impressions, clicks, read_at)
+   SELECT 'meta_ads', date('${AGO}'), 'ad-' || i, 'camp-' || (i % 20), 5000, 100, 4, '${AGO}' FROM n`,
+  `INSERT INTO ad_weeks (ad_id, last_date, frequency, read_at) SELECT 'ad-' || i, date('${AGO}'), 1.5, '${AGO}' FROM n`,
+  `INSERT INTO ad_places (spent_date, ad_id, place, amount, impressions, clicks, read_at)
+   SELECT date('${AGO}'), 'ad-' || i, 'feed', 5000, 100, 4, '${AGO}' FROM n`,
+  `INSERT INTO search_share_days (spent_date, account_campaign_id, impressions, shown_share, read_at)
+   SELECT date('${AGO}', '-' || i || ' days'), 'camp-1', 100, 0.5, '${AGO}' FROM n`,
   // Each client's browser and the touch that brought them, their attribution, and a payment Google and Meta were told
   // of long ago (docs/decisions/0288-attribution-and-conversions.md); and a society's link.
   `INSERT INTO campaign_links (id, kind, slug, code, name, utm_source, utm_medium, utm_campaign, city, pincode,
