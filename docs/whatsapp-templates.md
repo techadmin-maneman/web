@@ -70,7 +70,7 @@ The five: `own_patch_welcome_v1` and `own_patch_nudge_v1` (marketing), `own_patc
    picture, goes in through Meta's own API, as its first version's Hindi did.
 2. Once one is `APPROVED`, in Hindi too where it has Hindi, a pull request takes its name out of `AWAITING_APPROVAL`, adds
    it to `HINDI_APPROVED` where it has Hindi, and runs `npm run words`. From then on it is sent in place of its first
-   version (`inForce`, `src/config/approved-templates.ts`).
+   version (`inForce`, `src/config/template-versions.ts`).
 3. With `launch_alert_v2`, the same pull request changes the words the console shows before a launch
    (`apps/ops/src/content/areas.ts`), which a test holds to the message sent.
 

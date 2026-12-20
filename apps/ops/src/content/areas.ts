@@ -48,7 +48,7 @@ export const areas = {
       keptWhole(`${pincode}, ${area}: ${String(people)} opted in.`),
     /**
      * What each of them gets. The words are those of the launch alert the
-     * queue sends (`inForce`, src/config/approved-templates.ts);
+     * queue sends (`inForce`, src/config/template-versions.ts);
      * the first name is theirs, so the preview shows the placeholder.
      * test/node/apps/ops/ops-content.test.ts holds the two together.
      */

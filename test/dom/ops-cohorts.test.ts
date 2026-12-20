@@ -7,6 +7,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TemplateName } from "../../src/config/message-templates.ts";
 import { ClientUse } from "../../apps/ops/src/care/ClientPanel.tsx";
 import { CohortsScreen } from "../../apps/ops/src/cohorts/CohortsScreen.tsx";
 import { SiteUse, whenOf } from "../../apps/ops/src/clients/SiteUse.tsx";
@@ -18,6 +19,12 @@ import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { leadGroups } from "./lead-groups-fixtures.ts";
+
+// As once WhatsApp has approved every next version, when the send's words are no longer the template it is asked for by.
+vi.mock("../../src/config/template-versions.ts", async (original) => {
+  const versions = await original<typeof import("../../src/config/template-versions.ts")>();
+  return { ...versions, inForce: (name: TemplateName) => versions.inForce(name, new Set()) };
+});
 
 const CLIENT = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -403,6 +410,8 @@ describe("a cohort's WhatsApp message", () => {
     expect(drawer()?.textContent).toContain(copy.send.question);
     expect(drawer()?.textContent).toContain(copy.send.reach(1, 3, 1));
     expect(drawer()?.textContent).toContain("Hi {first name}, still thinking it over?");
+    // The words are those the send goes out in, though it is asked for by the first version's name.
+    expect(drawer()?.textContent).toContain("A free demo at home answers every question.");
     expect(sends).toEqual([
       { template: "cohort_consultation_v1", confirm: false },
       { template: "cohort_app_v1", confirm: false },

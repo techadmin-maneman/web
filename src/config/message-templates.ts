@@ -217,7 +217,7 @@ export const TEMPLATES = {
   // {{2}} when the message is answered by.
   // {{1}} when Care are back: "9 am tomorrow", or "9 am" to a message written after midnight.
   care_after_hours_v1: "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}.",
-  // The next versions (NEXT_VERSION, ./approved-templates.ts), each with the params of the one it takes over from.
+  // The next versions (NEXT_VERSION, ./template-versions.ts), each with the params of the one it takes over from.
   tryon_result_v2: "Hi {{1}}, here's your new look.\nIt's an illustration. See the real thing at a free demo: {{2}}",
   consultation_booked_v2:
     "Hi {{1}}, you're booked.\nYour free demo is {{3}}, {{4}}, at home. To change it, open the Mane Man app.",

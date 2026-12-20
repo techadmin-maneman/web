@@ -35,12 +35,14 @@ const namesHalf = (text: string): boolean => HALF_NAME.test(text.replace(ANOTHER
 
 const CONSULTATION = /(?<!-)\b(?:consultations?|consulted)\b(?!-)|कंसल्टेशन/i;
 
+/** A notice's words, kept as they were published wherever they are shown. */
+const PUBLISHED: ReadonlySet<string> = new Set(NOTICES.flatMap((notice) => notice.text));
+
 /**
- * The words kept as they were published or approved: a notice's; a WhatsApp text's, its buttons' and what the console
+ * The words kept as they were approved: a WhatsApp text's, its buttons' and what the console
  * shows of it, sent until WhatsApp approves its next version; and the words a chat still opens with from an old link.
  */
 const KEPT: ReadonlySet<string> = new Set([
-  ...NOTICES.flatMap((notice) => notice.text),
   ...Object.keys(NEXT_VERSION)
     .filter(isKnownTemplate)
     .flatMap((name) => [
@@ -54,6 +56,15 @@ const KEPT: ReadonlySet<string> = new Set([
   ...BOOK_BEFORE,
   READY_TO_BOOK_BEFORE,
 ]);
+/** The files those words are kept in: anywhere else they are caught. */
+const KEPT_IN = new Set([
+  MESSAGES,
+  "src/config/hindi-templates.ts",
+  "src/config/approved-templates.ts",
+  "src/config/whatsapp-menu.ts",
+  "apps/ops/src/content/areas.ts",
+]);
+const isKept = (path: string, text: string): boolean => PUBLISHED.has(text) || (KEPT_IN.has(path) && KEPT.has(text));
 
 /** What else a person reads: the console, the technician app, and the API's own words. */
 const STAFF_ROOTS = ["apps/ops/src", "apps/tech/src", "src/config", "src/domain", "src/policy", "src/queues"];
@@ -111,7 +122,7 @@ function proseOf(path: string): { readonly text: string; readonly line: number }
 
 const prose = [...ROOTS.flatMap(filesUnder), MESSAGES].flatMap((path) =>
   proseOf(path)
-    .filter((each) => !KEPT.has(each.text))
+    .filter((each) => !isKept(path, each.text))
     .map((each) => ({ ...each, path })),
 );
 
@@ -150,7 +161,7 @@ describe("everyone's words", () => {
   const all = EVERY_ROOT.flatMap(filesUnder)
     .filter((path) => !path.endsWith("/api-schema.ts") && !NOT_COPY.has(path))
     .flatMap((path) => proseOf(path).map((each) => ({ ...each, path })))
-    .filter((each) => !KEPT.has(each.text) && !QUERY.test(each.text));
+    .filter((each) => !isKept(each.path, each.text) && !QUERY.test(each.text));
   const hindi = readFileSync("apps/tech/src/lang/app-hi.json", "utf8");
   const where = (said: typeof all) => said.map((each) => `${each.path}:${String(each.line)} ${each.text.slice(0, 80)}`);
 
@@ -164,6 +175,12 @@ describe("everyone's words", () => {
   it("call the free first visit a demo", () => {
     expect(where(all.filter((each) => CONSULTATION.test(each.text)))).toEqual([]);
     expect(hindi).not.toMatch(CONSULTATION);
+  });
+
+  it("are kept as approved only where a message's own words are, never on a button of ours", () => {
+    expect(isKept(MESSAGES, TEMPLATES.launch_alert_v1)).toBe(true);
+    expect(isKept("src/config/approved-templates.ts", "Book a consultation")).toBe(true);
+    expect(isKept("apps/ops/src/content/campaign-links.ts", "Book a consultation")).toBe(false);
   });
 
   it("are caught where they say half the name, and not where they say another thing", () => {

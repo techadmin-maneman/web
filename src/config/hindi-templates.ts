@@ -49,7 +49,7 @@ export const HINDI_TEXTS: Partial<Record<TemplateName, string>> = {
     "नमस्ते {{1}}, आपकी बुकिंग नहीं हुई।\nइस नंबर पर Mane Man अकाउंट है, इसलिए इसकी विज़िट Mane Man ऐप से बुक होती है।",
   consultation_follow_up_v3:
     "नमस्ते {{1}}, आपका कंसल्टेशन पूरा हुआ।\nटेक्नीशियन की सलाह Mane Man ऐप में है। कोई सवाल हो तो यहीं जवाब दें।",
-  // The next versions (NEXT_VERSION, ./approved-templates.ts).
+  // The next versions (NEXT_VERSION, ./template-versions.ts).
   tryon_result_v2: "नमस्ते {{1}}, यह रहा आपका नया लुक।\nयह एक चित्रण है। असली लुक मुफ़्त डेमो में देखें।",
   consultation_booked_v2:
     "नमस्ते {{1}}, आपकी बुकिंग हो गई।\nआपका मुफ़्त डेमो {{3}}, {{4}} बजे के बीच, आपके घर पर है। बदलने के लिए Mane Man ऐप खोलें।",

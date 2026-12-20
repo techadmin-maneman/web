@@ -32,7 +32,7 @@ visit.
    no-show's ruling. The app, the console and the technician app go on naming them.
 5. **The changed WhatsApp texts are new templates**, held in `AWAITING_APPROVAL` until WhatsApp approves them. Until
    then the version before goes on being sent, so nobody misses a confirmation or a reminder; once a new one leaves the
-   list it takes the old one's place (`inForce`, `src/config/approved-templates.ts`), in Hindi too, so it leaves only when
+   list it takes the old one's place (`inForce`, `src/config/template-versions.ts`), in Hindi too, so it leaves only when
    both languages are approved. The Words page lists the one being sent. Five more, about the service of someone's own
    hair patch, are written and wait in the same list; nothing sends them yet.
 6. **The legal pages keep their words until their next version.** Nobody is asked to agree again for this alone.
@@ -41,7 +41,13 @@ visit.
 
 - The glossary test lets the old words stand only in the legal pages, the notices already shown, the WhatsApp texts whose
   next version waits, with the console's preview of the launch alert, and the opening words of links already out.
-- Ops rename the services they named themselves, such as "Service, your own patch", on the services page, which renames
-  the item in Books.
+- A service's name is data ops keep, and the app, the site's payment and the console draw it as it stands. Two say the
+  old words: "Consultation", which migration 0050 named, and "Service, your own patch". Ops rename them "Demo" and
+  "Service, your own hair patch" on the services page, which renames their items in Books, before this is released:
+  until then a client choosing between a demo and a demo and fit reads "Consultation" on the first card.
+- The reasons a fit was not done are data too, once ops have saved that list: "Piece damaged" and "Wrong piece" keep
+  their Hindi until ops rename them in Settings.
+- PostHog's actions are matched by name (`src/config/usage-actions.ts`): the four that said "consultation" are renamed in
+  PostHog before `scripts/ops/usage-actions.ts` next runs with `--apply`, or it makes four more beside them.
 - Tests: `test/worker/messages/technician-unnamed.test.ts`, `test/node/architecture/client-glossary.test.ts`,
   `test/node/policy/current-patch.test.ts`, `test/node/database/migration-0288.test.ts`.
