@@ -1,5 +1,5 @@
 // The day someone joined: when they first reached us, as the Leads list and the cohorts both count it
-// (docs/decisions/0391-cohorts-before-a-booking.md).
+// (docs/decisions/0423-cohorts-by-the-day-they-joined.md).
 
 /** When the person `alias` names first reached us, in SQL: their first lead, else when we first had their details. */
 export const joinedSql = (alias: string): string =>

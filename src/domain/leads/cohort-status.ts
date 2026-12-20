@@ -1,5 +1,6 @@
-// Where someone in a cohort stands (COHORT_STATUSES, src/policy/lead-groups.ts): the one rule the bars, the lists, the
-// messages and the call lists of Growth › Cohorts all read, so no two of them differ.
+// Where someone in a cohort stands (docs/decisions/0423-cohorts-by-the-day-they-joined.md; COHORT_STATUSES,
+// src/policy/lead-groups.ts): the one rule the bars, the lists, the messages and the call lists of Growth › Cohorts all
+// read, so no two of them differ.
 
 import type { CohortStatus } from "../../policy/lead-groups.ts";
 import { REACH } from "../privacy/reached-by.ts";
