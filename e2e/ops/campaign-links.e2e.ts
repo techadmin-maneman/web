@@ -104,6 +104,24 @@ test("opens the clients a link brought from its people", async ({ page }) => {
   await expect(page.getByRole("combobox", { name: clientFilters.link })).toHaveValue(GREEN_VALLEY.id);
 });
 
+// A link the list does not offer, as an old address may name, goes by the filter's own name; "Any link" clears it.
+test("names a link Clients does not offer by the filter's name, and clears it with Any link", async ({ page }) => {
+  const UNOFFERED = "77777777-7777-4777-8777-777777777777";
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await answer(page, { "GET /api/clients": json({ ...CLIENTS_OF_THE_LINK, links: [] }) });
+  await page.goto(`/clients?link=${UNOFFERED}`);
+  const pick = page.getByRole("combobox", { name: clientFilters.link });
+  await expect(pick).toHaveValue(UNOFFERED);
+  await expect(pick.locator("option:checked")).toHaveText(clientFilters.link);
+  const cleared = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return url.pathname === "/api/clients" && !url.searchParams.has("link");
+  });
+  await pick.selectOption({ label: clientFilters.anyLink });
+  await cleared;
+  await expect(pick).toHaveValue("");
+});
+
 // The redesign says beside the title how many links are live; a retired one is not.
 test("says beside its title how many links are live", async ({ page }) => {
   const retired = {
