@@ -3,7 +3,7 @@
 // facts, and its actions.
 
 import type { BadgeTone } from "@maneman/ui/Badge";
-import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 /** A record's badges beside its name and its facts beneath, as a client's page heads itself. */
@@ -36,9 +36,12 @@ export const PageHead = createContext<Head>({
   aside: null,
 });
 
-/** Tells the head a value of the page's for as long as the page is open with it. */
+/**
+ * Tells the head a value of the page's for as long as the page is open with it, before the page it came with is
+ * painted: one told after it would move what is beneath.
+ */
 function useHeadValue<T>(set: (value: T | undefined) => void, value: T | undefined): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     set(value);
     return () => {
       set(undefined);
