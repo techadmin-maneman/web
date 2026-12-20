@@ -208,6 +208,14 @@ describe("GET /api/clients", () => {
     expect((await request(ops, "/api/clients?link=diwali")).status).toBe(400);
     const offered = await (await request(ops, "/api/clients")).json<{ links: unknown }>();
     expect(offered.links).toEqual([{ id: DIWALI, name: "Diwali offer" }]);
+    // A link is offered only to staff who reach someone it brought: everyone it brought is in Gurgaon.
+    await enforce();
+    const linksFor = async (email: string, city: string) => {
+      await listStaff(email, [`clients_care:view:city:${city}`]);
+      return (await (await request(opsAs(staffPerson(email)), "/api/clients")).json<{ links: unknown }>()).links;
+    };
+    expect(await linksFor("care.delhi@maneman.in", "Delhi")).toEqual([]);
+    expect(await linksFor("care.gurgaon@maneman.in", "Gurgaon")).toEqual([{ id: DIWALI, name: "Diwali offer" }]);
   });
 
   // 30 days and the week's grace after 14 August end on 20 September, so a fit on the 14th is fitted again today,

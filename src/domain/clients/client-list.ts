@@ -255,15 +255,21 @@ interface NarrowingChoices {
 
 /**
  * What the list may be narrowed to of what is ours to change: the packages, whoever is a client's Care person, and the
- * campaign links someone we know came through.
+ * campaign links someone we know came through, only those that brought someone in the cities bound at `reach`
+ * (reachBinding), so a link elsewhere is not named to staff who reach none it brought.
  */
-export async function narrowingChoices(db: D1Database): Promise<NarrowingChoices> {
+export async function narrowingChoices(db: D1Database, reach: string | null): Promise<NarrowingChoices> {
   const [packages, people, links] = await db.batch<Record<string, string>>([
     db.prepare(`SELECT DISTINCT s.tier AS code, s.name FROM services s WHERE s.kind = 'first_fit'
       AND EXISTS (SELECT 1 FROM people p WHERE p.package = s.tier) ORDER BY s.name`),
     db.prepare("SELECT DISTINCT email FROM care_owners ORDER BY email"),
-    db.prepare(`SELECT l.id, l.name FROM campaign_links l
-      WHERE EXISTS (SELECT 1 FROM touches t WHERE t.link_id = l.id AND t.person_id IS NOT NULL) ORDER BY l.name`),
+    db
+      .prepare(
+        `SELECT l.id, l.name FROM campaign_links l
+         WHERE EXISTS (SELECT 1 FROM touches t JOIN people came ON came.id = t.person_id
+           WHERE t.link_id = l.id AND ${withinReach("client", "came", "?1")}) ORDER BY l.name`,
+      )
+      .bind(reach),
   ]);
   return {
     packages: (packages?.results ?? []).map(({ code = "", name = "" }) => ({ code, name })),

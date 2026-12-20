@@ -267,7 +267,7 @@ export function registerOpsClients(app: App): void {
     const [listed, served, offered] = await Promise.all([
       listClients(c.env.DB, { view, needs: waited?.ids, city, page, reach, days, narrowed }),
       clientCities(c.env.DB, reach),
-      narrowingChoices(c.env.DB),
+      narrowingChoices(c.env.DB, reach),
     ]);
     return c.json(
       {
