@@ -2919,6 +2919,34 @@
    "added": "2026-12-20",
    "ref": "e2e/ops/client-city.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M314",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a migration that fills old rows by a rule the code also has, for some of its cases only: rows it leaves null behave as a state no new row can be in. Fill every case, and hold the SQL to the code's own function over the whole real list",
+   "source": "PR 8 a person's city, review round 2",
+   "added": "2026-12-20",
+   "ref": "test/node/database/migration-0292.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M315",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a nowrap line beside a word that comes and goes (Saved): measure the two at 375 and 360 px, not only 390",
+   "source": "PR 8 a person's city, review round 2",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/client-city.e2e.ts",
+   "automate": "test"
   }
  ]
 }
