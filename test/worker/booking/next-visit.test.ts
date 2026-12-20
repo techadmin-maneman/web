@@ -217,9 +217,9 @@ describe("what the app offers next (GET /api/me)", () => {
       window: "morning",
     });
     expect(home.prompt).toMatchObject({ kind: "next_visit", type: "replacement", due_on: "2026-09-10" });
-    // The app asks for the strip from a week before the day offered: it starts tomorrow, the first day bookable.
+    // A strip asked for from before the first day bookable starts on it: today (docs/decisions/0427-book-from-today.md).
     const strip = await availability("type=replacement&from=2026-09-15");
-    expect(strip.days[0]?.date).toBe("2026-09-22");
+    expect(strip.days[0]?.date).toBe("2026-09-21");
   });
 
   // ADR 0086, amended by ADR 0085: the visit offered is one of the services ops keep.
