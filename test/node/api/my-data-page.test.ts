@@ -66,6 +66,15 @@ describe("the readable copy of a client's data", () => {
     expect(page).toContain("Day\n 2 Oct 2026");
   });
 
+  it("says when a code confirmed their number, beside the lead that kept it", () => {
+    const leads = [
+      { source: "form", created_at: "2026-09-21T06:30:00.000Z", number_proved_at: "2026-09-21T06:31:00.000Z" },
+    ];
+    expect(read(myDataPage({ ...held, leads }, EXPORTED))).toContain(
+      "Number confirmed by code\n 21 Sep 2026, 12:01 pm",
+    );
+  });
+
   it("names each consent by its purpose and the words its notice showed", () => {
     const page = read(myDataPage(held, EXPORTED));
     expect(page).toContain("For\n WhatsApp about your visits");

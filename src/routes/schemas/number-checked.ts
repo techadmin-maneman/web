@@ -14,14 +14,25 @@ const SameAsSchema = z
   .union([z.object({ id: z.uuid(), name: z.string(), mobile: z.string() }).strict(), z.null()])
   .openapi({
     description:
-      "Another record they may be, while neither is a client: first on record within a day of them, one digit apart, " +
-      "one of the two numbers checked and the other not, in the caller's cities; null for none.",
+      "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the " +
+      "two numbers checked and not both proved by the people themselves, in the caller's cities; null for none, or for " +
+      "one not named to the caller (`same_as_a_client`).",
   });
 
-/** Both, as a client's record gives them beside the rest. */
-export const NUMBER_STANDING = { number_checked: NumberCheckedSchema, same_as: SameAsSchema };
+const SameAsAClientSchema = z.boolean().openapi({
+  description:
+    "Whether the record they may be is a client's, fitted already, that the caller is not told more of: their roles " +
+    "there only follow up leads, as Growth's do.",
+});
 
-/** As a lead on Leads gives them: whether another record may be them, its name and number left to its own page. */
+/** All of it, as a client's record gives it beside the rest. */
+export const NUMBER_STANDING = {
+  number_checked: NumberCheckedSchema,
+  same_as: SameAsSchema,
+  same_as_a_client: SameAsAClientSchema,
+};
+
+/** As a lead on Leads gives it: whether another record may be them, its name and number left to its own page. */
 export const LEAD_NUMBER_STANDING = {
   number_checked: NumberCheckedSchema,
   same_as: z.boolean().openapi({

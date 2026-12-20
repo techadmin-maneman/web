@@ -215,6 +215,8 @@ export async function recordLead(
     /** The version of the notice on Google and Meta the form showed, where it showed one. */
     adNotice?: string | null;
     served: boolean;
+    /** Whether a code proved the number, kept with the lead. */
+    numberProved?: boolean;
     now: Date;
     eventId?: string;
     sourceUrl?: string | null;
@@ -234,6 +236,7 @@ export async function recordLead(
     proposedVisitDate: input.date,
     attribution: input.attribution,
     requestId,
+    numberProved: input.numberProved ?? false,
     now: input.now,
   });
   const siteUrl = form.via === "site" ? `${PUBLIC_ORIGIN[form.environment]}/book` : null;

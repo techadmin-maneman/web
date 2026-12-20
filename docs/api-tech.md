@@ -9972,11 +9972,16 @@ One of the client's try-on looks, under the card's own unlock, never cached
             },
             "paid": {
               "type": "boolean"
+            },
+            "closed": {
+              "type": "boolean",
+              "description": "Whether it has closed unpaid, as the Tasks board counts it: sent again, nothing would go."
             }
           },
           "required": [
             "url",
-            "paid"
+            "paid",
+            "closed"
           ],
           "additionalProperties": false
         },

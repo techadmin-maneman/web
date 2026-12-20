@@ -22,31 +22,38 @@ import styles from "./close-out.module.css";
 const ASKS: readonly FinishAsk[] = ["tomorrow_morning", "tomorrow_evening", "ops_call"];
 
 /**
- * A one visit's link: paid, or sent and not paid, with Resend and what sending it again came to; one found closed when
- * sent again says so, and offers no Resend.
+ * A one visit's link: paid, or sent and not paid, with Resend and what sending it again came to; one closed, as the job
+ * says or as sending it again found, says so and offers no Resend.
  */
 export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["payment_link"]> }) {
-  const [said, setSaid] = useState<string | null>(null);
-  const [closed, setClosed] = useState(false);
+  const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
+  const [foundClosed, setFoundClosed] = useState(false);
   const [busy, once] = useOneAtATime();
+  const closed = link.closed || foundClosed;
+  const say = (words: string) => {
+    setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
+  };
   const resend = () =>
     once(async () => {
       const answer = await api.resendLink(job.id);
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
       if (answer.ok) {
-        setClosed(answer.body.outcome === "closed");
+        setFoundClosed(answer.body.outcome === "closed");
         // An outcome this build does not know yet says what no outcome does, never nothing.
-        setSaid(
-          (copy.payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? copy.payment.failed.unknown,
-        );
-      } else if (answer.code === "rate_limited") setSaid(copy.payment.failed.rate_limited);
-      else setSaid(answer.code === "offline" ? copy.payment.failed.offline : copy.payment.failed.unknown);
+        say((copy.payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? copy.payment.failed.unknown);
+      } else if (answer.code === "rate_limited") say(copy.payment.failed.rate_limited);
+      else say(answer.code === "offline" ? copy.payment.failed.offline : copy.payment.failed.unknown);
     });
-  // Resend goes once the link is found closed, so the line saying so takes the keyboard it had; keyed by what it
-  // says, a new outcome draws it anew, so this runs for a line already showing too.
-  const line = useCallback((here: HTMLParagraphElement | null) => {
-    focusIfLost(here, { preventScroll: true });
-  }, []);
+  // Resend goes once sending it again finds the link closed, so the line saying so takes the keyboard it had: a new ref
+  // then, which React calls with the line already there.
+  const line = useCallback(
+    (here: HTMLParagraphElement | null) => {
+      if (foundClosed) focusIfLost(here, { preventScroll: true });
+    },
+    [foundClosed],
+  );
+  // Opened closed already, it says what to do next too.
+  const told = said ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
   const unpaid = closed ? copy.payment.closed : copy.payment.notPaid;
   const state = link.paid ? copy.payment.paid : unpaid;
   return (
@@ -60,11 +67,11 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
           </Button>
         )}
       </div>
-      {said !== null && (
-        <p key={said} className={styles.said} role="status" ref={line}>
-          {said}
-        </p>
-      )}
+      {/* Here before anything is said, so a screen reader hears each answer; its words are new each time, so one the
+          same as the last is heard too. */}
+      <p className={styles.said} role="status" ref={line}>
+        {told !== null && <span key={told.time}>{told.words}</span>}
+      </p>
     </section>
   );
 }

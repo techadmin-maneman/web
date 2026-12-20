@@ -23,7 +23,7 @@ could call today. Growth work on the people who have not booked, and our own rec
 3. **A lead is marked as it goes on:** when the WhatsApp code proves its number, and at each pincode given after it,
    with whether we took new clients there then. Book, which opens the times, still gives it the pincode's city; a
    pincode given after it that we do not serve puts them outside our area all the same. A client's number is answered
-   alike, and nothing is written.
+   alike, and no step of theirs is marked, only that the code proved their number (ADR 0419).
 4. **The pincode says where they are** until they leave an address, so staff given one city see its leads too. A lead
    from before this release may have a city and no pincode: its city says it.
 5. **A cohort is messaged and called as a PostHog cohort is** (ADR 0367): the consent, the gap, the paced line and the

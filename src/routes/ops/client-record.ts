@@ -1,8 +1,6 @@
 // A client's record in the console (./clients.ts): who they are, their address, visits, money, history and the invite
 // they came with. Of an erased client, only what is kept: when they were erased, their visits and their money.
 
-import { numberStanding } from "../../domain/clients/number-checked.ts";
-import { reachBinding } from "../../domain/clients/places.ts";
 import { NUMBER_STANDING } from "../schemas/number-checked.ts";
 import { numbersBeside, standingRecord } from "../../lib/second-numbers.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -31,7 +29,8 @@ import { earlyClosesOf, VISIT_OUTCOMES } from "../../domain/visits/visit-status.
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { anyClientInReach, routeReach } from "../../http/staff-access.ts";
+import { standingShown } from "../../http/standing-shown.ts";
+import { anyClientInReach } from "../../http/staff-access.ts";
 import { EntrySchema } from "../client/payments.ts";
 import { CityOfClientSchema, clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
@@ -373,7 +372,7 @@ export function registerOpsClientRecord(app: App): void {
       Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
       cityOfClient(db, id),
       isLead(db, id),
-      routeReach(c).then((reached) => numberStanding(db, id, reachBinding(reached))),
+      standingShown(c, id),
     ]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),

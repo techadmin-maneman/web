@@ -17,6 +17,7 @@ import { TRYON_STAGES } from "../../config/tryon.ts";
 import { isSpent, takeOne } from "../../domain/sign-in/rate-limit.ts";
 import { isTestNumber } from "../../domain/platform/test-records.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
+import { keepNumberProved } from "../../domain/clients/number-checked.ts";
 import { loadJob, type JobRow } from "../../domain/try-on/tryon.ts";
 import { leadOfOwnClaim, lookSince, recordClaim, reserveJob } from "../../domain/try-on/tryon-claims.ts";
 import { errorResponse } from "../../http/errors.ts";
@@ -161,6 +162,8 @@ async function claim(c: Context<AppEnv>, request: z.infer<typeof ClaimRequestSch
   if (!(await provedNumber(c, request.number_code_id, mobileE164))) {
     return { ok: false, code: "number_not_proved" };
   }
+  // Whatever the claim comes to, the gate's code proved the number of whoever holds it.
+  await keepNumberProved(db, { mobile: mobileE164, now, log });
 
   const job = await loadJob(db, request.job_id);
   if (job === null) return { ok: false, code: "not_found" };

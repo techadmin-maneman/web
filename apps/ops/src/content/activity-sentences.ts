@@ -562,6 +562,7 @@ export const DONE: Readonly<Record<ActivityAction, string>> = {
   "custom_order.refund": "refunded a custom order to {name}",
   "payment.refund": "refunded a payment to {name}",
   "payment.upi_record": "recorded a UPI payment for {name}",
+  "payment.link_not_sent": "tried to send a payment link to {name} again, but nothing was sent",
   "plan_line.approve": "approved the supply plan line for {name}",
   "plan_line.reject": "rejected the supply plan line for {name}",
   "demand_event.add": "added the demand event {name}",

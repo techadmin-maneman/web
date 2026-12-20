@@ -6454,6 +6454,8 @@ export interface components {
                 /** @description The link Razorpay texted the client, to show them; null until Razorpay has made it. */
                 url: string | null;
                 paid: boolean;
+                /** @description Whether it has closed unpaid, as the Tasks board counts it: sent again, nothing would go. */
+                closed: boolean;
             } | null;
             /** @description On a one visit, the discount code already on it, so the outcome step asks for none; never what it takes off. Null on any other visit, and on a one visit with no code. */
             discount_code: {

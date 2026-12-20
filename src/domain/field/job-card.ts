@@ -12,7 +12,7 @@ import { ownPatchOf, type OwnPatchAcceptance } from "../clients/own-patch.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { noShowWaitEnds, type Waits } from "../../policy/no-show.ts";
 import { unlocked } from "../../policy/job-visibility.ts";
-import type { Decision } from "../../policy/one-visit.ts";
+import { linkClosed, type Decision } from "../../policy/one-visit.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { offeredProducts } from "../booking/services.ts";
 import { type PhoneClock, earliestCheckIn } from "../../policy/phone-clock.ts";
@@ -154,10 +154,11 @@ interface Product {
   readonly name: string;
 }
 
-/** The payment link a one visit sent: its address, once Razorpay made it, and whether it is paid. */
+/** The payment link a one visit sent: its address, once Razorpay made it, and whether it is paid, or closed unpaid. */
 interface JobPaymentLink {
   readonly url: string | null;
   readonly paid: boolean;
+  readonly closed: boolean;
 }
 
 /** The card's steps, the sign-off only where clients sign off a fit in their app, and that sign-off where it is one. */
@@ -171,12 +172,12 @@ async function stepsOf(
 }
 
 /** A one visit's own parts of the card: its link, its code, the client's choice, and paying before the fit. */
-async function oneVisitPartsOf(db: D1Database, oneVisitId: string | null, payBeforeFit: boolean) {
+async function oneVisitPartsOf(db: D1Database, oneVisitId: string | null, payBeforeFit: boolean, now: Date) {
   if (oneVisitId === null) {
     return { payment_link: null, discount_code: null, client_choice: null, pay_before_fit: false, fit_approval: null };
   }
   const [paymentLink, discountCode, clientChoice, approval] = await Promise.all([
-    paymentLinkOf(db, oneVisitId),
+    paymentLinkOf(db, oneVisitId, now),
     jobCodeOf(db, oneVisitId),
     decisionAtVisit(db, oneVisitId),
     fitApprovalOf(db, oneVisitId),
@@ -227,7 +228,7 @@ export async function jobDetail(
   const [progress, products, oneVisitParts, ownPatch, sentBack, unlockedParts] = await Promise.all([
     progressOf(db, job, options.waits),
     takesProfile(type, oneVisit) ? productsOn(db, indiaDate(windowStart)) : [],
-    oneVisitPartsOf(db, oneVisit ? row.id : null, options.payBeforeFit),
+    oneVisitPartsOf(db, oneVisit ? row.id : null, options.payBeforeFit, options.now),
     ownPatchPartOf(db, row),
     sentBackOf(db, row.id),
     unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row) : null,
@@ -351,12 +352,18 @@ async function productsOn(db: D1Database, date: string): Promise<Product[]> {
   }));
 }
 
-async function paymentLinkOf(db: D1Database, appointmentId: string): Promise<JobPaymentLink | null> {
+async function paymentLinkOf(db: D1Database, appointmentId: string, now: Date): Promise<JobPaymentLink | null> {
   const link = await db
-    .prepare("SELECT short_url, paid_at FROM payment_links WHERE appointment_id = ?1")
+    .prepare("SELECT short_url, paid_at, sent_at, closes_at FROM payment_links WHERE appointment_id = ?1")
     .bind(appointmentId)
-    .first<{ short_url: string | null; paid_at: string | null }>();
-  return link === null ? null : { url: link.short_url, paid: link.paid_at !== null };
+    .first<{ short_url: string | null; paid_at: string | null; sent_at: string | null; closes_at: string | null }>();
+  if (link === null) return null;
+  const paid = link.paid_at !== null;
+  return {
+    url: link.short_url,
+    paid,
+    closed: !paid && linkClosed({ sentAt: link.sent_at, closesAt: link.closes_at }, now),
+  };
 }
 
 async function jobCodeOf(db: D1Database, appointmentId: string): Promise<JobCode | null> {
