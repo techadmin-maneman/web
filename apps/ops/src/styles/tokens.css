@@ -257,6 +257,10 @@
   /* Corners: the redesign's 6 px, on a button and a box alike. */
   --ui-radius-button: calc(var(--sp-4) + var(--sp-2));
   --ui-radius-box: calc(var(--sp-4) + var(--sp-2));
+  /* The Marketing page: a Meta ad's picture beside its name, the columns' panel, and a place's bar on a phone. */
+  --marketing-picture: var(--sp-40);
+  --marketing-chooser: 620px;
+  --marketing-place-bar: var(--ops-column-person);
 }
 
 /* One type throughout on screen: titles, figures, initials and the frame's small capitals are Plex as the words are.

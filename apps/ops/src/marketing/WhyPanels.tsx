@@ -1,0 +1,180 @@
+// Google's and Meta's own say on why, as a pair, on the Marketing page (./MarketingScreen.tsx): each campaign or ad, a
+// few figures, and what holds it back against the limits Settings sets (./figures.ts); where Meta's ads ran, beneath.
+
+import { Badge } from "@maneman/ui/Badge";
+import { NoValue } from "@maneman/ui/NoValue";
+import { Panel } from "@maneman/ui/Panel";
+import { RowHead } from "@maneman/ui/RowHead";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { classes } from "@maneman/ui/classes";
+import { useEffect, useMemo } from "react";
+import { marketing as copy } from "../content/marketing.ts";
+import { arrivedOf, googleHeld, metaHeld, metaOf, nameOf, ratingOf, whole, type Held } from "./figures.ts";
+import type { Marketing, MarketingRow } from "./marketing-api.ts";
+import s from "./marketing.module.css";
+
+const Holds = ({ what }: { what: Held }) =>
+  what === null ? <Badge tone="done">{copy.held.none}</Badge> : <Badge tone="attention">{what}</Badge>;
+const percent = (n: number | null) => (n === null ? <NoValue /> : `${String(Math.round(n))}%`);
+const hundred = (n: number | null) => (n === null ? null : n * 100);
+const channel = (channels: readonly MarketingRow[], id: string) => channels.find((c) => c.id === id);
+const named = (row: MarketingRow) => nameOf(row, () => "");
+
+const Heads = ({ first, heads, after }: { first: string; heads: readonly string[]; after: readonly string[] }) => (
+  <thead>
+    <tr>
+      <th scope="col">{first}</th>
+      {heads.map((h) => (
+        <th key={h} scope="col" className={FIGURE}>
+          {h}
+        </th>
+      ))}
+      {after.map((h) => (
+        <th key={h} scope="col" className={s.after}>
+          {h}
+        </th>
+      ))}
+    </tr>
+  </thead>
+);
+
+/** Google's search campaigns: how much of the searches each was shown in, why not, and how many clicks arrived. */
+export function GooglePanel({ read, channels }: { read: Marketing; channels: readonly MarketingRow[] }) {
+  const campaigns = channel(channels, "google_ads")?.rows ?? [];
+  const rows = read.search_shares.flatMap((share) => {
+    const row = campaigns.find((c) => c.id === `campaign:${share.campaign_id}`);
+    return row === undefined ? [] : [{ row, share }];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <Panel titleId="google" title={copy.google.title}>
+      <TableScroll labelledBy="google">
+        <Table className={s.why}>
+          <Heads first={copy.google.campaign} heads={copy.google.heads} after={[copy.heldBy]} />
+          <tbody>
+            {rows.map(({ row, share }) => (
+              <tr key={row.id}>
+                <RowHead>{named(row)}</RowHead>
+                <td className={FIGURE}>{percent(hundred(share.shown))}</td>
+                <td className={FIGURE}>{percent(hundred(share.budget_lost))}</td>
+                <td className={FIGURE}>{percent(hundred(share.rank_lost))}</td>
+                <td className={FIGURE}>{percent(arrivedOf(row))}</td>
+                <td className={s.after}>
+                  <Holds what={googleHeld(share, row, read.limits)} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
+    </Panel>
+  );
+}
+
+/**
+ * Meta's picture as the read keeps it, a data: address, shown by a blob: one: the console's policy lets images come
+ * from blob: and not data:, so nothing else may slip in by one.
+ */
+function usePicture(data: string | null): string | null {
+  const blob = useMemo(() => {
+    const parts = data === null ? null : /^data:(image\/[a-z+]+);base64,([A-Za-z0-9+/=]+)$/.exec(data);
+    const [, type, base64] = parts ?? [];
+    if (type === undefined || base64 === undefined) return null;
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    return URL.createObjectURL(new Blob([bytes], { type }));
+  }, [data]);
+  useEffect(
+    () => () => {
+      if (blob !== null) URL.revokeObjectURL(blob);
+    },
+    [blob],
+  );
+  return blob;
+}
+
+function Pic({ data }: { data: string | null }) {
+  const src = usePicture(data);
+  return src === null ? <span className={s.pic} /> : <img className={s.pic} src={src} alt="" />;
+}
+
+function Places({ read }: { read: Marketing }) {
+  const all = read.meta_places.reduce((n, p) => n + p.spend, 0);
+  if (all === 0) return null;
+  return (
+    <TableScroll labelledBy="meta">
+      <Table className={classes(s.why, s.places)}>
+        <thead>
+          <tr>
+            <th scope="col">{copy.meta.place}</th>
+            <th scope="col">{copy.meta.placeShare}</th>
+            {copy.meta.placeHeads.map((h) => (
+              <th key={h} scope="col" className={FIGURE}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {read.meta_places.map((p) => (
+            <tr key={p.place}>
+              <RowHead>{copy.meta.places[p.place]}</RowHead>
+              <td>
+                <svg className={s.bar} viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+                  <rect className={s.meta} width={Math.round((p.spend / all) * 100)} height="1" />
+                </svg>
+              </td>
+              <td className={FIGURE}>{whole(p.spend)}</td>
+              <td className={FIGURE}>
+                {p.impressions === 0 ? <NoValue /> : `${((p.clicks / p.impressions) * 100).toFixed(1)}%`}
+              </td>
+              <td className={FIGURE}>{p.clicks === 0 ? <NoValue /> : whole(p.spend / p.clicks)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </TableScroll>
+  );
+}
+
+/** Meta's ads: how often each person saw one, how many watched on, how many arrived, and Meta's lowest rating. */
+export function MetaPanel({ read, channels }: { read: Marketing; channels: readonly MarketingRow[] }) {
+  const ads = (channel(channels, "meta_ads")?.rows ?? []).flatMap((c) => c.rows.filter((r) => r.kind === "ad"));
+  const rows = ads.flatMap((row) => {
+    const ad = read.meta_ads.find((a) => `ad:${a.ad_id}` === row.id);
+    return ad === undefined ? [] : [{ row, ad }];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <Panel titleId="meta" title={copy.meta.title}>
+      <TableScroll labelledBy="meta">
+        <Table className={s.why}>
+          <Heads first={copy.meta.ad} heads={copy.meta.heads} after={[copy.meta.rating, copy.heldBy]} />
+          <tbody>
+            {rows.map(({ row, ad }) => {
+              const { opening, end, arrived } = metaOf(ad);
+              return (
+                <tr key={row.id}>
+                  <RowHead>
+                    <span className={s.withPic}>
+                      <Pic data={ad.picture} />
+                      {named(row)}
+                    </span>
+                  </RowHead>
+                  <td className={FIGURE}>{ad.frequency === null ? <NoValue /> : ad.frequency.toFixed(1)}</td>
+                  <td className={FIGURE}>{percent(opening)}</td>
+                  <td className={FIGURE}>{percent(end)}</td>
+                  <td className={FIGURE}>{percent(arrived)}</td>
+                  <td className={s.after}>{ratingOf(ad) ?? <NoValue />}</td>
+                  <td className={s.after}>
+                    <Holds what={metaHeld(ad, read.limits)} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      </TableScroll>
+      <Places read={read} />
+    </Panel>
+  );
+}

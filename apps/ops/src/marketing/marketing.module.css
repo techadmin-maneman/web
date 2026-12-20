@@ -1,0 +1,321 @@
+/* What the Marketing page alone draws (./MarketingScreen.tsx). Google and Meta keep one colour each on the page. */
+.google {
+  background: var(--ui-accent);
+  fill: var(--ui-accent);
+}
+.meta {
+  background: var(--ui-text-soft);
+  fill: var(--ui-text-soft);
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-20);
+  margin: var(--sp-16) var(--note-inset) 0;
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+.square {
+  width: var(--ops-ten);
+  height: var(--ops-ten);
+}
+.square.before {
+  height: 0;
+  border-top: var(--sp-2) solid var(--ui-text);
+  background: none;
+}
+
+/* spend by day, drawn, so no figure is a style */
+.chart {
+  margin: var(--sp-16) var(--note-inset);
+  overflow: hidden;
+}
+.chart svg {
+  display: block;
+  margin: 0 auto;
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+}
+.chart text {
+  fill: var(--ui-text);
+  text-anchor: middle;
+}
+.was {
+  fill: var(--ui-text);
+}
+.floor {
+  fill: var(--ui-line-control);
+}
+.weekday {
+  font-weight: var(--weight-medium);
+}
+.chart .mark {
+  fill: var(--ui-text-muted);
+}
+.figure {
+  fill: var(--ui-text);
+}
+.more {
+  margin: 0 var(--note-inset) var(--sp-16);
+}
+
+/* a row's name, and the way to open it */
+.opener {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: var(--sp-24);
+  padding: 0;
+  text-align: left;
+}
+.opener[data-level="1"] {
+  margin-left: var(--sp-24);
+}
+.opener[data-level="2"] {
+  margin-left: calc(var(--sp-24) * 2);
+}
+.turn {
+  display: inline-flex;
+  flex: none;
+  width: var(--sp-20);
+  height: var(--sp-20);
+  align-items: center;
+  justify-content: center;
+  color: var(--ui-text-muted);
+}
+.turn[data-open="true"] {
+  transform: rotate(90deg);
+}
+.words {
+  display: grid;
+}
+.words small {
+  font-size: var(--fs-13);
+  font-weight: var(--weight-regular);
+  color: var(--ui-text-muted);
+}
+.who {
+  border-bottom: var(--hairline) solid var(--ui-line-control);
+}
+
+/* what each brought */
+.brought {
+  --table-column-name: auto;
+}
+.brought th:first-child {
+  width: 32%;
+}
+.brought :is(tbody, tfoot) :is(th, td) {
+  padding-top: var(--sp-12);
+  padding-bottom: var(--sp-12);
+  vertical-align: middle;
+}
+.row[data-level="0"] th {
+  font-weight: var(--weight-semibold);
+}
+.row[data-level="1"] th,
+.row[data-level="2"] th {
+  font-weight: var(--weight-medium);
+}
+.row[data-level="2"] {
+  background: var(--ui-tint);
+}
+.flatRow th {
+  font-weight: var(--weight-medium);
+}
+.subtotal :is(th, td) {
+  font-weight: var(--weight-semibold);
+  border-top: var(--hairline) solid var(--ui-line-control);
+  border-bottom: var(--hairline) solid var(--ui-line-control);
+}
+.tabs {
+  padding: 0 var(--note-inset);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-12) var(--sp-16);
+  padding: var(--sp-12) var(--note-inset);
+}
+.tools + :global([data-table]) {
+  border-top: var(--hairline) solid var(--ui-line);
+}
+.end {
+  margin-left: auto;
+}
+.under {
+  margin: 0;
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
+.columns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+.chooser {
+  width: var(--marketing-chooser);
+  padding: var(--sp-12) var(--sp-20);
+}
+.compare {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  padding-bottom: var(--sp-12);
+  border-bottom: var(--hairline) solid var(--ui-line);
+  font-size: var(--fs-14);
+}
+.choices {
+  columns: 3;
+  column-gap: var(--sp-24);
+  padding: var(--sp-12) 0;
+}
+.group {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0 0 var(--sp-16);
+  break-inside: avoid;
+}
+.group label {
+  font-size: var(--fs-14);
+}
+.chooserFoot {
+  padding-top: var(--sp-8);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+/* a phone's rows: a name, and the view's figures three to a line */
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-8) var(--sp-12);
+  padding: var(--sp-12) var(--sp-20) var(--sp-12) var(--sp-12);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+.card[data-level="0"] {
+  font-weight: var(--weight-semibold);
+}
+.card[data-level="2"] {
+  background: var(--ui-tint);
+}
+.card[data-total="true"] {
+  border-top: var(--hairline) solid var(--ui-line-control);
+  border-bottom: var(--hairline) solid var(--ui-line-control);
+}
+.card .opener[data-level="1"] {
+  margin-left: 0;
+  font-weight: var(--weight-medium);
+}
+.card .opener[data-level="2"] {
+  margin-left: var(--sp-12);
+  font-weight: var(--weight-medium);
+}
+.three {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-8);
+  margin: 0 0 0 var(--sp-24);
+  font-size: var(--fs-14);
+  font-weight: var(--weight-regular);
+}
+.three.flush {
+  margin-left: 0;
+}
+.three dt {
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
+.three dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Google's and Meta's say on why, and whether the sources agree */
+.why {
+  --table-column-name: auto;
+  table-layout: auto;
+}
+.why :is(th, td):first-child {
+  width: 22%;
+}
+.places {
+  border-top: var(--hairline) solid var(--ui-line);
+}
+.places :is(th, td):nth-child(2) {
+  width: 40%;
+}
+.bar {
+  display: block;
+  width: 100%;
+  height: var(--sp-12);
+}
+.withPic {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-12);
+}
+.pic {
+  flex: none;
+  width: var(--marketing-picture);
+  height: var(--marketing-picture);
+  border-radius: var(--sp-4);
+  background: var(--ui-tint);
+  object-fit: cover;
+}
+.agree th:first-child {
+  width: 28%;
+}
+.agree tbody :is(th, td) {
+  padding-top: var(--sp-8);
+  padding-bottom: var(--sp-8);
+  vertical-align: middle;
+}
+.state {
+  white-space: nowrap;
+}
+.keys + :global([data-table]) {
+  margin-top: var(--sp-16);
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+@media (max-width: 600px) {
+  .bar {
+    width: var(--marketing-place-bar);
+  }
+  .opener[data-level="1"] {
+    margin-left: var(--sp-12);
+  }
+  .chooser {
+    width: auto;
+    padding: 0 0 var(--sp-12);
+  }
+  .choices {
+    columns: 2;
+  }
+  .tabs {
+    column-gap: var(--sp-20);
+  }
+  .why :is(th, td).after,
+  .agree :is(th, td).after {
+    padding-left: 0;
+  }
+}
+@media (min-width: 601px) {
+  .why :is(th, td).after,
+  .agree :is(th, td).after {
+    padding-left: var(--sp-32);
+  }
+}

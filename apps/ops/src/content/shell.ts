@@ -101,6 +101,7 @@ export const shell = {
     payments: "Charges",
     "technician-pay": "Technician pay",
     "partner-commission": "Partner commission",
+    marketing: "Marketing",
     funnel: "Funnel",
     referrals: "Referrals",
     waitlist: "Waitlist",
