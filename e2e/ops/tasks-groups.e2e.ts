@@ -342,7 +342,7 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
       ...group,
       tasks: group.tasks.map((each) =>
         each.person?.name === "Nikhil Suri" && each.facts.group === "payment_owed"
-          ? { ...each, facts: { ...each.facts, state: "closed" as const, url: null } }
+          ? { ...each, facts: { ...each.facts, state: "closed" as const } }
           : each,
       ),
     })),
