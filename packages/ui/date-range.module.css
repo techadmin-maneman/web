@@ -1,0 +1,64 @@
+/* The words on a period's button (./DateRange.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* A period's days on a filter's pill, as the filters beside it are drawn; on a form's line, as its other boxes are. */
+  .pill,
+  .line {
+    display: inline-flex;
+    align-items: center;
+    border: var(--hairline) solid var(--ui-line-control);
+    background: var(--ui-box);
+    color: var(--ui-text);
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .pill {
+    min-height: var(--control-height);
+    padding: 0 var(--sp-12);
+    border-radius: var(--toggle-radius, var(--ui-radius-box));
+    font-size: var(--control-text);
+  }
+
+  .line {
+    width: 100%;
+    height: var(--field-height);
+    margin-top: var(--sp-8);
+    padding: 0 var(--sp-8);
+    border-radius: var(--ui-radius-box);
+    font-size: var(--field-text);
+  }
+
+  .line:disabled {
+    background: var(--ui-box-off);
+    color: var(--ui-text-muted);
+    cursor: default;
+  }
+
+  .line[aria-invalid="true"] {
+    border-color: var(--ui-error);
+  }
+
+  .line:focus-visible {
+    outline-offset: var(--focus-inset);
+  }
+
+  /* In a form the popover takes the cell its box fills. */
+  .whole {
+    display: flex;
+  }
+
+  .until {
+    margin-inline: var(--sp-8);
+    color: var(--ui-text-muted);
+  }
+
+  /* A day not yet chosen reads as its name, quietly, not as a day picked. */
+  .empty {
+    color: var(--ui-text-muted);
+  }
+}

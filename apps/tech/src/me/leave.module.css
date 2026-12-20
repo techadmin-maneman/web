@@ -1,4 +1,4 @@
-/* Leave (./LeaveScreen.tsx) in the new look: the two days side by side, the line why, Ask; then the asks, each with
+/* Leave (./LeaveScreen.tsx) in the new look: the two days in one box, the line why, Ask; then the asks, each with
    where it stands, approved in the ink, declined in the error's colour. */
 
 /* The screen inside the job's frame, whose body keeps no gutter of its own. */
@@ -14,12 +14,6 @@
   display: grid;
   gap: var(--sp-12);
   margin-top: var(--sp-8);
-}
-
-.days {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--sp-64) * 2), 1fr));
-  gap: var(--sp-12);
 }
 
 .problem {

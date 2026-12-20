@@ -9,8 +9,6 @@ export const ledger = {
   noneInRange: "No payments between these dates.",
   /** The period the payments are read for, said aloud. */
   between: "Payments between",
-  from: "From",
-  to: "To",
   narrow: "Filter payments",
   /** The ledger's search box, as the redesign words it. */
   find: "Client or reference",

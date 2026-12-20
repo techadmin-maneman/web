@@ -4,7 +4,6 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { plainDate } from "@maneman/web-kit/plain-date";
 import { DateRange } from "./DateRange.tsx";
 import { EmptyState } from "./EmptyState.tsx";
 import { TextButton } from "./TextLink.tsx";
@@ -138,25 +137,7 @@ export function PeriodRange(props: {
   /** Which of a row's days it is, read out, where the page has more than one: "Joined". */
   readonly label?: string;
 }) {
-  const { period, onPeriod } = props;
-  return (
-    <DateRange
-      open
-      label={props.label ?? copy.period}
-      fromLabel={copy.from}
-      toLabel={copy.to}
-      from={period.from}
-      to={period.to}
-      shownFrom={period.from === "" ? copy.from : plainDate(period.from)}
-      shownTo={period.to === "" ? copy.to : plainDate(period.to)}
-      onFrom={(from) => {
-        onPeriod({ ...period, from });
-      }}
-      onTo={(to) => {
-        onPeriod({ ...period, to });
-      }}
-    />
-  );
+  return <DateRange label={props.label ?? copy.period} range={props.period} onRange={props.onPeriod} />;
 }
 
 /**

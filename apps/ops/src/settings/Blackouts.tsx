@@ -9,7 +9,8 @@ import { ChosenActions, ChooseLine, useChoosing, type ChosenAction, type Choosin
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { isBlackoutReason } from "@rules/policy/blackouts.ts";
 import { CheckWarning } from "@maneman/ui/CheckPanel";
-import { Field, DateInput, Select, TextInput } from "@maneman/ui/Field";
+import { DateRangeField } from "@maneman/ui/DateRange";
+import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
 import { buttonLook } from "@maneman/ui/Button";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -102,37 +103,18 @@ function DraftBoxes(props: {
   draft: Draft;
   today: string;
   cities: readonly string[];
-  onEdit: (field: keyof Draft, value: string) => void;
+  onEdit: (change: Partial<Draft>) => void;
 }) {
   const { draft, today, cities, onEdit } = props;
   return (
     <div className={form.fields}>
-      <Field label={copy.from} className={form.field} box="from">
-        {(control) => (
-          <DateInput
-            {...control}
-            width="date"
-            min={today}
-            value={draft.from}
-            onChange={(event) => {
-              onEdit("from", event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <Field label={copy.to} className={form.field} box="to">
-        {(control) => (
-          <DateInput
-            {...control}
-            width="date"
-            min={draft.from === "" ? today : draft.from}
-            value={draft.to}
-            onChange={(event) => {
-              onEdit("to", event.target.value);
-            }}
-          />
-        )}
-      </Field>
+      <DateRangeField
+        className={form.field}
+        boxes={["from", "to"]}
+        min={today}
+        range={{ from: draft.from, to: draft.to }}
+        onRange={onEdit}
+      />
       <Field label={copy.city} className={form.field} box="city">
         {(control) => (
           <Select
@@ -140,7 +122,7 @@ function DraftBoxes(props: {
             width="date"
             value={draft.city}
             onChange={(event) => {
-              onEdit("city", event.target.value);
+              onEdit({ city: event.target.value });
             }}
           >
             <option value="">{copy.everyCity}</option>
@@ -165,7 +147,7 @@ function DraftBoxes(props: {
             maxLength={60}
             value={draft.reason}
             onChange={(event) => {
-              onEdit("reason", event.target.value);
+              onEdit({ reason: event.target.value });
             }}
           />
         )}
@@ -199,8 +181,8 @@ function CloseDays(props: {
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const booked = useStranded(draft);
-  const edit = (field: keyof Draft, value: string) => {
-    setDraft({ ...draft, [field]: value });
+  const edit = (change: Partial<Draft>) => {
+    setDraft({ ...draft, ...change });
   };
   return (
     <AddForm

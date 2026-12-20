@@ -9,6 +9,7 @@ import { Toast } from "@maneman/ui/Toast";
 import type { Success } from "@maneman/web-kit/api";
 import { Panel } from "@maneman/ui/Panel";
 import { Button } from "@maneman/ui/Button";
+import { DateRangeField } from "@maneman/ui/DateRange";
 import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
@@ -134,19 +135,13 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
     <div className={form.group}>
       <Fieldset className={form.fields} legend={copy.add} legendLook="hidden" disabled={busy}>
         <DemandEntry wide label={copy.name} value={draft.name} onChange={edit("name")} error={refused("name")} />
-        <DemandEntry
-          label={copy.startsOn}
-          type="date"
-          value={draft.startsOn}
-          onChange={edit("startsOn")}
-          error={refused("starts_on")}
-        />
-        <DemandEntry
-          label={copy.endsOn}
-          type="date"
-          value={draft.endsOn}
-          onChange={edit("endsOn")}
-          error={refused("ends_on")}
+        <DateRangeField
+          className={form.field}
+          range={{ from: draft.startsOn, to: draft.endsOn }}
+          error={refused("starts_on") ?? refused("ends_on")}
+          onRange={({ from, to }) => {
+            setDraft((was) => ({ ...was, startsOn: from, endsOn: to }));
+          }}
         />
         <CityPick cities={cities} city={draft.city} onCity={edit("city")} error={refused("city")} />
         <DemandEntry

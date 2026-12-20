@@ -563,8 +563,6 @@ export const settings = {
   /** No board draws the days no visit is offered. */
   blackouts: {
     title: "Closed days",
-    from: "From",
-    to: "To",
     /** A day closed in one city closes no other (docs/decisions/0119-blackouts-by-city-and-trained-fitters.md). */
     city: "City",
     everyCity: "Every city",

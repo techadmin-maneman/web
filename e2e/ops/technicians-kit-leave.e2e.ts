@@ -22,6 +22,7 @@ import * as opsCopy from "../../apps/ops/src/content.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
 import { pressTwice } from "./twice.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { chooseDays, daysButton } from "./period.ts";
 
 const INK = "rgb(22, 35, 58)";
 
@@ -123,12 +124,12 @@ test("records leave, saying first that nobody can be booked on those days, and s
   const main = await pageOf(page, "Imran Qureshi", "Leave");
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
   // The form takes the keyboard as it opens, where the button stood.
-  await expect(main.getByLabel(opsCopy.technicians.leave.from)).toBeFocused();
+  await expect(daysButton(main)).toBeFocused();
+  const record = main.getByRole("button", { name: opsCopy.technicians.leave.save });
+  await expect(record).toHaveAccessibleDescription("Choose the days.");
+  await chooseDays(main, { from: "2027-10-12", to: "2027-10-14" });
   // A routine entry, drawn as every other save is, not as a danger.
-  await expect(main.getByRole("button", { name: opsCopy.technicians.leave.save })).toHaveCSS("background-color", INK);
-
-  await main.getByLabel(opsCopy.technicians.leave.from).fill("2027-10-12");
-  await main.getByLabel(opsCopy.technicians.leave.to).fill("2027-10-14");
+  await expect(record).toHaveCSS("background-color", INK);
   await main.getByLabel(opsCopy.technicians.leave.note).fill("Away");
 
   // Their leave is read again, with the new period and the job it falls on.
@@ -189,8 +190,7 @@ test("says so when the dates do not make a period, and records nothing", async (
   await open(page, { [RECORD_LEAVE]: fails(400, "invalid_request") });
   const main = await pageOf(page, "Imran Qureshi", "Leave");
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
-  await main.getByLabel(opsCopy.technicians.leave.from).fill("2027-10-14");
-  await main.getByLabel(opsCopy.technicians.leave.to).fill("2027-10-12");
+  await chooseDays(main, { from: "2027-10-14", to: "2027-10-12" });
   await main.getByRole("button", { name: opsCopy.technicians.leave.save }).click();
 
   await expect(main.getByRole("alert")).toContainText("The last day must follow the first");
@@ -202,13 +202,13 @@ test("records part of one day, letting go of a last day typed before its times",
   const main = await pageOf(page, "Imran Qureshi", "Leave");
   await main.getByRole("button", { name: "Record leave for Imran Qureshi" }).click();
   const leave = opsCopy.technicians.leave;
-  await main.getByLabel(leave.from).fill("2027-10-12");
-  await main.getByLabel(leave.to).fill("2027-10-14");
+  await chooseDays(main, { from: "2027-10-12", to: "2027-10-14" });
   await expect(main.getByRole("radio", { name: leave.wholeDays })).toBeChecked();
 
-  await main.getByLabel(leave.toTime, { exact: true }).selectOption("16:00");
+  await main.getByLabel(leave.toTime, { exact: true }).fill("4 pm");
   await expect(main.getByRole("radio", { name: leave.partDay })).toBeChecked();
-  await expect(main.getByLabel(leave.to)).toHaveValue("");
+  await expect(daysButton(main)).toHaveAccessibleName("Dates: 12 Oct to To");
+  await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue("2027-10-12");
   const sent = page.waitForRequest((request) => request.url().endsWith(LEAVE) && request.method() === "POST");
   await main.getByRole("button", { name: leave.save }).click();
   expect((await sent).postDataJSON()).toEqual({

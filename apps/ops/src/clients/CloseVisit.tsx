@@ -10,7 +10,7 @@ import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
-import { TimeInput } from "@maneman/ui/TimeInput";
+import { TimePicker } from "@maneman/ui/TimePicker";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useId, useState } from "react";
 import { type CloseAsks, type HandClose } from "../api.ts";
@@ -67,16 +67,7 @@ function WorkTime(props: {
 }) {
   return (
     <Field label={props.label} error={props.error}>
-      {(control) => (
-        <TimeInput
-          {...control}
-          value={props.value}
-          disabled={props.busy}
-          onChange={(event) => {
-            props.onTime(event.target.value);
-          }}
-        />
-      )}
+      {(control) => <TimePicker {...control} now value={props.value} disabled={props.busy} onTime={props.onTime} />}
     </Field>
   );
 }

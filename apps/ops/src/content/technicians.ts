@@ -240,8 +240,8 @@ export const technicians = {
     period: (from: string, to: string) => keptWhole(from === to ? from : `${from} to ${to}`),
     add: "Record leave",
     addLabel: (technician: string) => keptWhole(`Record leave for ${technician}`),
-    from: "First day",
-    to: "Last day",
+    /** The one day part of which is taken. */
+    day: "Day",
     /** Said to a screen reader: the question the two ways answer. */
     howLong: "How long",
     wholeDays: "Whole days",

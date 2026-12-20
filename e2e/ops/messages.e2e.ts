@@ -11,6 +11,7 @@ import { care as copy } from "../../apps/ops/src/content/care.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { LEAVE_KINDS } from "../../apps/ops/src/content/common.ts";
 import { states } from "../../apps/ops/src/content.ts";
+import { chooseDays } from "./period.ts";
 
 /** What the head of a chat says while it waits on us, before how long it has waited. */
 const WAITING = copy.thread.waiting("");
@@ -328,8 +329,7 @@ test("adds leave for a Care member of the kind chosen", async ({ page }) => {
     await page.getByRole("button", { name: copy.team.open(asha.email) }).click();
     await page.getByRole("button", { name: copy.team.addLeaveLabel(asha.email) }).click();
     const form = page.getByRole("group", { name: copy.team.addLeaveLabel(asha.email) });
-    await form.getByLabel(copy.team.from).fill("2027-10-12");
-    await form.getByLabel(copy.team.to).fill("2027-10-13");
+    await chooseDays(form, { from: "2027-10-12", to: "2027-10-13" });
     await form.getByLabel(LEAVE_KINDS.label).selectOption("sick");
     const shots = process.env.LEAVE_SHOTS_DIR;
     if (shots !== undefined) await page.screenshot({ path: `${shots}/ops-care-leave-${String(width)}.png` });

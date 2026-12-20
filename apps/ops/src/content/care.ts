@@ -418,8 +418,6 @@ export const care = {
     },
     addLeave: "Add leave",
     addLeaveLabel: (email: string) => keptWhole(`Add leave for ${email}`),
-    from: "From",
-    to: "To",
     add: "Add",
     takeBack: "Cancel leave",
     takeBackLabel: (period: string) => keptWhole(`Cancel leave ${period}`),

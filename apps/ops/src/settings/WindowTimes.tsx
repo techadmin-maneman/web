@@ -10,7 +10,7 @@ import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Toast } from "@maneman/ui/Toast";
 import { PageActions } from "../frame/PageHead.tsx";
 import { DateInput, Field } from "@maneman/ui/Field";
-import { TimeInput } from "@maneman/ui/TimeInput";
+import { TimePicker } from "@maneman/ui/TimePicker";
 import { errorText } from "@maneman/web-kit/refusal";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { Panel } from "@maneman/ui/Panel";
@@ -75,14 +75,11 @@ function TimeBoxes({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft) =
       {draft.starts.map((start, index) => (
         <Field key={index} label={startLabel(index)} className={form.field}>
           {(control) => (
-            <TimeInput
+            <TimePicker
               {...control}
               value={start}
-              onChange={(event) => {
-                onDraft({
-                  ...draft,
-                  starts: draft.starts.map((each, at) => (at === index ? event.target.value : each)),
-                });
+              onTime={(time) => {
+                onDraft({ ...draft, starts: draft.starts.map((each, at) => (at === index ? time : each)) });
               }}
             />
           )}
@@ -90,11 +87,11 @@ function TimeBoxes({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft) =
       ))}
       <Field label={copy.dayEnd} className={form.field} box="day_end">
         {(control) => (
-          <TimeInput
+          <TimePicker
             {...control}
             value={draft.end}
-            onChange={(event) => {
-              onDraft({ ...draft, end: event.target.value });
+            onTime={(end) => {
+              onDraft({ ...draft, end });
             }}
           />
         )}

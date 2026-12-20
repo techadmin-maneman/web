@@ -9,7 +9,7 @@ import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
 import { Segmented } from "@maneman/ui/Segmented";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
-import { TimeInput } from "@maneman/ui/TimeInput";
+import { TimePicker } from "@maneman/ui/TimePicker";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -141,16 +141,7 @@ function FollowUp(props: { contact: Contact; busy: boolean; refused: (box: strin
         )}
       </Field>
       <Field label={copy.time} error={refused("time")}>
-        {(control) => (
-          <TimeInput
-            {...control}
-            value={contact.time}
-            disabled={busy}
-            onChange={(event) => {
-              contact.setTime(event.target.value);
-            }}
-          />
-        )}
+        {(control) => <TimePicker {...control} now value={contact.time} disabled={busy} onTime={contact.setTime} />}
       </Field>
     </>
   );

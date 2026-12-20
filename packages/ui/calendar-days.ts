@@ -1,0 +1,92 @@
+// The days a calendar draws and the periods a date range offers (./Calendar.tsx, ./DateRange.tsx), as plain dates,
+// YYYY-MM-DD, and months, YYYY-MM.
+
+import { addDays, weekStart } from "@maneman/web-kit/dates";
+
+/** A period from one day to another; "" is an end left open. */
+export interface DayRange {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** The first and last day that may be chosen; none is no limit. */
+export interface DayLimits {
+  readonly min?: string | undefined;
+  readonly max?: string | undefined;
+}
+
+export const within = (day: string, { min, max }: DayLimits): boolean =>
+  (min === undefined || day >= min) && (max === undefined || day <= max);
+
+export const monthOf = (day: string): string => day.slice(0, 7);
+
+/** "2026-12", 1 → "2027-01". */
+export function addMonths(month: string, count: number): string {
+  const [year = 1970, number = 1] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7);
+}
+
+const firstOf = (month: string): string => `${month}-01`;
+const lastOf = (month: string): string => addDays(firstOf(addMonths(month, 1)), -1);
+
+/** The same day of another month, or that month's last where it is shorter. */
+export function dayInMonth(day: string, month: string): string {
+  const same = `${month}-${day.slice(8)}`;
+  return same > lastOf(month) ? lastOf(month) : same;
+}
+
+/** The most weeks a month falls across. Every month is drawn as tall, so nothing beneath moves as the months turn. */
+const WEEKS = 6;
+
+/** A month's weeks, Monday first; null is a day of the month before or after. */
+export function weeksOf(month: string): (string | null)[][] {
+  const monday = weekStart(firstOf(month));
+  return Array.from({ length: WEEKS }, (_, week) =>
+    Array.from({ length: 7 }, (__, at) => {
+      const day = addDays(monday, week * 7 + at);
+      return monthOf(day) === month ? day : null;
+    }),
+  );
+}
+
+/** A period offered by name, in the order drawn. */
+export const PRESETS = ["today", "yesterday", "last7", "last30", "thisMonth", "lastMonth"] as const;
+export type Preset = (typeof PRESETS)[number];
+
+/** The days a preset stands for; this month runs to its end, or to the last day that may be chosen. */
+function presetDays(preset: Preset, today: string, { max }: DayLimits): DayRange {
+  const month = monthOf(today);
+  const end = lastOf(month);
+  switch (preset) {
+    case "today":
+      return { from: today, to: today };
+    case "yesterday":
+      return { from: addDays(today, -1), to: addDays(today, -1) };
+    case "last7":
+      return { from: addDays(today, -6), to: today };
+    case "last30":
+      return { from: addDays(today, -29), to: today };
+    case "thisMonth":
+      return { from: firstOf(month), to: max !== undefined && max < end ? max : end };
+    case "lastMonth":
+      return { from: firstOf(addMonths(month, -1)), to: lastOf(addMonths(month, -1)) };
+  }
+}
+
+/** The presets whose every day may be chosen, each with its days. */
+export const presetsWithin = (today: string, limits: DayLimits): (readonly [Preset, DayRange])[] =>
+  PRESETS.map((preset) => [preset, presetDays(preset, today, limits)] as const).filter(
+    ([, { from, to }]) => within(from, limits) && within(to, limits),
+  );
+
+/**
+ * The first of the months a calendar opens on: the one the period starts in; with two drawn and nothing yet to come to
+ * show beside it, the month before and the month the period ends in.
+ */
+export function firstMonth(range: DayRange, today: string, months: 1 | 2, limits: DayLimits): string {
+  const start = monthOf(range.from || range.to || today);
+  if (months === 1) return start;
+  const pastOnly = limits.max !== undefined && addMonths(start, 1) > monthOf(limits.max);
+  const nothingChosen = range.from === "" && range.to === "" && limits.min === undefined;
+  return pastOnly || nothingChosen ? addMonths(start, -1) : start;
+}

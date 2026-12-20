@@ -7,6 +7,7 @@ import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts
 import { expect, test } from "../support.ts";
 import { BLACKOUTS, changedBy, fails, json } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
+import { chooseDays } from "./period.ts";
 
 test.describe("the blackout days", () => {
   // In 2026, so the closed days of 2027 and 2028 carry their year, as a day of another year is written.
@@ -51,8 +52,7 @@ test.describe("the blackout days", () => {
     const days = changedBy(BLACKOUTS, added);
     await open(page, "/settings/closed-days", { "GET /api/blackouts": days.read, "POST /api/blackouts": days.write });
     const form = await closeDays(page);
-    await form.getByLabel(settingsCopy.blackouts.from, { exact: true }).fill("2027-12-24");
-    await form.getByLabel(settingsCopy.blackouts.to, { exact: true }).fill("2027-12-24");
+    await chooseDays(form, { from: "2027-12-24", to: "2027-12-24" });
     await form.getByLabel(settingsCopy.blackouts.reason).fill("  Christmas ");
     const request = posted(page, "/api/blackouts");
     await form.getByRole("button", { name: settingsCopy.blackouts.add, exact: true }).click();
@@ -75,8 +75,7 @@ test.describe("the blackout days", () => {
     const days = changedBy(BLACKOUTS, { ...BLACKOUTS, blackouts: [...BLACKOUTS.blackouts, holi] });
     await open(page, "/settings/closed-days", { "GET /api/blackouts": days.read, "POST /api/blackouts": days.write });
     const form = await closeDays(page);
-    await form.getByLabel(settingsCopy.blackouts.from, { exact: true }).fill("2028-03-10");
-    await form.getByLabel(settingsCopy.blackouts.to, { exact: true }).fill("2028-03-10");
+    await chooseDays(form, { from: "2028-03-10", to: "2028-03-10" });
     await form.getByLabel(opsCopy.areas.add.city).selectOption("Gurgaon");
     await form.getByLabel(settingsCopy.blackouts.reason).fill("Holi");
     const request = posted(page, "/api/blackouts");
@@ -93,17 +92,16 @@ test.describe("the blackout days", () => {
   test("counts the visits the days would strand beneath the boxes, before they are closed", async ({ page }) => {
     await open(page, "/settings/closed-days", { "GET /api/blackouts/booked": json({ booked: 2 }) });
     const form = await closeDays(page);
-    await form.getByLabel(settingsCopy.blackouts.from, { exact: true }).fill("2027-10-29");
+    await chooseDays(form, { from: "2027-10-29" });
     await expect(form.getByText(settingsCopy.blackouts.stranded(2))).toHaveCount(0);
-    await form.getByLabel(settingsCopy.blackouts.to, { exact: true }).fill("2027-10-30");
+    await chooseDays(form, { to: "2027-10-30" });
     await expect(form.getByText(settingsCopy.blackouts.stranded(2))).toBeVisible();
   });
 
   test("says why the API refused the days, of the box it refused", async ({ page }) => {
     await open(page, "/settings/closed-days", { "POST /api/blackouts": fails(400, "invalid_request", ["to"]) });
     const form = await closeDays(page);
-    await form.getByLabel(settingsCopy.blackouts.from, { exact: true }).fill("2027-10-01");
-    await form.getByLabel(settingsCopy.blackouts.to, { exact: true }).fill("2027-12-01");
+    await chooseDays(form, { from: "2027-10-01", to: "2027-12-01" });
     await form.getByLabel(settingsCopy.blackouts.reason).fill("Too long");
     await form.getByRole("button", { name: settingsCopy.blackouts.add, exact: true }).click();
     await expect(form.getByRole("alert")).toHaveText(settingsCopy.blackouts.errors.to);

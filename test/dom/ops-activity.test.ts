@@ -13,6 +13,7 @@ import { activity } from "../../apps/ops/src/content/activity.ts";
 import { FAILED } from "../../apps/ops/src/content/common.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { chooseDays } from "./pickers.ts";
 
 const copy = activity.filters;
 const LEFT = "asha@maneman.in";
@@ -62,6 +63,11 @@ async function set(tag: "input" | "select", name: string, value: string) {
     Object.getOwnPropertyDescriptor(kind.prototype, "value")?.set?.call(box, value);
     box.dispatchEvent(new Event(tag === "select" ? "change" : "input", { bubbles: true }));
   });
+  await settle();
+}
+
+async function days(chosen: Parameters<typeof chooseDays>[1]) {
+  await chooseDays(tables.period, chosen, page);
   await settle();
 }
 
@@ -167,15 +173,14 @@ describe("the Activity page", () => {
     expect(asked()).toEqual(["area=discount_codes"]);
     await set("select", copy.action, "deleted");
     expect(asked()).toEqual(["area=discount_codes", "kind=deleted"]);
-    await set("input", tables.from, "2026-12-01");
-    await set("input", tables.to, "2026-12-13");
+    // A finger's choice may leave nothing focused: the keyboard is not sent to the first list for it.
+    expect(document.activeElement).toBe(document.body);
+    await days({ from: "2026-12-01", to: "2026-12-13" });
     expect(asked()).toEqual(["area=discount_codes", "from=2026-12-01", "kind=deleted", "to=2026-12-13"]);
     expect(reads).toHaveLength(5);
     expect(window.location.search).toBe(reads.at(-1));
-    // A finger's choice may leave nothing focused: the keyboard is not sent to the first list for it.
-    expect(document.activeElement).toBe(document.body);
     // A day cleared in the picker comes off on its own.
-    await set("input", tables.from, "");
+    await days({ from: "" });
     expect(asked()).toEqual(["area=discount_codes", "kind=deleted", "to=2026-12-13"]);
   });
 
@@ -266,7 +271,7 @@ describe("a client's own activity, on their History tab", () => {
     await set("select", copy.who, "technician");
     await set("select", copy.area, "visits");
     await set("select", copy.action, "refused");
-    await set("input", tables.from, "2026-12-01");
+    await days({ from: "2026-12-01" });
     expect(asked()).toEqual(["actor_kind=technician", "area=visits", "from=2026-12-01", "kind=refused", "person=p-1"]);
     expect(reads).toHaveLength(5);
     expect(page.textContent).toContain(activity.empty);

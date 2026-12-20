@@ -67,7 +67,7 @@ test("lists the next to contact first, narrowed by step and filter, the address 
   await expect(nameless).toContainText(copy.filters.patches.not_asked);
   await expect(page.getByText(copy.sub(6, 3))).toBeVisible();
   await expect(page.getByRole("search", { name: copy.find })).toBeVisible();
-  await expect(page.getByRole("group", { name: listFilters.joined })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`^${listFilters.joined}: `) })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByLabel(copy.filters.owner).selectOption({ label: "Pooja" });
@@ -154,7 +154,7 @@ test("lists a phone's rows beneath the step chosen, the filters in a drawer that
   await page.getByRole("button", { name: listFilters.open, exact: true }).click();
   // Which days the period is of is said, as it stands alone.
   await expect(page.getByRole("dialog").getByText(listFilters.joined, { exact: true })).toBeVisible();
-  await expect(page.getByRole("group", { name: listFilters.joined })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`^${listFilters.joined}: `) })).toBeVisible();
   await page.getByLabel(copy.filters.patch).selectOption("wears");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: listFilters.on(1), exact: true })).toBeFocused();

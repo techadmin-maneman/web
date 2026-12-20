@@ -45,7 +45,11 @@ export function ClearButton({ onClear }: { readonly onClear: () => void }) {
       compact
       icon={ACTION_ICONS.x}
       onClick={({ detail: presses, currentTarget }) => {
-        if (presses === 0) currentTarget.closest("[role=search]")?.querySelector<HTMLElement>("input, select")?.focus();
+        if (presses === 0)
+          currentTarget
+            .closest("[role=search]")
+            ?.querySelector<HTMLElement>("input, select, button[aria-expanded], button[aria-haspopup]")
+            ?.focus();
         onClear();
       }}
     >

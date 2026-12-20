@@ -25,6 +25,7 @@ import {
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { addDays, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { DateRange } from "@maneman/ui/DateRange";
+import type { DayRange } from "@maneman/ui/calendar-days";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { sumOf } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
@@ -311,34 +312,27 @@ function exportCsv(ledger: Ledger) {
 }
 
 /** The first and last day the payments are read for, one period on one pill, in the payments' own row of tools. */
-function Days(props: {
-  today: string;
-  from: string;
-  to: string;
-  onFrom: (day: string) => void;
-  onTo: (day: string) => void;
-}) {
+function Days(props: { today: string; range: DayRange; onRange: (range: DayRange) => void }) {
   return (
     <DateRange
+      whole
       label={copy.between}
-      fromLabel={copy.from}
-      toLabel={copy.to}
-      from={props.from}
-      to={props.to}
-      shownFrom={plainDate(props.from)}
-      shownTo={plainDate(props.to)}
+      range={props.range}
       max={props.today}
-      onFrom={props.onFrom}
-      onTo={props.onTo}
+      cleared={lastThirty(props.today)}
+      onRange={props.onRange}
     />
   );
 }
 
+/** The days the page opens on, and Clear goes back to. */
+const lastThirty = (today: string): DayRange => ({ from: addDays(today, -29), to: today });
+
 export function LedgerScreen() {
   const today = todayInIndia(apiNow());
   const { city } = useCity();
-  const [from, setFrom] = useState(() => addDays(today, -29));
-  const [to, setTo] = useState(today);
+  const [range, setRange] = useState(() => lastThirty(today));
+  const { from, to } = range;
   const read = useCallback(() => ledgerApi.ledger(from, to <= from ? from : to, city), [from, to, city]);
   const [loaded, retry] = useLoad(read, `ledger ${from} ${to} ${city ?? ""}`);
   return (
@@ -359,11 +353,7 @@ export function LedgerScreen() {
         </PageActions>
       )}
       {loaded.state === "loaded" && <Counted ledger={loaded.value} />}
-      <Payments
-        loaded={loaded}
-        retry={retry}
-        days={<Days today={today} from={from} to={to} onFrom={setFrom} onTo={setTo} />}
-      />
+      <Payments loaded={loaded} retry={retry} days={<Days today={today} range={range} onRange={setRange} />} />
       {loaded.state === "loaded" && <Links links={loaded.value.unpaid_links} whole={!loaded.value.more_links} />}
     </div>
   );

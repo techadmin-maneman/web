@@ -9,6 +9,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
+import { chooseDays } from "./period.ts";
 
 const LOAN = {
   id: "pl-1",
@@ -238,8 +239,7 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
   await events.getByRole("button", { name: copy.events.add }).click();
   const adding = page.getByRole("dialog", { name: copy.events.add });
   await adding.getByLabel(copy.events.name, { exact: true }).fill("Diwali");
-  await adding.getByLabel(copy.events.startsOn).fill("2026-11-08");
-  await adding.getByLabel(copy.events.endsOn).fill("2026-11-12");
+  await chooseDays(adding, { from: "2026-11-08", to: "2026-11-12" });
   await adding.getByLabel(copy.events.percent).fill("25");
   const request = posted(page, "/api/demand-events");
   await adding.getByRole("button", { name: copy.events.save }).click();
