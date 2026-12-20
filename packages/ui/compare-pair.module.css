@@ -1,0 +1,93 @@
+/* A before and an after side by side, and the two large under the slider (./ComparePair.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .pair {
+    margin: 0;
+  }
+
+  .press {
+    width: 100%;
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-4);
+    width: 100%;
+  }
+
+  .half {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--ui-radius-box);
+    background: var(--ui-ground);
+  }
+
+  .half img,
+  .layer img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* On the photograph, whatever the theme: navy let through a little, so the picture carries on beneath. */
+  .name {
+    position: absolute;
+    bottom: var(--sp-8);
+    left: var(--sp-8);
+    padding: var(--sp-2) var(--sp-8);
+    border-radius: var(--sp-24);
+    background: color-mix(in srgb, var(--ink-night) 78%, transparent);
+    color: var(--white);
+    font-size: var(--fs-13);
+  }
+
+  .right {
+    right: var(--sp-8);
+    left: auto;
+  }
+
+  .gone {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--sp-8);
+    box-sizing: border-box;
+    height: 100%;
+    padding: var(--sp-8);
+    border: var(--hairline) dashed var(--ui-line-control);
+    border-radius: inherit;
+    color: var(--ui-text-muted);
+    font-size: var(--fs-13);
+    text-align: center;
+  }
+
+  .caption {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-8);
+    margin-top: var(--sp-8);
+    color: var(--ui-text-muted);
+    font-size: var(--fs-14);
+  }
+
+  .large {
+    width: min(100%, 520px);
+    margin-inline: auto;
+  }
+
+  .stage {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--ui-radius-box);
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+  }
+}

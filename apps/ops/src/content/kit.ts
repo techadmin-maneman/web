@@ -119,6 +119,17 @@ export const kit = {
   /** A row's own action, beside it on a desk. */
   act: "Assign",
   fold: "Fold",
+  pair: {
+    title: "Before and after",
+    label: "Compare before and after",
+    before: "Before",
+    after: "After",
+    caption: "Crown, black",
+    dates: ["1 Nov 2026", "28 Oct 2026", "12 Oct 2026"],
+    noPhoto: "Photo deleted",
+    noLook: "Look deleted",
+    at: (at: number) => `${String(at)}% before, ${String(100 - at)}% after`,
+  },
   log: "Timeline",
   logShow: "Show",
   logKinds: [

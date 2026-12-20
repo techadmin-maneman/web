@@ -27,6 +27,7 @@
     "./icon-actions": "./icon-actions.ts",
     "./CodeField": "./CodeField.tsx",
     "./Compare": "./Compare.tsx",
+    "./ComparePair": "./ComparePair.tsx",
     "./ConfirmSheet": "./ConfirmSheet.tsx",
     "./cssToken": "./cssToken.ts",
     "./DateStrip": "./DateStrip.tsx",

@@ -29,6 +29,7 @@ import { Toolbar } from "@maneman/ui/Toolbar";
 import { typeLook } from "@maneman/ui/type";
 import { useState } from "react";
 import { kit as words } from "../content/kit.ts";
+import { Pairs } from "./Pairs.tsx";
 import styles from "./kit.module.css";
 
 const NAV_ICONS = [ACTION_ICONS.house, ACTION_ICONS.listChecks, ACTION_ICONS.squareKanban, ACTION_ICONS.user] as const;
@@ -363,6 +364,7 @@ export function ConsoleKit() {
         <Figures />
         <List />
         <Log />
+        <Pairs />
         <Picker />
         <Settings />
         <Navigation />
