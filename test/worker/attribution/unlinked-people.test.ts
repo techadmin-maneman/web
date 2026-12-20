@@ -157,6 +157,14 @@ describe("the foot of the links' table", () => {
     expect(await who()).toContainEqual([PEOPLE.rohit, "client", null, null]);
   });
 
+  it("names the record a referrer's was merged into, as their code stays with the one merged", async () => {
+    await byClient(PEOPLE.rohit);
+    await env.DB.prepare("UPDATE people SET merged_into = ?2, erased_at = ?3 WHERE id = ?1")
+      .bind(PEOPLE.arjun, PEOPLE.kabir, AT)
+      .run();
+    expect(await opened("people/referred")).toMatchObject([{ id: PEOPLE.rohit, referrer_name: "Kabir Suri" }]);
+  });
+
   it("gives the channel of those nobody referred, and none where nothing is recorded", async () => {
     await came(PEOPLE.nikhil, null, "2026-09-04T06:00:00.000Z");
     const channels = new Map((await opened("people/neither")).map(({ id, channel }) => [id, channel]));

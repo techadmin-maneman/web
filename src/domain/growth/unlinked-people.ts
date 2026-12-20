@@ -60,7 +60,7 @@ export async function referredPeople(db: D1Database): Promise<ReferredPerson[]> 
          LEFT JOIN referral_codes invite ON invite.code = sent.code
          LEFT JOIN people inviter ON inviter.id = invite.person_id
          LEFT JOIN people friend ON friend.id = COALESCE(inviter.merged_into, inviter.id) AND friend.erased_at IS NULL
-         LEFT JOIN channel_attributions brought ON sent.id IS NULL AND brought.referred_person_id = client.id
+         LEFT JOIN channel_attributions brought ON brought.referred_person_id = client.id
          LEFT JOIN referral_channels partner ON partner.id = brought.channel_id
        WHERE ${isCountedSql("client")} AND NOT ${ON_A_LINK} AND ${REFERRED} ${LATEST_FIRST}`,
     )
