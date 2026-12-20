@@ -23,8 +23,8 @@ first number was never shown to be theirs, nor that the two were likely one pers
 2. **Possibly the same person** is another record, first on record within a day of theirs, whose number is one digit
    apart and checked where theirs is not, or the other way round, while neither of the two is a client yet: once one is,
    both pages stop saying it. Neither erased (a record merged away is erased too). Each of the two pages says so in a
-   warning notice naming the other, with a link to it, and Leads tags both. A WhatsApp lead is dated from its first
-   message (ADR 0396), so a chat that came before the record was made still pairs.
+   warning notice naming the other, with a link to it, and Leads tags both, to staff who reach the other record. A
+   WhatsApp lead is dated from its first message (ADR 0396), so a chat that came before the record was made still pairs.
 3. **Nothing is changed by it.** Care decide, and merge the two from Edit client (ADR 0397), then take the wrong number
    off as a second number. A number is never edited by hand: a typed one could point a client's account and messages at
    someone else's phone.

@@ -211,7 +211,7 @@ const listRoute = opsRoute({
             packages: z.array(z.object({ code: z.string(), name: z.string() }).strict()),
             care_people: z.array(z.string()).openapi({ description: "Whoever is a client's Care person, by e-mail." }),
             links: z.array(z.object({ id: z.uuid(), name: z.string() }).strict()).openapi({
-              description: "The campaign links someone we know came through, by name.",
+              description: "The campaign links someone we know in the caller's cities came through, by name.",
             }),
           })
           .strict()

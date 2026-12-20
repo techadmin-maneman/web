@@ -34113,7 +34113,7 @@ export interface components {
             }[];
             /** @description Whoever is a client's Care person, by e-mail. */
             care_people: string[];
-            /** @description The campaign links someone we know came through, by name. */
+            /** @description The campaign links someone we know in the caller's cities came through, by name. */
             links: {
                 /** Format: uuid */
                 id: string;
@@ -34189,9 +34189,9 @@ export interface components {
             is_lead: boolean;
             /** @description Whether they only wrote to us, and Care marked them no client. */
             not_a_client: boolean;
-            /** @description Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with it, or a visit was booked for them. */
+            /** @description Whether their number is shown to be theirs: a WhatsApp code proved it, on a lead or a try-on's claim; they wrote to us from it or pressed a button in its chat; they hold an app session on it; or a visit was booked or held for them. True for a record with no number, which has nothing to check. */
             number_checked: boolean;
-            /** @description Another record they may be: first on record within a day of them, one digit apart, one of the two numbers checked and the other not; null for none. */
+            /** @description Another record they may be, while neither is a client: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none. */
             same_as: {
                 /** Format: uuid */
                 id: string;
@@ -35210,7 +35210,7 @@ export interface components {
                 label: string;
                 objection: string | null;
             } | null;
-            /** @description Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with it, or a visit was booked for them. */
+            /** @description Whether their number is shown to be theirs: a WhatsApp code proved it, on a lead or a try-on's claim; they wrote to us from it or pressed a button in its chat; they hold an app session on it; or a visit was booked or held for them. True for a record with no number, which has nothing to check. */
             number_checked: boolean;
             /** @description Whether another record the caller reaches may be them (see the client's record for which). */
             same_as: boolean;

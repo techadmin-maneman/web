@@ -46841,7 +46841,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The campaign links someone we know came through, by name."
+      "description": "The campaign links someone we know in the caller's cities came through, by name."
     }
   },
   "required": [
@@ -47098,7 +47098,7 @@ Request body:
     },
     "number_checked": {
       "type": "boolean",
-      "description": "Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with it, or a visit was booked for them."
+      "description": "Whether their number is shown to be theirs: a WhatsApp code proved it, on a lead or a try-on's claim; they wrote to us from it or pressed a button in its chat; they hold an app session on it; or a visit was booked or held for them. True for a record with no number, which has nothing to check."
     },
     "same_as": {
       "anyOf": [
@@ -47127,7 +47127,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Another record they may be: first on record within a day of them, one digit apart, one of the two numbers checked and the other not; null for none."
+      "description": "Another record they may be, while neither is a client: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none."
     },
     "address": {
       "anyOf": [
@@ -51531,7 +51531,7 @@ Request body:
     },
     "number_checked": {
       "type": "boolean",
-      "description": "Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with it, or a visit was booked for them."
+      "description": "Whether their number is shown to be theirs: a WhatsApp code proved it, on a lead or a try-on's claim; they wrote to us from it or pressed a button in its chat; they hold an app session on it; or a visit was booked or held for them. True for a record with no number, which has nothing to check."
     },
     "same_as": {
       "type": "boolean",
