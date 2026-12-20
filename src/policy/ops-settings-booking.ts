@@ -96,8 +96,8 @@ export const BOOKING_SETTINGS = [
   {
     // docs/decisions/0105-a-consultation-and-fit-in-one-visit.md; the site's words follow it (ADR 0346).
     name: "one_visit_minutes",
-    title: "Consultation and fit length",
-    note: "How long a consultation and fit in one visit is booked for.",
+    title: "Demo and fit length",
+    note: "How long a demo and fit in one visit is booked for.",
     unit: "minutes",
     min: 60,
     max: 300,

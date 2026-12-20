@@ -226,7 +226,7 @@ for (const size of [
     expect(await axeViolations(page)).toEqual([]);
 
     // Picking a template changes what it reaches, never where the choices stand: a second tap would pick the other.
-    const choice = check.getByRole("radio", { name: "Book a free consultation" });
+    const choice = check.getByRole("radio", { name: "Book a free demo" });
     const stood = await choice.boundingBox();
     await check.getByRole("radio", { name: "Back to the app" }).check();
     await expect(check).toContainText(copy.send.reach(0, 3, 1));

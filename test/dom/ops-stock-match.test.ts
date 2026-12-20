@@ -60,9 +60,9 @@ describe("the client’s match to stock", () => {
       in_transit: 2,
     });
     expect(page.textContent).toContain(copy.matched("Mane Man Essential · 8 × 10 in · #1B · 20% grey · 100% density"));
-    expect(page.textContent).toContain("1 piece · Imran Qureshi, Gurgaon");
+    expect(page.textContent).toContain("1 hair patch · Imran Qureshi, Gurgaon");
     // The client's own custom piece among them is theirs, and says so.
-    expect(page.textContent).toContain("4 pieces · National warehouse · 1 reserved for them");
+    expect(page.textContent).toContain("4 hair patches · National warehouse · 1 reserved for them");
     expect(page.textContent).toContain(copy.inTransit(2));
   });
 

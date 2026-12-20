@@ -50,7 +50,7 @@ const VISITS: readonly { name: string; type: VisitType; oneVisit: boolean; stops
     ],
   },
   {
-    name: "a consultation",
+    name: "a demo",
     type: "consultation",
     oneVisit: false,
     stops: [
@@ -61,7 +61,7 @@ const VISITS: readonly { name: string; type: VisitType; oneVisit: boolean; stops
     ],
   },
   {
-    name: "a consultation and fit",
+    name: "a demo and fit",
     type: "consultation",
     oneVisit: true,
     stops: [

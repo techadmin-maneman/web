@@ -323,8 +323,8 @@ test("keeps an entry with no campaign or note as tall as the others on a laptop"
 // A campaign read from Meta's own account pushed where it came from beneath the row's button, and the note off the page.
 test("keeps an ad account's long campaign names to the page", async ({ page }) => {
   const read = { ...FLYERS, channel: "meta_ads" as const, note: null, source: "api" as const, entered_by: "system" };
-  const sentence = "Gurgaon | Leads | Hair patch consultation | Men 28-55 | Reels + Stories | Sep 2026 – Copy";
-  const oneWord = "GGN_Leads_HairPatchConsultation_Men28to55_ReelsStories_LookalikeSep2026_AdvantagePlus_v2";
+  const sentence = "Gurgaon | Leads | Hair patch demo | Men 28-55 | Reels + Stories | Sep 2026 – Copy";
+  const oneWord = "GGN_Leads_HairPatchDemo_Men28to55_ReelsStories_LookalikeSep2026_AdvantagePlus_v2";
   const entries = [
     { ...read, campaign: sentence },
     { ...read, id: "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e50", campaign: oneWord },
@@ -332,7 +332,7 @@ test("keeps an ad account's long campaign names to the page", async ({ page }) =
   await open(page, { "GET /api/spend": json({ ...LIST, entries }) });
   await expectTableFits(page, page.getByRole("table"));
   await page.setViewportSize({ width: 1440, height: 900 });
-  const row = page.getByRole("row").filter({ hasText: "Hair patch consultation" });
+  const row = page.getByRole("row").filter({ hasText: "Hair patch demo" });
   await expect(row.getByRole("cell", { name: copy.from.api, exact: true })).toBeInViewport({ ratio: 1 });
   await expect(row.getByRole("cell", { name: shell.serviceToken, exact: true })).toBeInViewport({ ratio: 1 });
 });

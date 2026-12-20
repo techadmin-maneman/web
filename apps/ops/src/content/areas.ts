@@ -47,8 +47,8 @@ export const areas = {
     line: (pincode: string, area: string, people: number) =>
       keptWhole(`${pincode}, ${area}: ${String(people)} opted in.`),
     /**
-     * What each of them gets. The words are launch_alert_v1's in
-     * src/config/message-templates.ts, which is what the queue actually sends;
+     * What each of them gets. The words are those of the launch alert the
+     * queue sends (`inForce`, src/config/template-versions.ts);
      * the first name is theirs, so the preview shows the placeholder.
      * test/node/apps/ops/ops-content.test.ts holds the two together.
      */
@@ -243,7 +243,7 @@ export const areas = {
     resume: "Resume",
     title: (count: number) => keptWhole(count === 1 ? "Pause 1 pincode" : `Pause ${String(count)} pincodes`),
     until: "New clients again from",
-    hint: "No new consultations till then.",
+    hint: "No new demos till then.",
     pausing: "Pausing…",
     paused: (count: number, day: string) =>
       keptWhole(count === 1 ? `1 pincode paused till ${day}.` : `${String(count)} pincodes paused till ${day}.`),

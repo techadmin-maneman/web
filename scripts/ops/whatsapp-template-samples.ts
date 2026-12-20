@@ -12,7 +12,7 @@ const VISIT = [
   "service visit",
   "Thu 24 Sep",
   "11:30 am–12 pm",
-  "Imran",
+  "your technician",
   "Rs. 2,000",
   "MM-1042",
   "UPI",
@@ -32,8 +32,8 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   login_code_v1: ["482913"],
   link_paid_v1: withVisit({ 2: "Mane Man Essential hair patch", 6: "Rs. 25,000" }),
   fit_refunded_v1: withVisit({ 2: "Mane Man Essential hair patch", 6: "Rs. 25,000" }),
-  move_proposed_v1: ["Rohit", "service visit", "Thu 24 Sep", "Fri 25 Sep", "11:30 am–12 pm", "Imran"],
-  consultation_exists_v2: withVisit({ 2: "free consultation" }),
+  move_proposed_v1: ["Rohit", "service visit", "Thu 24 Sep", "Fri 25 Sep", "11:30 am–12 pm", "your technician"],
+  consultation_exists_v2: withVisit({ 2: "free demo" }),
   waitlist_listed_v1: ["Rohit", "Bandra, Mumbai"],
   waitlist_listed_alert_v1: ["Rohit", "Bandra, Mumbai"],
   launch_alert_v1: ["Rohit", "Bandra, Mumbai", "https://maneman.in/book"],
@@ -48,8 +48,8 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   address_not_served_v3: ["Rohit", "400050"],
   deletion_rejected_v1: ["Rohit", "a visit of yours is booked for tomorrow."],
   fit_aftercare_v4: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
-  consultation_soon_v1: withVisit({ 2: "consultation", 3: "today", 4: "4–4:30 pm" }),
-  visit_reminder_questions_v1: withVisit({ 2: "consultation" }),
+  consultation_soon_v1: withVisit({ 2: "demo", 3: "today", 4: "4–4:30 pm" }),
+  visit_reminder_questions_v1: withVisit({ 2: "demo" }),
   hair_questions_v1: ["Rohit"],
   fit_nudge_v1: ["Rohit"],
   fit_last_nudge_v1: ["Rohit"],
@@ -57,26 +57,33 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   referral_nudge_v1: ["Rohit"],
   cohort_consultation_v1: ["Rohit", "https://maneman.in/book"],
   cohort_app_v1: ["Rohit"],
+  tryon_result_v2: ["Rohit", "https://maneman.in/book"],
+  launch_alert_v2: ["Rohit", "Bandra, Mumbai", "https://maneman.in/book"],
+  cohort_consultation_v2: ["Rohit", "https://maneman.in/book"],
+  own_patch_welcome_v1: ["Rohit", "https://maneman.in/book"],
+  own_patch_nudge_v1: ["Rohit", "https://maneman.in/book"],
+  own_patch_care_v1: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
 };
 
 /** A visit's params in Hindi, which says one up to the consultation alone. */
 const HINDI_VISIT = hindiParams({
-  params: withVisit({ 2: "consultation" }),
+  params: withVisit({ 2: "demo" }),
   hindi: hindiVisitParams({
     oneVisit: false,
     date: "2026-09-24",
     hours: { start: "11:30", end: "12:00" },
-    technician: "Imran",
   }),
 });
 
 /** Each Hindi template's samples that differ from a visit's, or from the English. */
 const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
-  move_proposed_v1: ["Rohit", "कंसल्टेशन", "गुरु 24 सितंबर", "शुक्र 25 सितंबर", "सुबह 11:30 से दोपहर 12", "Imran"],
+  move_proposed_v1: ["Rohit", "डेमो", "गुरु 24 सितंबर", "शुक्र 25 सितंबर", "सुबह 11:30 से दोपहर 12", "आपके टेक्नीशियन"],
   waitlist_listed_v1: ["Rohit", "फ़रीदाबाद"],
   waitlist_listed_alert_v1: ["Rohit", "फ़रीदाबाद"],
   launch_alert_v1: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],
+  launch_alert_v2: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],
   tryon_result_v1: SAMPLES.tryon_result_v1,
+  tryon_result_v2: SAMPLES.tryon_result_v2,
   address_not_served_v3: SAMPLES.address_not_served_v3,
 };
 

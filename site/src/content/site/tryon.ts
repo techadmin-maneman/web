@@ -114,7 +114,7 @@ export const tryOn = {
     privacy: "We delete it after 14\u00a0days.",
     disclaimer:
       "An illustration, not a photo of a result. Your hair patch is matched to your own hair colour, density and growth pattern.",
-    book: "Book a free consultation",
+    book: "Book a free demo",
     home: "Back to the site",
     /** A visitor who has had their look, back again, whose number the page does not know. */
     returning: {
@@ -124,7 +124,7 @@ export const tryOn = {
   },
   error: {
     another: "Choose another",
-    book: "Book a consultation instead",
+    book: "Book a demo instead",
     /** By ErrorKind (lib/tryon-errors.ts). */
     kinds: {
       photo: {
@@ -165,24 +165,24 @@ export const tryOn = {
       renderFailed: {
         frame: "The look didn’t work",
         title: "The look didn’t work this time.",
-        body: "We couldn’t make your look this time. Try again, or book a free consultation to see it in person.",
+        body: "We couldn’t make your look this time. Try again, or book a free demo to see it in person.",
       },
       busy: {
         frame: "The try-on is busy",
         title: "The try-on is busy just now.",
-        body: "Try again in a few minutes, or book a consultation and see it in person.",
+        body: "Try again in a few minutes, or book a demo and see it in person.",
       },
       /** While WhatsApp cannot send a look, the try-on does not run. It has no Choose another. */
       unavailable: {
         frame: "WhatsApp",
         title: "We can’t send to WhatsApp just now.",
-        body: "Try again in a few minutes, or book a free consultation and see the real thing.",
+        body: "Try again in a few minutes, or book a free demo and see the real thing.",
       },
       /** While the simulation itself cannot run. It has no Choose another either. */
       paused: {
         frame: "Paused",
         title: "Try-on is temporarily unavailable.",
-        body: "Book a free consultation and see the real thing.",
+        body: "Book a free demo and see the real thing.",
       },
     } satisfies Record<ErrorKind, { frame: string; title: string; body: string }>,
   },

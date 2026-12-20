@@ -180,10 +180,10 @@ describe("the form's photograph", () => {
 
   it("says the try-on is stopped", async () => {
     await stopped();
-    const error = "Try-on is temporarily unavailable. Book a free consultation and see the real thing.";
+    const error = "Try-on is temporarily unavailable. Book a free demo and see the real thing.";
     expect((await chooses()).data.error_message).toBe(error);
     expect((await chooses({}, { language: "hi" })).data.error_message).toBe(
-      "ट्राई-ऑन अभी बंद है। मुफ़्त कंसल्टेशन बुक करें और असली लुक देखें।",
+      "ट्राई-ऑन अभी बंद है। मुफ़्त डेमो बुक करें और असली लुक देखें।",
     );
   });
 });
@@ -333,9 +333,7 @@ describe("Send my look", () => {
 
   it("says where the try-on stopped since", async () => {
     await stopped();
-    expect(await sends()).toEqual(
-      stays("Try-on is temporarily unavailable. Book a free consultation and see the real thing."),
-    );
+    expect(await sends()).toEqual(stays("Try-on is temporarily unavailable. Book a free demo and see the real thing."));
     await expectNothingKept();
   });
 

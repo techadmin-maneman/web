@@ -202,7 +202,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `same_day_booking` | Booking for today | a choice | `{"consultation":"yes","first_fit":"no","service":"yes","replacement":"yes"}` |
 | `working_hours` | Working hours | hour of the day, in India | `{"opens":9,"closes":20}` |
 | `drive_estimate` | Drive estimate | minutes | `{"road_factor":140,"peak_kmh":18,"offpeak_kmh":24,"parking":10,"least":10,"morning_from":8,"morning_to":11,"evening_from":17,"evening_to":21}` |
-| `one_visit_minutes` | Consultation and fit length | minutes | `120` |
+| `one_visit_minutes` | Demo and fit length | minutes | `120` |
 | `technician_radius_km` | Technician radius | km | `10` |
 | `allotment` | Who takes a visit | minutes | `{"overflow":150,"overflow_cost":30,"stockroom_cost":30,"no_piece_cost":90,"share_cost":10}` |
 | `steering` | Times offered to clients | minutes | `{"recommended":3,"drive_cap":30}` |
@@ -215,7 +215,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `ratings` | Ratings | days | `{"low_below":4,"average_days":90,"shown_from":5,"rate_within_days":30}` |
 | `credit_reminder_days` | Free visit reminders | days | `{"first":30,"last":7}` |
 | `check_in_days` | Follow-ups after a fit | days | `{"first":2,"second":21}` |
-| `patch_wear` | Patches from elsewhere | months | `{"french_lace":6,"mono":8,"silk":6,"skin":4,"call_days":14}` |
+| `patch_wear` | Hair patches from elsewhere | months | `{"mono":8,"french_lace":6,"silk":6,"skin":4,"other":6,"call_days":14}` |
 | `referral_monthly_cap` | Hold referral rewards above | fits a month | `5` |
 | `tryon_look_days` | One try-on look per number every | days | `30` |
 | `cohort_message_days` | Same cohort message again after | days | `30` |

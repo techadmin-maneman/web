@@ -292,12 +292,12 @@ export const booking = {
   confirmed: {
     /** Over the day, on the navy: what was booked. */
     label: {
-      consultation: "Consultation booked",
+      consultation: "Demo booked",
       first_fit: "First fit booked",
       service: "Visit booked",
       replacement: "Replacement booked",
     },
-    oneVisit: "Consultation and fit booked",
+    oneVisit: "Demo and fit booked",
     moved: "Visit moved",
     arrives: (hours: string) => keptWhole(`Arrives ${hours}`),
     technician: "Technician",

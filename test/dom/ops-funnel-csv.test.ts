@@ -54,7 +54,7 @@ describe("the funnel's CSV", () => {
       Channel: "Google Ads",
       "Spend (Rs.)": "50000",
       Enquiries: "6",
-      "Qualified (consultation booked)": "4",
+      "Qualified (demo booked)": "4",
       Attended: "3",
       Fitted: "2",
       "Cost per enquiry (Rs.)": "8333",

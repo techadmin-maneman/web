@@ -6,9 +6,17 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { apply, databaseBefore, migrationNamed } from "./migrations.ts";
 import { VISIT_BLOCKS } from "../../../src/config/scheduling.ts";
-import { VISIT_TYPE_NAMES, VISIT_TYPES } from "../../../src/config/visit-types.ts";
+import { VISIT_TYPES } from "../../../src/config/visit-types.ts";
 
 const THIS = migrationNamed("0050_");
+
+/** The names 0050 gave them, which ops may change since. */
+const SEEDED = {
+  consultation: "Consultation",
+  first_fit: "First fit",
+  service: "Service visit",
+  replacement: "Replacement",
+};
 
 const AT = "2026-09-21T06:30:00.000Z";
 
@@ -40,7 +48,7 @@ describe("migration 0050", () => {
       VISIT_TYPES.map((kind) => ({
         kind,
         tier: "standard",
-        name: VISIT_TYPE_NAMES[kind],
+        name: SEEDED[kind],
         minutes: VISIT_BLOCKS[kind].minutes,
         retired_date: null,
         fsm_item_id: null,

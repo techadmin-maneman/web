@@ -96,7 +96,7 @@ async function holdAnother(changes: Partial<HoldRow>): Promise<void> {
 const AFTERNOON = { starts_at: "2026-09-23T07:00:00.000Z", window: "afternoon" };
 const person = async () => (await rows<{ id: string }>("SELECT id FROM people"))[0]?.id ?? "";
 
-describe("a service of their own patch from the site", () => {
+describe("a service of their own hair patch from the site", () => {
   it("holds the slot until its link closes, tells them of it, and books nothing before it is paid", async () => {
     const answer = await ask();
     expect(answer.status).toBe(201);
@@ -415,7 +415,7 @@ describe("what its lead asked for", () => {
     await syncLead(env.DB, fakeDependencies({ crm }), log, lead?.id ?? "");
     const [sent] = crm.calls;
     expect(sent?.lead).toMatchObject({ plan: "own_patch", askedWindow: "morning", askedStart: MORNING });
-    expect(sent === undefined ? "" : noteFor(sent.lead).content).toContain(" Service of their own patch.");
+    expect(sent === undefined ? "" : noteFor(sent.lead).content).toContain(" Service of their own hair patch.");
   });
 
   it("is no consultation on Home, whose offer it leaves as it was", async () => {

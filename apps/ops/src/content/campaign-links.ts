@@ -59,7 +59,7 @@ export const campaignLinks = {
   landing: "Lands on",
   landingHint: "Set once.",
   landings: {
-    book: "Book a consultation",
+    book: "Book a demo",
     home: "Home page",
     try: "Try-on",
     range: "The range",

@@ -153,15 +153,15 @@ describe("a job ops moved to another time", () => {
 
   it("is named by the time the technician knew, its kind and its area, never by its ID", () => {
     expect(plainSpaces(changed.line(jobLabel(relocked, FOUR_PM, NOW), movedTo(relocked.starts_at)))).toBe(
-      "4 pm consultation · Gurgaon: Ops moved this job to 9 am tomorrow.",
+      "4 pm demo · Gurgaon: Ops moved this job to 9 am tomorrow.",
     );
   });
 
   it("names the day of a job that is not today’s, and what it can when the phone holds less", () => {
-    expect(jobLabel(relocked, null, NOW)).toBe("Tomorrow 9 am consultation · Gurgaon");
-    expect(jobLabel({ ...relocked, one_visit: true }, FOUR_PM, NOW)).toBe("4 pm consultation and fit · Gurgaon");
+    expect(jobLabel(relocked, null, NOW)).toBe("Tomorrow 9 am demo · Gurgaon");
+    expect(jobLabel({ ...relocked, one_visit: true }, FOUR_PM, NOW)).toBe("4 pm demo and fit · Gurgaon");
     expect(jobLabel({ ...relocked, starts_at: "2027-01-18T03:30:00.000Z" }, null, NOW)).toBe(
-      "Mon 18 Jan 9 am consultation · Gurgaon",
+      "Mon 18 Jan 9 am demo · Gurgaon",
     );
     expect(jobLabel(undefined, FOUR_PM, NOW)).toBe("4 pm");
     expect(jobLabel(undefined, null, NOW)).toBe("A job");

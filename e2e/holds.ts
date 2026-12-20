@@ -3,7 +3,7 @@
 // row made to, which hides its bar. Larger text is drawn as the browser's zoom draws it, which grows the page's type and
 // its boxes alike: the stricter of the two ways a phone enlarges text.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "./support.ts";
 
 /** A width, and how much the text is enlarged: 1 for none, 1.3 for 130%. */
@@ -11,6 +11,18 @@ export interface Size {
   readonly width: number;
   readonly zoom: number;
 }
+
+/** How many lines a text's last two words are drawn on: 1 where neither stands alone beneath the other. */
+export const linesOfLastTwo = (text: Locator): Promise<number> =>
+  text.evaluate((box) => {
+    const node = document.createTreeWalker(box, NodeFilter.SHOW_TEXT).nextNode();
+    const from = /\S+\s\S+$/.exec(node?.textContent ?? "")?.index;
+    if (node === null || from === undefined) throw new Error("no two words to measure");
+    const words = document.createRange();
+    words.setStart(node, from);
+    words.setEnd(node, (node.textContent ?? "").length);
+    return new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size;
+  });
 
 export const named = (size: Size) => `${String(size.width)} px, text at ${String(size.zoom * 100)}%`;
 

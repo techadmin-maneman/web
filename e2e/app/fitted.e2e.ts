@@ -60,7 +60,7 @@ test("Visits lists what is coming and what is done, and a past visit opens with 
   // Each by its full date, over what it was and who did it.
   await expect(visits.nth(0)).toContainText(`${fullDate(client.service.date)}Service visit · Imran`);
   await expect(visits.nth(1)).toContainText(`${fullDate(client.firstFit.date)}First fit · Imran`);
-  await expect(visits.nth(2)).toContainText(`${fullDate(client.consultation.date)}Consultation · Imran`);
+  await expect(visits.nth(2)).toContainText(`${fullDate(client.consultation.date)}Demo · Imran`);
 
   await visits.nth(0).click();
   await expect(page.getByRole("heading", { level: 1, name: fullDate(client.service.date) })).toBeVisible();

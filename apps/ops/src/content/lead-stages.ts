@@ -10,8 +10,8 @@ export const leadStages = {
     became: "Became a lead",
     firstReply: "First reply",
     /** A lead is qualified when their first consultation is booked. */
-    qualified: "Qualified, consultation booked",
-    attended: "Consultation done",
+    qualified: "Qualified, demo booked",
+    attended: "Demo done",
     fitted: "Fitted",
     lost: "Lost",
     lostOn: "Lost on",

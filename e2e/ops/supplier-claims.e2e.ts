@@ -148,7 +148,7 @@ test("names what a hair system's pieces failed on a claim for its failed check",
   await expect(row).toContainText("Colour against the ring, Hair density");
 });
 
-test("keeps the returned pieces and the suppliers' scores to the page on a narrow laptop", async ({ page }) => {
+test("keeps the returned hair patches and the suppliers' scores to the page on a narrow laptop", async ({ page }) => {
   await open(page);
   const tableOf = (title: string) => page.getByRole("region", { name: title, exact: true }).getByRole("table");
   const pieces = tableOf(copy.returns.title);
@@ -210,7 +210,7 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   await expect(claims.getByRole("row").filter({ hasText: "CL-0001" })).toContainText(copy.claims.outcomes.credit);
 });
 
-test("claims a returned piece inside its warranty, and writes off another with why", async ({ page }) => {
+test("claims a returned hair patch inside its warranty, and writes off another with why", async ({ page }) => {
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
   const claimed = {
     claims: [{ ...CLAIM, id: "cl-2", number: 2, reason: "warranty" as const, piece_code: PIECE.piece_code }, CLAIM],

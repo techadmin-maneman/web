@@ -97,7 +97,7 @@ test("says when ops kept the account, and why, and still lets the client ask aga
         number_change: null,
         number_change_decided: null,
         deletion: null,
-        deletion_rejected: { decided_at: "2026-10-02T06:30:00.000Z", reason: "You still have a consultation booked" },
+        deletion_rejected: { decided_at: "2026-10-02T06:30:00.000Z", reason: "You still have a demo booked" },
         address: null,
         care_person: null,
         care_hours: { opens: 9, closes: 21, opens_minute: 540, closes_minute: 1260, first_reply: 60 },
@@ -110,7 +110,7 @@ test("says when ops kept the account, and why, and still lets the client ask aga
   await page.getByRole("link", { name: appCopy.titles.profile }).click();
   await page.getByRole("link", { name: appCopy.profileMenu.account }).click();
   await expect(page.getByText("On 2 Oct 2026 we didn’t delete your account.")).toBeVisible();
-  await expect(page.getByText("Our reason: You still have a consultation booked")).toBeVisible();
+  await expect(page.getByText("Our reason: You still have a demo booked")).toBeVisible();
   await expect(page.getByText(appCopy.profile.deletion.disagree)).toBeVisible();
   await expect(page.getByRole("button", { name: appCopy.profile.deletion.request })).toBeVisible();
 });

@@ -4,6 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { endsMonth, PATCH_RULE } from "../../../src/policy/current-patch.ts";
 import { patchSeenStatements, setCurrentPatch } from "../../../src/domain/clients/current-patch.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { anAddress, aPerson, aVisit } from "../fixtures/index.ts";
@@ -23,7 +24,7 @@ const onPage = async () =>
   (await (await send(`/api/clients/${client}`)).json<{ current_patch: unknown }>()).current_patch;
 
 /** How many months each type is worn until ops set others. */
-const WORN = { french_lace: 6, mono: 8, silk: 6, skin: 4 };
+const WORN = { mono: 8, french_lace: 6, silk: 6, skin: 4, other: 6 };
 
 interface Task {
   readonly id: string;
@@ -78,6 +79,16 @@ describe("the patch a client wears", () => {
     // The log outlives an erasure, so it holds nothing of what they wear, nor of whether they may be called.
     const kept = await rows<{ id: string }>("SELECT id FROM current_patches ORDER BY rowid");
     expect(entries.map(({ detail }) => JSON.parse(detail) as unknown)).toEqual(kept.map(({ id }) => ({ patch: id })));
+  });
+
+  it("is called about by its own months where it is like none of our range", async () => {
+    const ends = endsMonth("other", "2026-09", PATCH_RULE);
+    expect(ends).toBe("2027-03");
+    expect((await record({ kind: "other", fitted_month: "2026-09", ends_month: ends })).status).toBe(200);
+    expect(await onPage()).toMatchObject({
+      patch: { kind: "other", fitted_month: "2026-09", ends_month: "2027-03" },
+      call_on: "2027-02-15",
+    });
   });
 
   it("refuses months with no patch, an end before its fit, and a month that is none", async () => {

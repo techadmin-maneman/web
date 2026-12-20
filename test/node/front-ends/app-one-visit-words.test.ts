@@ -41,7 +41,7 @@ describe("a visit’s name and length", () => {
   const summary = (oneVisit: VisitSummary["one_visit"]) => ({ type: "first_fit", one_visit: oneVisit }) as VisitSummary;
 
   it("calls a one visit a consultation and fit, and a first fit by its own name", () => {
-    expect(summaryName(summary(PRICE))).toBe("Consultation and fit");
+    expect(summaryName(summary(PRICE))).toBe("Demo and fit");
     expect(summaryName(summary(null))).toBe("First fit");
   });
 

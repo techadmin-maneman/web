@@ -48,7 +48,7 @@ describe("what a visit message says", () => {
     await visit();
     await paid();
     expect(await text("payment_receipt")).toBe(
-      "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with Imran. We've received Rs. 2,000 (ref MM-2026-0841). Your receipt will be in the app shortly.",
+      "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with your technician. We've received Rs. 2,000 (ref MM-2026-0841). Your receipt will be in the app shortly.",
     );
   });
 
@@ -59,10 +59,10 @@ describe("what a visit message says", () => {
       "Hi Rohit, you're booked.\nYour free consultation is Thu 24 Sep, 9–9:30 am, at home. To change it, open the Mane Man app.",
     );
     expect(await text("visit_reminder")).toBe(
-      "Hi Rohit, see you tomorrow.\nYour consultation is Thu 24 Sep, 9–9:30 am, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+      "Hi Rohit, see you tomorrow.\nYour demo is Thu 24 Sep, 9–9:30 am, with your technician. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
     );
     expect(await text("reschedule_confirmation")).toBe(
-      "Hi Rohit, your booking has moved.\nYour consultation is now Thu 24 Sep, 9–9:30 am, with Imran. See it in the Mane Man app.",
+      "Hi Rohit, your booking has moved.\nYour demo is now Thu 24 Sep, 9–9:30 am, with your technician. See it in the Mane Man app.",
     );
   });
 
@@ -172,13 +172,13 @@ describe("what a visit message says", () => {
     await visit();
     await paid();
     expect(await text("payment_receipt")).toContain(
-      "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with Imran. We've received Rs. 2,000 (ref MM-2026-0841). Your receipt will be in the app shortly.",
+      "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with your technician. We've received Rs. 2,000 (ref MM-2026-0841). Your receipt will be in the app shortly.",
     );
     expect(await text("visit_reminder")).toEqual({ skip: "no consent to WhatsApp about visits" });
     await consent(true, "2026-09-20T06:30:00.000Z");
     await consent(false);
     expect(await text("payment_receipt")).toContain(
-      "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with Imran. We've received Rs. 2,000 (ref MM-2026-0841). Your receipt will be in the app shortly.",
+      "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with your technician. We've received Rs. 2,000 (ref MM-2026-0841). Your receipt will be in the app shortly.",
     );
     expect(await text("reschedule_confirmation")).toEqual({ skip: "no consent to WhatsApp about visits" });
   });

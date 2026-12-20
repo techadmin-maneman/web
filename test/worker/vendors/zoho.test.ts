@@ -254,17 +254,17 @@ describe("Zoho record and note contents", () => {
 
     it("says both in the record's Description", () => {
       expect(recordFor({ lead: oneVisit, status: "New", isNew: true }).Description).toBe(
-        "Consultation and fit in one visit. Discount code TENPC.",
+        "Demo and fit in one visit. Discount code TENPC.",
       );
       expect(recordFor({ lead: crmLead({ plan: "consultation" }), status: "New", isNew: true }).Description).toBe(
-        "Consultation.",
+        "Demo.",
       );
       expect(recordFor({ lead: crmLead(), status: "New", isNew: true })).not.toHaveProperty("Description");
     });
 
     it("notes the plan on a record the CRM already has, and never the code, which an erasure would keep", () => {
       expect(noteFor(oneVisit).content).toBe(
-        "Asked for a visit in Gurgaon, proposed 2026-09-23. Consultation and fit in one visit.",
+        "Asked for a visit in Gurgaon, proposed 2026-09-23. Demo and fit in one visit.",
       );
     });
   });
@@ -277,9 +277,7 @@ describe("Zoho record and note contents", () => {
       askedWindow: "morning",
       askedStart: "2026-09-23T05:00:00.000Z",
     });
-    expect(recordFor({ lead: booked, status: "New", isNew: true }).Description).toBe(
-      "Consultation. Starts at 10:30 am.",
-    );
+    expect(recordFor({ lead: booked, status: "New", isNew: true }).Description).toBe("Demo. Starts at 10:30 am.");
     expect(noteFor(booked).content).toBe("Asked for a visit in Gurgaon, 10:30 am, proposed 2026-09-23.");
   });
 

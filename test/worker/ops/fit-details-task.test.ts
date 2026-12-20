@@ -89,7 +89,7 @@ describe("a fit booked with their hair details blank", () => {
 
   it.each([
     ["a service visit", { type: "service", tier: "standard" }],
-    ["a consultation and fit in one visit, measured there", { one_visit: "booked" }],
+    ["a demo and fit in one visit, measured there", { one_visit: "booked" }],
     ["one called off", { status: "cancelled" }],
     ["one under way", { status: "in_progress" }],
     ["one taken off the books", { deleted_at: BOOKED }],

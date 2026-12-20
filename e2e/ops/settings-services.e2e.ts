@@ -75,9 +75,7 @@ test.describe("the consultation and the late fees", () => {
   test("renames the consultation where it reads", async ({ page }) => {
     const renaming = changedBy(SERVICES, {
       ...SERVICES,
-      services: SERVICES.services.map((each) =>
-        each.kind === "consultation" ? { ...each, name: "Home consultation" } : each,
-      ),
+      services: SERVICES.services.map((each) => (each.kind === "consultation" ? { ...each, name: "Home demo" } : each)),
     });
     await open(page, "/settings/services", {
       "GET /api/services": renaming.read,
@@ -85,11 +83,11 @@ test.describe("the consultation and the late fees", () => {
     });
     const consultation = panel(page, settingsCopy.services.consultation);
     await change(consultation, settingsCopy.services.rows.name).click();
-    await dialogBox(page, settingsCopy.services.rows.name).fill("Home consultation");
+    await dialogBox(page, settingsCopy.services.rows.name).fill("Home demo");
     const request = posted(page, "/api/services/consultation/standard/name");
     await dialogBox(page, settingsCopy.services.rows.name).press("Enter");
-    expect((await request).postDataJSON()).toEqual({ name: "Home consultation" });
-    await expect(shown(consultation, settingsCopy.services.rows.name)).toContainText("Home consultation");
+    expect((await request).postDataJSON()).toEqual({ name: "Home demo" });
+    await expect(shown(consultation, settingsCopy.services.rows.name)).toContainText("Home demo");
   });
 
   // An emptied box went as 0: a price of nothing, or a visit invoiced with no GST.

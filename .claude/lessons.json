@@ -2436,6 +2436,46 @@
   },
   {
    "id": "M279",
+   "class": "messaging",
+   "triggers": [
+    "copy",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "a message's next version: every screen that shows its words before a send (a cohort's check, the launch panel, the Words page) reads the version the send will use (inForce), tested as though it were approved",
+   "source": "PR 4 demo words, round 1 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/dom/ops-cohorts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M280",
+   "class": "copy",
+   "triggers": [
+    "copy"
+   ],
+   "check": "automated",
+   "text": "words let through a copy guard because an old text still says them: let through only in the files that hold that text, never by the words alone, or a button can go back to them",
+   "source": "PR 4 demo words, round 1 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/node/architecture/client-glossary.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M281",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a word renamed in the source that a migration also seeded as data a screen draws (a service's name, a job sheet's reason): draw that screen with the real API, and name the row ops rename in the ADR and the release steps",
+   "source": "PR 4 demo words, round 1 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "why": "the name is a row in the database, which no guard over the source reads, and ops may have changed it"
+  },
+  {
+   "id": "M282",
    "class": "logic",
    "triggers": [
     "focus",
@@ -2449,7 +2489,7 @@
    "automate": "test"
   },
   {
-   "id": "M280",
+   "id": "M283",
    "class": "logic",
    "triggers": [
     "ui"
@@ -2462,7 +2502,7 @@
    "automate": "test"
   },
   {
-   "id": "M281",
+   "id": "M284",
    "class": "ui",
    "triggers": [
     "focus",
@@ -2476,7 +2516,7 @@
    "automate": "test"
   },
   {
-   "id": "M282",
+   "id": "M285",
    "class": "layout",
    "triggers": [
     "style",
@@ -2490,7 +2530,7 @@
    "automate": "test"
   },
   {
-   "id": "M283",
+   "id": "M286",
    "class": "logic",
    "triggers": [
     "ui"

@@ -53,9 +53,9 @@ export const rewardWords = {
   },
   /** A code we do not know, whose visits the friend does not get. */
   unknown: {
-    free: "The consultation is still free.",
-    one: "The consultation is still free; the {visits} does not apply.",
-    many: "The consultation is still free; the {visits} do not apply.",
+    free: "The demo is still free.",
+    one: "The demo is still free; the {visits} does not apply.",
+    many: "The demo is still free; the {visits} do not apply.",
   },
   /** Beneath the form: who is told of the fit, then when the friend's visits land. */
   told: {
@@ -70,9 +70,9 @@ export const rewardWords = {
   credits: { one: "The {visits} lands when you are fitted.", many: "The {visits} land when you are fitted." },
   /** C4's "Code expired" frame's line. */
   expired: {
-    free: "More than 12\u00a0months old. The consultation is still free.",
-    one: "More than 12\u00a0months old. The consultation is still free; the {visits} does not apply.",
-    many: "More than 12\u00a0months old. The consultation is still free; the {visits} do not apply.",
+    free: "More than 12\u00a0months old. The demo is still free.",
+    one: "More than 12\u00a0months old. The demo is still free; the {visits} does not apply.",
+    many: "More than 12\u00a0months old. The demo is still free; the {visits} do not apply.",
   },
 };
 
@@ -173,7 +173,7 @@ export const referral = {
       personal: "{name}’s before and after with Mane Man",
       house: "A Mane Man before and after",
     },
-    title: "A hair patch, fitted at home. The consultation is free.",
+    title: "A hair patch, fitted at home. The demo is free.",
     offer: inviteOffer,
     discount: discountOffer,
     /**
@@ -193,7 +193,7 @@ export const referral = {
     steps: [
       {
         n: "1",
-        title: "Consultation at home",
+        title: "Demo at home",
         lead: `${capitalised(visitLength.consultation)}. Completely confidential.`,
         body: "We map your scalp, match your exact hair texture and tone, and let you feel the hair in person. Zero obligation, zero cost.",
       },
@@ -215,7 +215,7 @@ export const referral = {
   howServiceWorks: {
     title: "How it works",
     steps: [
-      { n: "1", title: "Lift and clean", body: "We lift your patch, and clean the base and your scalp." },
+      { n: "1", title: "Lift and clean", body: "We lift your hair patch, and clean the base and your scalp." },
       { n: "2", title: "Bond it again", body: "Fixed for the month ahead." },
       { n: "3", title: "Refresh the cut", body: "Blended with your own hair." },
     ],
@@ -246,8 +246,8 @@ export const referral = {
   consultation: {
     served: "We come to {area}",
     /** The form's heading on the invite, which follows what it books. */
-    title: "Book a free consultation",
-    titleOneVisit: "Book a consultation and fit",
+    title: "Book a free demo",
+    titleOneVisit: "Book a demo and fit",
     /** On the invite only: the site's own page says it in its introduction. */
     body: `${capitalised(visitLength.consultation)}, and free. Or have your fit in the same visit.`,
     forPincode: "For {pincode}",
@@ -272,11 +272,11 @@ export const referral = {
     plan: {
       legend: "What to book",
       options: [
-        { id: "consultation", label: `Consultation · ${visitLength.consultation}` },
+        { id: "consultation", label: `Demo · ${visitLength.consultation}` },
         // No length: ops set the one visit's in Settings (docs/decisions/0346-the-sites-visit-lengths.md, decision 4).
-        { id: "one_visit", label: "Consultation and fit" },
+        { id: "one_visit", label: "Demo and fit" },
         // On /book alone: an invite's page is the invite's offer, which a service of their own patch earns nothing from.
-        { id: "own_patch", label: "Service my own patch" },
+        { id: "own_patch", label: "Service my own hair patch" },
       ] satisfies readonly { id: OpenWindows["plan"]; label: string }[],
       // The first fit's three hours do not fit in the evening's half-slots, so the one visit starts earlier. A laptop
       // says so before how it is paid; a phone says only how it is paid.
@@ -300,8 +300,8 @@ export const referral = {
       hint: "It comes off the price of your hair patch when you pay.",
     },
     consent: lineOf(notices.consultation),
-    submit: "Book the consultation",
-    submitOneVisit: "Book the consultation and fit",
+    submit: "Book the demo",
+    submitOneVisit: "Book the demo and fit",
     /** As the client app's own Pay says it. */
     submitOwnPatch: (price: string) => `Pay ${price}`,
     // Once the WhatsApp code is on its way, the button confirms it and books.
@@ -406,15 +406,15 @@ export const referral = {
     body: "Your technician arrives in those hours. Details are on WhatsApp at +91 {mobile}.",
     ready: {
       consultation: `${capitalised(visitLength.consultation)} at home, and free. Fitted the same day if your hair patch is in the technician’s kit.`,
-      oneVisit: "Consultation and fit at home. Paid through a Razorpay link once you’re fitted.",
-      oneVisitInApp: "Consultation and fit at home. Pay in the app before your fit.",
+      oneVisit: "Demo and fit at home. Paid through a Razorpay link once you’re fitted.",
+      oneVisitInApp: "Demo and fit at home. Pay in the app before your fit.",
     },
     calendar: {
       label: "Add to your calendar",
       google: "Google Calendar",
       file: "Apple or Outlook",
       fileName: "mane-man-visit.ics",
-      title: { consultation: "Mane Man consultation", oneVisit: "Mane Man consultation and fit" },
+      title: { consultation: "Mane Man demo", oneVisit: "Mane Man demo and fit" },
       details: "Arriving {hours}. {ready}",
     },
     credits: visitsLand,
@@ -445,8 +445,8 @@ export const referral = {
   known: {
     consultation_exists: {
       label: "Already booked",
-      title: "Your consultation is booked",
-      body: "That’s your consultation. We haven’t booked another.",
+      title: "Your demo is booked",
+      body: "That’s your demo. We haven’t booked another.",
     },
     /** The same, of a service of their own patch, which the form asked for. */
     service_exists: {
@@ -513,7 +513,7 @@ export const referral = {
     // The discount code given does not apply, whatever the reason.
     codeNotApplicable: "That discount code doesn’t apply. Check it, or leave it out.",
     // The one visit was asked for while no hair system is offered in the console.
-    noProduct: "Consultation and fit in one visit isn’t open to book yet. Book the consultation instead.",
+    noProduct: "Demo and fit in one visit isn’t open to book yet. Book the demo instead.",
     // The WhatsApp code was entered more than 30 minutes before the booking was sent.
     notProved: "Your WhatsApp code has expired. Book again for a new one.",
     /** The same, where the button pays. */

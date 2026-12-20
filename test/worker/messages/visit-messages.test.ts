@@ -80,7 +80,16 @@ describe("sending a visit message", () => {
       {
         to: "+919810000001",
         template: "visit_booked_v1",
-        params: ["Rohit", "service visit", "Thu 24 Sep", "12–12:30 pm", "Imran", "Rs. 2,000", "MM-2026-0841", ""],
+        params: [
+          "Rohit",
+          "service visit",
+          "Thu 24 Sep",
+          "12–12:30 pm",
+          "your technician",
+          "Rs. 2,000",
+          "MM-2026-0841",
+          "",
+        ],
         media: undefined,
       },
     ]);
@@ -174,7 +183,7 @@ describe("sending a visit message", () => {
       expect(await stateOf(stale)).toEqual({ state: "skipped", last_error: REMINDER_DAY_MOVED });
       const sent = await sendAt(tuesdayEvening, fresh ?? "");
       expect(sent.map((message) => renderMessage(message.template, message.params))).toEqual([
-        "Hi Rohit, see you tomorrow.\nYour consultation is Wed 23 Sep, 12–12:30 pm, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+        "Hi Rohit, see you tomorrow.\nYour demo is Wed 23 Sep, 12–12:30 pm, with your technician. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
       ]);
     });
 
@@ -185,7 +194,7 @@ describe("sending a visit message", () => {
       await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T03:30:00.000Z'").run();
       const sent = await sendAt(mondayEvening, reminder);
       expect(sent.map((message) => renderMessage(message.template, message.params))).toEqual([
-        "Hi Rohit, see you tomorrow.\nYour consultation is Tue 22 Sep, 9–9:30 am, with Imran. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+        "Hi Rohit, see you tomorrow.\nYour demo is Tue 22 Sep, 9–9:30 am, with your technician. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
       ]);
     });
   });
@@ -206,7 +215,7 @@ describe("sending a visit message", () => {
     const deps = fakeDependencies({ messaging: provider });
     for (const move of moves) await sendMessage({ db: env.DB, config: config(), deps, log, messageId: move.id });
     expect(sent.map((message) => renderMessage(message.template, message.params))).toEqual([
-      "Hi Rohit, your booking has moved.\nYour service visit is now Thu 24 Sep, 12–12:30 pm, with Imran. See it in the Mane Man app.",
+      "Hi Rohit, your booking has moved.\nYour service visit is now Thu 24 Sep, 12–12:30 pm, with your technician. See it in the Mane Man app.",
     ]);
     const { results } = await env.DB.prepare(
       "SELECT state, last_error FROM outbound_messages ORDER BY created_at",

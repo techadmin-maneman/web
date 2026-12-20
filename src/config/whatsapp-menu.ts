@@ -65,7 +65,7 @@ export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
   en: {
     menu: "Hair patches of 100% real human hair, fitted at home in Gurgaon.\n\nWhat would you like to do?",
     buttons: { book: "Book a visit", look: "See your new look", talk: "Talk to us" },
-    book: "Consultations are free, 60 minutes at your home.",
+    book: "Demos are free, 60 minutes at your home.",
     onComputer: "On a computer? {page}",
     look: "See yourself with a full head of hair.\nFree. Deleted after 14 days. Never used to train AI.",
     talk: "Ask away. Our team replies here, {hours}.",
@@ -73,7 +73,7 @@ export const MENU_WORDS: Readonly<Record<ChatLanguage, MenuWords>> = {
   hi: {
     menu: "100% असली इंसानी बालों से बना हेयर पैच, गुड़गांव में आपके घर पर फ़िट।\n\nआप क्या करना चाहेंगे?",
     buttons: { book: "विज़िट बुक करें", look: "अपना नया लुक देखें", talk: "हमसे बात करें" },
-    book: "कंसल्टेशन मुफ़्त है, आपके घर पर 60 मिनट।",
+    book: "डेमो मुफ़्त है, आपके घर पर 60 मिनट।",
     onComputer: "कंप्यूटर पर हैं? {page}",
     look: "खुद को घने बालों के साथ देखें।\nमुफ़्त। 14 दिन बाद डिलीट। AI को सिखाने में कभी इस्तेमाल नहीं।",
     talk: "अपना सवाल लिखें। हमारी टीम यहीं जवाब देगी, {hours}।",
@@ -91,9 +91,12 @@ export const AFTER_HOURS_HINDI = "आपके संदेश के लिए 
  * each is answered with that, once a language is chosen, in the menu's place. A button's own words do the same.
  */
 export const READY_MESSAGES = {
-  book: "Hi, I’d like to book a consultation.",
+  book: "Hi, I’d like to book a demo.",
   look: "Hi, I’d like to see my new look.",
 } as const;
+
+/** Book's ready message as the ads already running have it, answered the same. */
+export const READY_TO_BOOK_BEFORE = "Hi, I’d like to book a consultation.";
 
 /** Where the menu's Book and See your new look open, on the site. */
 export const MENU_PAGES = { book: "/book", look: "/try" } as const;

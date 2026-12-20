@@ -150,7 +150,7 @@ test("shows what the WhatsApp menu said to someone new, what they pressed, and t
         wrote("2026-09-21T05:00:00.000Z", "Hi"),
         automatic("2026-09-21T05:00:00.001Z", "language_buttons", "Which language?", ["English", "हिन्दी"]),
         pressed("2026-09-21T05:01:00.000Z", "english", "English"),
-        automatic("2026-09-21T05:01:00.001Z", "menu", "How can we help?", ["Book consultation", "Talk to us"]),
+        automatic("2026-09-21T05:01:00.001Z", "menu", "How can we help?", ["Book demo", "Talk to us"]),
         pressed("2026-09-21T05:02:00.000Z", "talk", "Talk to us"),
         automatic("2026-09-21T05:02:00.001Z", "talk_to_us", "Someone will reply here."),
       ],

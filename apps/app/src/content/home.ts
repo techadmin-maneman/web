@@ -101,8 +101,8 @@ export const home = {
   },
   note: "Add a note",
   consultation: {
-    label: "Your home consultation",
-    labelOneVisit: "Your consultation and fit",
+    label: "Your home demo",
+    labelOneVisit: "Your demo and fit",
     free: "Free",
     /** Asked for on the site, not yet booked. */
     requested: "Requested · we confirm the time on WhatsApp",
@@ -188,7 +188,7 @@ export const home = {
     useCredit: "Use a free service visit",
   },
   expect: {
-    label: "What happens at the consultation",
+    label: "What happens at the demo",
     /** A consultation and fit's, beneath its card. */
     labelOneVisit: "What happens at the visit",
     steps: [
@@ -199,7 +199,7 @@ export const home = {
   },
   /** A consultation and fit in one visit, on its card and beneath it: no price before it (ADR 0361). */
   oneVisit: {
-    label: "Your consultation and fit",
+    label: "Your demo and fit",
     unpriced: "You pay only if you go ahead",
     covered: (code: string) => keptWhole(`Nothing to pay: code ${code} covers it`),
     code: (code: string) => keptWhole(`Code ${code} applied`),
@@ -227,8 +227,8 @@ export const home = {
   },
   /** What a client accepts once before we service a patch we did not supply. */
   ownPatch: {
-    title: "Your own patch",
-    line: keptWhole("We’ll handle it with care. We can’t guarantee a patch we didn’t supply."),
+    title: "Your own hair patch",
+    line: keptWhole("We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply."),
     agree: "I agree",
     failed: "That didn’t go through. Try again.",
   },
@@ -252,7 +252,7 @@ export const home = {
   },
   /** The consultation done and the first fit not yet booked. */
   consulted: {
-    label: "Your consultation",
+    label: "Your demo",
     /** "Thu 8 Oct · Imran". */
     when: (date: string, technician: string | null) =>
       keptWhole(technician === null ? date : `${date} · ${technician}`),
@@ -270,8 +270,8 @@ export const home = {
   },
   nothing: {
     title: "Nothing booked",
-    book: "Book a free consultation",
-    ownPatch: "Service my own patch",
+    book: "Book a free demo",
+    ownPatch: "Service my own hair patch",
   },
 } as const;
 

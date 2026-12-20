@@ -412,7 +412,7 @@ test.describe("the rules", () => {
       },
     });
     const days = page.getByRole("group", { name: "Booking and next visits" });
-    await expect(shown(days, "Consultation to first fit")).toContainText("0 days");
+    await expect(shown(days, "Demo to first fit")).toContainText("0 days");
     await expect(shown(days, "Bookable ahead")).toContainText("45 days");
     await expect(days).not.toContainText("first_fit_lead");
 

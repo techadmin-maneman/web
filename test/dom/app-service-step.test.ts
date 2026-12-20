@@ -78,17 +78,17 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
     const consultation: SheetService = {
       type: "consultation",
       tier: "standard",
-      name: "Consultation",
+      name: "Demo",
       description: null,
       minutes: 60,
       price: free,
       parts: null,
     };
     const shown = page(undefined, [consultation, oneVisitService({ minutes: 120 })]);
-    expect([...shown.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual(["Consultation"]);
+    expect([...shown.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual(["Demo"]);
     const [alone, both] = [...shown.querySelectorAll("label")].map((label) => label.textContent);
     expect(alone).toContain("Free");
-    expect(both).toContain("Consultation and fit");
+    expect(both).toContain("Demo and fit");
     expect(both).toContain(home.oneVisit.unpriced);
     expect(both).not.toMatch(/Free|Rs\./);
     expect(shown.textContent).not.toContain(pricesIncludeGst);

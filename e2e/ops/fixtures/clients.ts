@@ -226,7 +226,7 @@ export const NEW_RECORD = {
     calls_stopped: false,
     no_contact: false,
     call_on: null,
-    months_worn: { french_lace: 6, mono: 8, silk: 6, skin: 4 },
+    months_worn: { mono: 8, french_lace: 6, silk: 6, skin: 4, other: 6 },
   },
   stage: "lead",
   is_lead: true,

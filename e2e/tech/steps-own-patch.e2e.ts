@@ -31,7 +31,7 @@ const ACCEPTED: Fake["ownPatch"] = { accepted_at: ago(2 * 24 * 60), asked_at: nu
 
 async function openTheService(page: Page, fake: Fake, standing: Fake["ownPatch"]): Promise<void> {
   fake.type = "service";
-  fake.service = { tier: "own_patch", name: "Service, your own patch" };
+  fake.service = { tier: "own_patch", name: "Service, your own hair patch" };
   fake.ownPatch = standing;
   startedThrough(fake, "before_photos");
   await page.goto(`/jobs/${JOB_ID}/checklist`);
@@ -400,7 +400,7 @@ test("the close asks what they wear, and starts from what Care recorded", async 
   const wears = steps.currentPatch;
   const fake = await fakeTech(page);
   fake.type = "service";
-  fake.service = { tier: "own_patch", name: "Service, your own patch" };
+  fake.service = { tier: "own_patch", name: "Service, your own hair patch" };
   fake.ownPatch = ACCEPTED;
   startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
   await page.goto(`/jobs/${JOB_ID}/outcome`);

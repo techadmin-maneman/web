@@ -25,6 +25,14 @@ const holesOf = (text: string): string[] => [...new Set(text.match(/\{\{\d+\}\}|
 /** Whether messages send in new words at once, as the bridge does, or once WhatsApp approves them, as MSG91 does. */
 export type Messages = "at_once" | "after_approval";
 
+/** What the code's names say, as people read it (docs/glossary.md). */
+const OUR_WORDS: readonly (readonly [RegExp, string])[] = [
+  [/\bconsultation\b/, "demo"],
+  [/\b(?:hair )?systems\b/, "hair patches"],
+  [/\b(?:hair )?system\b/, "hair patch"],
+  [/(?<!hair )\bpatch\b/, "hair patch"],
+];
+
 /**
  * A part of a line's place in words: "howItWorks" is "How it works", "visit_reminder_v1" is "Visit reminder". A part
  * named in the content keeps its own capitals: "WhatsApp button".
@@ -37,7 +45,8 @@ function partOf(name: string): string {
     .replaceAll("_", " ")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .toLowerCase();
-  return (said.charAt(0).toUpperCase() + said.slice(1)).replace(/\bwhatsapp\b/gi, "WhatsApp");
+  const ours = OUR_WORDS.reduce((words, [code, word]) => words.replace(code, word), said);
+  return (ours.charAt(0).toUpperCase() + ours.slice(1)).replace(/\bwhatsapp\b/gi, "WhatsApp");
 }
 
 /** The site's own address in this environment, whose pages a line is seen on. */

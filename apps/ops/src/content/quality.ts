@@ -24,12 +24,12 @@ export const quality = {
   lotLabel: (name: string, lotCode: string) => keptWhole(`${name} · ${lotCode}`),
   reason: "Reason",
   confirmRaise: "Recall it",
-  raisedSaid: "Recalled. Its pieces are blocked, and their wearers are due a replacement.",
+  raisedSaid: "Recalled. Its hair patches are blocked, and their wearers are due a replacement.",
   held: "Where it is",
   heldColumns: ["Place", "Quantity"],
   noneHeld: "None held anywhere.",
   worn: "Who wears it",
-  wornColumns: ["Client", "Piece", "Due"] as const,
+  wornColumns: ["Client", "Hair patch", "Due"] as const,
   /** A worn piece's replacement, booked at no charge; the button's whole name says whose. */
   bookFree: "Book, free",
   bookFreeLabel: (person: string) => keptWhole(`Book ${person}’s replacement, free`),
@@ -38,7 +38,7 @@ export const quality = {
   closedSaid: "Closed. The lot stays blocked.",
   failures: "Failure rates",
   failuresPeriod: "Last 12 months",
-  noFailures: "No pieces fitted from labelled stock yet.",
+  noFailures: "No hair patches fitted from labelled stock yet.",
   failuresBy: "Group by",
   /** Reason: of every piece fitted, how many failed for each (docs/decisions/0273-why-a-hair-system-failed.md). */
   ways: { code: "Stock code", lot: "Lot", supplier: "Supplier", technician: "Technician", reason: "Reason" },

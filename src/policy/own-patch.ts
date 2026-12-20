@@ -7,7 +7,7 @@ import type { VisitType } from "../config/visit-types.ts";
 export const OWN_PATCH_TIER = "own_patch";
 
 /** The wording clients accept, named by its date: a later one is asked for again only where we say so. */
-export const OWN_PATCH_TERMS = "2026-12-14";
+export const OWN_PATCH_TERMS = "2026-12-20";
 
 /** Whether a visit is the service of a patch we did not supply. */
 export const isOwnPatch = (type: VisitType | null, tier: string | null): boolean =>

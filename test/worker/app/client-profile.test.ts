@@ -212,7 +212,7 @@ describe("a deletion request", () => {
 
   // A rejected request went back to "Request deletion", with no outcome and no reason.
   it("tells the client why ops kept the account, on WhatsApp whatever they chose about visit messages", async () => {
-    expect(await (await decided("reject", "You still have a consultation booked")).json()).toEqual({
+    expect(await (await decided("reject", "You still have a demo booked")).json()).toEqual({
       state: "rejected",
     });
 
@@ -232,16 +232,16 @@ describe("a deletion request", () => {
       messageId,
     });
     expect(whatsapp.sent).toEqual([
-      { to: OLD, template: "deletion_rejected_v1", params: ["Rohit", "You still have a consultation booked."] },
+      { to: OLD, template: "deletion_rejected_v1", params: ["Rohit", "You still have a demo booked."] },
     ]);
   });
 
   it("shows the client a rejection and its reason, until they ask again", async () => {
-    await decided("reject", "You still have a consultation booked.");
+    await decided("reject", "You still have a demo booked.");
 
     expect(await profile()).toMatchObject({
       deletion: null,
-      deletion_rejected: { decided_at: NOW.toISOString(), reason: "You still have a consultation booked." },
+      deletion_rejected: { decided_at: NOW.toISOString(), reason: "You still have a demo booked." },
     });
 
     await send(client, "POST", "/api/deletion-request");

@@ -582,7 +582,7 @@ export const job = localised({
   profileTitle: "Hair profile",
   /** "Last visit 12 Oct", at the hair profile's head. */
   lastVisitOn: (date: string) => `Last visit ${date}`,
-  fromConsultation: "From the consultation",
+  fromConsultation: "From the demo",
   /** What the client answered before the visit. */
   fromClient: "From the client",
   booking: {
@@ -833,7 +833,7 @@ export const steps = localised({
     // Our words: a hair system picked with no label, none of whose pieces the kit may give.
     noneToFit: "That hair patch can’t be fitted from your kit. Pick another.",
     // Our words: as above, with nothing left in the kit to pick without a label.
-    noneLeft: "Nothing in your kit can be fitted without a label now. Scan the piece’s label.",
+    noneLeft: "Nothing in your kit can be fitted without a label now. Scan the hair patch’s label.",
   },
   consumables: {
     less: (name: string, step: number, unit: string) =>
@@ -870,7 +870,7 @@ export const steps = localised({
   cannotService: {
     action: "Can’t be serviced",
     title: "Can’t be serviced",
-    photo: "Photo of the patch",
+    photo: "Photo of the hair patch",
     notTaken: "Not taken",
     /** "Taken 9:32 am"; "Taken" alone once it has left the phone, its close still to go. */
     taken: (time: string | null) => (time === null ? "Taken" : `Taken ${time}`),
@@ -883,7 +883,7 @@ export const steps = localised({
       at_visit: "The visit closes.",
     },
     /** Above the close while it waits for the photograph. */
-    photoFirst: "Take a photo of the patch first",
+    photoFirst: "Take a photo of the hair patch first",
     close: {
       prepaid: "Close and refund",
       credit: "Close visit",
@@ -892,16 +892,16 @@ export const steps = localised({
     },
     dismiss: "Close",
     camera: {
-      title: "Photo of the patch",
-      prompt: "The whole patch in the frame",
-      view: "The camera’s view of the patch",
+      title: "Photo of the hair patch",
+      prompt: "The whole hair patch in the frame",
+      view: "The camera’s view of the hair patch",
     },
   },
   piece: {
     // Scan-first, as the prototype draws it (docs/decisions/0270-the-design-checks-api-side.md): a label is read by its
     // QR code, or typed (docs/decisions/0163-pieces-scanned-from-the-kit.md).
     scanTitle: "Scan the hair patch",
-    expected: { chosen: "Chosen", newPiece: "New piece", spec: "Spec", replacing: "Replacing" },
+    expected: { chosen: "Chosen", newPiece: "New hair patch", spec: "Spec", replacing: "Replacing" },
     /** "120% density", the last of the spec. */
     density: (percent: number) => `${String(percent)}% density`,
     pointAt: "Point at the label",
@@ -1006,10 +1006,10 @@ export const steps = localised({
     reason: "Reason",
     pickWhy: "Pick a reason",
     answerFirst: "Pick yes or not now",
-    pickPatch: "Pick their current patch",
+    pickPatch: "Pick their current hair patch",
   },
   /** The patch a client wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
-  currentPatch: { title: "Current patch", kinds: PATCH_NAMES, fitted: "Fitted" },
+  currentPatch: { title: "Current hair patch", kinds: PATCH_NAMES, fitted: "Fitted" },
 } as const);
 
 /** The close-out, once the outcome is taken. */
@@ -1035,7 +1035,7 @@ export const closeOut = localised({
   nextStep: "Next step",
   opsRebook: "Ops rebook the fit",
   // No board draws a consultation and fit in one visit closed as done once the client declined.
-  freeConsultation: "free consultation",
+  freeConsultation: "free demo",
   /** A one visit whose fit the client booked for another day. */
   fitToBook: "fit to book",
   duration: "Duration",
@@ -1189,15 +1189,15 @@ const CODE_ERRORS: Readonly<Record<string, string>> = {
  * link, or ends it as a free consultation. Never an amount.
  */
 export const oneVisit = localised({
-  name: "Consultation and fit",
-  nameLower: "consultation and fit",
-  checklist: "Consultation and fit checklist",
+  name: "Demo and fit",
+  nameLower: "demo and fit",
+  checklist: "Demo and fit checklist",
   choice: "The client’s choice",
   declined: "Decided against it",
   // Ops offer no hair system for the visit's day, so there is nothing to choose from.
   noProducts: "No hair patch offered for this visit. Speak to ops.",
   chooseFirst: "Choose the hair patch, or mark it declined",
-  declinedNote: "Nothing is fitted. The visit ends as a free consultation.",
+  declinedNote: "Nothing is fitted. The visit ends as a free demo.",
   /** When the chosen hair system is fitted: today, or another day ops book (docs/decisions/0247-the-steps-left.md). */
   when: "When",
   fitToday: "Fit today",
@@ -1209,18 +1209,17 @@ export const oneVisit = localised({
   notInKitAction: "Not in your kit: book the first fit",
   laterNote: "Nothing to pay now.",
   /** Closing as done, once the client booked the fit for another day: by the hair system's name. */
-  endsGoingAhead: (product: string) =>
-    `Ends as a consultation. Ops will call to book ${product}; it’s paid at that visit.`,
+  endsGoingAhead: (product: string) => `Ends as a demo. Ops will call to book ${product}; it’s paid at that visit.`,
   /** Closing as done, once the client decided against the fit. */
-  endsAsConsultation: "Ends as a free consultation. Nothing to pay.",
+  endsAsConsultation: "Ends as a free demo. Nothing to pay.",
   /** Closing as done, the fit booked for later where the client pays in their app first: ops book a prepaid fit. */
-  endsBookLater: "Ends as a consultation. Ops will call to book the fit.",
+  endsBookLater: "Ends as a demo. Ops will call to book the fit.",
   /** Closing as done, once the client chose a hair system: by its name in the console. */
   linkFor: (product: string) => `Closing sends the client a payment link for ${product}.`,
   /** A product the card no longer names, for linkFor. */
   chosenProduct: "the hair patch they chose",
   /** Closing as done on a phone that does not know the client's choice, from a card kept by an earlier build. */
-  closeNote: "Closing sends the payment link, or ends a declined visit as a free consultation.",
+  closeNote: "Closing sends the payment link, or ends a declined visit as a free demo.",
   payment: "Payment",
   linkSent: "Link texted to the client",
   linkPaid: "Paid",
@@ -1300,7 +1299,7 @@ export const profile = localised({
   askHead: "Ask the client",
   checkHead: "Check with the client",
   newClient: "New client",
-  fromConsultation: (date: string) => `From consultation, ${date}`,
+  fromConsultation: (date: string) => `From demo, ${date}`,
   fromClient: "From the client",
   history: {
     remedies: "Remedies tried",
@@ -1322,7 +1321,7 @@ export const profile = localised({
 } as const);
 
 export const types = localised({
-  consultation: "Consultation",
+  consultation: "Demo",
   service: "Service visit",
   replacement: "Replacement",
   first_fit: "First fit",
@@ -1330,7 +1329,7 @@ export const types = localised({
 
 /** The job card writes the type in lower case, in its line: "9:30 am · service". */
 export const typesLower = localised({
-  consultation: "consultation",
+  consultation: "demo",
   service: "service visit",
   replacement: "replacement",
   first_fit: "first fit",
@@ -1481,7 +1480,7 @@ export const guides = localised({
     before_photos: "Front, top, left, right, hair",
     tasks: "",
     hair_profile: "Norwood stage and base",
-    hair_system: "Scan the new piece",
+    hair_system: "Scan the new hair patch",
     consumables: "Record what you used",
     after_photos: "Same 5 shots",
     sign_off: "The client checks the fit and signs",
@@ -1524,7 +1523,7 @@ export const ownPatch = localised({
   waitingLine: "In their Mane Man app",
   sendAgain: "Send again",
   accepts: "What they accept",
-  line: "We’ll handle it with care. We can’t guarantee a patch we didn’t supply.",
+  line: "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.",
 } as const);
 
 /**
@@ -1577,8 +1576,8 @@ export const reschedule = localised({
 /** Each kind of visit as Me's incentives name it (./me/Standing.tsx). */
 export const month = localised({
   kinds: {
-    consultation: "Consultations",
-    one_visit: "Consultation and fit",
+    consultation: "Demos",
+    one_visit: "Demo and fit",
     first_fit: "First fits",
     service: "Service visits",
     replacement: "Replacements",
@@ -1656,7 +1655,7 @@ export const kit = localised({
     /** "11 bookings": the visits the forecast is taken from. */
     bookings: (count: number) => counted(count, "booking", "bookings"),
     /** A product's pieces, as the forecast lists them: "Mane Man Essential pieces". */
-    pieces: (product: string) => `${product} pieces`,
+    pieces: (product: string) => `${product} hair patches`,
     none: "Nothing booked needs consumables.",
     item: "Item",
     need: "Need",

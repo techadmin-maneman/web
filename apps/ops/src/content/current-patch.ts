@@ -5,7 +5,7 @@ import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE } from "./common.ts";
 
 export const currentPatch = {
-  title: "Current patch",
+  title: "Current hair patch",
   none: "Not recorded yet.",
   change: "Change",
   kind: "Type",
@@ -20,7 +20,7 @@ export const currentPatch = {
   stop: "They asked us not to call about it",
   save: "Save",
   saving: "Saving…",
-  saved: "Current patch saved.",
+  saved: "Current hair patch saved.",
   errors: {
     not_permitted: NOT_PERMITTED,
     kind: "Choose a type.",

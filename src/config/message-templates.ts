@@ -217,6 +217,53 @@ export const TEMPLATES = {
   // {{2}} when the message is answered by.
   // {{1}} when Care are back: "9 am tomorrow", or "9 am" to a message written after midnight.
   care_after_hours_v1: "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}.",
+  // The next versions (NEXT_VERSION, ./template-versions.ts), each with the params of the one it takes over from.
+  tryon_result_v2: "Hi {{1}}, here's your new look.\nIt's an illustration. See the real thing at a free demo: {{2}}",
+  consultation_booked_v2:
+    "Hi {{1}}, you're booked.\nYour free demo is {{3}}, {{4}}, at home. To change it, open the Mane Man app.",
+  one_visit_booked_v5:
+    "Hi {{1}}, you're booked.\nYour demo and fit is {{3}}, {{4}}, at home. Choose your hair patch with your technician, and pay only once you're fitted.",
+  one_visit_booked_v6:
+    "Hi {{1}}, you're booked.\nYour demo and fit is {{3}}, {{4}}, at home. Choose your hair patch with your technician, then approve and pay in the Mane Man app before it's fitted.",
+  launch_alert_v2: "Hi {{1}}, Mane Man now comes to {{2}}. Book your free demo: {{3}}",
+  consultation_follow_up_v4:
+    "Hi {{1}}, your demo is done.\nYour technician's recommendation is in the Mane Man app. Any question, reply here.",
+  cohort_consultation_v2:
+    "Hi {{1}}, still thinking it over?\nA free demo at home answers every question. Book a time that suits you: {{2}}",
+  no_show_missed_v3:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you.",
+  no_show_charged_paid_v2:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. We've kept the {{6}} you paid as the missed-visit charge. If you were home, dispute it in the Mane Man app.",
+  no_show_charged_fee_v2:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. We've kept {{6}} as the missed-visit charge and refunded {{10}} to your {{8}} (5 to 7 working days). If you were home, dispute it in the Mane Man app.",
+  no_show_charged_credit_v2:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. The free service visit it used counts as the missed-visit charge. If you were home, dispute it in the Mane Man app.",
+  no_show_waived_v3:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge.",
+  no_show_waived_paid_v2:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge. Message us about the {{6}} you paid.",
+  no_show_waived_credit_v3:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge. Reply here about the free service visit it used.",
+  no_show_waived_refund_v2:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge: we've refunded {{6}} to your {{8}} (5 to 7 working days).",
+  no_show_waived_credit_back_v2:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge, and your free service visit is back.",
+  no_show_waived_credit_gone_v2:
+    "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge, but the free service visit it used has expired, so we can't return it.",
+  // To someone who wears a hair patch we did not supply, about its service at home. No message says a price, and the
+  // first lines name no hair patch. The welcome and the nudge: {{2}} where to book.
+  own_patch_welcome_v1:
+    "Hi {{1}}, welcome to Mane Man.\nWe service the hair patch you already wear, at your home. Book a time that suits you: {{2}}",
+  own_patch_nudge_v1:
+    "Hi {{1}}, still thinking it over?\nWe can service your own hair patch at your home. Book a time that suits you: {{2}}",
+  // The booking and the evening before, with a visit's params.
+  own_patch_booked_v1:
+    "Hi {{1}}, you're booked.\nThe service of your own hair patch is {{3}}, {{4}}, with {{5}}, at home. To change it, open the Mane Man app.",
+  own_patch_reminder_v1:
+    "Hi {{1}}, see you tomorrow.\nThe service of your own hair patch is {{3}}, {{4}}, with {{5}}. Need to move it? Open the Mane Man app.",
+  // Three hours after it: {{2}} the care guide's address.
+  own_patch_care_v1:
+    "Hi {{1}}, thank you for having us today.\nHow to look after your hair patch: {{2}}\nAny question, reply here.",
 } as const satisfies Readonly<Record<string, string>>;
 
 /** A template's name: a misspelt one is a type error, never a message that does not go. */
@@ -232,7 +279,7 @@ export type LeadTemplate = (typeof LEAD_TEMPLATES)[number];
 
 /** Each cohort template as the console and a client's data export name it. */
 export const COHORT_TEMPLATE_NAMES: Readonly<Record<CohortTemplate, string>> = {
-  cohort_consultation_v1: "Book a free consultation",
+  cohort_consultation_v1: "Book a free demo",
   cohort_app_v1: "Back to the app",
 };
 

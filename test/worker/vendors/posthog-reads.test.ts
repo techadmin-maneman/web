@@ -37,7 +37,7 @@ describe("PostHog's cohorts for the console", () => {
           count: 3,
           next: null,
           results: [
-            cohort(41, "Booked, never paid", "Clients who booked a consultation [console]"),
+            cohort(41, "Booked, never paid", "Clients who booked a demo [console]"),
             cohort(42, "Internal / Test users", "People who are internal team members or test users."),
             cohort(43, "Old", "[console]", true),
           ],

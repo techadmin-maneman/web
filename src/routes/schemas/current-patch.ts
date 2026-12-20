@@ -29,7 +29,7 @@ export const ENDS_ONCE_FITTED: Rule = [
 const months = z.number().int();
 
 export const MonthsWornSchema = z
-  .object({ french_lace: months, mono: months, silk: months, skin: months })
+  .object({ mono: months, french_lace: months, silk: months, skin: months, other: months })
   .strict()
   .openapi({ description: "How many months each type is worn, as ops set it, for the end of one picked." });
 

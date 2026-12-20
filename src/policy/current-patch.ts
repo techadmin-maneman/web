@@ -8,20 +8,21 @@ import { addDays, addMonths } from "../lib/india-time.ts";
 export const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
 /** The types with a length of their own, worn as our own are; none is said for one nobody can name. */
-const WORN_KINDS = ["french_lace", "mono", "silk", "skin"] as const;
+const WORN_KINDS = ["mono", "french_lace", "silk", "skin", "other"] as const;
 export const PATCH_RULE_KEYS = [...WORN_KINDS, "call_days"] as const;
 /** How many months each type is worn, and how many days before the month one ends Care call. Ops set them in Settings. */
 export type PatchRule = Readonly<Record<(typeof PATCH_RULE_KEYS)[number], number>>;
 /** The months alone, as the console works out an end before it is saved. */
 export type MonthsWorn = Pick<PatchRule, (typeof WORN_KINDS)[number]>;
 
-export const PATCH_RULE: PatchRule = { french_lace: 6, mono: 8, silk: 6, skin: 4, call_days: 14 };
+export const PATCH_RULE: PatchRule = { mono: 8, french_lace: 6, silk: 6, skin: 4, other: 6, call_days: 14 };
 
-export const monthsWorn = ({ french_lace, mono, silk, skin }: PatchRule): MonthsWorn => ({
-  french_lace,
+export const monthsWorn = ({ mono, french_lace, silk, skin, other }: PatchRule): MonthsWorn => ({
   mono,
+  french_lace,
   silk,
   skin,
+  other,
 });
 
 /**

@@ -415,19 +415,24 @@ test("says why a fit closed with Can’t fit today was not fitted", async ({ pag
     ...done,
     type: "first_fit" as const,
     outcome: "partial" as const,
-    not_fitted_reason: { code: "piece_damaged", label: "Piece damaged" },
+    not_fitted_reason: { code: "piece_damaged", label: "Hair patch damaged" },
   };
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     [READ_RECORD]: json({ ...RECORD, visits: { ...RECORD.visits, past: [notFitted] } }),
   });
-  await expect(visitRow(page, "22 Aug 2027")).toContainText(opsCopy.clients.visits.notFitted("Piece damaged"));
+  await expect(visitRow(page, "22 Aug 2027")).toContainText(opsCopy.clients.visits.notFitted("Hair patch damaged"));
 });
 
 // It said only "Partly done", beside a payment given back in full (docs/decisions/0406-service-your-own-patch.md).
 test("says a patch we did not supply couldn’t be serviced", async ({ page }) => {
   const [done] = RECORD.visits.past;
   if (done === undefined) throw new Error("the record has a visit done");
-  const unserviced = { ...done, service: "Service, your own patch", outcome: "partial" as const, cannot_service: true };
+  const unserviced = {
+    ...done,
+    service: "Service, your own hair patch",
+    outcome: "partial" as const,
+    cannot_service: true,
+  };
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     [READ_RECORD]: json({ ...RECORD, visits: { ...RECORD.visits, past: [unserviced] } }),
   });

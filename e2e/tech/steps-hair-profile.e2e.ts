@@ -128,14 +128,21 @@ test.describe("the client’s hair profile", () => {
     });
   });
 
-  test("keeps the first page's title on one line at 360 px, the consultation's day beneath it", async ({ page }) => {
+  test("keeps the first page's title on one line, the demo's day beside it, or beneath where both do not fit", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await atTheProfile(page, ROHITS_PROFILE);
     const title = page.getByRole("heading", { level: 2, name: techCopy.profile.checkHead });
     const day = page.getByText(techCopy.profile.fromConsultation("1 Jul"), { exact: true });
-    const [head, from] = [await title.boundingBox(), await day.boundingBox()];
-    expect(head?.height).toBeLessThan(40);
-    expect(from?.y).toBeGreaterThanOrEqual((head?.y ?? 0) + (head?.height ?? 0));
+    const wide = [await title.boundingBox(), await day.boundingBox()];
+    expect(wide[0]?.height).toBeLessThan(40);
+    expect(wide[1]?.height).toBeLessThan(40);
+    expect(wide[1]?.x).toBeGreaterThan((wide[0]?.x ?? 0) + (wide[0]?.width ?? 0));
+    await page.setViewportSize({ width: 320, height: 640 });
+    const narrow = [await title.boundingBox(), await day.boundingBox()];
+    expect(narrow[0]?.height).toBeLessThan(40);
+    expect(narrow[1]?.y).toBeGreaterThanOrEqual((narrow[0]?.y ?? 0) + (narrow[0]?.height ?? 0));
   });
 
   test("opens the second page at its top and on its name, the first read to its end on a short phone", async ({

@@ -89,8 +89,8 @@ export const LOST_REASONS: readonly JobSheetItem[] = [
  * until they save their own.
  */
 export const NOT_FITTED_REASONS: readonly JobSheetItem[] = [
-  { id: "piece_damaged", label: "Piece damaged" },
-  { id: "wrong_piece", label: "Wrong piece" },
+  { id: "piece_damaged", label: "Hair patch damaged" },
+  { id: "wrong_piece", label: "Wrong hair patch" },
   { id: "client_changed_mind", label: "Client changed mind" },
   { id: "scalp_not_ready", label: "Scalp not ready" },
 ];

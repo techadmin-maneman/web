@@ -69,7 +69,7 @@ import { composeNudge } from "../domain/visits/nudges.ts";
 import { hasNumber } from "../lib/has-number.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
-import { AWAITING_APPROVAL } from "../config/approved-templates.ts";
+import { AWAITING_APPROVAL, inForce } from "../config/approved-templates.ts";
 
 const RETRY_DELAY_SECONDS = 30;
 /** A send claimed longer ago than this is taken to have died, and may be claimed again. */
@@ -375,8 +375,9 @@ export async function sendMessage({
   if (!messaging.enabled) return skip("messaging is off");
   if (messageHeldBack(messaging, row)) return skip("number not on the allowlist");
   const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
-  const content = await contentOf(db, config, row, { now, paysInApp });
-  if ("skip" in content) return skip(content.skip);
+  const composed = await contentOf(db, config, row, { now, paysInApp });
+  if ("skip" in composed) return skip(composed.skip);
+  const content = { ...composed, template: inForce(composed.template) };
   if (messaging.msg91 !== null && AWAITING_APPROVAL.has(content.template)) return skip("template awaits approval");
   const stopLink = await stopLinkOf(config, row, now);
 

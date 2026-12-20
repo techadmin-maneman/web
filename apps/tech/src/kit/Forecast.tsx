@@ -8,7 +8,7 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import { Table } from "@maneman/ui/Table";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { amountOf, isMeasure, quantity, skusFor, skusOf } from "@maneman/web-kit/figures";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Kit } from "../api.ts";
 import { kit as kitCopy } from "../content.ts";
 import { isEnough, shortOf } from "./short.ts";
@@ -95,7 +95,7 @@ export function Forecast({ kit }: { readonly kit: Kit }) {
             {pieces.map((item) => (
               <Line
                 key={`piece:${item.product}`}
-                name={copy.pieces(theirs(sayKnown(tierOf(item.name))))}
+                name={formLine(copy.pieces(theirs(sayKnown(tierOf(item.name)))))}
                 need={item.need}
                 have={item.have}
                 standing={piecesStand(item.need - Math.max(item.have, 0))}

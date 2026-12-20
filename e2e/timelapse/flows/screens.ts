@@ -32,7 +32,7 @@ export async function siteBooking(sim: Sim, wave: string, pincode: string, city:
   await sim.steps.run(
     {
       wave,
-      workflow: "Lead → consultation",
+      workflow: "Lead → demo",
       app: "site",
       screen: "/book",
       action: `a visitor books on /book in ${pincode}`,

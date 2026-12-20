@@ -158,7 +158,7 @@ export const STOCK_SETTINGS = [
     // Custom orders (docs/decisions/0176-custom-order-refunds.md).
     name: "custom_order_grace_days",
     title: "A custom order is late, past its promised date, after",
-    note: "Days past the date a supplier promised a custom piece before it counts as late, and its client may have their money back in full.",
+    note: "Days past the date a supplier promised a custom hair patch before it counts as late, and its client may have their money back in full.",
     unit: "days",
     min: 0,
     max: 90,

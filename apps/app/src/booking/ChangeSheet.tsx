@@ -28,7 +28,7 @@ import styles from "./booking.module.css";
 export interface ChangingVisit {
   readonly id: string;
   readonly type: BookableType;
-  /** What the card calls it: "Service visit", "Consultation and fit". */
+  /** What the card calls it: "Service visit", "Demo and fit". */
   readonly name: string;
   /** India's calendar date. */
   readonly date: string;

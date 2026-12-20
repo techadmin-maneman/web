@@ -72,12 +72,12 @@ test.describe("the hair system step", () => {
     expect(writesTo(fake, "outcome")).toEqual([]);
 
     await page.getByRole("button", { name: words.action }).click();
-    await asked.getByRole("button", { name: "Piece damaged" }).click();
+    await asked.getByRole("button", { name: "Hair patch damaged" }).click();
     await expect(asked.getByText(words.pickFirst, { exact: true })).toHaveCount(0);
     await close.click();
     await expect(page.getByRole("heading", { level: 1, name: techCopy.closeOut.titles.not_fitted })).toBeVisible();
     // The close names why, and what follows, as the prototype lists it.
-    await expect(page.getByText(techCopy.closeOut.notFittedWhy("Piece damaged"), { exact: true })).toBeVisible();
+    await expect(page.getByText(techCopy.closeOut.notFittedWhy("Hair patch damaged"), { exact: true })).toBeVisible();
     await expect(page.getByText(techCopy.closeOut.opsRebook, { exact: true })).toBeVisible();
     await expect(page.getByText(techCopy.closeOut.duration, { exact: true })).toHaveCount(0);
     expect(writesTo(fake, "outcome").at(-1)?.body).toEqual({
@@ -771,7 +771,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     // Leaving without one of ours, they are asked what they wear.
     const none = await wearsNone(page);
     await stepAction(page).click();
-    await expect(page.getByText(/^Rohit M\. · .+ · free consultation$/)).toBeVisible();
+    await expect(page.getByText(/^Rohit M\. · .+ · free demo$/)).toBeVisible();
     // Declined, the client is not going ahead with the fit, and the close says so.
     expect(writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", going_ahead: false, ...none });
   });
@@ -820,12 +820,12 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
-  test("names the job a consultation and fit, paid for once fitted", async ({ page }) => {
+  test("names the job a demo and fit, paid for once fitted", async ({ page }) => {
     const fake = await fakeTech(page);
     fake.type = "first_fit";
     fake.oneVisit = true;
     await page.goto(`/jobs/${JOB_ID}`);
-    await expect(page.getByText(/consultation and fit/)).toBeVisible();
+    await expect(page.getByText(/demo and fit/)).toBeVisible();
     await expect(page.getByText(techCopy.badges.at_visit)).toBeVisible();
   });
 });

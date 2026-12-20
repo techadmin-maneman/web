@@ -11272,10 +11272,11 @@ One of the client's try-on looks, under the card's own unlock, never cached
   "type": "string",
   "enum": [
     "none",
-    "french_lace",
     "mono",
+    "french_lace",
     "silk",
     "skin",
+    "other",
     "not_known"
   ],
   "description": "Its type; none for someone who wears none."

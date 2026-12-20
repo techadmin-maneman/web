@@ -96,7 +96,7 @@ describe("the arrival notice", () => {
     await visit();
     await consent("whatsapp_visits", true);
     const sent = await send(await queued("arrival_notice", "appointment", VISIT));
-    expect(sent.text).toBe("Hi Karan, Imran is at your door for your visit.");
+    expect(sent.text).toBe("Hi Karan, your technician is at your door for your visit.");
   });
 
   it("still goes once the visit is under way, which the check-in itself may have moved it to", async () => {
@@ -174,7 +174,7 @@ describe("the no-show ruling", () => {
   }
 
   const MISSED =
-    "Hi Karan, we missed you.\nImran waited 15 minutes for your service visit on Mon 21 Sep but couldn't reach you.";
+    "Hi Karan, we missed you.\nYour technician waited 15 minutes for your service visit on Mon 21 Sep but couldn't reach you.";
 
   // The no-show's charge is set apart from a late cancel's (docs/decisions/0088-every-policy-in-the-console.md), so the
   // texts no longer say "As with a late cancel": each says what the charge was, and that the client may dispute it in

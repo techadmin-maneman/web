@@ -4,6 +4,7 @@
 
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import { linesOfLastTwo } from "../holds.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
 import { writesTo } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
@@ -359,6 +360,7 @@ test("names a hair system's pieces by its tier in the forecast", async ({ page }
   await expect(days.getByRole("row", { name: new RegExp(`^${copy.forecast.pieces("Essential")}`) })).toContainText(
     copy.forecast.short("1 piece"),
   );
+  expect(await linesOfLastTwo(days.getByText(copy.forecast.pieces("Essential")))).toBe(1);
 });
 
 test("offers ops' call and WhatsApp only where the kit shows nothing", async ({ page }) => {

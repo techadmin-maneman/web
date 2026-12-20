@@ -42,7 +42,7 @@ export const leads = {
     lost: "Lost",
   },
   /** Where one with a visit booked stands, by the visit. */
-  booked: { consultation: "Consultation booked", first_fit: "First fit booked", other: "Visit booked" },
+  booked: { consultation: "Demo booked", first_fit: "First fit booked", other: "Visit booked" },
   filters: {
     city: "City",
     allCities: "All cities",
@@ -51,9 +51,9 @@ export const leads = {
     owner: "Owner",
     anyOwner: "Any owner",
     nobody: "Nobody yet",
-    patch: "Patch now",
-    anyPatch: "Any patch",
-    patches: { wears: "Wears a patch", none: "No patch", not_asked: "Not asked" },
+    patch: "Hair patch now",
+    anyPatch: "Any hair patch",
+    patches: { wears: "Wears a hair patch", none: "No hair patch", not_asked: "Not asked" },
     followUp: "Follow-up",
     anyFollowUp: "Any follow-up",
     followUps: { due: "Due today", overdue: "Overdue", none: "No follow-up" },
@@ -62,7 +62,7 @@ export const leads = {
     lead: "Lead",
     city: "City",
     source: "Source",
-    patch: "Patch now",
+    patch: "Hair patch now",
     step: "Step",
     last: "Last contact",
     next: "Follow-up",
@@ -87,7 +87,7 @@ export const leads = {
     new: "First call",
     again: "Left their details again",
     reply: "Answer them",
-    patch_ending: "Patch ending soon",
+    patch_ending: "Hair patch ending soon",
     try_again: "Try again",
   },
   /** One who asked not to be contacted, in the column that says when we try them again, and where nothing else does. */
@@ -124,7 +124,7 @@ export const leads = {
     },
     tried: (count: number) =>
       keptWhole(count === 1 ? "1 call unanswered so far." : `${quantity(count)} calls unanswered so far.`),
-    wears: "Wearing a patch now?",
+    wears: "Wearing a hair patch now?",
     yes: "Yes",
     no: "No",
     city: "City",
