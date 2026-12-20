@@ -202,6 +202,8 @@ const ALLOWED = [
   // The Stock page's demand, every code's stock by city; the hourly risks read only the codes they need.
   { file: "src/domain/purchasing/stock-demand.ts", sql: "WHERE b.quantity > 0 GROUP BY 1, 2" },
   { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w LEFT JOIN serviceable_pincodes p" },
+  // Those staff have said are in a city, as ops switch it off: never the cron's, whose launches only switch one on.
+  { file: "src/domain/booking/city-waitlist.ts", sql: "FROM people p WHERE p.said_city = ?1 AND" },
   // The Care team page's clients a member, which the HR sync's module imports for the Care team's leave.
   { file: "src/domain/care/cover.ts", sql: "SELECT email, COUNT(*) AS clients FROM care_owners GROUP BY email" },
   { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w JOIN people p ON p.id = w.person_id WHERE" },

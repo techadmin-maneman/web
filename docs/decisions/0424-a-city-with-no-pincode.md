@@ -21,7 +21,8 @@ city for a pincode we do not hold.
 2. **A city we do not serve puts the person on its waitlist** (`src/domain/booking/city-waitlist.ts`): an entry with a
    city and no pincode, one a person. There is none for someone with an address, nor for someone who already waits by a
    pincode in that city. Their place moves with their city, and ends once it is one we serve or they have an address.
-   An address ends it by a trigger, so every way of writing one does.
+   An address ends it by a trigger, so every way of writing one does. Whoever staff had already said is in such a city
+   has a place from the day they said so (migration 0292), and switching a city off gives one to those said to be in it.
 3. **They hear of a launch only where they have agreed to hear from us** (`launchConsentAtSql`): their latest word on
    news of launches is yes; or they never said, and agreed to be contacted on the site or to WhatsApp about their
    visits. Never those who left the launch box empty on the waitlist's form, turned our messages off, sent STOP, or
@@ -29,7 +30,8 @@ city for a pincode we do not hold.
    leaves, so a no since then stops it and a yes since then counts. Everyone else stays on the list as "No consent".
    A stop link on such a message records a no even from someone who had never given a yes.
 4. **They hear once,** at the first pincode launched in their city, whose area the message names. Told, they wait no
-   more; nor, once the city is served, does anyone who has not agreed to hear (`stillWaitsSql`).
+   more; nor, once the city is served, does anyone who has not agreed to hear (`stillWaitsSql`). Their place is kept, so
+   agreeing later puts them back, for the next pincode there.
 5. **Joining by a pincode keeps the city it is in** on the entry, which the person's page shows where nothing says
    better: after an address, the city staff set, and any pincode of theirs in a city of ours.
 6. **The expiry of records holds only for those who agreed to wait.** A place staff gave someone who never agreed to be

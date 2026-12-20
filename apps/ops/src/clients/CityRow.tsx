@@ -66,7 +66,8 @@ export function CityRow(props: {
       save={async ({ chosen }) => {
         // A name typed and not chosen is none yet: it is asked for, never taken for the city they were in.
         if (chosen === null) return copy.errors.city;
-        if (chosen.name === city.set) return null;
+        // The same city again is nothing to send, unless it would put them on a waitlist they are not on.
+        if (chosen.name === city.set && (!chosen.waits || city.on_waitlist)) return null;
         const answer = await clientsApi.setCity(props.clientId, chosen.name);
         if (!answer.ok) return errorText(copy.errors, answer);
         props.onSaved(answer.body);

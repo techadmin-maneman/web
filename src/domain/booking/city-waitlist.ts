@@ -49,10 +49,16 @@ export const hearsOfLaunches = async (db: D1Database, personId: string): Promise
     .bind(personId)
     .first<string | null>("at")) !== null;
 
-/** The city the person whose ID `person` is waits for as staff set it, as SQL; null where they have no place by city. */
+/**
+ * The city the person whose ID `person` is waits for as staff set it, as SQL; null where they have no place by city. One
+ * already waiting for it keeps their place once we serve it, for the next pincode there (stillWaitsSql).
+ */
 const waitsFor = (person: string): string => `(SELECT said.said_city FROM people said
   WHERE said.id = ${person} AND said.erased_at IS NULL AND said.said_city <> '${ELSEWHERE}'
-    AND NOT EXISTS (SELECT 1 FROM cities ours WHERE ours.name = said.said_city AND ours.served = 1 AND ours.active = 1)
+    AND (NOT EXISTS (SELECT 1 FROM cities ours
+                     WHERE ours.name = said.said_city AND ours.served = 1 AND ours.active = 1)
+      OR EXISTS (SELECT 1 FROM waitlist_entries placed
+                 WHERE placed.person_id = said.id AND placed.pincode IS NULL AND placed.city = said.said_city))
     AND NOT EXISTS (SELECT 1 FROM addresses lives WHERE lives.person_id = said.id AND lives.replaced_at IS NULL)
     AND NOT EXISTS (SELECT 1 FROM waitlist_entries pinned WHERE pinned.person_id = said.id AND pinned.pincode IS NOT NULL
                     AND ${waitlistCitySql("pinned")} = said.said_city))`;
@@ -82,6 +88,17 @@ export function cityWaitlistStatements(db: D1Database, personId: string, at: str
       .bind(personId, crypto.randomUUID(), at),
   ];
 }
+
+/** A place by city for each person staff have said is in `city`, once we serve it no more. */
+export const placesInCity = (db: D1Database, city: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO waitlist_entries (id, pincode, city, person_id, contact_consent_at, created_at)
+       SELECT lower(hex(randomblob(16))), NULL, p.said_city, p.id, ${launchConsentAtSql("p.id")}, ?2 FROM people p
+       WHERE p.said_city = ?1 AND ${waitsFor("p.id")} IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM waitlist_entries held WHERE held.person_id = p.id AND held.pincode IS NULL)`,
+    )
+    .bind(city, at);
 
 /** Someone waiting for a city, as its list shows them. */
 export interface WaitingPerson {

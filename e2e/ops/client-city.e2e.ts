@@ -131,6 +131,25 @@ test("never saves a name typed and not chosen, nor the city they were in for it"
   expect(api.sent).toEqual([]);
 });
 
+test("puts someone already said to be in a city on its waitlist, and sends nothing that would change nothing", async ({
+  page,
+}) => {
+  const api = anApi({ ...NOWHERE, name: "Mumbai", set: "Mumbai" });
+  await open(page, api.answers);
+  await expect(panel(page)).not.toContainText(copy.waits);
+  const again = async () => {
+    await change(page).click();
+    await option(page, "Mumbai").click();
+    await save(page).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(panel(page)).toContainText(copy.waitsAndHears);
+  };
+  // Not on it yet, and then on it.
+  await again();
+  await again();
+  expect(api.sent).toEqual([{ city: "Mumbai" }]);
+});
+
 test("keeps the box open where the save was refused or its answer never came", async ({ page }) => {
   let cut = false;
   await open(page, {

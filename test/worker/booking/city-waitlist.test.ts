@@ -155,6 +155,22 @@ describe("the city staff set for someone", () => {
     expect(await entriesOf(kiran)).toEqual([]);
   });
 
+  it("puts them on its waitlist where we stop serving it", async () => {
+    const [asha, kiran] = [await lead("Asha Rao"), await lead("Kiran Shah", null)];
+    for (const id of [asha, kiran]) await setCity(id, "Noida");
+    await setCity(await lead("Dev Nair"), "Delhi");
+    expect(await listed()).toEqual([]);
+    const NOIDA = { name: "Noida", state_code: "UP", state: "Uttar Pradesh", zone: null, active: true };
+    const headers = { "Content-Type": "application/json", Origin: "https://maneman.test" };
+    const serve = (served: boolean) =>
+      request(ops, "/api/cities/Noida", { method: "PATCH", headers, body: JSON.stringify({ ...NOIDA, served }) });
+    expect((await serve(false)).status).toBe(200);
+    expect(await listed()).toMatchObject([{ pincode: null, place: "Noida", waiting: 2, alerts: 1 }]);
+    // Switched off again, each still has the one place.
+    expect((await serve(false)).status).toBe(200);
+    expect(await entriesOf(asha)).toHaveLength(1);
+  });
+
   it("gives one place to two records made one, and none where the one kept has said another city", async () => {
     const [kept, merged] = [await lead("Asha Rao"), await lead("Asha R")];
     await setCity(merged, "Mumbai");
@@ -196,6 +212,18 @@ describe("a launch, to those who gave only its city", () => {
     expect(await said()).toEqual({ page: false, listed: [], named: [], next: 0, served: [] });
     await aConsent(kiran, LAUNCHES);
     expect(await said()).toMatchObject({ page: true, listed: [1], named: [{ id: kiran }], next: 1, served: [{}] });
+  });
+
+  it("keeps the place of one who agrees, in joining another pincode's list, once the city is live", async () => {
+    const mobile = "9876500001";
+    const { id = "" } = await aPerson({ name: "Kiran Shah", contactable: 0, mobile_e164: `+91${mobile}` });
+    await setCity(id, "Mumbai");
+    expect(await (await launch("400050")).json()).toMatchObject({ in_city: 1, alerts: 0 });
+    const form = { ...VISITOR, mobile, pincode: "560038", contact_consent: true, launch_alert: true };
+    expect((await request(site(), "/api/waitlist", siteForm(form), { CRM_QUEUE: fakeQueue() })).status).toBe(201);
+    expect(await entriesOf(id)).toMatchObject([{ city: "Mumbai", alerted_at: null }, { pincode: "560038" }]);
+    expect(await (await launch("400026")).json()).toMatchObject({ in_city: 1, alerts: 1 });
+    expect(await told(id)).toEqual(["400026"]);
   });
 
   it("tells them once of several launched together from Served", async () => {

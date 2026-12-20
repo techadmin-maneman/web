@@ -2,6 +2,7 @@
 // that already holds some by pincode. Every name and number is made up.
 
 import { expect, it } from "vitest";
+import { launchConsentAtSql } from "../../../src/domain/booking/city-waitlist.ts";
 import { apply, databaseBefore, migrationNamed } from "./migrations.ts";
 
 const THIS = migrationNamed("_waitlist_by_city.sql");
@@ -55,4 +56,80 @@ it("keeps each entry, with its city where it is one of ours, and takes one place
     VALUES ('a1', 'p1', '${AT}', '1', 'Saket', 'Delhi', '110017')`);
   expect(db.prepare("SELECT COUNT(*) AS n FROM waitlist_entries WHERE pincode IS NULL").get()).toEqual({ n: 0 });
   expect(db.prepare("SELECT COUNT(*) AS n FROM waitlist_entries").get()).toEqual({ n: 4 });
+});
+
+it("gives a place to each person staff have said is in a city we do not serve, under the rule a new one is held to", () => {
+  const db = databaseBefore(THIS);
+  const [BEFORE, LATER] = ["2026-11-01T06:30:00.000Z", "2026-11-09T06:30:00.000Z"];
+  const PEOPLE: readonly [id: string, city: string | null, consents: readonly [purpose: string, granted: number][]][] =
+    [
+      ["contact", "Mumbai", [["contact", 1]]],
+      ["visits", "Mumbai", [["whatsapp_visits", 1]]],
+      ["launches", "Mumbai", [["whatsapp_launches", 1]]],
+      ["never", "Mumbai", []],
+      [
+        "no-launches",
+        "Mumbai",
+        [
+          ["contact", 1],
+          ["whatsapp_launches", 0],
+        ],
+      ],
+      [
+        "stopped",
+        "Mumbai",
+        [
+          ["contact", 1],
+          ["whatsapp_visits", 0],
+        ],
+      ],
+      ["asked-not", "Mumbai", [["contact", 1]]],
+      ["unticked", "Mumbai", [["contact", 1]]],
+      ["served", "Delhi", [["contact", 1]]],
+      ["elsewhere", "elsewhere", [["contact", 1]]],
+      ["no-city", null, [["contact", 1]]],
+      ["address", "Mumbai", [["contact", 1]]],
+      ["by-pincode", "Mumbai", [["contact", 1]]],
+      ["erased", "Mumbai", []],
+    ];
+  const person = db.prepare(
+    "INSERT INTO people (id, created_at, mobile_e164, name, said_city, contactable, erased_at) VALUES (?, ?, ?, 'A Lead', ?, ?, ?)",
+  );
+  const consent = db.prepare(
+    "INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at) VALUES (?, ?, ?, 'v1', ?, ?)",
+  );
+  for (const [nth, [id, city, consents]] of PEOPLE.entries()) {
+    const number = `+9198100000${String(nth).padStart(2, "0")}`;
+    person.run(id, BEFORE, number, city, id === "asked-not" ? 0 : 1, id === "erased" ? AT : null);
+    for (const [purpose, granted] of consents) consent.run(`${id}-${purpose}`, id, purpose, granted, BEFORE);
+  }
+  db.exec(`INSERT INTO serviceable_pincodes (pincode, area, city, served) VALUES ('400050', 'Bandra', 'Mumbai', 0);
+    INSERT OR REPLACE INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES ('asked-not', 1, '${AT}');
+    INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, launch_alert, created_at) VALUES
+      ('w1', '411001', 'unticked', '${AT}', 0, '${AT}'), ('w2', '400050', 'by-pincode', '${AT}', 1, '${AT}');
+    INSERT INTO addresses (id, person_id, created_at, line1, locality, city, pincode)
+      VALUES ('a1', 'address', '${AT}', '1', 'Saket', 'Delhi', '110017');
+    INSERT INTO audit_log (at, surface, actor_kind, actor, action, subject_kind, subject_id)
+      VALUES ('${LATER}', 'ops', 'staff', 'neha@maneman.test', 'client.city', 'person', 'contact');`);
+  apply(db, THIS);
+
+  const places = db
+    .prepare(
+      `SELECT w.person_id, w.city, w.contact_consent_at AS at, ${launchConsentAtSql("w.person_id")} AS rule, w.created_at
+       FROM waitlist_entries w WHERE w.pincode IS NULL ORDER BY w.rowid`,
+    )
+    .all();
+  const placed = (id: string, at: string | null) => ({ person_id: id, city: "Mumbai", at, rule: at });
+  expect(places.map(({ created_at: _, ...place }) => place)).toEqual([
+    placed("contact", BEFORE),
+    placed("visits", BEFORE),
+    placed("launches", BEFORE),
+    placed("never", null),
+    placed("no-launches", null),
+    placed("stopped", null),
+    placed("asked-not", null),
+    placed("unticked", null),
+  ]);
+  // Each waits from the day staff said so.
+  expect(places[0]?.created_at).toBe(LATER);
 });
