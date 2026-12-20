@@ -258,6 +258,7 @@ test("sets the ad platforms' clicks, GA4's sessions and our visitors side by sid
 test("says when nothing was spent and nobody came, and offers another go when the read fails", async ({ page }) => {
   await open(page, NOTHING);
   await expect(page.getByText(copy.empty)).toBeVisible();
+  await expect(page.getByText(copy.against(7, THEN))).toHaveCount(0);
   await open(page, fails(503, "unavailable"));
   await expect(page.getByRole("button", { name: /try again/i })).toBeVisible();
 });

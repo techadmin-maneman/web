@@ -68,7 +68,7 @@ function Whole({ read, range }: { read: Marketing; range: DayRange }) {
   const onPeople: OnPeople = (path, step, name, n) => {
     setAsked({ path, step, name, n });
   };
-  if (sums.all.now.spend === 0 && sums.all.now.leads === 0)
+  if (nothingIn(read))
     return (
       <Panel titleId="none" title={copy.brought.title}>
         <EmptyState look="panel" line={copy.empty} />
@@ -102,6 +102,12 @@ function Whole({ read, range }: { read: Marketing; range: DayRange }) {
   );
 }
 
+/** Whether the days hold no spend and no leads: the page says so and sets them against nothing. */
+function nothingIn(read: Marketing): boolean {
+  const all = totals(treeOf(read.channels), read.money).all.now;
+  return all.spend === 0 && all.leads === 0;
+}
+
 /** The days the page opens on: the seven to yesterday. */
 const lastSeven = (today: string): DayRange => ({ from: addDays(today, -7), to: addDays(today, -1) });
 
@@ -110,7 +116,7 @@ export function MarketingScreen() {
   const [range, setRange] = useState(() => lastSeven(today));
   const read = useCallback(() => marketingApi.read(range), [range]);
   const [loaded, retry] = useLoad(read, `marketing ${range.from} ${range.to}`);
-  const before = loaded.state === "loaded" ? loaded.value.before : null;
+  const before = loaded.state === "loaded" && !nothingIn(loaded.value) ? loaded.value.before : null;
   const span = before === null ? 0 : plainSpan(before.from, before.to);
   useHeaderSub(before === null || span === 0 ? GAP : copy.against(span, rangeWords(before.from, before.to)));
   return (
