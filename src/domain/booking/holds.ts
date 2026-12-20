@@ -43,6 +43,11 @@ interface HoldRow {
   amount: number;
   amount_ex_gst: number;
   gst_percent: number;
+  /** Dye held with it: its part of the minutes and amount, which hold the whole; null where none was. */
+  dye_minutes: number | null;
+  dye_amount: number | null;
+  dye_amount_ex_gst: number | null;
+  dye_gst_percent: number | null;
   state: HoldState;
   expires_at: string;
   /** The grace it was made with; null for a hold made before holds kept one. */
@@ -71,7 +76,7 @@ interface HoldRow {
 }
 
 const HOLD_QUERY = `SELECT h.id, h.type, h.tier, h.minutes, s.name AS service_name, h.date, h.window_label, h.start_unit, h.starts_at,
-    h.amount, h.amount_ex_gst, h.gst_percent, h.state, h.expires_at, h.grace_seconds, h.confirmed_at, h.late_fee_ex_gst,
+    h.amount, h.amount_ex_gst, h.gst_percent, h.dye_minutes, h.dye_amount, h.dye_amount_ex_gst, h.dye_gst_percent, h.state, h.expires_at, h.grace_seconds, h.confirmed_at, h.late_fee_ex_gst,
     h.late_fee_gst_percent, h.change_notice_hours, h.late_change_charge, t.name AS technician_name, t.initials AS technician_initials, h.appointment_id,
     h.moves_appointment_id, h.use_credit, h.person_id, h.pincode, h.one_visit, h.technician_chosen,
     (SELECT a.technician_draft FROM appointments a WHERE a.id = h.appointment_id) AS visit_draft,
@@ -156,7 +161,15 @@ async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
     moves_visit_id: row.moves_appointment_id,
     credit,
     discount,
+    dye: dyeOf(row),
   };
+}
+
+/** The dye held with it, its part of the whole; null where none was. */
+function dyeOf(row: HoldRow) {
+  const { dye_minutes: minutes, dye_amount: amount, dye_amount_ex_gst: exGst, dye_gst_percent: gst } = row;
+  if (minutes === null || amount === null || exGst === null || gst === null) return null;
+  return { minutes, price: { amount, amount_ex_gst: exGst, gst_percent: gst } };
 }
 
 /**
@@ -194,6 +207,8 @@ export async function holdAtCheckout(
     startsAt: Date | undefined;
     /** Where the visit is now: a hold made at another pincode is for somewhere else. */
     address: { readonly pincode: string } | null;
+    /** Whether dye is asked for with it: a hold with dye is another visit from one without. */
+    dye: boolean;
     now: Date;
   },
 ): Promise<string | null> {
@@ -202,6 +217,7 @@ export async function holdAtCheckout(
       `SELECT id FROM slot_holds
        WHERE ${ownAtCheckout("slot_holds", { person: "?1", type: "?2", tier: "?3", now: "?6" })}
          AND date = ?4 AND window_label = ?5 AND (?7 IS NULL OR starts_at = ?7) AND pincode IS ?8
+         AND (dye_minutes IS NOT NULL) = ?9
        ORDER BY expires_at DESC LIMIT 1`,
     )
     .bind(
@@ -213,6 +229,7 @@ export async function holdAtCheckout(
       asked.now.toISOString(),
       asked.startsAt?.toISOString() ?? null,
       asked.address?.pincode ?? null,
+      asked.dye ? 1 : 0,
     )
     .first<{ id: string }>();
   return row?.id ?? null;

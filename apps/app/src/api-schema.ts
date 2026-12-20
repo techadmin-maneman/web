@@ -5328,6 +5328,8 @@ export interface paths {
                     moving?: string;
                     /** @description A consultation and fit in one visit, asked as a first fit by a client who may book a consultation: held for both, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
                     one_visit?: "true" | "false";
+                    /** @description With dye: each start has room for the visit grown by dye's minutes. */
+                    dye?: "true" | "false";
                 };
                 header?: never;
                 path?: never;
@@ -5469,6 +5471,8 @@ export interface paths {
                         moving?: string;
                         /** @description A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
                         one_visit?: boolean;
+                        /** @description Dye with the visit (docs/decisions/0428-dye.md): its minutes join the time held and its price the amount, at the price it has on `date`. Never with a move. */
+                        dye?: boolean;
                     };
                 };
             };
@@ -5536,7 +5540,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_bookable: this kind of visit, this service, or that day, is not open to the client; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to */
+                /** @description not_bookable: this kind of visit, this service, or that day, is not open to the client, or dye is asked for where none is offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -8772,6 +8776,8 @@ export interface components {
             type: "consultation" | "first_fit" | "service" | "replacement";
             service: components["schemas"]["VisitService"];
             price: components["schemas"]["Price"] & unknown;
+            /** @description Dye on offer with this visit, at its price on the first day asked (docs/decisions/0428-dye.md); null for a demo, a move, or while dye has no price or length. With dye=true, the starts are for the visit with it. */
+            dye: components["schemas"]["Dye"] | null;
             /** @description The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it. */
             change_notice_hours: number;
             /**
@@ -8811,6 +8817,10 @@ export interface components {
             name: string;
             /** @description How long the visit is booked for. */
             minutes: number;
+        };
+        Dye: {
+            minutes: number;
+            price: components["schemas"]["Price"];
         };
         Start: {
             /** @description India's clock, as 11:30. */
@@ -8902,6 +8912,8 @@ export interface components {
                 /** @description The price before the code; price is what is left, with GST on it. */
                 list_price: components["schemas"]["Price"] | null;
             } | null;
+            /** @description Dye held with it (docs/decisions/0428-dye.md): its part of service.minutes and price, which are the whole; null where none was. */
+            dye: components["schemas"]["Dye"] | null;
         };
         Booking: {
             /** Format: uuid */

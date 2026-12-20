@@ -76,7 +76,7 @@ async function everyWindowOpen(page: Page): Promise<URL[]> {
       }));
       const last = daysAfter(today(), 45);
       return route.fulfill({
-        json: { type, service: SERVICE, price, change_notice_hours: 24, opens: first, last, days },
+        json: { type, service: SERVICE, price, dye: null, change_notice_hours: 24, opens: first, last, days },
       });
     },
   );

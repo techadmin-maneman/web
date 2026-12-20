@@ -18,6 +18,7 @@ import { loadSlotSchedule } from "./slot-times.ts";
 import { pinOfVisit, planRulesOf, startOffers } from "./start-offers.ts";
 import { drivesFit, type DriveCheck } from "./drive-check.ts";
 import type { Price } from "../money/price-book.ts";
+import type { Dye } from "./dye.ts";
 import { fittingOf, type Moving, type Technician } from "./occupancy.ts";
 import { heldMinutes } from "../visits/visit-times.ts";
 import { insertRow, type SqlValue } from "../../lib/sql.ts";
@@ -94,6 +95,8 @@ export interface HoldInput {
   pincode?: string | null;
   /** Paid for with a service-visit credit instead of money (ADR 0033). */
   useCredit?: boolean;
+  /** Dye booked with it (./dye.ts): its part of the service's minutes and of the price, which hold the whole. */
+  dye?: Dye;
   /** A consultation and fit in one visit, booked from the site or the app with nothing paid (ADR 0105). */
   oneVisit?: boolean;
   /** A move in place, which keeps the visit's technician; or a new visit replacing it. */
@@ -319,6 +322,10 @@ function holdRow(
     pay_by_link: input.payByLink === true ? 1 : 0,
     pay_at_visit: input.payAtVisit === true ? 1 : 0,
     booked_from: from,
+    dye_minutes: input.dye?.minutes ?? null,
+    dye_amount: input.dye?.price.amount ?? null,
+    dye_amount_ex_gst: input.dye?.price.amount_ex_gst ?? null,
+    dye_gst_percent: input.dye?.price.gst_percent ?? null,
     // Ops chose who goes: the visit is booked fixed with them (./allotment-lock.ts).
     technician_chosen: input.technicianId === undefined ? 0 : 1,
   };

@@ -243,6 +243,7 @@ describe("POST /api/holds", () => {
           window: "afternoon",
           startsAt: startsAt === undefined ? undefined : new Date(startsAt),
           address: { pincode },
+          dye: false,
           now: new Date(NOW.getTime() + 5 * 60_000),
         });
       const pincode = held?.pincode ?? "";

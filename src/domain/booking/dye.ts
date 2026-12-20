@@ -5,6 +5,7 @@ import { priceFrom, priceInForce, type Price } from "../money/price-lookup.ts";
 import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { DYE_MINUTES_BOUNDS, takesDye } from "../../policy/dye.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
+import { cityOfPerson } from "../cities/cities.ts";
 
 export interface Dye {
   readonly minutes: number;
@@ -27,7 +28,7 @@ export async function dyeFor(
   if (!takesDye(kind)) return null;
   const row = await db
     .prepare(
-      `SELECT COALESCE(s.dye_minutes, (SELECT m.minutes FROM dye_minutes m)) AS minutes,
+      `SELECT COALESCE(s.dye_minutes, (SELECT m.minutes FROM dye_minutes m WHERE m.id = 1)) AS minutes,
               COALESCE(${priceInForce("'dye_' || s.kind", "s.tier", "?3", "?4")},
                        ${priceInForce("'dye'", `'${STANDARD_TIER}'`, "?3", "?4")}) AS price
        FROM services s WHERE s.kind = ?1 AND s.tier = ?2`,
@@ -133,4 +134,56 @@ export async function setServiceDyeMinutes(
       .bind(kind, tier, minutes, actor.id, now.toISOString()),
   ]);
   return null;
+}
+
+/**
+ * A service held with dye: its minutes and price grown by the dye's, the whole that the hold keeps, and the dye's own
+ * part beside them for the visit's invoice and a refund of it alone.
+ */
+export function withDye(
+  held: { readonly minutes: number; readonly price: Price },
+  dye: Dye,
+): { readonly minutes: number; readonly price: Price; readonly dye: Dye } {
+  const { minutes, price } = held;
+  return {
+    minutes: minutes + dye.minutes,
+    price: {
+      amount: price.amount + dye.price.amount,
+      amount_ex_gst: price.amount_ex_gst + dye.price.amount_ex_gst,
+      gst_percent: price.gst_percent,
+    },
+    dye,
+  };
+}
+
+/**
+ * A service as it is held: grown by dye's minutes and price where dye is asked for, at its price on the day in the
+ * client's city; null where dye is asked for and none is offered.
+ */
+export async function heldWithDye(
+  db: D1Database,
+  asked: { readonly personId: string; readonly type: VisitType; readonly date: string; readonly dye: boolean },
+  service: { readonly minutes: number; readonly price: Price; readonly tier: string },
+): Promise<{ readonly minutes: number; readonly price: Price; readonly dye?: Dye } | null> {
+  if (!asked.dye) return service;
+  const city = await cityOfPerson(db, asked.personId);
+  const dye = await dyeFor(db, { kind: asked.type, tier: service.tier, on: asked.date, city });
+  return dye === null ? null : withDye(service, dye);
+}
+
+/**
+ * For the batch that books a hold: the dye it was held with, now the visit's, agreed as it is booked; nothing for a
+ * hold without one. A credit that pays for the visit pays for the dye too.
+ */
+export function bookedDye(db: D1Database, booked: { readonly holdId: string; readonly at: string }) {
+  return db
+    .prepare(
+      `INSERT INTO appointment_dyes (appointment_id, added_at, added_from, minutes, amount, amount_ex_gst, gst_percent,
+         agreed_at)
+       SELECT appointment_id, ?2, 'booking', dye_minutes, CASE WHEN use_credit = 1 THEN 0 ELSE dye_amount END,
+         CASE WHEN use_credit = 1 THEN 0 ELSE dye_amount_ex_gst END, dye_gst_percent, ?2
+       FROM slot_holds WHERE id = ?1 AND state = 'booked' AND dye_minutes IS NOT NULL AND appointment_id IS NOT NULL
+       ON CONFLICT (appointment_id) DO NOTHING`,
+    )
+    .bind(booked.holdId, booked.at);
 }

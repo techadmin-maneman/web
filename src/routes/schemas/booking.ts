@@ -46,6 +46,9 @@ export const WindowHoursSchema = z
   .object({ start: TIME, end: TIME })
   .strict()
   .openapi("WindowHours", { description: "The window's hours on its day, India's clock, as ops set them (ADR 0102)." });
+/** Dye on a visit: how long it adds and what it costs (docs/decisions/0428-dye.md). */
+export const DyeSchema = z.object({ minutes: z.number().int(), price: PriceSchema }).strict().openapi("Dye");
+
 /** A service as a booking names it: its code within its kind, its name, and how long it takes. */
 export const ServiceSchema = z
   .object({
@@ -137,6 +140,11 @@ export const HoldSchema = z
         z.null(),
       ])
       .openapi({ description: "The discount code entered on it (docs/decisions/0108-discount-codes.md); else null." }),
+    dye: z.union([DyeSchema, z.null()]).openapi({
+      description:
+        "Dye held with it (docs/decisions/0428-dye.md): its part of service.minutes and price, which are the whole; " +
+        "null where none was.",
+    }),
   })
   .strict()
   .openapi("Hold");

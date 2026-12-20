@@ -29,18 +29,24 @@ import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import { type SoldTerms, changeChargedOnBooking } from "../../policy/moving-a-visit.ts";
 import { stripStart } from "../../policy/next-visit.ts";
 import { type SlotTimes, windowAt, windowTimesOf } from "../../policy/slot-times.ts";
-import { PriceSchema, ServiceSchema, StartSchema, Tier } from "../schemas/booking.ts";
+import { DyeSchema, PriceSchema, ServiceSchema, StartSchema, Tier } from "../schemas/booking.ts";
 import { startGrid } from "../../policy/start-times.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { ONE_VISIT_FIT, fittingOf } from "../../domain/booking/occupancy.ts";
 import { ONE_VISIT_TERMS, planStartsIn } from "../../policy/one-visit.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
+import { dyeFor } from "../../domain/booking/dye.ts";
 
 const AvailabilitySchema = z
   .object({
     type: z.enum(VISIT_TYPES),
     service: ServiceSchema.openapi({ description: "The service the windows are for: a move's is its visit's." }),
     price: PriceSchema.openapi({ description: "The first day's price." }),
+    dye: z.union([DyeSchema, z.null()]).openapi({
+      description:
+        "Dye on offer with this visit, at its price on the first day asked (docs/decisions/0428-dye.md); null for a demo, a move, " +
+        "or while dye has no price or length. With dye=true, the starts are for the visit with it.",
+    }),
     change_notice_hours: z.number().int().openapi({
       description: "The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it.",
     }),
@@ -194,6 +200,33 @@ const serviceBody = (service: { readonly tier: string; readonly name: string; re
   minutes: service.minutes,
 });
 
+/**
+ * Dye on offer with a new visit, at its price on the first day asked. A move keeps the dye its visit has, or none: dye
+ * is chosen with a new visit.
+ */
+const dyeOffered = (
+  db: D1Database,
+  visit: { readonly move: unknown; readonly tier: string; readonly type: VisitType; readonly start: string },
+  city: string | null,
+) => (visit.move === null ? dyeFor(db, { kind: visit.type, tier: visit.tier, on: visit.start, city }) : null);
+
+/**
+ * What a visit costs on a day: a one visit, or a free or late-fee move, the same whichever day it goes to; a new visit
+ * that day's price, in the client's city.
+ */
+function priceOnDay(
+  db: D1Database,
+  sold: { readonly oneVisit: boolean; readonly kept: boolean; readonly price: Price },
+) {
+  return async (
+    visit: { readonly type: VisitType; readonly tier: string; readonly city: string | null; readonly personId: string },
+    date: string,
+  ): Promise<Price> => {
+    if (sold.oneVisit || sold.kept) return sold.price;
+    return (await visitPriceOf(db, { ...visit, on: date })) ?? sold.price;
+  };
+}
+
 const availabilityRoute = selfServeRoute({
   method: "get",
   path: "/api/availability",
@@ -219,6 +252,10 @@ const availabilityRoute = selfServeRoute({
             "A consultation and fit in one visit, asked as a first fit by a client who may book a consultation: " +
             "held for both, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).",
         }),
+      dye: z
+        .enum(["true", "false"])
+        .optional()
+        .openapi({ description: "With dye: each start has room for the visit grown by dye's minutes." }),
     }),
   },
   responses: {
@@ -237,7 +274,7 @@ const availabilityRoute = selfServeRoute({
 export function registerClientAvailability(app: App): void {
   app.openapi(availabilityRoute, async (c) => {
     const personId = clientOf(c).subjectId;
-    const { type, tier, from, moving: movingId, one_visit: asked } = c.req.valid("query");
+    const { type, tier, from, moving: movingId, one_visit: asked, dye: withDye } = c.req.valid("query");
     const oneVisit = asked === "true";
     if (!servesItself(c, type, oneVisit)) return refuse(c, "ops_assisted");
     if (oneVisit && movingId !== undefined) return refuse(c, "not_bookable");
@@ -261,7 +298,10 @@ export function registerClientAvailability(app: App): void {
     if (outside) return refuse(c, "not_served");
     // A replacement opens no sooner than its hair system can be fitted, of the package it is sold as; the strip starts
     // there where that is later than the day asked for.
+    // Read beside the rest, but first where the starts must have room for it.
+    const dyeRead = dyeOffered(db, { move, tier: service.tier, type, start }, city);
     const { open, first } = await openDays(c, personId, { type, tier: service.tier }, { range, from, start });
+    const minutes = service.minutes + (withDye === "true" ? ((await dyeRead)?.minutes ?? 0) : 0);
     // A move in place keeps the visit's technician; a charged move books a new visit with anyone.
     const moving = move === null || move.terms.move.cost === "charged" ? null : move.moving;
     const kept = move !== null && moving !== null ? move.terms.sold : null;
@@ -276,45 +316,37 @@ export function registerClientAvailability(app: App): void {
       // A new visit's window the client is paying for stays open to them, its hold given back; a one visit pays at none.
       atCheckout: move === null && !oneVisit ? { type, tier: service.tier } : null,
     };
-    // A free or late-fee move costs the same whichever day it goes to; a new visit costs that day's price, in the
-    // client's city. Each day's price is read beside the days themselves, not after them.
-    const priceOn = async (date: string): Promise<Price> => {
-      if (oneVisit || (move !== null && move.terms.move.cost !== "charged")) return price;
-      return (await visitPriceOf(db, { type, tier: service.tier, on: date, city, personId })) ?? price;
-    };
+    // Each day's price is read beside the days themselves, not after them.
+    const priceOn = priceOnDay(db, { oneVisit, kept: move !== null && move.terms.move.cost !== "charged", price });
     const dates = Array.from({ length: BOOKING_DAYS }, (_, index) => addDays(first, index));
-    const [days, schedule, prices] = await Promise.all([
+    const [days, schedule, dye, prices] = await Promise.all([
       availability({
         db,
         placing,
-        visit: { minutes: service.minutes, until, fitting: oneVisit ? ONE_VISIT_FIT : fittingOf(type, service.tier) },
+        visit: { minutes, until, fitting: oneVisit ? ONE_VISIT_FIT : fittingOf(type, service.tier) },
         from: first,
         days: BOOKING_DAYS,
         now,
       }),
       loadSlotSchedule(db),
-      Promise.all(dates.map(async (date) => [date, await priceOn(date)] as const)),
+      dyeRead,
+      Promise.all(
+        dates.map(async (date) => [date, await priceOn({ type, tier: service.tier, city, personId }, date)] as const),
+      ),
     ]);
     const pricedOn = new Map(prices);
     // A day before the bookable days open, or past the last, is offered to nobody. Each window says its hours that day,
     // and whether a visit booked in it now would already cost the client to change.
     const inputs = await opsInputs(c);
     const strip = days.map((day) =>
-      stripDay(day, {
-        times: schedule.on(day.date),
-        oneVisit,
-        open,
-        minutes: service.minutes,
-        inputs,
-        terms,
-        now,
-      }),
+      stripDay(day, { times: schedule.on(day.date), oneVisit, open, minutes, inputs, terms, now }),
     );
     return c.json(
       {
         type,
         service: serviceBody(service),
         price,
+        dye,
         change_notice_hours: terms.noticeHours,
         opens: open.opens,
         last: range.last,

@@ -7290,6 +7290,10 @@ Request body:
     "one_visit": {
       "type": "boolean",
       "description": "A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md)."
+    },
+    "dye": {
+      "type": "boolean",
+      "description": "Dye with the visit (docs/decisions/0428-dye.md): its minutes join the time held and its price the amount, at the price it has on `date`. Never with a move."
     }
   },
   "required": [
@@ -7419,7 +7423,7 @@ Request body:
 }
 ```
 
-**422**: not_bookable: this kind of visit, this service, or that day, is not open to the client; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to
+**422**: not_bookable: this kind of visit, this service, or that day, is not open to the client, or dye is asked for where none is offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to
 
 ```json
 {
@@ -16416,6 +16420,17 @@ Request body:
         }
       ]
     },
+    "dye": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/Dye"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Dye on offer with this visit, at its price on the first day asked (docs/decisions/0428-dye.md); null for a demo, a move, or while dye has no price or length. With dye=true, the starts are for the visit with it."
+    },
     "change_notice_hours": {
       "type": "integer",
       "description": "The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it."
@@ -16511,6 +16526,7 @@ Request body:
     "type",
     "service",
     "price",
+    "dye",
     "change_notice_hours",
     "opens",
     "last",
@@ -16545,6 +16561,27 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "The service the windows are for: a move's is its visit's."
+}
+```
+
+### Dye
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "$ref": "#/components/schemas/Price"
+    }
+  },
+  "required": [
+    "minutes",
+    "price"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -16820,6 +16857,17 @@ Request body:
         }
       ],
       "description": "The discount code entered on it (docs/decisions/0108-discount-codes.md); else null."
+    },
+    "dye": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/Dye"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Dye held with it (docs/decisions/0428-dye.md): its part of service.minutes and price, which are the whole; null where none was."
     }
   },
   "required": [
@@ -16846,7 +16894,8 @@ Request body:
     "visit_id",
     "moves_visit_id",
     "credit",
-    "discount"
+    "discount",
+    "dye"
   ],
   "additionalProperties": false
 }
