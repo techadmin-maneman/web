@@ -1,4 +1,4 @@
-# One profile per person with a Timeline first; Growth sees leads only
+# One profile per person with a Timeline first; Leads and Clients as two separate lists
 
 - **Asked:** "One profile per person; Growth sees leads only" (the heading of ask 7 in the owner's tech plan for the
   week of 21 December 2026; the asks were confirmed one by one with the owner on 18–19 December)
@@ -8,8 +8,9 @@
 ## Means
 
 Every person has one profile page, opened from both the Clients and the Leads lists, with a new Timeline tab first that
-shows their whole story, newest first. The rest of the page stays as it is. Growth keeps a lead's profile but is
-refused once the person is a client.
+shows their whole story, newest first. The rest of the page stays as it is. The menu's People group holds Leads, Clients
+and Technicians side by side: a person is in Leads until their first fit and in Clients from then on, never in both.
+Growth sees everyone, as Care does.
 
 ## Now
 
@@ -34,14 +35,15 @@ refused once the person is a client.
   cancelled, payments and refunds, custom orders, try-ons (ask 39), consents and staff notes. Each line shows when,
   who and what, opens its record, and can be filtered by kind.
 - Follow-up stays for leads; its contact history moves into the Timeline.
-- The Clients and Leads lists both open this page. The rest of the page stays as it is.
-- Growth loses `clients_care: view`. The page's reads let Growth open a person only while they are a lead (`leadSql`),
-  so Growth keeps the lead profile and is refused once the person is a client.
-- The `/api/clients/{id}/*` reads open to Growth for a lead (`orGrowthsLead("clients_care", "view")`,
-  `src/policy/route-need.ts`): the record (`GET /api/clients/{id}`), the Timeline, consents (`/consents`), notes
-  (`/notes`) and try-ons. Never open to Growth: export (`/export.html`), pieces (`/pieces`) and merge (`/merge`).
-- On a lead's page a Growth login sees the same-person notice without the client's name or link once the other record
-  is a client.
+- The menu's People group has three entries of their own, on a laptop and in the phone's menu: Leads, Clients,
+  Technicians. Leads lists people not fitted yet; Clients lists only people who have been fitted, so its leads, their
+  counts and its "Fitted" button go. A person moves by themselves at the first fit; a demo alone keeps them in Leads.
+  Someone who wears another company's patch is in Leads until we first service it. Both lists open this page.
+- The search at the top finds everyone and says lead or client; each list's own search looks in that list. Old addresses
+  land on the right list.
+- Growth keeps all it has today (`clients_care: view`): every person's page, tabs, chats, photographs, try-ons and
+  technicians' alerts, and both lists. What Growth may change stays as it is. The same-person notice names the other
+  record to Growth, client or not.
 - Built from: "Person's page | New first tab, `Timeline`, newest first; each line opens its record" (the plan's screen
   by screen row for ask 7). New parts first: a newest-first order for `Timeline` goes into `packages/ui` and `/_kit`,
   in the light and dark themes, before any screen uses it.
@@ -50,15 +52,14 @@ refused once the person is a client.
 
 - Any other change to the page: the head, journey steps, booking panel, open tasks, the other tabs and the side column
   stay as they are.
-- What any role other than Growth may open.
+- What any role may open or change.
 
 ## Done when
 
 - A test person shows a contact, a visit, a payment and a note in order on the Timeline.
-- A Growth login opens a lead's page and is refused on a client's: a refusal test per `/api/clients/{id}/*` read for a
-  client, and export, pieces and merge refused for a lead too.
-- On a lead's page a Growth login sees the same-person notice with no client name or link once the other record is a
-  client.
+- A Growth login opens a client's page, its tabs and the list, and the same-person notice names a client to it.
+- One person, before and after the first fit, is in exactly one of the two lists each time; a demo alone leaves them in
+  Leads.
 
 ## Questions asked
 
@@ -68,11 +69,16 @@ refused once the person is a client.
    happened, newest first, each line opening its record. Growth opens a person only while they are a lead. Is that
    right? **Answer:** the owner approved the whole plan: "Implement this tech plan", then "Yes, two at a time" (20
    December 2026)
+3. The designs, and what Growth keeps of Messages, hair patches and photographs. **Answer:** "This is ok. go with your
+   recomendations on design. I had asked for clients and leads to be merged, hadn't I? Why are there still two tabs?",
+   then "Let growth keep all messages and hair patch, photos, and technician alerts. Since they are getting merged,
+   growth should have access to everything" (20 December 2026)
+4. One list of leads and clients, drawn. **Answer:** "This is confusing - separate leads and clients again - leads move to
+   clients after fitting. Instead of clients and leads being subset of client, make them independent, ie people has 3
+   tabs - leads, clients, and techncian", then, of the menu drawn so, "approved, build the new menu" (20 December 2026)
 
 ## Open
 
 - Build order: PR 5 of the plan, with asks 21 and 39; needs nothing first. PRs 6 and 8 need it merged.
 - Tasks opened and closed show their times from `task_spans` here; their how and who on the Timeline is finished in PR
   15, from ask 23's `task_exits` (built after this one). Try-ons come from ask 39 in this pull request.
-- Default (from this ask's rule that Growth sees leads only): the same-person notice on a lead's page names no client to
-  a Growth login. The worker confirms it with the owner.
