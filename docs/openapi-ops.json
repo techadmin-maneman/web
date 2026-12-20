@@ -5133,7 +5133,7 @@
                     "withdrawn",
                     "not_given"
                   ],
-                  "description": "not_given until the client first switches it on; withdrawn once they switch it back off."
+                  "description": "not_given until the client first switches it on; withdrawn once they switch it back off. News of launches is given too while an earlier consent would tell them of one in the city they wait for."
                 },
                 "notice_version": {
                   "anyOf": [

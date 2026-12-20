@@ -36181,7 +36181,7 @@ export interface components {
                 /** @enum {string} */
                 purpose: "photos_own_record" | "photos_referral_cards" | "photos_marketing" | "whatsapp_visits" | "whatsapp_launches";
                 /**
-                 * @description not_given until the client first switches it on; withdrawn once they switch it back off.
+                 * @description not_given until the client first switches it on; withdrawn once they switch it back off. News of launches is given too while an earlier consent would tell them of one in the city they wait for.
                  * @enum {string}
                  */
                 state: "given" | "withdrawn" | "not_given";

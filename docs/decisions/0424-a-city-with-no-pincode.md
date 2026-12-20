@@ -28,7 +28,8 @@ city for a pincode we do not hold.
    visits. Never those who left the launch box empty on the waitlist's form, turned our messages off, sent STOP, or
    told us not to contact them. The rule is read as the list is drawn, as a pincode is launched and as each message
    leaves, so a no since then stops it and a yes since then counts. Everyone else stays on the list as "No consent".
-   A stop link on such a message records a no even from someone who had never given a yes.
+   A stop link on such a message records a no even from someone who had never given a yes, and the app's own switch for
+   news of launches reads on for them, as does the console's record, so one tap stops it (`standingConsentsOf`).
 4. **They hear once,** at the first pincode launched in their city, whose area the message names. Told, they wait no
    more; nor, once the city is served, does anyone who has not agreed to hear (`stillWaitsSql`). Their place is kept, so
    agreeing later puts them back, for the next pincode there.

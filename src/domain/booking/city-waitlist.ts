@@ -49,6 +49,16 @@ export const hearsOfLaunches = async (db: D1Database, personId: string): Promise
     .bind(personId)
     .first<string | null>("at")) !== null;
 
+/** When the person agreed to what would tell them of a launch in the city they wait for; null where nothing would. */
+export const waitsAgreedAt = (db: D1Database, personId: string): Promise<string | null> =>
+  db
+    .prepare(
+      `SELECT ${launchConsentAtSql("w.person_id")} AS at FROM waitlist_entries w
+       WHERE w.person_id = ?1 AND w.pincode IS NULL AND w.alerted_at IS NULL`,
+    )
+    .bind(personId)
+    .first<string | null>("at");
+
 /**
  * The city the person whose ID `person` is waits for as staff set it, as SQL; null where they have no place by city. One
  * already waiting for it keeps their place once we serve it, for the next pincode there (stillWaitsSql).

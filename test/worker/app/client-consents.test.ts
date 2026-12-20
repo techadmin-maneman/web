@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
+import { aConsent, aPerson } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request, type TestDependencies } from "../helpers.ts";
 import { ORIGIN, OLD, servedPincode, auditActions } from "./client-profile-fixtures.ts";
 
@@ -168,5 +169,56 @@ describe("PATCH /api/consents/:purpose", () => {
 
   it("offers ops no way to grant one: there is no ops route that writes consents", async () => {
     expect((await send(ops, "PATCH", "/api/consents/photos_marketing", { granted: true })).status).toBe(404);
+  });
+});
+
+describe("news of launches, for someone who waits for a city", () => {
+  let id: string;
+  beforeEach(async () => {
+    id = (await aPerson({ name: "Asha Rao", contactable: 1 })).id ?? "";
+    cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: id, deviceLabel: null, now: NOW })}`;
+  });
+  const launches = async () => {
+    const inApp = (await profile()).consents as { purpose: string; granted: boolean; since: string | null }[];
+    const onRecord = (
+      await (
+        await send(ops, "GET", `/api/clients/${id}/consents`)
+      ).json<{
+        consents: { purpose: string; state: string }[];
+      }>()
+    ).consents;
+    const [app, console] = [inApp, onRecord].map((all) => all.find((one) => one.purpose === "whatsapp_launches"));
+    return { app, console };
+  };
+  const agreed = (purpose: "contact" | "whatsapp_visits") =>
+    aConsent(id, { purpose, notice_version: "v1", created_at: "2026-09-01T06:30:00.000Z" });
+  const sayCity = () => send(ops, "POST", `/api/clients/${id}/city`, { city: "Mumbai" });
+
+  it.each(["contact", "whatsapp_visits"] as const)(
+    "reads as on where their %s lets us send it, and one tap stops it",
+    async (purpose) => {
+      await agreed(purpose);
+      expect(await launches()).toMatchObject({ app: { granted: false, since: null }, console: { state: "not_given" } });
+      expect((await sayCity()).status).toBe(200);
+      expect(await launches()).toMatchObject({
+        app: { granted: true, since: "2026-09-01T06:30:00.000Z" },
+        console: { state: "given" },
+      });
+      const off = await send(client, "PATCH", "/api/consents/whatsapp_launches", { granted: false });
+      expect(await off.json()).toMatchObject({ granted: false, since: NOW.toISOString() });
+      expect(await launches()).toMatchObject({ app: { granted: false }, console: { state: "withdrawn" } });
+      const { city } = await (
+        await send(ops, "GET", `/api/clients/${id}`)
+      ).json<{ city: { hears_of_launches: boolean } }>();
+      expect(city.hears_of_launches).toBe(false);
+    },
+  );
+
+  it("reads as off to whoever never agreed to hear from us, and to one already told", async () => {
+    await sayCity();
+    expect(await launches()).toMatchObject({ app: { granted: false, since: null }, console: { state: "not_given" } });
+    await agreed("contact");
+    await env.DB.prepare("UPDATE waitlist_entries SET alerted_at = ?1").bind(NOW.toISOString()).run();
+    expect(await launches()).toMatchObject({ app: { granted: false, since: null }, console: { state: "not_given" } });
   });
 });
