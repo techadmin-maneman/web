@@ -72,7 +72,7 @@ function withdrawalStatements(
   db: D1Database,
   withdrawal: Withdrawal,
   purpose: MessagePurpose,
-  rule: Extract<ConsentRule, "if_granted" | "if_undecided"> = "if_granted",
+  rule: Extract<ConsentRule, "if_granted" | "if_undecided" | "if_unanswered"> = "if_granted",
 ) {
   const consent = recordConsent(db, {
     person: { id: withdrawal.personId },
@@ -111,16 +111,22 @@ function writtenOf(writes: readonly Write[], results: readonly D1Result[]): stri
     .map(({ consent }) => consent.id);
 }
 
-/** Withdraws each purpose the person still gives. Returns the IDs of the rows written: none if nothing was given. */
+/**
+ * Withdraws each purpose the person still gives, or records their no to one they never answered, as a launch's message may
+ * rest on another yes of theirs (../booking/city-waitlist.ts). Returns the IDs of the rows written: none if they had
+ * said no to all of them.
+ */
 export async function withdraw(db: D1Database, withdrawal: Withdrawal): Promise<string[]> {
   const writes = withdrawal.purposes.map((purpose) => withdrawalStatements(db, withdrawal, purpose));
   const written = writtenOf(writes, await db.batch(statementsOf(writes)));
   if (written.length > 0) return written;
   // Merged since their record was read: what they gave is the kept record's by now.
   const standing = await standingRecord(db, withdrawal.personId);
-  return standing === null || standing === withdrawal.personId
-    ? written
-    : withdraw(db, { ...withdrawal, personId: standing });
+  if (standing !== null && standing !== withdrawal.personId) return withdraw(db, { ...withdrawal, personId: standing });
+  const unanswered = withdrawal.purposes.map((purpose) =>
+    withdrawalStatements(db, withdrawal, purpose, "if_unanswered"),
+  );
+  return writtenOf(unanswered, await db.batch(statementsOf(unanswered)));
 }
 
 const stopOf = (said: { readonly personId: string; readonly requestId: string; readonly now: Date }): Withdrawal => ({

@@ -31,6 +31,7 @@ import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
 import {
   launchPreview,
   launchStatements,
+  writtenAlerts,
   waitingByPincode,
   type LaunchAlert,
   type LaunchedPincode,
@@ -372,7 +373,7 @@ export async function setServiceArea(
         launchDay: change.launch_on ?? today,
         audit: entry("pincode.launch", change.pincode),
         now,
-        pacedAfter: alerts.length,
+        before: [...alerts],
       });
       alerts.push(...launch.alerts);
       statements.push(pincodeSet(was, change, launch.launchOn));
@@ -393,7 +394,7 @@ export async function setServiceArea(
   }
 
   if (statements.length > 0) await db.batch(statements);
-  return { changed, served, alerts };
+  return { changed, served, alerts: await writtenAlerts(db, alerts) };
 }
 
 /** The audit entry of a pincode's served and launch date set: what they were, and what they are now. */

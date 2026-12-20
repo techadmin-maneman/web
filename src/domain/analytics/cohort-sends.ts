@@ -21,7 +21,7 @@ import { sendStandsSql } from "../leads/cohort-status.ts";
 import { joinedSql } from "../leads/joined.ts";
 import { leadGroupOf, leadsInGroup } from "../leads/lead-groups.ts";
 import { joinPacedLine } from "../messages/paced-line.ts";
-import { queueCohortMessage } from "../messages/queued-messages.ts";
+import { queueCohortMessages } from "../messages/queued-messages.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { REACH, type Reached } from "../privacy/reached-by.ts";
@@ -203,10 +203,14 @@ export interface CohortSend {
   readonly dueAt: string;
 }
 
+/** The most people one batch of a send writes: each is a few hundred bytes of the list its statements are given. */
+export const SEND_PART = 1000;
+
 /**
- * The statements that send a cohort template to the members `sending` names, for the caller's batch: a cohort_sends
- * row for each who has not had it within `gapDays`, read again as the batch writes so a send confirmed twice goes
- * once, and their message, at their turn in the paced line, only where that row was written.
+ * The statements that send a cohort template to the members `sending` names, at most SEND_PART of them, for the
+ * caller's batch: a cohort_sends row for each who has not had it within `gapDays`, read again as the batch writes so a
+ * send confirmed twice goes once, and their message, at their turn in the paced line, only where that row was written.
+ * Each statement writes everyone, as D1 allows a request only so many.
  */
 export async function cohortSendStatements(
   db: D1Database,
@@ -230,33 +234,23 @@ export async function cohortSendStatements(
       leadGroup,
     })),
   );
-  const statements = sends.flatMap((send) => [
+  const statements = [
     db
       .prepare(
         `INSERT INTO cohort_sends (id, cohort_id, lead_group, person_id, template, created_at)
-         SELECT ?1, ?2, ?7, ?3, ?4, ?5
-         WHERE NOT EXISTS (SELECT 1 FROM cohort_sends s
-             WHERE s.person_id = ?3 AND s.template = ?4 AND s.created_at >= ?6 AND ${sendStandsSql("s")})
-           AND EXISTS (SELECT 1 FROM people p WHERE p.id = ?3 AND p.erased_at IS NULL)`,
+         SELECT json_each.value ->> '$.id', ?2, json_each.value ->> '$.leadGroup', p.id, ?3, ?4
+         FROM json_each(?1) JOIN people p ON p.id = json_each.value ->> '$.personId'
+         WHERE p.erased_at IS NULL
+           AND NOT EXISTS (SELECT 1 FROM cohort_sends s
+             WHERE s.person_id = p.id AND s.template = ?3 AND s.created_at >= ?5 AND ${sendStandsSql("s")})`,
       )
-      .bind(
-        send.id,
-        input.to.kind === "cohort" ? input.to.id : null,
-        send.personId,
-        input.template,
-        at,
-        since,
-        send.leadGroup,
-      ),
-    queueCohortMessage(db, {
-      id: send.messageId,
-      personId: send.personId,
-      kind: "cohort_message",
-      subject: { kind: "cohort_send", id: send.id },
+      .bind(JSON.stringify(sends), input.to.kind === "cohort" ? input.to.id : null, input.template, at, since),
+    queueCohortMessages(
+      db,
+      sends.map((send) => ({ id: send.messageId, sendId: send.id, dueAt: send.dueAt })),
       at,
-      dueAt: send.dueAt,
-    }),
-  ]);
+    ),
+  ];
   return { sends, statements };
 }
 

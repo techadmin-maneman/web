@@ -2,6 +2,7 @@
 // chat, and what needs the city, a technician's visit or a word with the city team, goes there as a City matter on
 // Tasks (src/domain/ops/tasks.ts). The city closes it with what was done, as a closable task. Each one sent is audited.
 
+import { listCities } from "../cities/cities.ts";
 import { cityOf } from "../clients/places.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
@@ -32,7 +33,8 @@ export async function raiseCityMatter(
     .first<{ person_id: string }>();
   if (chat === null) return "not_found";
   const city = await cityOf(db, "client", chat.person_id);
-  if (city === null) return "no_city";
+  // A city we are not in has no team to see it.
+  if (city === null || !(await listCities(db)).some((ours) => ours.name === city)) return "no_city";
   const id = crypto.randomUUID();
   await db.batch([
     db

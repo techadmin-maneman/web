@@ -2807,6 +2807,146 @@
    "added": "2026-12-20",
    "ref": "test/node/front-ends/ui-readme.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M306",
+   "class": "query",
+   "triggers": [
+    "query",
+    "api"
+   ],
+   "check": "automated",
+   "text": "SELECT DISTINCT over pincode_directory (or any table of thousands) on a console route: D1 counts every row walked, so step through the index by a recursive query, and give the route a measured ceiling in usage-budget.ts",
+   "source": "PR 8 a person's city, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/city-reads.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M307",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a place or row that a new rule gives on saving: the people whose record already says so get it from the migration, and from whatever switches the rule's condition later (a city switched off)",
+   "source": "PR 8 a person's city, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/node/database/migration-0292.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M308",
+   "class": "data",
+   "triggers": [
+    "api",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a field the page reads as a yes or no (a held city shows Launch, none shows Add) filled in from somewhere new: read every place that tests it for null",
+   "source": "PR 8 a person's city, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M309",
+   "class": "privacy",
+   "triggers": [
+    "messaging",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a message sent on an earlier consent while the person's own switch for it reads Off: the switch must say what we act on, so one tap stops it",
+   "source": "PR 8 a person's city, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/app/client-consents.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M310",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a no recorded from a link kept since before the person was erased, which writes a row about them",
+   "source": "PR 8 a person's city, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M311",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a row deleted at its time that was the only record of a no the person gave",
+   "source": "PR 8 a person's city, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/privacy/retention.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M312",
+   "class": "concurrency",
+   "triggers": [
+    "messaging",
+    "write"
+   ],
+   "check": "automated",
+   "text": "two launches or sends at one moment that share a person: write each message only where the row is still untold as the batch writes, and send and count only those written",
+   "source": "PR 8 a person's city, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/booking/city-waitlist.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M313",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "search"
+   ],
+   "check": "automated",
+   "text": "a SearchMenu result whose detail is long (The Dadra and Nagar Haveli and Daman and Diu): try the longest real value in every list fed from a directory",
+   "source": "PR 8 a person's city, review round 1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/client-city.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M314",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a migration that fills old rows by a rule the code also has, for some of its cases only: rows it leaves null behave as a state no new row can be in. Fill every case, and hold the SQL to the code's own function over the whole real list",
+   "source": "PR 8 a person's city, review round 2",
+   "added": "2026-12-20",
+   "ref": "test/node/database/migration-0292.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M315",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a nowrap line beside a word that comes and goes (Saved): measure the two at 375 and 360 px, not only 390",
+   "source": "PR 8 a person's city, review round 2",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/client-city.e2e.ts",
+   "automate": "test"
   }
  ]
 }

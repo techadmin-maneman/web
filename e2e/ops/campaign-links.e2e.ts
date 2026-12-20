@@ -215,6 +215,19 @@ for (const size of [
   });
 }
 
+// Drawn a moment after the rows, the count beside the title moved them.
+test("says how many are live as its rows are drawn, never after", async ({ page }) => {
+  await page.addInitScript((live) => {
+    new MutationObserver((_, watching) => {
+      if (document.querySelector("main table tbody tr") === null) return;
+      document.documentElement.dataset.withRows = String(document.body.innerText.includes(live));
+      watching.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  }, copy.live(2));
+  await open(page, { width: 390, height: 844 }, PEOPLE);
+  await expect(page.locator("html")).toHaveAttribute("data-with-rows", "true");
+});
+
 test("presses a one-digit figure in a finger's square", async ({ page }) => {
   await open(page, { width: 390, height: 844 }, PEOPLE);
   const people = figure(page, copy.peopleFrom(3, GREEN_VALLEY.name));

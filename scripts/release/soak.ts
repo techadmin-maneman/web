@@ -84,8 +84,8 @@ function erroredFarMore(subject: string, reading: Reading): boolean {
 }
 
 /**
- * Each route's ceiling, the dispatch board's growing with its busiest week, Leads' with the people on record and Tasks'
- * with the week's leads; a route whose size could not be read is `unjudgeable`, and the rest judged.
+ * Each route's ceiling, the dispatch board's growing with its busiest week, Leads' and the waitlist's with the people on
+ * record and Tasks' with the week's leads; a route whose size could not be read is `unjudgeable`, and the rest judged.
  */
 async function routeCeilings(): Promise<{
   readonly ceilings: Readonly<Record<string, number>>;
@@ -103,8 +103,8 @@ async function routeCeilings(): Promise<{
   } else boardVisits = busiestWeek(visits.byDay);
   let size = { people: 0, newLeads: 0 };
   if ("unreadable" in onRecord) {
-    cannotRead("Leads' and Tasks' reads", onRecord.unreadable);
-    unjudgeable.push("/api/leads/find", "/api/tasks");
+    cannotRead("Leads', Tasks' and the waitlist's reads", onRecord.unreadable);
+    unjudgeable.push("/api/leads/find", "/api/tasks", "/api/service-area", "/api/waitlist", "/api/waitlist/people");
   } else size = onRecord;
   return { ceilings: routeRowsRead({ boardVisits, ...size }), unjudgeable };
 }

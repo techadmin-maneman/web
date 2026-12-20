@@ -4,6 +4,7 @@
 // serve its pincodes in Areas, which switches it on.
 
 import type { AuditEntry, Written } from "../platform/audit.ts";
+import { placesInCity } from "../booking/city-waitlist.ts";
 import { cancelLaunch } from "./pincode-launches.ts";
 import { serviceArea, setServiceArea } from "./service-area.ts";
 import { cityNamed, type CityRow } from "../cities/cities.ts";
@@ -47,7 +48,8 @@ async function cancelLaunchesIn(db: D1Database, city: string, written: Written):
 
 /**
  * A city changed as changeCity changes it. Left off, any pincode still served there stops; switched from on to off,
- * its launches still to come are cancelled too. Refused before anything is written where switching it off would leave
+ * its launches still to come are cancelled too. Those staff have said are in it wait for it then
+ * (docs/decisions/0424-a-city-with-no-pincode.md). Refused before anything is written where switching it off would leave
  * no pincode served anywhere.
  */
 export async function changeCitySwitching(
@@ -68,5 +70,6 @@ export async function changeCitySwitching(
   const written = { actor: audit.actor, requestId: audit.requestId, now };
   const stopped = off ? await stopServedIn(db, changed.name, written) : 0;
   if (off && before !== null && !isOff(before)) await cancelLaunchesIn(db, changed.name, written);
+  if (off) await placesInCity(db, changed.name, now.toISOString()).run();
   return { city: changed, stopped };
 }

@@ -19,8 +19,8 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   // A cohort's name, and the figures that open the people they count.
   "cohorts/LeadGroups.tsx": 3,
   "cohorts/PosthogCohorts.tsx": 2,
-  // A record's name, or its number, that opens it.
-  "areas/Waiting.tsx": 1,
+  // A record's name, or its number, that opens it; on the Waitlist a city's people who gave no pincode too.
+  "areas/Waiting.tsx": 2,
   "care/TeamTable.tsx": 1,
   "cities/CityList.tsx": 1,
   "deletion-requests/DeletionsScreen.tsx": 1,

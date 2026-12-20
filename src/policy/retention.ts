@@ -6,7 +6,10 @@
 /** A person who never had a visit or a payment, erased once they have done nothing with us for this long. */
 export const DORMANT_MONTHS = 12;
 
-/** A waitlist entry, deleted this long after its area launched: by then it has been told, or never will be. */
+/**
+ * A waitlist entry, deleted this long after its area launched: by then it has been told, or never will be. One whose
+ * launch box was left empty is that person's no, and goes with their record.
+ */
 export const WAITLIST_AFTER_LAUNCH_MONTHS = 12;
 
 /**

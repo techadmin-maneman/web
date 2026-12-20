@@ -8,7 +8,7 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
-import { Field, TextInput } from "./Field.tsx";
+import { Field, TextInput, type FieldControl } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import styles from "./search-menu.module.css";
 import boxStyles from "./search-input.module.css";
@@ -29,17 +29,17 @@ export interface SearchGroup {
 }
 
 /** Whether the panel is open, the result moved to, and the box's keys: arrows to move, Enter to open, Escape out. */
-function useMenu(value: string, results: readonly SearchResult[], alwaysOpen: boolean) {
+function useMenu(value: string, results: readonly SearchResult[], stands: boolean | undefined) {
   const root = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(false);
   const [active, setActive] = useState(-1);
   // Open where it has something to show: a result, or the line that says none matches.
-  const open = (alwaysOpen || opened) && (value.trim() !== "" || results.length > 0);
+  const open = (stands ?? opened) && (value.trim() !== "" || results.length > 0);
   useEffect(() => {
     setActive(-1);
   }, [value]);
   useEffect(() => {
-    if (!opened || alwaysOpen) return;
+    if (!opened || stands !== undefined) return;
     const away = (event: PointerEvent) => {
       if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpened(false);
     };
@@ -47,13 +47,15 @@ function useMenu(value: string, results: readonly SearchResult[], alwaysOpen: bo
     return () => {
       document.removeEventListener("pointerdown", away);
     };
-  }, [opened, alwaysOpen]);
+  }, [opened, stands]);
   const choose = (result: SearchResult | undefined) => {
     if (result === undefined) return;
     setOpened(false);
     result.onChoose();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Held shut, it has no results to move through, and Enter is the form's.
+    if (stands === false) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       setOpened(true);
@@ -63,7 +65,7 @@ function useMenu(value: string, results: readonly SearchResult[], alwaysOpen: bo
     } else if (event.key === "Enter") {
       event.preventDefault();
       choose(results[active] ?? results[0]);
-    } else if (event.key === "Escape" && open && !alwaysOpen) {
+    } else if (event.key === "Escape" && open && stands === undefined) {
       event.stopPropagation();
       setOpened(false);
     }
@@ -143,7 +145,8 @@ export function SearchMenu({
   groups,
   none,
   keyHint,
-  open: alwaysOpen = false,
+  open: stands,
+  control,
   inputRef,
   className,
 }: {
@@ -157,50 +160,61 @@ export function SearchMenu({
   readonly none: string;
   /** The key that takes the keyboard to the box, shown at its end while it is empty. */
   readonly keyHint?: string;
-  /** The panel stands beneath the box, as on a phone's search sheet, where the results are the page. */
+  /**
+   * True, the panel stands beneath the box, as on a phone's search sheet, where the results are the page; false, it
+   * stays shut, as once a form's box holds the one chosen. Left out, it opens and closes over the page.
+   */
   readonly open?: boolean;
+  /** What a form's row gives its box, whose name then goes to it: refused, the box is marked, and read with why. */
+  readonly control?: FieldControl | undefined;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string | undefined;
 }) {
   const id = useId();
   const shown = groups.filter((group) => group.results.length > 0);
   const results = shown.flatMap((group) => group.results);
-  const menu = useMenu(value, results, alwaysOpen);
+  const menu = useMenu(value, results, stands);
+  const box = (own: FieldControl) => (
+    <div className={boxStyles.box}>
+      <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
+      <TextInput
+        {...own}
+        aria-label={control === undefined ? undefined : label}
+        ref={inputRef}
+        type="search"
+        className={classes(boxStyles.input, keyHint !== undefined && styles.hinted)}
+        role="combobox"
+        aria-expanded={menu.open}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant={menu.active >= 0 ? optionId(id, menu.active) : undefined}
+        autoComplete="off"
+        value={value}
+        placeholder={label}
+        onFocus={menu.show}
+        onKeyDown={menu.onKeyDown}
+        onChange={(event) => {
+          menu.show();
+          onChange(event.currentTarget.value);
+        }}
+      />
+      {keyHint !== undefined && value === "" && (
+        <kbd className={styles.key} aria-hidden="true">
+          {keyHint}
+        </kbd>
+      )}
+    </div>
+  );
   return (
     <div className={classes(styles.root, className)} ref={menu.root}>
-      <Field label={label} labelHidden className={boxStyles.search}>
-        {(control) => (
-          <div className={boxStyles.box}>
-            <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
-            <TextInput
-              {...control}
-              ref={inputRef}
-              type="search"
-              className={classes(boxStyles.input, keyHint !== undefined && styles.hinted)}
-              role="combobox"
-              aria-expanded={menu.open}
-              aria-controls={`${id}-list`}
-              aria-autocomplete="list"
-              aria-activedescendant={menu.active >= 0 ? optionId(id, menu.active) : undefined}
-              autoComplete="off"
-              value={value}
-              placeholder={label}
-              onFocus={menu.show}
-              onKeyDown={menu.onKeyDown}
-              onChange={(event) => {
-                menu.show();
-                onChange(event.currentTarget.value);
-              }}
-            />
-            {keyHint !== undefined && value === "" && (
-              <kbd className={styles.key} aria-hidden="true">
-                {keyHint}
-              </kbd>
-            )}
-          </div>
-        )}
-      </Field>
-      <div className={classes(styles.panel, alwaysOpen && styles.inPlace)} hidden={!menu.open}>
+      {control === undefined ? (
+        <Field label={label} labelHidden className={boxStyles.search}>
+          {box}
+        </Field>
+      ) : (
+        <div className={boxStyles.search}>{box(control)}</div>
+      )}
+      <div className={classes(styles.panel, stands === true && styles.inPlace)} hidden={!menu.open}>
         <Results id={id} label={label} groups={shown} active={menu.active} onChoose={menu.choose} />
         {value.trim() !== "" && results.length === 0 && <p className={styles.none}>{none}</p>}
       </div>

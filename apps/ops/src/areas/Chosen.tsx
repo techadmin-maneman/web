@@ -208,6 +208,7 @@ export function AskingCheck(props: {
       {asking.launching.length > 0 ? (
         <LaunchCheck
           launching={asking.launching}
+          inCities={asking.inCities}
           switching={asking.switching}
           busy={props.busy}
           onSend={props.onSend}

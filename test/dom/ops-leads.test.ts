@@ -333,12 +333,11 @@ describe("the list", () => {
     expect(posted).toEqual([]);
     expect(shown()).toContain(currentPatch.errors.kind);
     await pick(copy.log.no);
-    await fill(copy.log.city, "Delhi");
     await fill(copy.log.followUp, "");
     await fill(copy.log.time, "");
     await acted(() => save()?.click());
     expect(posted.at(-1)?.body).toEqual({
-      ...{ way: "call", outcome: "spoke", city: "Delhi" },
+      ...{ way: "call", outcome: "spoke" },
       patch: { kind: "none", fitted_month: null, ends_month: null },
     });
   });
@@ -351,7 +350,7 @@ describe("the list", () => {
 });
 
 describe("a lead's Follow-up tab", () => {
-  const tab = () => createElement(LeadFollowUp, { clientId: KARAN.id, city: null });
+  const tab = () => createElement(LeadFollowUp, { clientId: KARAN.id });
 
   it("says where they stand, and takes the keyboard nowhere", async () => {
     await show(tab());

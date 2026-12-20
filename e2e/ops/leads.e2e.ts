@@ -262,13 +262,12 @@ test("logs a call unanswered, and offers to mark lost once ops’ number of trie
   await expect(logButton(page, KARAN.name)).toBeFocused();
 });
 
-test("asks one spoken to for their patch and their city, until each is known", async ({ page }) => {
+test("asks one spoken to for their patch, until it is known", async ({ page }) => {
   const called = phoneWords(NEW_LEAD.mobile);
   await open(page, { [LOG]: json(NEW_LEAD) });
   await logButton(page, VIVEK.name).click();
   await happened(page, "spoke").click();
   await expect(form(page, VIVEK.name).getByText(copy.log.wears)).toHaveCount(0);
-  await expect(form(page, VIVEK.name).getByLabel(copy.log.city, { exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   await logButton(page, called).click();
@@ -282,7 +281,6 @@ test("asks one spoken to for their patch and their city, until each is known", a
   await contact.getByLabel(currentPatch.kind).selectOption("french_lace");
   await contact.getByLabel(currentPatch.fitted).fill("2026-10");
   await expect(contact.getByLabel(currentPatch.ends)).toHaveValue("2027-04");
-  await contact.getByLabel(copy.log.city, { exact: true }).selectOption("Noida");
   await contact.getByLabel(copy.log.followUp).fill("");
   await contact.getByLabel(copy.log.time, { exact: true }).fill("");
   const sent = page.waitForRequest((request) => request.url().endsWith("/contacts"));
@@ -291,7 +289,6 @@ test("asks one spoken to for their patch and their city, until each is known", a
     way: "whatsapp",
     outcome: "spoke",
     patch: { kind: "french_lace", fitted_month: "2026-10", ends_month: "2027-04" },
-    city: "Noida",
   });
 });
 

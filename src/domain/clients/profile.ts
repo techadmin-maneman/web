@@ -1,6 +1,7 @@
 // The client's profile: the address a visit goes to, and where the five consents
 // they switch in the app stand. Consents are written in src/domain/privacy/consents.ts.
 
+import { waitsAgreedAt } from "../booking/city-waitlist.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { CONSENT_PURPOSES, type ConsentPurpose, type ConsentSource } from "../../policy/consents.ts";
 import { STREET_MAX, zohoText } from "../../lib/zoho-text.ts";
@@ -307,8 +308,21 @@ export async function consentRecordsOf(db: D1Database, personId: string): Promis
   });
 }
 
+/**
+ * The same, as what we act on: news of launches reads as given to someone who never answered it while a launch in the
+ * city they wait for would be told to them on an earlier consent (../booking/city-waitlist.ts), so that one tap stops it.
+ */
+export async function standingConsentsOf(db: D1Database, personId: string): Promise<ConsentRecord[]> {
+  const [records, hearsSince] = await Promise.all([consentRecordsOf(db, personId), waitsAgreedAt(db, personId)]);
+  return records.map((record) =>
+    record.purpose === "whatsapp_launches" && record.since === null && hearsSince !== null
+      ? { ...record, granted: true, since: hearsSince }
+      : record,
+  );
+}
+
 export async function consentsOf(db: D1Database, personId: string): Promise<ConsentState[]> {
-  const records = await consentRecordsOf(db, personId);
+  const records = await standingConsentsOf(db, personId);
   return records.map(({ purpose, granted, since }) => ({ purpose, granted, since }));
 }
 

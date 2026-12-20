@@ -373,7 +373,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   visit_outcomes:
     "What an appointment became once it closed, or ops closed it by hand: the outcome, its reason and its times " +
     "(ADR 0032, ADR 0074).",
-  waitlist_entries: "Someone waiting for us to reach their pincode, and whether they were told it launched (ADR 0048).",
+  waitlist_entries:
+    "Someone waiting for us to reach their pincode, or their city, and whether they were told it launched (ADR 0424).",
   zones: "A region made of cities, as NCR is, which a grant of staff access may name (ADR 0109).",
   zoho_access_tokens:
     "Each Zoho client's access token, the CRM's, FSM's and Books', and the lease one caller holds while it asks for a new one (ADR 0070, ADR 0110).",

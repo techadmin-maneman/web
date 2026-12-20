@@ -320,6 +320,7 @@ export const MY_DATA = {
       title: "Waiting for your area",
       fields: {
         pincode: text("Pincode"),
+        city: text("City"),
         referral_code: text("Invite code"),
         contact_consent_at: time("Agreed to hear when we arrive"),
         launch_alert: yesNo("Tell you when we launch"),

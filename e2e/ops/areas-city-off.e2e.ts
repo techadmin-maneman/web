@@ -114,7 +114,7 @@ test("says it when a pincode of a city switched off is marked live from Waiting"
 
 // A pincode added on Waiting, then marked live, launched its city with nothing said.
 test("says it for a pincode added on Waiting, then marked live", async ({ page }) => {
-  const preview = { pincode: "560001", waiting: 3, alerts: 2, launched: false, city_off: true };
+  const preview = { pincode: "560001", waiting: 3, in_city: 0, alerts: 2, launched: false, city_off: true };
   await answer(page, {
     "GET /api/waitlist": json({ ...AREAS, areas: [...AREAS.areas, UNHELD] }),
     "POST /api/pincodes": json(ADDED, 201),

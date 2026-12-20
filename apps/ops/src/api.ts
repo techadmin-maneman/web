@@ -122,6 +122,8 @@ export type ServiceCatalogue = Body<paths["/api/services"]["get"]>;
 export type OpsService = ServiceCatalogue["services"][number];
 export type Kind = OpsService["kind"];
 export type ServedPincode = Body<paths["/api/service-area"]["get"]>["pincodes"][number];
+/** Those who gave a city and no pincode, still to hear of a launch there. */
+export type CityWaiting = Body<paths["/api/service-area"]["get"]>["cities_waiting"][number];
 export type AreaChange = Sent<paths["/api/service-area"]["post"]>["changes"][number];
 export type NewPincode = Sent<paths["/api/pincodes"]["post"]>;
 export type PincodesFromDirectory = Sent<paths["/api/pincodes/from-directory"]["post"]>;
