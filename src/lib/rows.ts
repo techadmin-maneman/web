@@ -2452,10 +2452,11 @@ export interface Rows {
   };
   readonly waitlist_entries: {
     readonly id: string;
-    readonly pincode: string;
+    readonly pincode: string | null;
+    readonly city: string | null;
     readonly person_id: string;
     readonly referral_code: string | null;
-    readonly contact_consent_at: string;
+    readonly contact_consent_at: string | null;
     readonly launch_alert: number;
     readonly alerted_at: string | null;
     readonly created_at: string;

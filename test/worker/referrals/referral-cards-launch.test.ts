@@ -87,6 +87,7 @@ describe("the waitlist and a launch", () => {
           pincode: "400050",
           area: "Bandra",
           city: "Mumbai",
+          place: "Mumbai",
           served: false,
           launched_at: null,
           waiting: 1,
@@ -101,6 +102,7 @@ describe("the waitlist and a launch", () => {
     expect(await (await launch({ confirm: false })).json()).toEqual({
       pincode: "400050",
       waiting: 1,
+      in_city: 0,
       alerts: 1,
       launched: false,
       // Mumbai is switched off: marking its pincode live switches it on.

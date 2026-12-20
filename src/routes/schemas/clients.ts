@@ -17,9 +17,13 @@ export const CityOfClientSchema = z
     name: nullable.openapi({
       description: "Their address's city, else the one staff set, else where they last booked or asked to be told.",
     }),
-    set: nullable.openapi({ description: "The one staff set: one of ours, or elsewhere; null until they do." }),
+    set: nullable.openapi({ description: "The one staff set: any in India, or elsewhere; null until they do." }),
     by_address: z.boolean().openapi({ description: "Whether it is their address's, which wins over the one set." }),
-    choices: z.array(z.string()).openapi({ description: "The cities that may be set, in the console's order." }),
+    on_waitlist: z.boolean().openapi({ description: "Whether they wait for that city, with no pincode given." }),
+    hears_of_launches: z.boolean().openapi({
+      description: "Whether they have agreed to hear from us as we launch somewhere, and not stopped it since.",
+    }),
+    choices: z.array(z.string()).openapi({ description: "Our active cities, in the console's order." }),
   })
   .strict()
   .openapi("CityOfClient");

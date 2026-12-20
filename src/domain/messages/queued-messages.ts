@@ -64,9 +64,9 @@ export function queueCohortMessages(
   return db
     .prepare(
       `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, due_at)
-       SELECT m.value ->> '$.id', ?2, subject.person_id, 'cohort_message', 'cohort_send', subject.id, 'queued', ?2,
-         m.value ->> '$.dueAt'
-       FROM json_each(?1) m JOIN cohort_sends subject ON subject.id = m.value ->> '$.sendId'
+       SELECT json_each.value ->> '$.id', ?2, subject.person_id, 'cohort_message', 'cohort_send', subject.id, 'queued', ?2,
+         json_each.value ->> '$.dueAt'
+       FROM json_each(?1) JOIN cohort_sends subject ON subject.id = json_each.value ->> '$.sendId'
        WHERE NOT EXISTS (SELECT 1 FROM outbound_messages o
          WHERE o.subject_id = subject.id AND o.kind = 'cohort_message')`,
     )

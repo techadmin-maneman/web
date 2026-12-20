@@ -1,4 +1,4 @@
-// The waitlist by pincode, and what launching one does (Ops Console, C3; docs/decisions/0048-referrals.md).
+// The waitlist by pincode or by city, and what launching one does (Ops Console, C3; docs/decisions/0048-referrals.md).
 // Launching marks the pincode served from a day, and tells those who asked to be told. The alerts are paced, so
 // a launch does not send a hundred WhatsApps in a second and cost us the number.
 
@@ -10,32 +10,44 @@ import type { PlacesReached } from "../../policy/access.ts";
 import { launchDateAfter } from "../../policy/launch.ts";
 import { cityServedWith } from "../cities/cities.ts";
 import { namedArea } from "../clients/area-names.ts";
+import { placesNamed } from "../clients/india-cities.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
 import { consentGiven, latestConsentSql } from "../privacy/consents.ts";
 import { joinPacedLine } from "../messages/paced-line.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { hindiPlace } from "../../policy/hindi-messages.ts";
+import { cityOfDistrict } from "../../policy/india-cities.ts";
+import { hearsOfLaunches, launchConsentAtSql } from "./city-waitlist.ts";
 
 interface WaitlistArea {
-  readonly pincode: string;
+  /** Null for those who gave a city and no pincode, one row for each city (./city-waitlist.ts). */
+  readonly pincode: string | null;
   /** Null until ops have named the area, and for a pincode we do not know. */
   readonly area: string | null;
   readonly city: string | null;
+  /** The city as a list says it, with its state where it is none of ours; null for a pincode India Post does not list. */
+  readonly place: string | null;
   readonly served: boolean;
   readonly launchedAt: string | null;
   readonly waiting: number;
   readonly oldest: string | null;
   /** How many of them came through an invite. */
   readonly referred: number;
-  /** How many asked to be told when we launch. */
+  /** How many asked to be told when we launch, or of those who gave a city alone, have agreed to hear from us. */
   readonly alerts: number;
 }
 
+/** Whether a waitlist entry `w` by city is of one who has agreed to hear of a launch there. */
+const CITY_HEARS = `${launchConsentAtSql("w.person_id")} IS NOT NULL`;
+
+/** Whether the city an entry `w` waits for is served, so that only those still to be told wait for it. */
+const CITY_IS_SERVED = `EXISTS (SELECT 1 FROM cities c WHERE c.name = w.city AND c.served = 1 AND c.active = 1)`;
+
 /**
- * The pincodes with someone waiting within reach, the longest wait first, `limit` of them at most. A pincode we do not
- * know is in no city, so only a role given nationally sees it. Once a pincode is live, only those still to be told of it wait:
- * the rest were told, or asked not to be.
+ * The pincodes with someone waiting within reach, and the cities with someone who gave no pincode, the longest wait
+ * first, `limit` of them at most. One in none of our cities is seen only by a role given nationally. Once a pincode or a
+ * city is live, only those still to be told of it wait: the rest were told, or asked not to be.
  */
 export async function waitlistByPincode(
   db: D1Database,
@@ -44,20 +56,25 @@ export async function waitlistByPincode(
 ): Promise<WaitlistArea[]> {
   const { results } = await db
     .prepare(
-      `SELECT w.pincode, ${namedArea("p")} AS area, p.city, p.served, p.launched_at, COUNT(*) AS waiting,
-         MIN(w.created_at) AS oldest,
+      `SELECT w.pincode, ${namedArea("p")} AS area, COALESCE(p.city, MAX(w.city)) AS city, d.district, d.state,
+         p.served, p.launched_at, COUNT(*) AS waiting, MIN(w.created_at) AS oldest,
          SUM(CASE WHEN w.referral_code IS NOT NULL THEN 1 ELSE 0 END) AS referred,
-         SUM(w.launch_alert) AS alerts
+         SUM(iif(w.pincode IS NULL, ${CITY_HEARS}, w.launch_alert)) AS alerts
        FROM waitlist_entries w LEFT JOIN serviceable_pincodes p ON p.pincode = w.pincode
+         LEFT JOIN pincode_directory d ON d.pincode = w.pincode
        WHERE ${withinReach("waitlist_entry", "w", "?2")}
-         AND (COALESCE(p.served, 0) = 0 OR (w.launch_alert = 1 AND w.alerted_at IS NULL))
-       GROUP BY w.pincode ORDER BY oldest, w.pincode LIMIT ?1`,
+         AND iif(w.pincode IS NULL,
+           NOT ${CITY_IS_SERVED} OR (w.alerted_at IS NULL AND ${CITY_HEARS}),
+           COALESCE(p.served, 0) = 0 OR (w.launch_alert = 1 AND w.alerted_at IS NULL))
+       GROUP BY w.pincode, iif(w.pincode IS NULL, w.city, NULL) ORDER BY oldest, w.pincode, w.city LIMIT ?1`,
     )
     .bind(limit, reachBinding(reached))
     .all<{
-      pincode: string;
+      pincode: string | null;
       area: string | null;
       city: string | null;
+      district: string | null;
+      state: string | null;
       served: number | null;
       launched_at: string | null;
       waiting: number;
@@ -65,10 +82,12 @@ export async function waitlistByPincode(
       referred: number;
       alerts: number;
     }>();
-  return results.map((row) => ({
+  const placeOf = await placesNamed(db);
+  return results.map(({ district, state, ...row }) => ({
     pincode: row.pincode,
     area: row.area,
     city: row.city,
+    place: placeOf(row.city ?? (district === null || state === null ? null : cityOfDistrict({ district, state }))),
     served: row.served === 1,
     launchedAt: row.launched_at,
     waiting: row.waiting,
@@ -81,18 +100,25 @@ export async function waitlistByPincode(
 /**
  * Who a launch tells, as a condition on a waitlist entry `w` and its person
  * `p`: they asked to be told, have not been yet, are not erased, and still
- * consent to launch alerts. The one rule, for the count ops see before a launch
- * and for the launch itself.
+ * consent to launch alerts; of those who gave a city alone, they have agreed to
+ * hear from us. The one rule, for the count ops see before a launch and for the
+ * launch itself.
  */
-const TOLD_ON_LAUNCH = `w.launch_alert = 1 AND w.alerted_at IS NULL AND p.erased_at IS NULL
-  AND ${latestConsentSql("w.person_id", "whatsapp_launches")} = 1`;
+const TOLD_ON_LAUNCH = `w.alerted_at IS NULL AND p.erased_at IS NULL AND iif(w.pincode IS NULL, ${CITY_HEARS},
+  w.launch_alert = 1 AND ${latestConsentSql("w.person_id", "whatsapp_launches")} = 1)`;
 
-/** Those waiting for a pincode whom a launch would tell. */
+/** The entries waiting for the pincode bound at ?1, or for its city with no pincode given, by ID. */
+const WAITING_FOR = `(SELECT own.id FROM waitlist_entries own WHERE own.pincode = ?1
+  UNION ALL SELECT by_city.id FROM waitlist_entries by_city WHERE by_city.pincode IS NULL
+    AND by_city.city = (SELECT launched.city FROM serviceable_pincodes launched WHERE launched.pincode = ?1)
+    AND NOT EXISTS (SELECT 1 FROM waitlist_entries own WHERE own.person_id = by_city.person_id AND own.pincode = ?1))`;
+
+/** Those waiting for a pincode, or for its city, whom a launch would tell. */
 async function toAlert(db: D1Database, pincode: string): Promise<{ id: string; person_id: string }[]> {
   const { results } = await db
     .prepare(
       `SELECT w.id, w.person_id FROM waitlist_entries w JOIN people p ON p.id = w.person_id
-       WHERE w.pincode = ?1 AND ${TOLD_ON_LAUNCH}
+       WHERE w.id IN ${WAITING_FOR} AND ${TOLD_ON_LAUNCH}
        ORDER BY w.created_at`,
     )
     .bind(pincode)
@@ -100,13 +126,27 @@ async function toAlert(db: D1Database, pincode: string): Promise<{ id: string; p
   return results;
 }
 
+interface LaunchPreview {
+  readonly waiting: number;
+  /** Those waiting for its city, who gave no pincode. */
+  readonly inCity: number;
+  readonly alerts: number;
+}
+
 /** What launching a pincode would do: how many hear about it. */
-export async function launchPreview(db: D1Database, pincode: string): Promise<{ waiting: number; alerts: number }> {
+export async function launchPreview(db: D1Database, pincode: string): Promise<LaunchPreview> {
   const waiting = await db
-    .prepare("SELECT COUNT(*) AS waiting FROM waitlist_entries WHERE pincode = ?1")
+    .prepare(
+      `SELECT COALESCE(SUM(w.pincode IS NOT NULL), 0) AS waiting, COALESCE(SUM(w.pincode IS NULL), 0) AS in_city
+       FROM waitlist_entries w WHERE w.id IN ${WAITING_FOR} AND (w.pincode IS NOT NULL OR w.alerted_at IS NULL)`,
+    )
     .bind(pincode)
-    .first<{ waiting: number }>();
-  return { waiting: waiting?.waiting ?? 0, alerts: (await toAlert(db, pincode)).length };
+    .first<{ waiting: number; in_city: number }>();
+  return {
+    waiting: waiting?.waiting ?? 0,
+    inCity: waiting?.in_city ?? 0,
+    alerts: (await toAlert(db, pincode)).length,
+  };
 }
 
 /** For every pincode anyone waits for: how many wait, and how many a launch would tell now. */
@@ -116,16 +156,36 @@ export async function waitingByPincode(
   const { results } = await db
     .prepare(
       `SELECT w.pincode, COUNT(*) AS waiting, SUM(CASE WHEN ${TOLD_ON_LAUNCH} THEN 1 ELSE 0 END) AS to_alert
-       FROM waitlist_entries w JOIN people p ON p.id = w.person_id
+       FROM waitlist_entries w JOIN people p ON p.id = w.person_id WHERE w.pincode IS NOT NULL
        GROUP BY w.pincode`,
     )
     .all<{ pincode: string; waiting: number; to_alert: number }>();
   return new Map(results.map((row) => [row.pincode, { waiting: row.waiting, toAlert: row.to_alert }]));
 }
 
+export interface WaitingInCity {
+  readonly city: string;
+  readonly waiting: number;
+  readonly to_alert: number;
+}
+
+/** For every city anyone waits for with no pincode: how many are still to hear, and how many the next launch there tells. */
+export async function waitingByCity(db: D1Database): Promise<WaitingInCity[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT w.city, COUNT(*) AS waiting, SUM(CASE WHEN ${TOLD_ON_LAUNCH} THEN 1 ELSE 0 END) AS to_alert
+       FROM waitlist_entries w JOIN people p ON p.id = w.person_id WHERE w.pincode IS NULL AND w.alerted_at IS NULL
+       GROUP BY w.city ORDER BY w.city`,
+    )
+    .all<WaitingInCity>();
+  return results;
+}
+
 /** A launch alert queued, with the seconds to hold it back so the alerts leave in a paced line. */
 export interface LaunchAlert {
   readonly id: string;
+  /** The waitlist entry it answers. */
+  readonly entryId: string;
   readonly delaySeconds: number;
 }
 
@@ -139,38 +199,46 @@ export interface LaunchedPincode {
 /** The launch alerts for one pincode's waitlist, and the statements that queue them and mark each entry told. */
 async function alertStatements(
   db: D1Database,
-  input: { pincode: string; now: Date; pacedAfter: number },
+  input: { pincode: string; now: Date; before: readonly LaunchAlert[] },
 ): Promise<{ alerts: LaunchAlert[]; statements: D1PreparedStatement[] }> {
   const at = input.now.toISOString();
-  const waiting = await toAlert(db, input.pincode);
+  // Someone waiting for the city hears once, of the first of several pincodes launched together.
+  const told = new Set(input.before.map((alert) => alert.entryId));
+  const waiting = (await toAlert(db, input.pincode)).filter((entry) => !told.has(entry.id));
   const newAlerts = waiting.map((entry) => ({ id: crypto.randomUUID(), entryId: entry.id, personId: entry.person_id }));
-  const alerts = await joinPacedLine(db, input.now, newAlerts, input.pacedAfter);
-  const statements = alerts.flatMap((alert) => [
+  const alerts = await joinPacedLine(db, input.now, newAlerts, input.before.length);
+  if (alerts.length === 0) return { alerts: [], statements: [] };
+  // Each statement writes everyone, as D1 allows a request only so many.
+  const statements = [
     db
       .prepare(
         `INSERT INTO outbound_messages
            (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, due_at)
-         VALUES (?1, ?2, ?3, 'launch_alert', 'pincode', ?4, 'queued', ?2, ?5)`,
+         SELECT json_each.value ->> '$.id', ?2, json_each.value ->> '$.personId', 'launch_alert', 'pincode', ?3, 'queued', ?2,
+           json_each.value ->> '$.dueAt' FROM json_each(?1)`,
       )
-      .bind(alert.id, at, alert.personId, input.pincode, alert.dueAt),
-    db.prepare("UPDATE waitlist_entries SET alerted_at = ?2 WHERE id = ?1").bind(alert.entryId, at),
-  ]);
-  return { alerts: alerts.map(({ id, delaySeconds }) => ({ id, delaySeconds })), statements };
+      .bind(JSON.stringify(alerts), at, input.pincode),
+    db
+      .prepare("UPDATE waitlist_entries SET alerted_at = ?2 WHERE id IN (SELECT value FROM json_each(?1))")
+      .bind(JSON.stringify(alerts.map((alert) => alert.entryId)), at),
+  ];
+  return { alerts: alerts.map(({ id, entryId, delaySeconds }) => ({ id, entryId, delaySeconds })), statements };
 }
 
 /**
  * Everything one launch writes, for the caller's batch, from either tab of Areas: the pincode served from its launch
  * date (src/policy/launch.ts), its city switched on (docs/decisions/0327-a-city-switched-off.md), an alert queued for
- * each person who asked to be told, and the launch's audit entry, which counts the alerts. `pacedAfter` is how many alerts the batch queues before these, so several pincodes launched
- * together still leave in one paced line (src/domain/messages/paced-line.ts).
+ * each person who asked to be told, and the launch's audit entry, which counts the alerts. `before` is the alerts the
+ * batch queues ahead of these, so several pincodes launched together still leave in one paced line
+ * (src/domain/messages/paced-line.ts), and tell no one waiting for the city twice.
  */
 export async function launchStatements(
   db: D1Database,
-  input: { pincode: LaunchedPincode; launchDay: string; audit: AuditEntry; now: Date; pacedAfter: number },
+  input: { pincode: LaunchedPincode; launchDay: string; audit: AuditEntry; now: Date; before: readonly LaunchAlert[] },
 ): Promise<{ launchOn: string; alerts: LaunchAlert[]; statements: D1PreparedStatement[] }> {
   const pin = input.pincode.pincode;
   const launchOn = launchDateAfter(input.pincode, input.launchDay);
-  const queued = await alertStatements(db, { pincode: pin, now: input.now, pacedAfter: input.pacedAfter });
+  const queued = await alertStatements(db, { pincode: pin, now: input.now, before: input.before });
   const serve = db
     .prepare("UPDATE serviceable_pincodes SET served = 1, launched_at = ?2 WHERE pincode = ?1")
     // Midnight in India on the day, as every other time in the database is an instant.
@@ -188,14 +256,14 @@ export async function launchPincode(
   db: D1Database,
   input: { pincode: LaunchedPincode; launchDay: string; audit: AuditEntry; now: Date },
 ): Promise<{ alerts: LaunchAlert[] }> {
-  const { alerts, statements } = await launchStatements(db, { ...input, pacedAfter: 0 });
+  const { alerts, statements } = await launchStatements(db, { ...input, before: [] });
   await db.batch(statements);
   return { alerts };
 }
 
 /**
  * What a launch alert says: the area we now come to, its city until ops have named it, and where to book. Paced
- * alerts leave minutes after the launch, so the consent is read again here: one withdrawn meanwhile stops it.
+ * alerts leave minutes after the launch, so what lets us send it is read again here: a no since then stops it.
  */
 export async function composeLaunchAlert(
   db: D1Database,
@@ -203,8 +271,7 @@ export async function composeLaunchAlert(
   personId: string,
   environment: EnvironmentName,
 ): Promise<Composed> {
-  const stillAgreed = await consentGiven(db, personId, "whatsapp_launches");
-  if (!stillAgreed) return { skip: "no consent to WhatsApp about launches" };
+  if (!(await hearsOfLaunches(db, personId))) return { skip: "no consent to WhatsApp about launches" };
   const row = await db
     .prepare(
       `SELECT p.name, ${namedArea("s")} AS area, s.city, s.served FROM people p
@@ -262,7 +329,7 @@ export async function composeWaitlistConfirmation(
       `SELECT p.name, w.pincode, w.launch_alert, ${namedArea("s")} AS area
        FROM waitlist_entries w JOIN people p ON p.id = w.person_id
        LEFT JOIN serviceable_pincodes s ON s.pincode = w.pincode
-       WHERE w.id = ?1 AND w.person_id = ?2`,
+       WHERE w.id = ?1 AND w.person_id = ?2 AND w.pincode IS NOT NULL`,
     )
     .bind(entryId, personId)
     .first<{ name: string; pincode: string; launch_alert: number; area: string | null }>();

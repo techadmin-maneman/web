@@ -39,7 +39,7 @@ export interface Waiting {
 
 export const WAITING_QUERY = `SELECT w.pincode, COALESCE(MAX(s.served), 0) AS served, COUNT(*) AS waiting
 FROM waitlist_entries w LEFT JOIN serviceable_pincodes s ON s.pincode = w.pincode
-GROUP BY w.pincode`;
+WHERE w.pincode IS NOT NULL GROUP BY w.pincode`;
 
 /**
  * The pincodes the file would serve that are not served yet and have people waiting. The import tells nobody, so it

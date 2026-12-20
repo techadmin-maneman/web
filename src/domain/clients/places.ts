@@ -45,7 +45,17 @@ const latestConsultationPincode = (personId: string): string =>
 
 const latestWaitlistPincode = (personId: string): string =>
   `(SELECT place_wait.pincode FROM waitlist_entries place_wait
-    WHERE place_wait.person_id = ${personId} ORDER BY place_wait.created_at DESC LIMIT 1)`;
+    WHERE place_wait.person_id = ${personId} AND place_wait.pincode IS NOT NULL
+    ORDER BY place_wait.created_at DESC LIMIT 1)`;
+
+/** The city a waitlist entry is in, `row` its alias: its pincode's, else the one kept on it. */
+export const waitlistCitySql = (row: string): string => `COALESCE(${pincodeCity(`${row}.pincode`)}, ${row}.city)`;
+
+/** The city of the pincode they last joined the waitlist with, ours or not; null where the entry keeps none. */
+const joinedCity = (personId: string): string =>
+  `(SELECT place_joined.city FROM waitlist_entries place_joined
+    WHERE place_joined.person_id = ${personId} AND place_joined.pincode IS NOT NULL
+    ORDER BY place_joined.created_at DESC LIMIT 1)`;
 
 const latestLeadPincode = (personId: string): string =>
   `(SELECT place_lead.pincode FROM leads place_lead
@@ -72,12 +82,13 @@ const saidCity = (personId: string): string =>
  * A client's city: their current address's, where we go; then the one staff set, or none where they set elsewhere
  * (docs/decisions/0413-leads-for-growth.md). With neither, their latest visit's, then the pincode they last booked at,
  * asked for a consultation at, joined the waitlist with, or stopped at on /book, then the one they told ops on Add a
- * client: the first of these in one of our cities, else the city of their last lead.
+ * client: the first of these in one of our cities, else the city of their last lead, else the one the pincode they
+ * joined the waitlist with is in, ours or not.
  */
 function clientCity(personId: string): string {
   const [address = "NULL", ...rest] = clientPincodes(personId).map(pincodeCity);
   return `COALESCE(${address}, iif(${saidCity(personId)} IS NULL,
-    COALESCE(${[...rest, latestLeadCity(personId)].join(", ")}), NULLIF(${saidCity(personId)}, '${ELSEWHERE}')))`;
+    COALESCE(${[...rest, latestLeadCity(personId), joinedCity(personId)].join(", ")}), NULLIF(${saidCity(personId)}, '${ELSEWHERE}')))`;
 }
 
 /** Where a client is, by each pincode we have of them, the one that says most first. */
@@ -147,7 +158,7 @@ const RECORD_PLACES = {
   deletion_request: { table: "deletion_requests", city: (row) => clientCity(`${row}.person_id`) },
   referral: { table: "referral_attributions", city: (row) => clientCity(`${row}.referred_person_id`) },
   consultation_request: { table: "consultation_requests", city: (row) => pincodeCity(`${row}.pincode`) },
-  waitlist_entry: { table: "waitlist_entries", city: (row) => pincodeCity(`${row}.pincode`) },
+  waitlist_entry: { table: "waitlist_entries", city: waitlistCitySql },
   technician: { table: "technicians", city: (row) => `${row}.city` },
   sos: {
     table: "sos_alerts",

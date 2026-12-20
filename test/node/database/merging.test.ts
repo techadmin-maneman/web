@@ -118,6 +118,7 @@ const SETTLED = [
   "usage_cohort_members (cohort_id, person_id) where left_at IS NULL",
   "usage_cohort_members (cohort_id, person_id, joined_at)",
   "usage_keys (person_id)",
+  "waitlist_entries (city, person_id) where pincode IS NULL",
   "waitlist_entries (pincode, person_id)",
 ];
 
@@ -145,6 +146,8 @@ function filled(people: readonly string[], without: (typeof INVITES)[number]): D
     if (table === without) continue;
     for (const person of people) if (heldBy(db, [table, column], person) === 0) fill(db, table, column, person);
   }
+  // Filled with no pincode, a place on the waitlist is one by city, which an address ends (the waitlist's own tests).
+  db.exec("UPDATE waitlist_entries SET pincode = '560038'");
   db.exec("PRAGMA ignore_check_constraints = OFF; PRAGMA foreign_keys = ON;");
   return db;
 }

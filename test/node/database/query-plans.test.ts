@@ -122,6 +122,8 @@ const SMALL_TABLES = new Set([
   "drive_factors",
   "zones",
   "serviceable_pincodes",
+  // India Post's pincodes, refreshed a quarter: read whole, by its index, for the cities of India.
+  "pincode_directory",
   "ops_settings",
   "ops_settings_snapshot",
   "fsm_items",
@@ -198,10 +200,7 @@ const ALLOWED = [
   { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w LEFT JOIN serviceable_pincodes p" },
   // The Care team page's clients a member, which the HR sync's module imports for the Care team's leave.
   { file: "src/domain/care/cover.ts", sql: "SELECT email, COUNT(*) AS clients FROM care_owners GROUP BY email" },
-  {
-    file: "src/domain/booking/waitlist.ts",
-    sql: "FROM waitlist_entries w JOIN people p ON p.id = w.person_id GROUP BY",
-  },
+  { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w JOIN people p ON p.id = w.person_id WHERE" },
   { file: "src/domain/no-shows/no-shows.ts", sql: "FROM no_show_cases n JOIN checkins c ON c.id = n.checkin_id" },
   { file: "src/domain/money/discount-codes.ts", sql: "AS uses, (SELECT COALESCE(SUM(u.amount_off), 0)" },
   { file: "src/domain/care/remedies.ts", sql: "FROM remedies r JOIN people p ON p.id = r.person_id" },

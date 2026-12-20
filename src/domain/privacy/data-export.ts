@@ -140,7 +140,8 @@ export const EXPORT_QUERIES = {
       booked, created_at
     FROM consultation_requests WHERE person_id = ?1 ORDER BY created_at`,
   first_fit_requests: "SELECT preferred_window, created_at FROM first_fit_requests WHERE person_id = ?1",
-  waitlist: `SELECT pincode, referral_code, contact_consent_at, launch_alert, alerted_at, created_at FROM waitlist_entries
+  waitlist: `SELECT pincode, city, referral_code, contact_consent_at, launch_alert, alerted_at, created_at
+    FROM waitlist_entries
     WHERE person_id = ?1 ORDER BY created_at`,
   leads: `SELECT source, city, loss_extent, first_choice_window, proposed_visit_date, referrer, landing_path, utm_source,
       utm_medium, utm_campaign, utm_content, gclid, fbclid, found_us, created_at, number_proved_at, pincode, pincode_at

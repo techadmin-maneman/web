@@ -372,7 +372,7 @@ export async function setServiceArea(
         launchDay: change.launch_on ?? today,
         audit: entry("pincode.launch", change.pincode),
         now,
-        pacedAfter: alerts.length,
+        before: [...alerts],
       });
       alerts.push(...launch.alerts);
       statements.push(pincodeSet(was, change, launch.launchOn));

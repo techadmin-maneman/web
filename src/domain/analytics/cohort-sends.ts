@@ -238,8 +238,8 @@ export async function cohortSendStatements(
     db
       .prepare(
         `INSERT INTO cohort_sends (id, cohort_id, lead_group, person_id, template, created_at)
-         SELECT send.value ->> '$.id', ?2, send.value ->> '$.leadGroup', p.id, ?3, ?4
-         FROM json_each(?1) send JOIN people p ON p.id = send.value ->> '$.personId'
+         SELECT json_each.value ->> '$.id', ?2, json_each.value ->> '$.leadGroup', p.id, ?3, ?4
+         FROM json_each(?1) JOIN people p ON p.id = json_each.value ->> '$.personId'
          WHERE p.erased_at IS NULL
            AND NOT EXISTS (SELECT 1 FROM cohort_sends s
              WHERE s.person_id = p.id AND s.template = ?3 AND s.created_at >= ?5 AND ${sendStandsSql("s")})`,
