@@ -47124,25 +47124,14 @@ Request body:
           "additionalProperties": false
         },
         {
-          "type": "object",
-          "properties": {
-            "is_client": {
-              "type": "boolean",
-              "enum": [
-                true
-              ]
-            }
-          },
-          "required": [
-            "is_client"
-          ],
-          "additionalProperties": false
-        },
-        {
           "type": "null"
         }
       ],
-      "description": "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none. Only `is_client`, with no ID, name or number, for one fitted already where the caller's roles there only follow up leads, as Growth's do."
+      "description": "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none, or for one not named to the caller (`same_as_a_client`)."
+    },
+    "same_as_a_client": {
+      "type": "boolean",
+      "description": "Whether the record they may be is a client's, fitted already, that the caller is not told more of: their roles there only follow up leads, as Growth's do."
     },
     "address": {
       "anyOf": [
@@ -47403,6 +47392,7 @@ Request body:
     "not_a_client",
     "number_checked",
     "same_as",
+    "same_as_a_client",
     "address",
     "city",
     "current_patch",

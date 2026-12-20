@@ -8,10 +8,10 @@ import { isFitted } from "../domain/visits/client-visits.ts";
 import type { AppEnv } from "./context.ts";
 import { routeReach, seesClient } from "./staff-access.ts";
 
-/** Both, for one person: a record already fitted is said to be a client, and not named, to staff who only follow up leads. */
+/** A record already fitted is said to be a client's, and not named, to staff who only follow up leads. */
 export async function standingShown(c: Context<AppEnv>, personId: string) {
   const standing = await numberStanding(c.env.DB, personId, reachBinding(await routeReach(c)));
   const other = standing.same_as;
-  if (other === null || (await seesClient(c, other.id)) || !(await isFitted(c.env.DB, other.id))) return standing;
-  return { ...standing, same_as: { is_client: true as const } };
+  const unnamed = other !== null && !(await seesClient(c, other.id)) && (await isFitted(c.env.DB, other.id));
+  return { ...standing, same_as: unnamed ? null : other, same_as_a_client: unnamed };
 }

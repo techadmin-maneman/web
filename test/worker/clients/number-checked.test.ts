@@ -169,14 +169,15 @@ const staffAs = async (email: string, grants: readonly `${string}:${string}:${st
 };
 
 describe("the other record on a lead's page, once it is a client's", () => {
-  const A_CLIENT = { is_client: true };
-  const NAMED = { id: WROTE, name: "Devansh Kohli", mobile: "+919810006537" };
+  const A_CLIENT = { same_as: null, same_as_a_client: true };
+  const NAMED = { same_as: { id: WROTE, name: "Devansh Kohli", mobile: "+919810006537" }, same_as_a_client: false };
   const fitted = () => aVisit({ person_id: WROTE, type: "first_fit", status: "completed" });
   const seenBy = async (email: string, ...roles: readonly (readonly [role: string, where?: string])[]) => {
     await listStaff(email, []);
     for (const [role, where] of roles) await holdRole(email, role, where);
     const answer = await request(opsAs(person(email)), `/api/clients/${TYPED}`);
-    return (await answer.json<{ same_as: unknown }>()).same_as;
+    const { same_as, same_as_a_client } = await answer.json<{ same_as: unknown; same_as_a_client: unknown }>();
+    return { same_as, same_as_a_client };
   };
 
   beforeEach(async () => {

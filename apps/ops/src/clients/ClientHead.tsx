@@ -64,9 +64,9 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
 
 /** Another record a mistyped number may have made of them, to open, where there is one (ADR 0419). */
 export function SameAs({ record }: { record: ClientRecord }) {
+  if (record.same_as_a_client) return <Notice tone="warning">{clients.head.sameAsAClient}</Notice>;
   const other = record.same_as;
   if (other === null) return null;
-  if ("is_client" in other) return <Notice tone="warning">{clients.head.sameAsAClient}</Notice>;
   // One with no name yet goes by their number, which the line then says once.
   const called = calledOf(other.name, other.mobile);
   const number = phoneWords(other.mobile);

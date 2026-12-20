@@ -36,7 +36,7 @@ test("names one with no name by their number, once", async ({ page }) => {
 
 test("says only that the other record is a client to staff who see leads only", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
-    [READ_RECORD]: json({ ...A_LEAD, same_as: { is_client: true } }),
+    [READ_RECORD]: json({ ...A_LEAD, same_as_a_client: true }),
   });
   const notice = page.getByText(head.sameAsAClient);
   await expect(notice).toBeVisible();
