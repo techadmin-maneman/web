@@ -43,7 +43,7 @@ export const cohorts = {
     cameBefore: (count: number, before: number) => keptWhole(`${quantity(count)} came, ${quantity(before)} before`),
     /** Beneath a share who booked, the same of the days before. */
     before: (booked: number, came: number) =>
-      keptWhole(came === 0 ? "None came before" : `Before: ${share(booked, came)}`),
+      keptWhole(came === 0 ? "None came before" : `Before:\u00a0${share(booked, came)}`),
     /** Beneath the table: which days "before" is, and the day its people are counted as they stood on. */
     daysBefore: (days: number, [from, to]: readonly [string, string], stoodOn: string) =>
       keptWhole(

@@ -648,13 +648,24 @@ test("keeps both tables and a cohort's list on the screen at every width", async
         }),
       ),
     );
+  /** How many lines its words take. */
+  const linesOf = (of: Locator) =>
+    of.evaluate((words) => {
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+    });
   for (const width of [1440, 1280, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await past(page.getByRole("main")), `the page at ${String(width)}`).toBeLessThanOrEqual(0);
+    const before = page.getByText(copy.leads.before(1, 3), { exact: true }).filter({ visible: true }).first();
+    expect(await linesOf(before), `a share of before at ${String(width)}`).toBe(1);
     await opens(page, SAW_TIMES).click();
     const drawer = page.getByRole("dialog");
     await expect(person(drawer, "Asha Rao")).toBeVisible();
     expect(await past(drawer), `its list at ${String(width)}`).toBeLessThanOrEqual(0);
+    const number = drawer.getByText("+91 98100 00002", { exact: true }).filter({ visible: true }).first();
+    expect(await linesOf(number), `a number in place of a name at ${String(width)}`).toBe(1);
     await drawer.getByRole("button", { name: CLOSE }).click();
     await expect(drawer).toHaveCount(0);
   }

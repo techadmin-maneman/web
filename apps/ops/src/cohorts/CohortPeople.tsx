@@ -48,6 +48,9 @@ interface Told extends Column<Person> {
 
 const nameOf = (person: Pick<Person, "name" | "mobile">): string => calledOf(person.name, person.mobile);
 
+/** A number or a day, whole however narrow its column. */
+const OneLine = ({ children }: { readonly children: string }) => <span className={styles.oneLine}>{children}</span>;
+
 /** Their number beneath their name, unless it stands in its place. */
 const numberOf = ({ name, mobile }: Person): string | null =>
   hasName(name) && mobile !== null ? phoneWords(mobile) : null;
@@ -92,7 +95,7 @@ const SOURCE: Told = {
 const JOINED: Told = {
   label: copy.joined,
   sort: (person) => person.joined_at,
-  cell: (person) => <span className={styles.day}>{dayOf(person.joined_at)}</span>,
+  cell: (person) => <OneLine>{dayOf(person.joined_at)}</OneLine>,
 };
 const REACH: Told = {
   label: copy.reachBy,
@@ -243,7 +246,14 @@ export function CohortPeople(props: {
           view={view}
           titleId={props.titleId}
           words={words}
-          named={(person) => ({ id: person.id, name: nameOf(person), beneath: numberOf(person) })}
+          named={(person) => {
+            const number = numberOf(person);
+            return {
+              id: person.id,
+              name: hasName(person.name) ? person.name : <OneLine>{nameOf(person)}</OneLine>,
+              beneath: number === null ? null : <OneLine>{number}</OneLine>,
+            };
+          }}
           cells={(person) =>
             LISTS[kind].map(({ label, cell }) => cell !== undefined && <td key={label}>{cell(person)}</td>)
           }

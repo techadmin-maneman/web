@@ -16,9 +16,9 @@ import styles from "./cohorts.module.css";
 /** A person as a list names them. */
 export interface Named {
   readonly id: string;
-  readonly name: string;
+  readonly name: ReactNode;
   /** Beneath it: where they are, or their number. */
-  readonly beneath: string | null;
+  readonly beneath: ReactNode;
 }
 
 export function PeopleTable<Row>(props: {

@@ -14,8 +14,8 @@
   overflow-wrap: anywhere;
 }
 
-/* The day someone joined, "18 Sep", and a number to call, on one line however narrow the drawer leaves its column. */
-.day,
+/* The day someone joined, "18 Sep", and a number, on one line however narrow the drawer leaves its column. */
+.oneLine,
 .members td:nth-child(3),
 .calls td:nth-child(2) {
   white-space: nowrap;
