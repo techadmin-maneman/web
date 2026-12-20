@@ -5,6 +5,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { SEND_PART } from "../../../src/domain/analytics/cohort-sends.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import type { App } from "../../../src/http/context.ts";
 import { aConsent, aPerson, aVisit } from "../fixtures/index.ts";
@@ -55,6 +56,24 @@ const sentTo = async () =>
 
 const takesNews = (id: string) =>
   aConsent(id, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
+
+/** The one person there is, their lead and their consent copied until there are `count` such people. */
+async function copiedUpTo(count: number): Promise<void> {
+  const copied = async (table: string, changed: Record<string, string>) => {
+    const { results } = await env.DB.prepare(`SELECT name FROM pragma_table_info('${table}')`).all<{ name: string }>();
+    const names = results.map(({ name }) => name);
+    await env.DB.prepare(
+      `WITH RECURSIVE nth (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM nth WHERE n < ?1)
+       INSERT INTO ${table} (${names.join(", ")})
+       SELECT ${names.map((name) => changed[name] ?? `t.${name}`).join(", ")} FROM nth JOIN (SELECT * FROM ${table}) t`,
+    )
+      .bind(count - 1)
+      .run();
+  };
+  await copied("people", { id: "'copy-' || n", mobile_e164: "'+9170000' || (10000 + n)" });
+  for (const table of ["leads", "consents"])
+    await copied(table, { id: `'${table}-' || n`, person_id: "'copy-' || n", request_id: "'copy-' || n" });
+}
 
 const sendTo = (app: App, group: string, body: object, bindings = {}) =>
   request(
@@ -279,6 +298,33 @@ describe("POST /api/lead-groups/{id}/sends", () => {
     expect((await readPersonData(env.DB, env.BACKUPS, rohit)).cohort_sends).toMatchObject([
       { name: "Saw the times, picked none", template: "cohort_consultation_v1" },
     ]);
+  });
+
+  // D1 takes only so many statements from one request, and one part failing must not cost the rest, nor send twice.
+  it("goes to a thousand and more in parts, and after a part that failed, sends only to the rest", async () => {
+    const many = SEND_PART + 50;
+    await takesNews(await sawTimes("Rohit Malhotra", "Gurgaon"));
+    await copiedUpTo(many);
+    const queue = fakeQueue();
+    const failsAfterOne = {
+      prepare: (sql: string) => env.DB.prepare(sql),
+      batch: (statements: D1PreparedStatement[]) =>
+        queue.sent.length > 0 ? Promise.reject(new Error("D1_ERROR: overloaded")) : env.DB.batch(statements),
+    } as unknown as D1Database;
+
+    const failed = await sendTo(ops, "times", SENT, { MESSAGE_QUEUE: queue, DB: failsAfterOne });
+    expect(failed.status).toBe(500);
+    expect([queue.sent.length, (await sentTo()).length]).toEqual([SEND_PART, SEND_PART]);
+
+    const again = await sendTo(ops, "times", SENT, { MESSAGE_QUEUE: queue });
+    expect(await again.json()).toMatchObject({ not_contacted: { sending: 50 }, sent: true });
+    expect([queue.sent.length, new Set(await sentTo()).size, (await sentTo()).length]).toEqual([many, many, many]);
+    const turns = await env.DB.prepare("SELECT COUNT(DISTINCT due_at) AS n FROM outbound_messages").first<number>("n");
+    expect(turns).toBe(many);
+    const logged = await env.DB.prepare(
+      "SELECT SUM(detail ->> '$.sent') AS n FROM audit_log WHERE action = 'cohort.send'",
+    ).first<number>("n");
+    expect(logged).toBe(many);
   });
 
   // Opening the message's panel asks who it would reach, which Activity listed as a message sent.
