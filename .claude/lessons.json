@@ -3002,6 +3002,20 @@
    "added": "2026-12-20",
    "ref": "e2e/tech/steps-service-instead.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M320",
+   "class": "tests",
+   "triggers": [
+    "api",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "A new route or a new words file is run by name against the guards that hold every route and every content file (test/node/tooling/api-style.test.ts, test/node/architecture/content-gate.test.ts) before the review: neither is in the always-run guard groups.",
+   "source": "#1135 CI after review (api-style create-201, content-gate list)",
+   "added": "2026-12-20",
+   "ref": "test/node/tooling/api-style.test.ts",
+   "automate": "test"
   }
  ]
 }
