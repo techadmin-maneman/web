@@ -198,6 +198,32 @@ describe("GET /api/clients/:id/pieces", () => {
         },
       ],
       failure_reasons: FAILURE_REASONS.map((reason) => ({ code: reason.id, label: reason.label })),
+      theirs: [],
+    });
+  });
+
+  it("reads another brand's hair patch they wear beside ours", async () => {
+    await env.DB.prepare(
+      `INSERT INTO current_patches (id, person_id, brand, kind, fitted_month, ends_month, recorded_at)
+       VALUES ('their-1', ?1, 'Northwind Hair', 'silk', '2026-04', '2026-10', ?2)`,
+    )
+      .bind(PERSON, NOW.toISOString())
+      .run();
+    const answer = await request(ops, `/api/clients/${PERSON}/pieces`);
+
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toMatchObject({
+      pieces: [],
+      theirs: [
+        {
+          id: "their-1",
+          brand: "Northwind Hair",
+          kind: "silk",
+          fitted_month: "2026-04",
+          ends_month: "2026-10",
+          came_off: null,
+        },
+      ],
     });
   });
 });
