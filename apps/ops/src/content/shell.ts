@@ -1,6 +1,15 @@
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The console's frame: its navigation by department, its header and the person signed in.
 
+/** Stock's views, as its page's tabs and the header name them. */
+export const STOCK_VIEW_NAMES = {
+  "on-hand": "On hand",
+  expiring: "Expiring",
+  movements: "Movements",
+  labels: "Labels",
+  places: "Places",
+} as const;
+
 /** The five departments, as the navigation heads its sections and the Staff page names a grant. */
 export const DEPARTMENT_NAMES = {
   operations: "Operations",

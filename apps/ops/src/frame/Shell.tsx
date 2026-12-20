@@ -18,7 +18,7 @@ import { SkipLink } from "@maneman/ui/SkipLink";
 import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
-import { shell } from "../content.ts";
+import { shell, STOCK_VIEW_NAMES } from "../content.ts";
 import { useMayCall, whoami } from "../lib/access.ts";
 import { markOf } from "../lib/called.ts";
 import { useIsBelowWide, useIsPhone } from "../lib/media.ts";
@@ -42,7 +42,6 @@ import {
   type Route,
   type SettingsTab,
 } from "../route.ts";
-import { stock } from "../content/stock.ts";
 import { Account } from "./Account.tsx";
 import { SosBanner } from "./SosBanner.tsx";
 import { MessageBanner } from "./MessageBanner.tsx";
@@ -194,7 +193,7 @@ function crumbsOf(route: Route, record: string | undefined, mayCall: MayCall): C
 
 /** The trail's last step: a view of Stock's beyond On hand by its own name, else the page's title. */
 const lastCrumbOf = (route: Route, title: string): string =>
-  route.page === "stock" && route.view !== STOCK_VIEWS[0] ? stock.views.names[route.view] : title;
+  route.page === "stock" && route.view !== STOCK_VIEWS[0] ? STOCK_VIEW_NAMES[route.view] : title;
 
 /** The page's title: a record's own name, Settings' page, or the page's. */
 function pageTitleOf(route: Route, record: string | undefined): string {

@@ -3,6 +3,7 @@
 import { amountOf, inSkus, type Sku } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { STOCK_VIEW_NAMES } from "./shell.ts";
 
 /**
  * Every word of Stock. Stock is kept in our own ledger, per place: the warehouse, hubs, stockrooms and each
@@ -12,9 +13,7 @@ export const stock = {
   title: "Stock",
   onHand: "On hand",
   /** The page's views, a tab each, so no one scrolls past six panels to the one they came for. */
-  views: {
-    names: { "on-hand": "On hand", expiring: "Expiring", movements: "Movements", labels: "Labels", places: "Places" },
-  },
+  views: { names: STOCK_VIEW_NAMES },
   /** A technician who has left, whose kit still holds stock. */
   left: (name: string) => `${name} (left)`,
   /** A hub or a stockroom closed while it still holds stock. */
