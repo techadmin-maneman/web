@@ -2349,6 +2349,20 @@
    "added": "2026-12-20",
    "ref": "test/worker/platform/contract.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M273",
+   "class": "tests",
+   "triggers": [
+    "person",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a state seeded by one hand-set column (client_since) that the app only ever sets with a row beside it (a booked visit), so the test misses what that row changes: seed it by the write the app makes",
+   "source": "PR 2 carry-over, round 1 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/worker/clients/number-checked.test.ts",
+   "automate": "test"
   }
  ]
 }
