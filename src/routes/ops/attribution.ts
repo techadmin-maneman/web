@@ -110,6 +110,27 @@ const readRoute = opsRoute({
             first_touch: z.union([TouchShownSchema, z.null()]),
             last_touch: z.union([TouchShownSchema, z.null()]),
             touches: z.number().int(),
+            tag: z
+              .union([
+                z
+                  .object({
+                    link_id: z.uuid(),
+                    link_name: z.string(),
+                    by: z.string(),
+                    at: z.iso.datetime(),
+                    reached_at: z.iso.datetime().openapi({
+                      description: "The day they count on: when they first reached us, never when they were tagged.",
+                    }),
+                  })
+                  .strict()
+                  .openapi("LinkTag"),
+                z.null(),
+              ])
+              .openapi({
+                description:
+                  "The campaign link ops tagged them to, whose channel is theirs while it stands; their first touch " +
+                  "stays as it was recorded.",
+              }),
             heard_from: z.union([z.enum(HEARD_FROM_CODES), z.null()]),
             heard_from_other: z.union([z.string(), z.null()]),
             heard_from_at: z.union([z.iso.datetime(), z.null()]),
@@ -227,6 +248,7 @@ const EMPTY = {
   first_touch: null,
   last_touch: null,
   touches: 0,
+  tag: null,
   heard_from: null,
   heard_from_other: null,
   heard_from_at: null,

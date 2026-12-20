@@ -20,6 +20,7 @@ import {
   type LinkKind,
 } from "../../policy/campaign-links.ts";
 import { servedCities } from "../cities/served-cities.ts";
+import { peopleOnLinkSql } from "../attribution/person-link.ts";
 import { convertedNoOne } from "./campaign-link-delete.ts";
 import { cityHeld, spendStatement, type CostLine } from "../money/spend.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
@@ -44,10 +45,11 @@ export interface CampaignLink {
   readonly retired_at: string | null;
   /** What was spent on it, in paise before GST. */
   readonly spent: number;
-  /** The visits, chats and calls that came through it, and the people they were. */
+  /** The visits, chats and calls that came through it. */
   readonly touches: number;
+  /** The people it counts: each on one link alone (../attribution/person-link.ts). */
   readonly people: number;
-  /** Nobody who came through it left their details, and no cost stands on it: it may be deleted. */
+  /** Nobody who came through it left their details, nobody is tagged to it, and no cost stands on it: it may be deleted. */
   readonly deletable: boolean;
 }
 
@@ -118,7 +120,7 @@ const LISTED = `SELECT l.id, l.kind, l.slug, l.code, l.name, l.utm_source, l.utm
     l.held_date, d.code AS discount_code, l.created_by, l.created_at, l.retired_at,
     COALESCE((SELECT SUM(s.amount) FROM spend_entries s WHERE s.link_id = l.id AND s.removed_at IS NULL), 0) AS spent,
     (SELECT COUNT(*) FROM touches t WHERE t.link_id = l.id) AS touches,
-    (SELECT COUNT(DISTINCT t.person_id) FROM touches t WHERE t.link_id = l.id AND t.person_id IS NOT NULL) AS people,
+    (SELECT COUNT(*) FROM ${peopleOnLinkSql("l.id")}) AS people,
     ${convertedNoOne("l.id")} AS deletable
   FROM campaign_links l LEFT JOIN discount_codes d ON d.id = l.discount_code_id`;
 

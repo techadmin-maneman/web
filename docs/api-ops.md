@@ -16274,6 +16274,365 @@ Send nothing more of the client's to Google or Meta, as they asked; whatever was
 }
 ```
 
+### GET /api/clients/{id}/link-tag/links
+
+The campaign links a client may be tagged to, the newest first, those retired too
+
+**200**: The links
+
+```json
+{
+  "$ref": "#/components/schemas/TagLinks"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/clients/{id}/link-tag
+
+Tag a client to a campaign link, over any tag before it: they count on that link alone, and come by its channel
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/LinkTagNew"
+}
+```
+
+**204**: Tagged
+
+**400**: invalid_request: fields names link_id for a link that is not there, or was deleted
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### DELETE /api/clients/{id}/link-tag
+
+Take a client's link tag off, which puts back what their touches recorded
+
+**204**: Taken off, or there was none
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/campaign-links
 
 Every campaign link, the newest first, and the discount codes and tags a new one may take
@@ -16344,6 +16703,91 @@ Request body:
 ```
 
 **400**: invalid_request: fields names pincode for one we cannot place, city for one we do not hold, discount_code_id for a code switched off or not for a first fit, or landing for an Areas page of a city the site does not show
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/campaign-links/{id}/people
+
+The people a link counts, by name, the latest to reach us first; only for a caller who sees every client
+
+**200**: The people, as many as the link's figure; none for a link that is not there
+
+```json
+{
+  "$ref": "#/components/schemas/CampaignLinkPeople"
+}
+```
+
+**400**: invalid_request
 
 ```json
 {
@@ -60670,6 +61114,17 @@ Request body:
     "touches": {
       "type": "integer"
     },
+    "tag": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/LinkTag"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The campaign link ops tagged them to, whose channel is theirs while it stands; their first touch stays as it was recorded."
+    },
     "heard_from": {
       "anyOf": [
         {
@@ -60830,6 +61285,7 @@ Request body:
     "first_touch",
     "last_touch",
     "touches",
+    "tag",
     "heard_from",
     "heard_from_other",
     "heard_from_at",
@@ -60965,6 +61421,43 @@ Request body:
 }
 ```
 
+### LinkTag
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "link_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "link_name": {
+      "type": "string"
+    },
+    "by": {
+      "type": "string"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reached_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "The day they count on: when they first reached us, never when they were tagged."
+    }
+  },
+  "required": [
+    "link_id",
+    "link_name",
+    "by",
+    "at",
+    "reached_at"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### HeardFrom
 
 ```json
@@ -61034,6 +61527,98 @@ Request body:
   },
   "required": [
     "lost_reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TagLinks
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "society",
+              "offer"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "code",
+          "city",
+          "created_at",
+          "retired_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "links"
+  ],
+  "additionalProperties": false
+}
+```
+
+### LinkTagNew
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "link_id": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "required": [
+    "link_id"
   ],
   "additionalProperties": false
 }
@@ -61264,11 +61849,12 @@ Request body:
       "type": "integer"
     },
     "people": {
-      "type": "integer"
+      "type": "integer",
+      "description": "The people it counts: those tagged to it, else those whose first touch came through it; each on one link."
     },
     "deletable": {
       "type": "boolean",
-      "description": "Nobody who came through it left their details, and no cost stands on it."
+      "description": "Nobody who came through it left their details, nobody is tagged to it, and no cost stands on it."
     }
   },
   "required": [
@@ -61468,6 +62054,67 @@ Request body:
       "additionalProperties": false
     }
   ]
+}
+```
+
+### CampaignLinkPeople
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "consulted",
+              "fitted",
+              "active"
+            ]
+          },
+          "reached_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they first reached us."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "stage",
+          "reached_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "people"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -63345,6 +63992,8 @@ Request body:
         "lead.owner",
         "client.city",
         "client.heard_from",
+        "client.link_tag",
+        "client.link_untag",
         "client.named",
         "client.rename",
         "client.merge",

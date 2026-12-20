@@ -309,8 +309,18 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     erasure: { why: "That a size was asked for stays, for the stock's demand; it holds no words (ADR 0253)." },
   },
   person_attribution: {
-    leftOut: ["person_id", "first_touch_id", "last_touch_id", "heard_from_by", "sharing_stopped_by", "updated_at"],
-    whyLeftOut: "Our keys to their touches, which are given, and which member of staff wrote down what they said.",
+    leftOut: [
+      "person_id",
+      "first_touch_id",
+      "last_touch_id",
+      "heard_from_by",
+      "sharing_stopped_by",
+      "tagged_link_id",
+      "tagged_by",
+      "updated_at",
+    ],
+    whyLeftOut:
+      "Our keys to their touches, which are given, and to the link we put them down to, and which member of staff wrote down what they said or put them down to it.",
     erasure: {
       blanks: ["heard_from_other", "lost_objection", "lost_try_on"],
       why: "Their own words go, of how they heard of us and why they held back, and the day to try them again; channels and reasons stay, naming nobody.",

@@ -9,7 +9,7 @@
 
 import { statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { channelNamed, CHANNELS, type Channel } from "../../policy/channels.ts";
+import { channelNamed, CHANNELS, clientChannelSql, type Channel } from "../../policy/channels.ts";
 import type { Row, TableRows } from "../../providers/warehouse/index.ts";
 import { areaKeyOf } from "./pieces.ts";
 import { jobSheet } from "../field/job-sheet-settings.ts";
@@ -62,8 +62,9 @@ const campaignKeyOf = (campaign: string | null) => {
 const LEADS = `SELECT l.id, l.person_id, p.erased_at IS NOT NULL AS erased, l.created_at, l.city, l.source, l.landing_path,
      l.utm_source, l.utm_medium, l.utm_campaign,
      (SELECT t.channel FROM touches t WHERE t.id = l.touch_id) AS touch_channel,
-     pa.attributed_channel AS client_channel,
-     (SELECT t.utm_campaign FROM touches t WHERE t.id = pa.first_touch_id) AS client_campaign,
+     ${clientChannelSql("pa")} AS client_channel,
+     iif(pa.tagged_link_id IS NULL, (SELECT t.utm_campaign FROM touches t WHERE t.id = pa.first_touch_id),
+       (SELECT g.utm_campaign FROM campaign_links g WHERE g.id = pa.tagged_link_id)) AS client_campaign,
      ${firstVisit("'consultation', 'first_fit'", false)} AS consultation_booked,
      ${firstVisit("'consultation', 'first_fit'", true)} AS consultation_done,
      (SELECT MIN(y.captured_at) FROM payments y JOIN appointments a ON a.id = y.appointment_id

@@ -9,7 +9,7 @@ import { notAClientSql } from "./not-a-client.ts";
 import { clientCityOf, withinReach } from "./places.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
-import type { ChannelCode } from "../../policy/channels.ts";
+import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 
 /** How many clients a page lists. */
 export const CLIENTS_PER_PAGE = 50;
@@ -91,7 +91,7 @@ const LAST_DONE = `(SELECT MAX(done.window_start) FROM appointments done WHERE d
 
 /** That the client is one the narrowing keeps, where `narrowed` binds narrowingOf's JSON. */
 const IS_KEPT = (narrowed: string): string => `(${asked(narrowed, "source")} IS NULL OR ${asked(narrowed, "source")} =
-      COALESCE((SELECT found.attributed_channel FROM person_attribution found WHERE found.person_id = client.id), 'direct'))
+      COALESCE((SELECT ${clientChannelSql("found")} FROM person_attribution found WHERE found.person_id = client.id), 'direct'))
     AND (${asked(narrowed, "package")} IS NULL OR client.package = ${asked(narrowed, "package")})
     AND (${asked(narrowed, "care")} IS NULL OR EXISTS (SELECT 1 FROM care_owners care
       WHERE care.person_id = client.id AND care.email = ${asked(narrowed, "care")}))

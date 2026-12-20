@@ -68,6 +68,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "lead.owner": "Lead moved",
   "client.city": "City set",
   "client.heard_from": "How they heard of us recorded",
+  "client.link_tag": "Tagged to a campaign link",
+  "client.link_untag": "Campaign link tag taken off",
   "client.named": "Name recorded",
   "client.rename": "Name changed",
   "client.merge": "Records merged",

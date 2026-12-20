@@ -9,6 +9,7 @@ import type { Level } from "./access.ts";
 import { markDoneLevel } from "./alerts.ts";
 import type { TaskGroup } from "./tasks.ts";
 import { alertArea, TASK_AREAS } from "./areas.ts";
+import { LINK_ROUTES } from "./link-routes.ts";
 import { inOwnAreas, inOwnPlaces, need, orGrowthsLead, readFromAnyPlace, RULES, type RouteNeed } from "./route-need.ts";
 
 export { GIVING_NO_CITY, REFUNDING_A_DISPUTE, RULES, WAIVING_A_NO_SHOW, type RouteNeed } from "./route-need.ts";
@@ -273,11 +274,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/growth/acquisition": need("growth", "view"),
   "POST /api/spend": need("growth", "manage"),
   "POST /api/spend/import": need("growth", "manage"),
-  // Campaign links and what clients tell ops of how they found us (docs/decisions/0288-attribution-and-conversions.md).
-  "GET /api/campaign-links": need("growth", "view"),
-  "POST /api/campaign-links": need("growth", "manage"),
-  "POST /api/campaign-links/{id}/retire": need("growth", "manage"),
-  "DELETE /api/campaign-links/{id}": need("growth", "manage"),
+  ...LINK_ROUTES,
   "POST /api/leads/call": need(["clients_care", "growth"], "act"),
   // Leads, whom Growth follow up until their first fit, and Care may step in for (docs/decisions/0413-leads-for-growth.md).
   "POST /api/leads/find": inOwnPlaces(["growth", "clients_care"], "view"),

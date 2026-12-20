@@ -1,6 +1,6 @@
 // Growth's campaign links, behind Access (Growth; docs/decisions/0288-attribution-and-conversions.md, docs/tracking.md):
 // a society activation or an offer link, made with its tags and code and any discount code for the first fit, listed
-// with what it brought, and retired; or deleted while it has converted no one (ADR 0354).
+// with what it brought, the people it counts opened by name, and retired; or deleted while it has converted no one (ADR 0354).
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -14,11 +14,16 @@ import {
   shortLinkOf,
   type CampaignLink,
 } from "../../domain/growth/campaign-links.ts";
+import { CLIENT_STAGES } from "../../domain/clients/client-stage.ts";
 import { deleteCampaignLink } from "../../domain/growth/campaign-link-delete.ts";
+import { peopleOnLink } from "../../domain/growth/link-people.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { stageDays } from "../../http/ops-inputs.ts";
+import { permits } from "../../http/staff-access.ts";
+import { NAMING_A_LINKS_PEOPLE } from "../../policy/link-routes.ts";
 import { CAMPAIGN_MAX, LANDINGS, OFFER_MEDIUMS, OFFER_SOURCES, TAG_PATTERN } from "../../policy/campaign-links.ts";
 
 const LandingSchema = z.enum(LANDINGS).openapi({
@@ -50,10 +55,13 @@ const LinkSchema = z
     retired_at: z.union([z.iso.datetime(), z.null()]),
     spent: z.number().int().openapi({ description: "Spend on it, in paise before GST." }),
     touches: z.number().int(),
-    people: z.number().int(),
-    deletable: z
-      .boolean()
-      .openapi({ description: "Nobody who came through it left their details, and no cost stands on it." }),
+    people: z.number().int().openapi({
+      description:
+        "The people it counts: those tagged to it, else those whose first touch came through it; each on one link.",
+    }),
+    deletable: z.boolean().openapi({
+      description: "Nobody who came through it left their details, nobody is tagged to it, and no cost stands on it.",
+    }),
   })
   .strict()
   .openapi("CampaignLink");
@@ -146,6 +154,36 @@ const addRoute = opsRoute({
   },
 });
 
+const peopleRoute = opsRoute({
+  method: "get",
+  path: "/api/campaign-links/{id}/people",
+  summary: "The people a link counts, by name, the latest to reach us first; only for a caller who sees every client",
+  request: { params: z.object({ id: z.uuid() }) },
+  responses: {
+    200: {
+      description: "The people, as many as the link's figure; none for a link that is not there",
+      ...json(
+        z
+          .object({
+            people: z.array(
+              z
+                .object({
+                  id: z.uuid(),
+                  name: z.string(),
+                  city: z.union([z.string(), z.null()]),
+                  stage: z.enum(CLIENT_STAGES),
+                  reached_at: z.iso.datetime().openapi({ description: "When they first reached us." }),
+                })
+                .strict(),
+            ),
+          })
+          .strict()
+          .openapi("CampaignLinkPeople"),
+      ),
+    },
+  },
+});
+
 const retireRoute = opsRoute({
   method: "post",
   path: "/api/campaign-links/{id}/retire",
@@ -234,6 +272,12 @@ export function registerOpsCampaignLinks(app: App): void {
     const made = await addCampaignLink(c.env.DB, { ...changeOf(c), link });
     if (typeof made === "string") return refuse(c, "invalid_request", [REFUSED_FIELD[made]]);
     return c.json(shown(c, made), 201);
+  });
+
+  app.openapi(peopleRoute, async (c) => {
+    if (!(await permits(c, NAMING_A_LINKS_PEOPLE))) return refuse(c, "not_permitted");
+    const people = await peopleOnLink(c.env.DB, c.req.valid("param").id, await stageDays(c));
+    return c.json({ people }, 200);
   });
 
   app.openapi(retireRoute, async (c) => {

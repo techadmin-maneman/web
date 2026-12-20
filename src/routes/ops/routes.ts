@@ -85,6 +85,7 @@ import { registerOpsClientExport } from "./client-export.ts";
 import { registerOpsSpend } from "./spend.ts";
 import { registerOpsFunnel } from "./funnel.ts";
 import { registerOpsAttribution } from "./attribution.ts";
+import { registerOpsLinkTag } from "./link-tag.ts";
 import { registerOpsCampaignLinks } from "./campaign-links.ts";
 import { registerOpsStaff } from "./staff.ts";
 import { registerOpsRoles } from "./roles.ts";
@@ -192,6 +193,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsSpend,
   registerOpsFunnel,
   registerOpsAttribution,
+  registerOpsLinkTag,
   registerOpsCampaignLinks,
   registerOpsStandardCosts,
   registerOpsTargets,

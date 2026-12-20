@@ -2,7 +2,7 @@
 // each reason with how many, and where they came from and are, the commonest first. A lead taken back since is not lost.
 // Records marked as tests are left out.
 
-import { CHANNELS, type ChannelCode } from "../../policy/channels.ts";
+import { CHANNELS, clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import { clientCityOf } from "../clients/places.ts";
 import { leadLostReasons } from "../leads/lost-words.ts";
 import type { ChannelBy } from "./acquisition.ts";
@@ -39,7 +39,7 @@ export async function lostLeads(
   const [{ results }, { words }] = await Promise.all([
     db
       .prepare(
-        `SELECT pa.lost_reason AS reason, ${by === "first" ? "pa.attributed_channel" : "pa.last_touch_channel"} AS channel,
+        `SELECT pa.lost_reason AS reason, ${by === "first" ? clientChannelSql("pa") : "pa.last_touch_channel"} AS channel,
            ${clientCityOf("p")} AS city
          FROM person_attribution pa JOIN people p ON p.id = pa.person_id
          WHERE p.test_record = 0 AND pa.lost_reason IS NOT NULL AND pa.lost_at >= ?1 AND pa.lost_at < ?2`,
