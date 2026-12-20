@@ -20,7 +20,10 @@ visit.
    The client stage after it reads "Demo done". The code keeps `consultation`: the visit type, columns, API paths and
    file names. No address on the site held the word, so none moves.
 2. **The product is always "hair patch"**, never "patch", "piece" or "system" alone, in any copy
-   (`test/node/architecture/client-glossary.test.ts`). Stored keys such as `own_patch` stay.
+   (`test/node/architecture/client-glossary.test.ts`). Stored keys such as `own_patch` stay. Stock words that cover a
+   labelled tool as well say "item", and an amount keeps the unit an item is counted in ("2 pieces"). The line a client
+   accepts before we service a hair patch we did not supply says so too, under a new wording date; nobody who accepted it
+   is asked again.
 3. **The types of hair patch someone wears that we did not supply** read None, Essential (`mono`), Active
    (`french_lace`), Natural (`silk`), Celebrity (`skin`), Others (`other`) and Not known. What is stored does not change,
    so a record reads by its new name. Others is worn six months until ops say otherwise, so its call comes up as the
@@ -29,12 +32,15 @@ visit.
    no-show's ruling. The app, the console and the technician app go on naming them.
 5. **The changed WhatsApp texts are new templates**, held in `AWAITING_APPROVAL` until WhatsApp approves them. Until
    then the version before goes on being sent, so nobody misses a confirmation or a reminder; once a new one leaves the
-   list it takes the old one's place.
+   list it takes the old one's place (`inForce`, `src/config/approved-templates.ts`), in Hindi too, so it leaves only when
+   both languages are approved. The Words page lists the one being sent. Five more, about the service of someone's own
+   hair patch, are written and wait in the same list; nothing sends them yet.
 6. **The legal pages keep their words until their next version.** Nobody is asked to agree again for this alone.
 
 ## Consequences
 
-- The superseded templates and the legal pages are the only copy the glossary test lets say the old words, by name.
+- The glossary test lets the old words stand only in the legal pages, the notices already shown, the WhatsApp texts whose
+  next version waits, with the console's preview of the launch alert, and the opening words of links already out.
 - Ops rename the services they named themselves, such as "Service, your own patch", on the services page, which renames
   the item in Books.
 - Tests: `test/worker/messages/technician-unnamed.test.ts`, `test/node/architecture/client-glossary.test.ts`,

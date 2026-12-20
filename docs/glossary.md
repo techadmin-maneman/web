@@ -83,21 +83,22 @@ The words the code, the database and the API use for the same few things, and wh
 
 ## The client's words
 
-What the site, the app and the WhatsApp messages call these things, one word each. `test/node/architecture/client-glossary.test.ts` holds the client's copy to the first six rows and to the try-on's look. The consent notices keep the words they were published in (`src/config/notices.ts`), since a consent records the version its person saw; the legal pages may say "photograph" and "simulation".
+What the site, the app and the WhatsApp messages call these things, one word each. `test/node/architecture/client-glossary.test.ts` holds the client's copy to the first six rows and to the try-on's look, and every copy, staff's included, to "demo" and "hair patch". The consent notices keep the words they were published in (`src/config/notices.ts`), since a consent records the version its person saw; the legal pages may say "photograph" and "simulation", and "consultation" until their next version.
 
-| Say                                        | Not                                      | Where it matters                                                                                                                     |
-| ------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **free service visit**                     | credit, visit credit                     | The referral reward, everywhere the client reads it, the terms included.                                                             |
-| **missed visit**, missed-visit charge      | no-show, not home                        | A visit the client was not home for, and what it costs them.                                                                         |
-| **the Mane Man example card**              | house example, house sample, our example | The card a referrer shares when not their own before and after.                                                                      |
-| **switch off** your photo card             | revoke                                   | Taking a referrer's own card back.                                                                                                   |
-| **service visit**, every month             | monthly service, the monthly visit       | The visit after the first fit.                                                                                                       |
-| **photo**                                  | photograph                               | Every photo the client takes or is shown.                                                                                            |
-| **look**                                   | simulation, result, preview              | What the try-on makes. "Preview" stays for the referral card's preview of what a friend sees.                                        |
-| **first fit**                              | the fit, for the visit                   | The visit that fits a hair system. "Fit" alone is how it fits, as in the guarantee; "Consultation and fit" stays the one-visit name. |
-| **time**, with Morning, Afternoon, Evening | window, hour                             | The part of the day a visit is booked for.                                                                                           |
-| **visit**                                  | booking                                  | What the client has. "Booking" only opens a message about one: "your booking has moved".                                             |
-| **hair patch**                             | hair system, system, piece, patch        | The product, always both words. The code still names it `hair system` (ADR 0387).                                                    |
+| Say                                        | Not                                      | Where it matters                                                                                                                |
+| ------------------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **free service visit**                     | credit, visit credit                     | The referral reward, everywhere the client reads it, the terms included.                                                        |
+| **missed visit**, missed-visit charge      | no-show, not home                        | A visit the client was not home for, and what it costs them.                                                                    |
+| **the Mane Man example card**              | house example, house sample, our example | The card a referrer shares when not their own before and after.                                                                 |
+| **switch off** your photo card             | revoke                                   | Taking a referrer's own card back.                                                                                              |
+| **service visit**, every month             | monthly service, the monthly visit       | The visit after the first fit.                                                                                                  |
+| **photo**                                  | photograph                               | Every photo the client takes or is shown.                                                                                       |
+| **look**                                   | simulation, result, preview              | What the try-on makes. "Preview" stays for the referral card's preview of what a friend sees.                                   |
+| **first fit**                              | the fit, for the visit                   | The visit that fits a hair system. "Fit" alone is how it fits, as in the guarantee; "Demo and fit" is the one visit's name.     |
+| **demo**                                   | consultation                             | The free first visit, shown as "Demo", and "Demo and fit" for the one visit. The code still names it `consultation` (ADR 0420). |
+| **time**, with Morning, Afternoon, Evening | window, hour                             | The part of the day a visit is booked for.                                                                                      |
+| **visit**                                  | booking                                  | What the client has. "Booking" only opens a message about one: "your booking has moved".                                        |
+| **hair patch**                             | hair system, system, piece, patch        | The product, always both words. The code still names it `hair system` (ADR 0387).                                               |
 
 ## Names left from FSM
 
