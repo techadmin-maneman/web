@@ -33,6 +33,20 @@ test("names one with no name by their number, once", async ({ page }) => {
   await expect(page.getByRole("link", { name: head.openSameAs(phoneWords(OTHER.mobile)) })).toBeVisible();
 });
 
+test("wraps a name longer than a phone's line inside the notice", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const long = { ...OTHER, name: "Venkatanarasimharajuvaripeta Thiruvananthapuramkrishnan" };
+  await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json({ ...TYPED, same_as: long }) });
+  const link = page.getByRole("link", { name: head.openSameAs(long.name) });
+  await expect(link).toBeVisible();
+  // Its notice's words end where the room for them does.
+  const past = await link.evaluate((words) => {
+    const notice = words.parentElement?.getBoundingClientRect();
+    return Math.max(...[...words.getClientRects()].map((line) => line.right)) - (notice?.right ?? 0);
+  });
+  expect(past).toBeLessThanOrEqual(0);
+});
+
 test("says nothing of either for a checked number with no other record", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(RECORD) });
   await expect(page.getByRole("heading", { level: 1, name: RECORD.name })).toBeVisible();
