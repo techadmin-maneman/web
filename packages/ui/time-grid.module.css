@@ -82,7 +82,7 @@
   }
 
   .off {
-    opacity: 0.4;
+    opacity: var(--off-opacity);
     font-weight: var(--weight-regular);
     cursor: default;
   }
