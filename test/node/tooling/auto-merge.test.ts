@@ -24,7 +24,7 @@ const PULL: PullRequest = {
   headRepository: "o/r",
   baseRepository: "o/r",
   labels: [],
-  files: ["scripts/lib/already-checked.ts", "test/node/tooling/already-checked.test.ts"],
+  files: ["scripts/lib/pr-size.ts", "test/node/tooling/pr-size.test.ts"],
 };
 const FULL: Run = {
   conclusion: "success",
@@ -72,7 +72,7 @@ describe("a pull request touching money or personal data", () => {
   it("waits for the reviewed label with no label of any kind on it", () => {
     expect(mergeVerdict(refunds, FULL)).toEqual({
       merge: false,
-      reason: `it touches money or personal data (src/domain/money/refunds.ts) and waits for the ${REVIEWED_LABEL} label`,
+      reason: `it touches money, personal data, the merge rule or a workflow (src/domain/money/refunds.ts) and waits for the ${REVIEWED_LABEL} label`,
     });
   });
 
@@ -90,7 +90,7 @@ describe("a pull request touching money or personal data", () => {
     expect(mergeVerdict(reviewed, { ...FULL, headSha: "a" }).merge).toBe(false);
   });
 
-  it("counts a migration, a provider, a consent, an erasure, health data and whether a number is checked", () => {
+  it("counts a migration, a provider, a consent, an erasure, health data, whether a number is checked and the merge rule", () => {
     const files = [
       "migrations/0068_example.sql",
       "src/providers/payments/razorpay.ts",
@@ -103,6 +103,12 @@ describe("a pull request touching money or personal data", () => {
       "src/routes/hooks/razorpay.ts",
       "src/domain/clients/number-checked.ts",
       "src/routes/schemas/number-checked.ts",
+      "src/routes/ops/client-record.ts",
+      "src/domain/leads/lead-list.ts",
+      "scripts/lib/auto-merge.ts",
+      "scripts/lib/already-checked.ts",
+      "scripts/ci/auto-merge.ts",
+      ".github/workflows/auto-merge.yml",
     ];
     expect(sensitiveFiles(files)).toEqual(files);
   });
@@ -111,7 +117,7 @@ describe("a pull request touching money or personal data", () => {
     const files = [
       "test/worker/refunds.test.ts",
       "apps/ops/src/refunds.ts",
-      "scripts/lib/auto-merge.ts",
+      "scripts/lib/pr-size.ts",
       "docs/decisions/0006-deployment-pipeline.md",
       "src/domain/booking/availability.ts",
     ];
@@ -132,6 +138,16 @@ describe("a pull request touching money or personal data", () => {
     const reaching = sources.filter((file) => readFileSync(file, "utf8").includes("providers/payments/"));
     expect(reaching.length).toBeGreaterThan(3);
     expect(reaching.filter((file) => sensitiveFiles([file]).length === 0)).toEqual([]);
+  });
+
+  // The job runs what it imports with a token that can merge and label: a file left out could change the rule unread.
+  it("covers everything the merge job runs", () => {
+    const running = new Set(["scripts/ci/auto-merge.ts"]);
+    for (const file of running)
+      for (const [, path = ""] of readFileSync(file, "utf8").matchAll(/(?:from|import)\s*\(?\s*"(\.[^"]+)"/g))
+        running.add(join(dirname(file), path).replaceAll("\\", "/"));
+    expect(running.size).toBeGreaterThan(2);
+    expect([...running].filter((file) => sensitiveFiles([file]).length === 0)).toEqual([]);
   });
 
   // A file renamed in the code would otherwise quietly fall out of the list.
@@ -177,7 +193,8 @@ describe("a dependency update", () => {
 
   // Only Renovate labels its own: a package added by hand, or by the planner's workers, carries no label.
   it("is known by the files it changes, in any folder, with no label", () => {
-    for (const file of ["package.json", "package-lock.json", "apps/ops/package.json"]) {
+    const shrinkwraps = ["npm-shrinkwrap.json", "apps/ops/npm-shrinkwrap.json"];
+    for (const file of ["package.json", "package-lock.json", "apps/ops/package.json", ...shrinkwraps]) {
       const unlabelled = { ...PULL, files: [...PULL.files, file] };
       expect(mergeVerdict(unlabelled, FULL), file).toEqual({
         merge: false,

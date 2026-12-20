@@ -2349,6 +2349,62 @@
    "added": "2026-12-20",
    "ref": "test/worker/platform/contract.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M273",
+   "class": "ci",
+   "triggers": [
+    "ci",
+    "docs"
+   ],
+   "check": "automated",
+   "text": "a guard that holds the files deciding a rule: follow the running script's imports, as a module it imports decides the rule too",
+   "source": "plan/1-carry-over-tooling review 1 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/node/tooling/auto-merge.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M274",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a file moved from main to a branch of its own: each value read from main's copy (a counter), and each stop that rested on main's copy changing when work merged, named afresh",
+   "source": "plan/1-carry-over-tooling review 1 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M275",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a step that drops, restarts or counts work as not started: tell it from work under way that has left no public trace yet (a worker with no pull request), by its worktree as well",
+   "source": "plan/1-carry-over-tooling review 2 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M276",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a new line for a state a tool prints: every way into that state named from the code that prints it (a worktree the owner builds by hand prints as never started too), before it says what to do",
+   "source": "plan/1-carry-over-tooling review 3 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
   }
  ]
 }

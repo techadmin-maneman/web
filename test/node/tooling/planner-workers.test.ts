@@ -151,6 +151,7 @@ describe("the workers script", () => {
         'const status = runs === 1 ? "Status: handover\\nfirst run done" : "Status: pr-open https://example.invalid/pull/1";',
         'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, status));',
         'console.log("run", runs, process.argv.at(-1));',
+        'console.log("waits", process.env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS);',
         'if (process.env.PLANNER_HEADLESS !== "1" || process.argv[2] !== "-p") process.exit(1);',
       ]);
 
@@ -172,7 +173,12 @@ describe("the workers script", () => {
       expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ pid: 0 });
       // What it is refused reaches it as one argument, through the shell as well.
       expect(readFileSync(join(tree, ".handoff-logs", "worker-1.log"), "utf8")).toContain("run 1 Bash(gh pr merge *),");
-      expect(readFileSync(join(tree, ".handoff-logs", "worker-1.log"), "utf8")).toContain(",Bash(git push *:main),");
+      const log = readFileSync(join(tree, ".handoff-logs", "worker-1.log"), "utf8");
+      const api = ["*abel*", "*pulls/*/merge*", "*mergePullRequest*", "graphql *"].map((rest) => `gh api ${rest}`);
+      // Long enough for a run to end its turn and be woken by its reviewers.
+      expect(log).toContain("waits 1800000");
+      for (const command of ["git push *:main", "git push *refs/heads/main*", ...api])
+        expect(log).toContain(`,Bash(${command}),PowerShell(${command}),`);
       expect(readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8")).toContain("run 2");
     },
     LIMIT,
