@@ -82,13 +82,15 @@
 }
 
 .bar > span {
+  --people: 0;
+
   flex: var(--people) 0 0;
   background: var(--stands);
 }
 
 /* The parts its list leaves out. */
 .bar > .faint {
-  opacity: 0.28;
+  opacity: var(--ops-faint);
 }
 
 /* What is left to the fullest cohort's length. */

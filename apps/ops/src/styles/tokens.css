@@ -85,6 +85,7 @@
   --ops-nav: var(--ops-tray); /* the navigation column, 236 px, as wide as a job in the tray is */
   --ops-ten: 10px; /* between the scale's 8 and 12 px: a notice's room, and the square below */
   --ops-mark: var(--ops-ten); /* the square that says where someone in a cohort stands, beside its word */
+  --ops-faint: 0.28; /* a bar's parts that the list beneath leaves out, beside the one it shows */
   --ops-untouchable: var(
     --border-subtle
   ); /* the part of a cohort's bar not to be contacted; stronger in the dark theme */
