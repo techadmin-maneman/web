@@ -196,7 +196,7 @@ export function Calendar(props: {
   return (
     <div
       ref={frame}
-      className={styles.calendar}
+      className={classes(styles.calendar, months === 1 && styles.one)}
       onPointerLeave={() => {
         props.onOver(null);
       }}

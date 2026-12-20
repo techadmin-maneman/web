@@ -12,7 +12,7 @@
     position: fixed;
     inset: var(--beside-y) auto auto var(--beside-x);
     z-index: var(--z-header);
-    max-width: calc(100vw - 2 * var(--sp-8));
+    max-width: calc(100% - 2 * var(--sp-8));
     max-height: var(--beside-room);
     margin: 0;
     padding: 0;
@@ -84,11 +84,7 @@
     }
   }
 
-  /* In the sheet: each day a finger's size, or a seventh of the sheet where larger text leaves less. */
   .sheet {
-    --calendar-day: var(--tap);
-    --calendar-width: 100%;
-
     background: var(--ui-raised);
     color: var(--ui-text);
   }

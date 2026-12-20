@@ -5,7 +5,8 @@
 @layer ui {
   /* The months side by side between their two arrows, which stand on the line of the months' names. */
   .calendar {
-    --day: var(--calendar-day, var(--sp-36));
+    --day: var(--sp-36);
+    --month: calc(var(--day) * 7);
 
     position: relative;
     display: flex;
@@ -13,12 +14,18 @@
     gap: var(--sp-24);
   }
 
+  /* One month, in a sheet: each day a finger's size, or a seventh of the sheet where larger text leaves less. */
+  .one {
+    --day: var(--tap);
+    --month: 100%;
+  }
+
   .month {
     border-collapse: collapse;
     border-spacing: 0;
     table-layout: fixed;
     /* In a sheet, its whole width up to a finger's size a day: WebKit narrows no table given a length. */
-    width: var(--calendar-width, calc(var(--day) * 7));
+    width: var(--month);
     max-width: calc(var(--day) * 7);
   }
 
@@ -34,7 +41,7 @@
   .next {
     position: absolute;
     top: 0;
-    z-index: 1;
+    z-index: var(--z-raised);
   }
 
   .previous {
