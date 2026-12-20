@@ -191,6 +191,9 @@ export const AUDIT_ACTIONS = [
   "service.reorder",
   "service.retire",
   "service.restore",
+  // Dye (docs/decisions/0428-dye.md): how long it usually adds to a visit, and how long it adds to one service.
+  "dye.minutes",
+  "service.dye_minutes",
   // Packages (docs/decisions/0211-packages.md): one added, changed, put in another order or deleted, and the package
   // ops put a client on.
   "package.add",

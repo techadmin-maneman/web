@@ -24,4 +24,9 @@ export const pricesApi = {
   /** How long visits booked from now on are held and booked for. */
   setServiceLength: (kind: Kind, tier: string, minutes: number) =>
     client.post("/api/services/{kind}/{tier}/length", { path: { kind, tier }, body: { minutes } }),
+  /** How long dye usually adds to a visit, from now on. */
+  setDyeMinutes: (minutes: number) => client.post("/api/dye/minutes", { body: { minutes } }),
+  /** How long dye adds to one service, from now on; null to take the usual again. */
+  setServiceDyeMinutes: (kind: Kind, tier: string, minutes: number | null) =>
+    client.post("/api/services/{kind}/{tier}/dye-minutes", { path: { kind, tier }, body: { minutes } }),
 };

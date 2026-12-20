@@ -1,5 +1,5 @@
 // Settings · Consultation and fees (docs/decisions/0085-services-ops-can-edit.md): the consultation, the service of a
-// patch we did not supply (docs/decisions/0406-service-your-own-patch.md) and the two late fees. Every value changes
+// patch we did not supply (docs/decisions/0406-service-your-own-patch.md), dye (./DyePanel.tsx) and the two late fees. Every value changes
 // where it reads (docs/decisions/0212-editing-in-place.md). A first fit, any other service visit and a replacement are a
 // package's, set in Settings · Packages (docs/decisions/0211-packages.md).
 
@@ -12,6 +12,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { useLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
 import type { OpsService, ServiceCatalogue } from "../api.ts";
+import { DyePanel } from "./DyePanel.tsx";
 import { PriceRow } from "./PriceRow.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { EDITING } from "../content/common.ts";
@@ -150,6 +151,7 @@ export function Services() {
           <ServiceRows service={service} today={current.today} onChanged={setShown} refresh={reread} />
         </Panel>
       ))}
+      <DyePanel catalogue={current} onChanged={setShown} refresh={reread} />
       <Panel titleId="late-fees" title={copy.lateFees}>
         {mayOpenRules && (
           <Note>

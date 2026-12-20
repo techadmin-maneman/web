@@ -305,6 +305,8 @@ const service = (fields: {
     amount: Math.round((price.amount_ex_gst * (100 + price.gst_percent)) / 100),
     ...price,
   })),
+  // Dye is added to every kind but a demo; none of these has its own.
+  dye: fields.kind === "consultation" ? null : { minutes: null, prices: [] },
 });
 
 export const SERVICES = {
@@ -399,6 +401,7 @@ export const SERVICES = {
       ],
     },
   ],
+  dye: { minutes: null, prices: [], min_minutes: 5, max_minutes: 240 },
   min_minutes: 30,
   max_minutes: 360,
   max_description: 160,

@@ -18332,6 +18332,8 @@
               "service.reorder",
               "service.retire",
               "service.restore",
+              "dye.minutes",
+              "service.dye_minutes",
               "package.add",
               "package.change",
               "package.reorder",
@@ -26874,6 +26876,9 @@
             },
             "description": "The two late fees, each one figure for its kind of visit, with every price it has had."
           },
+          "dye": {
+            "$ref": "#/components/schemas/OpsDye"
+          },
           "min_minutes": {
             "type": "integer"
           },
@@ -26896,6 +26901,7 @@
           "kinds",
           "services",
           "late_fees",
+          "dye",
           "min_minutes",
           "max_minutes",
           "max_description",
@@ -26970,6 +26976,42 @@
               "$ref": "#/components/schemas/Price"
             },
             "description": "Every price it has had and is to have, newest first."
+          },
+          "dye": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "minutes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How long dye adds to it, where that differs from the usual; null to take the usual."
+                  },
+                  "prices": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Price"
+                    },
+                    "description": "Its own dye prices (dye_<kind>, under its tier), where they differ; newest first."
+                  }
+                },
+                "required": [
+                  "minutes",
+                  "prices"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dye on it (docs/decisions/0428-dye.md); null for a kind dye is never added to."
           }
         },
         "required": [
@@ -26983,7 +27025,44 @@
           "offered",
           "updated_by",
           "updated_at",
-          "prices"
+          "prices",
+          "dye"
+        ],
+        "additionalProperties": false
+      },
+      "OpsDye": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How long dye usually adds to a visit; null until ops set it, and dye is offered nowhere till then."
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Price"
+            },
+            "description": "Dye's usual prices (item dye, standard tier)."
+          },
+          "min_minutes": {
+            "type": "integer"
+          },
+          "max_minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes",
+          "prices",
+          "min_minutes",
+          "max_minutes"
         ],
         "additionalProperties": false
       },
@@ -27087,6 +27166,37 @@
         },
         "required": [
           "from"
+        ],
+        "additionalProperties": false
+      },
+      "DyeMinutes": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "additionalProperties": false
+      },
+      "ServiceDyeMinutes": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "minutes"
         ],
         "additionalProperties": false
       },
@@ -59763,6 +59873,8 @@
                 "service.reorder",
                 "service.retire",
                 "service.restore",
+                "dye.minutes",
+                "service.dye_minutes",
                 "package.add",
                 "package.change",
                 "package.reorder",
@@ -76291,6 +76403,315 @@
                                 "service_exists",
                                 "last_of_kind",
                                 "in_use"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dye/minutes": {
+      "post": {
+        "summary": "How long dye usually adds to a visit, from now on. A visit held or booked before keeps its own",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DyeMinutes"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every service as it now stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsServices"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: minutes is outside the bounds dye may take",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no service of that kind has that code, or its kind never takes dye",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/services/{kind}/{tier}/dye-minutes": {
+      "post": {
+        "summary": "How long dye adds to one service, from now on; null to take the usual again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "consultation",
+                "first_fit",
+                "service",
+                "replacement"
+              ]
+            },
+            "required": true,
+            "name": "kind",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "required": true,
+            "name": "tier",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceDyeMinutes"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every service as it now stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsServices"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: minutes is outside the bounds dye may take",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no service of that kind has that code, or its kind never takes dye",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
                               ]
                             }
                           },

@@ -146,6 +146,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "service.reorder": "Services reordered",
   "service.retire": "Service retired",
   "service.restore": "Service offered again",
+  "dye.minutes": "Dye length changed",
+  "service.dye_minutes": "Service’s dye length changed",
   "package.add": "Package added",
   "package.change": "Package changed",
   "package.reorder": "Packages reordered",

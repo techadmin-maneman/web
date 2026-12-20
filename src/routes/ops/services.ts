@@ -13,7 +13,8 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { VISIT_BLOCKS } from "../../config/scheduling.ts";
-import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
+import { STANDARD_TIER, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
+import { serviceDyeMinutes, usualDyeMinutes } from "../../domain/booking/dye.ts";
 import {
   addService,
   allServices,
@@ -32,6 +33,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { LATE_FEES } from "../../policy/moving-a-visit.ts";
+import { DYE_MINUTES_BOUNDS, takesDye } from "../../policy/dye.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { DESCRIPTION_LENGTH, isOffered, PRICE_TIER } from "../../policy/services.ts";
 import { isPackageKind, isPackageService } from "../../policy/packages.ts";
@@ -60,9 +62,36 @@ const ServiceSchema = z
     updated_by: z.string(),
     updated_at: z.iso.datetime(),
     prices: z.array(PriceRowSchema).openapi({ description: "Every price it has had and is to have, newest first." }),
+    dye: z
+      .union([
+        z
+          .object({
+            minutes: z.union([z.number().int(), z.null()]).openapi({
+              description: "How long dye adds to it, where that differs from the usual; null to take the usual.",
+            }),
+            prices: z.array(PriceRowSchema).openapi({
+              description: "Its own dye prices (dye_<kind>, under its tier), where they differ; newest first.",
+            }),
+          })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({ description: "Dye on it (docs/decisions/0428-dye.md); null for a kind dye is never added to." }),
   })
   .strict()
   .openapi("OpsService");
+
+const DyeSchema = z
+  .object({
+    minutes: z.union([z.number().int(), z.null()]).openapi({
+      description: "How long dye usually adds to a visit; null until ops set it, and dye is offered nowhere till then.",
+    }),
+    prices: z.array(PriceRowSchema).openapi({ description: "Dye's usual prices (item dye, standard tier)." }),
+    min_minutes: z.number().int(),
+    max_minutes: z.number().int(),
+  })
+  .strict()
+  .openapi("OpsDye");
 
 const ServicesSchema = z
   .object({
@@ -84,6 +113,7 @@ const ServicesSchema = z
       .openapi({
         description: "The two late fees, each one figure for its kind of visit, with every price it has had.",
       }),
+    dye: DyeSchema,
     min_minutes: z.number().int(),
     max_minutes: z.number().int(),
     max_description: z.number().int().openapi({ description: "The most characters a description may have." }),
@@ -93,7 +123,7 @@ const ServicesSchema = z
   .strict()
   .openapi("OpsServices");
 
-const answered = { description: "Every service as it now stands", ...json(ServicesSchema) };
+export const answered = { description: "Every service as it now stands", ...json(ServicesSchema) };
 const refused = {
   400: errorResponse("invalid_request: fields names the box refused"),
   404: errorResponse("not_found: no service of that kind has that code"),
@@ -104,7 +134,7 @@ const refused = {
   ),
 };
 
-const Path = z.object({ kind: Kind, tier: Tier });
+export const Path = z.object({ kind: Kind, tier: Tier });
 
 const servicesRoute = opsRoute({
   method: "get",
@@ -239,9 +269,14 @@ const LATE_FEE_KINDS = VISIT_TYPES.flatMap((kind) => {
 });
 
 /** Every service with its prices, and the late fees with theirs, as they stand today in India. */
-async function servicesBody(c: Context<AppEnv>) {
+export async function servicesBody(c: Context<AppEnv>) {
   const today = indiaDate(c.var.deps.now());
-  const [services, book] = await Promise.all([allServices(c.env.DB), priceBook(c.env.DB, today)]);
+  const [services, book, usualDye, ownDye] = await Promise.all([
+    allServices(c.env.DB),
+    priceBook(c.env.DB, today),
+    usualDyeMinutes(c.env.DB),
+    serviceDyeMinutes(c.env.DB),
+  ]);
   const pricesOf = (item: string, tier: string): PriceRow[] =>
     book.filter((row) => row.item === item && row.tier === tier);
   return {
@@ -251,8 +286,20 @@ async function servicesBody(c: Context<AppEnv>) {
       ...service,
       offered: isOffered(service.retired_date, today),
       prices: pricesOf(service.kind, service.tier),
+      dye: takesDye(service.kind)
+        ? {
+            minutes: ownDye.get(`${service.kind}/${service.tier}`) ?? null,
+            prices: pricesOf(`dye_${service.kind}`, service.tier),
+          }
+        : null,
     })),
     late_fees: LATE_FEE_KINDS.map(({ kind, item }) => ({ kind, item, prices: pricesOf(item, "standard") })),
+    dye: {
+      minutes: usualDye,
+      prices: pricesOf("dye", STANDARD_TIER),
+      min_minutes: DYE_MINUTES_BOUNDS.min,
+      max_minutes: DYE_MINUTES_BOUNDS.max,
+    },
     min_minutes: SERVICE_MINUTES.min,
     max_minutes: SERVICE_MINUTES.max,
     max_description: DESCRIPTION_LENGTH,
@@ -279,7 +326,11 @@ function refusalBody(c: Context<AppEnv>, refusal: ServiceRefusal) {
 /** A write's answer that is a refusal rather than the service, or services, it wrote. */
 const isRefusal = (result: object): result is ServiceRefusal => "refused" in result;
 
-const writeOf = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+export const writeOf = (c: Context<AppEnv>) => ({
+  actor: actorOf(c),
+  requestId: c.var.requestId,
+  now: c.var.deps.now(),
+});
 
 /** A package's service is changed with its package, so its names and figures stay together. */
 const packageOwned = (c: Context<AppEnv>, kind: VisitType, tier: string) =>

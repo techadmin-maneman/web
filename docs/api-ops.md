@@ -34341,6 +34341,264 @@ Offer a retired service again, or take back a retirement still to come
 }
 ```
 
+### POST /api/dye/minutes
+
+How long dye usually adds to a visit, from now on. A visit held or booked before keeps its own
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/DyeMinutes"
+}
+```
+
+**200**: Every service as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/OpsServices"
+}
+```
+
+**400**: invalid_request: minutes is outside the bounds dye may take
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no service of that kind has that code, or its kind never takes dye
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/services/{kind}/{tier}/dye-minutes
+
+How long dye adds to one service, from now on; null to take the usual again
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ServiceDyeMinutes"
+}
+```
+
+**200**: Every service as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/OpsServices"
+}
+```
+
+**400**: invalid_request: minutes is outside the bounds dye may take
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no service of that kind has that code, or its kind never takes dye
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/packages
 
 Every package with its hair systems, service visit and replacement, and every price each has had
@@ -67193,6 +67451,8 @@ Request body:
         "service.reorder",
         "service.retire",
         "service.restore",
+        "dye.minutes",
+        "service.dye_minutes",
         "package.add",
         "package.change",
         "package.reorder",
@@ -76255,6 +76515,9 @@ Request body:
       },
       "description": "The two late fees, each one figure for its kind of visit, with every price it has had."
     },
+    "dye": {
+      "$ref": "#/components/schemas/OpsDye"
+    },
     "min_minutes": {
       "type": "integer"
     },
@@ -76277,6 +76540,7 @@ Request body:
     "kinds",
     "services",
     "late_fees",
+    "dye",
     "min_minutes",
     "max_minutes",
     "max_description",
@@ -76356,6 +76620,42 @@ Request body:
         "$ref": "#/components/schemas/Price"
       },
       "description": "Every price it has had and is to have, newest first."
+    },
+    "dye": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "How long dye adds to it, where that differs from the usual; null to take the usual."
+            },
+            "prices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Price"
+              },
+              "description": "Its own dye prices (dye_<kind>, under its tier), where they differ; newest first."
+            }
+          },
+          "required": [
+            "minutes",
+            "prices"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Dye on it (docs/decisions/0428-dye.md); null for a kind dye is never added to."
     }
   },
   "required": [
@@ -76369,7 +76669,49 @@ Request body:
     "offered",
     "updated_by",
     "updated_at",
-    "prices"
+    "prices",
+    "dye"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OpsDye
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How long dye usually adds to a visit; null until ops set it, and dye is offered nowhere till then."
+    },
+    "prices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/Price"
+      },
+      "description": "Dye's usual prices (item dye, standard tier)."
+    },
+    "min_minutes": {
+      "type": "integer"
+    },
+    "max_minutes": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "minutes",
+    "prices",
+    "min_minutes",
+    "max_minutes"
   ],
   "additionalProperties": false
 }
@@ -76503,6 +76845,47 @@ Request body:
   },
   "required": [
     "from"
+  ],
+  "additionalProperties": false
+}
+```
+
+### DyeMinutes
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "minutes"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ServiceDyeMinutes
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "minutes"
   ],
   "additionalProperties": false
 }

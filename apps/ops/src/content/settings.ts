@@ -8,6 +8,7 @@ import { dispatch } from "./dispatch.ts";
 import { tasks } from "./tasks.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
+import { DYE_MINUTES_BOUNDS } from "@rules/policy/dye.ts";
 import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 
 /** A unit's noun in the plural, its end left out of the groups: one of it is "1 visit", "1 hair patch". */
@@ -646,6 +647,27 @@ export const settings = {
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
+    },
+    /** Dye's price and length, and the visits where they differ (docs/decisions/0428-dye.md). */
+    dye: {
+      title: "Dye",
+      notSet: "Not set",
+      differentFor: "Different for",
+      add: "Add a visit",
+      visit: "Visit",
+      choose: "Choose a visit",
+      amount: "Price, Rs. incl. GST",
+      minutes: "Length, min",
+      kinds: { first_fit: "First fit", service: "Service visit", replacement: "Replacement" },
+      /** "First fit, Mane Man Celebrity" */
+      visitName: (kind: string, name: string) => keptWhole(`${kind}, ${name}`),
+      /** "Rs. 1,200 incl. 5% GST · 45 min" */
+      both: (price: string, minutes: string) => `${price} · ${keptWhole(minutes)}`,
+      errors: {
+        minutes: `Between ${String(DYE_MINUTES_BOUNDS.min)} and ${String(DYE_MINUTES_BOUNDS.max)} minutes.`,
+        visit: "Choose a visit.",
+        not_found: changed("No longer exists."),
+      },
     },
   },
   // No design draws them (docs/decisions/0165-suppliers.md).

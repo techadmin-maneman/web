@@ -342,6 +342,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/services/{kind}/{tier}/name": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/description": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/length": need("settings_prices", "manage"),
+  "POST /api/services/{kind}/{tier}/dye-minutes": need("settings_prices", "manage"),
+  "POST /api/dye/minutes": need("settings_prices", "manage"),
   "POST /api/services/{kind}/order": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/retire": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/restore": need("settings_prices", "manage"),
