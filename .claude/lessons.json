@@ -2736,6 +2736,77 @@
    "added": "2026-12-20",
    "ref": "test/worker/ops/ops-client-timeline-work.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M301",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a table in a window of 601 to 760 px, between a phone's cards and a desk's widths",
+   "source": "PR 10 cohorts, review round 1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/cohorts.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M302",
+   "class": "messaging",
+   "triggers": [
+    "messaging",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a message WhatsApp refused (state failed) counted as one that reached them",
+   "source": "PR 10 cohorts, review round 1",
+   "added": "2026-12-20",
+   "ref": "test/worker/leads/lead-groups.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M303",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a finger's height measured on the box around a button, where the button itself is as short as its words (press above and below its middle instead)",
+   "source": "PR 10 cohorts, review round 2",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/cohorts.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M304",
+   "class": "query",
+   "triggers": [
+    "query"
+   ],
+   "check": "automated",
+   "text": "a query put together by a function, or a console read whose module the cron imports: the plan guard reads each prepare from the source, so write its parts as constants of the file, run query-plans by name, and plan the statement as built (every part filled) for whole scans of a growing table",
+   "source": "PR 10 cohorts, CI on a8b4ebfad",
+   "added": "2026-12-20",
+   "ref": "test/node/database/query-plans.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M305",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "an export added to packages/ui without its row in packages/ui/README.md: run ui-readme by name",
+   "source": "PR 10 cohorts, CI on a8b4ebfad",
+   "added": "2026-12-20",
+   "ref": "test/node/front-ends/ui-readme.test.ts",
+   "automate": "test"
   }
  ]
 }

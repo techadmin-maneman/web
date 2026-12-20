@@ -5,20 +5,27 @@
 
 import { z } from "@hono/zod-openapi";
 import { COHORT_TEMPLATES } from "../../config/message-templates.ts";
-import { clientUsage, cohortMembers, listCohorts } from "../../domain/analytics/usage-console.ts";
+import { clientUsage, cohortMembers, listCohorts, openCohort } from "../../domain/analytics/usage-console.ts";
 import { CLIENT_STAGES } from "../../domain/clients/client-stage.ts";
 import { reachBinding } from "../../domain/clients/places.ts";
-import { callsOf, sendToCohort } from "../../http/cohort-sends.ts";
+import { callsOf, joinedIn as joinedOf, sendToCohort } from "../../http/cohort-sends.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { stageDays } from "../../http/ops-inputs.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach, routeReach } from "../../http/staff-access.ts";
-import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { createUsagePlatform } from "../../providers/posthog/index.ts";
 import { clientId, unknownClient } from "../schemas/clients.ts";
-import { CohortCallsSchema, CohortSendSchema, ReachSchema, unsentCohort } from "../schemas/cohorts.ts";
+import {
+  COHORT_PERSON,
+  COHORT_SEND,
+  CohortCallsSchema,
+  cohortPerson,
+  CohortSendSchema,
+  JOINED_IN,
+  unsentCohort,
+} from "../schemas/cohorts.ts";
 
 const CohortSchema = z
   .object({
@@ -35,8 +42,17 @@ const CohortsSchema = z
   .object({
     cohorts: z.array(
       CohortSchema.extend({
-        members: z.number().int().openapi({ description: "The caller's clients in it now." }),
-        joined_today: z.number().int().openapi({ description: "Of those, how many joined today, in India." }),
+        members: z.number().int().openapi({ description: "The caller's clients in it now, of those who joined then." }),
+        not_contacted: z.number().int().openapi({
+          description: "Of those, how many nobody has contacted since they came into it.",
+        }),
+        been: z.number().int().openapi({ description: "Everyone who has been in it, in it still or not." }),
+        booked_or_paid: z.number().int().openapi({
+          description: "Of those, how many booked or paid since they came into it.",
+        }),
+        our_count: z.number().int().openapi({
+          description: "All our clients in it now, in every place and whenever they joined, to hold against PostHog's.",
+        }),
       }).strict(),
     ),
   })
@@ -49,12 +65,9 @@ const CohortPageSchema = z
     members: z.array(
       z
         .object({
-          id: z.uuid(),
-          name: z.string(),
+          ...COHORT_PERSON,
           city: z.union([z.string(), z.null()]),
           stage: z.enum(CLIENT_STAGES),
-          joined_at: z.iso.datetime(),
-          reach: ReachSchema,
         })
         .strict(),
     ),
@@ -88,21 +101,28 @@ const ClientUsageSchema = z
   .openapi("ClientUsage");
 
 const cohortId = z.object({ id: z.coerce.number().int().positive() });
+const joinedIn = z.object(JOINED_IN);
 const unknownCohort = errorResponse("not_found: no such cohort, or it is no longer marked for the console");
 
 const listRoute = opsRoute({
   method: "get",
   path: "/api/cohorts",
-  summary: "The PostHog cohorts marked for the console, with the caller's clients in each",
-  responses: { 200: { description: "Cohorts", ...json(CohortsSchema) } },
+  summary:
+    "The PostHog cohorts marked for the console, with the caller's clients in each who joined in the days asked for",
+  request: { query: joinedIn },
+  responses: { 200: { description: "Cohorts", ...json(CohortsSchema) }, 400: errorResponse("invalid_request") },
 });
 
 const cohortRoute = opsRoute({
   method: "get",
   path: "/api/cohorts/{id}",
-  summary: "A cohort's members the caller reaches, newest first",
-  request: { params: cohortId },
-  responses: { 200: { description: "The cohort", ...json(CohortPageSchema) }, 404: unknownCohort },
+  summary: "A cohort's members the caller reaches, the latest to join us first",
+  request: { params: cohortId, query: joinedIn },
+  responses: {
+    200: { description: "The cohort", ...json(CohortPageSchema) },
+    400: errorResponse("invalid_request"),
+    404: unknownCohort,
+  },
 });
 
 const usageRoute = opsRoute({
@@ -125,7 +145,7 @@ const sendRoute = opsRoute({
         z
           .object({
             template: z.enum(COHORT_TEMPLATES),
-            confirm: z.boolean(),
+            ...COHORT_SEND,
           })
           .strict()
           .openapi("CohortSend"),
@@ -143,10 +163,11 @@ const sendRoute = opsRoute({
 const callsRoute = opsRoute({
   method: "get",
   path: "/api/cohorts/{id}/calls",
-  summary: "A cohort's members the caller reaches by a call, not on WhatsApp, newest first",
-  request: { params: cohortId },
+  summary: "A cohort's members the caller reaches by a call, not on WhatsApp, the latest to join us first",
+  request: { params: cohortId, query: joinedIn },
   responses: {
     200: { description: "The members to call", ...json(CohortCallsSchema) },
+    400: errorResponse("invalid_request"),
     404: unknownCohort,
   },
 });
@@ -159,7 +180,7 @@ function registerCohortSends(app: App): void {
   });
 
   app.openapi(callsRoute, async (c) => {
-    const calls = await callsOf(c, { kind: "cohort", id: c.req.valid("param").id });
+    const calls = await callsOf(c, { kind: "cohort", id: c.req.valid("param").id }, joinedOf(c.req.valid("query")));
     return calls === null ? refuse(c, "not_found") : c.json({ calls }, 200);
   });
 }
@@ -169,16 +190,21 @@ export function registerOpsCohorts(app: App): void {
 
   app.openapi(listRoute, async (c) => {
     const reach = reachBinding(await routeReach(c));
-    const todayFrom = indiaInstant(indiaDate(c.var.deps.now()), "00:00").toISOString();
-    return c.json({ cohorts: [...(await listCohorts(c.env.DB, { reach, todayFrom }))] }, 200);
+    const joined = joinedOf(c.req.valid("query"));
+    return c.json({ cohorts: [...(await listCohorts(c.env.DB, { reach, joined }))] }, 200);
   });
 
   app.openapi(cohortRoute, async (c) => {
     const { id } = c.req.valid("param");
     const [reached, days] = await Promise.all([routeReach(c), stageDays(c)]);
-    const page = await cohortMembers(c.env.DB, id, { reach: reachBinding(reached), days });
-    if (page === null) return refuse(c, "not_found");
-    return c.json(page, 200);
+    const cohort = await openCohort(c.env.DB, id);
+    if (cohort === null) return refuse(c, "not_found");
+    const joined = joinedOf(c.req.valid("query"));
+    const members = await cohortMembers(c.env.DB, id, { reach: reachBinding(reached), joined, days });
+    return c.json(
+      { cohort, members: members.map((row) => ({ ...cohortPerson(row), city: row.city, stage: row.stage })) },
+      200,
+    );
   });
 
   app.openapi(usageRoute, async (c) => {

@@ -119,9 +119,10 @@
     /* A mobile number's box: its figures, and the room at their sides. */
     --mobile-text: var(--fs-16);
     --mobile-pad: var(--sp-16);
-    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, a
+    /* The shared parts' room, which the console and the technician app set for themselves: a drawer's width, and a wide one's, a
        table row's height, a checklist row's and its box's. */
     --drawer-width: var(--app-column);
+    --drawer-wide-width: var(--drawer-width);
     --table-row-height: auto;
     --check-row-height: var(--tap-row);
     --check-box-size: var(--sp-36);

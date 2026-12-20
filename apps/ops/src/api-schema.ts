@@ -1214,10 +1214,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A cohort's members the caller reaches by a call, not on WhatsApp, newest first */
+        /** A cohort's members the caller reaches by a call, not on WhatsApp, the latest to join us first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description India's day they first reached us, or after. */
+                    joined_from?: string;
+                    /** @description India's day they first reached us, or before. */
+                    joined_to?: string;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -1306,10 +1311,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The PostHog cohorts marked for the console, with the caller's clients in each */
+        /** The PostHog cohorts marked for the console, with the caller's clients in each who joined in the days asked for */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description India's day they first reached us, or after. */
+                    joined_from?: string;
+                    /** @description India's day they first reached us, or before. */
+                    joined_to?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1323,6 +1333,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Cohorts"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
@@ -1360,10 +1388,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A cohort's members the caller reaches, newest first */
+        /** A cohort's members the caller reaches, the latest to join us first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description India's day they first reached us, or after. */
+                    joined_from?: string;
+                    /** @description India's day they first reached us, or before. */
+                    joined_to?: string;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -1544,13 +1577,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * The people who have not booked yet, by how far they got of late: each cohort, an empty one too
-         * @description How long each person stays in their cohort is Settings › Growth › Cohorts' (`lead_group_days`).
-         */
+        /** The people who joined in the days asked for, by how far they got: each cohort, an empty one too */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description India's day they first reached us, or after. */
+                    joined_from?: string;
+                    /** @description India's day they first reached us, or before. */
+                    joined_to?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1564,6 +1599,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["LeadGroups"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
@@ -1601,13 +1654,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The people in a cohort who have not booked yet, the latest to stop first */
+        /** Everyone who came to a cohort, booked and lost included, the latest to join first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description India's day they first reached us, or after. */
+                    joined_from?: string;
+                    /** @description India's day they first reached us, or before. */
+                    joined_to?: string;
+                };
                 header?: never;
                 path: {
-                    id: "times" | "pincode" | "code" | "outside" | "look" | "wrote" | "met";
+                    /** @description A cohort, or not_contacted for everyone nobody has contacted, whichever cohort they are in. */
+                    id: "times" | "pincode" | "code" | "outside" | "look" | "wrote" | "met" | "not_contacted";
                 };
                 cookie?: never;
             };
@@ -1683,8 +1742,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Not those outside our area, who cannot book yet. */
-                    id: "times" | "pincode" | "code" | "look" | "wrote" | "met";
+                    /** @description Not those outside our area, who cannot book yet; not_contacted leaves them out. */
+                    id: "times" | "pincode" | "code" | "look" | "wrote" | "met" | "not_contacted";
                 };
                 cookie?: never;
             };
@@ -1790,13 +1849,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The people in a cohort who have not booked yet, reached by a call and not on WhatsApp, newest first */
+        /** The people in a cohort who have not booked yet, reached by a call and not on WhatsApp, the latest first */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description India's day they first reached us, or after. */
+                    joined_from?: string;
+                    /** @description India's day they first reached us, or before. */
+                    joined_to?: string;
+                };
                 header?: never;
                 path: {
-                    id: "times" | "pincode" | "code" | "outside" | "look" | "wrote" | "met";
+                    /** @description A cohort, or not_contacted for everyone nobody has contacted, whichever cohort they are in. */
+                    id: "times" | "pincode" | "code" | "outside" | "look" | "wrote" | "met" | "not_contacted";
                 };
                 cookie?: never;
             };
@@ -21352,7 +21417,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
                 };
                 cookie?: never;
             };
@@ -35978,7 +36043,12 @@ export interface components {
             };
         };
         CohortSendResult: {
-            /** @description The caller's clients in the cohort now. */
+            not_contacted: components["schemas"]["CohortSendCounts"];
+            contacted: components["schemas"]["CohortSendCounts"];
+            sent: boolean;
+        };
+        CohortSendCounts: {
+            /** @description Those who stand so now. */
             members: number;
             /** @description Those it goes to on WhatsApp: who take news of launches there and had it not within the gap. */
             sending: number;
@@ -35986,12 +36056,28 @@ export interface components {
             to_call: number;
             /** @description Those it would go to who had it within the gap, held back. */
             had_it: number;
-            sent: boolean;
         };
         CohortSend: {
             /** @enum {string} */
             template: "cohort_consultation_v1" | "cohort_app_v1";
             confirm: boolean;
+            /**
+             * @description Whom a confirmed send goes to. Nobody booked, lost or not to be contacted is ever sent one.
+             * @enum {string}
+             */
+            whom: "not_contacted" | "contacted" | "both";
+            /** @description The people the list shows, where it is narrowed: no one else is counted or sent it. */
+            among?: string[];
+            /**
+             * Format: date
+             * @description India's day they first reached us, or after.
+             */
+            joined_from?: string;
+            /**
+             * Format: date
+             * @description India's day they first reached us, or before.
+             */
+            joined_to?: string;
         };
         CohortCalls: {
             calls: {
@@ -35999,6 +36085,8 @@ export interface components {
                 id: string;
                 /** @description Empty for someone who has given us none: their number stands in. */
                 name: string;
+                /** @enum {string} */
+                status: "not_contacted" | "contacted";
                 /** @description For someone who has not booked yet and is in none of our cities, the pincode they gave. */
                 city: string | null;
                 mobile: string;
@@ -36012,10 +36100,16 @@ export interface components {
                 posthog_count: number;
                 /** @description When the hourly sync last found its members as PostHog has them; null before it has. */
                 synced_at: string | null;
-                /** @description The caller's clients in it now. */
+                /** @description The caller's clients in it now, of those who joined then. */
                 members: number;
-                /** @description Of those, how many joined today, in India. */
-                joined_today: number;
+                /** @description Of those, how many nobody has contacted since they came into it. */
+                not_contacted: number;
+                /** @description Everyone who has been in it, in it still or not. */
+                been: number;
+                /** @description Of those, how many booked or paid since they came into it. */
+                booked_or_paid: number;
+                /** @description All our clients in it now, in every place and whenever they joined, to hold against PostHog's. */
+                our_count: number;
             }[];
         };
         CohortPage: {
@@ -36030,17 +36124,44 @@ export interface components {
             members: {
                 /** Format: uuid */
                 id: string;
+                /** @description Empty for someone who has given us none: their number stands in. */
                 name: string;
-                city: string | null;
-                /** @enum {string} */
-                stage: "lead" | "consulted" | "fitted" | "active";
-                /** Format: date-time */
+                /** @description Null once it is someone else's. */
+                mobile: string | null;
+                /**
+                 * @description booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these.
+                 * @enum {string}
+                 */
+                status: "booked" | "contacted" | "not_contacted" | "dont_contact" | "lost";
+                /**
+                 * @description The channel that brought them.
+                 * @enum {string}
+                 */
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
+                /** @description The campaign link they count on, else the campaign their first touch named. */
+                campaign: string | null;
+                /**
+                 * Format: date-time
+                 * @description When they first reached us.
+                 */
                 joined_at: string;
+                /** @description The last time we were in touch: a contact logged, their message, our reply or a cohort's message. */
+                last: {
+                    /** @enum {string} */
+                    kind: "contact" | "wrote" | "replied" | "messaged";
+                    /** Format: date-time */
+                    at: string;
+                    way: ("call" | "whatsapp" | "met") | null;
+                    outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
+                } | null;
                 /**
                  * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.
                  * @enum {string}
                  */
                 reach: "whatsapp" | "call" | "none";
+                city: string | null;
+                /** @enum {string} */
+                stage: "lead" | "consulted" | "fitted" | "active";
             }[];
         };
         ClientUsage: {
@@ -36066,13 +36187,35 @@ export interface components {
             groups: {
                 /** @enum {string} */
                 id: "times" | "pincode" | "code" | "outside" | "look" | "wrote" | "met";
-                /** @description The people in it the caller reaches. */
-                leads: number;
-                /** @description Of those, how many stopped there today, in India. */
-                joined_today: number;
-                /** @description When the newest of them stopped there; null for an empty cohort. */
-                newest_at: string | null;
+                booked: number;
+                contacted: number;
+                not_contacted: number;
+                dont_contact: number;
+                lost: number;
+                /** @description The same of the days before; null with none, or where how far people got was not kept then. */
+                before: {
+                    /** @description Everyone who came to it, booked and lost included. */
+                    came: number;
+                    /** @description Of those, how many had booked. */
+                    booked: number;
+                } | null;
             }[];
+            /** @description The same number of days just before those asked for; null where an end is open. */
+            before: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+                /**
+                 * Format: date
+                 * @description The day its people are counted as they stood on, so both had as long to book.
+                 */
+                stood_on: string;
+                /** @description Everyone who came to it, booked and lost included. */
+                came: number;
+                /** @description Of those, how many had booked. */
+                booked: number;
+            } | null;
         };
         LeadGroupPage: {
             leads: {
@@ -36082,29 +36225,73 @@ export interface components {
                 name: string;
                 /** @description Null once it is someone else's. */
                 mobile: string | null;
-                /** @description Their city, or the pincode they gave where it is in none of ours; null for neither. */
-                place: string | null;
+                /**
+                 * @description booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these.
+                 * @enum {string}
+                 */
+                status: "booked" | "contacted" | "not_contacted" | "dont_contact" | "lost";
                 /**
                  * @description The channel that brought them.
                  * @enum {string}
                  */
                 channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
+                /** @description The campaign link they count on, else the campaign their first touch named. */
+                campaign: string | null;
                 /**
                  * Format: date-time
-                 * @description When they stopped there.
+                 * @description When they first reached us.
                  */
-                at: string;
+                joined_at: string;
+                /** @description The last time we were in touch: a contact logged, their message, our reply or a cohort's message. */
+                last: {
+                    /** @enum {string} */
+                    kind: "contact" | "wrote" | "replied" | "messaged";
+                    /** Format: date-time */
+                    at: string;
+                    way: ("call" | "whatsapp" | "met") | null;
+                    outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
+                } | null;
                 /**
                  * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.
                  * @enum {string}
                  */
                 reach: "whatsapp" | "call" | "none";
+                /** @enum {string} */
+                lead_group: "times" | "pincode" | "code" | "outside" | "look" | "wrote" | "met";
+                /**
+                 * @description Where the Leads list says they stand.
+                 * @enum {string}
+                 */
+                step: "new" | "trying" | "talking" | "booked" | "deciding" | "lost";
+                /** @description Their next visit's. */
+                visit_type: ("consultation" | "first_fit" | "service" | "replacement") | null;
+                /** @description Why they were lost, in words. */
+                lost: string | null;
+                /** @description Their city, or the pincode they gave where it is in none of ours; null for neither. */
+                place: string | null;
             }[];
         };
         LeadGroupSend: {
             /** @enum {string} */
             template: "cohort_consultation_v1";
             confirm: boolean;
+            /**
+             * @description Whom a confirmed send goes to. Nobody booked, lost or not to be contacted is ever sent one.
+             * @enum {string}
+             */
+            whom: "not_contacted" | "contacted" | "both";
+            /** @description The people the list shows, where it is narrowed: no one else is counted or sent it. */
+            among?: string[];
+            /**
+             * Format: date
+             * @description India's day they first reached us, or after.
+             */
+            joined_from?: string;
+            /**
+             * Format: date
+             * @description India's day they first reached us, or before.
+             */
+            joined_to?: string;
         };
         Leads: {
             leads: components["schemas"]["Lead"][];
@@ -40516,7 +40703,7 @@ export interface components {
         OpsSetting: components["schemas"]["NumberRule"] | components["schemas"]["ChoiceRule"];
         NumberRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;
@@ -40549,7 +40736,7 @@ export interface components {
         };
         ChoiceRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_group_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;

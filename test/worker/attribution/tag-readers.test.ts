@@ -12,7 +12,7 @@ import { refreshAttribution } from "../../../src/domain/attribution/attribution.
 import { tagToLink } from "../../../src/domain/attribution/link-tag.ts";
 import { leadsInGroup } from "../../../src/domain/leads/lead-groups.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
-import { LEAD_GROUP_DAYS } from "../../../src/policy/lead-groups.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
@@ -99,8 +99,9 @@ describe("a tagged client's channel is the link's", () => {
   });
 
   it("in the cohorts of those not booked yet", async () => {
-    const window = { days: LEAD_GROUP_DAYS, now: NOW, reach: null };
-    expect(await leadsInGroup(env.DB, "code", window)).toMatchObject([{ id: KABIR, channel: "society" }]);
+    expect(await leadsInGroup(env.DB, "code", { reach: null, joined: {} })).toMatchObject([
+      { id: KABIR, channel: "society" },
+    ]);
   });
 
   it("in why leads were lost, and the Funnel's steps", async () => {
@@ -116,6 +117,15 @@ describe("a tagged client's channel is the link's", () => {
   it("in what PostHog is told of them", async () => {
     const facts = await usageFacts(env.DB, [KABIR], await readOpsInputs(env.DB, NOW), NOW);
     expect(facts.get(KABIR)).toMatchObject({ channel: "society" });
+  });
+
+  it("in the copy of their data they may ask for, with its campaign", async () => {
+    expect((await readPersonData(env.DB, env.BACKUPS, KABIR)).attribution).toMatchObject({
+      attributed_channel: "organic_search",
+      tagged_channel: "society",
+      tagged_campaign: "palm-court",
+      tagged_at: NOW.toISOString(),
+    });
   });
 
   it("in the warehouse, with its campaign, which is listed there though no lead came by it", async () => {

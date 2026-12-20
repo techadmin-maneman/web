@@ -87,11 +87,10 @@ describe("cohorts of people who have not booked", () => {
   it("hold neither record, where the other had a visit", async () => {
     await aLead(KEPT, { source: "form" });
     await aVisit({ person_id: MERGED, type: "consultation" });
-    const window = { days: 30, now: NOW };
-    expect(await leadGroupOf(env.DB, KEPT, window)).not.toBeNull();
+    expect(await leadGroupOf(env.DB, KEPT)).not.toBeNull();
     await merge();
-    expect(await leadGroupOf(env.DB, KEPT, window)).toBeNull();
-    expect(await leadGroupOf(env.DB, MERGED, window)).toBeNull();
+    expect(await leadGroupOf(env.DB, KEPT)).toBeNull();
+    expect(await leadGroupOf(env.DB, MERGED)).toBeNull();
   });
 });
 

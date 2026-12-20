@@ -22,7 +22,9 @@ export async function chooseDays(
   days: { readonly from?: string; readonly to?: string },
   within: ParentNode = document,
 ): Promise<void> {
-  const button = within.querySelector<HTMLButtonElement>(`button[aria-label^="${label}: "]`);
+  const button = within.querySelector<HTMLButtonElement>(
+    `button[aria-label^="${label}: "], button[aria-label^="${label} "]`,
+  );
   if (button === null) throw new Error(`no date range called ${label}`);
   await openPanel(button);
   const panel = document.querySelector(`[role="group"][aria-label="${label}"]`);

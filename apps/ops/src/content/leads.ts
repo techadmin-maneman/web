@@ -81,6 +81,8 @@ export const leads = {
   never: "Not contacted yet",
   wrote: "They wrote",
   replied: "We replied",
+  /** Sent by a cohort's message. */
+  messaged: "WhatsApp message",
   days: { today: "Today", yesterday: "Yesterday", tomorrow: "Tomorrow" },
   /** Beneath a follow-up's time, why it is due where nobody set it. */
   why: {

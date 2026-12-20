@@ -45,6 +45,7 @@
   --on-surface-muted: var(--console-dark-muted);
   --border-subtle: var(--console-dark-line);
   --border-control: var(--console-dark-control);
+  --ops-untouchable: color-mix(in srgb, var(--console-dark-control) 50%, transparent);
   --status-error: var(--console-dark-red);
   --status-warning: var(--console-dark-red);
   --status-saved: var(--console-dark-green);
@@ -121,6 +122,7 @@
     --on-surface-muted: var(--console-dark-muted);
     --border-subtle: var(--console-dark-line);
     --border-control: var(--console-dark-control);
+    --ops-untouchable: color-mix(in srgb, var(--console-dark-control) 50%, transparent);
     --status-error: var(--console-dark-red);
     --status-warning: var(--console-dark-red);
     --status-saved: var(--console-dark-green);

@@ -297,20 +297,21 @@ export function TableTotal<Row>({
   label = copy.total,
   before = 0,
   after = 0,
-  rows = [],
+  rows,
 }: {
   view: TableView<Row>;
   /** What the row is called, where the page has its own words for it: "Paid to date". */
   label?: string | undefined;
   before?: number;
   after?: number;
+  /** Those beneath it; none while the table is narrowed, where it has them otherwise. */
   rows?: readonly FootRow[];
 }) {
   const drawn = view.columns.filter((column) => column.beneath !== true);
   if (view.matching === 0 || drawn.every((column) => column.total === undefined)) return null;
   const span = nameSpan(drawn);
   return (
-    <tfoot>
+    <tfoot className={classes(rows !== undefined && FOOT.over)}>
       <tr>
         {before > 0 && <td colSpan={before} />}
         <th scope="row" colSpan={span}>
@@ -333,7 +334,7 @@ export function TableTotal<Row>({
         ))}
         {after > 0 && <td colSpan={after} />}
       </tr>
-      {rows.map((row) => (
+      {rows?.map((row) => (
         <tr key={row.label} className={classes(FOOT.row, row.sum === true && FOOT.sum)}>
           {before > 0 && <td colSpan={before} />}
           <th scope="row" colSpan={span}>

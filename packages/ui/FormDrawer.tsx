@@ -12,6 +12,8 @@ export const InDrawer = createContext(false);
 export function FormDrawer({
   title,
   titleId,
+  sub,
+  wide = false,
   onClose,
   busy = false,
   foot,
@@ -21,6 +23,10 @@ export function FormDrawer({
   readonly title: string;
   /** Its title's id, where something in it is named by the title: a table scrolled sideways (TableScroll). */
   readonly titleId?: string;
+  /** A line beneath its title: how many it lists, and of which days. */
+  readonly sub?: string | undefined;
+  /** For a table of many columns (./Drawer.tsx). */
+  readonly wide?: boolean;
   readonly onClose: () => void;
   /** While what it sends is on its way, it stays open: neither the cross nor Escape closes it. */
   readonly busy?: boolean;
@@ -31,7 +37,15 @@ export function FormDrawer({
   const own = useId();
   const id = titleId ?? own;
   return createPortal(
-    <Drawer titleId={id} title={title} close={busy ? null : CLOSE} onDismiss={onClose} foot={foot}>
+    <Drawer
+      titleId={id}
+      title={title}
+      sub={sub}
+      wide={wide}
+      close={busy ? null : CLOSE}
+      onDismiss={onClose}
+      foot={foot}
+    >
       <InDrawer value>{children}</InDrawer>
     </Drawer>,
     document.body,

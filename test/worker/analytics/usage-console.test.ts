@@ -6,7 +6,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordUsageChoice } from "../../../src/domain/analytics/usage-choice.ts";
-import { clientUsage, cohortMembers, listCohorts } from "../../../src/domain/analytics/usage-console.ts";
+import { clientUsage, cohortMembers, listCohorts, openCohort } from "../../../src/domain/analytics/usage-console.ts";
 import { keyPeople } from "../../../src/domain/analytics/usage-key.ts";
 import { stopByReply } from "../../../src/domain/messages/stop-messages.ts";
 import { REACH } from "../../../src/domain/privacy/reached-by.ts";
@@ -14,13 +14,15 @@ import { sha256Hex } from "../../../src/lib/hash.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { UsagePlatform, UsageRecent } from "../../../src/providers/posthog/index.ts";
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
-import { aConsent, aLead, aPerson } from "../fixtures/index.ts";
+import { aChat, aChatMessage, aConsent, aLead, aPayment, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const SECRET = "the secret the keys are made with, long enough";
+const EVER = { reach: null, joined: {} } as const;
 const DAYS = { grace: 14, today: "2026-09-21" };
 const EARLIER = "2026-09-10T06:30:00.000Z";
+const LONG_BEFORE = "2026-09-01T06:30:00.000Z";
 const TODAY = "2026-09-21T04:00:00.000Z";
 const log = createLogger();
 
@@ -49,7 +51,7 @@ beforeEach(async () => {
 });
 
 describe("the console's cohorts", () => {
-  it("are the open ones, each with the members in it now and those who joined today", async () => {
+  it("are the open ones, each with the members in it now and all who have been in it", async () => {
     const [asha, ravi, gone] = [await client("Asha Rao"), await client("Ravi Kumar"), await client("Old Member")];
     await cohort(41, "Booked, never paid");
     await cohort(42, "Closed", true);
@@ -58,24 +60,97 @@ describe("the console's cohorts", () => {
     await member(41, gone, EARLIER, TODAY);
     await member(42, asha, EARLIER);
 
-    expect(await listCohorts(env.DB, { reach: null, todayFrom: "2026-09-20T18:30:00.000Z" })).toEqual([
+    expect(await listCohorts(env.DB, EVER)).toEqual([
       {
         id: 41,
         name: "Booked, never paid",
         members: 2,
-        joined_today: 1,
+        not_contacted: 0,
+        been: 3,
+        booked_or_paid: 0,
+        our_count: 2,
         posthog_count: 9,
         synced_at: NOW.toISOString(),
       },
     ]);
   });
 
+  it("count the members who joined us in the days chosen, whenever they came into the cohort", async () => {
+    const [recent, old] = [await client("Asha Rao"), await client("Ravi Kumar")];
+    await env.DB.prepare("UPDATE people SET created_at = ?2 WHERE id = ?1").bind(old, "2026-05-01T06:30:00.000Z").run();
+    await env.DB.prepare("UPDATE people SET created_at = ?2 WHERE id = ?1").bind(recent, TODAY).run();
+    await cohort(41, "Booked, never paid");
+    for (const id of [recent, old]) await member(41, id, TODAY);
+    const chosen = { reach: null, joined: { from: "2026-09-15", to: "2026-09-21" } };
+
+    // What PostHog's count is held against is the whole cohort, whatever the days.
+    expect(await listCohorts(env.DB, chosen)).toMatchObject([{ members: 1, been: 1, our_count: 2 }]);
+    expect((await cohortMembers(env.DB, 41, { ...chosen, days: DAYS })).map(({ id }) => id)).toEqual([recent]);
+  });
+
+  it("count someone back in the cohort once, and their booking from the first time they came", async () => {
+    const [between, after] = [await client("Asha Rao"), await client("Ravi Kumar")];
+    await cohort(41, "Booked, never paid");
+    for (const id of [between, after]) {
+      await member(41, id, LONG_BEFORE, LONG_BEFORE);
+      await member(41, id, TODAY);
+    }
+    await aVisit({ person_id: between, type: "consultation", first_seen_at: EARLIER });
+    await aPayment({ person_id: after, captured_at: new Date(Date.parse(TODAY) + 60_000).toISOString() });
+
+    expect(await listCohorts(env.DB, EVER)).toMatchObject([{ members: 2, been: 2, booked_or_paid: 2 }]);
+  });
+
+  it("count who nobody has contacted, and who booked or paid, since each came into the cohort", async () => {
+    const reachable = (name: string) => client(name, { contactable: 1 });
+    const [before, since, booked, paid, earlier, phoned, answered] = [
+      await reachable("Asha Rao"),
+      await reachable("Ravi Kumar"),
+      await reachable("Neha Jain"),
+      await reachable("Kiran Shah"),
+      await reachable("Vikram Sethi"),
+      await reachable("Dev Anand"),
+      await reachable("Meera Nair"),
+    ];
+    await cohort(41, "Opened a city page twice, never booked");
+    for (const id of [before, since, earlier, phoned, answered]) await member(41, id, EARLIER);
+    for (const id of [booked, paid]) await member(41, id, EARLIER, TODAY);
+    const called = (person_id: string, at: string) =>
+      writeRow(
+        "lead_contacts",
+        { id: crypto.randomUUID(), person_id, way: "call", outcome: "spoke", at, logged_by: "g@maneman.test" },
+        {},
+      );
+    await called(before, LONG_BEFORE);
+    // Taken by phone, and written to by one of us, before they came into it too.
+    await aLead(phoned, { source: "phone", created_at: LONG_BEFORE });
+    const { id: conversation_id = "" } = await aChat({ person_id: answered, mobile_e164: "+919810000077" });
+    await aChatMessage({ conversation_id, direction: "out", sent_at: LONG_BEFORE });
+    await called(since, TODAY);
+    await aVisit({ person_id: booked, type: "consultation", first_seen_at: TODAY });
+    await aVisit({ person_id: earlier, type: "consultation", first_seen_at: LONG_BEFORE });
+    await aPayment({ person_id: earlier, captured_at: LONG_BEFORE });
+    await aPayment({ person_id: paid, captured_at: TODAY });
+
+    expect(await listCohorts(env.DB, EVER)).toMatchObject([
+      { members: 5, not_contacted: 4, been: 7, booked_or_paid: 2 },
+    ]);
+    const members = await cohortMembers(env.DB, 41, { ...EVER, days: DAYS });
+    expect(Object.fromEntries(members.map(({ id, status }) => [id, status]))).toEqual({
+      [before]: "not_contacted",
+      [since]: "contacted",
+      [earlier]: "not_contacted",
+      [phoned]: "not_contacted",
+      [answered]: "not_contacted",
+    });
+  });
+
   it("count only the members a caller in one city reaches", async () => {
     await cohort(41, "Booked, never paid");
     await member(41, await client("Asha Rao"), EARLIER);
 
-    expect(await listCohorts(env.DB, { reach: JSON.stringify(["Pune"]), todayFrom: TODAY })).toMatchObject([
-      { members: 0 },
+    expect(await listCohorts(env.DB, { reach: JSON.stringify(["Pune"]), joined: {} })).toMatchObject([
+      { members: 0, been: 0, our_count: 1 },
     ]);
   });
 });
@@ -88,13 +163,19 @@ describe("a cohort's members", () => {
     await member(41, asha, EARLIER);
     await member(41, ravi, TODAY);
 
-    expect(await cohortMembers(env.DB, 41, { reach: null, days: DAYS })).toEqual({
-      cohort: { id: 41, name: "Booked, never paid", posthog_count: 9, synced_at: NOW.toISOString() },
-      members: [
-        { id: ravi, name: "Ravi Kumar", city: null, stage: "lead", joined_at: TODAY, reach: "call" },
-        { id: asha, name: "Asha Rao", city: null, stage: "lead", joined_at: EARLIER, reach: "whatsapp" },
-      ],
+    await env.DB.prepare("UPDATE people SET created_at = ?2 WHERE id = ?1").bind(asha, EARLIER).run();
+    await env.DB.prepare("UPDATE people SET created_at = ?2 WHERE id = ?1").bind(ravi, TODAY).run();
+
+    expect(await openCohort(env.DB, 41)).toEqual({
+      id: 41,
+      name: "Booked, never paid",
+      posthog_count: 9,
+      synced_at: NOW.toISOString(),
     });
+    expect(await cohortMembers(env.DB, 41, { ...EVER, days: DAYS })).toMatchObject([
+      { id: ravi, name: "Ravi Kumar", city: null, stage: "lead", joined_at: TODAY, reach: "call" },
+      { id: asha, name: "Asha Rao", city: null, stage: "lead", joined_at: EARLIER, reach: "whatsapp" },
+    ]);
   });
 
   it("are not to be contacted where they asked us not to be, stopped our WhatsApp or gave their number up", async () => {
@@ -129,7 +210,7 @@ describe("a cohort's members", () => {
     await cohort(41, "Booked, never paid");
     for (const id of Object.values(people)) await member(41, id, EARLIER);
 
-    const members = (await cohortMembers(env.DB, 41, { reach: null, days: DAYS }))?.members ?? [];
+    const members = await cohortMembers(env.DB, 41, { ...EVER, days: DAYS });
 
     expect(Object.fromEntries(members.map(({ name, reach }) => [name, reach]))).toEqual({
       "Asha Rao": "whatsapp",
@@ -164,7 +245,7 @@ describe("a cohort's members", () => {
 
     await stopByReply(env.DB, { mobileE164, requestId: "r-stop", now: NOW }, () => Promise.resolve([]));
 
-    expect((await cohortMembers(env.DB, 41, { reach: null, days: DAYS }))?.members).toMatchObject([{ reach: "none" }]);
+    expect(await cohortMembers(env.DB, 41, { ...EVER, days: DAYS })).toMatchObject([{ reach: "none" }]);
   });
 
   // A test record leaves only at PostHog's next calculation; until then it is neither shown nor counted. Turning
@@ -176,15 +257,14 @@ describe("a cohort's members", () => {
     for (const id of [asha, ravi, test]) await member(41, id, EARLIER);
     await env.DB.prepare("UPDATE people SET test_record = 1 WHERE id = ?1").bind(test).run();
 
-    expect((await cohortMembers(env.DB, 41, { reach: null, days: DAYS }))?.members.map(({ id }) => id)).toEqual([asha]);
-    expect(await listCohorts(env.DB, { reach: null, todayFrom: TODAY })).toMatchObject([{ members: 1 }]);
+    expect((await cohortMembers(env.DB, 41, { ...EVER, days: DAYS })).map(({ id }) => id)).toEqual([asha]);
+    expect(await listCohorts(env.DB, EVER)).toMatchObject([{ members: 1, been: 1, our_count: 1 }]);
   });
 
   it("are none of a closed or unknown cohort", async () => {
     await cohort(42, "Closed", true);
 
-    expect(await cohortMembers(env.DB, 42, { reach: null, days: DAYS })).toBeNull();
-    expect(await cohortMembers(env.DB, 43, { reach: null, days: DAYS })).toBeNull();
+    for (const id of [42, 43]) expect(await openCohort(env.DB, id)).toBeNull();
   });
 });
 

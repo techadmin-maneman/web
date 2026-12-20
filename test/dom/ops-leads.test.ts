@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clientQueryOf, keepClientQuery } from "../../apps/ops/src/clients/clients-asked.ts";
 import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
 import { leads as copy } from "../../apps/ops/src/content/leads.ts";
-import { dayNear, lastTold, lastWords, nextTold, stepWords, whyNext } from "../../apps/ops/src/leads/lead-words.ts";
+import { dayNear, lastTold, nextTold, whyNext } from "../../apps/ops/src/leads/lead-words.ts";
+import { lastWords, stepWords } from "../../apps/ops/src/lib/lead-standing.ts";
 import { keepLeadQuery, leadQueryOf } from "../../apps/ops/src/leads/leads-asked.ts";
 import { LeadFollowUp } from "../../apps/ops/src/leads/LeadFollowUp.tsx";
 import { LeadsScreen } from "../../apps/ops/src/leads/LeadsScreen.tsx";
@@ -109,7 +110,7 @@ describe("how a lead's days read", () => {
   it("tells a visit booked by its kind, and the last contact by how and what", () => {
     expect(stepWords(RAJAT)).toBe(copy.booked.consultation);
     expect(stepWords({ ...RAJAT, visit: null })).toBe(copy.steps.booked);
-    expect(stepWords({ ...RAJAT, visit: { type: "service", starts_at: LEADS_READ_AT } })).toBe(copy.booked.other);
+    expect(stepWords({ ...RAJAT, visit: { type: "service" } })).toBe(copy.booked.other);
     const last = { kind: "contact" as const, at: LEADS_READ_AT, way: "whatsapp" as const, outcome: "later" as const };
     expect(lastWords(last)).toBe("WhatsApp, asked for time");
     expect(lastWords({ ...last, kind: "replied", way: null, outcome: null })).toBe(copy.replied);

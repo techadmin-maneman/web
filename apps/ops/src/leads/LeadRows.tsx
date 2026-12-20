@@ -26,20 +26,11 @@ import { leads as copy } from "../content/leads.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
+import { lastWords, stepWords } from "../lib/lead-standing.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
 import { personPath } from "../route.ts";
-import {
-  broughtBy,
-  dayNear,
-  lastTold,
-  lastWords,
-  nextTold,
-  sourceWords,
-  STEP_TONES,
-  stepWords,
-  whyNext,
-} from "./lead-words.ts";
+import { broughtBy, dayNear, lastTold, nextTold, sourceWords, STEP_TONES, whyNext } from "./lead-words.ts";
 import type { Lead } from "./leads-api.ts";
 import styles from "./leads.module.css";
 

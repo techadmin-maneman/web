@@ -53,6 +53,7 @@
 
   --ops-row: 34px; /* a list's row: dense but not cramped */
   --ops-figure: 76px; /* a column of figures, right aligned */
+  --ops-panel-wide: 960px; /* a drawer that holds a table of many columns: a cohort's people */
   --ops-panel: 484px; /* a panel the boards draw on its own, such as the launch confirmation */
   --ops-list: none; /* a page's width: the frame's own, so a wide screen holds more, not more margin */
   --ops-aside: 18.75rem; /* a record's column of facts beside its page: a client's figures, address and notes */
@@ -82,6 +83,12 @@
   --ops-filter: 176px; /* a list's narrowest filter, and a date with its time */
   --ops-measure: 560px; /* the widest a line of words runs, and the narrowest a list of people goes */
   --ops-nav: var(--ops-tray); /* the navigation column, 236 px, as wide as a job in the tray is */
+  --ops-ten: 10px; /* between the scale's 8 and 12 px: a notice's room, and the square below */
+  --ops-mark: var(--ops-ten); /* the square that says where someone in a cohort stands, beside its word */
+  --ops-faint: 0.28; /* a bar's parts that the list beneath leaves out, beside the one it shows */
+  --ops-untouchable: var(
+    --border-subtle
+  ); /* the part of a cohort's bar not to be contacted; stronger in the dark theme */
   --ops-caption: var(--sp-12); /* the smallest words the redesign draws, 12 px: a group's name, a badge's */
   --ops-nav-folded: var(--header-h); /* the navigation folded to its icons, as wide as the header is tall */
   --ops-tile: 208px; /* the narrowest a figure's tile goes on Today */
@@ -98,6 +105,7 @@
 
   /* The shared parts' room, as the console draws them. */
   --drawer-width: var(--ops-panel);
+  --drawer-wide-width: var(--ops-panel-wide);
   --table-row-height: var(--sp-40); /* room for a row's buttons */
   /* A table's columns by what each holds (packages/ui/Table.tsx's ColumnWidth). */
   --table-column-count: var(--ops-column-narrow);
@@ -167,7 +175,7 @@
      information, the amber for something to put right and the red for something wrong. */
   --notice-pad-y: 11px;
   --notice-pad-x: 14px;
-  --notice-gap: 10px;
+  --notice-gap: var(--ops-ten);
   --notice-text: 13.5px;
   --notice-info-ground: var(--console-blue-wash);
   --notice-warning-ground: var(--console-amber-wash);

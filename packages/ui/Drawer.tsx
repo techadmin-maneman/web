@@ -9,6 +9,7 @@ import { ICONS } from "@maneman/brand/icons";
 import type { ComponentProps, ReactNode } from "react";
 import { Dialog } from "./Dialog.tsx";
 import { ChangeInDialog } from "./change-in-dialog.ts";
+import { classes } from "./classes.ts";
 import { IconButton } from "./IconButton.tsx";
 import { Held, HoldOpen, useHolds } from "./hold-open.ts";
 import styles from "./drawer.module.css";
@@ -64,6 +65,8 @@ export function Drawer(props: {
   readonly title: ReactNode;
   /** A line beneath the title: when the visit is, and with whom. */
   readonly sub?: ReactNode;
+  /** Twice as wide at a desk, for a table of many columns; as wide as the window allows short of that. */
+  readonly wide?: boolean;
   /** What the head holds at its right, before the cross: a badge. */
   readonly aside?: ReactNode;
   /**
@@ -86,7 +89,12 @@ export function Drawer(props: {
     </h2>
   );
   return (
-    <Dialog className={styles.drawer} labelledBy={props.titleId} canClose={close !== null} onDismiss={props.onDismiss}>
+    <Dialog
+      className={classes(styles.drawer, props.wide === true && styles.wide)}
+      labelledBy={props.titleId}
+      canClose={close !== null}
+      onDismiss={props.onDismiss}
+    >
       <HoldOpen value={hold}>
         <div className={styles.head}>
           {props.sub === undefined ? (

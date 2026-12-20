@@ -15,7 +15,7 @@ export interface RecordHead {
 }
 
 interface Head {
-  readonly setSub: (sub: string | undefined) => void;
+  readonly setSub: (sub: ReactNode) => void;
   readonly setOver: (over: string | undefined) => void;
   readonly setRecord: (name: string | undefined) => void;
   readonly setHeading: (heading: string | undefined) => void;
@@ -46,8 +46,11 @@ function useHeadValue<T>(set: (value: T | undefined) => void, value: T | undefin
   }, [set, value]);
 }
 
-/** A line of figures beside the title, as the dispatch board puts its week there. */
-export function useHeaderSub(sub: string | undefined): void {
+/**
+ * A line of figures beside the title, as the dispatch board puts its week there. One that holds a figure to press is
+ * kept the same while it stands, as a new one draws the head again.
+ */
+export function useHeaderSub(sub: ReactNode): void {
   useHeadValue(useContext(PageHead).setSub, sub);
 }
 

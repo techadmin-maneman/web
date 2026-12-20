@@ -321,7 +321,9 @@ describe("a tag", () => {
       const read = await request(as(delhi), `/api/clients/${KEPT}/link-tag/links`);
       return (await read.json<{ links: { id: string }[] }>()).links.map(({ id }) => id).sort();
     };
-    expect(await offered()).toEqual([STALL, OFFER, OLD_STALL, brought]);
+    // OLD_STALL is a society where we do not go: in no city of ours, and in none of theirs either.
+    expect(await offered()).toEqual([STALL, OFFER, brought]);
+    expect((await tag(KEPT, OLD_STALL, delhi)).status).toBe(400);
     expect((await tag(KEPT, STALL, delhi)).status).toBe(204);
 
     const refused = await tag(KEPT, elsewhere, delhi);

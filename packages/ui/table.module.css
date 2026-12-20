@@ -133,8 +133,9 @@
     color: var(--ui-text-muted);
   }
 
-  /* Over such rows, a sum that has moved beneath its neighbour's reads as the figures beneath it do. */
-  .table tfoot:has(.footRow) .openerMeta {
+  /* Over such rows, a sum that has moved beneath its neighbour's reads as the figures beneath it do, and still does while
+     the table is narrowed and the rows are gone. */
+  .table .footOver .openerMeta {
     font-weight: var(--weight-medium);
     color: var(--ui-text);
   }

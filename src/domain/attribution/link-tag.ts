@@ -21,9 +21,9 @@ export interface TagLink {
 /**
  * The links staff may tag the person at ?1 to, in SQL over campaign_links `l`, with the cities they reach bound at ?2
  * (reachBinding): those of no one city, of a city of theirs or that brought someone there, and the one the person is
- * tagged to already.
+ * tagged to already. A society with no city is in one all the same, where we do not go, so it is not of no one city.
  */
-const OFFERED = `(?2 IS NULL OR l.city IS NULL OR l.city IN (SELECT value FROM json_each(?2))
+const OFFERED = `(?2 IS NULL OR (l.city IS NULL AND l.kind <> 'society') OR l.city IN (SELECT value FROM json_each(?2))
   OR ${broughtWithinReachSql("l.id", "?2")}
   OR l.id = (SELECT tagged_link_id FROM person_attribution WHERE person_id = ?1))`;
 

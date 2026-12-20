@@ -1,19 +1,21 @@
 /*
  * Growth · Cohorts (./CohortsScreen.tsx), drawn from what the console's tables and drawers already draw. These are the
- * few things those lack: a long name wrapping within its column, a member's day kept on one line, a member's city under
- * their name on a phone's card, a name a finger's tap tall in the drawer, and the room around the templates and over
- * the call list.
+ * few things those lack: where a cohort's people stand as a bar, its key and each person's mark, in one set of colours;
+ * the choices over a list and over a message; a row's buttons beside its name on a phone's card; a long name wrapping
+ * within its column; and the notes beneath a table.
  */
 
-/* A cohort's or a member's long name wraps within its column, rather than pushing the columns after it out of view. */
+/* A cohort's or a person's long name wraps within its column, rather than pushing the columns after it out of view. */
 .cohorts th[scope="row"],
 .members th[scope="row"],
+.people th[scope="row"],
 .calls th[scope="row"] {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-/* The day a member joined, "18 Sep", and a number to call, on one line however narrow the drawer leaves its column. */
+/* The day someone joined, "18 Sep", and a number, on one line however narrow the drawer leaves its column. */
+.oneLine,
 .members td:nth-child(3),
 .calls td:nth-child(2) {
   white-space: nowrap;
@@ -26,7 +28,165 @@
 
 /* The call list's name, over what its calls are for, as far below the drawer's head as the message's check is. */
 .callsTitle {
-  margin: var(--sp-16) 0 var(--sp-12);
+  margin: 0 0 var(--sp-12);
+}
+
+/* ---- Where people stand ---- */
+
+/* Each way's colour, one for the bar, its key, the choices and a person's mark; always beside its word. Lost is an edge
+   alone, and the greys follow the theme. */
+.booked {
+  --stands: var(--status-done);
+}
+
+.contacted {
+  --stands: var(--border-control);
+}
+
+.notContacted {
+  --stands: var(--status-attention);
+}
+
+.dontContact {
+  --stands: var(--ops-untouchable);
+}
+
+.lost {
+  --stands: transparent;
+
+  box-shadow: inset 0 0 0 var(--hairline) var(--border-control);
+}
+
+.square {
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--ops-mark);
+  height: var(--ops-mark);
+  margin-right: var(--sp-8);
+  background: var(--stands);
+}
+
+/* Squares and words on one line; what is said beneath starts where the word does. */
+.mark {
+  white-space: nowrap;
+}
+
+.underMark {
+  padding-left: calc(var(--ops-mark) + var(--sp-8));
+}
+
+.bar {
+  display: flex;
+  gap: var(--sp-2);
+  height: var(--sp-8);
+}
+
+.bar > span {
+  --people: 0;
+
+  flex: var(--people) 0 0;
+  background: var(--stands);
+}
+
+/* The parts its list leaves out. */
+.bar > .faint {
+  opacity: var(--ops-faint);
+}
+
+/* What is left to the fullest cohort's length. */
+.bar > .rest {
+  background: none;
+}
+
+/* In a row, the bar stands clear of the row's top as its key does of its foot. */
+.came .bar {
+  margin-top: var(--sp-4);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  /* A key on two lines keeps them far enough apart to press the one meant. */
+  gap: var(--sp-8) var(--sp-12);
+  margin-top: var(--sp-4);
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
+
+.key > span {
+  white-space: nowrap;
+}
+
+.key > span:not(.drawsTheEye) button {
+  font-weight: var(--weight-regular);
+}
+
+.key .square {
+  width: var(--sp-8);
+  height: var(--sp-8);
+  margin-right: var(--sp-4);
+}
+
+.drawsTheEye {
+  color: var(--ui-text);
+}
+
+/* ---- Choices ---- */
+
+.standing {
+  display: grid;
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--sp-20) var(--sp-4);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+
+.whom {
+  display: grid;
+  gap: var(--sp-8);
+  margin: var(--sp-12) 0;
+}
+
+.legend {
+  font-size: var(--fs-14);
+  font-weight: var(--weight-medium);
+}
+
+/* ---- The two tables ---- */
+
+/* The flag stands beside a cohort's name while there is room, and beneath it where there is none. */
+.flagged {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
+}
+
+/* Which days "before" is, who of those who came is not counted, when PostHog was read: beneath its table. */
+.notes {
+  max-width: var(--ops-measure);
+  padding: var(--sp-12) var(--row-inset) 0;
+  font-size: var(--fs-13);
+  line-height: var(--lh-145);
+  color: var(--ui-text-muted);
+}
+
+.notes p {
+  margin: 0;
+}
+
+/* What a phone's row says of someone, a line for each thing. */
+.lines,
+.lines > span {
+  display: block;
+}
+
+.markLine {
+  color: var(--ui-text);
 }
 
 /* Where the members are a table, not a phone's cards (packages/ui/table.module.css, to 600 px), half the room between
@@ -44,6 +204,52 @@
   .members :is(th, td):not(:last-child) {
     padding-right: var(--sp-4);
   }
+
+  /* Words after a column of figures, which end where they would begin. */
+  .cohorts :is(th, td):is(.came, .since) {
+    padding-left: var(--sp-24);
+  }
+
+  /* The bar takes what the page gives it, and the total's words beneath it run on to a second line. */
+  .cohorts :is(th, td).came {
+    width: 46%;
+    min-width: var(--ops-area);
+  }
+
+  .cohorts tfoot td.came {
+    white-space: normal;
+  }
+}
+
+/* In a window little wider than a phone's, the columns close up, so every one of them is in view. */
+@media (min-width: 601px) and (max-width: 760px) {
+  .people :is(th, td):not(:first-child),
+  .cohorts :is(th, td):not(:first-child, .came) {
+    padding-left: var(--sp-4);
+  }
+
+  /* But for the source, the third from the end, which is the last once the two after it stand beneath it. */
+  .people :is(th, td):not(:last-child, :nth-last-child(3)),
+  .cohorts :is(th, td):not(:last-child) {
+    padding-right: var(--sp-4);
+  }
+
+  .people thead th,
+  .cohorts thead th,
+  .people thead th button,
+  .cohorts thead th button {
+    white-space: normal;
+  }
+
+  .people thead th button,
+  .cohorts thead th button {
+    text-align: inherit;
+  }
+
+  .cohorts :is(th, td).came {
+    min-width: 0;
+    padding-left: var(--sp-12);
+  }
 }
 
 /* On a phone's card, a line of wrapped boxes, the city takes the line under the name. */
@@ -59,13 +265,90 @@
   .calls td a {
     min-height: var(--tap);
   }
+
+  /* Over a number, the tap reaches past the name and takes no room, so the number stays as close under it as at a desk,
+     however many lines the name takes. */
+  .people th[scope="row"] a {
+    position: relative;
+  }
+
+  .people th[scope="row"] a::after {
+    position: absolute;
+    inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+    content: "";
+  }
 }
 
-/* On a phone's card that tap reaches into the card's room and over the line beneath, so the city stands under the name
-   as close as a card's lines do. */
+/* On a phone, or under a finger, each of the key's parts is pressed in a finger's height. */
+@media (max-width: 600px), (pointer: coarse) {
+  .key {
+    gap: 0 var(--sp-16);
+    margin-top: 0;
+  }
+
+  .key > span {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .key button {
+    min-height: var(--tap);
+  }
+}
+
 @media (max-width: 600px) {
+  /* On a phone's card that tap reaches into the card's room and over the line beneath, so the city stands under the name
+     as close as a card's lines do. */
   .members th[scope="row"] a {
     position: relative;
     margin-block: calc(var(--sp-12) * -1);
+  }
+
+  .standing {
+    padding-inline: 0;
+  }
+
+  /* A cohort's card: its buttons at the top right, beside its name. Every rule here outweighs the cards' own. */
+  .cohorts[data-cards] tbody tr {
+    position: relative;
+  }
+
+  .cohorts[data-cards] tbody tr > th[scope="row"] {
+    align-items: center;
+    min-height: var(--tap);
+    padding-top: 0;
+  }
+
+  .cohorts[data-cards] tbody tr:has(td:last-child button) > th[scope="row"] {
+    padding-right: calc(var(--tap) * 2 + var(--sp-24));
+  }
+
+  .cohorts[data-cards]:has(td:last-child button) tbody tr > td.ways:last-child {
+    position: absolute;
+    top: var(--sp-12);
+    right: var(--row-inset);
+    width: auto;
+    padding: 0;
+  }
+
+  /* The bar runs the card's width, unnamed: its key says what it is. */
+  .cohorts[data-cards] tr:has(> td.came:not(:empty)) > td.came:not(:empty) {
+    display: block;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .cohorts[data-cards] tr:has(> td.came:not(:empty)) > td.came:not(:empty)::before {
+    content: none;
+  }
+
+  .cohorts[data-cards] tfoot tr > td:not(:empty) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    white-space: normal;
+  }
+
+  .cohorts[data-cards] tfoot tr > td:not(:empty)::before {
+    margin-right: auto;
   }
 }

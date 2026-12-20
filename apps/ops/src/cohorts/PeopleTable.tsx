@@ -1,5 +1,5 @@
-// The people behind a figure, in the drawer it opens: each by their name, the way to their page, over where they are,
-// with what the list says of them beside it. A cohort's (./LeadGroups.tsx) and a campaign link's
+// The people behind a figure, in the drawer it opens: each by their name, the way to their page, over one thing more,
+// with what the list says of them beside it. A cohort's (./CohortPeople.tsx) and a campaign link's
 // (../campaign-links/PeopleDrawer.tsx).
 
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -16,11 +16,14 @@ import styles from "./cohorts.module.css";
 /** A person as a list names them. */
 export interface Named {
   readonly id: string;
-  readonly name: string;
-  readonly place: string | null;
+  readonly name: ReactNode;
+  /** Beneath it: where they are, or their number. */
+  readonly beneath: ReactNode;
 }
 
 export function PeopleTable<Row>(props: {
+  /** In a wide drawer, its columns as far apart as a page's; close together otherwise. */
+  readonly roomy?: boolean;
   readonly view: TableView<Row>;
   readonly titleId: string;
   /** The search's name, and what is said where the list holds no one. */
@@ -35,7 +38,7 @@ export function PeopleTable<Row>(props: {
     <>
       <Narrowing view={view} label={words.find} />
       <TableScroll labelledBy={props.titleId}>
-        <Table className={styles.members}>
+        <Table className={props.roomy === true ? styles.people : styles.members}>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -43,14 +46,14 @@ export function PeopleTable<Row>(props: {
           </thead>
           <tbody>
             {view.shown.map((row) => {
-              const { id, name, place } = props.named(row);
+              const { id, name, beneath } = props.named(row);
               return (
                 <tr key={id}>
                   <RowHead>
                     <OpsLink className={textLinkLook({ compact: true })} to={personPath(id)}>
                       {name}
                     </OpsLink>
-                    {place !== null && <CellDetail>{place}</CellDetail>}
+                    {beneath !== null && <CellDetail>{beneath}</CellDetail>}
                   </RowHead>
                   {props.cells(row)}
                 </tr>

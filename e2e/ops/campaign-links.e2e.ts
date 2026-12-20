@@ -3,7 +3,7 @@
 // record's foot. Retire was asked in the row's cell of buttons, its question and an unlabelled icon squeezed beside
 // Copy and the QR codes, and a retired link kept its QR buttons.
 
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
@@ -267,6 +267,21 @@ test("places everyone under the links, and opens those referred and those neithe
   // Narrowed, the table no longer holds every link, so only its own total stands.
   await page.getByRole("search", { name: copy.find }).getByRole("searchbox").fill("green");
   await expectTotals(page, page.getByRole("table"), [tables.total, "Rs. 5,000", "12", "3"]);
+});
+
+// At this width the people stand beneath the visits, in the total too.
+test("draws the people's total as the figure over it, the table narrowed or not", async ({ page }) => {
+  await open(page, { width: 1024, height: 900 }, PEOPLE);
+  const total = page.getByRole("table").locator("tfoot tr").first();
+  const visits = total.getByRole("cell", { name: /12/ });
+  const people = visits.locator("span").filter({ hasText: copy.columns.people }).first();
+  const ink = (figure: Locator) =>
+    figure.evaluate((said) => [getComputedStyle(said).color, getComputedStyle(said).fontWeight]);
+  await expect(people).toBeVisible();
+  expect(await ink(people)).toEqual(await ink(visits));
+  await page.getByRole("search", { name: copy.find }).getByRole("searchbox").fill("green");
+  await expect(total).toContainText(tables.total);
+  expect(await ink(people)).toEqual(await ink(visits));
 });
 
 // Growth without Clients & Care may count the people, and not see who they are.

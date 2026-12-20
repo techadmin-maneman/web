@@ -42,5 +42,11 @@ export function filterWords(range: DayRange, limits: DayLimits): string | null {
 }
 
 /** Words after a filter's name: "Joined last 7 days", but "Joined Mon, 7 Dec". */
-export const afterName = (words: string): string =>
+const afterName = (words: string): string =>
   /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),/.test(words) ? words : words.charAt(0).toLowerCase() + words.slice(1);
+
+/** A filter's name before its days, as its pill says them: "Joined last 7 days"; null while no day is chosen. */
+export function namedWords(label: string, range: DayRange, limits: DayLimits): string | null {
+  const chosen = filterWords(realDays(range), limits);
+  return chosen === null ? null : `${label} ${afterName(chosen)}`;
+}

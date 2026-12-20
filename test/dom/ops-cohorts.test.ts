@@ -1,8 +1,8 @@
 // Growth · Cohorts in the console (apps/ops/src/cohorts/; ADR 0366): the cohorts marked for the console with their
 // clients, one opened to its members and how each is reached, a WhatsApp message to them and the list of those to call
 // (ADR 0367); and a client's use of the site and the app, on their page (apps/ops/src/clients/SiteUse.tsx) and beside
-// their chat (apps/ops/src/care/ClientPanel.tsx). The people who have not booked yet, above them on the page, are in
-// ./ops-lead-groups.test.ts. Every name and number is made up.
+// their chat (apps/ops/src/care/ClientPanel.tsx). The people who reached us, above them on the page, and the days both
+// tables count people in, are in ./ops-lead-groups.test.ts. Every name and number is made up.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -11,6 +11,8 @@ import type { TemplateName } from "../../src/config/message-templates.ts";
 import { ClientUse } from "../../apps/ops/src/care/ClientPanel.tsx";
 import { CohortsScreen } from "../../apps/ops/src/cohorts/CohortsScreen.tsx";
 import { SiteUse, whenOf } from "../../apps/ops/src/clients/SiteUse.tsx";
+import type { Cohort, CohortMember } from "../../apps/ops/src/cohorts/cohorts-api.ts";
+import { clients } from "../../apps/ops/src/content/clients.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
 import { CLOSE, DISMISS, review, states } from "../../packages/ui/words.ts";
@@ -18,7 +20,7 @@ import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { leadGroups } from "./lead-groups-fixtures.ts";
+import { afterSend, callsOf, leadGroups, member, sendAnswer, type SendAsked } from "../../e2e/ops/fixtures/cohorts.ts";
 
 // As once WhatsApp has approved every next version, when the send's words are no longer the template it is asked for by.
 vi.mock("../../src/config/template-versions.ts", async (original) => {
@@ -31,21 +33,37 @@ const OTHER = "22222222-2222-4222-8222-222222222222";
 const THIRD = "33333333-3333-4333-8333-333333333333";
 const SYNCED = "2026-12-06T08:41:00.000Z";
 
-const COHORTS = {
-  cohorts: [
-    { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED, members: 3, joined_today: 1 },
-    { id: 42, name: "Paid, never fitted", posthog_count: 0, synced_at: null, members: 0, joined_today: 0 },
-  ],
+const PAID_LATER: Cohort = {
+  id: 41,
+  name: "Booked, never paid",
+  posthog_count: 14,
+  our_count: 3,
+  synced_at: SYNCED,
+  members: 3,
+  not_contacted: 2,
+  been: 4,
+  booked_or_paid: 1,
+};
+const UNREAD: Cohort = {
+  id: 42,
+  name: "Paid, never fitted",
+  posthog_count: 5,
+  our_count: 0,
+  synced_at: null,
+  members: 0,
+  not_contacted: 0,
+  been: 0,
+  booked_or_paid: 0,
 };
 
-const MEMBERS = {
-  cohort: { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED },
-  members: [
-    { id: CLIENT, name: "Asha Rao", city: "Gurgaon", stage: "lead", joined_at: SYNCED, reach: "whatsapp" },
-    { id: OTHER, name: "Ravi Kumar", city: null, stage: "consulted", joined_at: SYNCED, reach: "call" },
-    { id: THIRD, name: "Meera Shah", city: "Pune", stage: "lead", joined_at: SYNCED, reach: "none" },
-  ],
-};
+const MEMBERS = [
+  member({ id: CLIENT, name: "Asha Rao", mobile: "+919810000001", city: "Gurgaon", reach: "whatsapp" }),
+  member({ id: OTHER, name: "Ravi Kumar", mobile: "+919810000002", stage: "consulted", reach: "call" }),
+  member({ id: THIRD, name: "Meera Shah", city: "Pune", status: "dont_contact" }),
+];
+
+/** The days the page opens on, as a send has them. */
+const DAYS = { joined_from: "2026-11-07", joined_to: "2026-12-06" };
 
 const RECORDING = "https://eu.posthog.com/project/384810/replay/0193a7f0-0000-7000-8000-000000000001";
 const PERSON = "https://eu.posthog.com/project/384810/person/0123456789abcdef0123456789abcdef";
@@ -66,22 +84,16 @@ const USAGE = {
 
 const links = () => [...page.querySelectorAll("a")].map((link) => [link.textContent, link.href, link.target]);
 
-const CALLS = { calls: [{ id: OTHER, name: "Ravi Kumar", city: null, mobile: "+919810000002" }] };
-
-/** What a send would do, or did: Asha takes it, and had the app's message lately; Ravi is to call. */
-const reachOf = (template: string, confirm: boolean) => ({
-  members: 3,
-  sending: template === "cohort_app_v1" ? 0 : 1,
-  to_call: 1,
-  had_it: template === "cohort_app_v1" ? 1 : 0,
-  sent: confirm,
-});
+/** Asha had the app's message lately. */
+const hadIt = (template: string) => (template === "cohort_app_v1" ? [CLIENT] : []);
 
 let page: HTMLDivElement;
 let root: Root;
 let answers: Record<string, unknown>;
+/** The clients in "Booked, never paid": a message sent changes where they stand. */
+let members: readonly CohortMember[];
 /** Each send asked for, as the console sent it. */
-let sends: { template: string; confirm: boolean }[];
+let sends: SendAsked[];
 /** The send's answer, where a test makes the API refuse it: every ask of it, or only its confirm. */
 let refusing: string | null;
 let refusingConfirm: string | null;
@@ -89,8 +101,16 @@ let refusingConfirm: string | null;
 let failing: (() => Promise<Response>) | null;
 /** What every send's answer waits for, where a test holds it back. */
 let held: Promise<unknown>;
-/** The reach every ask gives, where a test sets it. */
+/** What every ask says of those not contacted, where a test sets it. */
 let reach: { sending: number; to_call: number; had_it: number } | null;
+
+/** What the API says of "Booked, never paid" as its clients now stand. */
+function answerOf41(pathname: string): unknown {
+  const { id, name, posthog_count, synced_at } = PAID_LATER;
+  if (pathname === "/api/cohorts/41") return { cohort: { id, name, posthog_count, synced_at }, members };
+  if (pathname === "/api/cohorts/41/calls") return callsOf(members, ({ city }) => city);
+  return undefined;
+}
 
 beforeEach(() => {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -99,11 +119,10 @@ beforeEach(() => {
   openDialogsAsJsdomCan();
   answers = {
     "/api/lead-groups": leadGroups(),
-    "/api/cohorts": COHORTS,
-    "/api/cohorts/41": MEMBERS,
-    "/api/cohorts/41/calls": CALLS,
+    "/api/cohorts": { cohorts: [PAID_LATER, UNREAD] },
     [`/api/clients/${CLIENT}/usage`]: USAGE,
   };
+  members = MEMBERS;
   sends = [];
   refusing = null;
   refusingConfirm = null;
@@ -115,20 +134,20 @@ beforeEach(() => {
     contractChecked("ops", (url: string, init: RequestInit) => {
       const { pathname } = new URL(url, "https://ops.maneman.test");
       if (pathname === "/api/cohorts/41/sends") {
-        const asked = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
-          template: string;
-          confirm: boolean;
-        };
+        const asked = JSON.parse(typeof init.body === "string" ? init.body : "{}") as SendAsked;
         sends.push(asked);
         if (failing !== null && !asked.confirm) return failing();
         const refusal = refusing ?? (asked.confirm ? refusingConfirm : null);
-        return held.then(() =>
-          refusal === null
-            ? Response.json({ ...reachOf(asked.template, asked.confirm), ...reach })
-            : Response.json({ error: { code: refusal, request_id: "r-2" } }, { status: 409 }),
-        );
+        return held.then(() => {
+          if (refusal !== null) {
+            return Response.json({ error: { code: refusal, request_id: "r-2" } }, { status: 409 });
+          }
+          const answer = sendAnswer(members, asked, hadIt(asked.template));
+          if (asked.confirm) members = afterSend(members, asked, "2026-12-06T10:00:00.000Z");
+          return Response.json({ ...answer, not_contacted: { ...answer.not_contacted, ...reach } });
+        });
       }
-      const answer = answers[pathname];
+      const answer = pathname in answers ? answers[pathname] : answerOf41(pathname);
       if (answer !== undefined) return Promise.resolve(Response.json(answer));
       return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
     }),
@@ -204,31 +223,71 @@ async function type(input: HTMLInputElement | null | undefined, value: string) {
 const namesIn = (where: ParentNode | null) =>
   [...(where?.querySelectorAll("tbody th") ?? [])].map((name) => (name.querySelector("a") ?? name).textContent);
 
+/** The choices in the drawer, each said with its count. */
+const choices = () => [...(drawer()?.querySelectorAll<HTMLButtonElement>('button[role="radio"]') ?? [])];
+const chosen = () => choices().find((each) => each.getAttribute("aria-checked") === "true")?.textContent;
+
 describe("the Cohorts page", () => {
-  it("lists each cohort with its clients, and opens one to its members and how each is reached", async () => {
+  it("lists each cohort by our count, those not contacted, and how many booked or paid since", async () => {
     await show(createElement(CohortsScreen));
-    const rows = listed().map((each) => each.textContent);
+    const rows = listed().map((row) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent));
+    const ways = copy.send.open + copy.calls.open;
     expect(rows).toEqual([
-      expect.stringContaining("Booked, never paid"),
-      expect.stringContaining("Paid, never fitted"),
+      [`Booked, never paid${copy.differs(14, 3)}`, "3", "2", copy.since(1, 4), ways],
+      // Its size is held against PostHog's only once it has been read, and no one in it is to ask.
+      ["Paid, never fitted", "0", "0", expect.stringContaining("—"), ""],
     ]);
-    expect(rows[0]).toContain("14");
+  });
 
-    await act(async () => {
-      page.querySelector<HTMLButtonElement>(`button[aria-label="${copy.open("Booked, never paid")}"]`)?.click();
-      await answered();
-    });
+  it("says nothing of PostHog's count where it is ours too", async () => {
+    answers["/api/cohorts"] = { cohorts: [{ ...PAID_LATER, our_count: 14 }] };
+    await show(createElement(CohortsScreen));
+    expect(listed()[0]?.querySelector("th")?.textContent).toBe("Booked, never paid");
+  });
 
-    const reached = [...(document.querySelector("dialog")?.querySelectorAll("tbody tr") ?? [])].map((row) => [
-      row.querySelector("th a")?.textContent,
-      row.querySelector("th a + span")?.textContent,
-      row.lastElementChild?.textContent,
+  it("opens one to its clients, each with where they stand, their stage and how each is reached", async () => {
+    await openCohort();
+    const none = expect.stringContaining("—") as string;
+    const { whatsapp, call } = copy.people.reach;
+    // In the narrowest window the last two columns stand beneath the source (packages/ui/table.module.css).
+    const direct = (reach?: string) =>
+      `Direct${copy.people.joined}: 3 Dec${reach === undefined ? "" : `${copy.people.reachBy}: ${reach}`}`;
+    const { not_contacted: notContacted, dont_contact: dontContact } = copy.statuses;
+    const rows = [...(drawer()?.querySelectorAll("tbody tr") ?? [])].map((row) =>
+      [...row.querySelectorAll("th, td")].map((cell) => cell.textContent),
+    );
+    const { lead, consulted } = clients.stages;
+    expect(rows).toEqual([
+      ["Asha Rao+91 98100 00001", notContacted, "Gurgaon", lead, none, direct(whatsapp), "3 Dec", whatsapp],
+      ["Ravi Kumar+91 98100 00002", notContacted, none, consulted, none, direct(call), "3 Dec", call],
+      ["Meera Shah", dontContact, "Pune", lead, none, direct(), "3 Dec", none],
     ]);
-    expect(reached).toEqual([
-      ["Asha Rao", "Gurgaon", copy.members.reach.whatsapp],
-      ["Ravi Kumar", undefined, copy.members.reach.call],
-      ["Meera Shah", "Pune", copy.members.reach.none],
+    expect(choices().map((each) => each.textContent)).toEqual([
+      `${copy.people.all}3`,
+      `${copy.statuses.not_contacted}2`,
+      `${copy.statuses.dont_contact}1`,
     ]);
+    expect(chosen()).toBe(`${copy.people.all}3`);
+  });
+
+  it("opens one on those not contacted from their figure", async () => {
+    await show(createElement(CohortsScreen));
+    const figure = copy.openOn(copy.standing(2, "not_contacted"), "Booked, never paid");
+    await press(page.querySelector<HTMLButtonElement>(`button[aria-label="${figure}"]`));
+    expect(chosen()).toBe(`${copy.statuses.not_contacted}2`);
+    expect(namesIn(drawer())).toEqual(["Asha Rao", "Ravi Kumar"]);
+  });
+
+  it.each([
+    [copy.send, DISMISS.cancel],
+    [copy.calls, DISMISS.back],
+  ])("opens one's message or call list from its row, left for the page again", async (way, leave) => {
+    await show(createElement(CohortsScreen));
+    const name = way.openFor("Booked, never paid");
+    await press(page.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`));
+    expect(choices()).toHaveLength(3);
+    await press(buttonIn(drawer(), leave));
+    expect(drawer()).toBeNull();
   });
 
   it("scrolls a cohort's members sideways in its drawer, the scroll named by the cohort", async () => {
@@ -246,10 +305,19 @@ describe("the Cohorts page", () => {
     expect(name?.textContent).toBe("Booked, never paid");
   });
 
-  it("gives today's update by its time, and none for a cohort the sync has yet to read", async () => {
+  it("says when they were last read, by the one read longest ago, and nothing while one never was", async () => {
     await show(createElement(CohortsScreen));
-    const updated = listed().map((row) => row.lastElementChild?.textContent);
-    expect(updated).toEqual(["2:11 pm", expect.stringContaining("—")]);
+    const said = () => page.querySelector('[aria-labelledby="cohorts"]')?.textContent;
+    expect(said()).toContain(copy.foot(null));
+
+    answers["/api/cohorts"] = {
+      cohorts: [PAID_LATER, { ...UNREAD, posthog_count: 0, synced_at: "2026-12-06T07:41:00.000Z" }],
+    };
+    act(() => {
+      root.render(null);
+    });
+    await show(createElement(CohortsScreen));
+    expect(said()).toContain(copy.foot("1:11 pm"));
   });
 });
 
@@ -285,7 +353,7 @@ describe("a cohort's drawer", () => {
 
 describe("a cohort's WhatsApp message", () => {
   it.each([
-    [{ sending: 2, to_call: 0, had_it: 0 }, keptWhole("2 of 3 will get it.")],
+    [{ sending: 2, to_call: 0, had_it: 0 }, keptWhole("2 of 2 will get it.")],
     [{ sending: 0, to_call: 1, had_it: 1 }, keptWhole("No one will get it; 1 to call.")],
     [{ sending: 0, to_call: 0, had_it: 2 }, "No one will get it."],
   ])("says only what there is to say of %j", async (asked, line) => {
@@ -334,7 +402,7 @@ describe("a cohort's WhatsApp message", () => {
     await press(buttonIn(drawer(), review.send));
 
     expect(drawer()?.textContent).toContain(copy.send.errors.nobody_to_send);
-    expect(drawer()?.textContent).toContain(copy.send.reach(0, 3, 1));
+    expect(drawer()?.textContent).toContain(copy.send.reach(0, 2, 1));
     expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
     await press(buttonIn(drawer(), DISMISS.cancel));
     expect(namesIn(drawer())).toHaveLength(3);
@@ -373,7 +441,7 @@ describe("a cohort's WhatsApp message", () => {
     await press(buttonIn(drawer(), states.retry));
     expect(document.activeElement?.getAttribute("aria-label")).toBe(copy.send.open);
     await answer.go();
-    expect(drawer()?.textContent).toContain(copy.send.reach(1, 3, 1));
+    expect(drawer()?.textContent).toContain(copy.send.reach(1, 2, 1));
     expect(sends.every((each) => !each.confirm)).toBe(true);
   });
 
@@ -382,13 +450,13 @@ describe("a cohort's WhatsApp message", () => {
     await openCohort();
     await press(buttonIn(drawer(), copy.send.open));
     const figures = drawer()?.querySelector('[role="status"]');
-    expect(figures?.textContent).toBe(copy.send.reach(1, 3, 1));
+    expect(figures?.textContent).toBe(copy.send.reach(1, 2, 1));
     const last = [...(drawer()?.querySelectorAll('input[type="radio"]') ?? [])].at(-1);
     expect(last?.compareDocumentPosition(figures ?? document)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
     expect(drawer()?.querySelector('[role="status"]')).toBe(figures);
-    expect(figures?.textContent).toBe(`${copy.send.reach(0, 3, 1)}${copy.send.hadIt(1)}`);
+    expect(figures?.textContent).toBe(`${copy.send.reach(0, 2, 1)}${copy.send.hadIt(1)}`);
   });
 
   it("says why a confirm was refused, and can be confirmed again", async () => {
@@ -408,34 +476,41 @@ describe("a cohort's WhatsApp message", () => {
     await press(buttonIn(drawer(), copy.send.open));
 
     expect(drawer()?.textContent).toContain(copy.send.question);
-    expect(drawer()?.textContent).toContain(copy.send.reach(1, 3, 1));
+    expect(drawer()?.textContent).toContain(copy.send.reach(1, 2, 1));
     expect(drawer()?.textContent).toContain("Hi {first name}, still thinking it over?");
     // The words are those the send goes out in, though it is asked for by the first version's name.
     expect(drawer()?.textContent).toContain("A free demo at home answers every question.");
+    const asked = { ...DAYS, whom: "both", confirm: false };
     expect(sends).toEqual([
-      { template: "cohort_consultation_v1", confirm: false },
-      { template: "cohort_app_v1", confirm: false },
+      { ...asked, template: "cohort_consultation_v1" },
+      { ...asked, template: "cohort_app_v1" },
     ]);
 
     await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
-    expect(drawer()?.textContent).toContain(copy.send.reach(0, 3, 1));
+    expect(drawer()?.textContent).toContain(copy.send.reach(0, 2, 1));
     expect(drawer()?.textContent).toContain(copy.send.hadIt(1));
     expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
 
     await press(drawer()?.querySelector<HTMLInputElement>('input[type="radio"]:not(:checked)'));
     await press(buttonIn(drawer(), review.send));
-    expect(sends.at(-1)).toEqual({ template: "cohort_consultation_v1", confirm: true });
+    expect(sends.at(-1)).toEqual({
+      ...DAYS,
+      template: "cohort_consultation_v1",
+      whom: "not_contacted",
+      confirm: true,
+    });
     expect(drawer()?.textContent).toContain(copy.send.done(1));
     expect(drawer()?.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
   });
 
-  it("says why a template cannot go yet, and sends nothing", async () => {
+  it("says why a template cannot go yet, with no count of whom, and sends nothing", async () => {
     refusing = "template_awaiting";
     await openCohort();
     await press(buttonIn(drawer(), copy.send.open));
 
     expect(drawer()?.textContent).toContain(copy.send.errors.template_awaiting);
+    expect(choices()).toEqual([]);
     expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
     expect(sends.every((each) => !each.confirm)).toBe(true);
   });
@@ -478,13 +553,12 @@ describe("a cohort's call list", () => {
   });
 
   it("says when it cannot be read, and is read again on asking", async () => {
-    const calls = answers["/api/cohorts/41/calls"];
-    Reflect.deleteProperty(answers, "/api/cohorts/41/calls");
+    answers["/api/cohorts/41/calls"] = undefined;
     await openCohort();
     await press(buttonIn(drawer(), copy.calls.open));
     expect(drawer()?.textContent).toContain(states.failed);
 
-    answers["/api/cohorts/41/calls"] = calls;
+    Reflect.deleteProperty(answers, "/api/cohorts/41/calls");
     await press(buttonIn(drawer(), states.retry));
     expect(namesIn(drawer())).toEqual(["Ravi Kumar"]);
   });

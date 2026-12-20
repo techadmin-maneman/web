@@ -21,7 +21,7 @@ import { Field, RefusedBoxes, type FieldControl } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
-import { afterName, daysIn, filterWords, formWords, realDays } from "./period-words.ts";
+import { daysIn, filterWords, formWords, namedWords, realDays } from "./period-words.ts";
 import { Popover } from "./Popover.tsx";
 import type { RangeProps } from "./useChoosingDays.ts";
 import styles from "./date-range.module.css";
@@ -106,8 +106,7 @@ export function DateRange({
 }) {
   const { label, range, whole = false, cleared = NONE, say = asGiven } = props;
   const pill = useRef<HTMLDivElement>(null);
-  const chosen = filterWords(realDays(range), props);
-  const days = named && chosen !== null ? `${label} ${afterName(chosen)}` : chosen;
+  const days = named ? namedWords(label, range, props) : filterWords(realDays(range), props);
   const words = say(days ?? any);
   const on = range.from !== "" || range.to !== "";
   const clears = on && !whole;
