@@ -254,7 +254,7 @@ export function registerClientAuth(app: App): void {
     }
 
     // A code that verifies is never an erased person's: the erasure voids their codes.
-    const name = (await liveContact(db, verification.personId))?.name;
+    const contact = await liveContact(db, verification.personId);
     const token = await openSession(db, {
       kind: "client",
       subjectId: verification.personId,
@@ -262,13 +262,9 @@ export function registerClientAuth(app: App): void {
       now,
     });
     setClientCookie(c, token);
-    await keepNumberProved(db, verification.personId, now)
-      .run()
-      .catch((error: unknown) => {
-        log.warn("lead_not_marked", { person_id: verification.personId, error });
-      });
+    if (contact !== null) await keepNumberProved(db, { mobile: contact.mobileE164, now, log });
     log.info("client_logged_in", { person_id: verification.personId });
-    return c.json({ verified: true as const, first_name: firstNameOf(name ?? "") }, 200);
+    return c.json({ verified: true as const, first_name: firstNameOf(contact?.name ?? "") }, 200);
   });
 
   app.openapi(logoutRoute, async (c) => {

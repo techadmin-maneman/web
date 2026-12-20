@@ -6,6 +6,7 @@
 
 import type { LossExtent } from "../../config/booking.ts";
 import type { PageTouch } from "../attribution/lead-touch.ts";
+import { numberProvedStatement } from "../clients/number-checked.ts";
 import { personByMobile } from "../clients/people.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
@@ -29,6 +30,8 @@ interface BookingLead {
   readonly proposedVisitDate: string | null;
   readonly attribution: LeadAttribution;
   readonly requestId: string;
+  /** Whether a code proved the number, as a booking on the site asks for one. */
+  readonly numberProved?: boolean;
   readonly now: Date;
 }
 
@@ -72,6 +75,8 @@ export async function saveBookingLead(db: D1Database, lead: BookingLead): Promis
         attribution.landing_path ?? null,
         lead.requestId,
       ),
+
+    ...(lead.numberProved === true ? [numberProvedStatement(db, lead.mobileE164, lead.now)] : []),
 
     db
       .prepare(

@@ -4,6 +4,7 @@
 import type { Context } from "hono";
 import { personWithMobile } from "../domain/booking/form-person.ts";
 import { leadNumberProved } from "../domain/booking/public-lead.ts";
+import { keepNumberProved } from "../domain/clients/number-checked.ts";
 import { mobileHashOf, numberProved, numberProvedLately } from "../domain/clients/number-codes.ts";
 import { toE164 } from "../lib/mobile.ts";
 import type { AppEnv } from "./context.ts";
@@ -23,6 +24,7 @@ async function markProved(c: Context<AppEnv>, mobileE164: string): Promise<void>
   if (!(await numberProvedLately(db, { mobileHash, now }))) return;
   const personId = await personWithMobile(db, mobileE164);
   if (personId !== null) await leadNumberProved(db, { personId, ipHash: (await visitorOf(c)).ipHash, now });
+  await keepNumberProved(db, { mobile: mobileE164, now, log: c.var.log });
 }
 
 /**

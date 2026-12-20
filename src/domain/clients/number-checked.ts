@@ -3,6 +3,7 @@
 // proves it, so one digit typed wrong makes a record nobody answers on, while the person writes to us from their own.
 
 import { hasNumberSql } from "../../lib/mobile.ts";
+import type { Logger } from "../../log.ts";
 import { withinReach } from "./places.ts";
 
 /** The most digits an E.164 number has, with its +. */
@@ -24,18 +25,32 @@ const numberProvedSql = (p: string): string => `(
   OR EXISTS (SELECT 1 FROM sessions signed WHERE signed.subject_kind = 'client' AND signed.subject_id = ${p}.id))`;
 
 /**
- * Keeps for good, on the last lead of theirs, that a code proved the person's number, on the site or signing in to the
- * app, whatever they have booked; nothing where a lead of theirs says so already. Everyone has a lead from the day they
- * are on record.
+ * Keeps for good that a code proved `mobile`, on the site or signing in to the app, on the last lead of whoever signs in
+ * with it, whatever they have booked; nothing where a lead of theirs says so already, nor for a second number of theirs,
+ * which proves nothing of the one they sign in with. Everyone has a lead from the day they are on record.
  */
-export const keepNumberProved = (db: D1Database, personId: string, now: Date): D1PreparedStatement =>
+export const numberProvedStatement = (db: D1Database, mobile: string, now: Date): D1PreparedStatement =>
   db
     .prepare(
       `UPDATE leads SET number_proved_at = ?2
-       WHERE id = (SELECT id FROM leads WHERE person_id = ?1 ORDER BY created_at DESC LIMIT 1)
-         AND NOT EXISTS (SELECT 1 FROM leads said WHERE said.person_id = ?1 AND said.number_proved_at IS NOT NULL)`,
+       WHERE id = (SELECT l.id FROM leads l JOIN people holder ON holder.id = l.person_id
+           WHERE holder.mobile_e164 = ?1 ORDER BY l.created_at DESC LIMIT 1)
+         AND NOT EXISTS (SELECT 1 FROM leads said
+           WHERE said.person_id = leads.person_id AND said.number_proved_at IS NOT NULL)`,
     )
-    .bind(personId, now.toISOString());
+    .bind(mobile, now.toISOString());
+
+/** Keeps it as numberProvedStatement says. What the code was entered for goes on whether or not it is kept. */
+export async function keepNumberProved(
+  db: D1Database,
+  proved: { readonly mobile: string; readonly now: Date; readonly log: Logger },
+): Promise<void> {
+  await numberProvedStatement(db, proved.mobile, proved.now)
+    .run()
+    .catch((error: unknown) => {
+      proved.log.warn("number_proof_not_kept", { error });
+    });
+}
 
 /**
  * That the number of the person in the row `p` is checked, as SQL: they proved it themselves, or a visit was booked or

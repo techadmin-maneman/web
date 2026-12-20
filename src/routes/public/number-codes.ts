@@ -17,6 +17,7 @@ import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
 import { personWithMobile } from "../../domain/booking/form-person.ts";
 import { leadNumberProved } from "../../domain/booking/public-lead.ts";
+import { keepNumberProved } from "../../domain/clients/number-checked.ts";
 import { checkNumberCode, createNumberCode, mobileHashOf } from "../../domain/clients/number-codes.ts";
 import { findEligiblePerson } from "../../domain/sign-in/login.ts";
 import { createChallenge } from "../../domain/sign-in/one-time-codes.ts";
@@ -176,6 +177,7 @@ async function provedPerson(
   await leadNumberProved(c.env.DB, { personId, ipHash, now: c.var.deps.now() }).catch((error: unknown) => {
     c.var.log.warn("lead_not_marked", { code_id: given.codeId, error });
   });
+  await keepNumberProved(c.env.DB, { mobile: mobileE164, now: c.var.deps.now(), log: c.var.log });
   return given.measured ? { person_key: await usageKeyOf(c, personId) } : {};
 }
 

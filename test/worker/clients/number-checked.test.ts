@@ -191,10 +191,28 @@ describe("a pair ops booked both of, once the person typed proves their number t
   const asked = { mobile: "98100 06531", turnstile_token: "token" };
   const received = () => deps.sentCodes.at(-1)?.code;
 
-  const entersACode = async () => {
+  const entersCode = async (given: object) => {
     const { code_id } = await codeAt("site", "/api/number-code", { ...asked, name: "devansh" });
-    const entered = { code_id, code: received(), mobile: asked.mobile };
+    const entered = { code_id, code: received(), ...given };
     expect(await codeAt("site", "/api/number-code/verify", entered)).toMatchObject({ verified: true });
+    return code_id;
+  };
+  const entersACode = () => entersCode({ mobile: asked.mobile });
+  /** The gate on /try and the invite page enter the code with no number, and send it with the number after. */
+  const triesALook = async () => {
+    const number_code_id = await entersCode({});
+    expect((await standing(TYPED)).same_as).not.toBeNull();
+    const claim = { mobile: asked.mobile, number_code_id, job_id: crypto.randomUUID(), name: "devansh" };
+    const answer = await request(appFor("local", deps), "/api/tryon/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(claim),
+    });
+    expect(answer.status).toBe(404);
+  };
+  const leavesTheirNumber = async () => {
+    await entersCode({});
+    await codeAt("site", "/api/lead", { ...asked, name: "devansh", consent: true, terms: true });
   };
   const signsIn = async () => {
     const { challenge_id } = await codeAt("client", "/api/auth/otp", asked);
@@ -213,6 +231,8 @@ describe("a pair ops booked both of, once the person typed proves their number t
   it.each([
     ["by a code on the site", "form", entersACode],
     ["by a code on the site, their only lead a call's", "phone", entersACode],
+    ["by a code at /try's gate, whatever it then answers", "form", triesALook],
+    ["by a code entered before they leave their number on /book", "form", leavesTheirNumber],
     ["by signing in to the app", "form", signsIn],
     ["by signing in to the app, their only lead a call's", "phone", signsIn],
   ] as const)("is a pair no more, %s, and not again once its session is swept", async (_case, source, proves) => {
@@ -245,6 +265,16 @@ describe("a pair ops booked both of, once the person typed proves their number t
     await aLead(TYPED, { source: "tryon", created_at: clock.toISOString() });
     await signsIn();
     expect(await kept()).toEqual([...proved, { source: "tryon", at: null }]);
+  });
+
+  it("is still a pair after a code for a second number of theirs, which proves nothing of the one typed", async () => {
+    const second = "+919810006599";
+    await writeRow("second_numbers", { mobile_e164: second, person_id: TYPED, added_at: TYPED_AT }, {});
+    await env.DB.prepare("UPDATE leads SET source = 'phone' WHERE person_id = ?1").bind(TYPED).run();
+    const { code_id } = await codeAt("site", "/api/number-code", { ...asked, mobile: second, name: "devansh" });
+    const entered = { code_id, code: received(), mobile: second };
+    expect(await codeAt("site", "/api/number-code/verify", entered)).toMatchObject({ verified: true });
+    expect((await standing(TYPED)).same_as).toMatchObject({ id: WROTE });
   });
 
   it("is still a pair after a wrong code", async () => {
