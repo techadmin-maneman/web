@@ -26,8 +26,7 @@ import shared from "./clients.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 import { NoValue } from "@maneman/ui/NoValue";
-
-const copy = clients.invite;
+import { clientInvite as copy } from "../content/client-invite.ts";
 
 /** Where the form is: being filled, sending, or refused with the API's code. */
 type Attaching =

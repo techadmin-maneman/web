@@ -26,8 +26,7 @@ import type { OnCode } from "./VisitCode.tsx";
 import { VisitRecords } from "./Visits.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
-
-const copy = clients.erasure;
+import { erasure as copy } from "../content/erasure.ts";
 
 type Owed = keyof typeof copy.owed;
 

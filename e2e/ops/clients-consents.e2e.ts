@@ -3,6 +3,8 @@ import { axeViolations } from "../a11y.ts";
 import { answer, CLIENT, CONSENTS, ERASURE_REQUESTED, json, type Call, type OpsReply } from "./fixtures.ts";
 import { RECORD_PATH, READ_CONSENTS, NAME, openClient } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { erasure } from "../../apps/ops/src/content/erasure.ts";
+import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
 
 const ERASE: Call = `POST ${RECORD_PATH}/erasure`;
 
@@ -80,7 +82,7 @@ test("names a consent given by booking, and says where a place was not recorded"
   const row = (purpose: string) => page.getByRole("row").filter({ hasText: purpose });
   await expect(row("Photos in marketing")).toContainText(opsCopy.clients.consents.sources.app_booking);
   await expect(row("Photos on referral cards")).toContainText(opsCopy.clients.profile.notRecorded);
-  await expect(row("WhatsApp about visits")).toContainText(opsCopy.clients.invite.title);
+  await expect(row("WhatsApp about visits")).toContainText(clientInvite.title);
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -95,25 +97,25 @@ test("says when the client has asked to be erased, and leaves it to Deletion req
 // The operators' erasure was a script with a shared secret, on the public host, that left no audit entry.
 test("erases a client from their page, once ops confirm the request came from their own number", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/consents`, { [ERASE]: json(ERASED) });
-  const erasing = page.getByRole("region", { name: opsCopy.clients.erasure.title });
+  const erasing = page.getByRole("region", { name: erasure.title });
   await erasing.getByRole("button", { name: `Erase ${CLIENT.name}` }).click();
 
   const confirm = page.getByRole("group", { name: `Erasing ${CLIENT.name}` });
   await expect(confirm).toBeFocused();
   await expect(confirm).toContainText("Invoices in Books, for 8 years, by law");
-  const now = confirm.getByRole("button", { name: opsCopy.clients.erasure.confirm(CLIENT.name) });
+  const now = confirm.getByRole("button", { name: erasure.confirm(CLIENT.name) });
   await expect(now).toBeDisabled();
-  await confirm.getByRole("checkbox", { name: opsCopy.clients.erasure.checked }).check();
+  await confirm.getByRole("checkbox", { name: erasure.checked }).check();
   // The number is blanked by erasing, so the chat on the phone is deleted first.
   await expect(now).toBeDisabled();
-  await confirm.getByRole("checkbox", { name: opsCopy.clients.erasure.chatDeleted }).check();
+  await confirm.getByRole("checkbox", { name: erasure.chatDeleted }).check();
 
   const sent = page.waitForRequest((request) => request.url().endsWith("/erasure") && request.method() === "POST");
   await now.click();
   expect((await sent).postDataJSON()).toEqual({});
-  await expect(page.getByRole("heading", { name: opsCopy.clients.erasure.done.title })).toBeVisible();
+  await expect(page.getByRole("heading", { name: erasure.done.title })).toBeVisible();
   await expect(page.getByRole("heading", NAME)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: opsCopy.clients.erasure.done.back })).toBeVisible();
+  await expect(page.getByRole("link", { name: erasure.done.back })).toBeVisible();
 });
 
 // Kept by the page as it opened, they were let go only by the page once erased, which had closed by then.
@@ -125,11 +127,11 @@ test("offers a client no more whose erasure is answered after their page is left
       return json(ERASED)(route);
     },
   });
-  const erasing = page.getByRole("region", { name: opsCopy.clients.erasure.title });
+  const erasing = page.getByRole("region", { name: erasure.title });
   await erasing.getByRole("button", { name: `Erase ${CLIENT.name}` }).click();
-  await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.checked }).check();
-  await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.chatDeleted }).check();
-  await erasing.getByRole("button", { name: opsCopy.clients.erasure.confirm(CLIENT.name) }).click();
+  await erasing.getByRole("checkbox", { name: erasure.checked }).check();
+  await erasing.getByRole("checkbox", { name: erasure.chatDeleted }).check();
+  await erasing.getByRole("button", { name: erasure.confirm(CLIENT.name) }).click();
   await page
     .getByRole("navigation")
     .getByRole("link", { name: opsCopy.shell.palette.clients, exact: true })
@@ -149,21 +151,21 @@ test("offers a client no more whose erasure is answered after their page is left
 
 test("erases anyway when a visit is booked, once ops say to cancel it and refund them", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/consents`, { [ERASE]: json(VISIT_BOOKED, 409) });
-  const erasing = page.getByRole("region", { name: opsCopy.clients.erasure.title });
+  const erasing = page.getByRole("region", { name: erasure.title });
   await erasing.getByRole("button", { name: `Erase ${CLIENT.name}` }).click();
-  await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.checked }).check();
-  await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.chatDeleted }).check();
-  await erasing.getByRole("button", { name: opsCopy.clients.erasure.confirm(CLIENT.name) }).click();
+  await erasing.getByRole("checkbox", { name: erasure.checked }).check();
+  await erasing.getByRole("checkbox", { name: erasure.chatDeleted }).check();
+  await erasing.getByRole("button", { name: erasure.confirm(CLIENT.name) }).click();
 
   await expect(erasing).toContainText("They have a visit booked. Cancel it on Visits");
   await expect(erasing).toContainText("Cancel it on Visits, which refunds them, then erase.");
   await answer(page, { [ERASE]: json(ERASED) });
-  const anyway = erasing.getByRole("button", { name: opsCopy.clients.erasure.anyway });
+  const anyway = erasing.getByRole("button", { name: erasure.anyway });
   await expect(anyway).toBeDisabled();
-  await erasing.getByRole("checkbox", { name: opsCopy.clients.erasure.settle.visit_booked }).check();
+  await erasing.getByRole("checkbox", { name: erasure.settle.visit_booked }).check();
 
   const sent = page.waitForRequest((request) => request.url().endsWith("/erasure") && request.method() === "POST");
   await anyway.click();
   expect((await sent).postDataJSON()).toEqual({ override_open_bookings: true });
-  await expect(page.getByRole("heading", { name: opsCopy.clients.erasure.done.title })).toBeVisible();
+  await expect(page.getByRole("heading", { name: erasure.done.title })).toBeVisible();
 });

@@ -4,6 +4,7 @@ import { axeViolations } from "../a11y.ts";
 import { changedBy, CLIENT, fails, json, NEW_RECORD, PHOTOS, RECORD, type Call, type OpsReply } from "./fixtures.ts";
 import { RECORD_PATH, READ_RECORD, READ_PHOTOS, VIEW_PHOTOS, openClient, invitedBy } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
 
 const ATTACH_INVITE: Call = `POST ${RECORD_PATH}/referral`;
 
@@ -12,20 +13,20 @@ const readPhoto = (id: string): Call => `GET ${RECORD_PATH}/photos/${id}`;
 /** The drawer the Invite panel's head opens, to attach one. */
 async function attachDrawer(page: Page) {
   await page
-    .getByRole("region", { name: opsCopy.clients.invite.title })
-    .getByRole("button", { name: opsCopy.clients.invite.attach })
+    .getByRole("region", { name: clientInvite.title })
+    .getByRole("button", { name: clientInvite.attach })
     .click();
-  return page.getByRole("dialog", { name: opsCopy.clients.invite.attach });
+  return page.getByRole("dialog", { name: clientInvite.attach });
 }
 
 // A friend who booked away from the invite's page earned their referrer nothing until ops could attach it (ADR 0089).
 test("says where the visits of the invite a client came with stand", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/referrals`);
-  const invite = page.getByRole("region", { name: opsCopy.clients.invite.title });
+  const invite = page.getByRole("region", { name: clientInvite.title });
   await expect(invite).toContainText("RewardGiven");
   await expect(invite).toContainText("Since20 Oct 2026");
-  await expect(invite.getByText(opsCopy.clients.invite.attachedBy)).toHaveCount(0);
-  await expect(invite.getByRole("button", { name: opsCopy.clients.invite.attach })).toHaveCount(0);
+  await expect(invite.getByText(clientInvite.attachedBy)).toHaveCount(0);
+  await expect(invite.getByRole("button", { name: clientInvite.attach })).toHaveCount(0);
 });
 
 test("attaches an invite to a client who came with none, with why, and shows it as the API answers", async ({
@@ -43,23 +44,23 @@ test("attaches an invite to a client who came with none, with why, and shows it 
     [READ_RECORD]: record.read,
     [ATTACH_INVITE]: record.write,
   });
-  const invite = page.getByRole("region", { name: opsCopy.clients.invite.title });
-  await expect(invite).toContainText(opsCopy.clients.invite.none);
+  const invite = page.getByRole("region", { name: clientInvite.title });
+  await expect(invite).toContainText(clientInvite.none);
   const drawer = await attachDrawer(page);
   // The note forbade a fitted client, though one is allowed, held for review.
-  const attach = drawer.getByRole("button", { name: opsCopy.clients.invite.form.save });
+  const attach = drawer.getByRole("button", { name: clientInvite.form.save });
   await expect(attach).toBeDisabled();
 
-  await drawer.getByLabel(opsCopy.clients.invite.form.code).fill("rm4k7p");
+  await drawer.getByLabel(clientInvite.form.code).fill("rm4k7p");
   await expect(attach).toBeDisabled();
-  await drawer.getByLabel(opsCopy.clients.invite.form.reason).fill("Told us Rohit sent them");
+  await drawer.getByLabel(clientInvite.form.reason).fill("Told us Rohit sent them");
   expect(await axeViolations(page)).toEqual([]);
   const sent = page.waitForRequest((request) => request.url().endsWith("/referral") && request.method() === "POST");
   await attach.click();
   expect((await sent).postDataJSON()).toEqual({ code: "rm4k7p", reason: "Told us Rohit sent them" });
 
-  await expect(page.getByRole("status").filter({ hasText: opsCopy.clients.invite.news.attached })).toHaveText(
-    opsCopy.clients.invite.news.attached,
+  await expect(page.getByRole("status").filter({ hasText: clientInvite.news.attached })).toHaveText(
+    clientInvite.news.attached,
   );
   // The head names who sent it as the API answered.
   await expect(invitedBy(page)).toHaveText("Rohit Malhotra (RM4K7P)");
@@ -79,11 +80,11 @@ test.describe("says why an invite was not attached", () => {
         [ATTACH_INVITE]: fails(code === "unknown_invite" ? 422 : 409, code),
       });
       const drawer = await attachDrawer(page);
-      await drawer.getByLabel(opsCopy.clients.invite.form.code).fill("RM4K7P");
-      await drawer.getByLabel(opsCopy.clients.invite.form.reason).fill("Told us Rohit sent them");
-      await drawer.getByRole("button", { name: opsCopy.clients.invite.form.save }).click();
+      await drawer.getByLabel(clientInvite.form.code).fill("RM4K7P");
+      await drawer.getByLabel(clientInvite.form.reason).fill("Told us Rohit sent them");
+      await drawer.getByRole("button", { name: clientInvite.form.save }).click();
       await expect(drawer.getByRole("alert")).toContainText(words);
-      await expect(drawer.getByLabel(opsCopy.clients.invite.form.code)).toHaveValue("RM4K7P");
+      await expect(drawer.getByLabel(clientInvite.form.code)).toHaveValue("RM4K7P");
     });
   }
 
@@ -101,11 +102,11 @@ test.describe("says why an invite was not attached", () => {
       ),
     });
     const drawer = await attachDrawer(page);
-    await drawer.getByLabel(opsCopy.clients.invite.form.code).fill("RM4K7P");
-    await drawer.getByLabel(opsCopy.clients.invite.form.reason).fill("Told us Rohit sent them");
-    await drawer.getByRole("button", { name: opsCopy.clients.invite.form.save }).click();
-    await expect(page.getByRole("status").filter({ hasText: opsCopy.clients.invite.news.already_invited })).toHaveText(
-      opsCopy.clients.invite.news.already_invited,
+    await drawer.getByLabel(clientInvite.form.code).fill("RM4K7P");
+    await drawer.getByLabel(clientInvite.form.reason).fill("Told us Rohit sent them");
+    await drawer.getByRole("button", { name: clientInvite.form.save }).click();
+    await expect(page.getByRole("status").filter({ hasText: clientInvite.news.already_invited })).toHaveText(
+      clientInvite.news.already_invited,
     );
     await expect(invitedBy(page)).toHaveText("Vikram Sethi (VSAB23)");
   });

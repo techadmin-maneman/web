@@ -17,6 +17,8 @@ import {
 } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { erasure } from "../../apps/ops/src/content/erasure.ts";
+import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
 
 /** A fact's value in a region of the page, by its name. */
 const factIn = (page: Page, region: string) => (label: string) =>
@@ -120,7 +122,7 @@ test("says there is no client at a link that names nobody, with the way back to 
   await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: fails(404, "not_found") });
   await expect(page.getByRole("heading", { name: opsCopy.clients.missing })).toBeVisible();
   await expect(page.getByRole("button", { name: opsCopy.states.retry })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: opsCopy.clients.erasure.done.back })).toHaveAttribute("href", "/clients");
+  await expect(page.getByRole("link", { name: erasure.done.back })).toHaveAttribute("href", "/clients");
 });
 
 test("meets WCAG 2.2 AA finding a client, and on every tab, locked and open", async ({ page }) => {
@@ -148,7 +150,7 @@ test("meets WCAG 2.2 AA finding a client, and on every tab, locked and open", as
   await clean("payments");
 
   await clientTab(page, tabName("referrals")).click();
-  await expect(page.getByRole("region", { name: opsCopy.clients.invite.title })).toBeVisible();
+  await expect(page.getByRole("region", { name: clientInvite.title })).toBeVisible();
   await clean("referrals");
 
   await clientTab(page, "Messages").click();
