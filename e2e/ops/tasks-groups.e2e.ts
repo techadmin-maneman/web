@@ -1,4 +1,5 @@
-import { expect, test } from "../support.ts";
+import type { Route } from "@playwright/test";
+import { expect, outsideContract, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { CLOSABLE, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
@@ -334,6 +335,15 @@ test("names a one visit asked for, and a fitted client’s payment still owed, w
   await expect(nikhil.getByRole("status")).toHaveText(opsCopy.tasks.link.outcomes.resent);
   // Busy while it sends, never disabled, so the focus stays on it.
   await expect(sendAgain).toBeFocused();
+  // An outcome this console does not know yet, as a newer API may send while a release goes out, shows as a failure,
+  // never as done. It is outside this build's contract on purpose, so it is answered by hand, not through answer().
+  outsideContract("POST /api/payment-links/96000000-0000-4000-8000-000000000021/resend 200");
+  const newer = (route: Route) => route.fulfill({ json: { outcome: "something_new" } });
+  await page.route("**/api/payment-links/*/resend", newer);
+  await sendAgain.click();
+  await expect(nikhil.getByRole("alert")).toHaveText(opsCopy.tasks.link.errors.unknown);
+  await expect(page.getByRole("status").filter({ hasText: opsCopy.tasks.link.errors.unknown })).toHaveCount(0);
+  await page.unroute("**/api/payment-links/*/resend", newer);
   // One that closed while the drawer was open says so, that Razorpay's dashboard sends a new one, and the board is read
   // again: the row says the link closed and offers nothing more to copy or send.
   const closedBoard: OpsReply<"/api/tasks"> = {
