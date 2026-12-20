@@ -79,6 +79,38 @@
   color: var(--ui-text-muted);
 }
 
+/* In a window little wider than a phone's, the figures close up, and the area and the city have the room they leave. */
+@media (min-width: 601px) and (max-width: 760px) {
+  .waitlist :is(th, td):not(:first-child) {
+    padding-left: var(--sp-4);
+  }
+
+  .waitlist :is(th, td):not(:last-child) {
+    padding-right: var(--sp-4);
+  }
+
+  .area {
+    overflow-wrap: break-word;
+  }
+
+  .pincode,
+  .alerts {
+    width: var(--ops-figure);
+  }
+
+  .count {
+    --local-waitlist-count: 53px;
+
+    width: var(--local-waitlist-count);
+  }
+
+  .referred {
+    --local-waitlist-referred: 60px;
+
+    width: var(--local-waitlist-referred);
+  }
+}
+
 /*
  * The pincode is the control: the board draws no button, and a console this
  * dense cannot spare a column for one. Its underline is the only sign, quiet

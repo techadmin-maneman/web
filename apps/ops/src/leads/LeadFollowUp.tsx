@@ -17,7 +17,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { leads as copy } from "../content/leads.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
@@ -149,8 +149,7 @@ function OpenForm(props: { open: Open; record: LeadRecord; onDone: (said: string
   return null;
 }
 
-function FollowUp(props: { readonly record: LeadRecord; readonly city: ReactNode }) {
-  const { record } = props;
+function FollowUp({ record }: { readonly record: LeadRecord }) {
   const { lead } = record;
   const [open, setOpen] = useState<Open>(null);
   const [said, say] = useSaid();
@@ -196,7 +195,6 @@ function FollowUp(props: { readonly record: LeadRecord; readonly city: ReactNode
         <SettingPairs>
           <ReadRow label={copy.columns.step} value={<Badge tone={STEP_TONES[lead.step]}>{stepWords(lead)}</Badge>} />
           <ReadRow label={copy.columns.source} value={broughtBy(lead)} />
-          {props.city}
           <NextRows lead={lead} />
           <OwnerRow record={record} />
         </SettingPairs>
@@ -207,11 +205,10 @@ function FollowUp(props: { readonly record: LeadRecord; readonly city: ReactNode
   );
 }
 
-/** `city`, the row their page draws their city by, as Edit client does. */
-export function LeadFollowUp({ clientId, city }: { readonly clientId: string; readonly city: ReactNode }) {
+export function LeadFollowUp({ clientId }: { readonly clientId: string }) {
   const read = useCallback(() => leadsApi.lead(clientId), [clientId]);
   const [loaded, retry] = useLoad(read, `lead ${clientId}`);
-  if (loaded.state === "loaded") return <FollowUp record={loaded.value} city={city} />;
+  if (loaded.state === "loaded") return <FollowUp record={loaded.value} />;
   return (
     <Panel titleId="lead-follow-up" title={words.title}>
       {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}

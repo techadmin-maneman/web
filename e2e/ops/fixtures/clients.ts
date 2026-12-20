@@ -14,7 +14,17 @@ const TECHNICIAN = { name: "Imran Qureshi", initials: "IQ" };
 const VISIT_ID = "33000000-0000-4000-8000-000000000001";
 
 export const RECORD = {
-  city: { name: "Gurgaon", set: null, by_address: true, choices: ["Gurgaon", "Delhi", "Noida"] },
+  city: {
+    ...{
+      name: "Gurgaon",
+      set: null,
+      by_address: true,
+      on_waitlist: false,
+      hears_of_launches: true,
+      waits_by_pincode_in: [],
+    },
+    choices: ["Gurgaon", "Delhi", "Noida"],
+  },
   birth_year: 1984,
   ...CLIENT,
   current_patch: null,
@@ -232,7 +242,7 @@ export const NEW_RECORD = {
   is_lead: true,
   client_since: null,
   address: null,
-  city: { name: null, set: null, by_address: false, choices: RECORD.city.choices },
+  city: { ...RECORD.city, name: null, by_address: false },
   birth_year: null,
   visits: { upcoming: [], past: [] },
   payments: [],

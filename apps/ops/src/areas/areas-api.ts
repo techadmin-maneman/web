@@ -5,6 +5,8 @@ import { client, type AreaChange, type NewPincode, type PincodesFromDirectory } 
 
 export const areasApi = {
   waitlist: () => client.get("/api/waitlist"),
+  /** Those who wait for a city and gave no pincode. */
+  waitingIn: (city: string) => client.get("/api/waitlist/people", { query: { city } }),
   /** Without confirm, what a launch would send; with it, the launch itself, from the day given or today. */
   launch: (pincode: string, confirm: boolean, launchOn: string | null = null) =>
     client.post("/api/pincodes/{pin}/launch", {

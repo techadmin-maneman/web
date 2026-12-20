@@ -17,7 +17,7 @@ import { quantity } from "@maneman/web-kit/figures";
 import { CHOOSE, columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
-import type { AreaChange, ServedPincode } from "../api.ts";
+import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import form from "@maneman/ui/forms.module.css";
 import styles from "./served-parts.module.css";
@@ -115,33 +115,42 @@ export function PincodeRow({ pincode, chosen, onChoose, onSave, onDeleted }: Pin
   );
 }
 
+const isTold = (each: { readonly to_alert: number }) => each.to_alert > 0;
+
 /**
  * Who a save would message, before it is sent: serving a pincode launches it, in the panel Waiting uses. The message
  * names each area as it will be named once saved, so the preview leaves the name as a placeholder.
  */
 export function LaunchCheck({
   launching,
+  inCities,
   switching,
   busy,
   onSend,
   onCancel,
 }: {
   launching: readonly ServedPincode[];
+  /** Those waiting in their cities with no pincode given, once a city. */
+  inCities: readonly CityWaiting[];
   /** The cities switched off that this switches on. */
   switching: readonly string[];
   busy: boolean;
   onSend: () => void;
   onCancel: () => void;
 }) {
-  const people = launching.reduce((sum, each) => sum + each.to_alert, 0);
-  const quiet = launching.reduce((sum, each) => sum + each.waiting - each.to_alert, 0);
+  const waiting = [...launching, ...inCities];
+  const people = waiting.reduce((sum, each) => sum + each.to_alert, 0);
+  const quiet = waiting.reduce((sum, each) => sum + each.waiting - each.to_alert, 0);
   const only = launching.length === 1 ? launching[0] : undefined;
   return (
     <LaunchPanel
       label={only === undefined ? launch.manyLabel(launching.length) : launch.label(only.pincode)}
       alerts={people}
       area={null}
-      lines={launching.map((each) => launch.line(each.pincode, each.area, each.to_alert))}
+      lines={[
+        ...launching.filter(isTold).map((each) => launch.line(each.pincode, each.area, each.to_alert)),
+        ...inCities.filter(isTold).map((each) => launch.cityLine(each.city, each.to_alert)),
+      ]}
       sendLabel={launch.saveAndSend(people)}
       sending={busy}
       done={null}

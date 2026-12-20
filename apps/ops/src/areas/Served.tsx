@@ -43,6 +43,7 @@ import {
 } from "./served-draft.ts";
 import { ActiveClients, CityTabs, PincodeRow, SaveNotes, UploadFile } from "./ServedParts.tsx";
 import { AskingCheck, ChosenPincodes, CHOSEN_LINE } from "./Chosen.tsx";
+import { afterTold, CitiesWaiting } from "./cities-waiting.ts";
 import { OffCities } from "./off-cities.tsx";
 import { useAreaSaves, type ChangePincodes } from "./useAreaSaves.ts";
 import { areasApi } from "./areas-api.ts";
@@ -413,18 +414,26 @@ export function Served() {
       setArea((now) => ({ ...now, off_cities: now.off_cities.filter((city) => !cities.includes(city)) }));
     },
   };
+  const citiesWaiting = {
+    waiting: area?.cities_waiting ?? [],
+    told: (cities: readonly string[]) => {
+      setArea((now) => ({ ...now, cities_waiting: afterTold(now.cities_waiting, cities) }));
+    },
+  };
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (area === null) return <PanelLoading />;
   return (
     <ActiveClients.Provider value={area.active_clients}>
       <OffCities.Provider value={offCities}>
-        <Area
-          pincodes={area.pincodes}
-          setPincodes={(change) => {
-            setArea((now) => ({ ...now, pincodes: [...change(now.pincodes)] }));
-          }}
-          cities={area.cities}
-        />
+        <CitiesWaiting.Provider value={citiesWaiting}>
+          <Area
+            pincodes={area.pincodes}
+            setPincodes={(change) => {
+              setArea((now) => ({ ...now, pincodes: [...change(now.pincodes)] }));
+            }}
+            cities={area.cities}
+          />
+        </CitiesWaiting.Provider>
       </OffCities.Provider>
     </ActiveClients.Provider>
   );

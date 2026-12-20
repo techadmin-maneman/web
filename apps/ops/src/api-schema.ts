@@ -15710,7 +15710,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Who is waiting in the caller's cities, by pincode, the longest wait first */
+        /** Who is waiting in the caller's cities, by pincode or by city alone, the longest wait first */
         get: {
             parameters: {
                 query?: never;
@@ -15728,16 +15728,19 @@ export interface paths {
                     content: {
                         "application/json": {
                             areas: {
-                                pincode: string;
+                                /** @description Null for those who gave a city and no pincode, one row for each city. */
+                                pincode: string | null;
                                 /** @description The area's name once ops have named it; null until then, and for a pincode we do not know. */
                                 area: string | null;
                                 city: string | null;
+                                /** @description Its city, with the state where it is none of ours; null for a pincode India Post does not list. */
+                                place: string | null;
                                 served: boolean;
                                 launched_at: string | null;
                                 waiting: number;
                                 oldest: string | null;
                                 referred: number;
-                                /** @description How many asked to be told when we launch. */
+                                /** @description How many asked to be told when we launch; with no pincode, how many agreed to hear from us. */
                                 alerts: number;
                             }[];
                             /** @description More than 200 pincodes have someone waiting; these are the longest waits. */
@@ -15745,6 +15748,93 @@ export interface paths {
                             /** @description Our cities the caller may add a pincode in: those their Growth MANAGE reaches. */
                             cities: string[];
                         };
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/waitlist/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Those who wait for a city and gave no pincode, by name, the longest wait first */
+        get: {
+            parameters: {
+                query: {
+                    city: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people; none for a city nobody waits for, or outside the caller's */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            people: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @description Empty for someone who has given none. */
+                                name: string;
+                                mobile: string;
+                                is_lead: boolean;
+                                /** Format: date-time */
+                                added_at: string;
+                                /** @description Whether we may message them when we launch there. */
+                                hears: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description invalid_request: no city given */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
@@ -15809,6 +15899,9 @@ export interface paths {
                         "application/json": {
                             pincode: string;
                             waiting: number;
+                            /** @description How many more wait for its city, with no pincode given, and are still to hear. */
+                            in_city: number;
+                            /** @description How many of both it messages. */
                             alerts: number;
                             launched: boolean;
                             /** @description Its city is switched off, not served or not offered: marking it live switches it on. */
@@ -21837,6 +21930,12 @@ export interface paths {
                     content: {
                         "application/json": {
                             pincodes: components["schemas"]["ServedPincode"][];
+                            /** @description Those who gave a city and no pincode, still to hear of a launch there: the first in it tells those who agreed. */
+                            cities_waiting: {
+                                city: string;
+                                waiting: number;
+                                to_alert: number;
+                            }[];
                             /** @description Our cities, which a pincode added must be in. */
                             cities: string[];
                             /** @description Cities switched off, not served or not offered: serving a pincode in one switches it on. */
@@ -25967,6 +26066,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cities/to-find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The cities a person may be said to be in: where we come, then every other in India */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The cities */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Where we come, in the console's order. */
+                            served: string[];
+                            /** @description Where we do not yet: those of ours first, then the rest by name. */
+                            waitlist: {
+                                name: string;
+                                state: string | null;
+                                ours: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clients/{id}/city": {
         parameters: {
             query?: never;
@@ -26001,7 +26163,7 @@ export interface paths {
                         "application/json": components["schemas"]["CityOfClient"];
                     };
                 };
-                /** @description invalid_request: fields names city for none of ours */
+                /** @description invalid_request: fields names city for none we know */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -35092,11 +35254,17 @@ export interface components {
         CityOfClient: {
             /** @description Their address's city, else the one staff set, else where they last booked or asked to be told. */
             name: string | null;
-            /** @description The one staff set: one of ours, or elsewhere; null until they do. */
+            /** @description The one staff set: any in India, or elsewhere; null until they do. */
             set: string | null;
             /** @description Whether it is their address's, which wins over the one set. */
             by_address: boolean;
-            /** @description The cities that may be set, in the console's order. */
+            /** @description Whether they wait for that city, with no pincode given. */
+            on_waitlist: boolean;
+            /** @description Whether they have agreed to hear from us as we launch somewhere, and not stopped it since. */
+            hears_of_launches: boolean;
+            /** @description The cities of the pincodes they wait for, not served yet. A place by city is never given in one. */
+            waits_by_pincode_in: string[];
+            /** @description Our active cities, in the console's order. */
             choices: string[];
         };
         CurrentPatch: {
@@ -36015,7 +36183,7 @@ export interface components {
                 /** @enum {string} */
                 purpose: "photos_own_record" | "photos_referral_cards" | "photos_marketing" | "whatsapp_visits" | "whatsapp_launches";
                 /**
-                 * @description not_given until the client first switches it on; withdrawn once they switch it back off.
+                 * @description not_given until the client first switches it on; withdrawn once they switch it back off. News of launches is given too while an earlier consent would tell them of one in the city they wait for.
                  * @enum {string}
                  */
                 state: "given" | "withdrawn" | "not_given";
@@ -41266,7 +41434,7 @@ export interface components {
             name: string;
         };
         ClientCity: {
-            /** @description One of ours, by its name, or elsewhere; null to go by their visits and pincodes. */
+            /** @description One of `GET /api/cities/to-find`, by its name, or elsewhere; null to go by their visits and pincodes. One we do not serve puts them on its waitlist. */
             city: string | null;
         };
         ClientBirthYear: {

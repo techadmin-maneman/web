@@ -47,7 +47,9 @@ export const clientsApi = {
     client.post("/api/clients/{id}/link-tag", { path: { id }, body: { link_id: linkId } }),
   untag: (id: string) => client.delete("/api/clients/{id}/link-tag", { path: { id } }),
   setLost: (id: string, body: LeadLost) => client.post("/api/clients/{id}/lost", { path: { id }, body }),
-  /** The city they are in, one of ours or elsewhere; null to go by their visits and pincodes. */
+  /** The cities a person may be said to be in: where we come, then every other in India. */
+  citiesToFind: () => client.get("/api/cities/to-find"),
+  /** The city they are in, one of those or elsewhere; null to go by their visits and pincodes. */
   setCity: (id: string, city: string | null) => client.post("/api/clients/{id}/city", { path: { id }, body: { city } }),
   /** The year they were born; null to take it off. */
   setBirthYear: (id: string, birth_year: number | null) =>

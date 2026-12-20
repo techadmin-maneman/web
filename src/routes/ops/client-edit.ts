@@ -9,7 +9,7 @@ import { isMerged, mergeClients, recordsToMerge } from "../../domain/merging/mer
 import { removeSecondNumber } from "../../domain/merging/second-number.ts";
 import { renameClient } from "../../domain/clients/client-names.ts";
 import { birthYearStatements } from "../../domain/clients/birth-year.ts";
-import { cityOfClient, isCityToSay, saidCityStatements } from "../../domain/clients/said-city.ts";
+import { citiesToFind, cityOfClient, isCityToSay, saidCityStatements } from "../../domain/clients/said-city.ts";
 import { actorOf } from "../../http/audit.ts";
 import { queueContactSync } from "../../http/contact-sync.ts";
 import type { App, AppEnv } from "../../http/context.ts";
@@ -42,6 +42,27 @@ const nameRoute = opsRoute({
   },
 });
 
+const citiesRoute = opsRoute({
+  method: "get",
+  path: "/api/cities/to-find",
+  summary: "The cities a person may be said to be in: where we come, then every other in India",
+  responses: {
+    200: {
+      description: "The cities",
+      ...json(
+        z
+          .object({
+            served: z.array(z.string()).openapi({ description: "Where we come, in the console's order." }),
+            waitlist: z
+              .array(z.object({ name: z.string(), state: z.union([z.string(), z.null()]), ours: z.boolean() }).strict())
+              .openapi({ description: "Where we do not yet: those of ours first, then the rest by name." }),
+          })
+          .strict(),
+      ),
+    },
+  },
+});
+
 const cityRoute = opsRoute({
   method: "post",
   path: "/api/clients/{id}/city",
@@ -54,7 +75,9 @@ const cityRoute = opsRoute({
         z
           .object({
             city: z.union([z.string().trim().min(1).max(60), z.null()]).openapi({
-              description: "One of ours, by its name, or elsewhere; null to go by their visits and pincodes.",
+              description:
+                "One of `GET /api/cities/to-find`, by its name, or elsewhere; null to go by their visits and pincodes. One " +
+                "we do not serve puts them on its waitlist.",
             }),
           })
           .strict()
@@ -64,7 +87,7 @@ const cityRoute = opsRoute({
   },
   responses: {
     200: { description: "Where they are now", ...json(CityOfClientSchema) },
-    400: errorResponse("invalid_request: fields names city for none of ours"),
+    400: errorResponse("invalid_request: fields names city for none we know"),
     404: errorResponse("not_found: no such client within the caller's cities, or they were erased"),
   },
 });
@@ -196,6 +219,19 @@ const changeOf = (c: Context<AppEnv>, personId: string) => ({
   personId,
 });
 
+function registerCity(app: App): void {
+  app.openapi(citiesRoute, async (c) => c.json(await citiesToFind(c.env.DB), 200));
+
+  app.openapi(cityRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
+    const { city } = c.req.valid("json");
+    if (city !== null && !(await isCityToSay(c.env.DB, city))) return refuse(c, "invalid_request", ["city"]);
+    await c.env.DB.batch(saidCityStatements(c.env.DB, { ...changeOf(c, id), city }));
+    return c.json(await cityOfClient(c.env.DB, id), 200);
+  });
+}
+
 export function registerOpsClientEdit(app: App): void {
   app.openapi(nameRoute, async (c) => {
     const { id } = c.req.valid("param");
@@ -206,14 +242,7 @@ export function registerOpsClientEdit(app: App): void {
     return c.json({ name }, 200);
   });
 
-  app.openapi(cityRoute, async (c) => {
-    const { id } = c.req.valid("param");
-    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
-    const { city } = c.req.valid("json");
-    if (city !== null && !(await isCityToSay(c.env.DB, city))) return refuse(c, "invalid_request", ["city"]);
-    await c.env.DB.batch(saidCityStatements(c.env.DB, { ...changeOf(c, id), city }));
-    return c.json(await cityOfClient(c.env.DB, id), 200);
-  });
+  registerCity(app);
 
   app.openapi(birthYearRoute, async (c) => {
     const change = changeOf(c, c.req.valid("param").id);

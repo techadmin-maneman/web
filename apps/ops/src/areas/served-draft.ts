@@ -1,7 +1,7 @@
 // What Settings › Areas (./Served.tsx) works out, apart from how it draws it: what a change moves, what it would
 // launch or the API refuse, and a file's changes before they are saved.
 
-import type { AreaChange, ServedPincode } from "../api.ts";
+import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
 import { areas } from "../content.ts";
 import type { CsvRead, CsvRow } from "./csv.ts";
 import { neighbourhoodsAllowed } from "./rules.ts";
@@ -81,11 +81,16 @@ export function changesIn(pincodes: readonly ServedPincode[], draft: Draft): Are
   return changes;
 }
 
-/** The pincodes a save would begin serving, where somebody waits to be told. */
-export function launchesIn(pincodes: readonly ServedPincode[], changes: readonly AreaChange[]): ServedPincode[] {
+/** The pincodes a save would begin serving, where somebody waits to be told, there or in its city with no pincode. */
+export function launchesIn(
+  pincodes: readonly ServedPincode[],
+  changes: readonly AreaChange[],
+  waiting: readonly CityWaiting[] = [],
+): ServedPincode[] {
+  const told = new Set(waiting.filter((each) => each.to_alert > 0).map((each) => each.city));
   return pincodes.filter((each) => {
     const change = changes.find((one) => one.pincode === each.pincode);
-    return change !== undefined && change.served && !each.served && each.to_alert > 0;
+    return change !== undefined && change.served && !each.served && (each.to_alert > 0 || told.has(each.city));
   });
 }
 

@@ -122,6 +122,9 @@ const SMALL_TABLES = new Set([
   "drive_factors",
   "zones",
   "serviceable_pincodes",
+  // India Post's pincodes, refreshed a quarter, and the cron reads none of them. They are some twenty thousand, so what
+  // the console reads of them is held to a ceiling in test/worker/ops/city-reads.test.ts.
+  "pincode_directory",
   "ops_settings",
   "ops_settings_snapshot",
   "fsm_items",
@@ -192,16 +195,18 @@ const ALLOWED = [
     file: "src/domain/booking/bookings.ts",
     sql: "WHERE EXISTS (SELECT 1 FROM slot_holds WHERE id = ?12 AND state = 'held')",
   },
+  // The cities of India: each steps from one name to the next by the index, and the scans are of the names it has found.
+  { file: "src/domain/clients/india-cities.ts", sql: "WITH RECURSIVE districts (state, district) AS" },
+  { file: "src/domain/clients/india-cities.ts", sql: "WITH RECURSIVE states (name) AS" },
   // The console's own lists, in modules the cron imports for something else; the cron never runs them.
   // The Stock page's demand, every code's stock by city; the hourly risks read only the codes they need.
   { file: "src/domain/purchasing/stock-demand.ts", sql: "WHERE b.quantity > 0 GROUP BY 1, 2" },
   { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w LEFT JOIN serviceable_pincodes p" },
+  // Those staff have said are in a city, as ops switch it off: never the cron's, whose launches only switch one on.
+  { file: "src/domain/booking/city-waitlist.ts", sql: "FROM people p WHERE p.said_city = ?1 AND" },
   // The Care team page's clients a member, which the HR sync's module imports for the Care team's leave.
   { file: "src/domain/care/cover.ts", sql: "SELECT email, COUNT(*) AS clients FROM care_owners GROUP BY email" },
-  {
-    file: "src/domain/booking/waitlist.ts",
-    sql: "FROM waitlist_entries w JOIN people p ON p.id = w.person_id GROUP BY",
-  },
+  { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w JOIN people p ON p.id = w.person_id WHERE" },
   { file: "src/domain/no-shows/no-shows.ts", sql: "FROM no_show_cases n JOIN checkins c ON c.id = n.checkin_id" },
   { file: "src/domain/money/discount-codes.ts", sql: "AS uses, (SELECT COALESCE(SUM(u.amount_off), 0)" },
   { file: "src/domain/care/remedies.ts", sql: "FROM remedies r JOIN people p ON p.id = r.person_id" },

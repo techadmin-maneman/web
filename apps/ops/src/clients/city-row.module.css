@@ -1,0 +1,32 @@
+/* What goes with a person's city (./CityRow.tsx): the line beneath it, and what choosing one does. */
+.beneath {
+  display: block;
+  margin-top: var(--sp-4);
+  color: var(--ui-text-muted);
+  /* One line while Saved stands beside it too, so the row keeps its height. */
+  white-space: nowrap;
+
+  /* Short of a desk Saved stands after the value. Where the rows (./about-them.module.css) have no room for both, as on
+     a narrow phone, what we may not do stands on a line of its own, Saved there or not. */
+  @media (max-width: 760px) {
+    @container about-them (width < 21rem) {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      white-space: normal;
+    }
+  }
+}
+
+.willDo {
+  margin: var(--sp-8) 0 0;
+  font-size: var(--fs-14);
+  color: var(--ui-text-muted);
+}
+
+/* The cities on their way, or not come, across the dialog and at its own edge. */
+.coming {
+  --state-inset: 0;
+
+  width: 100%;
+}

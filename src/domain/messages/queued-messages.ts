@@ -45,31 +45,32 @@ export function queueMessageOnce(
     .bind(message.id, message.at, message.personId, message.kind, message.subject.kind, message.subject.id, since);
 }
 
+/** A cohort send's message: the send it is about, and its turn in the paced line (./paced-line.ts). */
+export interface CohortMessage {
+  readonly id: string;
+  readonly sendId: string;
+  readonly dueAt: string;
+}
+
 /**
- * A message held back to its turn in the paced line (./paced-line.ts), about a cohort send its batch has just written
- * (src/domain/analytics/cohort-sends.ts): written only while that row is there, so a send its batch left unwritten has
- * no message, and once.
+ * The messages of the cohort sends its batch has just written (src/domain/analytics/cohort-sends.ts): each written only
+ * while its send's row is there, so a send its batch left unwritten has no message, and once.
  */
-export function queueCohortMessage(
+export function queueCohortMessages(
   db: D1Database,
-  message: QueuedMessage & { readonly dueAt: string },
+  messages: readonly CohortMessage[],
+  at: string,
 ): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, due_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, subject.id, 'queued', ?2, ?7 FROM cohort_sends subject
-       WHERE subject.id = ?6
-         AND NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = ?6 AND m.kind = ?4)`,
+       SELECT json_each.value ->> '$.id', ?2, subject.person_id, 'cohort_message', 'cohort_send', subject.id, 'queued', ?2,
+         json_each.value ->> '$.dueAt'
+       FROM json_each(?1) JOIN cohort_sends subject ON subject.id = json_each.value ->> '$.sendId'
+       WHERE NOT EXISTS (SELECT 1 FROM outbound_messages o
+         WHERE o.subject_id = subject.id AND o.kind = 'cohort_message')`,
     )
-    .bind(
-      message.id,
-      message.at,
-      message.personId,
-      message.kind,
-      message.subject.kind,
-      message.subject.id,
-      message.dueAt,
-    );
+    .bind(JSON.stringify(messages), at);
 }
 
 /**

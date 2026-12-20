@@ -20919,7 +20919,7 @@ Drives between jobs, planned against taken, by technician and city, and the driv
 
 ### GET /api/waitlist
 
-Who is waiting in the caller's cities, by pincode, the longest wait first
+Who is waiting in the caller's cities, by pincode or by city alone, the longest wait first
 
 **200**: Areas with someone waiting
 
@@ -20933,7 +20933,15 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
         "type": "object",
         "properties": {
           "pincode": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for those who gave a city and no pincode, one row for each city."
           },
           "area": {
             "anyOf": [
@@ -20955,6 +20963,17 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
                 "type": "null"
               }
             ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its city, with the state where it is none of ours; null for a pincode India Post does not list."
           },
           "served": {
             "type": "boolean"
@@ -20989,13 +21008,14 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
           },
           "alerts": {
             "type": "integer",
-            "description": "How many asked to be told when we launch."
+            "description": "How many asked to be told when we launch; with no pincode, how many agreed to hear from us."
           }
         },
         "required": [
           "pincode",
           "area",
           "city",
+          "place",
           "served",
           "launched_at",
           "waiting",
@@ -21064,6 +21084,136 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
 }
 ```
 
+### GET /api/waitlist/people
+
+Those who wait for a city and gave no pincode, by name, the longest wait first
+
+**200**: The people; none for a city nobody waits for, or outside the caller's
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty for someone who has given none."
+          },
+          "mobile": {
+            "type": "string"
+          },
+          "is_lead": {
+            "type": "boolean"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hears": {
+            "type": "boolean",
+            "description": "Whether we may message them when we launch there."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mobile",
+          "is_lead",
+          "added_at",
+          "hears"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "people"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: no city given
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/pincodes/{pin}/launch
 
 Launch a pincode: without confirm, what it would send; with it, the launch
@@ -21088,8 +21238,13 @@ Request body:
     "waiting": {
       "type": "integer"
     },
+    "in_city": {
+      "type": "integer",
+      "description": "How many more wait for its city, with no pincode given, and are still to hear."
+    },
     "alerts": {
-      "type": "integer"
+      "type": "integer",
+      "description": "How many of both it messages."
     },
     "launched": {
       "type": "boolean"
@@ -21102,6 +21257,7 @@ Request body:
   "required": [
     "pincode",
     "waiting",
+    "in_city",
     "alerts",
     "launched",
     "city_off"
@@ -29343,6 +29499,30 @@ Every pincode we hold, its city, and whether a technician goes there
         "$ref": "#/components/schemas/ServedPincode"
       }
     },
+    "cities_waiting": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "to_alert": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "city",
+          "waiting",
+          "to_alert"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Those who gave a city and no pincode, still to hear of a launch there: the first in it tells those who agreed."
+    },
     "cities": {
       "type": "array",
       "items": {
@@ -29367,6 +29547,7 @@ Every pincode we hold, its city, and whether a technician goes there
   },
   "required": [
     "pincodes",
+    "cities_waiting",
     "cities",
     "off_cities",
     "active_clients"
@@ -35321,6 +35502,100 @@ Request body:
 }
 ```
 
+### GET /api/cities/to-find
+
+The cities a person may be said to be in: where we come, then every other in India
+
+**200**: The cities
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "served": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Where we come, in the console's order."
+    },
+    "waitlist": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ours": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "ours"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Where we do not yet: those of ours first, then the rest by name."
+    }
+  },
+  "required": [
+    "served",
+    "waitlist"
+  ],
+  "additionalProperties": false
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/city
 
 Set the city a client is in, which their address's wins over
@@ -35341,7 +35616,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names city for none of ours
+**400**: invalid_request: fields names city for none we know
 
 ```json
 {
@@ -48612,24 +48887,42 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The one staff set: one of ours, or elsewhere; null until they do."
+      "description": "The one staff set: any in India, or elsewhere; null until they do."
     },
     "by_address": {
       "type": "boolean",
       "description": "Whether it is their address's, which wins over the one set."
+    },
+    "on_waitlist": {
+      "type": "boolean",
+      "description": "Whether they wait for that city, with no pincode given."
+    },
+    "hears_of_launches": {
+      "type": "boolean",
+      "description": "Whether they have agreed to hear from us as we launch somewhere, and not stopped it since."
+    },
+    "waits_by_pincode_in": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The cities of the pincodes they wait for, not served yet. A place by city is never given in one."
     },
     "choices": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "The cities that may be set, in the console's order."
+      "description": "Our active cities, in the console's order."
     }
   },
   "required": [
     "name",
     "set",
     "by_address",
+    "on_waitlist",
+    "hears_of_launches",
+    "waits_by_pincode_in",
     "choices"
   ],
   "additionalProperties": false
@@ -52635,7 +52928,7 @@ Request body:
               "withdrawn",
               "not_given"
             ],
-            "description": "not_given until the client first switches it on; withdrawn once they switch it back off."
+            "description": "not_given until the client first switches it on; withdrawn once they switch it back off. News of launches is given too while an earlier consent would tell them of one in the city they wait for."
           },
           "notice_version": {
             "anyOf": [
@@ -76031,7 +76324,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "One of ours, by its name, or elsewhere; null to go by their visits and pincodes."
+      "description": "One of `GET /api/cities/to-find`, by its name, or elsewhere; null to go by their visits and pincodes. One we do not serve puts them on its waitlist."
     }
   },
   "required": [

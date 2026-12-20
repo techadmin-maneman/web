@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ServedPincode } from "../../../../../apps/ops/src/api.ts";
+import { afterTold } from "../../../../../apps/ops/src/areas/cities-waiting.ts";
 import {
   afterSave,
   badNeighbourhoods,
@@ -88,6 +89,19 @@ describe("the Served tab", () => {
     const saved = afterSave(held, changes);
     expect(saved[0]).toMatchObject({ served: true, to_alert: 0, waiting: 3 });
     expect(launchesIn(saved, changesIn(saved, chosenServed(saved, new Set(["400050"]), true)))).toEqual([]);
+  });
+
+  it("launches a pincode nobody waits in where people gave its city alone, until they are told", () => {
+    const quiet = pincode("400053", { area: "Andheri West" });
+    const changes = changesIn([quiet, KHAR], chosenServed([quiet, KHAR], new Set(["400053"]), true));
+    const waiting = [
+      { city: "Mumbai", waiting: 4, to_alert: 3 },
+      { city: "Jaipur", waiting: 2, to_alert: 2 },
+    ];
+    expect(launchesIn([quiet, KHAR], changes, waiting)).toEqual([quiet]);
+    const told = afterTold(waiting, ["Mumbai"]);
+    expect(told).toEqual([waiting[1]]);
+    expect(launchesIn([quiet, KHAR], changes, told)).toEqual([]);
   });
 
   it("serves or stops only the pincodes chosen", () => {

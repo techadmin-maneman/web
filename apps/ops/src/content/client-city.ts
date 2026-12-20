@@ -1,11 +1,25 @@
-// The city a client is in, as staff set it, and what the list of clients is narrowed by beneath its views
+// The city a person is in, as staff set it, and what the list of clients is narrowed by beneath its views
 // (docs/decisions/0413-leads-for-growth.md).
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
 export const clientCity = {
   label: "City",
-  notKnown: "Not known",
+  find: "Find a city",
+  none: "No city by that name.",
+  served: "We come here",
+  waitlist: "Waitlist",
+  /** Beneath the city: where it comes from, or that they wait for it. */
+  byAddress: "From their address",
+  waits: "On the waitlist",
+  waitsAndHears: "On the waitlist · Opted in",
+  noConsent: "No consent",
+  /** What choosing one we do not serve does, before Save. */
+  joins: (city: string, hears: boolean) =>
+    hears
+      ? `Joins the waitlist for ${city}. We’ll message them when we launch there.`
+      : `Joins the waitlist for ${city}. No consent, so we won’t message them.`,
+  alreadyWaits: (city: string) => `Already on the waitlist for ${city}.`,
   elsewhere: "Somewhere else",
   errors: {
     city: "Pick a city.",

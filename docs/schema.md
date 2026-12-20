@@ -274,7 +274,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [visit_positions](#visit_positions): Where a technician is on a visit, the latest reading alone, from check-in to the close; deleted then, or by the sweep after 12 hours (ADR 0248).
 - [visit_ratings](#visit_ratings): A client's stars for a visit done, one a visit, kept with its technician for their figure on Me, and whether it was low when given, which opens a Tasks row for Care (ADR 0260).
 - [visitors](#visitors): Each browser the site's visitor cookie names, with the reference its WhatsApp messages end with, and the person once a number names them (ADR 0288).
-- [waitlist_entries](#waitlist_entries): Someone waiting for us to reach their pincode, and whether they were told it launched (ADR 0048).
+- [waitlist_entries](#waitlist_entries): Someone waiting for us to reach their pincode, or their city, and whether they were told it launched (ADR 0424).
 - [word_versions](#word_versions): Every wording a line of the site or a WhatsApp message has had on the Words page; the newest is in force (ADR 0126).
 - [zoho_access_tokens](#zoho_access_tokens): Each Zoho client's access token, the CRM's, FSM's and Books', and the lease one caller holds while it asks for a new one (ADR 0070, ADR 0110).
 - [zones](#zones): A region made of cities, as NCR is, which a grant of staff access may name (ADR 0109).
@@ -283,7 +283,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 
 Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 
-Made by `0008_profile.sql`; changed by `0028_address_pin.sql`, `0056_task_owners.sql`, `0225_address_pin_approximate.sql`.
+Made by `0008_profile.sql`; changed by `0028_address_pin.sql`, `0056_task_owners.sql`, `0225_address_pin_approximate.sql`, `0292_waitlist_by_city.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -313,6 +313,8 @@ Made by `0008_profile.sql`; changed by `0028_address_pin.sql`, `0056_task_owners
 Indexes:
 
 - `addresses_by_person`: on (`person_id`, `replaced_at`)
+
+Triggers: `addresses_end_city_waiting`.
 
 ## alerts
 
@@ -5118,18 +5120,19 @@ Indexes:
 
 ## waitlist_entries
 
-Someone waiting for us to reach their pincode, and whether they were told it launched (ADR 0048).
+Someone waiting for us to reach their pincode, or their city, and whether they were told it launched (ADR 0424).
 
-Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`.
+Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0292_waitlist_by_city.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
-| `pincode` | TEXT | no |  |  |  |
+| `pincode` | TEXT | yes |  |  | Null for someone who waits for a city, whose pincode we do not know. |
+| `city` | TEXT | yes |  |  | The city they wait for, or the one the pincode was in as they joined; null where neither was known. |
 | `person_id` | TEXT | no |  | → `people.id` |  |
 | `referral_code` | TEXT | yes |  | → `referral_codes.code` |  |
-| `contact_consent_at` | TEXT | no |  |  |  |
-| `launch_alert` | INTEGER | no | `0` |  | Whether they asked to be told when we launch there, and when we told them. |
+| `contact_consent_at` | TEXT | yes |  |  | When they agreed to be contacted: joining by pincode, or before staff said their city; null where they never had. |
+| `launch_alert` | INTEGER | no | `0` |  | Whether they asked to be told when we launch there, and when we told them. Never asked of a place by city. |
 | `alerted_at` | TEXT | yes |  |  |  |
 | `created_at` | TEXT | no |  |  |  |
 
@@ -5138,6 +5141,7 @@ Indexes:
 - A `UNIQUE` constraint: unique on (`pincode`, `person_id`)
 - `waitlist_entries_by_person`: on (`person_id`)
 - `waitlist_entries_by_pincode`: on (`pincode`, `created_at`)
+- `waitlist_entries_once_a_city`: unique on (`city`, `person_id`), where `pincode IS NULL`
 
 ## word_versions
 

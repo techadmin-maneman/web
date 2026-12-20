@@ -129,9 +129,7 @@ export const leads = {
     wears: "Wearing a hair patch now?",
     yes: "Yes",
     no: "No",
-    city: "City",
     choose: "Choose",
-    elsewhere: "Somewhere else",
     note: "Note",
     followUp: "Follow up on",
     time: "At",
@@ -146,7 +144,6 @@ export const leads = {
       // The day or the time, where the other is given.
       day: "Pick a day and a time, or clear both.",
       time: "Pick a day and a time, or clear both.",
-      city: "Pick a city.",
       // Each by its box's own name, of whichever part of the contact: "patch.kind", "lost.try_on".
       kind: currentPatch.errors.kind,
       fitted_month: currentPatch.errors.fitted_month,
