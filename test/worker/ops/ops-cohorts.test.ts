@@ -45,13 +45,33 @@ beforeEach(async () => {
 });
 
 describe("GET /api/cohorts", () => {
-  it("lists each open cohort with its members now and those who joined today", async () => {
+  it("lists each open cohort with its members now, who has been in it, and both counts of it", async () => {
     const res = await request(ops, "/api/cohorts");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      cohorts: [{ id: 41, name: "Booked, never paid", posthog_count: 5, synced_at: AT, members: 1, joined_today: 0 }],
+      cohorts: [
+        {
+          id: 41,
+          name: "Booked, never paid",
+          members: 1,
+          not_contacted: 0,
+          been: 1,
+          booked_or_paid: 0,
+          our_count: 1,
+          posthog_count: 5,
+          synced_at: AT,
+        },
+      ],
     });
+  });
+
+  it("counts only those who joined us in the days asked for, and refuses a day there is not", async () => {
+    await env.DB.prepare("UPDATE people SET created_at = '2026-07-01T06:00:00.000Z'").run();
+    const listed = async (query: string) => (await request(ops, `/api/cohorts?${query}`)).json();
+    expect(await listed("joined_from=2026-09-15&joined_to=2026-09-21")).toMatchObject({ cohorts: [{ members: 0 }] });
+    expect(await listed("joined_to=2026-07-01")).toMatchObject({ cohorts: [{ members: 1 }] });
+    expect((await request(ops, "/api/cohorts?joined_from=2026-02-31")).status).toBe(400);
   });
 });
 
@@ -63,7 +83,19 @@ describe("GET /api/cohorts/{id}", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       cohort: { id: 41, name: "Booked, never paid" },
-      members: [{ id: PERSON, name: "Rohit Malhotra", joined_at: "2026-09-20T06:00:00.000Z", reach: "call" }],
+      members: [
+        {
+          id: PERSON,
+          name: "Rohit Malhotra",
+          mobile: MOBILE,
+          status: "not_contacted",
+          stage: "lead",
+          channel: "direct",
+          campaign: null,
+          last: null,
+          reach: "call",
+        },
+      ],
     });
   });
 
@@ -149,6 +181,9 @@ async function growthIn(city: string): Promise<App> {
   return opsAs(staff(email));
 }
 
+/** A part of a cohort with nobody in it, as a send counts it. */
+const NOBODY = { members: 0, sending: 0, to_call: 0, had_it: 0 };
+
 const sendTo = (app: App, cohort: number, body: object, bindings = {}) =>
   request(
     app,
@@ -156,7 +191,7 @@ const sendTo = (app: App, cohort: number, body: object, bindings = {}) =>
     {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ whom: "both", ...body }),
     },
     bindings,
   );
@@ -167,7 +202,11 @@ describe("POST /api/cohorts/{id}/sends", () => {
     const res = await sendTo(ops, 41, { template: "cohort_consultation_v1", confirm: false });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ members: 2, sending: 1, to_call: 1, had_it: 0, sent: false });
+    expect(await res.json()).toEqual({
+      not_contacted: { members: 2, sending: 1, to_call: 1, had_it: 0 },
+      contacted: NOBODY,
+      sent: false,
+    });
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages").first("n")).toBe(0);
   });
 
@@ -181,7 +220,11 @@ describe("POST /api/cohorts/{id}/sends", () => {
       { MESSAGE_QUEUE: queue },
     );
 
-    expect(await first.json()).toEqual({ members: 2, sending: 1, to_call: 1, had_it: 0, sent: true });
+    expect(await first.json()).toEqual({
+      not_contacted: { members: 2, sending: 1, to_call: 1, had_it: 0 },
+      contacted: NOBODY,
+      sent: true,
+    });
     const message = await env.DB.prepare("SELECT id, person_id, kind FROM outbound_messages").first();
     expect(message).toMatchObject({ person_id: PERSON, kind: "cohort_message" });
     expect(queue.sent).toEqual([expect.objectContaining({ message_id: message?.id })]);
@@ -189,7 +232,12 @@ describe("POST /api/cohorts/{id}/sends", () => {
       "SELECT subject_kind, subject_id, detail FROM audit_log WHERE action = 'cohort.send'",
     ).first<{ subject_kind: string; subject_id: string; detail: string }>();
     expect(audited).toMatchObject({ subject_kind: "cohort", subject_id: "41" });
-    expect(JSON.parse(audited?.detail ?? "{}")).toEqual({ template: "cohort_consultation_v1", sent: 1, to_call: 1 });
+    expect(JSON.parse(audited?.detail ?? "{}")).toEqual({
+      template: "cohort_consultation_v1",
+      whom: "both",
+      sent: 1,
+      to_call: 1,
+    });
   });
 
   it("refuses a confirm with no one left to send it to, and neither sends nor logs it", async () => {
@@ -232,9 +280,7 @@ describe("POST /api/cohorts/{id}/sends", () => {
 
     expect(res.status).toBe(expected.status);
     const body = await res.json();
-    expect(body).toMatchObject(
-      expected.sent === 0 ? { error: { code: "nobody_to_send" } } : { sending: expected.sent, sent: true },
-    );
+    expect(body).toMatchObject(expected.sent === 0 ? { error: { code: "nobody_to_send" } } : { sent: true });
     expect(queue.sent).toHaveLength(expected.sent);
     const logged = await env.DB.prepare(
       "SELECT json_extract(detail, '$.sent') AS sent FROM audit_log WHERE action = 'cohort.send'",
@@ -255,10 +301,8 @@ describe("POST /api/cohorts/{id}/sends", () => {
     expect(queue.sent).toHaveLength(0);
 
     expect(await (await send("Gurgaon")).json()).toEqual({
-      members: 1,
-      sending: 1,
-      to_call: 0,
-      had_it: 0,
+      not_contacted: { members: 1, sending: 1, to_call: 0, had_it: 0 },
+      contacted: NOBODY,
       sent: true,
     });
     expect(queue.sent).toHaveLength(1);
@@ -295,7 +339,7 @@ describe("GET /api/cohorts/{id}/calls", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      calls: [{ id: OTHER, name: "Asha Rao", city: null, mobile: "+919810000002" }],
+      calls: [{ id: OTHER, name: "Asha Rao", status: "not_contacted", city: null, mobile: "+919810000002" }],
     });
     expect((await request(ops, "/api/cohorts/42/calls")).status).toBe(404);
   });
@@ -308,7 +352,7 @@ describe("GET /api/cohorts/{id}/calls", () => {
     expect(await gurgaon.json()).toEqual({ calls: [] });
     const delhi = await request(await growthIn("Delhi"), "/api/cohorts/41/calls");
     expect(await delhi.json()).toEqual({
-      calls: [{ id: OTHER, name: "Asha Rao", city: "Delhi", mobile: "+919810000002" }],
+      calls: [{ id: OTHER, name: "Asha Rao", status: "not_contacted", city: "Delhi", mobile: "+919810000002" }],
     });
   });
 });

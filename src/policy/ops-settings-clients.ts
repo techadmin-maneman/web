@@ -8,7 +8,6 @@ import { CHECK_IN_DAYS, CHECK_IN_KEYS, checkInConflicts } from "./follow-ups.ts"
 import { COHORT_MESSAGE_DAYS } from "./cohort-messages.ts";
 import { MOVE_PROPOSAL_HOURS } from "./dispatch.ts";
 import { GUARANTEE_DAYS } from "./fit-guarantee.ts";
-import { LEAD_GROUP_DAYS } from "./lead-groups.ts";
 import { LEAD_RULE_KEYS, LEAD_RULES } from "./leads.ts";
 import { RATING_KEYS, RATINGS } from "./ratings.ts";
 import { REFERRAL_MONTHLY_CAP } from "./fraud-holds.ts";
@@ -166,17 +165,6 @@ export const CLIENT_SETTINGS = [
     max: 365,
     keys: null,
     fallback: COHORT_MESSAGE_DAYS,
-  },
-  {
-    // docs/decisions/0391-cohorts-before-a-booking.md.
-    name: "lead_group_days",
-    title: "Leads stay in a cohort for",
-    note: "Days after someone leaves their details or last writes to us, unless they book first.",
-    unit: "days",
-    min: 1,
-    max: 365,
-    keys: null,
-    fallback: LEAD_GROUP_DAYS,
   },
   {
     // docs/decisions/0413-leads-for-growth.md.

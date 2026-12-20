@@ -9,49 +9,80 @@ import {
   cohortSendPlan,
   cohortSendStatements,
   writtenSends,
+  type CohortSendPart,
   type CohortSentTo,
 } from "../domain/analytics/cohort-sends.ts";
 import { reachBinding } from "../domain/clients/places.ts";
 import { auditStatementCountingSends, opsEntry } from "../domain/platform/audit.ts";
+import type { Days } from "../lib/india-time.ts";
+import { REACHED_STATUSES, type ReachedStatus } from "../policy/lead-groups.ts";
 import { actorOf } from "./audit.ts";
 import type { AppEnv } from "./context.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { queuePacedMessages } from "./queue-message.ts";
 import { routeReach } from "./staff-access.ts";
 
-interface CohortSendResult {
+interface CohortSendCounts {
   readonly members: number;
   readonly sending: number;
   readonly to_call: number;
   readonly had_it: number;
-  readonly sent: boolean;
 }
 
-/** Who a template would reach in a cohort, or with `confirm` the send; or why it was not sent. */
+type CohortSendResult = Readonly<Record<ReachedStatus, CohortSendCounts>> & { readonly sent: boolean };
+
+/** What a message is asked to do: the days they joined in, whom of them it is for, and whether to send it now. */
+export interface CohortSendAsked {
+  readonly template: CohortTemplate;
+  readonly confirm: boolean;
+  readonly whom: ReachedStatus | "both";
+  /** The people the list shows, where it was asked from one narrowed. */
+  readonly among?: readonly string[] | undefined;
+  readonly joined_from?: string | undefined;
+  readonly joined_to?: string | undefined;
+}
+
+const countsOf = (part: CohortSendPart, sending = part.sending.length): CohortSendCounts => ({
+  members: part.members,
+  sending,
+  to_call: part.toCall,
+  had_it: part.hadIt,
+});
+
+/** The days someone joined in, as a request names them. */
+export const joinedIn = (asked: Pick<CohortSendAsked, "joined_from" | "joined_to">): Days => ({
+  from: asked.joined_from,
+  to: asked.joined_to,
+});
+
+/** Who a template would reach in a cohort, or with `confirm` the send to those `whom` names; or why it was not sent. */
 export async function sendToCohort(
   c: Context<AppEnv>,
   to: CohortSentTo,
-  { template, confirm }: { readonly template: CohortTemplate; readonly confirm: boolean },
+  asked: CohortSendAsked,
 ): Promise<CohortSendResult | "not_found" | "template_awaiting" | "nobody_to_send"> {
   const db = c.env.DB;
   const now = c.var.deps.now();
-  const [reached, inputs] = await Promise.all([routeReach(c), opsInputs(c)]);
-  const { cohortMessageDays: gapDays, leadGroupDays } = inputs;
-  const plan = await cohortSendPlan(db, { to, template, reach: reachBinding(reached), gapDays, leadGroupDays, now });
+  const { template, among, whom } = asked;
+  const [reached, { cohortMessageDays: gapDays }] = await Promise.all([routeReach(c), opsInputs(c)]);
+  const reach = reachBinding(reached);
+  const plan = await cohortSendPlan(db, { to, template, reach, joined: joinedIn(asked), among, gapDays, now });
   if (plan === null) return "not_found";
   // MSG91 skips a template WhatsApp has not approved, so the send would be said to go to people it never reaches.
   if (c.var.config.settings.messaging.msg91 !== null && AWAITING_APPROVAL.has(template)) return "template_awaiting";
-  const counts = { members: plan.members, to_call: plan.toCall.length, had_it: plan.hadIt };
-  if (!confirm) return { ...counts, sending: plan.sending.length, sent: false };
-  if (plan.sending.length === 0) return "nobody_to_send";
+  if (!asked.confirm)
+    return { not_contacted: countsOf(plan.not_contacted), contacted: countsOf(plan.contacted), sent: false };
 
-  const { sends, statements } = await cohortSendStatements(db, { to, template, sending: plan.sending, gapDays, now });
+  const chosen = REACHED_STATUSES.filter((status) => whom === "both" || whom === status);
+  const sending = chosen.flatMap((status) => plan[status].sending);
+  if (sending.length === 0) return "nobody_to_send";
+  const { sends, statements } = await cohortSendStatements(db, { to, template, sending, gapDays, now });
   const ids = sends.map((send) => send.id);
   const entry = opsEntry(
     { actor: actorOf(c), requestId: c.var.requestId, now },
     "cohort.send",
     { kind: to.kind, id: String(to.id) },
-    { template, sent: ids.length, to_call: counts.to_call },
+    { template, whom, sent: ids.length, to_call: chosen.reduce((sum, status) => sum + plan[status].toCall, 0) },
   );
   await db.batch([...statements, auditStatementCountingSends(db, entry, now, ids)]);
   const written = await writtenSends(db, sends);
@@ -61,13 +92,16 @@ export async function sendToCohort(
     c,
     written.map((send) => ({ id: send.messageId, delaySeconds: send.delaySeconds })),
   );
-  return { ...counts, sending: written.length, sent: true };
+  const went = new Set(written.map((send) => send.personId));
+  const wentTo = (status: ReachedStatus): CohortSendCounts =>
+    countsOf(plan[status], plan[status].sending.filter(({ id }) => chosen.includes(status) && went.has(id)).length);
+  return { not_contacted: wentTo("not_contacted"), contacted: wentTo("contacted"), sent: true };
 }
 
-/** A cohort's members the caller reaches by a call, newest first; null for one closed or unknown. */
-export async function callsOf(c: Context<AppEnv>, to: CohortSentTo) {
-  const [reached, { leadGroupDays }] = await Promise.all([routeReach(c), opsInputs(c)]);
-  const asked = { to, reach: reachBinding(reached), leadGroupDays, now: c.var.deps.now() };
-  const calls = await cohortCalls(c.env.DB, asked);
-  return calls?.map(({ id, name, city, mobile_e164 }) => ({ id, name, city, mobile: mobile_e164 })) ?? null;
+/** A cohort's members the caller reaches by a call, the latest to join first; null for one closed or unknown. */
+export async function callsOf(c: Context<AppEnv>, to: CohortSentTo, joined: Days) {
+  const calls = await cohortCalls(c.env.DB, { to, reach: reachBinding(await routeReach(c)), joined });
+  return (
+    calls?.map(({ id, name, status, city, mobile_e164 }) => ({ id, name, status, city, mobile: mobile_e164 })) ?? null
+  );
 }

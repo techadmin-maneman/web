@@ -12,7 +12,6 @@ import { refreshAttribution } from "../../../src/domain/attribution/attribution.
 import { tagToLink } from "../../../src/domain/attribution/link-tag.ts";
 import { leadsInGroup } from "../../../src/domain/leads/lead-groups.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
-import { LEAD_GROUP_DAYS } from "../../../src/policy/lead-groups.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
@@ -98,8 +97,9 @@ describe("a tagged client's channel is the link's", () => {
   });
 
   it("in the cohorts of those not booked yet", async () => {
-    const window = { days: LEAD_GROUP_DAYS, now: NOW, reach: null };
-    expect(await leadsInGroup(env.DB, "code", window)).toMatchObject([{ id: KABIR, channel: "society" }]);
+    expect(await leadsInGroup(env.DB, "code", { reach: null, joined: {} })).toMatchObject([
+      { id: KABIR, channel: "society" },
+    ]);
   });
 
   it("in why leads were lost, and the Funnel's steps", async () => {

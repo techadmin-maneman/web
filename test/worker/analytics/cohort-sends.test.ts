@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { PUBLIC_ORIGIN, type EnvironmentName } from "../../../src/config/environments.ts";
 import {
+  cohortCalls,
   cohortSendPlan,
   cohortSendStatements,
   composeCohortMessage,
@@ -59,7 +60,7 @@ async function sent(personId: string, template: string, at = NOW.toISOString()):
 
 /** What a send says to this person once its turn comes. */
 const saidTo = (personId: string, sendId: string, environment: EnvironmentName = "staging") =>
-  composeCohortMessage(env.DB, sendId, personId, { environment, now: NOW });
+  composeCohortMessage(env.DB, sendId, personId, { environment });
 
 /** Their cohort messages, as the copy of their data gives them. */
 const copyOf = async (personId: string) => (await readPersonData(env.DB, env.BACKUPS, personId)).cohort_sends;
@@ -150,14 +151,18 @@ describe("the invitation to book, to someone who had not booked as it was sent",
     expect(await saidTo(person, send)).toMatchObject({ template: "cohort_consultation_v1" });
   });
 
-  it("goes to no one who booked, was lost, aged out, or was found outside our area while it waited", async () => {
+  it("goes however long ago they stopped", async () => {
+    const { person, send } = await invited("Kiran Shah");
+    await env.DB.prepare("UPDATE leads SET created_at = ?2 WHERE person_id = ?1").bind(person, daysAgo(400)).run();
+    expect(await saidTo(person, send)).toMatchObject({ template: "cohort_consultation_v1" });
+  });
+
+  it("goes to no one who booked, was lost or was found outside our area while it waited", async () => {
     const booked = await invited("Ravi Kumar");
     await aVisit({ person_id: booked.person, type: "consultation" });
     const lost = await invited("Neha Jain");
     const why = { person_id: lost.person, lost_reason: "price", lost_at: daysAgo(0), updated_at: daysAgo(0) };
     await writeRow("person_attribution", why, {});
-    const old = await invited("Kiran Shah");
-    await env.DB.prepare("UPDATE leads SET created_at = ?2 WHERE person_id = ?1").bind(old.person, daysAgo(31)).run();
     const outside = await invited("Vikram Sethi");
     await env.DB.prepare(
       "UPDATE leads SET pincode = '400050', pincode_at = ?2, pincode_served = 0 WHERE person_id = ?1",
@@ -165,7 +170,7 @@ describe("the invitation to book, to someone who had not booked as it was sent",
       .bind(outside.person, daysAgo(0))
       .run();
 
-    for (const { person, send } of [booked, lost, old, outside]) {
+    for (const { person, send } of [booked, lost, outside]) {
       expect(await saidTo(person, send)).toEqual({ skip: "no longer to be invited" });
     }
   });
@@ -228,17 +233,41 @@ describe("a send to a cohort, before it is confirmed", () => {
         template: "cohort_consultation_v1",
         reach: null,
         gapDays,
-        leadGroupDays: 30,
+        joined: {},
         now: NOW,
       });
 
+    const to = (id: string) => ({ id, lead_group: null });
     expect(await plan(30)).toEqual({
-      members: 6,
-      sending: [people.asha, people.kiran],
-      toCall: [{ id: people.neha, name: "Neha Jain", city: null, mobile_e164: await mobileOf(people.neha) }],
-      hadIt: 1,
+      not_contacted: { members: 3, sending: [to(people.kiran)], toCall: 1, hadIt: 1 },
+      contacted: { members: 1, sending: [to(people.asha)], toCall: 0, hadIt: 0 },
     });
-    expect((await plan(5))?.sending).toEqual([people.asha, people.ravi, people.kiran]);
+    expect((await plan(5))?.not_contacted.sending).toEqual([to(people.kiran), to(people.ravi)]);
+    expect(await cohortCalls(env.DB, { to: COHORT, reach: null, joined: {} })).toEqual([
+      {
+        id: people.neha,
+        name: "Neha Jain",
+        status: "not_contacted",
+        city: null,
+        mobile_e164: await mobileOf(people.neha),
+      },
+    ]);
+  });
+
+  it("keeps to the people a narrowed list shows, and to those who joined in its days", async () => {
+    const [asha, ravi] = [await client("Asha Rao"), await client("Ravi Kumar")];
+    for (const who of [asha, ravi]) await aConsent(who, LAUNCHES);
+    await cohort41();
+    for (const who of [asha, ravi]) await member(who, daysAgo(3));
+    await env.DB.prepare("UPDATE people SET created_at = ?2 WHERE id = ?1").bind(asha, daysAgo(60)).run();
+    await env.DB.prepare("UPDATE people SET created_at = ?2 WHERE id = ?1").bind(ravi, daysAgo(2)).run();
+    const plan = async (more: object) => {
+      const asked = { to: COHORT, template: "cohort_app_v1", reach: null, joined: {}, gapDays: 30, now: NOW } as const;
+      return (await cohortSendPlan(env.DB, { ...asked, ...more }))?.not_contacted.sending.map(({ id }) => id);
+    };
+    expect(await plan({})).toEqual([ravi, asha]);
+    expect(await plan({ among: [asha] })).toEqual([asha]);
+    expect(await plan({ joined: { from: "2026-09-15", to: "2026-09-21" } })).toEqual([ravi]);
   });
 
   it("is nothing for a cohort closed or unknown", async () => {
@@ -255,7 +284,7 @@ describe("a send to a cohort, before it is confirmed", () => {
           template: "cohort_app_v1",
           reach: null,
           gapDays: 30,
-          leadGroupDays: 30,
+          joined: {},
           now: NOW,
         }),
       ).toBeNull();
@@ -275,7 +304,7 @@ async function confirmed(sending: readonly string[]) {
   const { sends, statements } = await cohortSendStatements(env.DB, {
     to: COHORT,
     template: "cohort_consultation_v1",
-    sending,
+    sending: sending.map((id) => ({ id, lead_group: null })),
     gapDays: 30,
     now: NOW,
   });
@@ -338,8 +367,11 @@ describe("a send to a cohort, confirmed", () => {
     await (await confirmed([asha, kiran])).batch();
     await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped' WHERE person_id = ?1").bind(asha).run();
 
-    const asked = { to: COHORT, template: "cohort_consultation_v1", reach: null, leadGroupDays: 30, now: NOW } as const;
-    expect(await cohortSendPlan(env.DB, { ...asked, gapDays: 30 })).toMatchObject({ sending: [asha], hadIt: 1 });
+    const asked = { to: COHORT, template: "cohort_consultation_v1", reach: null, joined: {}, now: NOW } as const;
+    expect(await cohortSendPlan(env.DB, { ...asked, gapDays: 30 })).toMatchObject({
+      not_contacted: { sending: [{ id: asha }] },
+      contacted: { sending: [], hadIt: 1 },
+    });
     await (await confirmed([asha, kiran])).batch();
     expect(await counts()).toMatchObject({ sends: 3, messages: 3 });
   });
@@ -353,8 +385,11 @@ describe("a send to a cohort, confirmed", () => {
     await (await confirmed([asha])).batch();
     await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped', attempts = 1").run();
 
-    const asked = { to: COHORT, template: "cohort_consultation_v1", reach: null, leadGroupDays: 30, now: NOW } as const;
-    expect(await cohortSendPlan(env.DB, { ...asked, gapDays: 30 })).toMatchObject({ sending: [], hadIt: 1 });
+    const asked = { to: COHORT, template: "cohort_consultation_v1", reach: null, joined: {}, now: NOW } as const;
+    expect(await cohortSendPlan(env.DB, { ...asked, gapDays: 30 })).toMatchObject({
+      not_contacted: { members: 0 },
+      contacted: { sending: [], hadIt: 1 },
+    });
     await (await confirmed([asha])).batch();
     expect(await counts()).toMatchObject({ sends: 1, messages: 1 });
   });

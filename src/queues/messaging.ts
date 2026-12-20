@@ -283,7 +283,7 @@ async function contentOf(
     case "technician_update":
       return composeTechnicianUpdate(db, row.subject_id, row.person_id, now);
     case "cohort_message":
-      return composeCohortMessage(db, row.subject_id, row.person_id, { environment: config.environment, now });
+      return composeCohortMessage(db, row.subject_id, row.person_id, { environment: config.environment });
   }
 }
 

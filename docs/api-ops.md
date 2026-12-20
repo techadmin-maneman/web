@@ -1294,7 +1294,7 @@ Request body:
 
 ### GET /api/cohorts/{id}/calls
 
-A cohort's members the caller reaches by a call, not on WhatsApp, newest first
+A cohort's members the caller reaches by a call, not on WhatsApp, the latest to join us first
 
 **200**: The members to call
 
@@ -1415,13 +1415,49 @@ A cohort's members the caller reaches by a call, not on WhatsApp, newest first
 
 ### GET /api/cohorts
 
-The PostHog cohorts marked for the console, with the caller's clients in each
+The PostHog cohorts marked for the console, with the caller's clients in each who joined in the days asked for
 
 **200**: Cohorts
 
 ```json
 {
   "$ref": "#/components/schemas/Cohorts"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
 }
 ```
 
@@ -1464,7 +1500,7 @@ The PostHog cohorts marked for the console, with the caller's clients in each
 
 ### GET /api/cohorts/{id}
 
-A cohort's members the caller reaches, newest first
+A cohort's members the caller reaches, the latest to join us first
 
 **200**: The cohort
 
@@ -1706,13 +1742,49 @@ What PostHog knows of the client: their cohorts and ten newest named actions
 
 ### GET /api/lead-groups
 
-The people who have not booked yet, by how far they got of late: each cohort, an empty one too
+The people who joined in the days asked for, by how far they got: each cohort, an empty one too
 
 **200**: The cohorts, in the page's order
 
 ```json
 {
   "$ref": "#/components/schemas/LeadGroups"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
 }
 ```
 
@@ -1755,7 +1827,7 @@ The people who have not booked yet, by how far they got of late: each cohort, an
 
 ### GET /api/lead-groups/{id}
 
-The people in a cohort who have not booked yet, the latest to stop first
+Everyone who came to a cohort, booked and lost included, the latest to join first
 
 **200**: Those the caller reaches
 
@@ -2006,7 +2078,7 @@ Request body:
 
 ### GET /api/lead-groups/{id}/calls
 
-The people in a cohort who have not booked yet, reached by a call and not on WhatsApp, newest first
+The people in a cohort who have not booked yet, reached by a call and not on WhatsApp, the latest first
 
 **200**: The people to call
 
@@ -51082,9 +51154,34 @@ Request body:
 {
   "type": "object",
   "properties": {
+    "not_contacted": {
+      "$ref": "#/components/schemas/CohortSendCounts"
+    },
+    "contacted": {
+      "$ref": "#/components/schemas/CohortSendCounts"
+    },
+    "sent": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "not_contacted",
+    "contacted",
+    "sent"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CohortSendCounts
+
+```json
+{
+  "type": "object",
+  "properties": {
     "members": {
       "type": "integer",
-      "description": "The caller's clients in the cohort now."
+      "description": "Those who stand so now."
     },
     "sending": {
       "type": "integer",
@@ -51097,17 +51194,13 @@ Request body:
     "had_it": {
       "type": "integer",
       "description": "Those it would go to who had it within the gap, held back."
-    },
-    "sent": {
-      "type": "boolean"
     }
   },
   "required": [
     "members",
     "sending",
     "to_call",
-    "had_it",
-    "sent"
+    "had_it"
   ],
   "additionalProperties": false
 }
@@ -51128,11 +51221,40 @@ Request body:
     },
     "confirm": {
       "type": "boolean"
+    },
+    "whom": {
+      "type": "string",
+      "enum": [
+        "not_contacted",
+        "contacted",
+        "both"
+      ],
+      "description": "Whom a confirmed send goes to. Nobody booked, lost or not to be contacted is ever sent one."
+    },
+    "among": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "maxItems": 5000,
+      "description": "The people the list shows, where it is narrowed: no one else is counted or sent it."
+    },
+    "joined_from": {
+      "type": "string",
+      "format": "date",
+      "description": "India's day they first reached us, or after."
+    },
+    "joined_to": {
+      "type": "string",
+      "format": "date",
+      "description": "India's day they first reached us, or before."
     }
   },
   "required": [
     "template",
-    "confirm"
+    "confirm",
+    "whom"
   ],
   "additionalProperties": false
 }
@@ -51157,6 +51279,13 @@ Request body:
             "type": "string",
             "description": "Empty for someone who has given us none: their number stands in."
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_contacted",
+              "contacted"
+            ]
+          },
           "city": {
             "anyOf": [
               {
@@ -51175,6 +51304,7 @@ Request body:
         "required": [
           "id",
           "name",
+          "status",
           "city",
           "mobile"
         ],
@@ -51224,11 +51354,23 @@ Request body:
           },
           "members": {
             "type": "integer",
-            "description": "The caller's clients in it now."
+            "description": "The caller's clients in it now, of those who joined then."
           },
-          "joined_today": {
+          "not_contacted": {
             "type": "integer",
-            "description": "Of those, how many joined today, in India."
+            "description": "Of those, how many nobody has contacted since they came into it."
+          },
+          "been": {
+            "type": "integer",
+            "description": "Everyone who has been in it, in it still or not."
+          },
+          "booked_or_paid": {
+            "type": "integer",
+            "description": "Of those, how many booked or paid since they came into it."
+          },
+          "our_count": {
+            "type": "integer",
+            "description": "All our clients in it now, in every place and whenever they joined, to hold against PostHog's."
           }
         },
         "required": [
@@ -51237,7 +51379,10 @@ Request body:
           "posthog_count",
           "synced_at",
           "members",
-          "joined_today"
+          "not_contacted",
+          "been",
+          "booked_or_paid",
+          "our_count"
         ],
         "additionalProperties": false
       }
@@ -51300,7 +51445,142 @@ Request body:
             "format": "uuid"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty for someone who has given us none: their number stands in."
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once it is someone else's."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "booked",
+              "contacted",
+              "not_contacted",
+              "dont_contact",
+              "lost"
+            ],
+            "description": "booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "meta_ads",
+              "chatgpt_ads",
+              "reddit_ads",
+              "other_ads",
+              "referral",
+              "organic_search",
+              "business_profile",
+              "direct",
+              "partner",
+              "society",
+              "organic_social",
+              "referral_site",
+              "whatsapp",
+              "phone",
+              "email"
+            ],
+            "description": "The channel that brought them."
+          },
+          "campaign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The campaign link they count on, else the campaign their first touch named."
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they first reached us."
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "contact",
+                      "wrote",
+                      "replied",
+                      "messaged"
+                    ]
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "way": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "call",
+                          "whatsapp",
+                          "met"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "spoke",
+                          "later",
+                          "no_answer",
+                          "wrong",
+                          "not_interested"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "at",
+                  "way",
+                  "outcome"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last time we were in touch: a contact logged, their message, our reply or a cohort's message."
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "call",
+              "none"
+            ],
+            "description": "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none."
           },
           "city": {
             "anyOf": [
@@ -51320,28 +51600,20 @@ Request body:
               "fitted",
               "active"
             ]
-          },
-          "joined_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reach": {
-            "type": "string",
-            "enum": [
-              "whatsapp",
-              "call",
-              "none"
-            ],
-            "description": "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none."
           }
         },
         "required": [
           "id",
           "name",
-          "city",
-          "stage",
+          "mobile",
+          "status",
+          "channel",
+          "campaign",
           "joined_at",
-          "reach"
+          "last",
+          "reach",
+          "city",
+          "stage"
         ],
         "additionalProperties": false
       }
@@ -51475,39 +51747,106 @@ Request body:
               "met"
             ]
           },
-          "leads": {
-            "type": "integer",
-            "description": "The people in it the caller reaches."
+          "booked": {
+            "type": "integer"
           },
-          "joined_today": {
-            "type": "integer",
-            "description": "Of those, how many stopped there today, in India."
+          "contacted": {
+            "type": "integer"
           },
-          "newest_at": {
+          "not_contacted": {
+            "type": "integer"
+          },
+          "dont_contact": {
+            "type": "integer"
+          },
+          "lost": {
+            "type": "integer"
+          },
+          "before": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "type": "object",
+                "properties": {
+                  "came": {
+                    "type": "integer",
+                    "description": "Everyone who came to it, booked and lost included."
+                  },
+                  "booked": {
+                    "type": "integer",
+                    "description": "Of those, how many had booked."
+                  }
+                },
+                "required": [
+                  "came",
+                  "booked"
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
               }
             ],
-            "description": "When the newest of them stopped there; null for an empty cohort."
+            "description": "The same of the days before; null with none, or where how far people got was not kept then."
           }
         },
         "required": [
           "id",
-          "leads",
-          "joined_today",
-          "newest_at"
+          "booked",
+          "contacted",
+          "not_contacted",
+          "dont_contact",
+          "lost",
+          "before"
         ],
         "additionalProperties": false
       }
+    },
+    "before": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date"
+            },
+            "to": {
+              "type": "string",
+              "format": "date"
+            },
+            "stood_on": {
+              "type": "string",
+              "format": "date",
+              "description": "The day its people are counted as they stood on, so both had as long to book."
+            },
+            "came": {
+              "type": "integer",
+              "description": "Everyone who came to it, booked and lost included."
+            },
+            "booked": {
+              "type": "integer",
+              "description": "Of those, how many had booked."
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "stood_on",
+            "came",
+            "booked"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The same number of days just before those asked for; null where an end is open."
     }
   },
   "required": [
-    "groups"
+    "groups",
+    "before"
   ],
   "additionalProperties": false
 }
@@ -51543,16 +51882,16 @@ Request body:
             ],
             "description": "Null once it is someone else's."
           },
-          "place": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+          "status": {
+            "type": "string",
+            "enum": [
+              "booked",
+              "contacted",
+              "not_contacted",
+              "dont_contact",
+              "lost"
             ],
-            "description": "Their city, or the pincode they gave where it is in none of ours; null for neither."
+            "description": "booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these."
           },
           "channel": {
             "type": "string",
@@ -51576,10 +51915,86 @@ Request body:
             ],
             "description": "The channel that brought them."
           },
-          "at": {
+          "campaign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The campaign link they count on, else the campaign their first touch named."
+          },
+          "joined_at": {
             "type": "string",
             "format": "date-time",
-            "description": "When they stopped there."
+            "description": "When they first reached us."
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "contact",
+                      "wrote",
+                      "replied",
+                      "messaged"
+                    ]
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "way": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "call",
+                          "whatsapp",
+                          "met"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "spoke",
+                          "later",
+                          "no_answer",
+                          "wrong",
+                          "not_interested"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "at",
+                  "way",
+                  "outcome"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last time we were in touch: a contact logged, their message, our reply or a cohort's message."
           },
           "reach": {
             "type": "string",
@@ -51589,16 +52004,86 @@ Request body:
               "none"
             ],
             "description": "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none."
+          },
+          "lead_group": {
+            "type": "string",
+            "enum": [
+              "times",
+              "pincode",
+              "code",
+              "outside",
+              "look",
+              "wrote",
+              "met"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "new",
+              "trying",
+              "talking",
+              "booked",
+              "deciding",
+              "lost"
+            ],
+            "description": "Where the Leads list says they stand."
+          },
+          "visit_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "consultation",
+                  "first_fit",
+                  "service",
+                  "replacement"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their next visit's."
+          },
+          "lost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why they were lost, in words."
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their city, or the pincode they gave where it is in none of ours; null for neither."
           }
         },
         "required": [
           "id",
           "name",
           "mobile",
-          "place",
+          "status",
           "channel",
-          "at",
-          "reach"
+          "campaign",
+          "joined_at",
+          "last",
+          "reach",
+          "lead_group",
+          "step",
+          "visit_type",
+          "lost",
+          "place"
         ],
         "additionalProperties": false
       }
@@ -51625,11 +52110,40 @@ Request body:
     },
     "confirm": {
       "type": "boolean"
+    },
+    "whom": {
+      "type": "string",
+      "enum": [
+        "not_contacted",
+        "contacted",
+        "both"
+      ],
+      "description": "Whom a confirmed send goes to. Nobody booked, lost or not to be contacted is ever sent one."
+    },
+    "among": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "maxItems": 5000,
+      "description": "The people the list shows, where it is narrowed: no one else is counted or sent it."
+    },
+    "joined_from": {
+      "type": "string",
+      "format": "date",
+      "description": "India's day they first reached us, or after."
+    },
+    "joined_to": {
+      "type": "string",
+      "format": "date",
+      "description": "India's day they first reached us, or before."
     }
   },
   "required": [
     "template",
-    "confirm"
+    "confirm",
+    "whom"
   ],
   "additionalProperties": false
 }
@@ -71540,7 +72054,6 @@ Request body:
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
-        "lead_group_days",
         "lead_follow_up",
         "whatsapp_menu",
         "leave_notice_min",
@@ -71753,7 +72266,6 @@ Request body:
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
-        "lead_group_days",
         "lead_follow_up",
         "whatsapp_menu",
         "leave_notice_min",

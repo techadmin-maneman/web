@@ -1,17 +1,22 @@
-// Growth's cohorts of people who have not booked yet (src/domain/leads/lead-groups.ts, ADR 0391): which one each is in,
-// who is in none, and what the page lists. NOW is Monday 21 September 2026, 12 noon in India. Every name and number is
-// made up.
+// Growth's cohorts of the people who reached us (src/domain/leads/lead-groups.ts, ADR 0391): which one each is in, where
+// each stands, who is in none, whom the days chosen count, and the days before. NOW is Monday 21 September 2026, 12 noon
+// in India. Every name and number is made up.
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { leadGroupOf, leadsInGroup, listLeadGroups } from "../../../src/domain/leads/lead-groups.ts";
-import { LEAD_GROUP_DAYS, LEAD_GROUP_IDS, type LeadGroupId } from "../../../src/policy/lead-groups.ts";
-import { aConsent, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import type { Days } from "../../../src/lib/india-time.ts";
+import {
+  LEAD_GROUP_IDS,
+  STEPS_KEPT_FROM,
+  type CohortStatus,
+  type LeadGroupId,
+} from "../../../src/policy/lead-groups.ts";
+import { aChatMessage, aConsent, aHold, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow, type RowOf } from "../fixtures/rows.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
-const WINDOW = { days: LEAD_GROUP_DAYS, now: NOW };
-const TODAY = "2026-09-20T18:30:00.000Z";
+const EVER: Days = {};
 const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
 
 const aLead = (personId: string, row: RowOf<"leads"> = {}) =>
@@ -28,8 +33,9 @@ async function reached(row: RowOf<"leads"> = {}, person: RowOf<"people"> = {}): 
   return id;
 }
 
-const wrote = (personId: string | null, at: string | null, mobile = "+919800000001") =>
-  writeRow(
+/** A chat of theirs, or of nobody's, whose last message from them came `at`: its ID. */
+async function wrote(personId: string | null, at: string | null, mobile = "+919800000001"): Promise<string> {
+  const { id = "" } = await writeRow(
     "conversations",
     {
       id: crypto.randomUUID(),
@@ -44,19 +50,70 @@ const wrote = (personId: string | null, at: string | null, mobile = "+9198000000
     },
     {},
   );
+  return id;
+}
 
-const listed = (reach: string | null = null) => listLeadGroups(env.DB, { ...WINDOW, reach, todayFrom: TODAY });
-const peopleIn = async (group: LeadGroupId, reach: string | null = null) =>
-  (await leadsInGroup(env.DB, group, { ...WINDOW, reach })).map((lead) => lead.id);
+const said = (conversation_id: string, row: RowOf<"chat_messages">) => aChatMessage({ conversation_id, ...row });
 
-/** The cohorts this person is in: one, or none, and the same read of them alone. */
+/** A call to them, logged, that nobody took. */
+const aContact = (personId: string, at = ago(1)) =>
+  writeRow(
+    "lead_contacts",
+    {
+      id: crypto.randomUUID(),
+      person_id: personId,
+      way: "call",
+      outcome: "no_answer",
+      at,
+      logged_by: "growth@maneman.test",
+    },
+    {},
+  );
+
+const aLinkRow = (id: string, name: string): RowOf<"campaign_links"> => ({
+  id,
+  name,
+  kind: "offer",
+  utm_source: "meta",
+  utm_medium: "paid",
+  utm_campaign: id,
+  slug: id,
+  code: id,
+  created_by: "growth@maneman.test",
+  created_at: ago(9),
+});
+
+const listed = async (reach: string | null = null, joined = EVER, now = NOW) =>
+  listLeadGroups(env.DB, { reach, joined, now });
+/** How many people each cohort counts, whatever became of them. */
+const counted = async (reach: string | null = null, joined = EVER) =>
+  Object.fromEntries(
+    (await listed(reach, joined)).groups.map((group) => [
+      group.id,
+      group.booked + group.contacted + group.not_contacted + group.dont_contact + group.lost,
+    ]),
+  );
+const peopleIn = async (group: LeadGroupId, reach: string | null = null, joined = EVER) =>
+  (await leadsInGroup(env.DB, group, { reach, joined })).map((lead) => lead.id);
+
+/** The cohorts this person came to: one, or none. */
 async function cohortsOf(personId: string): Promise<LeadGroupId[]> {
   const each = await Promise.all(
     LEAD_GROUP_IDS.map(async (id) => ((await peopleIn(id)).includes(personId) ? [id] : [])),
   );
-  const groups = each.flat();
-  expect(await leadGroupOf(env.DB, personId, WINDOW)).toBe(groups[0] ?? null);
-  return groups;
+  return each.flat();
+}
+
+/** Where they stand, in the one cohort they came to. */
+async function statusOf(personId: string): Promise<CohortStatus | undefined> {
+  const [group] = await cohortsOf(personId);
+  if (group === undefined) return undefined;
+  const people = await leadsInGroup(env.DB, group, { reach: null, joined: EVER });
+  const { groups } = await listed();
+  const status = people.find((lead) => lead.id === personId)?.status;
+  // The bar counts them where the list puts them.
+  if (status !== undefined) expect(groups.find(({ id }) => id === group)?.[status]).toBeGreaterThan(0);
+  return status;
 }
 
 beforeEach(async () => {
@@ -102,11 +159,6 @@ describe("the cohort someone is in", () => {
     expect(await cohortsOf(await reached(row))).toEqual([group]);
   });
 
-  it("goes by when they called, not by a code for their number kept on that lead later", async () => {
-    const id = await reached({ source: "phone", created_at: ago(20), number_proved_at: ago(1) });
-    expect(await leadsInGroup(env.DB, "met", { ...WINDOW, reach: null })).toMatchObject([{ id, at: ago(20) }]);
-  });
-
   it("is the furthest they got, whichever lead came last", async () => {
     const id = await reached({ city: "Gurgaon", created_at: ago(20) });
     await aLead(id, { source: "tryon", created_at: ago(1) });
@@ -128,15 +180,28 @@ describe("the cohort someone is in", () => {
     await wrote(id, null);
     await wrote(null, ago(1), "+919800000002");
     expect(await cohortsOf(id)).toEqual([]);
-    expect((await listed()).map((group) => group.leads)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(Object.values(await counted())).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 });
 
-describe("who is in none", () => {
-  it("someone who has a visit, holds a time or asked for one", async () => {
+describe("where they stand", () => {
+  /** Someone our messages reach, who left a number and stopped. */
+  async function reachable(row: RowOf<"leads"> = {}): Promise<string> {
+    const id = await reached(row, { contactable: 1 });
+    await aConsent(id, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
+    return id;
+  }
+  const isLost = (personId: string) =>
+    writeRow(
+      "person_attribution",
+      { person_id: personId, lost_reason: "price", lost_at: ago(1), updated_at: ago(1) },
+      {},
+    );
+
+  it("is booked with a visit, a time held or a consultation asked for, and stays in the cohort they came to", async () => {
     const visited = await reached({ city: "Gurgaon" });
     await aVisit({ person_id: visited, type: "consultation" });
-    const holding = await reached({ city: "Gurgaon" });
+    const holding = await reachable({ city: "Gurgaon" });
     const { id: technician_id = "" } = await aTechnician();
     await aHold({ person_id: holding, technician_id });
     const asking = await reached({ city: "Gurgaon" });
@@ -152,30 +217,105 @@ describe("who is in none", () => {
       },
       {},
     );
-    for (const id of [visited, holding, asking]) expect(await cohortsOf(id)).toEqual([]);
+    for (const id of [visited, holding, asking]) {
+      expect(await statusOf(id)).toBe("booked");
+      expect(await cohortsOf(id)).toEqual(["times"]);
+      expect(await leadGroupOf(env.DB, id)).toBeNull();
+    }
 
     // The time they held was let go unpaid: they have not booked after all.
     await env.DB.prepare("UPDATE slot_holds SET state = 'released'").run();
-    expect(await cohortsOf(holding)).toEqual(["times"]);
+    expect(await statusOf(holding)).toBe("not_contacted");
+    expect(await leadGroupOf(env.DB, holding)).toBe("times");
   });
 
-  it("someone lost, until that is taken back", async () => {
+  it("is lost once marked so, until that is taken back", async () => {
+    const id = await reachable();
+    await isLost(id);
+    expect(await statusOf(id)).toBe("lost");
+    expect(await leadGroupOf(env.DB, id)).toBeNull();
+    await env.DB.prepare("UPDATE person_attribution SET lost_reason = NULL, lost_at = NULL").run();
+    expect(await statusOf(id)).toBe("not_contacted");
+    expect(await leadGroupOf(env.DB, id)).toBe("code");
+  });
+
+  it("is booked over lost, and lost over not to be contacted", async () => {
+    const booked = await reached();
+    await isLost(booked);
+    await aVisit({ person_id: booked, type: "consultation" });
+    expect(await statusOf(booked)).toBe("booked");
+    const lost = await reached();
+    await isLost(lost);
+    expect(await statusOf(lost)).toBe("lost");
+  });
+
+  it("is not to be contacted where nothing reaches them, whatever was said before", async () => {
     const id = await reached();
+    await aContact(id);
+    expect(await statusOf(id)).toBe("dont_contact");
+  });
+
+  it("is contacted by a call logged, or a lead taken by phone", async () => {
+    const called = await reachable();
+    expect(await statusOf(called)).toBe("not_contacted");
+    await aContact(called);
+    expect(await statusOf(called)).toBe("contacted");
+    expect(await statusOf(await reachable({ source: "phone" }))).toBe("contacted");
+  });
+
+  it("is contacted by a message one of us wrote, and by no automatic reply", async () => {
+    const id = await reachable();
+    const chat = await wrote(id, ago(1));
+    await said(chat, { direction: "in", author: "client" });
+    await said(chat, { direction: "out", author: "system" });
+    expect(await statusOf(id)).toBe("not_contacted");
+    await said(chat, { direction: "out", author: "care@maneman.in" });
+    expect(await statusOf(id)).toBe("contacted");
+  });
+
+  it("is contacted by a cohort's message, and not by one stopped before any try", async () => {
+    const id = await reachable();
+    const send = crypto.randomUUID();
     await writeRow(
-      "person_attribution",
-      { person_id: id, lost_reason: "price", lost_at: ago(1), updated_at: ago(1) },
+      "cohort_sends",
+      { id: send, lead_group: "code", person_id: id, template: "cohort_consultation_v1", created_at: ago(1) },
       {},
     );
-    expect(await cohortsOf(id)).toEqual([]);
-    await env.DB.prepare("UPDATE person_attribution SET lost_reason = NULL, lost_at = NULL").run();
-    expect(await cohortsOf(id)).toEqual(["code"]);
+    expect(await statusOf(id)).toBe("contacted");
+    await writeRow(
+      "outbound_messages",
+      {
+        id: crypto.randomUUID(),
+        person_id: id,
+        kind: "cohort_message",
+        subject_kind: "cohort_send",
+        subject_id: send,
+        state: "skipped",
+        attempts: 0,
+        created_at: ago(1),
+      },
+      {},
+    );
+    expect(await statusOf(id)).toBe("not_contacted");
   });
 
+  it("lists everyone nobody has contacted across the cohorts, each with their own", async () => {
+    const code = await reachable({ created_at: ago(3) });
+    const look = await reachable({ source: "tryon", created_at: ago(1) });
+    await aContact(await reachable());
+    expect(await leadsInGroup(env.DB, "not_contacted", { reach: null, joined: EVER })).toMatchObject([
+      { id: look, lead_group: "look", status: "not_contacted" },
+      { id: code, lead_group: "code", status: "not_contacted" },
+    ]);
+  });
+});
+
+describe("who is in none", () => {
   it("someone Care marked not a client, until they leave their number themselves", async () => {
     const { id = "" } = await aPerson({ name: "", not_client_at: ago(1), not_client_by: "care@maneman.in" });
     await wrote(id, ago(1));
     expect(await cohortsOf(id)).toEqual([]);
-    expect((await listed()).map((group) => group.leads)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(Object.values(await counted())).toEqual([0, 0, 0, 0, 0, 0, 0]);
     await aLead(id);
     expect(await cohortsOf(id)).toEqual(["code"]);
   });
@@ -184,62 +324,159 @@ describe("who is in none", () => {
     expect(await cohortsOf(await reached({}, { test_record: 1 }))).toEqual([]);
     expect(await cohortsOf(await reached({}, { erased_at: ago(1) }))).toEqual([]);
   });
+});
 
-  it("someone whose lead and last message are over 30 days old", async () => {
-    const old = await reached({ created_at: ago(31) });
-    await wrote(old, ago(31));
-    expect(await cohortsOf(old)).toEqual([]);
-    const recent = await reached({ created_at: ago(29) });
-    expect(await cohortsOf(recent)).toEqual(["code"]);
-    expect(await leadGroupOf(env.DB, recent, { days: 28, now: NOW })).toBeNull();
+describe("the days chosen", () => {
+  const LAST_7: Days = { from: "2026-09-15", to: "2026-09-21" };
+  const LAST_90: Days = { from: "2026-06-24", to: "2026-09-21" };
+
+  it("count someone by the day they first reached us, however long ago they stopped", async () => {
+    const id = await reached({ created_at: ago(60), number_proved_at: ago(45) });
+    expect(await peopleIn("pincode", null, LAST_90)).toEqual([id]);
+    expect(await counted(null, LAST_90)).toMatchObject({ pincode: 1 });
+    expect(await peopleIn("pincode", null, LAST_7)).toEqual([]);
+    expect(await counted(null, LAST_7)).toMatchObject({ pincode: 0 });
+
+    // They came back this week: they joined 60 days ago all the same.
+    await aLead(id, { number_proved_at: ago(1), created_at: ago(1) });
+    expect(await peopleIn("pincode", null, LAST_7)).toEqual([]);
+  });
+
+  it("run from the first midnight in India to the last, each day included", async () => {
+    const at = (created_at: string) => reached({ created_at });
+    await at("2026-09-14T18:29:59.000Z");
+    const first = await at("2026-09-14T18:30:00.000Z");
+    const last = await at("2026-09-18T18:29:59.000Z");
+    await at("2026-09-18T18:30:00.000Z");
+    expect(await peopleIn("code", null, { from: "2026-09-15", to: "2026-09-18" })).toEqual([last, first]);
+  });
+
+  it("go by when we first had their details, for someone with no lead", async () => {
+    const { id = "" } = await aPerson({ created_at: ago(40) });
+    await wrote(id, ago(1));
+    expect(await peopleIn("wrote", null, LAST_7)).toEqual([]);
+    expect(await peopleIn("wrote", null, LAST_90)).toEqual([id]);
+  });
+});
+
+describe("the days before", () => {
+  const LAST_7: Days = { from: "2026-09-15", to: "2026-09-21" };
+
+  it("are the same number just before, and none where an end is open", async () => {
+    expect((await listed(null, LAST_7)).before).toMatchObject({
+      from: "2026-09-08",
+      to: "2026-09-14",
+      stoodOn: "2026-09-14",
+    });
+    for (const open of [{}, { from: "2026-09-15" }, { to: "2026-09-21" }])
+      expect((await listed(null, open)).before).toBeNull();
+  });
+
+  it("count their people as they stood then, so both had as long to book", async () => {
+    const bookedThen = await reached({ created_at: ago(10) });
+    await aVisit({ person_id: bookedThen, type: "consultation", first_seen_at: ago(8) });
+    const bookedSince = await reached({ created_at: ago(9) });
+    await aVisit({ person_id: bookedSince, type: "consultation", first_seen_at: ago(2) });
+    await reached({ created_at: ago(1) });
+    expect((await listed(null, LAST_7)).before).toMatchObject({ came: 2, booked: 1 });
+  });
+
+  it("give a cohort its own only once how far people got was kept for all of them", async () => {
+    const day = (offset: number) => new Date(Date.parse(`${STEPS_KEPT_FROM}T06:30:00.000Z`) + offset * 86_400_000);
+    const of = (from: number, to: number): Days => ({
+      from: day(from).toISOString().slice(0, 10),
+      to: day(to).toISOString().slice(0, 10),
+    });
+    await reached({ created_at: day(0).toISOString() });
+    const early = await listed(null, of(6, 12), day(12));
+    expect(early.before).toMatchObject({ came: 1, booked: 0 });
+    expect(early.groups.map((group) => group.before)).toEqual(LEAD_GROUP_IDS.map(() => null));
+
+    const kept = await listed(null, of(7, 13), day(13));
+    expect(Object.fromEntries(kept.groups.map((group) => [group.id, group.before]))).toMatchObject({
+      code: { came: 1, booked: 0 },
+      times: { came: 0, booked: 0 },
+    });
+  });
+
+  it("put each person at the step they had taken by then", async () => {
+    const start = Date.parse(`${STEPS_KEPT_FROM}T06:30:00.000Z`);
+    const day = (offset: number) => new Date(start + offset * 86_400_000).toISOString();
+    await reached({
+      created_at: day(1),
+      number_proved_at: day(2),
+      pincode: "122018",
+      pincode_at: day(10),
+      pincode_served: 1,
+      city: "Gurgaon",
+    });
+    const { groups } = await listed(null, { from: day(7).slice(0, 10), to: day(13).slice(0, 10) }, new Date(day(13)));
+    expect(groups.filter((group) => group.before?.came === 1).map((group) => group.id)).toEqual(["pincode"]);
   });
 });
 
 describe("what the page lists", () => {
-  it("every cohort in its order, an empty one too, with who stopped today and the newest of them", async () => {
-    await reached({ city: "Gurgaon", pincode_at: ago(0) });
-    await reached({ city: "Gurgaon", pincode_at: ago(4), created_at: ago(5) });
+  it("every cohort in its order, an empty one too", async () => {
+    await reached({ city: "Gurgaon" });
     await reached({ source: "tryon" });
-
-    expect(await listed()).toEqual([
-      { id: "times", leads: 2, joined_today: 1, newest_at: ago(0) },
-      ...["pincode", "code", "outside"].map((id) => ({ id, leads: 0, joined_today: 0, newest_at: null })),
-      { id: "look", leads: 1, joined_today: 0, newest_at: ago(2) },
-      ...["wrote", "met"].map((id) => ({ id, leads: 0, joined_today: 0, newest_at: null })),
-    ]);
+    const none = { booked: 0, contacted: 0, not_contacted: 0, dont_contact: 0, lost: 0, before: null };
+    expect(await listed()).toEqual({
+      groups: LEAD_GROUP_IDS.map((id) => ({
+        ...none,
+        id,
+        ...(id === "times" && { dont_contact: 1 }),
+        ...(id === "look" && { not_contacted: 1 }),
+      })),
+      before: null,
+    });
   });
 
-  it("each person by when they stopped there, with their place, their channel and how to reach them", async () => {
+  it("each person by when they joined, with their place, their source, the last contact and how to reach them", async () => {
     const first = await reached(
-      { city: "Gurgaon", pincode: "400050", pincode_at: ago(3), pincode_served: 0 },
+      { city: "Gurgaon", pincode: "400050", pincode_at: ago(3), pincode_served: 0, created_at: ago(3) },
       { name: "Asha Rao", mobile_e164: "+919810000002", contactable: 1 },
     );
     const second = await reached(
-      { pincode: "122018", pincode_at: ago(1), pincode_served: 0 },
+      { pincode: "122018", pincode_at: ago(1), pincode_served: 0, created_at: ago(1) },
       { name: "", mobile_e164: "+919810000003" },
     );
     await aConsent(second, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" });
     await writeRow("person_attribution", { person_id: first, attributed_channel: "meta_ads", updated_at: ago(1) }, {});
 
-    expect(await leadsInGroup(env.DB, "outside", { ...WINDOW, reach: null })).toEqual([
+    await writeRow("campaign_links", aLinkRow("winter", "Winter demo offer"), {});
+    await env.DB.prepare(
+      "UPDATE person_attribution SET tagged_link_id = 'winter', tagged_channel = 'meta_ads', tagged_by = 'g', tagged_at = ?2 WHERE person_id = ?1",
+    )
+      .bind(first, ago(1))
+      .run();
+    await aContact(first, ago(1));
+
+    expect(await leadsInGroup(env.DB, "outside", { reach: null, joined: EVER })).toMatchObject([
       {
         id: second,
         name: "",
         mobile_e164: "+919810000003",
+        status: "not_contacted",
         city: "Gurgaon",
         pincode: "122018",
         channel: "direct",
-        at: ago(1),
+        campaign: null,
+        joined_at: ago(1),
+        contact: null,
         reach: "whatsapp",
       },
       {
         id: first,
         name: "Asha Rao",
         mobile_e164: "+919810000002",
+        status: "contacted",
+        step: "trying",
         city: null,
         pincode: "400050",
         channel: "meta_ads",
-        at: ago(3),
+        campaign: "Winter demo offer",
+        joined_at: ago(3),
+        contact: JSON.stringify({ way: "call", outcome: "no_answer", at: ago(1) }),
         reach: "call",
       },
     ]);
@@ -259,7 +496,7 @@ describe("what the page lists", () => {
       },
       {},
     );
-    expect(await leadsInGroup(env.DB, "outside", { ...WINDOW, reach: null })).toMatchObject([
+    expect(await leadsInGroup(env.DB, "outside", { reach: null, joined: EVER })).toMatchObject([
       { city: null, pincode: "400051" },
     ]);
   });
@@ -268,17 +505,15 @@ describe("what the page lists", () => {
     const gurgaon = await reached({ pincode: "122018", pincode_at: ago(1), pincode_served: 1 });
     const delhi = await reached({ pincode: "110017", pincode_at: ago(1), pincode_served: 1 });
     await reached({ number_proved_at: ago(1) });
-    const beforePincodes = await reached({ city: "Gurgaon" });
+    const beforePincodes = await reached({ city: "Gurgaon", created_at: ago(3) });
     await reached({ city: "Gurgaon", pincode: "400050", pincode_at: ago(1), pincode_served: 0 });
     const reach = JSON.stringify(["Gurgaon"]);
 
-    expect(await leadsInGroup(env.DB, "times", { ...WINDOW, reach })).toMatchObject([
+    expect(await leadsInGroup(env.DB, "times", { reach, joined: EVER })).toMatchObject([
       { id: gurgaon, city: "Gurgaon", pincode: "122018" },
       { id: beforePincodes, city: "Gurgaon", pincode: null },
     ]);
     expect(await peopleIn("times", JSON.stringify(["Delhi"]))).toEqual([delhi]);
-    const counted = async (only: string | null) =>
-      Object.fromEntries((await listed(only)).map((group) => [group.id, group.leads]));
     expect(await counted(reach)).toMatchObject({ times: 2, outside: 0, pincode: 0 });
     expect(await counted(null)).toMatchObject({ times: 3, outside: 1, pincode: 1 });
   });

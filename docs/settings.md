@@ -219,7 +219,6 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `referral_monthly_cap` | Hold referral rewards above | fits a month | `5` |
 | `tryon_look_days` | One try-on look per number every | days | `30` |
 | `cohort_message_days` | Same cohort message again after | days | `30` |
-| `lead_group_days` | Leads stay in a cohort for | days | `30` |
 | `lead_follow_up` | Following up leads | minutes | `{"first_contact":15,"tries":6}` |
 | `whatsapp_menu` | WhatsApp menu | a choice | `{"new_people":"off"}` |
 | `leave_notice_min` | Time to leave | minutes | `10` |

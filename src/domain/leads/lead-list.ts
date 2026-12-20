@@ -8,20 +8,15 @@ import type { PatchKind } from "../../config/patch-kinds.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
-import { LEAD_STEPS, type ContactOutcome, type ContactWay, type LeadStep } from "../../policy/leads.ts";
+import { LEAD_STEPS, type LeadStep } from "../../policy/leads.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
 import { leadSql } from "../clients/leads.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
-import {
-  followUpStandsSql,
-  lastRepliedSql,
-  lastWroteSql,
-  nextVisitSql,
-  owedACallSql,
-  stepSql,
-  triesSql,
-} from "./lead-steps.ts";
+import { campaignSql } from "../attribution/person-link.ts";
+import { joinedSql } from "./joined.ts";
+import { lastContactColumns, lastOf, type LastContact, type LastContactRow } from "./last-contact.ts";
+import { followUpStandsSql, nextVisitSql, owedACallSql, stepSql, triesSql } from "./lead-steps.ts";
 import { dueToday, nextContact, type ContactClock, type ContactFacts, type NextContact } from "./next-contact.ts";
 
 /** How many leads a page lists. */
@@ -58,9 +53,7 @@ interface LightRow extends ContactFacts {
   readonly patch_kind: PatchKind | null;
 }
 
-const JOINED = `COALESCE((SELECT MIN(j.created_at) FROM leads j WHERE j.person_id = p.id), p.created_at)`;
-
-const LIGHT = `SELECT p.id, ${JOINED} AS joined_at, ${clientCityOf("p")} AS city, o.email AS owner,
+const LIGHT = `SELECT p.id, ${joinedSql("p")} AS joined_at, ${clientCityOf("p")} AS city, o.email AS owner,
     ${clientChannelSql("pa")} AS channel, ${stepSql("p.id", "pa.lost_reason")} AS step, f.at AS follow_up_at,
     f.why AS follow_up_why,
     (SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = p.id AND ${owedACallSql("g", "p")}) AS call_owed_since,
@@ -82,24 +75,20 @@ const LIGHT = `SELECT p.id, ${JOINED} AS joined_at, ${clientCityOf("p")} AS city
 /** What a row shows, read for the page's leads alone. */
 const SHOWN = `SELECT p.id, p.name, p.mobile_e164, ${triesSql("p.id")} AS tries,
     ${nextVisitSql("p.id", "type")} AS visit_type, ${nextVisitSql("p.id", "window_start")} AS visit_at,
-    COALESCE((SELECT g.name FROM campaign_links g WHERE g.id = pa.tagged_link_id),
-      (SELECT COALESCE((SELECT l.name FROM campaign_links l WHERE l.id = t.link_id), t.utm_campaign)
-       FROM touches t WHERE t.id = pa.first_touch_id)) AS campaign,
+    ${campaignSql("pa")} AS campaign,
     (SELECT r.name FROM referral_attributions ra JOIN referral_codes rc ON rc.code = ra.code
        JOIN people r ON r.id = rc.person_id WHERE ra.referred_person_id = p.id AND r.erased_at IS NULL) AS invited_by,
     cp.ends_month AS patch_ends_month,
     pa.lost_reason, pa.lost_objection, pa.lost_at, pa.lost_try_on, ${askedNotSql("p.id")} AS no_contact,
     f.lost_reason AS was_lost_reason, f.lost_objection AS was_lost_objection,
-    (SELECT json_object('way', k.way, 'outcome', k.outcome, 'at', k.at) FROM lead_contacts k
-       WHERE k.person_id = p.id ORDER BY k.at DESC LIMIT 1) AS contact,
-    ${lastWroteSql("p.id")} AS wrote_at, ${lastRepliedSql("p.id")} AS replied_at,
+    ${lastContactColumns("p.id")},
     ${numberCheckedSql("p")} AS number_checked, ${sameAsSql("p", "?2")} IS NOT NULL AS same_as
   FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
     LEFT JOIN current_patches cp ON cp.person_id = p.id AND cp.replaced_at IS NULL
     LEFT JOIN lead_follow_ups f ON f.person_id = p.id AND ${followUpStandsSql("f")}
   WHERE p.id IN (SELECT value FROM json_each(?1))`;
 
-interface ShownRow {
+interface ShownRow extends LastContactRow {
   readonly id: string;
   readonly name: string;
   readonly mobile_e164: string;
@@ -116,17 +105,9 @@ interface ShownRow {
   readonly no_contact: number;
   readonly was_lost_reason: string | null;
   readonly was_lost_objection: string | null;
-  readonly contact: string | null;
-  readonly wrote_at: string | null;
-  readonly replied_at: string | null;
   readonly number_checked: number;
   readonly same_as: number;
 }
-
-/** The last time we and the lead were in touch: a contact logged, a message of theirs, or a reply of ours. */
-type LastContact =
-  | { readonly kind: "contact"; readonly at: string; readonly way: ContactWay; readonly outcome: ContactOutcome }
-  | { readonly kind: "wrote" | "replied"; readonly at: string };
 
 export interface ListedLead {
   readonly id: string;
@@ -159,17 +140,6 @@ export interface ListedLead {
   } | null;
   /** Why one tried again was lost, until the next contact with them is logged. */
   readonly was_lost: { readonly reason: string; readonly objection: string | null } | null;
-}
-
-function lastOf(row: ShownRow): LastContact | null {
-  const contact =
-    row.contact === null ? null : (JSON.parse(row.contact) as { way: ContactWay; outcome: ContactOutcome; at: string });
-  const all: LastContact[] = [
-    ...(contact === null ? [] : [{ kind: "contact" as const, ...contact }]),
-    ...(row.wrote_at === null ? [] : [{ kind: "wrote" as const, at: row.wrote_at }]),
-    ...(row.replied_at === null ? [] : [{ kind: "replied" as const, at: row.replied_at }]),
-  ];
-  return all.sort((one, other) => other.at.localeCompare(one.at))[0] ?? null;
 }
 
 type Sorted = LightRow & { readonly next: NextContact | null };

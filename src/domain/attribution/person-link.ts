@@ -30,3 +30,12 @@ export const isOnALinkSql = (attribution: string): string =>
  */
 export const reachedAtSql = (person: string, attribution: string): string =>
   `COALESCE((SELECT reached.at FROM touches reached WHERE reached.id = ${attribution}.first_touch_id), ${person}.created_at)`;
+
+/**
+ * The name of the campaign a person came from, in SQL over their person_attribution: the link they count on, else the
+ * campaign their first touch named; null for neither.
+ */
+export const campaignSql = (attribution: string): string =>
+  `COALESCE((SELECT tagged.name FROM campaign_links tagged WHERE tagged.id = ${attribution}.tagged_link_id),
+    (SELECT COALESCE((SELECT through.name FROM campaign_links through WHERE through.id = came.link_id), came.utm_campaign)
+      FROM touches came WHERE came.id = ${attribution}.first_touch_id))`;
