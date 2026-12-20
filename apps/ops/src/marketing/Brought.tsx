@@ -260,8 +260,8 @@ function Cards({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeop
   const { top, rest, flat, subtotal, total } = linesOf(rows, b);
   const card = (line: Line) => (
     <li key={line.path ?? line.name} className={s.card} data-level={line.level} data-total={isTotal(line.row)}>
-      {nameCell(line, b, flat || isTotal(line.row))}
-      <dl className={classes(s.three, (flat || isTotal(line.row)) && s.flush)}>
+      {nameCell(line, b, flat)}
+      <dl className={classes(s.three, flat && s.flush)}>
         {b.cols
           .filter((c) => c.of(line.row.now) !== null)
           .map((c) => (
