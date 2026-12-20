@@ -119,7 +119,7 @@ function People<Row extends Person>(props: { list: List<Row>; people: readonly R
       view={view}
       titleId={props.titleId}
       words={copy}
-      named={(person) => ({ id: person.id, name: nameOf(person), place: person.city })}
+      named={(person) => ({ id: person.id, name: nameOf(person), beneath: person.city })}
       cells={(person) => (
         <>
           <td>{list.cell(person)}</td>

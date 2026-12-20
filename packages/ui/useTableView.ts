@@ -74,6 +74,8 @@ export interface TableView<Row> {
   /** Every row that matches, those past the page too. */
   readonly matched: readonly Row[];
   readonly matching: number;
+  /** Whether the search, the lists and the period would keep a row, though it is not one of the table's. */
+  readonly keeps: (row: Row) => boolean;
   readonly total: number;
   readonly sorted: Sorted | null;
   readonly sortBy: (column: number) => void;
@@ -186,7 +188,8 @@ export function useTableView<Row>(
   const [limit, setLimit] = useState(page);
 
   const words = plain(search.trim());
-  const matching = narrow(rows, columns, { chosen, period, words, read: options.search });
+  const keptOf = (among: readonly Row[]) => narrow(among, columns, { chosen, period, words, read: options.search });
+  const matching = keptOf(rows);
   const ordered = inOrder(matching, columns, sorted);
 
   return {
@@ -194,6 +197,7 @@ export function useTableView<Row>(
     shown: ordered.slice(0, limit),
     matched: matching,
     matching: matching.length,
+    keeps: (row) => keptOf([row]).length > 0,
     total: rows.length,
     sorted,
     sortBy: (column) => {

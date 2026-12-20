@@ -222,7 +222,7 @@ function useStandsUnder(route: Route, head: RecordHead | undefined): Route {
 
 /** What the open page has told its head (./PageHead.tsx): its figures, the day above it, its heading or record. */
 function useHeadTold() {
-  const [sub, setSub] = useState<string | undefined>();
+  const [sub, setSub] = useState<ReactNode>();
   const [over, setOver] = useState<string | undefined>();
   const [heading, setHeading] = useState<string | undefined>();
   const [record, setRecord] = useState<string | undefined>();

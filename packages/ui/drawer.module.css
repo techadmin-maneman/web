@@ -56,6 +56,13 @@
     }
   }
 
+  /* For a table of many columns: past a phone and a narrow tablet, as wide as the app gives it. */
+  @media (min-width: 761px) {
+    .wide {
+      --drawer-width: var(--drawer-wide-width);
+    }
+  }
+
   /* The page stays in view, dimmed a little, so the drawer reads as on top of it. */
   .drawer::backdrop {
     background: var(--hero-scrim);

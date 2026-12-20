@@ -65,6 +65,7 @@
     "./RadioWithFields": "./RadioWithFields.tsx",
     "./DateRange": "./DateRange.tsx",
     "./calendar-days": "./calendar-days.ts",
+    "./period-words": "./period-words.ts",
     "./FilePick": "./FilePick.tsx",
     "./PageHeader": "./PageHeader.tsx",
     "./Pager": "./Pager.tsx",
