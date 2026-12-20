@@ -9,7 +9,7 @@ import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import { addMonths, firstMonth, presetsWithin, weeksOf, type DayRange } from "../../packages/ui/calendar-days.ts";
 import { DateRange, DateRangeField } from "../../packages/ui/DateRange.tsx";
 import { TimePicker } from "../../packages/ui/TimePicker.tsx";
-import { chooseDays } from "./pickers.ts";
+import { chooseDays, openPanel } from "./pickers.ts";
 
 const NOW = Date.parse("2026-12-20T04:30:00Z");
 vi.mock("../../packages/web-kit/clock.ts", () => ({ apiNow: () => NOW }));
@@ -60,12 +60,7 @@ describe("a date range", () => {
     [...page.querySelectorAll("button")].find(
       (each) => (each.getAttribute("aria-label") ?? each.textContent) === words,
     );
-  const open = async () => {
-    pressed(page.querySelector('button[aria-label^="Between: "]'));
-    for (let wait = 0; page.querySelector("table") === null && wait < 50; wait++) {
-      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-    }
-  };
+  const open = () => openPanel(page.querySelector<HTMLElement>('button[aria-label^="Between: "]'));
 
   it("shows two months side by side, and takes a preset whole", async () => {
     draw({ from: "", to: "" });
@@ -287,16 +282,11 @@ describe("a time picker", () => {
     });
     return event;
   };
-  /** Every time offered, once the grid's code has been fetched. */
+  /** Every time offered. */
   const times = () => [...page.querySelectorAll('[role="gridcell"]')];
   const time = (name: string) => times().find((each) => each.getAttribute("aria-label") === name);
   const button = (name: string) => [...page.querySelectorAll("button")].find((each) => each.textContent === name);
-  const open = async () => {
-    pressed(box());
-    for (let wait = 0; times().length === 0 && wait < 50; wait++) {
-      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-    }
-  };
+  const open = () => openPanel(box());
   const asPhone = () => {
     vi.stubGlobal("matchMedia", (condition: string) => ({
       matches: condition === MEDIA.phone,
@@ -477,10 +467,7 @@ describe("a form's period", () => {
 
   it("says the first day tapped while the second is waited for, and offers no quick picks where it has none", async () => {
     draw({ from: "", to: "" }, { presets: false });
-    pressed(box());
-    for (let wait = 0; page.querySelector("table") === null && wait < 50; wait++) {
-      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-    }
+    await openPanel(box());
     expect([...page.querySelectorAll("button")].some((each) => each.textContent === "Today")).toBe(false);
     pressed(page.querySelector("table button"));
     expect(box()?.textContent).toMatch(/^From [A-Z][a-z]{2}, \d/);

@@ -141,8 +141,10 @@ describe("a technician's week", () => {
     const ends = label(copy.ends)?.control;
     if (!(starts instanceof HTMLInputElement) || !(ends instanceof HTMLInputElement)) throw new Error("no times");
     const offered = await timesOffered(starts);
+    const quarterPastTen = offered.find((each) => each.getAttribute("aria-label") === "10:15 am");
+    if (quarterPastTen === undefined) throw new Error("10:15 am is not offered");
     act(() => {
-      offered.find((each) => each.getAttribute("aria-label") === "10:15 am")?.click();
+      quarterPastTen.click();
     });
     act(() => {
       ends.focus();

@@ -324,6 +324,19 @@ export default defineConfig(
     },
   },
   {
+    // A wait of counted timer turns ends before a lazy part's file has loaded on a busy machine, and the test goes on.
+    files: ["test/dom/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: ":matches(ForStatement, WhileStatement, DoWhileStatement) CallExpression[callee.name='setTimeout']",
+          message: "Wait for the import itself: openPanel (test/dom/pickers.ts), or vi.dynamicImportSettled().",
+        },
+      ],
+    },
+  },
+  {
     // A screen that picks between three things says so in a function that returns early.
     files: ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}", "site/src/**/*.{ts,tsx}"],
     rules: { "no-nested-ternary": "error", "no-restricted-syntax": ["error", INLINE_LOADER, BARE_LAZY] },
