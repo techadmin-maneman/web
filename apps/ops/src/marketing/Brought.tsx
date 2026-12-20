@@ -2,6 +2,7 @@
 // channels opened down to ads or as one list that sorts, and the columns each person chose (./useColumns.ts). A table
 // at a desk; on a phone a name and the view's figures three to a line.
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Checkbox, Fieldset } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
@@ -29,7 +30,6 @@ import s from "./marketing.module.css";
 export type OnPeople = (path: string, step: keyof typeof COUNTS, name: string, n: number) => void;
 const GAP = "\u00a0";
 const LEVELS = (["open", "campaign", "ad"] as const).map((id) => [id, copy.brought.levels[id]] as const);
-const COLUMNS_ICON = "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM9 3v18M15 3v18";
 const labelOf = (c: Col) => copy.cols[c.id];
 const isCount = (id: string): id is keyof typeof COUNTS => id in COUNTS;
 
@@ -121,7 +121,7 @@ function ColumnsPanel({ b, then }: { b: Brought; then: string | null }) {
       <>
         <IconButton
           edged
-          d={COLUMNS_ICON}
+          d={ACTION_ICONS.columns3}
           size="sm"
           label={copy.brought.columns}
           onClick={() => {
@@ -142,7 +142,7 @@ function ColumnsPanel({ b, then }: { b: Brought; then: string | null }) {
     );
   const button = (
     <span className={s.columns}>
-      <Icon d={COLUMNS_ICON} size="sm" />
+      <Icon d={ACTION_ICONS.columns3} size="sm" />
       {copy.brought.columns}
     </span>
   );
