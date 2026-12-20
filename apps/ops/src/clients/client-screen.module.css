@@ -28,7 +28,7 @@
 
 @container client-tabs (width < 47rem) {
   .tabs {
-    column-gap: calc(var(--sp-8) + var(--sp-2));
+    column-gap: var(--sp-8);
   }
 }
 
