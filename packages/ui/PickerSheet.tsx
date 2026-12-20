@@ -1,4 +1,4 @@
-// The sheet a date or a time is picked in on a phone (./DateRangePanel.tsx, ./TimeSheet.tsx): what is picked over it, and
+// The sheet a date or a time is picked in on a phone (./DateRangePanel.tsx, ./TimeGrid.tsx): what is picked over it, and
 // a cross. Closed by its own `close`, it hands the keyboard back to the box that opened it.
 
 import { ICONS } from "@maneman/brand/icons";

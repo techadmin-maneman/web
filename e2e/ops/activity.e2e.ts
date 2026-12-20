@@ -198,7 +198,7 @@ test("applies each choice as it is made, into the address, with the bar and the 
   await page.reload();
   await expect(page.getByText(activity.empty)).toBeVisible();
   await expect(done.locator("option:checked")).toHaveText(activity.filters.done.deleted);
-  await bar.getByRole("button", { name: tables.clear }).click();
+  await bar.getByRole("button", { name: tables.clear, exact: true }).click();
   await expect(page).toHaveURL(/\/activity$/);
   await expect(first.getByRole("listitem")).toHaveCount(2);
 });
@@ -311,7 +311,7 @@ test("narrows a client's own record on their History tab", async ({ page }) => {
   await expect(card.getByRole("listitem")).toHaveCount(1);
   await card.getByLabel(activity.filters.area).selectOption({ label: activity.filters.areas.stock });
   await expect(card.getByText(activity.empty)).toBeVisible();
-  await card.getByRole("button", { name: tables.clear }).click();
+  await card.getByRole("button", { name: tables.clear, exact: true }).click();
   await expect(card.getByRole("listitem")).toHaveCount(ENTRIES.length);
   expect(new URL(page.url()).search).toBe("");
 });
