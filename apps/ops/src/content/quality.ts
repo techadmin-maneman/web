@@ -2,7 +2,7 @@
 // page reads it, loaded when it opens.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const quality = {
   title: "Quality",
@@ -38,7 +38,7 @@ export const quality = {
   closedSaid: "Closed. The lot stays blocked.",
   failures: "Failure rates",
   failuresPeriod: "Last 12 months",
-  noFailures: "No hair patches fitted from labelled stock yet.",
+  noFailures: formLine("No hair patches fitted from labelled stock yet."),
   failuresBy: "Group by",
   /** Reason: of every piece fitted, how many failed for each (docs/decisions/0273-why-a-hair-system-failed.md). */
   ways: { code: "Stock code", lot: "Lot", supplier: "Supplier", technician: "Technician", reason: "Reason" },
