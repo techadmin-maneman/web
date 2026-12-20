@@ -42,7 +42,8 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       } else if (answer.code === "rate_limited") setSaid(copy.payment.failed.rate_limited);
       else setSaid(answer.code === "offline" ? copy.payment.failed.offline : copy.payment.failed.unknown);
     });
-  // Resend goes once the link is found closed, so the line saying so takes the keyboard it had.
+  // Resend goes once the link is found closed, so the line saying so takes the keyboard it had; keyed by what it
+  // says, a new outcome draws it anew, so this runs for a line already showing too.
   const line = useCallback((here: HTMLParagraphElement | null) => {
     focusIfLost(here, { preventScroll: true });
   }, []);
@@ -60,7 +61,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
         )}
       </div>
       {said !== null && (
-        <p className={styles.said} role="status" ref={line}>
+        <p key={said} className={styles.said} role="status" ref={line}>
           {said}
         </p>
       )}
