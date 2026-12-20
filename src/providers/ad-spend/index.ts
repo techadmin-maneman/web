@@ -1,9 +1,11 @@
 // What our ads cost, read from each ad account by the day, the campaign and the ad
-// (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): Google Ads' API and Meta's Marketing API, read only. Only this
-// file knows which implementation runs. An account with no credentials, or switched off, is null.
+// (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): Google Ads' API and Meta's Marketing API, read only; and the
+// site's visits from GA4's Data API (docs/decisions/0425-the-marketing-page.md). Only this file knows which
+// implementation runs. An account with no credentials, or switched off, is null.
 
 import type { AdSpendSettings } from "../../config/ad-spend.ts";
 import type { VendorFetchDependencies } from "../vendor-fetch.ts";
+import { createGa4Sessions } from "./ga4.ts";
 import { createGoogleAdAccount } from "./google.ts";
 import { createMetaAdAccount } from "./meta.ts";
 import { copyPictureWith, type CopyPicture } from "./pictures.ts";
@@ -100,9 +102,27 @@ export interface AdAccount {
   readAds(range: DayRange): Promise<AdsRead>;
 }
 
+/** The site's visits on one day from one source, medium and campaign, as GA4 counts them. */
+export interface SiteSessionDay {
+  readonly day: string;
+  readonly source: string;
+  readonly medium: string;
+  readonly campaign: string;
+  readonly sessions: number;
+  readonly engaged: number;
+}
+
+/** Every day's visits in the range, or why there are none to trust. */
+export type SessionsRead = { readonly rows: readonly SiteSessionDay[] } | { readonly error: string };
+
+export interface SiteSessions {
+  read(range: DayRange): Promise<SessionsRead>;
+}
+
 export interface AdAccounts {
   readonly google: AdAccount | null;
   readonly meta: AdAccount | null;
+  readonly ga4: SiteSessions | null;
   /** Our own copy of an ad's picture, or null where it cannot be had. */
   readonly copyPicture: CopyPicture;
 }
@@ -112,12 +132,13 @@ export function createAdAccounts(
   settings: AdSpendSettings,
   deps: VendorFetchDependencies & { readonly now: () => Date },
 ): AdAccounts {
-  const { google, meta } = settings;
+  const { google, meta, ga4 } = settings;
   const copyPicture = copyPictureWith(deps);
-  if (provider !== "accounts") return { google: null, meta: null, copyPicture };
+  if (provider !== "accounts") return { google: null, meta: null, ga4: null, copyPicture };
   return {
     copyPicture,
     google: google === null ? null : createGoogleAdAccount(google, deps),
     meta: meta === null ? null : createMetaAdAccount(meta, deps),
+    ga4: ga4 === null ? null : createGa4Sessions(ga4, deps),
   };
 }

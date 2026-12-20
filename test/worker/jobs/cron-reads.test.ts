@@ -172,6 +172,8 @@ const HISTORY = [
    SELECT date('${AGO}'), 'ad-' || i, 'feed', 5000, 100, 4, '${AGO}' FROM n`,
   `INSERT INTO search_share_days (spent_date, account_campaign_id, impressions, shown_share, read_at)
    SELECT date('${AGO}', '-' || i || ' days'), 'camp-1', 100, 0.5, '${AGO}' FROM n`,
+  `INSERT INTO site_session_days (session_date, source, medium, campaign, sessions, engaged_sessions, read_at)
+   SELECT date('${AGO}', '-' || i || ' days'), 'google', 'cpc', 'gurgaon-search', 40, 25, '${AGO}' FROM n`,
   // Each client's browser and the touch that brought them, their attribution, and a payment Google and Meta were told
   // of long ago (docs/decisions/0288-attribution-and-conversions.md); and a society's link.
   `INSERT INTO campaign_links (id, kind, slug, code, name, utm_source, utm_medium, utm_campaign, city, pincode,

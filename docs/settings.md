@@ -31,6 +31,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `ENVIRONMENT` | `local` | `staging` | `production` |
 | `FRAPPE_TEST_EMPLOYEES_ONLY` | `false` | `true` | `false` |
 | `GA4_MP_PROVIDER` | `stub` | `ga4` | `ga4` |
+| `GA4_PROPERTY_ID` | — | `565265106` | `560643919` |
 | `GEOCODE_PROVIDER` | `stub` | `google` | `google` |
 | `GOOGLE_ADS_PROVIDER` | `stub` | `google` | `google` |
 | `HR_PROVIDER` | `stub` | `frappe` | `frappe` |

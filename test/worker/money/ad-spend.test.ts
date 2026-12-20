@@ -43,7 +43,7 @@ async function hour(google: CostsRead | null, meta: CostsRead | null = null, now
   await readAdSpend(
     env.DB,
     {
-      accounts: { google: account(google), meta: account(meta), copyPicture: () => Promise.resolve(null) },
+      accounts: { google: account(google), meta: account(meta), ga4: null, copyPicture: () => Promise.resolve(null) },
       alertOnce: ({ key, after }) => {
         told.push({ key, after });
         return Promise.resolve();

@@ -45,4 +45,5 @@ period, so neither said which ad brought which clients, nor whether the ad accou
 
 - Ads are read only in production, as staging has no Google Ads key; GA4 is read on both, each its own property.
 - A day's figures on Marketing change for weeks as the accounts correct them, and revenue for older days keeps growing.
-- Tests: `test/worker/money/ad-spend.test.ts`, `test/worker/money/ad-spend-requests.test.ts`.
+- Tests: `test/worker/money/ad-spend.test.ts`, `test/worker/money/ad-spend-requests.test.ts`,
+  `test/worker/analytics/site-sessions.test.ts`.

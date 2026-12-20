@@ -25,6 +25,8 @@ const VENDOR_NAMES = {
   // What our ads cost (docs/decisions/0400-ad-spend-from-the-ad-accounts.md).
   "google-ads": "Google Ads",
   "meta-ads": "Meta Ads",
+  // The site's visits as GA4 counts them (docs/decisions/0425-the-marketing-page.md).
+  "ga4-data": "GA4 Data API",
   // What only the server knows of a site visitor, for GA4 (docs/decisions/0362-tryon-look-shared.md).
   "ga4-mp": "GA4 Measurement Protocol",
   // The milestones from our own records, and forgetting a client (docs/posthog/DESIGN.md).

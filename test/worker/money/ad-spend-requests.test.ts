@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createLogger } from "../../../src/log.ts";
+import { createGa4Sessions } from "../../../src/providers/ad-spend/ga4.ts";
 import { createGoogleAdAccount } from "../../../src/providers/ad-spend/google.ts";
 import { createAdAccounts } from "../../../src/providers/ad-spend/index.ts";
 import { createMetaAdAccount } from "../../../src/providers/ad-spend/meta.ts";
@@ -203,11 +204,12 @@ describe("which accounts are read", () => {
       loginCustomerId: null,
       serviceAccount: { clientEmail: "reader@test.iam.gserviceaccount.com", privateKey: await throwawayKey() },
     };
-    const on = createAdAccounts("accounts", { google, meta: null }, { fetch, log, now });
-    expect([on.google === null, on.meta === null]).toEqual([false, true]);
-    expect(createAdAccounts("none", { google, meta: null }, { fetch, log, now })).toMatchObject({
+    const on = createAdAccounts("accounts", { google, meta: null, ga4: null }, { fetch, log, now });
+    expect([on.google === null, on.meta === null, on.ga4 === null]).toEqual([false, true, true]);
+    expect(createAdAccounts("none", { google, meta: null, ga4: null }, { fetch, log, now })).toMatchObject({
       google: null,
       meta: null,
+      ga4: null,
     });
   });
 });
@@ -406,5 +408,78 @@ describe("each ad's figures", () => {
     expect(await createMetaAdAccount({ accountId: "555", token: "t" }, { fetch, log }).readAds(RANGE)).toEqual({
       error: "the account is in USD, not rupees",
     });
+  });
+});
+
+describe("GA4's visits", () => {
+  const TOKEN = "https://oauth2.googleapis.com/token";
+  const REPORT = "https://analyticsdata.googleapis.com/";
+  const row = (date: string, source: string, medium: string, campaign: string, sessions: string, engaged: string) => ({
+    dimensionValues: [{ value: date }, { value: source }, { value: medium }, { value: campaign }],
+    metricValues: [{ value: sessions }, { value: engaged }],
+  });
+
+  async function read(answer: () => Response) {
+    const { fetch, calls } = fakeFetch({
+      [TOKEN]: () => json({ access_token: "token-1", expires_in: 3600 }),
+      [REPORT]: answer,
+    });
+    const serviceAccount = { clientEmail: "reader@test.iam.gserviceaccount.com", privateKey: await throwawayKey() };
+    const sessions = createGa4Sessions({ propertyId: "123456789", serviceAccount }, { fetch, log, now });
+    return { visits: await sessions.read(RANGE), calls };
+  }
+
+  it("are asked by day, source, medium and campaign, signed in to read Analytics alone", async () => {
+    const { visits, calls } = await read(() =>
+      json({
+        rows: [
+          row("20260920", "google", "cpc", "gurgaon-search", "40", "25"),
+          row("20260921", "(direct)", "(none)", "(not set)", "12", "3"),
+        ],
+        rowCount: 2,
+      }),
+    );
+
+    expect(visits).toEqual({
+      rows: [
+        { day: "2026-09-20", source: "google", medium: "cpc", campaign: "gurgaon-search", sessions: 40, engaged: 25 },
+        { day: "2026-09-21", source: "(direct)", medium: "(none)", campaign: "(not set)", sessions: 12, engaged: 3 },
+      ],
+    });
+    const [signIn, report] = calls;
+    const claims = new URLSearchParams(signIn?.body ?? "").get("assertion")?.split(".")[1] ?? "";
+    expect(JSON.parse(atob(claims.replaceAll("-", "+").replaceAll("_", "/")))).toMatchObject({
+      scope: "https://www.googleapis.com/auth/analytics.readonly",
+    });
+    expect(report?.url).toBe("https://analyticsdata.googleapis.com/v1beta/properties/123456789:runReport");
+    expect(report?.headers.get("Authorization")).toBe("Bearer token-1");
+    expect(JSON.parse(report?.body ?? "{}")).toMatchObject({
+      dateRanges: [{ startDate: "2026-08-22", endDate: "2026-09-21" }],
+      dimensions: [
+        { name: "date" },
+        { name: "sessionSource" },
+        { name: "sessionMedium" },
+        { name: "sessionCampaignName" },
+      ],
+      metrics: [{ name: "sessions" }, { name: "engagedSessions" }],
+    });
+  });
+
+  it("are none to trust when GA4 refuses, or holds more rows than one page", async () => {
+    const refused = await read(() =>
+      json({ error: { code: 403, message: "User does not have sufficient permissions" } }, 403),
+    );
+    expect(refused.visits).toEqual({ error: "403 User does not have sufficient permissions" });
+
+    const more = await read(() => json({ rows: [row("20260920", "google", "cpc", "x", "1", "1")], rowCount: 2 }));
+    expect(more.visits).toEqual({ error: "more rows than one page holds" });
+
+    const odd = await read(() => json({ rows: [row("2026-09-20", "google", "cpc", "x", "1", "1")], rowCount: 1 }));
+    expect(odd.visits).toEqual({ error: "an answer we cannot read" });
+  });
+
+  it("are no rows at all on a day without visits", async () => {
+    const { visits } = await read(() => json({ kind: "analyticsData#runReport" }));
+    expect(visits).toEqual({ rows: [] });
   });
 });

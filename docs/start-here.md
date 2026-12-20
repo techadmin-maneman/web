@@ -325,7 +325,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
   `care-cases` (grievances and tasks, opened and closed), `leads`, `spend` (offline spend, partner payments and
   invites' free visits), `client-months` (where each client stood each month), `stock` (the stock ledger, and each week's position),
   `credits` (free visits given, used and owed), `pieces` (each hair system fitted, and the areas), `targets`, `access` (who may read what, from the Staff list),
-  `client-key` (a client as the copy knows them)
+  `client-key` (a client as the copy knows them), `site-sessions` (the site's visits by the day, read from GA4 each hour)
 - **Database work** (`src/domain/money/`): `spend` (spend by the day, typed on the Spend page), `ad-figures` (each ad's figures by the day, kept beside its campaign's cost), `ad-spend` (what our
   ads cost, read from Google and Meta each hour), `spend-import` (an ad account's CSV), `campaign-cities` (the city a
   campaign's cost and clients count in), `standard-costs` (what each hair system costs us)
@@ -334,7 +334,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 - **Routes** (`src/routes/`): `ops/spend`, `ops/funnel`
 - **Screens:** `apps/ops/src/spend/`
 - **Vendor** (`src/providers/`): `warehouse/` (Supabase's Postgres, or the stub), `ad-spend/` (Google Ads' API and
-  Meta's Marketing API, read only)
+  Meta's Marketing API, read only, and GA4's Data API for the site's visits)
 - **Jobs:** `src/scheduled/analytics.ts`
 - **Schema:** `warehouse/migrations/`, applied by `scripts/ops/warehouse-migrate.ts`
 - **Tests:** `test/worker/jobs/analytics-nightly.test.ts`, `test/node/api/warehouse-postgres.test.ts`

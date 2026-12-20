@@ -62,6 +62,7 @@ async function hour(ads: AdsRead): Promise<void> {
       accounts: {
         google,
         meta: null,
+        ga4: null,
         copyPicture: (url) => {
           copied.push(url);
           return Promise.resolve("data:image/jpeg;base64,AAAA");
