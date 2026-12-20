@@ -14,11 +14,12 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    another session's fetch has dropped objects from it.
 2. Read row `<n>` and its section in `docs/planner/PLAN.md`, and the tickets it links, on the last plan's branch: a
    local one, found as `/planner` step 1.2 says (`git show '<plan branch>:<path>'`). Never the main folder's copy or the
-   one on `main`, which holds no plan. Stop if it has no such pull request, or if a pull request it needs first has not
-   merged: `gh pr list --state merged --head '<branch>' --json isCrossRepository`, with the branch as Needs first names
-   it (a plan drops merged rows, so never look it up in the table), a fork's pull request not counted, and a stop if
-   `gh` fails. If `../web-pr-<n>` or the branch is there already, stop and say so: `/pr` in that folder carries on the
-   work.
+   one on `main`, which holds no plan. Stop if it has no such pull request, if
+   `gh pr list --state all --head '<its branch>' --json state,isCrossRepository` shows one already, whatever its state
+   (the plan keeps the row of one merged or closed), or if a pull request it needs first has not merged:
+   `gh pr list --state merged --head '<branch>' --json isCrossRepository`, with the branch as Needs first names it (a
+   plan drops merged rows, so never look it up in the table), a fork's pull request not counted, and a stop if `gh`
+   fails. If `../web-pr-<n>` or the branch is there already, stop and say so: `/pr` in that folder carries on the work.
 3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b '<branch from PLAN.md>' origin/main`.
 4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.

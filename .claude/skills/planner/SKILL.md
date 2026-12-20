@@ -22,18 +22,21 @@ worker takes its own tickets from it into its own pull request, so `main` holds 
 1. `git fetch --no-auto-maintenance origin main`: worktrees share one git store (`/pr` says why).
 2. The last plan's branch: of this folder's branches
    (`git for-each-ref --format='%(refname:short)' 'refs/heads/plan-*'`), only those named exactly `plan-<yyyy-mm-dd>` or
-   `plan-<yyyy-mm-dd>-<n>`, dated no later than today in India, and holding a commit of their own
-   (`git rev-list --count origin/main..'<that branch>'` is not 0), the newest by the date and number in the name. Any
-   other name is not ours: ignore it. None: there is no plan yet.
+   `plan-<yyyy-mm-dd>-<n>`, dated no later than today in India, holding a commit of their own
+   (`git rev-list --count origin/main..'<that branch>'` is not 0) and never fetched from anywhere
+   (`git config --get 'branch.<that branch>.merge'` prints nothing: `gh pr checkout` of a stranger's pull request sets
+   it), the newest by the date and number in the name. Any other is not ours: ignore it. None: there is no plan yet.
+   Never delete the newest one: it is the only copy of the plan and its tickets.
 3. Its `docs/planner/PLAN.md` (`git show '<that branch>:docs/planner/PLAN.md'`), never this folder's copy or the one on
    `main`, which holds only the shape; with no plan yet, start from that shape. For each row, its state:
    `gh pr list --state all --head '<branch>'`; none means not started. A merged row is dropped. An open or not-started
-   row is kept as it is.
+   row is kept as it is. The "Next pull request number" comes from this copy too.
 4. A row closed without merging goes to the owner now, before anything is grouped, together with every row that names
    it under Needs first, directly or through another (none of those can have started: `/pr start` waits for Needs
    first to merge): build their tickets again, or drop them. Either way those rows are not kept. On "drop", their
    tickets are left out of the new plan's branch; on "again", their tickets are planned afresh with this plan's, with new
    numbers. Tell the owner `/pr done <n>` removes the closed one's worktree.
+   The owner can drop a row not started in the same way, with its tickets and every row that needs it.
 5. The tickets: those on the last plan's branch (`git ls-tree --name-only '<that branch>' docs/planner/tickets/`, each
    read with `git show`; with no plan yet, those on `origin/main`), less any that `docs/planner/done/` on `origin/main`
    holds (built), and the untracked ones in this folder, new from `/ask`
@@ -59,13 +62,14 @@ worker takes its own tickets from it into its own pull request, so `main` holds 
 
 First, stop if `git status --porcelain docs/planner/PLAN.md docs/planner/glossary.md` prints anything: someone's
 unsaved work there would ride onto the plan's branch. Then make the plan's branch from `origin/main`, before writing
-anything: `git switch -c 'plan-<yyyy-mm-dd>' origin/main` (India date; `plan-`, apart from the pull requests'
+anything: `git switch --no-track -c 'plan-<yyyy-mm-dd>' origin/main` (India date; `plan-`, apart from the pull requests'
 `plan/<n>-<slug>`). If this folder already has a branch of that name, add `-2`, or the next number free, to it. The new
 tickets, untracked, come with it. If git refuses over other uncommitted work, stop and tell the owner.
 
 Then write `docs/planner/PLAN.md` in the shape its comment gives: the "Next pull request number" line, a table, then
-one section per pull request, the kept rows and sections first, as they are. New pull requests take numbers from that
-line on, and the line moves past the last one used: numbers are never used twice. Each new section must let a worker
+one section per pull request, the kept rows and sections first, as they are. The number line is the last plan's (step
+1.3), never the one on `main`, which stays at 1 (right only when there is no plan yet). New pull requests take numbers
+from it on, and it moves past the last one used: numbers are never used twice. Each new section must let a worker
 start cold: the tickets linked, the Change bullets merged in build order, the files to start from with line ranges, the
 checks to run by name (only those the change can trip), and Done when. Branches are `plan/<n>-<slug>`.
 
@@ -75,12 +79,13 @@ tickets' Open. A row whose words the table already has replaces that row.
 
 ## 4. Show, then commit on the owner's yes
 
-Show the owner the table and the total in chat, with anything that needs their choice. On a no, change the plan and
-show it again; if the owner drops it, `git restore docs/planner/PLAN.md docs/planner/glossary.md`, `git switch main` and
-`git branch -d '<the branch step 3 made>'` (the new tickets stay, untracked). On the owner's yes:
+Show the owner the table and the total in chat, with anything that needs their choice. On a no, change the plan and show
+it again; if the owner drops it, `git restore docs/planner/PLAN.md docs/planner/glossary.md`, put this folder back on
+`main` (4 below), then `git branch -d '<the branch step 3 made>'` (the new tickets stay, untracked). On the owner's yes:
 
 1. Bring over each ticket the last plan's branch holds that is neither built nor dropped, the kept rows' included:
-   `git checkout '<that branch>' -- '<path>'`. `git rm` any dropped one `main` still holds.
+   `git checkout '<that branch>' -- '<path>'`. If there was a last plan, `git rm` every other tracked ticket in
+   `docs/planner/tickets/` (not its `README.md`): one that only `main` still holds was dropped before.
 2. `npx vitest run test/node/tooling/planner.test.ts test/node/tooling/docs-paths.test.ts`: the repository is public,
    and a phone number or a price in a ticket would reach it with the worker's pull request. Fix what fails first.
 3. Stage `PLAN.md`, the tickets and `docs/planner/glossary.md` by name, and commit with

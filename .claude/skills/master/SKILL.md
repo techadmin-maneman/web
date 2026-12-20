@@ -17,8 +17,9 @@ short.
 ## 0. Where things stand
 
 Run `node scripts/dev/planner-workers.ts status` and read the plan: `PLAN.md` on the last plan's branch, found as
-`/planner` step 1.2 says (`git show '<that branch>:docs/planner/PLAN.md'`), never the one on `main`. If there is any worker, go to step 4 first, then come back for any new asks. `wait` tells of each thing once, so act on
-what `status` shows as well:
+`/planner` step 1.2 says (`git show '<that branch>:docs/planner/PLAN.md'`), never the one on `main`. If there is any
+worker, go to step 4 first, then come back for any new asks. `wait` tells of each thing once, so act on what `status`
+shows as well:
 
 - **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 8, the last: treat that as **stuck**.
 - **ended**, with `pr-open`: do step 4's **pr-open** line for it if it is still open, then "Pull requests on their way".
@@ -53,7 +54,8 @@ request of its own, so go straight on to step 3.
 At most two workers run at once, each with its own Claude Code run, so the owner's weekly limit lasts; three only if the
 owner asks (`launch` with `--max 3`). One that has handed over keeps its place.
 For each pull request in the plan that has not started and whose Needs first have merged, lowest number first, while
-fewer than two run:
+fewer than two run (not started: no `../web-pr-<n>`, and no pull request from its branch in any state, looked up as
+`/planner` step 1.3 does; the plan keeps the rows of those merged and closed):
 
 1. Follow `/pr start <n>` steps 1 to 5 in `.claude/skills/pr/SKILL.md` (its step 6 is skipped under `/master`).
 2. `node scripts/dev/planner-workers.ts launch ../web-pr-<n>`. It runs `/pr` there as a headless Claude Code run
@@ -99,9 +101,9 @@ once for each head commit (`headRefOid`), so a push has the label asked for agai
 3. **`hold-for-review`, or a draft:** somebody is holding it. Say it is held and leave it.
 4. **A check failed:** say which, with its address. Send its worker back (below) only on the owner's word.
 5. **It waits for the owner's label** and has no `reviewed`: say it is ready for the label only once its checks have
-   passed and it holds all of `main`. If it is **BEHIND** or **DIRTY**, send its worker back first, unless another is
-   ahead of it: an open pull request with a lower plan number, not counting one that is held, a draft or failed a check
-   (lines 3 and 4). Then name the one it waits behind, and leave it. Never run its CI again.
+   passed and it holds all of `main`. If it is **BEHIND** or **DIRTY** and another is ahead of it (an open pull request
+   with a lower plan number, not counting one that is held, a draft or failed a check: lines 3 and 4), name that one to
+   the owner and leave it; with none ahead, send its worker back. Never run its CI again.
 6. **BEHIND, or DIRTY** (it clashes with `main`): another merged first, and a pull request must hold all of `main` to merge,
    so it would stay open in silence. Send its worker back. If it had the owner's label, the push takes the label off: say
    it will be needed again.
@@ -121,8 +123,9 @@ When every pull request in the plan has merged, been closed, or needed one that 
 
 The owner can stop at any time: run `node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each worker that has not
 finished, and the next `/master` starts them again. Then tell the owner which open pull requests will still merge
-themselves (ready, not held, and not waiting for the label), and offer `hold-for-review`, the owner's to add, for any to
-be kept from merging.
+themselves (ready, not held, no check failed, holding all of `main`, and not waiting for the label), and offer
+`hold-for-review`, the owner's to add, for any to be kept from merging. Once one merges, the rest fall behind `main` and
+wait for the next `/master`.
 
 Ending this session does not stop a running worker: it goes on to its next hand-over, question or pull request, then
 waits, and the owner hears nothing until they type `/master` again. Say so if they ask to close it while any run.

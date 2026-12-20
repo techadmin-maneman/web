@@ -194,6 +194,13 @@ describe("the plan", () => {
     }
     expect(skill("planner")).toContain("Push nothing and open no pull request");
     expect(skill("pr")).toContain("git checkout '<plan branch>' --");
+    // main's copy always says 1, so numbers taken from it would be used twice.
+    expect(skill("planner")).toMatch(/The number line is the last plan's[^.]*\.3\), never the one on `main`/);
+    // The plan keeps the row of a merged or closed pull request, which must not be started again.
+    expect(skill("pr")).toContain("gh pr list --state all --head '<its branch>'");
+    expect(skill("master")).toMatch(
+      /not started: no `..\/web-pr-<n>`, and no pull request from its branch in any state/,
+    );
   });
 
   it("has the four skills that write, build and run it", () => {
