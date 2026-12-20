@@ -1,0 +1,278 @@
+// Growth · Marketing (docs/decisions/0425-the-marketing-page.md): for the days chosen against as many before, what the
+// ads cost and brought, what each channel, campaign and ad brought in three views with each person's columns kept,
+// a count opened to its people, spend by day, what holds a Google campaign or a Meta ad back, and whether the ad
+// platforms, GA4 and our own visits agree. Revenue only for who may see money.
+
+import type { Locator, Page, Route } from "@playwright/test";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { answer, fails, json, type Answers } from "./answer.ts";
+import { signedInLocally } from "./fixtures/whoami.ts";
+import {
+  BRAND,
+  GURGAON,
+  HAIRLINE,
+  LINK_ID,
+  NO_GA4,
+  NOTE,
+  NOTHING,
+  NOW,
+  READ,
+  REEL,
+  SAME_DAY,
+  STALL,
+  STALL_PEOPLE,
+  WITHOUT_MONEY,
+  type MarketingRead,
+} from "./fixtures/marketing.ts";
+import { marketing as copy } from "../../apps/ops/src/content/marketing.ts";
+import { stepWords } from "../../apps/ops/src/lib/lead-standing.ts";
+import { rupees } from "../../packages/web-kit/money.ts";
+import { channelNamed } from "../../src/policy/channels.ts";
+
+const whole = (paise: number) => rupees(Math.round(paise / 100) * 100);
+const words = copy.brought;
+const THEN = "6 to 12 Jan";
+
+async function open(page: Page, read: MarketingRead | Answers[keyof Answers] = READ, more: Answers = {}) {
+  await page.clock.setFixedTime(NOW);
+  const reply = typeof read === "function" ? read : json(read);
+  await answer(page, { "GET /api/growth/marketing": reply, ...more });
+  await page.goto("/marketing");
+}
+
+const brought = (page: Page) => page.getByRole("region", { name: words.title, exact: true });
+const heads = (table: Locator) => table.getByRole("columnheader");
+const rowOf = (within: Locator, name: string) =>
+  within.getByRole("row").filter({ has: within.page().getByText(name, { exact: true }) });
+
+/** A tile: its name and its figure. */
+const tile = (page: Page, label: string, value: string) =>
+  page.getByText(label, { exact: true }).locator("..").filter({ hasText: value });
+
+test("sets what the ads cost and brought against the days before, and asks for the seven days to yesterday", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  await open(page, (route: Route) => {
+    const query = new URL(route.request().url()).searchParams;
+    asked.push(`${query.get("from") ?? ""} ${query.get("to") ?? ""}`);
+    return json(READ)(route);
+  });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText(copy.against(7, THEN))).toBeVisible();
+  await expect(
+    tile(page, copy.tiles.spend, whole(6_000_000)).filter({ hasText: copy.tiles.before(whole(5_150_000)) }),
+  ).toBeVisible();
+  await expect(tile(page, copy.tiles.leads, "26").filter({ hasText: copy.tiles.before("21") })).toBeVisible();
+  await expect(tile(page, copy.tiles.booked, "11")).toBeVisible();
+  await expect(tile(page, copy.tiles.fits, "4")).toBeVisible();
+  await expect(tile(page, copy.tiles.revenue, whole(13_900_000))).toBeVisible();
+  expect(asked).toEqual(["2027-01-13 2027-01-19"]);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("shows each view's own columns, and channels opened down to each ad, whose spend adds up to its campaign's", async ({
+  page,
+}) => {
+  await open(page);
+  const table = brought(page).getByRole("table");
+  await expect(heads(table)).toHaveText([
+    words.heads.open,
+    "Spend",
+    "Leads",
+    "Cost a lead",
+    "First fits",
+    "Cost a fit",
+    "Total revenue",
+  ]);
+  await expect(table.getByRole("rowheader")).toHaveText([
+    channelNamed("google_ads"),
+    channelNamed("meta_ads"),
+    copy.totals.ads,
+    channelNamed("society"),
+    channelNamed("referral"),
+    copy.totals.all,
+  ]);
+
+  await table.getByRole("button", { name: channelNamed("google_ads") }).click();
+  await table.getByRole("button", { name: GURGAON }).click();
+  const spendOf = async (name: string) => (await rowOf(table, name).getByRole("cell").first().innerText()).trim();
+  expect(await spendOf(GURGAON)).toBe(whole(3_500_000));
+  expect([await spendOf(HAIRLINE), await spendOf(SAME_DAY)]).toEqual([whole(2_400_000), whole(1_100_000)]);
+  await table.getByRole("button", { name: BRAND }).click();
+  await expect(rowOf(table, copy.rows.unsplit)).toContainText(whole(200_000));
+  await expect(rowOf(table, copy.rows.unmatched)).toBeVisible();
+
+  const tabs = brought(page).getByRole("navigation", { name: words.views });
+  await tabs.getByRole("button", { name: words.viewNames.far }).click();
+  await expect(heads(table)).toHaveText([
+    words.heads.open,
+    "Site visitors",
+    "Left a number",
+    "Booked",
+    "Had the demo",
+    "Were fitted",
+  ]);
+  await tabs.getByRole("button", { name: words.viewNames.ads }).click();
+  await expect(heads(table)).toHaveText([words.heads.open, "Spend", "Views", "Clicks", "Click rate", "Cost a click"]);
+  // Clicks are the ads' alone: no channel without ads, and no line of people no ad matched.
+  await expect(table.getByRole("rowheader").filter({ hasText: channelNamed("society") })).toHaveCount(0);
+  await expect(rowOf(table, copy.rows.unmatched)).toHaveCount(0);
+});
+
+test("lists every ad in one list that sorts, the dearest lead first", async ({ page }) => {
+  await open(page);
+  const panel = brought(page);
+  await panel.getByRole("radiogroup", { name: words.rows }).getByRole("radio", { name: words.levels.ad }).click();
+  const table = panel.getByRole("table");
+  await expect(heads(table).first()).toHaveText(words.heads.ad);
+  await table.getByRole("button", { name: "Cost a lead" }).click();
+  // Rs. 6,000 a lead, then Rs. 3,667, Rs. 2,667, Rs. 2,000 and Rs. 1,250; spend not split by ad, and the people no ad
+  // matched, have no cost a lead.
+  await expect(table.locator("tbody").getByRole("rowheader")).toHaveText([
+    new RegExp(`^${NOTE}`),
+    new RegExp(`^${SAME_DAY}`),
+    new RegExp(`^${HAIRLINE}`),
+    new RegExp(`^${REEL}`),
+    /^Mane Man, hair systems/,
+    new RegExp(`^${copy.rows.unsplit}`),
+    new RegExp(`^${copy.rows.unmatched}`),
+    new RegExp(`^${copy.rows.unmatched}`),
+  ]);
+  await expect(table.locator("tfoot").getByRole("rowheader")).toHaveText(copy.totals.ads);
+});
+
+test("keeps each person's columns after a reload, and goes back to how it was", async ({ page }) => {
+  await open(page);
+  const panel = brought(page);
+  const table = panel.getByRole("table");
+  await panel.getByRole("button", { name: words.columns }).click();
+  const chooser = page.getByRole("group", { name: copy.groups.people });
+  await chooser.getByRole("checkbox", { name: "Demos booked" }).check();
+  await expect(heads(table)).toContainText(["Demos booked"]);
+  await page.reload();
+  await expect(heads(brought(page).getByRole("table"))).toContainText(["Demos booked"]);
+  await brought(page).getByRole("button", { name: words.columns }).click();
+  await page.getByRole("button", { name: words.reset }).click();
+  await expect(heads(brought(page).getByRole("table"))).not.toContainText(["Demos booked"]);
+});
+
+test("keeps a choice made before the console knows who is signed in", async ({ page }) => {
+  let answerWho: () => void = () => undefined;
+  const known = new Promise<void>((done) => {
+    answerWho = done;
+  });
+  await open(page, READ, {
+    "GET /api/whoami": async (route: Route) => {
+      await known;
+      return signedInLocally([])(route);
+    },
+  });
+  const panel = brought(page);
+  await panel.getByRole("button", { name: words.columns }).click();
+  await page.getByRole("group", { name: copy.groups.people }).getByRole("checkbox", { name: "Demos booked" }).check();
+  answerWho();
+  await page.keyboard.press("Escape");
+  await expect(heads(panel.getByRole("table"))).toContainText(["Demos booked"]);
+  await page.reload();
+  await expect(heads(brought(page).getByRole("table"))).toContainText(["Demos booked"]);
+});
+
+test("sets the days before beneath every figure with Compare on", async ({ page }) => {
+  await open(page);
+  const panel = brought(page);
+  await panel.getByRole("button", { name: words.columns }).click();
+  await page.getByRole("switch", { name: words.compare(THEN) }).click();
+  await page.keyboard.press("Escape");
+  await expect(panel.getByText(words.under(THEN))).toBeVisible();
+  // Google's spend, Rs. 42,000, with Rs. 34,500 the week before beneath it.
+  await expect(rowOf(panel.getByRole("table"), channelNamed("google_ads")).getByRole("cell").first()).toHaveText(
+    `${whole(4_200_000)}${whole(3_450_000)}`,
+  );
+});
+
+test("opens a campaign link's people by name, the person it tagged among them", async ({ page }) => {
+  const asked: string[] = [];
+  await open(page, READ, {
+    "GET /api/growth/marketing/people": (route: Route) => {
+      const query = new URL(route.request().url()).searchParams;
+      asked.push(`${query.get("row") ?? ""} ${query.get("step") ?? ""}`);
+      return json(STALL_PEOPLE)(route);
+    },
+  });
+  const table = brought(page).getByRole("table");
+  await table.getByRole("button", { name: channelNamed("society") }).click();
+  await rowOf(table, STALL).getByRole("button", { name: "2", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: copy.people.title(2, copy.people.steps.leads, STALL) });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("rowheader")).toHaveText([/Rohan Mehra/, /Karan Sethi/]);
+  // Where each lives, where they stand in Cohorts' words, and the day they joined.
+  await expect(drawer.getByRole("row").filter({ hasText: "Karan Sethi" })).toHaveText(
+    new RegExp(`Gurgaon.*${stepWords({ step: "talking", visit: null })}.*Thu 14 Jan`),
+  );
+  expect(asked).toEqual([`society>link:${LINK_ID} leads`]);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("shows no revenue, nor offers it, to someone who may not see money", async ({ page }) => {
+  await open(page, WITHOUT_MONEY);
+  await expect(page.getByText(copy.tiles.spend, { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.tiles.revenue, { exact: true })).toHaveCount(0);
+  const panel = brought(page);
+  await expect(heads(panel.getByRole("table"))).not.toContainText(["Total revenue"]);
+  await panel.getByRole("button", { name: words.columns }).click();
+  await expect(page.getByRole("checkbox", { name: "Total revenue" })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Revenue per rupee" })).toHaveCount(0);
+});
+
+test("says what holds each Google campaign and Meta ad back, against the limits set", async ({ page }) => {
+  await open(page);
+  const google = page.getByRole("region", { name: copy.google.title });
+  await expect(rowOf(google, GURGAON)).toContainText(copy.held.budget);
+  await expect(rowOf(google, BRAND)).toContainText(copy.held.none);
+  const meta = page.getByRole("region", { name: copy.meta.title });
+  await expect(meta.getByRole("row").filter({ hasText: NOTE })).toContainText(copy.held.arrive);
+  await expect(meta.getByRole("row").filter({ hasText: NOTE })).toContainText(copy.rating.low.conversion);
+  await expect(meta.getByRole("row").filter({ hasText: REEL })).toContainText(copy.rating.fine);
+  await expect(meta.locator("img").first()).toHaveAttribute("src", /^blob:/);
+});
+
+test("sets the ad platforms' clicks, GA4's sessions and our visitors side by side, or says GA4 is not read", async ({
+  page,
+}) => {
+  await open(page);
+  const agree = page.getByRole("region", { name: copy.agree.title });
+  await expect(heads(agree.getByRole("table"))).toHaveText([copy.agree.channel, ...copy.agree.heads, copy.agree.state]);
+  // Google: 1,150 clicks, 720 sessions and 740 visitors over the week, one day apart.
+  await expect(rowOf(agree, channelNamed("google_ads"))).toContainText(
+    ["1,150", "720", "740", copy.agree.daysApart(1)].join(""),
+  );
+  await expect(rowOf(agree, channelNamed("meta_ads"))).toContainText(copy.agree.agree);
+  await expect(agree.getByText(copy.agree.notRead)).toHaveCount(0);
+
+  await open(page, NO_GA4);
+  await expect(page.getByRole("region", { name: copy.agree.title }).getByText(copy.agree.notRead)).toBeVisible();
+});
+
+test("says when nothing was spent and nobody came, and offers another go when the read fails", async ({ page }) => {
+  await open(page, NOTHING);
+  await expect(page.getByText(copy.empty)).toBeVisible();
+  await open(page, fails(503, "unavailable"));
+  await expect(page.getByRole("button", { name: /try again/i })).toBeVisible();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("gives each line its figures three to a row, and the columns in a sheet", async ({ page }) => {
+    await open(page);
+    const panel = brought(page);
+    await expect(panel.getByRole("table")).toHaveCount(0);
+    await expect(panel.getByRole("listitem").filter({ hasText: channelNamed("google_ads") })).toContainText(
+      whole(4_200_000),
+    );
+    await panel.getByRole("button", { name: words.columns }).click();
+    await expect(page.getByRole("dialog", { name: words.columns })).toBeVisible();
+  });
+});
