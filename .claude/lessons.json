@@ -2377,6 +2377,20 @@
    "added": "2026-12-20",
    "ref": "test/node/tooling/planner.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M275",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a step that drops, restarts or counts work as not started: tell it from work under way that has left no public trace yet (a worker with no pull request), by its worktree as well",
+   "source": "plan/1-carry-over-tooling review 2 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
   }
  ]
 }

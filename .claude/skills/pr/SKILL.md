@@ -18,8 +18,9 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    `gh pr list --state all --head '<its branch>' --json state,isCrossRepository` shows one already, whatever its state
    (the plan keeps the row of one merged or closed), or if a pull request it needs first has not merged:
    `gh pr list --state merged --head '<branch>' --json isCrossRepository`, with the branch as Needs first names it (a
-   plan drops merged rows, so never look it up in the table), a fork's pull request not counted, and a stop if `gh`
-   fails. If `../web-pr-<n>` or the branch is there already, stop and say so: `/pr` in that folder carries on the work.
+   plan drops merged rows, so never look it up in the table). In both, leave out a fork's pull request
+   (`isCrossRepository` true), and stop if `gh` fails. If `../web-pr-<n>` or the branch is there already, stop and say
+   so: `/pr` in that folder carries on the work.
 3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b '<branch from PLAN.md>' origin/main`.
 4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.
@@ -61,13 +62,13 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    session. A stop on `question`, `stuck` or `pr-open` keeps that word, or the owner is never told.
 7. When Done when is met, first move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv` and
    commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
-   review is a new head and needs another). Never add `docs/planner/PLAN.md`: the plan stays on its own local branch.
-   Write the description to `.handoff-logs/pr-body.md` and pass it with `gh pr create --body-file`: what refuses a
-   worker the labels matches `--label` and ` -l` anywhere in the command, an inline `--body` included.
-   Open it ready, not as a draft, and only once the three reviewers have passed: it merges itself once CI passes, and
-   goes to staging (`CONTRIBUTING.md`, "Mark it ready"). Never merge it yourself, add the `reviewed` label or take
-   `hold-for-review` off: the labels are the owner's. Once the pull request is open, set
-   `Status: pr-open <its address>`.
+   review is a new head and needs another). While the reviewers work, end the turn rather than sleep or poll: their
+   reports start the next one. Never add `docs/planner/PLAN.md`: the plan stays on its own local branch. Write the
+   description to `.handoff-logs/pr-body.md` and pass it with `gh pr create --body-file`: what refuses a worker the
+   labels matches `--label` and ` -l` anywhere in the command, an inline `--body` included. Open it ready, not as a
+   draft, and only once the three reviewers have passed: it merges itself once CI passes, and goes to staging
+   (`CONTRIBUTING.md`, "Mark it ready"). Never merge it yourself, add the `reviewed` label or take `hold-for-review`
+   off: the labels are the owner's. Once the pull request is open, set `Status: pr-open <its address>`.
 8. When a step is refused (a denied command, a check you cannot make pass, a review that keeps failing on the same
    point), set `Status: stuck <what and why, in one line>`, say so in Progress, and stop rather than work round it.
 9. Never push to `main`, never merge, and never touch another worktree or the main folder's uncommitted work. Never

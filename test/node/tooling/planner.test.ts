@@ -156,8 +156,8 @@ describe("the plan", () => {
     const [steps = "", template = ""] = readFileSync(join(".claude", "skills", "pr", "SKILL.md"), "utf8").split(
       "## HANDOFF.md template",
     );
-    expect(steps).toContain("Open it ready, not as a draft");
-    expect(steps).toMatch(/Never merge it yourself, add the `reviewed` label or take\s+`hold-for-review` off/);
+    expect(steps).toMatch(/Open it ready,\s+not\s+as\s+a\s+draft/);
+    expect(steps).toMatch(/Never merge it yourself, add the `reviewed` label or take\s+`hold-for-review`\s+off/);
     expect(template).toContain("Open the PR ready, not as a draft");
     expect(template).toContain("Never run gh pr merge");
   });
@@ -198,9 +198,11 @@ describe("the plan", () => {
     expect(skill("planner")).toMatch(/The number line is the last plan's[^.]*\.3\), never the one on `main`/);
     // The plan keeps the row of a merged or closed pull request, which must not be started again.
     expect(skill("pr")).toContain("gh pr list --state all --head '<its branch>'");
-    expect(skill("master")).toMatch(
-      /not started: no `..\/web-pr-<n>`, and no pull request from its branch in any state/,
-    );
+    expect(skill("pr")).toMatch(/In both, leave\s+out\s+a\s+fork's\s+pull\s+request/);
+    expect(skill("master")).toMatch(/no `\.\.\/web-pr-<n>`, and no pull request from its branch in\s+any state/);
+    // A worker at work has no pull request yet: its row dropped, it would still open one, and that would merge itself.
+    expect(skill("planner")).toMatch(/none means not started, or being built if `\.\.\/web-pr-<n>` is there/);
+    expect(skill("planner")).toMatch(/but never one\s+being built/);
   });
 
   it("has the four skills that write, build and run it", () => {

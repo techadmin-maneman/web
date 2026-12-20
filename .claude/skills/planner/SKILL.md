@@ -25,18 +25,24 @@ worker takes its own tickets from it into its own pull request, so `main` holds 
    `plan-<yyyy-mm-dd>-<n>`, dated no later than today in India, holding a commit of their own
    (`git rev-list --count origin/main..'<that branch>'` is not 0) and never fetched from anywhere
    (`git config --get 'branch.<that branch>.merge'` prints nothing: `gh pr checkout` of a stranger's pull request sets
-   it), the newest by the date and number in the name. Any other is not ours: ignore it. None: there is no plan yet.
-   Never delete the newest one: it is the only copy of the plan and its tickets.
+   it, and so does publishing our own), the newest by the date and number in the name. If one so named, with commits of
+   its own, fails on its date or that setting, stop and name it to the owner, as it may be the plan: never pass over it
+   for an older one. Any other name is not ours: ignore it. None: there is no plan yet. Never delete the newest one: it
+   is the only copy of the plan and its tickets.
 3. Its `docs/planner/PLAN.md` (`git show '<that branch>:docs/planner/PLAN.md'`), never this folder's copy or the one on
    `main`, which holds only the shape; with no plan yet, start from that shape. For each row, its state:
-   `gh pr list --state all --head '<branch>'`; none means not started. A merged row is dropped. An open or not-started
-   row is kept as it is. The "Next pull request number" comes from this copy too.
+   `gh pr list --state all --head '<branch>'`; none means not started, or being built if `../web-pr-<n>` is there. A
+   merged row is dropped. An open row, one being built and one not started are kept as they are. The "Next pull request
+   number" comes from this copy too.
 4. A row closed without merging goes to the owner now, before anything is grouped, together with every row that names
    it under Needs first, directly or through another (none of those can have started: `/pr start` waits for Needs
    first to merge): build their tickets again, or drop them. Either way those rows are not kept. On "drop", their
    tickets are left out of the new plan's branch; on "again", their tickets are planned afresh with this plan's, with new
    numbers. Tell the owner `/pr done <n>` removes the closed one's worktree.
-   The owner can drop a row not started in the same way, with its tickets and every row that needs it.
+   The owner can drop a row not started in the same way, with its tickets and every row that needs it, but never one
+   being built: its worker would go on and its pull request merge itself. If the owner wants that one gone, the worker is
+   stopped first (`node scripts/dev/planner-workers.ts stop ../web-pr-<n>`) and the owner removes its worktree and
+   branch; then it is not started, and can be dropped.
 5. The tickets: those on the last plan's branch (`git ls-tree --name-only '<that branch>' docs/planner/tickets/`, each
    read with `git show`; with no plan yet, those on `origin/main`), less any that `docs/planner/done/` on `origin/main`
    holds (built), and the untracked ones in this folder, new from `/ask`

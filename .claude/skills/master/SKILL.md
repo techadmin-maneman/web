@@ -25,6 +25,8 @@ shows as well:
 - **ended**, with `pr-open`: do step 4's **pr-open** line for it if it is still open, then "Pull requests on their way".
 - **ended**, with `question`, `stuck`, `building` or `unknown`: treat it as step 4's event of that name (the last two are
   **ended**), as an earlier session may have ended before it told the owner.
+- **never started:** an earlier session ended between making the worktree and the launch. If its `HANDOFF.md` is there,
+  `launch` it when a place is free; if not, finish `/pr start` steps 4 and 5 in it first.
 - **stopped:** the owner stopped it, and typing `/master` again is their word to carry on: `launch` it and say so in one
   line.
 
@@ -54,8 +56,8 @@ request of its own, so go straight on to step 3.
 At most two workers run at once, each with its own Claude Code run, so the owner's weekly limit lasts; three only if the
 owner asks (`launch` with `--max 3`). One that has handed over keeps its place.
 For each pull request in the plan that has not started and whose Needs first have merged, lowest number first, while
-fewer than two run (not started: no `../web-pr-<n>`, and no pull request from its branch in any state, looked up as
-`/planner` step 1.3 does; the plan keeps the rows of those merged and closed):
+fewer than two run (not started, as `/planner` step 1.3 says: no `../web-pr-<n>`, and no pull request from its branch in
+any state; the plan keeps the rows of those merged and closed):
 
 1. Follow `/pr start <n>` steps 1 to 5 in `.claude/skills/pr/SKILL.md` (its step 6 is skipped under `/master`).
 2. `node scripts/dev/planner-workers.ts launch ../web-pr-<n>`. It runs `/pr` there as a headless Claude Code run
@@ -73,10 +75,10 @@ minutes, often with nothing). It starts a worker again in a fresh session when i
 - **pr-open:** look at what it changes, a renamed file's old path too:
   `gh api 'repos/{owner}/{repo}/pulls/<number>/files?per_page=100&page=1' --jq '.[] | .filename, .previous_filename // empty'`
   (and the next page while one is full). It **waits for the owner's label** when one starts with an entry of
-  `SENSITIVE_PATHS` (`scripts/lib/auto-merge.ts`: money, personal data, and the merge rule's own files, every workflow
-  included), or is a `package.json`, `package-lock.json` or `npm-shrinkwrap.json` in any folder. Tell the owner in two
-  lines that pull request `<address>` is open, what it holds, from `PLAN.md`, and either that it merges itself once its
-  checks pass and goes to staging, or that it waits for their `reviewed` label, and why.
+  `SENSITIVE_PATHS` (`scripts/lib/auto-merge.ts`: money, personal data, the merge rule's own files, and every workflow),
+  or is a `package.json`, `package-lock.json` or `npm-shrinkwrap.json` in any folder. Tell the owner in two lines that
+  pull request `<address>` is open, what it holds, from `PLAN.md`, and either that it merges itself once its checks pass
+  and goes to staging, or that it waits for their `reviewed` label, and why.
 - **question:** read the question from that worktree's `HANDOFF.md` and ask the owner, as `/ask` step 3 says. Write the
   answer under Questions for the owner word for word, then `launch` that worktree again.
 - **quiet:** the worker is still running but has not touched its `HANDOFF.md` for an hour. Tell the owner so in one line,
