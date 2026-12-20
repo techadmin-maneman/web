@@ -154,7 +154,8 @@ test("says before and after that one who has not agreed will not be messaged", a
 test("keeps Saved clear of what stands beneath the city on a narrow phone, and the row its height", async ({
   page,
 }) => {
-  for (const width of [375, 360]) {
+  // 344 has the room 360 has beside a scroll bar, which this browser does not draw.
+  for (const width of [375, 360, 344]) {
     await page.setViewportSize({ width, height: 800 });
     await open(page, anApi({ ...NOWHERE, hears_of_launches: false }).answers);
     await change(page).click();
