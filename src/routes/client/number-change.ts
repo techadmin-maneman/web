@@ -9,6 +9,7 @@ import {
   verifyNumberChange,
   withdrawNumberChange,
 } from "../../domain/clients/number-change.ts";
+import { keepNumberProved } from "../../domain/clients/number-checked.ts";
 import { liveContact } from "../../domain/clients/profile.ts";
 import { takeOne } from "../../domain/sign-in/rate-limit.ts";
 import { clientAudit } from "../../http/audit.ts";
@@ -155,6 +156,11 @@ export function registerClientNumberChange(app: App): void {
       now: deps.now(),
     });
     if (result.verification.outcome === "closed") return refuse(c, "code_expired");
+    // The new number is not theirs to sign in with yet, so its code proves nothing of the one on their record.
+    const contact =
+      number === "old" && result.verification.outcome === "verified" ? await liveContact(c.env.DB, personId) : null;
+    if (contact !== null)
+      await keepNumberProved(c.env.DB, { mobile: contact.mobileE164, now: deps.now(), log: c.var.log });
     const attemptsLeft = result.verification.outcome === "mismatch" ? result.verification.attemptsLeft : null;
     return c.json({ ...numberChangeBody(result.change), attempts_left: attemptsLeft }, 200);
   });
