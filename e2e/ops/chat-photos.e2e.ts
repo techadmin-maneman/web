@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, jpeg, json, type Answers } from "./answer.ts";
+import { answer, changedBy, fails, jpeg, json, type Answers } from "./answer.ts";
 import { ARJUN, chats, threadOf, wrote, type ThreadItem } from "./fixtures/chats.ts";
 import { care as copy } from "../../apps/ops/src/content/care.ts";
 
@@ -32,6 +32,12 @@ const replied = (text: string): ThreadItem => ({
 
 const thread = (page: Page) => page.getByRole("region", { name: copy.thread.title("Arjun Mehta") });
 const pictureIn = (page: Page) => thread(page).getByRole("button", { name: copy.thread.openPhoto });
+
+/** The chat before a reply with a photo and after it: read again at any moment, it holds what was sent. */
+const replying = (text: string) => {
+  const asked = wrote(AT, "Can you show me?");
+  return changedBy(threadOf(ARJUN, [asked]), threadOf(ARJUN, [asked, replied(text)]));
+};
 
 async function openChat(page: Page, items: readonly ThreadItem[], more: Answers = {}): Promise<void> {
   await answer(page, {
@@ -89,6 +95,7 @@ test("offers a photo that did not open again, and says of one on its way, or los
 test("sends a photo with a reply, made small first, and shows it in the chat", async ({ page }) => {
   const uploads: (Buffer | null)[] = [];
   const replies: unknown[] = [];
+  const chat = replying("Like this");
   await openChat(page, [wrote(AT, "Can you show me?")], {
     "POST /api/conversations/{id}/photos": (route) => {
       uploads.push(route.request().postDataBuffer());
@@ -96,8 +103,9 @@ test("sends a photo with a reply, made small first, and shows it in the chat", a
     },
     "POST /api/conversations/{id}/replies": (route) => {
       replies.push(route.request().postDataJSON());
-      return json(threadOf(ARJUN, [wrote(AT, "Can you show me?"), replied("Like this")]))(route);
+      return chat.write(route);
     },
+    "GET /api/conversations/{id}": chat.read,
   });
   const send = page.getByRole("button", { name: copy.compose.send, exact: true });
   await expect(send).toHaveAttribute("aria-disabled", "true");
@@ -146,6 +154,7 @@ test("sends the same upload again where the reply did not go, and holds a captio
 }) => {
   let uploads = 0;
   let replies = 0;
+  const chat = replying("");
   await openChat(page, [wrote(AT, "Can you show me?")], {
     "POST /api/conversations/{id}/photos": (route) => {
       uploads += 1;
@@ -153,9 +162,9 @@ test("sends the same upload again where the reply did not go, and holds a captio
     },
     "POST /api/conversations/{id}/replies": (route) => {
       replies += 1;
-      const thread = threadOf(ARJUN, [wrote(AT, "Can you show me?"), replied("")]);
-      return (replies === 1 ? fails(409, "window_closed") : json(thread))(route);
+      return (replies === 1 ? fails(409, "window_closed") : chat.write)(route);
     },
+    "GET /api/conversations/{id}": chat.read,
   });
   await page.getByLabel(copy.compose.addPhoto).setInputFiles(FILE);
   const box = page.getByRole("textbox", { name: copy.compose.label });
@@ -191,13 +200,15 @@ async function decodingHeld(page: Page): Promise<() => Promise<void>> {
 
 test("holds Send while a picked photo is made ready, so its words never go without it", async ({ page }) => {
   const replies: unknown[] = [];
+  const chat = replying("Like this");
   const decode = await decodingHeld(page);
   await openChat(page, [wrote(AT, "Can you show me?")], {
     "POST /api/conversations/{id}/photos": json({ id: PHOTO }, 201),
     "POST /api/conversations/{id}/replies": (route) => {
       replies.push(route.request().postDataJSON());
-      return json(threadOf(ARJUN, [wrote(AT, "Can you show me?"), replied("Like this")]))(route);
+      return chat.write(route);
     },
+    "GET /api/conversations/{id}": chat.read,
   });
   await page.getByRole("textbox", { name: copy.compose.label }).fill("Like this");
   const pick = page.getByLabel(copy.compose.addPhoto);
