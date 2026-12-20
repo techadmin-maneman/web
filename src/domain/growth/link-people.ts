@@ -8,7 +8,9 @@ import { clientCityOf } from "../clients/places.ts";
 /** A person a link brought, as its list shows them. */
 export interface LinkPerson {
   readonly id: string;
+  /** Empty for someone who wrote to us and has given none, whom their number then names. */
   readonly name: string;
+  readonly mobile_e164: string;
   readonly city: string | null;
   readonly stage: ClientStage;
   readonly reached_at: string;
@@ -18,7 +20,7 @@ export interface LinkPerson {
 export async function peopleOnLink(db: D1Database, linkId: string, days: StageDays): Promise<LinkPerson[]> {
   const { results } = await db
     .prepare(
-      `SELECT client.id, client.name, ${clientCityOf("client")} AS city, ${stageSql("client", "?2", "?3")} AS stage,
+      `SELECT client.id, client.name, client.mobile_e164, ${clientCityOf("client")} AS city, ${stageSql("client", "?2", "?3")} AS stage,
          ${reachedAtSql("client", "pa")} AS reached_at
        FROM ${peopleOnLinkSql("?1")} counted JOIN people client ON client.id = counted.person_id
          JOIN person_attribution pa ON pa.person_id = client.id

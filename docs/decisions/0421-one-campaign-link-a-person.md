@@ -20,7 +20,8 @@ from a society's stall who later searched for us read as Organic search, with no
    else none. The schema holds it: a person has one `person_attribution` row, with one first touch and one
    `tagged_link_id`. Every figure and list reads it from `src/domain/attribution/person-link.ts` (`peopleOnLinkSql`), so
    a figure is as long as the list it opens, and the links' figures add up to the number of different people.
-   Nobody erased counts, nor anyone marked not a client, and two records merged count once.
+   Nobody erased counts, nor anyone marked not a client, nor a test record, as in every growth figure; and two records
+   merged count once.
 2. **The figure opens the people,** in a drawer beside the links, each going to their page. Their names ask Clients & Care · View in
    every place, as well as Growth · View; a login without it sees the figure alone.
 3. **Ops tag a person to a link from How they found us,** a retired link too, as people still come in from a stall after

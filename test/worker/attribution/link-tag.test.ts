@@ -146,8 +146,15 @@ describe("the people a link counts", () => {
     await came(KABIR, null, "2026-09-05T06:00:00.000Z");
     await tag(KABIR, STALL);
     const listed = await peopleOnLink(env.DB, STALL, { grace: 7, today: "2026-09-21" });
-    expect(listed).toEqual([
-      { id: KABIR, name: "Kabir Suri", city: null, stage: "lead", reached_at: "2026-09-05T06:00:00.000Z" },
+    expect(listed).toMatchObject([
+      {
+        id: KABIR,
+        name: "Kabir Suri",
+        mobile_e164: "+919876533333",
+        city: null,
+        stage: "lead",
+        reached_at: "2026-09-05T06:00:00.000Z",
+      },
       { id: KEPT, name: "Arjun Mehta", city: null, stage: "lead", reached_at: "2026-09-02T06:00:00.000Z" },
     ]);
   });

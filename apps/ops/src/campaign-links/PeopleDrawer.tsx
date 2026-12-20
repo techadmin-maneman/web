@@ -14,10 +14,11 @@ import { useTableView, type Column, type TableView } from "@maneman/ui/useTableV
 import type { Answer } from "@maneman/web-kit/api";
 import { useCallback, useId, type ReactNode } from "react";
 import { channelNamed } from "@rules/policy/channels.ts";
-import { dayOf } from "../cohorts/cells.ts";
-import { PeopleTable } from "../cohorts/PeopleTable.tsx";
+import { dayOf, PeopleTable } from "../cohorts/index.ts";
 import { campaignLinks } from "../content/campaign-links.ts";
 import { clients } from "../content.ts";
+import { calledOf, markOf } from "../lib/called.ts";
+import { foundBy } from "../lib/found-by.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { clientPath } from "../route.ts";
 import { campaignLinksApi, type LinkPerson, type OtherPerson, type ReferredPerson } from "./campaign-links-api.ts";
@@ -27,6 +28,7 @@ const copy = campaignLinks.people;
 interface Person {
   readonly id: string;
   readonly name: string;
+  readonly mobile: string | null;
   readonly city: string | null;
   readonly reached_at: string;
 }
@@ -39,7 +41,8 @@ interface List<Row extends Person> {
   readonly words: (person: Row) => string;
 }
 
-const NAME: Column<Person> = { label: copy.name, sort: (person) => person.name };
+const nameOf = (person: Person) => calledOf(person.name, person.mobile);
+const NAME: Column<Person> = { label: copy.name, sort: nameOf };
 const FIRST_TOUCH: Column<Person> = { label: copy.firstTouch, sort: (person) => person.reached_at };
 
 const stageOf = (person: LinkPerson) => clients.stages[person.stage];
@@ -49,7 +52,9 @@ const ON_A_LINK: List<LinkPerson> = {
   words: stageOf,
 };
 
-const referrerOf = (person: ReferredPerson) => person.referred_by ?? copy.erased;
+const named = (person: ReferredPerson) =>
+  person.referrer_name === null ? null : calledOf(person.referrer_name, person.referrer_mobile);
+const referrerOf = (person: ReferredPerson) => named(person) ?? copy.erased;
 const REFERRED: List<ReferredPerson> = {
   columns: [
     NAME,
@@ -63,7 +68,7 @@ const REFERRED: List<ReferredPerson> = {
       <CellDetail>{copy.referrer[person.referrer]}</CellDetail>
     </>
   ),
-  words: (person) => copy.by(person.referred_by, person.referrer),
+  words: (person) => copy.by(named(person), person.referrer),
 };
 
 const channelOf = (person: OtherPerson) => channelNamed(person.channel);
@@ -83,8 +88,8 @@ function PhoneList<Row extends Person>({ view, list }: { view: TableView<Row>; l
           {view.shown.map((person) => (
             <ListRow
               key={person.id}
-              mark={<Initials name={person.name} small />}
-              title={person.name}
+              mark={<Initials name={markOf(nameOf(person))} small />}
+              title={nameOf(person)}
               meta={[person.city, list.words(person)].filter((word) => word !== null).join(" · ")}
               end={dayOf(person.reached_at)}
               to={clientPath(person.id, "visits")}
@@ -100,14 +105,16 @@ function PhoneList<Row extends Person>({ view, list }: { view: TableView<Row>; l
 
 function People<Row extends Person>(props: { list: List<Row>; people: readonly Row[]; titleId: string }) {
   const { list } = props;
-  const view = useTableView(props.people, list.columns, { search: (person) => person.name });
+  const view = useTableView(props.people, list.columns, {
+    search: (person) => foundBy(person.name, person.mobile),
+  });
   if (useIsPhone()) return <PhoneList view={view} list={list} />;
   return (
     <PeopleTable
       view={view}
       titleId={props.titleId}
       words={copy}
-      named={({ id, name, city }) => ({ id, name, place: city })}
+      named={(person) => ({ id: person.id, name: nameOf(person), place: person.city })}
       cells={(person) => (
         <>
           <td>{list.cell(person)}</td>

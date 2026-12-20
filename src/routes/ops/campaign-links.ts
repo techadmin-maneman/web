@@ -24,6 +24,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { stageDays } from "../../http/ops-inputs.ts";
 import { permits } from "../../http/staff-access.ts";
+import { hasNumber } from "../../lib/has-number.ts";
 import { NAMING_A_LINKS_PEOPLE } from "../../policy/link-routes.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CAMPAIGN_MAX, LANDINGS, OFFER_MEDIUMS, OFFER_SOURCES, TAG_PATTERN } from "../../policy/campaign-links.ts";
@@ -168,6 +169,15 @@ const addRoute = opsRoute({
   },
 });
 
+/** What each list of people says of one. */
+const PersonFields = {
+  id: z.uuid(),
+  name: z.string().openapi({ description: "Empty for someone who wrote to us and has given none." }),
+  mobile: z.union([z.string(), z.null()]).openapi({ description: "Null once it is someone else's." }),
+  city: z.union([z.string(), z.null()]),
+  reached_at: z.iso.datetime().openapi({ description: "When they first reached us." }),
+};
+
 const peopleRoute = opsRoute({
   method: "get",
   path: "/api/campaign-links/{id}/people",
@@ -182,11 +192,8 @@ const peopleRoute = opsRoute({
             people: z.array(
               z
                 .object({
-                  id: z.uuid(),
-                  name: z.string(),
-                  city: z.union([z.string(), z.null()]),
+                  ...PersonFields,
                   stage: z.enum(CLIENT_STAGES),
-                  reached_at: z.iso.datetime().openapi({ description: "When they first reached us." }),
                 })
                 .strict(),
             ),
@@ -197,13 +204,6 @@ const peopleRoute = opsRoute({
     },
   },
 });
-
-const unlinkedPerson = {
-  id: z.uuid(),
-  name: z.string(),
-  city: z.union([z.string(), z.null()]),
-  reached_at: z.iso.datetime().openapi({ description: "When they first reached us." }),
-};
 
 const referredRoute = opsRoute({
   method: "get",
@@ -220,10 +220,13 @@ const referredRoute = opsRoute({
             people: z.array(
               z
                 .object({
-                  ...unlinkedPerson,
-                  referred_by: z
+                  ...PersonFields,
+                  referrer_name: z
                     .union([z.string(), z.null()])
-                    .openapi({ description: "The client's or the partner's name; null for a client erased since." }),
+                    .openapi({ description: "The client's or the partner's; null for a client erased since." }),
+                  referrer_mobile: z.union([z.string(), z.null()]).openapi({
+                    description: "The client's, to name one who has given no name; null once it is someone else's.",
+                  }),
                   referrer: z.enum(["client", "partner"]),
                 })
                 .strict(),
@@ -250,7 +253,7 @@ const neitherRoute = opsRoute({
             people: z.array(
               z
                 .object({
-                  ...unlinkedPerson,
+                  ...PersonFields,
                   channel: z
                     .union([z.enum(CHANNEL_CODES), z.null()])
                     .openapi({ description: "The channel they came by; null where nothing is recorded." }),
@@ -297,6 +300,14 @@ const changeOf = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.
 const shown = (c: Context<AppEnv>, link: CampaignLink) => ({
   ...link,
   short_link: shortLinkOf(c.var.config.environment, link),
+});
+
+const numberOf = (mobile: string | null) => (mobile !== null && hasNumber(mobile) ? mobile : null);
+
+/** A person as a list gives them: their number only while it is theirs. */
+const shownPerson = <Listed extends { readonly mobile_e164: string }>({ mobile_e164, ...person }: Listed) => ({
+  ...person,
+  mobile: numberOf(mobile_e164),
 });
 
 const REFUSED_FIELD = {
@@ -360,17 +371,21 @@ export function registerOpsCampaignLinks(app: App): void {
   app.openapi(peopleRoute, async (c) => {
     if (!(await permits(c, NAMING_A_LINKS_PEOPLE))) return refuse(c, "not_permitted");
     const people = await peopleOnLink(c.env.DB, c.req.valid("param").id, await stageDays(c));
-    return c.json({ people }, 200);
+    return c.json({ people: people.map(shownPerson) }, 200);
   });
 
   app.openapi(referredRoute, async (c) => {
     if (!(await permits(c, NAMING_A_LINKS_PEOPLE))) return refuse(c, "not_permitted");
-    return c.json({ people: await referredPeople(c.env.DB) }, 200);
+    const people = (await referredPeople(c.env.DB)).map((person) => ({
+      ...shownPerson(person),
+      referrer_mobile: numberOf(person.referrer_mobile),
+    }));
+    return c.json({ people }, 200);
   });
 
   app.openapi(neitherRoute, async (c) => {
     if (!(await permits(c, NAMING_A_LINKS_PEOPLE))) return refuse(c, "not_permitted");
-    return c.json({ people: await otherPeople(c.env.DB) }, 200);
+    return c.json({ people: (await otherPeople(c.env.DB)).map(shownPerson) }, 200);
   });
 
   app.openapi(retireRoute, async (c) => {

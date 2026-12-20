@@ -20,7 +20,7 @@ import { errorText } from "@maneman/web-kit/refusal";
 import { useCallback, useId, useState } from "react";
 import { campaignLinks } from "../content/campaign-links.ts";
 import { foundUs } from "../content/found-us.ts";
-import { dayOf } from "../cohorts/cells.ts";
+import { dayOf } from "../cohorts/index.ts";
 import { clientsApi, type ClientAttribution, type TagLink } from "./clients-api.ts";
 import styles from "./tag-to-link.module.css";
 

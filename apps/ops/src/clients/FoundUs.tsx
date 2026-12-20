@@ -1,8 +1,6 @@
-// How a client found us, on their page (docs/decisions/0288-attribution-and-conversions.md): their channel by the
-// rule and their last touch's, their first and last touch, and how many there were; what they told ops when asked at
-// the consultation, kept apart and changed where it reads; the campaign link ops tagged them to, which stands over their
-// first touch (./TagToLink.tsx); and whether their details still go to Google and Meta,
-// which they may ask to stop.
+// How a client found us, on their page (docs/decisions/0288-attribution-and-conversions.md): their channel, their first
+// and last touch, and how many there were; the campaign link ops tagged them to, over their first (./TagToLink.tsx); what
+// they told ops when asked, kept apart; and whether their details still go to Google and Meta, which they may stop.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
@@ -14,8 +12,6 @@ import { CellDetail } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad } from "@maneman/ui/useLoad";
-import { apiNow } from "@maneman/web-kit/clock";
-import { indiaDate, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { isOneOf } from "@rules/lib/one-of.ts";
 import { channelNamed, DECLARED_CHANNELS, type DeclaredChannel } from "@rules/policy/channels.ts";
@@ -23,15 +19,13 @@ import { HEARD_FROM, heardByChannel, type HeardFrom } from "@rules/policy/heard-
 import { useCallback, useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { foundUs as copy } from "../content/found-us.ts";
+import { dayOf } from "../cohorts/index.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { clientsApi, type ClientAttribution } from "./clients-api.ts";
 import { TagToLink } from "./TagToLink.tsx";
 
 type Touch = NonNullable<ClientAttribution["first_touch"]>;
-
-/** An instant's day in India, as the console lists days. */
-const dayOf = (instant: string) => listDate(indiaDate(instant), yearInIndia(apiNow()));
 
 /** A touch in a line: its channel, its campaign or link, and its day. */
 const touchWords = (touch: Touch) =>

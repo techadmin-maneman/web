@@ -58,8 +58,11 @@ const tag = (id: string, method: "POST" | "DELETE") =>
 
 interface Person {
   readonly id: string;
-  readonly referred_by?: string | null;
+  readonly name: string;
+  readonly mobile: string | null;
   readonly referrer?: string;
+  readonly referrer_name?: string | null;
+  readonly referrer_mobile?: string | null;
   readonly channel?: string | null;
 }
 const opened = async (which: string) =>
@@ -138,15 +141,20 @@ describe("the foot of the links' table", () => {
     await byClient(PEOPLE.rohit);
     await byPartner(PEOPLE.dev);
     const who = async () =>
-      (await opened("people/referred")).map(({ id, referred_by, referrer }) => [id, referred_by, referrer]);
+      (await opened("people/referred")).map((friend) => [
+        friend.id,
+        friend.referrer,
+        friend.referrer_name,
+        friend.referrer_mobile,
+      ]);
     expect(await who()).toEqual(
       expect.arrayContaining([
-        [PEOPLE.rohit, "Arjun Mehta", "client"],
-        [PEOPLE.dev, "Sharp Cuts", "partner"],
+        [PEOPLE.rohit, "client", "Arjun Mehta", MOBILE.arjun],
+        [PEOPLE.dev, "partner", "Sharp Cuts", null],
       ]),
     );
     await eraseByMobile(MOBILE.arjun);
-    expect(await who()).toContainEqual([PEOPLE.rohit, null, "client"]);
+    expect(await who()).toContainEqual([PEOPLE.rohit, "client", null, null]);
   });
 
   it("gives the channel of those nobody referred, and none where nothing is recorded", async () => {
@@ -154,6 +162,24 @@ describe("the foot of the links' table", () => {
     const channels = new Map((await opened("people/neither")).map(({ id, channel }) => [id, channel]));
     expect(channels.get(PEOPLE.nikhil)).toBe("organic_search");
     expect(channels.get(PEOPLE.arjun)).toBeNull();
+  });
+
+  it("gives the number of someone who has given no name, and neither once it is someone else's", async () => {
+    await env.DB.prepare("UPDATE people SET name = '' WHERE id IN (?1, ?2)").bind(PEOPLE.kabir, PEOPLE.dev).run();
+    await env.DB.prepare("UPDATE people SET mobile_e164 = 'released:' || id WHERE id = ?1").bind(PEOPLE.dev).run();
+    const listed = new Map((await opened("people/neither")).map((each) => [each.id, each]));
+    expect(listed.get(PEOPLE.kabir)).toMatchObject({ name: "", mobile: "+919876511122" });
+    expect(listed.get(PEOPLE.dev)).toMatchObject({ name: "", mobile: null });
+  });
+
+  it("leaves out a test record, as every growth figure does, on a link or off it", async () => {
+    await came(PEOPLE.kabir, STALL, "2026-09-02T06:00:00.000Z");
+    await env.DB.prepare("UPDATE people SET test_record = 1 WHERE id IN (?1, ?2)").bind(PEOPLE.kabir, PEOPLE.dev).run();
+    expect(await rowsOfTheFoot()).toEqual({
+      linked: [],
+      referred: [],
+      neither: [PEOPLE.arjun, PEOPLE.rohit, PEOPLE.nikhil],
+    });
   });
 
   it("counts nobody erased, nor anyone marked not a client, on a link or off it", async () => {

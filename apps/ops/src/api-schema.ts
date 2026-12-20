@@ -37843,30 +37843,38 @@ export interface components {
             people: {
                 /** Format: uuid */
                 id: string;
+                /** @description Empty for someone who wrote to us and has given none. */
                 name: string;
+                /** @description Null once it is someone else's. */
+                mobile: string | null;
                 city: string | null;
-                /** @enum {string} */
-                stage: "lead" | "consulted" | "fitted" | "active";
                 /**
                  * Format: date-time
                  * @description When they first reached us.
                  */
                 reached_at: string;
+                /** @enum {string} */
+                stage: "lead" | "consulted" | "fitted" | "active";
             }[];
         };
         ReferredPeople: {
             people: {
                 /** Format: uuid */
                 id: string;
+                /** @description Empty for someone who wrote to us and has given none. */
                 name: string;
+                /** @description Null once it is someone else's. */
+                mobile: string | null;
                 city: string | null;
                 /**
                  * Format: date-time
                  * @description When they first reached us.
                  */
                 reached_at: string;
-                /** @description The client's or the partner's name; null for a client erased since. */
-                referred_by: string | null;
+                /** @description The client's or the partner's; null for a client erased since. */
+                referrer_name: string | null;
+                /** @description The client's, to name one who has given no name; null once it is someone else's. */
+                referrer_mobile: string | null;
                 /** @enum {string} */
                 referrer: "client" | "partner";
             }[];
@@ -37875,7 +37883,10 @@ export interface components {
             people: {
                 /** Format: uuid */
                 id: string;
+                /** @description Empty for someone who wrote to us and has given none. */
                 name: string;
+                /** @description Null once it is someone else's. */
+                mobile: string | null;
                 city: string | null;
                 /**
                  * Format: date-time

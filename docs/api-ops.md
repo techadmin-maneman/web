@@ -62195,7 +62195,19 @@ Request body:
             "format": "uuid"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty for someone who wrote to us and has given none."
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once it is someone else's."
           },
           "city": {
             "anyOf": [
@@ -62207,6 +62219,11 @@ Request body:
               }
             ]
           },
+          "reached_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they first reached us."
+          },
           "stage": {
             "type": "string",
             "enum": [
@@ -62215,19 +62232,15 @@ Request body:
               "fitted",
               "active"
             ]
-          },
-          "reached_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When they first reached us."
           }
         },
         "required": [
           "id",
           "name",
+          "mobile",
           "city",
-          "stage",
-          "reached_at"
+          "reached_at",
+          "stage"
         ],
         "additionalProperties": false
       }
@@ -62256,7 +62269,19 @@ Request body:
             "format": "uuid"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty for someone who wrote to us and has given none."
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once it is someone else's."
           },
           "city": {
             "anyOf": [
@@ -62273,7 +62298,7 @@ Request body:
             "format": "date-time",
             "description": "When they first reached us."
           },
-          "referred_by": {
+          "referrer_name": {
             "anyOf": [
               {
                 "type": "string"
@@ -62282,7 +62307,18 @@ Request body:
                 "type": "null"
               }
             ],
-            "description": "The client's or the partner's name; null for a client erased since."
+            "description": "The client's or the partner's; null for a client erased since."
+          },
+          "referrer_mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's, to name one who has given no name; null once it is someone else's."
           },
           "referrer": {
             "type": "string",
@@ -62295,9 +62331,11 @@ Request body:
         "required": [
           "id",
           "name",
+          "mobile",
           "city",
           "reached_at",
-          "referred_by",
+          "referrer_name",
+          "referrer_mobile",
           "referrer"
         ],
         "additionalProperties": false
@@ -62327,7 +62365,19 @@ Request body:
             "format": "uuid"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Empty for someone who wrote to us and has given none."
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once it is someone else's."
           },
           "city": {
             "anyOf": [
@@ -62377,6 +62427,7 @@ Request body:
         "required": [
           "id",
           "name",
+          "mobile",
           "city",
           "reached_at",
           "channel"

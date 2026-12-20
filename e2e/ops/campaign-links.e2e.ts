@@ -8,6 +8,7 @@ import { expect, test } from "../support.ts";
 import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
 import { clients } from "../../apps/ops/src/content.ts";
+import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { clientFilters } from "../../apps/ops/src/content/client-city.ts";
 import { CLOSE, deleting, tables } from "../../packages/ui/words.ts";
 import { expectDaysNarrow } from "./period.ts";
@@ -78,6 +79,7 @@ const FROM_GREEN_VALLEY = {
     {
       id: KARAN,
       name: "Karan Bedi",
+      mobile: "+919876511101",
       city: "Gurgaon",
       stage: "lead",
       reached_at: "2026-09-20T06:30:00.000Z",
@@ -85,13 +87,16 @@ const FROM_GREEN_VALLEY = {
     {
       id: "11111111-1111-4111-8111-111111111102",
       name: "Nitin Arora",
+      mobile: "+919876511102",
       city: "Delhi",
       stage: "active",
       reached_at: "2026-09-14T06:30:00.000Z",
     },
     {
       id: "11111111-1111-4111-8111-111111111103",
-      name: "Vivek Suri",
+      // Someone who wrote to us and has given no name, so their number names them.
+      name: "",
+      mobile: "+919876511103",
       city: null,
       stage: "lead",
       reached_at: "2026-09-13T06:30:00.000Z",
@@ -104,17 +109,21 @@ const REFERRED = {
     {
       id: "11111111-1111-4111-8111-111111111104",
       name: "Manav Arora",
+      mobile: "+919876511104",
       city: "Gurgaon",
-      referred_by: "Rohit Malhotra",
       referrer: "client",
+      referrer_name: "Rohit Malhotra",
+      referrer_mobile: "+919876511106",
       reached_at: "2026-09-16T06:30:00.000Z",
     },
     {
       id: "11111111-1111-4111-8111-111111111105",
       name: "Ishaan Kapoor",
+      mobile: "+919876511105",
       city: "Delhi",
-      referred_by: "Style Studio",
       referrer: "partner",
+      referrer_name: "Style Studio",
+      referrer_mobile: null,
       reached_at: "2026-09-15T06:30:00.000Z",
     },
   ],
@@ -125,6 +134,7 @@ const NEITHER = {
   people: (["organic_search", "whatsapp", "phone", null] as const).map((channel, nth) => ({
     id: `11111111-1111-4111-8111-11111111111${String(nth)}`,
     name: `Dev Anand ${"ABCD".charAt(nth)}`,
+    mobile: `+91987651112${String(nth)}`,
     city: null,
     channel,
     reached_at: "2026-09-12T06:30:00.000Z",
@@ -195,8 +205,9 @@ for (const size of [
 
     await drawer.getByRole("combobox", { name: copy.people.stage }).selectOption({ label: clients.stages.lead });
     await expect(people).toHaveCount(2);
-    await drawer.getByRole("searchbox").fill("vivek");
+    await drawer.getByRole("searchbox").fill("98765 11103");
     await expect(people).toHaveCount(1);
+    await expect(people).toContainText(phoneWords("+919876511103"));
 
     await drawer.getByRole("button", { name: CLOSE }).click();
     await expect(drawer).toBeHidden();

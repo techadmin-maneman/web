@@ -13,6 +13,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "analytics -> platform",
   "analytics -> privacy",
   "attribution -> analytics",
+  "attribution -> clients",
   "attribution -> platform",
   "booking -> attribution",
   "booking -> care",
