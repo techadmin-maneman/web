@@ -85,7 +85,11 @@ export async function waitlistByPincode(
   const places = await placesNamed(
     db,
     results.map(({ city, joined_city, district, state }) => ({
-      city: city ?? joined_city ?? (district === null || state === null ? null : cityOfDistrict({ district, state })),
+      // "NA" is the state the directory gives a pincode it puts in none.
+      city:
+        city ??
+        joined_city ??
+        (district === null || state === null || state === "NA" ? null : cityOfDistrict({ district, state })),
       state,
     })),
   );
@@ -119,16 +123,27 @@ const WAITING_FOR = `(SELECT own.id FROM waitlist_entries own WHERE own.pincode 
     AND by_city.city = (SELECT launched.city FROM serviceable_pincodes launched WHERE launched.pincode = ?1)
     AND NOT EXISTS (SELECT 1 FROM waitlist_entries own WHERE own.person_id = by_city.person_id AND own.pincode = ?1))`;
 
+interface ToAlert {
+  readonly id: string;
+  readonly person_id: string;
+  /** Whether they gave the city alone. */
+  readonly by_city: number;
+  /** The city of the pincode launched. */
+  readonly city: string | null;
+}
+
 /** Those waiting for a pincode, or for its city, whom a launch would tell. */
-async function toAlert(db: D1Database, pincode: string): Promise<{ id: string; person_id: string }[]> {
+async function toAlert(db: D1Database, pincode: string): Promise<ToAlert[]> {
   const { results } = await db
     .prepare(
-      `SELECT w.id, w.person_id FROM waitlist_entries w JOIN people p ON p.id = w.person_id
+      `SELECT w.id, w.person_id, w.pincode IS NULL AS by_city,
+         (SELECT launched.city FROM serviceable_pincodes launched WHERE launched.pincode = ?1) AS city
+       FROM waitlist_entries w JOIN people p ON p.id = w.person_id
        WHERE w.id IN ${WAITING_FOR} AND ${TOLD_ON_LAUNCH}
        ORDER BY w.created_at`,
     )
     .bind(pincode)
-    .all<{ id: string; person_id: string }>();
+    .all<ToAlert>();
   return results;
 }
 
@@ -192,6 +207,10 @@ export interface LaunchAlert {
   readonly id: string;
   /** The waitlist entry it answers. */
   readonly entryId: string;
+  readonly personId: string;
+  /** The city launched in, and whether they gave it alone. */
+  readonly city: string | null;
+  readonly byCity: boolean;
   readonly delaySeconds: number;
 }
 
@@ -208,12 +227,26 @@ async function alertStatements(
   input: { pincode: string; now: Date; before: readonly LaunchAlert[] },
 ): Promise<{ alerts: LaunchAlert[]; statements: D1PreparedStatement[] }> {
   const at = input.now.toISOString();
-  // Someone waiting for the city hears once, of the first of several pincodes launched together.
-  const told = new Set(input.before.map((alert) => alert.entryId));
-  const waiting = (await toAlert(db, input.pincode)).filter((entry) => !told.has(entry.id));
-  const newAlerts = waiting.map((entry) => ({ id: crypto.randomUUID(), entryId: entry.id, personId: entry.person_id }));
+  // Someone waiting for the city hears once, of the first of several pincodes launched together, whichever of two entries
+  // of theirs it answers.
+  const toldEntries = new Set(input.before.map((alert) => alert.entryId));
+  const waiting = (await toAlert(db, input.pincode)).filter((entry) => !toldEntries.has(entry.id));
+  if (waiting.length === 0) return { alerts: [], statements: [] };
+  const heardOf = (entry: ToAlert): boolean =>
+    input.before.some(
+      (alert) =>
+        alert.personId === entry.person_id && alert.city === entry.city && (alert.byCity || entry.by_city === 1),
+    );
+  const newAlerts = waiting
+    .filter((entry) => !heardOf(entry))
+    .map((entry) => ({
+      id: crypto.randomUUID(),
+      entryId: entry.id,
+      personId: entry.person_id,
+      city: entry.city,
+      byCity: entry.by_city === 1,
+    }));
   const alerts = await joinPacedLine(db, input.now, newAlerts, input.before.length);
-  if (alerts.length === 0) return { alerts: [], statements: [] };
   // Each statement writes everyone, as D1 allows a request only so many, but whoever another launch has told since.
   const statements = [
     db
@@ -230,9 +263,9 @@ async function alertStatements(
         `UPDATE waitlist_entries SET alerted_at = ?2
          WHERE alerted_at IS NULL AND id IN (SELECT value FROM json_each(?1))`,
       )
-      .bind(JSON.stringify(alerts.map((alert) => alert.entryId)), at),
+      .bind(JSON.stringify(waiting.map((entry) => entry.id)), at),
   ];
-  return { alerts: alerts.map(({ id, entryId, delaySeconds }) => ({ id, entryId, delaySeconds })), statements };
+  return { alerts: alerts.map(({ dueAt: _, ...alert }) => alert), statements };
 }
 
 /**

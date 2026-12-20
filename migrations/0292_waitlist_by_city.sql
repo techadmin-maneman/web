@@ -23,22 +23,70 @@ CREATE TABLE waitlist_entries_by_city (
   CHECK (pincode IS NULL OR contact_consent_at IS NOT NULL)
 );
 
--- Those already waiting keep the city of ours their pincode is in, held or by India Post's district.
+-- Those already waiting keep the city their pincode is in: the one we hold it in, else the one people say for India Post's
+-- district, as cityOfDistrict has it (src/policy/india-cities.ts): its name as a title, spelled letter by letter, but for
+-- those that go by another.
+WITH RECURSIVE titled (state, district, at, name) AS (
+  SELECT DISTINCT d.state, d.district, 0, '' FROM waitlist_entries w JOIN pincode_directory d ON d.pincode = w.pincode
+  WHERE d.state <> 'NA'
+  UNION ALL
+  SELECT state, district, at + 1, name || iif(at = 0 OR substr(district, at, 1) NOT GLOB '[A-Z0-9]',
+    upper(substr(district, at + 1, 1)), lower(substr(district, at + 1, 1)))
+  FROM titled WHERE at < length(district)
+), called AS (
+  SELECT state, district, CASE state || '|' || district
+    WHEN 'ANDHRA PRADESH|EAST GODAVARI' THEN 'Rajahmundry'
+    WHEN 'ANDHRA PRADESH|NTR' THEN 'Vijayawada'
+    WHEN 'ANDHRA PRADESH|SPSR NELLORE' THEN 'Nellore'
+    WHEN 'ANDHRA PRADESH|VISAKHAPATANAM' THEN 'Visakhapatnam'
+    WHEN 'ANDHRA PRADESH|Y.S.R.' THEN 'Kadapa'
+    WHEN 'ASSAM|KAMRUP METRO' THEN 'Guwahati'
+    WHEN 'BIHAR|KAIMUR (BHABUA)' THEN 'Kaimur'
+    WHEN 'GUJARAT|AHMADABAD' THEN 'Ahmedabad'
+    WHEN 'GUJARAT|KACHCHH' THEN 'Kutch'
+    WHEN 'GUJARAT|MAHESANA' THEN 'Mehsana'
+    WHEN 'HARYANA|GURUGRAM' THEN 'Gurgaon'
+    WHEN 'JHARKHAND|EAST SINGHBUM' THEN 'Jamshedpur'
+    WHEN 'KARNATAKA|BENGALURU URBAN' THEN 'Bengaluru'
+    WHEN 'KARNATAKA|DAKSHINA KANNADA' THEN 'Mangaluru'
+    WHEN 'KARNATAKA|DHARWAD' THEN 'Hubballi-Dharwad'
+    WHEN 'KERALA|ERNAKULAM' THEN 'Kochi'
+    WHEN 'MAHARASHTRA|MUMBAI SUBURBAN' THEN 'Mumbai'
+    WHEN 'MANIPUR|IMPHAL EAST' THEN 'Imphal'
+    WHEN 'MANIPUR|IMPHAL WEST' THEN 'Imphal'
+    WHEN 'MEGHALAYA|EAST KHASI HILLS' THEN 'Shillong'
+    WHEN 'ODISHA|KHORDHA' THEN 'Bhubaneswar'
+    WHEN 'PUDUCHERRY|PONDICHERRY' THEN 'Puducherry'
+    WHEN 'PUNJAB|S.A.S NAGAR' THEN 'Mohali'
+    WHEN 'PUNJAB|SHAHID BHAGAT SINGH NAGAR' THEN 'Nawanshahr'
+    WHEN 'SIKKIM|EAST DISTRICT' THEN 'Gangtok'
+    WHEN 'TAMIL NADU|THE NILGIRIS' THEN 'Ooty'
+    WHEN 'TAMIL NADU|TUTICORIN' THEN 'Thoothukudi'
+    WHEN 'TRIPURA|WEST TRIPURA' THEN 'Agartala'
+    WHEN 'UTTAR PRADESH|GAUTAM BUDDHA NAGAR' THEN 'Noida'
+    WHEN 'UTTAR PRADESH|KANPUR DEHAT' THEN 'Kanpur'
+    WHEN 'UTTAR PRADESH|KANPUR NAGAR' THEN 'Kanpur'
+    WHEN 'UTTARAKHAND|UDAM SINGH NAGAR' THEN 'Rudrapur'
+    WHEN 'WEST BENGAL|24 PARAGANAS NORTH' THEN 'North 24 Parganas'
+    WHEN 'WEST BENGAL|24 PARAGANAS SOUTH' THEN 'South 24 Parganas'
+    WHEN 'WEST BENGAL|DARJEELING' THEN 'Siliguri'
+    WHEN 'WEST BENGAL|PASCHIM BARDHAMAN' THEN 'Asansol-Durgapur'
+    WHEN 'BIHAR|AURANGABAD' THEN 'Aurangabad, Bihar'
+    WHEN 'HIMACHAL PRADESH|BILASPUR' THEN 'Bilaspur, Himachal Pradesh'
+    WHEN 'UTTAR PRADESH|BALRAMPUR' THEN 'Balrampur, Uttar Pradesh'
+    WHEN 'UTTAR PRADESH|HAMIRPUR' THEN 'Hamirpur, Uttar Pradesh'
+    WHEN 'UTTAR PRADESH|PRATAPGARH' THEN 'Pratapgarh, Uttar Pradesh'
+    ELSE CASE state WHEN 'DELHI' THEN 'Delhi' WHEN 'GOA' THEN 'Goa' ELSE replace(name, ' And ', ' and ') END
+  END AS city
+  FROM titled WHERE at = length(district)
+)
 INSERT INTO waitlist_entries_by_city
   (id, pincode, city, person_id, referral_code, contact_consent_at, launch_alert, alerted_at, created_at)
-SELECT w.id, w.pincode,
-  COALESCE(s.city, CASE
-    WHEN d.state = 'DELHI' THEN 'Delhi'
-    WHEN d.state = 'HARYANA' AND d.district = 'GURUGRAM' THEN 'Gurgaon'
-    WHEN d.state = 'HARYANA' AND d.district = 'FARIDABAD' THEN 'Faridabad'
-    WHEN d.state = 'UTTAR PRADESH' AND d.district = 'GAUTAM BUDDHA NAGAR' THEN 'Noida'
-    WHEN d.state = 'UTTAR PRADESH' AND d.district = 'GHAZIABAD' THEN 'Ghaziabad'
-    WHEN d.state = 'MAHARASHTRA' AND d.district IN ('MUMBAI', 'MUMBAI SUBURBAN') THEN 'Mumbai'
-    WHEN d.state = 'KARNATAKA' AND d.district = 'BENGALURU URBAN' THEN 'Bengaluru'
-  END),
+SELECT w.id, w.pincode, COALESCE(s.city, called.city),
   w.person_id, w.referral_code, w.contact_consent_at, w.launch_alert, w.alerted_at, w.created_at
 FROM waitlist_entries w LEFT JOIN serviceable_pincodes s ON s.pincode = w.pincode
   LEFT JOIN pincode_directory d ON d.pincode = w.pincode
+  LEFT JOIN called ON called.state = d.state AND called.district = d.district
 ORDER BY w.rowid;
 
 DROP TABLE waitlist_entries;

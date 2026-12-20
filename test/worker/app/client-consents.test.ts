@@ -214,6 +214,21 @@ describe("news of launches, for someone who waits for a city", () => {
     },
   );
 
+  it("reads as on while a message of a launch waits its turn, so that one tap still stops it", async () => {
+    await agreed("contact");
+    await sayCity();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE waitlist_entries SET alerted_at = ?1").bind(NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+         VALUES ('m1', ?1, ?2, 'launch_alert', 'pincode', '400050', 'queued', ?1)`,
+      ).bind(NOW.toISOString(), id),
+    ]);
+    expect(await launches()).toMatchObject({ app: { granted: true }, console: { state: "given" } });
+    await env.DB.prepare("UPDATE outbound_messages SET state = 'sent', sent_at = ?1").bind(NOW.toISOString()).run();
+    expect(await launches()).toMatchObject({ app: { granted: false, since: null }, console: { state: "not_given" } });
+  });
+
   it("reads as off to whoever never agreed to hear from us, and to one already told", async () => {
     await sayCity();
     expect(await launches()).toMatchObject({ app: { granted: false, since: null }, console: { state: "not_given" } });

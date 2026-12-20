@@ -49,12 +49,18 @@ export const hearsOfLaunches = async (db: D1Database, personId: string): Promise
     .bind(personId)
     .first<string | null>("at")) !== null;
 
-/** When the person agreed to what would tell them of a launch in the city they wait for; null where nothing would. */
+/**
+ * When the person agreed to what would tell them of a launch in the city they wait for, or lets a message of one leave
+ * that is still to be sent; null where nothing would.
+ */
 export const waitsAgreedAt = (db: D1Database, personId: string): Promise<string | null> =>
   db
     .prepare(
-      `SELECT ${launchConsentAtSql("w.person_id")} AS at FROM waitlist_entries w
-       WHERE w.person_id = ?1 AND w.pincode IS NULL AND w.alerted_at IS NULL`,
+      `SELECT ${launchConsentAtSql("p.id")} AS at FROM people p WHERE p.id = ?1
+         AND (EXISTS (SELECT 1 FROM waitlist_entries w
+                      WHERE w.person_id = p.id AND w.pincode IS NULL AND w.alerted_at IS NULL)
+           OR EXISTS (SELECT 1 FROM outbound_messages m
+                      WHERE m.person_id = p.id AND m.kind = 'launch_alert' AND m.state = 'queued'))`,
     )
     .bind(personId)
     .first<string | null>("at");

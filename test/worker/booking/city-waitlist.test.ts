@@ -214,6 +214,33 @@ describe("a launch, to those who gave only its city", () => {
     expect(await onTheirPage(asha)).toBe(false);
   });
 
+  it("is one message to someone with a place by city and one by a pincode there, launched together", async () => {
+    const asha = await lead("Asha Rao");
+    await aConsent(asha, LAUNCHES);
+    await setCity(asha, "Mumbai");
+    // Their pincode was none we held as they joined, and is held in Mumbai now.
+    await writeRow(
+      "waitlist_entries",
+      {
+        id: "own",
+        pincode: "400026",
+        person_id: asha,
+        contact_consent_at: AT,
+        launch_alert: 1,
+        created_at: AT,
+      },
+      {},
+    );
+    const changes = ["400026", "400050"].map((pincode) => ({ pincode, area: "Bandra", served: true, launch_on: null }));
+    const answer = await post(ops, "/api/service-area", { changes, not_ready_reason: "First days of Mumbai" });
+    expect(answer.status).toBe(200);
+    expect(await told(asha)).toHaveLength(1);
+    expect(await entriesOf(asha)).toMatchObject([
+      { pincode: null, alerted_at: NOW.toISOString() },
+      { pincode: "400026", alerted_at: NOW.toISOString() },
+    ]);
+  });
+
   it("is one message to each where two pincodes are launched at the same moment", async () => {
     const asha = await lead("Asha Rao");
     await setCity(asha, "Mumbai");
@@ -364,7 +391,13 @@ describe("a launch, to those who gave only its city", () => {
 
 describe("the waitlist", () => {
   it("names a place on every row, with the state of one not ours", async () => {
-    const names = ["400050", "411001", "201310", "999999"];
+    const names = ["400050", "411001", "201310", "999999", "500119"];
+    // A delivery centre, which the directory puts in no state.
+    await writeRow(
+      "pincode_directory",
+      { pincode: "500119", district: "NA", state: "NA", office_names: "", refreshed_on: "2026-09-01" },
+      {},
+    );
     for (const [nth, pincode] of names.entries())
       await writeRow(
         "waitlist_entries",
@@ -384,6 +417,7 @@ describe("the waitlist", () => {
       ["411001", "Pune, Maharashtra"],
       ["201310", "Noida"],
       ["999999", null],
+      ["500119", null],
       [null, "Jaipur, Rajasthan"],
     ]);
   });
@@ -436,6 +470,17 @@ describe("joining the waitlist by a pincode", () => {
       { pincode: "201310", city: null, place: "Noida" },
       { pincode: "411001", city: null, place: "Pune, Maharashtra" },
     ]);
+  });
+
+  it("gives an entry with no city its own as they join again", async () => {
+    expect((await joins("411001")).status).toBe(201);
+    const { id } = await cityNow();
+    await env.DB.prepare("UPDATE waitlist_entries SET city = NULL").run();
+    expect((await joins("411001")).status).toBe(201);
+    expect(await entriesOf(id)).toMatchObject([{ pincode: "411001", city: "Pune" }]);
+    // Waiting there by a pincode, they take no second place for it.
+    await setCity(id, "Pune");
+    expect(await entriesOf(id)).toHaveLength(1);
   });
 
   it("takes the place of waiting for that city alone", async () => {

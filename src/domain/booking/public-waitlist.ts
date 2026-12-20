@@ -136,7 +136,8 @@ export async function joinTheWaitlist(
       .prepare(
         `INSERT INTO waitlist_entries (id, pincode, person_id, referral_code, contact_consent_at, launch_alert,
            created_at, city) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?5, ?7)
-         ON CONFLICT (pincode, person_id) DO UPDATE SET launch_alert = MAX(launch_alert, excluded.launch_alert)`,
+         ON CONFLICT (pincode, person_id) DO UPDATE SET launch_alert = MAX(launch_alert, excluded.launch_alert),
+           city = COALESCE(city, excluded.city)`,
       )
       .bind(
         crypto.randomUUID(),

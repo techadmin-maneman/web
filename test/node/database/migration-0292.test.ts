@@ -1,14 +1,16 @@
 // Migration 0292: a place on the waitlist by city (docs/decisions/0424-a-city-with-no-pincode.md), applied to a database
 // that already holds some by pincode. Every name and number is made up.
 
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { launchConsentAtSql } from "../../../src/domain/booking/city-waitlist.ts";
+import { cityOfDistrict } from "../../../src/policy/india-cities.ts";
 import { apply, databaseBefore, migrationNamed } from "./migrations.ts";
 
 const THIS = migrationNamed("_waitlist_by_city.sql");
 const AT = "2026-12-01T06:30:00.000Z";
 
-it("keeps each entry, with its city where it is one of ours, and takes one place by city a person", () => {
+it("keeps each entry, with its city, and takes one place by city a person", () => {
   const db = databaseBefore(THIS);
   db.exec(`INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p1', '${AT}', '+919810000001', 'A Client');
     INSERT INTO serviceable_pincodes (pincode, area, city, served) VALUES ('400050', 'Bandra', 'Mumbai', 0);
@@ -25,7 +27,7 @@ it("keeps each entry, with its city where it is one of ours, and takes one place
   ).toEqual([
     { id: "w1", pincode: "400050", city: "Mumbai", launch_alert: 1, alerted_at: AT },
     { id: "w2", pincode: "201310", city: "Noida", launch_alert: 0, alerted_at: null },
-    { id: "w3", pincode: "411001", city: null, launch_alert: 0, alerted_at: null },
+    { id: "w3", pincode: "411001", city: "Pune", launch_alert: 0, alerted_at: null },
   ]);
   const add = (id: string, pincode: string | null, city: string | null, agreed: string | null) =>
     db
@@ -56,6 +58,32 @@ it("keeps each entry, with its city where it is one of ours, and takes one place
     VALUES ('a1', 'p1', '${AT}', '1', 'Saket', 'Delhi', '110017')`);
   expect(db.prepare("SELECT COUNT(*) AS n FROM waitlist_entries WHERE pincode IS NULL").get()).toEqual({ n: 0 });
   expect(db.prepare("SELECT COUNT(*) AS n FROM waitlist_entries").get()).toEqual({ n: 4 });
+});
+
+it("says the city of every district as the rest of the code does, and none for what India Post puts in no state", () => {
+  const db = databaseBefore(THIS);
+  db.exec(`INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p1', '${AT}', '+919810000001', 'A Client')`);
+  const listed = db.prepare(
+    "INSERT INTO pincode_directory (pincode, district, state, office_names, refreshed_on) VALUES (?, ?, ?, '', '2026-12-01')",
+  );
+  const joined = db.prepare(
+    "INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, created_at) VALUES (?1, ?1, 'p1', ?2, ?2)",
+  );
+  const said = new Map<string, string | null>();
+  const seen = new Set<string>();
+  for (const line of readFileSync("data/pincodes/india-pincodes.csv", "utf8").trim().split(/\r?\n/).slice(1)) {
+    const [pincode = "", district = "", state = ""] = line.split(",");
+    if (seen.has(`${state}|${district}`)) continue;
+    seen.add(`${state}|${district}`);
+    listed.run(pincode, district, state);
+    joined.run(pincode, AT);
+    said.set(pincode, state === "NA" ? null : cityOfDistrict({ district, state }));
+  }
+  apply(db, THIS);
+
+  expect(said.size).toBeGreaterThan(700);
+  const kept = db.prepare("SELECT pincode, city FROM waitlist_entries").all() as { pincode: string; city: string }[];
+  expect(new Map(kept.map((row) => [row.pincode, row.city]))).toEqual(said);
 });
 
 it("gives a place to each person staff have said is in a city we do not serve, under the rule a new one is held to", () => {
