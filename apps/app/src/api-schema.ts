@@ -3273,16 +3273,15 @@ export interface paths {
         /** Accept the service of a patch we did not supply */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The wording the app showed. An app that says none is one from when there was only the first */
+                    wording?: "2026-12-14" | "2026-12-20";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["OwnPatchAccept"];
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Accepted, now or before */
                 204: {
@@ -8227,13 +8226,6 @@ export interface components {
             result: "flagged";
             checks: components["schemas"]["SignOffChecks"];
             flag_text: string;
-        };
-        OwnPatchAccept: {
-            /**
-             * @description The wording the app showed. An app that says none is one from when there was only the first
-             * @enum {string}
-             */
-            wording?: "2026-12-14" | "2026-12-20";
         };
         /** @description Checkout's options to pay with; or nothing to pay, as a code covers it all, or it is paid already. */
         FitPay: {

@@ -4239,14 +4239,6 @@ Request body:
 
 Accept the service of a patch we did not supply
 
-Request body:
-
-```json
-{
-  "$ref": "#/components/schemas/OwnPatchAccept"
-}
-```
-
 **204**: Accepted, now or before
 
 **400**: invalid_request
@@ -14163,25 +14155,6 @@ Request body:
     }
   ],
   "description": "Happy with the fit, every check ticked; or something isn't right, in the client's words."
-}
-```
-
-### OwnPatchAccept
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "wording": {
-      "type": "string",
-      "enum": [
-        "2026-12-14",
-        "2026-12-20"
-      ],
-      "description": "The wording the app showed. An app that says none is one from when there was only the first"
-    }
-  },
-  "additionalProperties": false
 }
 ```
 
