@@ -17,10 +17,13 @@ const ReachSchema = z.enum(["whatsapp", "call", "none"]).openapi({
     "a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.",
 });
 
+/** A day someone may have joined on: of this century, so that as many days before it are days too. */
+const JoinDay = z.iso.date().refine((day) => day.startsWith("20"), "A day of this century.");
+
 /** The days someone joined us in, each included: a query, or part of what a message is asked to do. */
 export const JOINED_IN = {
-  joined_from: z.iso.date().optional().openapi({ description: "India's day they first reached us, or after." }),
-  joined_to: z.iso.date().optional().openapi({ description: "India's day they first reached us, or before." }),
+  joined_from: JoinDay.optional().openapi({ description: "India's day they first reached us, or after." }),
+  joined_to: JoinDay.optional().openapi({ description: "India's day they first reached us, or before." }),
 };
 
 const CohortStatusSchema = z.enum(COHORT_STATUSES).openapi({

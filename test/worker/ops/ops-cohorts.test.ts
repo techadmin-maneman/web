@@ -71,7 +71,15 @@ describe("GET /api/cohorts", () => {
     const listed = async (query: string) => (await request(ops, `/api/cohorts?${query}`)).json();
     expect(await listed("joined_from=2026-09-15&joined_to=2026-09-21")).toMatchObject({ cohorts: [{ members: 0 }] });
     expect(await listed("joined_to=2026-07-01")).toMatchObject({ cohorts: [{ members: 1 }] });
-    expect((await request(ops, "/api/cohorts?joined_from=2026-02-31")).status).toBe(400);
+    for (const none of [
+      "joined_from=2026-02-31",
+      "joined_from=0001-01-01&joined_to=2026-09-21",
+      "joined_to=9999-12-31",
+    ])
+      for (const path of ["/api/cohorts", "/api/lead-groups"])
+        expect((await request(ops, `${path}?${none}`)).status).toBe(400);
+    // The first and the last day there may be are days like any other.
+    expect((await request(ops, "/api/lead-groups?joined_from=2000-01-01&joined_to=2099-12-31")).status).toBe(200);
   });
 });
 
