@@ -11,10 +11,11 @@ import { personOfNumberSql } from "../../lib/second-numbers.ts";
  * - "always": an agreement given just now, on the page that asked for it;
  * - "if_changed": unless the person's latest row for the purpose gives the same answer under the same notice;
  * - "if_undecided": only while the person has no row for the purpose, so a decision they made stands;
+ * - "if_unanswered": the same, of someone on record and not erased;
  * - "if_granted": only while the person's latest row for the purpose is a yes, so a withdrawal is recorded once;
  * - "if_asked_not": only while the person has asked us not to contact them (../../lib/asked-not.ts).
  */
-export type ConsentRule = "always" | "if_changed" | "if_undecided" | "if_granted" | "if_asked_not";
+export type ConsentRule = "always" | "if_changed" | "if_undecided" | "if_unanswered" | "if_granted" | "if_asked_not";
 
 /** The notice a withdrawal is recorded under, as an erasure's is. */
 export const WITHDRAWAL_NOTICE = "withdrawal";
@@ -57,8 +58,10 @@ function personValue(person: ConsentPerson): string {
 function ruleCondition(rule: ConsentRule, person: string): string {
   if (rule === "always") return "";
   if (rule === "if_asked_not") return `WHERE ${askedNotSql(person)}`;
-  if (rule === "if_undecided") {
-    return `WHERE NOT EXISTS (SELECT 1 FROM consents WHERE person_id = ${person} AND purpose = ?3)`;
+  if (rule === "if_undecided" || rule === "if_unanswered") {
+    const living = `AND EXISTS (SELECT 1 FROM people WHERE id = ${person} AND erased_at IS NULL)`;
+    return `WHERE NOT EXISTS (SELECT 1 FROM consents WHERE person_id = ${person} AND purpose = ?3)
+            ${rule === "if_unanswered" ? living : ""}`;
   }
   if (rule === "if_granted") {
     return `WHERE (SELECT granted FROM consents WHERE person_id = ${person} AND purpose = ?3

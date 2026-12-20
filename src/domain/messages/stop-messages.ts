@@ -72,7 +72,7 @@ function withdrawalStatements(
   db: D1Database,
   withdrawal: Withdrawal,
   purpose: MessagePurpose,
-  rule: Extract<ConsentRule, "if_granted" | "if_undecided"> = "if_granted",
+  rule: Extract<ConsentRule, "if_granted" | "if_undecided" | "if_unanswered"> = "if_granted",
 ) {
   const consent = recordConsent(db, {
     person: { id: withdrawal.personId },
@@ -123,7 +123,9 @@ export async function withdraw(db: D1Database, withdrawal: Withdrawal): Promise<
   // Merged since their record was read: what they gave is the kept record's by now.
   const standing = await standingRecord(db, withdrawal.personId);
   if (standing !== null && standing !== withdrawal.personId) return withdraw(db, { ...withdrawal, personId: standing });
-  const unanswered = noToUnanswered(db, withdrawal);
+  const unanswered = withdrawal.purposes.map((purpose) =>
+    withdrawalStatements(db, withdrawal, purpose, "if_unanswered"),
+  );
   return writtenOf(unanswered, await db.batch(statementsOf(unanswered)));
 }
 

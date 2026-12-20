@@ -30,17 +30,20 @@ city for a pincode we do not hold.
    leaves, so a no since then stops it and a yes since then counts. Everyone else stays on the list as "No consent".
    A stop link on such a message records a no even from someone who had never given a yes, and the app's own switch for
    news of launches reads on for them, as does the console's record, so one tap stops it (`standingConsentsOf`).
-4. **They hear once,** at the first pincode launched in their city, whose area the message names. Told, they wait no
+4. **They hear once,** at the first pincode launched in their city, whose area the message names, and of one where two
+   are launched at the same moment. Told, they wait no
    more; nor, once the city is served, does anyone who has not agreed to hear (`stillWaitsSql`). Their place is kept, so
    agreeing later puts them back, for the next pincode there.
 5. **Joining by a pincode keeps the city it is in** on the entry, which the person's page shows where nothing says
    better: after an address, the city staff set, and any pincode of theirs in a city of ours.
 6. **The expiry of records holds only for those who agreed to wait.** A place staff gave someone who never agreed to be
-   contacted does not keep their record past its time.
+   contacted does not keep their record past its time. An entry whose launch box was left empty, which goes a year after
+   its area is launched, stays while the person waits for a city, so that no still holds there.
 
 ## Consequences
 
 - `waitlist_entries.pincode` and `contact_consent_at` may be null (migration 0292, which makes the table again). While
   the release before is still serving it groups those with no pincode together on its list.
-- Staff kept to a city no longer reach a lead they say is elsewhere, as before for "Somewhere else".
+- Staff kept to a city no longer reach a lead they say is elsewhere, as before for "Somewhere else". A matter from a chat
+  is not sent to a city we are not in, where no team would see it.
 - Entries from before keep only a city of ours; one in Pune names its district on the list, and not on the person's page.

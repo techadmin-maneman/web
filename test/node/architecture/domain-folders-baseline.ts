@@ -35,6 +35,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "books -> platform",
   "books -> visits",
   "care -> attribution",
+  "care -> cities",
   "care -> clients",
   "care -> money",
   "care -> platform",

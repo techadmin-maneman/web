@@ -4,9 +4,10 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { composeLaunchAlert } from "../../../src/domain/booking/waitlist.ts";
+import { composeLaunchAlert, launchStatements, writtenAlerts } from "../../../src/domain/booking/waitlist.ts";
 import { stopByReply, withdraw } from "../../../src/domain/messages/stop-messages.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
+import { EXPORT_QUERIES } from "../../../src/domain/privacy/data-export.ts";
 import { dormantPeople } from "../../../src/domain/privacy/retention.ts";
 import type { App } from "../../../src/http/context.ts";
 import { aTechnicianInEveryCity } from "../clients.ts";
@@ -104,6 +105,13 @@ describe("the city staff set for someone", () => {
     ]);
   });
 
+  it("is in their copy of what we hold, with no word they never gave of it", async () => {
+    const asha = await lead("Asha Rao");
+    await setCity(asha, "Mumbai");
+    const { results } = await env.DB.prepare(EXPORT_QUERIES.waitlist).bind(asha).all();
+    expect(results).toMatchObject([{ city: "Mumbai", contact_consent_at: null, launch_alert: null }]);
+  });
+
   it("is any in India, and none nobody knows", async () => {
     const asha = await lead("Asha Rao");
     expect(await (await setCity(asha, "Jaipur")).json()).toMatchObject({ name: "Jaipur", on_waitlist: true });
@@ -180,6 +188,15 @@ describe("the city staff set for someone", () => {
     expect(await mergeClients(env.DB, { kept, merged, actor, requestId: "r", now: NOW })).toBe("merged");
     expect(await entriesOf(kept)).toMatchObject([{ city: "Mumbai" }]);
     expect(await entriesOf(merged)).toEqual([]);
+
+    const [inDelhi, inMumbai] = [await lead("Kiran Shah"), await lead("Kiran S")];
+    await setCity(inMumbai, "Mumbai");
+    await setCity(inDelhi, "Delhi");
+    expect(await mergeClients(env.DB, { kept: inDelhi, merged: inMumbai, actor, requestId: "r", now: NOW })).toBe(
+      "merged",
+    );
+    expect(await entriesOf(inDelhi)).toEqual([]);
+    expect(await entriesOf(inMumbai)).toEqual([]);
   });
 });
 
@@ -195,6 +212,53 @@ describe("a launch, to those who gave only its city", () => {
     expect(await told(asha)).toEqual(["400050"]);
     expect(await listed()).toEqual([]);
     expect(await onTheirPage(asha)).toBe(false);
+  });
+
+  it("is one message to each where two pincodes are launched at the same moment", async () => {
+    const asha = await lead("Asha Rao");
+    await setCity(asha, "Mumbai");
+    // Both have read who waits before either has written.
+    const launches = await Promise.all(
+      ["400050", "400026"].map((pincode) =>
+        launchStatements(env.DB, {
+          pincode: { pincode, served: false, launchOn: null },
+          launchDay: "2026-09-21",
+          audit: {
+            surface: "ops",
+            actor: { kind: "staff", id: "ops@maneman.test" },
+            action: "pincode.launch",
+            subject: { kind: "pincode", id: pincode },
+            requestId: "r",
+          },
+          now: NOW,
+          before: [],
+        }),
+      ),
+    );
+    for (const { statements } of launches) await env.DB.batch(statements);
+    expect(await told(asha)).toEqual(["400050"]);
+    const queued = await Promise.all(launches.map(({ alerts }) => writtenAlerts(env.DB, alerts)));
+    expect(queued.map((alerts) => alerts.length)).toEqual([1, 0]);
+    const counted = await env.DB.prepare(
+      "SELECT detail ->> '$.alerts' AS alerts FROM audit_log WHERE action = 'pincode.launch' ORDER BY id",
+    ).all();
+    expect(counted.results).toEqual([{ alerts: 1 }, { alerts: 0 }]);
+  });
+
+  it("counts, as told, those who gave its pincode and those who gave its city, one with no name among them", async () => {
+    const [asha, unnamed] = [await lead("Asha Rao", LAUNCHES), await lead("")];
+    await writeRow(
+      "waitlist_entries",
+      { id: "w1", pincode: "400050", person_id: asha, contact_consent_at: AT, launch_alert: 1, created_at: AT },
+      {},
+    );
+    await setCity(unnamed, "Mumbai");
+    expect(await (await launch("400050")).json()).toMatchObject({ alerts: 2 });
+    const recent = await request(ops, "/api/pincode-launches/recent");
+    expect((await recent.json<{ launches: object[] }>()).launches).toMatchObject([{ pincode: "400050", told: 2 }]);
+    expect(await composeLaunchAlert(env.DB, "400050", unnamed, "local")).toMatchObject({
+      params: ["there", "Bandra", "http://localhost:4321/book"],
+    });
   });
 
   it("leaves nobody waiting in a city it made live who has not agreed to hear, until they do", async () => {
@@ -289,6 +353,12 @@ describe("a launch, to those who gave only its city", () => {
     expect(await withdraw(env.DB, { ...stopped, personId: kiran, now: NOW })).toHaveLength(1);
     for (const id of [asha, kiran])
       expect(await composeLaunchAlert(env.DB, "400050", id, "local")).toHaveProperty("skip");
+
+    // A link kept since before they were erased writes nothing of them.
+    const gone = await lead("Dev Nair", null);
+    await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(gone, AT).run();
+    expect(await withdraw(env.DB, { ...stopped, personId: gone, now: NOW })).toEqual([]);
+    expect(await env.DB.prepare("SELECT 1 FROM consents WHERE person_id = ?1").bind(gone).first()).toBeNull();
   });
 });
 

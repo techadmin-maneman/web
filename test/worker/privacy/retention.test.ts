@@ -156,6 +156,29 @@ describe("a waitlist entry", () => {
     const left = await env.DB.prepare("SELECT id FROM waitlist_entries ORDER BY id").all();
     expect(left.results).toEqual([{ id: "w-new" }, { id: "w-not" }]);
   });
+
+  it("by city goes a year after the city's first launch, and keeps until then a no given on another", async () => {
+    for (const id of ["30001", "30002", "30003"]) await person(id);
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT OR REPLACE INTO serviceable_pincodes (pincode, area, city, served, launched_at) VALUES
+           ('400050', 'Old area', 'Mumbai', 1, '2025-06-01'), ('400051', 'New area', 'Mumbai', 1, '2026-06-01'),
+           ('560038', 'New area', 'Bengaluru', 1, '2026-06-01'), ('110001', 'Old area', 'Delhi', 1, '2025-06-01')`,
+      ),
+      env.DB.prepare(
+        `INSERT INTO waitlist_entries (id, pincode, city, person_id, contact_consent_at, launch_alert, created_at) VALUES
+           ('c-old', NULL, 'Mumbai', '30001', ?1, 0, ?1), ('c-new', NULL, 'Bengaluru', '30002', ?1, 0, ?1),
+           ('p-no', '110001', 'Delhi', '30002', ?1, 0, ?1), ('p-yes', '110001', 'Delhi', '30003', ?1, 1, ?1)`,
+      ).bind(LONG_AGO),
+    ]);
+    expect(await dropLaunchedWaitlist(env.DB, NOW)).toBe(2);
+    const left = async () => (await env.DB.prepare("SELECT id FROM waitlist_entries ORDER BY id").all()).results;
+    expect(await left()).toEqual([{ id: "c-new" }, { id: "p-no" }]);
+    // Their place by city gone, it goes too.
+    await env.DB.prepare("DELETE FROM waitlist_entries WHERE id = 'c-new'").run();
+    await dropLaunchedWaitlist(env.DB, NOW);
+    expect(await left()).toEqual([]);
+  });
 });
 
 describe("a check-in's coordinates", () => {

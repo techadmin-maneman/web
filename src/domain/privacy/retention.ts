@@ -66,12 +66,18 @@ export async function blankOldCoordinates(db: D1Database, now: Date, disputeWind
   return result.meta.changes;
 }
 
-/** Deletes the waitlist entries of areas launched over a year ago, and of cities first launched then. Returns how many. */
+/**
+ * Deletes the waitlist entries of areas launched over a year ago, and of cities first launched then. One whose launch box
+ * was left empty stays while the person waits for a city, whose launch that no keeps from them. Returns how many.
+ */
 export async function dropLaunchedWaitlist(db: D1Database, now: Date): Promise<number> {
   const result = await db
     .prepare(
-      `DELETE FROM waitlist_entries WHERE pincode IN (
+      `DELETE FROM waitlist_entries WHERE (pincode IN (
          SELECT pincode FROM serviceable_pincodes WHERE served = 1 AND launched_at IS NOT NULL AND launched_at < ?1)
+         AND NOT (launch_alert = 0 AND EXISTS (
+           SELECT 1 FROM waitlist_entries placed
+           WHERE placed.person_id = waitlist_entries.person_id AND placed.pincode IS NULL)))
        OR (pincode IS NULL AND city IN (
          SELECT city FROM serviceable_pincodes WHERE served = 1 AND launched_at IS NOT NULL AND launched_at < ?1))`,
     )
