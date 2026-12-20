@@ -58,8 +58,10 @@ test("gives the area and the city the room the figures leave, and each figure it
   for (const [name, wide] of Object.entries(figures)) expect(Math.round(await width(name)), name).toBe(wide);
   const table = (await page.getByRole("table").boundingBox())?.width ?? 0;
   const taken = Object.values(figures).reduce((sum, wide) => sum + wide, 0);
-  expect(Math.abs((await width("Area")) + (await width("City")) - (table - taken))).toBeLessThan(2);
-  expect(Math.abs((await width("Area")) - (await width("City")))).toBeLessThan(2);
+  expect(Math.abs((await width("Area")) + (await width(opsCopy.waitlist.columns[2])) - (table - taken))).toBeLessThan(
+    2,
+  );
+  expect(Math.abs((await width("Area")) - (await width(opsCopy.waitlist.columns[2])))).toBeLessThan(2);
 });
 
 // The waitlist was read whole, however many pincodes had people waiting.
@@ -163,7 +165,7 @@ test.describe("by city", () => {
     await expect(row("411001")).toContainText("Pune, Maharashtra");
     await expect(row("411001")).toContainText(opsCopy.waitlist.notHeld);
     await page.getByRole("button", { name: opsCopy.waitlist.columns[2], exact: true }).click();
-    await expect(page.getByRole("columnheader", { name: "City", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("columnheader", { name: opsCopy.waitlist.columns[2], exact: true })).toHaveAttribute(
       "aria-sort",
       "ascending",
     );

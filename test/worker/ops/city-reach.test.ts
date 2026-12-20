@@ -47,6 +47,7 @@ const QUERIES: Readonly<Record<string, string>> = {
   "GET /api/dispatch/day/map": "?date=2026-09-22",
   "GET /api/dispatch/room": `?appointment_id=${VISIT}&from=2026-09-21`,
   "GET /api/visits/availability": `?client=${CLIENT}&kind=service&from=2026-09-22`,
+  "GET /api/waitlist/people": "?city=Gurgaon",
   "GET /api/stock/units": `?consumable_code=tape_strips&place_id=${STOCKROOM}`,
   "GET /api/technicians/work": "?from=2026-09-01&to=2026-09-30",
   "GET /api/technician-pay": "?month=2026-09",
@@ -110,6 +111,7 @@ beforeEach(async () => {
     { id: crypto.randomUUID(), person_id: LEAD, created_at: AT, source: "form", request_id: "r", city: "Gurgaon" },
     {},
   );
+  await writeRow("waitlist_entries", { id: crypto.randomUUID(), city: "Gurgaon", person_id: LEAD, created_at: AT }, {});
   await aPayment({ id: PAYMENT, person_id: CLIENT, appointment_id: VISIT, method: "card" });
   await writeRow("sos_alerts", { id: SOS, technician_id: TECHNICIAN, sent_at: AT }, {});
   await writeRow(
@@ -214,6 +216,7 @@ describe("a grant of one city", () => {
         "GET /api/count-tasks",
         "GET /api/lead-groups/{id}",
         "GET /api/lead-groups/{id}/calls",
+        "GET /api/waitlist/people",
       ].map(async (route) => (await read(app, route)).text()),
     );
     expect(bodies[0]).toContain(CLIENT_NAME);
@@ -222,6 +225,7 @@ describe("a grant of one city", () => {
     expect(bodies[3]).toContain(TASK);
     expect(bodies[4]).toContain(LEAD_NAME);
     expect(bodies[5]).toContain(LEAD_MOBILE);
+    expect(bodies[6]).toContain(LEAD_NAME);
   });
 });
 

@@ -1,8 +1,7 @@
-// The Waitlist: who waits in each pincode, longest first, and in each city with no pincode given, whose names open
-// beside it (docs/decisions/0424-a-city-with-no-pincode.md). Choosing a pincode shows what launching it would send, and
-// only the panel's press serves it and messages its waitlist (docs/decisions/0048-referrals.md). A pincode already live
-// can be chosen too, for a waitlist a launch from Settings left untold
-// (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
+// The Waitlist: who waits in each pincode, longest first, and in each city with no pincode given
+// (docs/decisions/0424-a-city-with-no-pincode.md). Choosing a pincode shows what launching it would send, and only the
+// panel's press serves it and messages its waitlist (docs/decisions/0048-referrals.md). A live one can be chosen too,
+// for a waitlist a launch from Settings left untold (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
 import { NextToOpen } from "./Demand.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";

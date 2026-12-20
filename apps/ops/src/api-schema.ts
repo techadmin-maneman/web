@@ -15819,7 +15819,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: no city given */
                 400: {
                     headers: {
                         [name: string]: unknown;

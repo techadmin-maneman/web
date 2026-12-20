@@ -107,6 +107,7 @@ const peopleRoute = opsRoute({
           .strict(),
       ),
     },
+    400: errorResponse("invalid_request: no city given"),
   },
 });
 

@@ -59948,7 +59948,7 @@
             }
           },
           "400": {
-            "description": "invalid_request",
+            "description": "invalid_request: no city given",
             "content": {
               "application/json": {
                 "schema": {

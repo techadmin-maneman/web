@@ -21141,7 +21141,7 @@ Those who wait for a city and gave no pincode, by name, the longest wait first
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: no city given
 
 ```json
 {
