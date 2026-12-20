@@ -2947,6 +2947,61 @@
    "added": "2026-12-20",
    "ref": "e2e/ops/client-city.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M316",
+   "class": "data",
+   "triggers": [
+    "data",
+    "money"
+   ],
+   "check": "automated",
+   "text": "What a client agreed to and the row that follows it up (a payment link, a task) are written in one batch: a failure between two writes leaves an agreement nothing reads.",
+   "source": "plan/6-own-patch-clients review round 1 (R1)",
+   "added": "2026-12-20",
+   "ref": "test/worker/booking/demo-to-service.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M317",
+   "class": "vendor",
+   "triggers": [
+    "vendor",
+    "money"
+   ],
+   "check": "automated",
+   "text": "A vendor that refuses to cancel (a payment link) is told to ops and kept as not confirmed, so an erasure asks again; our own address for it closes whatever the vendor says.",
+   "source": "plan/6-own-patch-clients review round 1 (R2, S1)",
+   "added": "2026-12-20",
+   "ref": "test/worker/booking/demo-to-service.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M318",
+   "class": "data",
+   "triggers": [
+    "data"
+   ],
+   "check": "automated",
+   "text": "A migration that writes rows the API serves gives them real v4 UUIDs (the SQL in scripts/lib/every-visit-upkeep.ts), never hex(randomblob(16)), which z.uuid() refuses.",
+   "source": "plan/6-own-patch-clients review round 1 (R3)",
+   "added": "2026-12-20",
+   "ref": "test/node/database/migration-patch-brand.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M319",
+   "class": "a11y",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A control that opens a sheet is busy, never disabled, while it reads, so the sheet can give focus back; one that goes once its work is done hands focus to the h1.",
+   "source": "plan/6-own-patch-clients review round 1 (R4)",
+   "added": "2026-12-20",
+   "ref": "e2e/tech/steps-service-instead.e2e.ts",
+   "automate": "test"
   }
  ]
 }

@@ -1,5 +1,6 @@
 // The client's hair profile, which no board draws (docs/decisions/0106-a-clients-hair-profile.md): a consultation's
-// step, and a one visit's and a first fit's once the piece is chosen and fitted, just before the after photographs.
+// step, a one visit's and a first fit's once the piece is chosen and fitted, and a service's of a hair patch we did not
+// supply, whose brand, type and month it asks too, just before the after photographs.
 //
 // Two pages under the one step: what the client is asked (at a demo their birth year, then the Norwood stage, the remedies they have tried and their
 // skin, which need no consent of their own), then what the technician measures and matches (the base, the colour and
@@ -10,8 +11,7 @@
 // one tap, as a radio is; a remedy is one tap on or off. The Norwood stage is needed before Next.
 
 import { Field, TextInput } from "@maneman/ui/Field";
-import { capsLook } from "@maneman/ui/Caps";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FitSpec, HairProfile, History, Job, ProfileRequest } from "../api.ts";
 import { profile as copy, steps as stepsCopy, visit } from "../content.ts";
 import { todayInIndia } from "../lib/when.ts";
@@ -21,31 +21,27 @@ import { put, remove } from "../store/db.ts";
 import type { Queued } from "../store/outbox.ts";
 import {
   bodyOf,
-  COLOURS,
-  DENSITIES,
   FIRST_TRANSPLANT_YEAR,
   fitFilledIn,
-  greyBox,
   fitFormOf,
   fitOf,
-  GREY_PERCENT,
   historyFilledIn,
   historyFormOf,
   historyOf,
-  MEASUREMENTS,
   toggleRemedy,
   typedFigures,
   wholeOf,
   yearOf,
-  type Choices,
   type FitForm,
   type HistoryForm,
   type Measurement,
 } from "@maneman/web-kit/hair-profile";
 import { FIRST_BIRTH_YEAR, lastBirthYear } from "@rules/policy/birth-year.ts";
 import { asksBirthYear } from "@rules/policy/hair-profile.ts";
-import { Chips, Figure, type Option } from "./ProfileFields.tsx";
+import { BASE, MatchFields } from "./MatchFields.tsx";
+import { Chips, choosing, Figure, optionsOf, type Option } from "./ProfileFields.tsx";
 import { useDraft, type Draft as DraftOf } from "./drafts.ts";
+import { ServicedPatch, servicedFormOf, servicedOf, type ServicedForm } from "./ServicedPatch.tsx";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
@@ -58,14 +54,19 @@ type Page = "ask" | "measure_and_match";
 
 type Draft = DraftOf<"profile_draft">;
 
-const BASE: readonly Measurement[] = ["base_length_in", "base_width_in"];
-
 /** The name of the first of these figures typed outside its range; null if none is. */
 function outOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent")[]): string | null {
   const typed = typedFigures(form.figures);
   const key = keys.find((each) => typed[each] === "invalid");
   if (key === undefined) return null;
   return key === "grey_percent" ? copy.sections.grey : copy.measurements[key];
+}
+
+/** What holds Next back on the second page: a figure out of its range, then their own hair patch's answers. */
+function matchUnfinished(form: FitForm, patchWaits: boolean): string {
+  const figure = outOfRange(form, [...BASE, "grey_percent"]);
+  if (figure !== null) return copy.checkFigure(figure);
+  return patchWaits ? copy.sayPatch : copy.checkFigures;
 }
 
 const yearNow = () => Number(todayInIndia().slice(0, 4));
@@ -88,15 +89,6 @@ function askUnfinished(form: FitForm, history: HistoryForm, birthYear: string): 
 /** The page a draft was left on; one kept by a build that had other pages opens on the first. */
 const pageOf = (kept: Draft | null): Page => (kept?.page === "measure_and_match" ? "measure_and_match" : "ask");
 
-/** A list's choices in the order its words are written, each code with its words. */
-function optionsOf<K extends string>(labels: Readonly<Record<K, string>>): Option<K>[] {
-  return (Object.keys(labels) as K[]).map((id) => ({ id, label: labels[id] }));
-}
-
-// Read as the step is drawn, so each label is in the language now.
-const colourOptions = () => COLOURS.map((id) => ({ id, label: copy.colours[id] }));
-const densityOptions = () => DENSITIES.map((id) => ({ id, label: copy.densities[id] }));
-
 /** The products the card offers, and the one the profile names if it is no longer offered, so it can be seen. */
 function productOptions(job: Job, latest: HairProfile | null): Option<string>[] {
   const offered = job.products.map((product) => ({ id: product.tier, label: product.name }));
@@ -112,29 +104,23 @@ function productOptions(job: Job, latest: HairProfile | null): Option<string>[] 
 function startingPoint(
   job: Job,
   refused: Queued | null,
-): { fit: FitSpec | null; history: History | null; basedOn: string | null; birthYear: string | null } {
+): {
+  fit: FitSpec | null;
+  history: History | null;
+  basedOn: string | null;
+  birthYear: string | null;
+  /** Their own hair patch, at a service of it; null at any other visit. */
+  patch: ServicedForm | null;
+} {
   const sent = (refused?.body ?? null) as ProfileRequest | null;
+  const patch = job.own_patch === null ? null : servicedFormOf(sent?.hair_patch, job.current_patch);
   if (sent !== null) {
     const birthYear = sent.birth_year === undefined ? null : String(sent.birth_year ?? "");
-    return { fit: sent.fit, history: sent.history, basedOn: sent.based_on, birthYear };
+    return { fit: sent.fit, history: sent.history, basedOn: sent.based_on, birthYear, patch };
   }
   const latest = job.profile;
-  return { fit: latest?.fit ?? null, history: latest?.history ?? null, basedOn: latest?.id ?? null, birthYear: null };
-}
-
-/** A list's choice on the fit spec: what choosing one does, and whether one is the one chosen. */
-function choosing(form: FitForm, onChange: (form: FitForm) => void) {
-  return {
-    choose:
-      <K extends keyof Choices>(key: K) =>
-      (id: NonNullable<Choices[K]>) => {
-        onChange({ ...form, choices: { ...form.choices, [key]: id } });
-      },
-    chosen:
-      <K extends keyof Choices>(key: K) =>
-      (id: NonNullable<Choices[K]>) =>
-        form.choices[key] === id,
-  };
+  const held = { fit: latest?.fit ?? null, history: latest?.history ?? null, basedOn: latest?.id ?? null };
+  return { ...held, birthYear: null, patch };
 }
 
 /** Where the profile starts: a new client's empty, the client's own answers, or the consultation's, by its day. */
@@ -243,95 +229,6 @@ function AskFields({
   );
 }
 
-/** The base's figures, typed off the tape. */
-function BaseFields({ form, onChange }: { form: FitForm; onChange: (form: FitForm) => void }) {
-  const typed = typedFigures(form.figures);
-  const baseId = useId();
-  const howId = useId();
-  return (
-    <section className={shared.field} aria-labelledby={baseId}>
-      <h2 className={capsLook(shared.fieldTitle)} id={baseId}>
-        {copy.sections.base}
-      </h2>
-      <p className={styles.how} id={howId}>
-        {copy.sections.baseHow}
-      </p>
-      <div className={styles.figures}>
-        {BASE.map((key) => (
-          <Figure
-            key={key}
-            describedBy={howId}
-            label={copy.measurements[key]}
-            value={form.figures[key]}
-            invalid={typed[key] === "invalid"}
-            hint={copy.range(MEASUREMENTS[key].min, MEASUREMENTS[key].max)}
-            onChange={(text) => {
-              onChange({ ...form, figures: { ...form.figures, [key]: text } });
-            }}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** The second page: the base, the colour and style the hair patch is matched to, and how it is fixed. */
-function MatchFields({
-  form,
-  products,
-  onChange,
-}: {
-  form: FitForm;
-  products: readonly Option<string>[];
-  onChange: (form: FitForm) => void;
-}) {
-  const { choose, chosen } = choosing(form, onChange);
-  const onGrey = (text: string) => {
-    onChange({ ...form, figures: { ...form.figures, grey_percent: text } });
-  };
-  return (
-    <>
-      <BaseFields form={form} onChange={onChange} />
-      <Chips
-        title={copy.sections.colour}
-        options={colourOptions()}
-        isChosen={chosen("colour")}
-        onChoose={choose("colour")}
-      />
-      <div className={shared.field}>
-        <Figure
-          label={copy.sections.grey}
-          value={form.figures.grey_percent}
-          invalid={typedFigures(form.figures).grey_percent === "invalid"}
-          hint={copy.greyRange(GREY_PERCENT.min, GREY_PERCENT.max)}
-          own={greyBox(form.figures.grey_percent, onGrey)}
-          onChange={onGrey}
-        />
-      </div>
-      <Chips
-        title={copy.sections.density}
-        options={densityOptions()}
-        isChosen={chosen("density_percent")}
-        onChoose={choose("density_percent")}
-      />
-      {products.length > 0 && (
-        <Chips
-          title={copy.sections.product}
-          options={products}
-          isChosen={chosen("product")}
-          onChoose={choose("product")}
-        />
-      )}
-      <Chips
-        title={copy.sections.attachment}
-        options={optionsOf(copy.attachments)}
-        isChosen={chosen("attachment")}
-        onChoose={choose("attachment")}
-      />
-    </>
-  );
-}
-
 /**
  * What the step's pages hold: what was typed before the app closed, else the client's profile. A version read since it
  * was begun, as the client's own answers are when the phone had no signal, fills in what is still blank.
@@ -341,6 +238,8 @@ function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startin
   const [fit, setFit] = useState<FitForm>(() => kept?.fit ?? fitFormOf(start.fit));
   const [history, setHistory] = useState<HistoryForm>(() => kept?.history ?? historyFormOf(start.history));
   const [birthYear, setBirthYear] = useState<string | null>(() => kept?.birth_year ?? start.birthYear);
+  // The record's until it is changed here, so one read since the step opened shows.
+  const [patchTyped, setPatch] = useState<ServicedForm | null>(() => kept?.patch ?? null);
   const [page, setPage] = useState<Page>(() =>
     askUnfinished(fit, history, birthYearShown(birthYear, job)) === null ? pageOf(kept) : "ask",
   );
@@ -361,10 +260,22 @@ function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startin
       history,
       based_on: begunFrom,
       birth_year: birthYear ?? undefined,
+      patch: patchTyped ?? undefined,
     }).catch(() => undefined);
-  }, [job.id, page, fit, history, begunFrom, birthYear]);
+  }, [job.id, page, fit, history, begunFrom, birthYear, patchTyped]);
 
-  return { page, setPage, fit, setFit, history, setHistory, birthYear, setBirthYear };
+  return {
+    page,
+    setPage,
+    fit,
+    setFit,
+    history,
+    setHistory,
+    birthYear,
+    setBirthYear,
+    patch: patchTyped ?? start.patch,
+    setPatch,
+  };
 }
 
 /** The step once the job is in hand: each page starts from the client's profile, so they are made with it. */
@@ -384,7 +295,7 @@ function ProfileForm({
 }) {
   const start = startingPoint(job, refused);
   const typed = useTyped(job, refused === null ? draft : null, start);
-  const { page, setPage, fit, setFit, history, setHistory, birthYear, setBirthYear } = typed;
+  const { page, setPage, fit, setFit, history, setHistory, birthYear, setBirthYear, patch, setPatch } = typed;
   const yearShown = birthYearShown(birthYear, job);
   const year = wholeOf(yearShown, birthYears());
   const spec = fitOf(fit);
@@ -420,14 +331,15 @@ function ProfileForm({
     );
   }
 
-  const figure = outOfRange(fit, [...BASE, "grey_percent"]);
+  const serviced = patch === null ? null : servicedOf(patch);
+  const patchWaits = patch !== null && serviced === null;
   return (
     <StepFrame
       key="measure_and_match"
       job={job}
       title={copy.match.title}
-      ready={spec !== null && said !== null && year !== "invalid"}
-      unfinished={figure === null ? copy.checkFigures : copy.checkFigure(figure)}
+      ready={spec !== null && said !== null && year !== "invalid" && !patchWaits}
+      unfinished={matchUnfinished(fit, patchWaits)}
       notice={notice}
       onBack={() => {
         setPage("ask");
@@ -435,11 +347,17 @@ function ProfileForm({
       onAction={async () => {
         if (spec === null || said === null || year === "invalid") return;
         remove("device", "profile_draft").catch(() => undefined);
-        const body = bodyOf(spec, said, start.basedOn);
+        const whole = bodyOf(spec, said, start.basedOn);
+        const body = serviced === null ? whole : { ...whole, hair_patch: serviced };
         await onFinish(year === (job.birth_year ?? null) ? body : { ...body, birth_year: year });
       }}
     >
-      <MatchFields form={fit} products={productOptions(job, job.profile)} onChange={setFit} />
+      <MatchFields
+        form={fit}
+        products={productOptions(job, job.profile)}
+        patch={patch === null ? null : <ServicedPatch form={patch} onChange={setPatch} />}
+        onChange={setFit}
+      />
     </StepFrame>
   );
 }

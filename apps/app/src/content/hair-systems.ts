@@ -19,8 +19,10 @@ const monthsLength = (months: number): string => {
 export const hairSystems = {
   wearing: "Wearing now",
   fitted: "Fitted",
-  life: "Life",
-  lifeIs: (months: number, ends: string) => keptWhole(`${String(months)} months, ends ${ends}`),
+  replaceDue: "Replace due",
+  lastService: "Last service",
+  noneYet: "None yet",
+  nextDue: "Next due",
   replacement: "Replacement",
   openNow: "Open now",
   opens: (date: string) => keptWhole(`Opens ${date}`),
@@ -29,8 +31,13 @@ export const hairSystems = {
   span: (from: string, to: string | null, months: number) =>
     keptWhole(`${from} to ${to ?? "now"} · ${monthsLength(months)}`),
   fittingVisit: "Fitting visit",
+  /** One of another brand's, where nobody has said which, or of what type. */
+  anotherBrands: "Another brand’s hair patch",
+  wornNow: "Now",
+  wornUntil: (month: string) => keptWhole(`Until ${month}`),
   compare: "Compare the four hair patches",
   compareMeta: "You can change at each replacement",
+  compareMetaTheirs: "For when yours is due",
   none: "No hair patch on record yet.",
   /** The four compared. */
   lede: "Every hair patch is fitted and serviced at home. The difference is the base.",

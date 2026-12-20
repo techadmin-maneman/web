@@ -31,8 +31,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "Growth's WhatsApp messages to a cohort's members, a PostHog cohort's or one of people who have not booked yet: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADRs 0367 and 0391).",
   usage_events:
     "Each client's milestones PostHog hears of: a consultation and first fit booked and done, a payment, a refund, a visit missed, an issue raised, a cohort's message sent. Each is recorded beside the write that brings it about, once, and sent by the cron, or kept as skipped with why (docs/posthog/DESIGN.md).",
-  consultation_requests:
-    "A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).",
+  consultation_requests: "A consultation asked for with self-serve booking off, for ops to fix the hour (ADR 0060).",
   consumable_usage:
     "What each service, a kind of visit at a tier of the price book, is expected to use of each consumable: where the technician's steppers start (ADR 0087).",
   hr_leave_links: "Each Frappe HR leave application a leave in the console is, and which side it began on (docs/hr).",
@@ -178,9 +177,10 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   fit_approvals:
     "A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).",
   current_patches:
-    "The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Growth's call comes two weeks before, and that they asked not to be called (ADR 0407).",
+    "The hair patch a person wears that we did not supply, a row each time it is recorded, the last standing: its brand, its type, the month it was fitted and the month it is due to be replaced, which Growth's call comes two weeks before, when another place last serviced it, where it was recorded, and that they asked not to be called (ADR 0407, ADR 0425).",
   own_patch_acceptances:
     "That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).",
+  changed_demos: "A demo made a service of the client's own hair patch: its price, once agreed (ADR 0425).",
   fit_sign_offs:
     "The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).",
   kit_requests:

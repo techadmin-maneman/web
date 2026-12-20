@@ -4,6 +4,7 @@
 // view, and their consents, which ops read and never change. The API is answered from e2e/ops/fixtures.ts,
 // since no route seeds a client's pieces or photographs.
 
+import { PATCH_NAMES } from "../../src/config/patch-kinds.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -12,7 +13,6 @@ import {
   CLIENT,
   fails,
   json,
-  NEW_RECORD,
   NO_HAIR_PROFILE,
   PIECES,
   RECORD,
@@ -228,10 +228,8 @@ test("heads the page with the client’s stage and the number to reach them on, 
       "Mane Man Essential",
     ].join(""),
   );
-  // The replacement is the month the board's head writes, never the day the pieces table carries.
   await expect(glanceFigure(page, opsCopy.clients.glance.paid)).toHaveText("Rs. 2,360");
   await expect(glanceFigure(page, opsCopy.clients.glance.visits)).toHaveText("6");
-  await expect(glanceFigure(page, opsCopy.clients.glance.replaceBy)).toHaveText("Mar 2028");
   await expect(glanceFigure(page, opsCopy.clients.glance.freeVisits)).toHaveText("2");
   await expect(page.getByRole("link", { name: `Call ${CLIENT.name} on ${MOBILE}` })).toHaveAttribute(
     "href",
@@ -329,21 +327,6 @@ test("opens a WhatsApp chat with the client from beside their name, as the board
   );
 });
 
-test("says in words that a client wears no hair system, and leaves its replace-by date a gap", async ({ page }) => {
-  await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json(NEW_RECORD) });
-  await expect(headLine(page)).toContainText(opsCopy.clients.stages.lead);
-  await expect(glanceFigure(page, opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.noPiece);
-  await expect(glanceFigure(page, opsCopy.clients.glance.replaceBy)).toHaveText(`—${opsCopy.states.none}`);
-});
-
-// "Status Fitted" sat beside "Replacement due: No hair system fitted".
-test("says a fitted client's hair system was not recorded, rather than that none was fitted", async ({ page }) => {
-  await openClient(page, `/clients/${CLIENT.id}`, {
-    [READ_RECORD]: json({ ...RECORD, history: { ...RECORD.history, replacement_due: null, hair_system: null } }),
-  });
-  await expect(glanceFigure(page, opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.pieceNotRecorded);
-});
-
 test("opens on the Timeline, first, with Book a visit on every tab", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`);
   // Follow-up is a lead's alone.
@@ -363,7 +346,8 @@ test("opens on the Timeline, first, with Book a visit on every tab", async ({ pa
 test("lists the pieces in the board’s columns", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/pieces`);
   const piece = page.getByRole("row").filter({ hasText: "MM-STD-4417-B" });
-  await expect(piece).toContainText(PIECES.pieces[1]?.base ?? "a piece with a base");
+  // Its type, as the range names one with a mono base.
+  await expect(piece.getByRole("cell", { name: PATCH_NAMES.mono, exact: true })).toBeVisible();
   await expect(piece).toContainText("14 Nov");
   await expect(piece).toContainText("L-1109");
   await expect(piece).toContainText("1 Jun 2027");
@@ -396,6 +380,8 @@ test("marks a piece fitted with no label, under the label made for it", async ({
 });
 
 test("says so when the client has no piece yet", async ({ page }) => {
-  await openClient(page, `/clients/${CLIENT.id}/pieces`, { [READ_PIECES]: json({ pieces: [], failure_reasons: [] }) });
+  await openClient(page, `/clients/${CLIENT.id}/pieces`, {
+    [READ_PIECES]: json({ pieces: [], theirs: [], failure_reasons: [] }),
+  });
   await expect(page.getByText(opsCopy.clients.pieces.empty)).toBeVisible();
 });

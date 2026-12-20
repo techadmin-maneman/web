@@ -4,6 +4,7 @@
 // to the client whose photograph it is. The visits are here; the photographs are ./photos.ts.
 
 import { z } from "@hono/zod-openapi";
+import { theirPatchesOf } from "../../domain/clients/worn-patches.ts";
 import { clientHistory } from "../../domain/visits/client-history.ts";
 import { listVisits, visitDetail } from "../../domain/visits/client-visits.ts";
 import { rateable, ratingOf } from "../../domain/visits/ratings.ts";
@@ -14,6 +15,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { clientRoute } from "../../http/session-routes.ts";
 import { guaranteeUntil } from "../../policy/fit-guarantee.ts";
+import { TheirPatchSchema } from "../schemas/client-patches.ts";
 import { HISTORY_FIGURES, NoShowNoteSchema, PhotoSetSchema, VisitSummarySchema } from "../schemas/visits.ts";
 import { RatingSchema } from "../schemas/ratings.ts";
 
@@ -88,6 +90,9 @@ const VisitsSchema = z
     upcoming: z.array(VisitSummarySchema),
     past: z.array(VisitSummarySchema),
     history: ClientHistorySchema.openapi({ description: "What the client's record adds up to, derived at read time." }),
+    their_patches: z.array(TheirPatchSchema).openapi({
+      description: "Each hair patch of another brand's they have worn, newest first (ADR 0425).",
+    }),
   })
   .strict()
   .openapi("Visits");
@@ -120,14 +125,20 @@ const visitRoute = clientRoute({
 export function registerClientVisits(app: App): void {
   app.openapi(visitsRoute, async (c) => {
     const session = clientOf(c);
-    const [visits, history] = await Promise.all([
+    const [visits, history, theirs] = await Promise.all([
       listVisits(c.env.DB, session.subjectId, c.var.deps.now(), { clientsOwn: true }),
       clientHistory(c.env.DB, session.subjectId),
+      theirPatchesOf(c.env.DB, session.subjectId),
     ]);
+    // When one ends is for Home alone.
+    const theirPatches = theirs.map(({ ends_month: _ends, ...patch }) => patch);
     // The client is told the month and never the day: see ClientHistorySchema.
     const { replacement_due: due, ...figures } = history;
     const replacementDue = due === null ? null : { month: due.month };
-    return c.json({ ...visits, history: { ...figures, replacement_due: replacementDue } }, 200);
+    return c.json(
+      { ...visits, history: { ...figures, replacement_due: replacementDue }, their_patches: theirPatches },
+      200,
+    );
   });
 
   app.openapi(visitRoute, async (c) => {

@@ -9,7 +9,7 @@ import { ProblemCard } from "@maneman/ui/ProblemCard";
 import { ProgressLine } from "@maneman/ui/Progress";
 import { StepMark, type MarkState } from "@maneman/ui/StepMark";
 import type { Job } from "../api.ts";
-import { today, visit as copy } from "../content.ts";
+import { guides, today, visit as copy } from "../content.ts";
 import { Chevron } from "../frame/Chevron.tsx";
 import { JobFailed } from "../frame/JobFailed.tsx";
 import { ScreenLoading } from "../frame/States.tsx";
@@ -20,9 +20,11 @@ import { done, nextStep, sentBackFor } from "../lib/progress.ts";
 import { useMinute } from "@maneman/ui/useMinute";
 import { signatureOf, useOutbox } from "../lib/useOutbox.ts";
 import { useJob } from "../lib/useDay.ts";
+import { useState } from "react";
 import { apiDate, clock } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import { putRightOn, type Queued } from "../store/outbox.ts";
+import { ChangedLink, ServiceInstead } from "../steps/index.ts";
 import { screensOf, type Screen } from "./engine.ts";
 import styles from "./plan.module.css";
 
@@ -53,6 +55,7 @@ function lineOf(job: Job, screen: Screen, state: State): string {
   if (state === "done") return copy.plan.stepDone;
   if (state === "fix") return copy.plan.needsFix;
   if (screen.id === "tasks" && job.checklist.length > 0) return copy.plan.tasks(job.checklist.length);
+  if (screen.id === "hair_profile" && job.own_patch !== null) return guides.ownProfile;
   return stepLine(screen.id, job.type === "consultation" && !job.one_visit);
 }
 
@@ -76,7 +79,7 @@ function FixCard({ job, queued, screen }: { job: Job; queued: readonly Queued[];
   );
 }
 
-function Plan({ job, queued }: { job: Job; queued: readonly Queued[] }) {
+function Plan({ job, queued, readAgain }: { job: Job; queued: readonly Queued[]; readAgain: () => void }) {
   const screens = screensOf(job);
   const sent = done(job, queued);
   const now = nextStep(job, queued);
@@ -143,14 +146,27 @@ function Plan({ job, queued }: { job: Job; queued: readonly Queued[] }) {
           );
         })}
       </ListRows>
+      <ChangedLink job={job} />
+      {job.may_be_service && started !== null && underWay !== undefined && (
+        <ServiceInstead job={job} readAgain={readAgain} />
+      )}
     </CardFrame>
   );
 }
 
 export function PlanScreen({ id }: { id: string }) {
   const waiting = useOutbox();
-  const [loaded, retry] = useJob(id, signatureOf(waiting));
+  const [heard, setHeard] = useState(0);
+  const [loaded, retry] = useJob(id, `${signatureOf(waiting)}#${String(heard)}`);
   if (loaded.state === "loading") return <ScreenLoading />;
   if (loaded.state === "failed") return <JobFailed failed={loaded} onRetry={retry} />;
-  return <Plan job={loaded.value} queued={waiting.events} />;
+  return (
+    <Plan
+      job={loaded.value}
+      queued={waiting.events}
+      readAgain={() => {
+        setHeard((times) => times + 1);
+      }}
+    />
+  );
 }

@@ -5,13 +5,14 @@
 
 import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { rupees } from "@maneman/web-kit/money";
 import { useCallback, useEffect, useRef } from "react";
 import type { Job } from "../api.ts";
 import { ownPatch as copy } from "../content.ts";
 import { useSyncWords } from "../frame/SyncLabel.tsx";
 import { queue, replay, type Queued } from "../store/outbox.ts";
 import { AskWaiting } from "./AskWaiting.tsx";
-import { ownPatchOf } from "./own-patch-standing.ts";
+import { changedAt, ownPatchOf } from "./own-patch-standing.ts";
 import styles from "./own-patch.module.css";
 
 /** How often the card is read again while the client is still to answer. */
@@ -42,6 +43,7 @@ export function OwnPatchAsk(props: {
     void replay();
   }, [id, startsAt]);
 
+  const price = changedAt(job);
   const unasked = !held && ownPatchOf(job)?.asked_at === null;
   // Once, as the step opens: the phone lets an ask go before the card, read again, says it was asked.
   const opened = useRef(false);
@@ -72,6 +74,19 @@ export function OwnPatchAsk(props: {
       </TextButton>
       <h2 className={styles.title}>{copy.accepts}</h2>
       <p className={styles.line}>{copy.line}</p>
+      {price !== null && <p className={styles.line}>{copy.price(rupees(price))}</p>}
+    </div>
+  );
+}
+
+/** Over the first task of a demo changed into the service: the client agreed, and where the payment link stands. */
+export function Agreed({ job }: { readonly job: Job }) {
+  if (changedAt(job) === null) return null;
+  const link = job.payment_link;
+  const sent = (link?.url ?? null) === null ? copy.linkNotMade : copy.linkSent;
+  return (
+    <div className={styles.agreed} role="status">
+      <AskWaiting jobId={job.id} title={copy.agreed} line={link?.paid === true ? copy.linkPaid : sent} unsent={null} />
     </div>
   );
 }

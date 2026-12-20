@@ -3,7 +3,7 @@
 // fewest clients, and a Customer Care manager can move a client to another. Each move is audited.
 
 import { CARE_ROLES } from "../../policy/roles.ts";
-import { fittedSql } from "../clients/fitted.ts";
+import { servedSql } from "../clients/fitted.ts";
 import { GROWTH_IS_STAFFED, leadSql } from "../clients/leads.ts";
 import { notAClientSql } from "../clients/not-a-client.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
@@ -56,12 +56,12 @@ export const carePersonStatement = (db: D1Database, personId: string, now: Date)
     )
     .bind(personId, now.toISOString());
 
-/** How many fitted clients one run gives a Care person. */
+/** How many clients one run gives a Care person. */
 const GIVEN_PER_RUN = 50;
 
 /**
- * Gives a Care person to each client fitted from the instant `since` who has none, as one Growth had until their first
- * fit has. How many were looked at.
+ * Gives a Care person to each client fitted or serviced from the instant `since` who has none, as one Growth had until
+ * then has. How many were looked at.
  */
 export async function careForTheFitted(
   db: D1Database,
@@ -72,7 +72,7 @@ export async function careForTheFitted(
       `SELECT DISTINCT a.person_id FROM appointments a INDEXED BY appointments_by_window_start
          JOIN people p ON p.id = a.person_id
        WHERE a.window_start >= ?1 AND a.status = 'completed' AND a.deleted_at IS NULL AND p.erased_at IS NULL
-         AND ${fittedSql("a.person_id")} AND NOT EXISTS (SELECT 1 FROM care_owners o WHERE o.person_id = a.person_id)
+         AND ${servedSql("a.person_id")} AND NOT EXISTS (SELECT 1 FROM care_owners o WHERE o.person_id = a.person_id)
        LIMIT ${String(GIVEN_PER_RUN)}`,
     )
     .bind(since)

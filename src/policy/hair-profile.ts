@@ -1,8 +1,8 @@
 // A client's hair profile (docs/decisions/0106-a-clients-hair-profile.md): the fit spec a piece is made to, and the
 // history of what they have tried.
 //
-// The technician records it at a consultation, at a consultation and fit in one visit and at a first fit, ops correct
-// it in the console, and every change is a new version (src/domain/clients/hair-profiles.ts). The history is recorded with the fit
+// The technician records it at a consultation, at a consultation and fit in one visit, at a first fit and at a service
+// of a patch we did not supply, ops correct it in the console, and every change is a new version (src/domain/clients/hair-profiles.ts). The history is recorded with the fit
 // spec, on no consent of its own: it is what the client has told us.
 //
 // The lists below are codes; their words are each app's. There is no CHECK on them in the database, so a new code
@@ -87,10 +87,11 @@ export const FIRST_TRANSPLANT_YEAR = 1970;
 
 /**
  * The visits the technician records the profile at: a consultation, a consultation and fit in one visit (a declined
- * one is a consultation), and a first fit, where the head is measured again before the piece goes on.
+ * one is a consultation), a first fit, where the head is measured again before the piece goes on, and a service of a
+ * patch we did not supply (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
  */
-export function takesProfile(type: VisitType, oneVisit: boolean): boolean {
-  return oneVisit || type === "consultation" || type === "first_fit";
+export function takesProfile(type: VisitType, oneVisit: boolean, ownPatch = false): boolean {
+  return oneVisit || ownPatch || type === "consultation" || type === "first_fit";
 }
 
 /** The visits their birth year is asked at, with the profile: a consultation, and one with the fit in the same visit. */

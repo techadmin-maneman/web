@@ -3,10 +3,12 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { removeLinkTag, tagToLink } from "../../../src/domain/attribution/link-tag.ts";
 import { contactStatements } from "../../../src/domain/leads/lead-contacts.ts";
 import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
 import type { App } from "../../../src/http/context.ts";
 import { aChat, aChatMessage, aConsent, aLead, aPayment, aRefund, aTechnician, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { MOBILE, OTHER, person, PERSON, UNKNOWN } from "./ops-clients-fixtures.ts";
 import { enforce, holdRole, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
@@ -128,6 +130,30 @@ describe("GET /api/clients/{id}/timeline", () => {
       expect.objectContaining({ event: "reopened", by: { side: "staff", name: NEHA } }),
       expect.objectContaining({ event: "lost", reason: "The price", text: null }),
       expect.objectContaining({ event: "reached_us", source: "phone", by: { side: "client", name: null } }),
+    ]);
+  });
+
+  it("says which campaign link they were tagged to, and that the tag was taken off, by whom", async () => {
+    const at = "2026-09-01T05:00:00.000Z";
+    const link = { id: crypto.randomUUID(), name: "Green Park stall" };
+    await writeRow(
+      "campaign_links",
+      {},
+      {
+        ...{ ...link, kind: "offer", slug: "green-park", code: "GREEN", created_by: NEHA, created_at: at },
+        ...{ utm_source: "stall", utm_medium: "offline", utm_campaign: "green_park" },
+      },
+    );
+    const change = (now: string) => ({
+      ...{ personId: PERSON, linkId: link.id, reach: null, requestId: crypto.randomUUID() },
+      ...{ now: new Date(now), actor: { kind: "staff" as const, id: NEHA } },
+    });
+    await tagToLink(env.DB, change("2026-09-02T05:00:00.000Z"));
+    await removeLinkTag(env.DB, change("2026-09-03T05:00:00.000Z"));
+    const by = { side: "staff", name: NEHA };
+    expect(await of("stage")).toEqual([
+      expect.objectContaining({ event: "untagged", campaign: link.name, by, at: "2026-09-03T05:00:00.000Z" }),
+      expect.objectContaining({ event: "tagged", campaign: link.name, by, at: "2026-09-02T05:00:00.000Z" }),
     ]);
   });
 

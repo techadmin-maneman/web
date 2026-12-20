@@ -100,7 +100,7 @@ export async function stillToErase(db: D1Database, personId: string): Promise<bo
   return person !== null;
 }
 
-/** A fitted visit's payment link not yet paid, of the person `?1`. */
+/** A visit's payment link not yet paid, of the person `?1`. */
 const UNPAID_VISIT_LINKS = `FROM payment_links l JOIN appointments a ON a.id = l.appointment_id
   WHERE a.person_id = ?1 AND l.paid_at IS NULL`;
 
@@ -110,7 +110,8 @@ const OPEN_BOOKING_LINKS = `FROM slot_holds
 
 /**
  * What ops settle before erasing: the visits still to happen, the bookings paid for or free that are not yet visits,
- * the payments held with no visit behind them, the refunds cancels still owe, and the payment links still unpaid.
+ * the payments held with no visit behind them, the refunds cancels still owe, and the payment links still unpaid; one
+ * closed with its visit asks for nothing.
  */
 export async function erasureBlockers(db: D1Database, personId: string, now: Date): Promise<ErasureBlockers> {
   const { results: visits } = await db
@@ -140,7 +141,7 @@ export async function erasureBlockers(db: D1Database, personId: string, now: Dat
   const payments = [...held, ...(await cancelRefundsOwed(db, personId))];
   const { results: links } = await db
     .prepare(
-      `SELECT l.id, l.reference, l.amount ${UNPAID_VISIT_LINKS}
+      `SELECT l.id, l.reference, l.amount ${UNPAID_VISIT_LINKS} AND l.cancelled_at IS NULL
        UNION ALL SELECT id, reference, amount ${OPEN_BOOKING_LINKS}`,
     )
     .bind(personId, now.toISOString())
@@ -169,11 +170,15 @@ async function cancelRefundsOwed(db: D1Database, personId: string): Promise<Eras
   return results;
 }
 
-/** Razorpay's IDs for the person's payment links it would still take a payment on. */
+/**
+ * Razorpay's IDs for the person's payment links it would still take a payment on: one closed with its visit too, until
+ * Razorpay said it closed it.
+ */
 async function openLinkIds(db: D1Database, personId: string, now: Date): Promise<string[]> {
   const { results } = await db
     .prepare(
       `SELECT l.razorpay_link_id AS link_id ${UNPAID_VISIT_LINKS} AND l.razorpay_link_id IS NOT NULL
+         AND l.razorpay_cancelled_at IS NULL
        UNION ALL SELECT payment_link_id ${OPEN_BOOKING_LINKS} AND payment_link_id IS NOT NULL`,
     )
     .bind(personId, now.toISOString())

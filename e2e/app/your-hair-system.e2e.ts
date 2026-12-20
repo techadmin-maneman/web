@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { fittedClient } from "./fitted.ts";
 import { logIn, signIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
+import { addDays, fullDate, fullMonth, listMonth, shortMonth, todayInIndia } from "../../packages/web-kit/dates.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { RANGE } from "../../packages/web-kit/range.ts";
 import { assertInContract } from "../contract.ts";
@@ -27,6 +28,8 @@ async function wearing(page: Page): Promise<{ next: string }> {
     replace_after_months: 6,
     due_on: client.piece.due,
     replacement_opens_on: `${client.piece.due.slice(0, 7)}-01`,
+    last_service_on: null,
+    next_service_on: addDays(client.firstFit.date, 30),
   };
   await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, hair_system: worn, alerts_unread: 1 } }));
   await page.reload();
@@ -43,6 +46,12 @@ test("Home shows the hair system worn, its own page every one worn, and the four
   await expect(page.getByRole("heading", { level: 1, name: appCopy.titles.hairSystem })).toBeVisible();
   await expect(page.getByText(copy.wearing)).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Mane Man Essential" })).toBeVisible();
+  const worn = page.getByRole("region", { name: "Mane Man Essential" });
+  const { firstFit, piece } = fittedClient();
+  await expect(worn.getByRole("term")).toContainText([copy.fitted, copy.replaceDue, copy.lastService, copy.nextDue]);
+  await expect(worn.getByRole("definition")).toContainText([
+    ...[fullDate(firstFit.date), fullDate(piece.due), copy.noneYet, fullDate(addDays(firstFit.date, 30))],
+  ]);
   // The first fit fitted it, from its day to now.
   await expect(page.getByRole("link", { name: copy.fittingVisit })).toHaveAttribute(
     "href",
@@ -122,6 +131,75 @@ test("Your hair system gives its service visit's price", async ({ page }) => {
   await page.route("**/api/me", (route) => route.fulfill({ json: body }));
   await page.goto("/hair-patch");
   await expect(page.getByText(appCopy.hairSystems.perVisit(rupees(236_000)), { exact: true })).toBeVisible();
+});
+
+const monthsFrom = (months: number): string => {
+  const [year = 0, month = 0] = todayInIndia(Date.now()).split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1 + months, 1)).toISOString().slice(0, 7);
+};
+const LACE = { brand: "Norvane", kind: "french_lace", fitted_month: monthsFrom(-4) };
+const LATER = { came_off: null, id: "11111111-1111-4111-8111-111111111111" };
+
+/** Home and the visits of someone we have not fitted, who wears another brand's hair patch. */
+async function wearingTheirs(page: Page, patch: object, history: object[]): Promise<void> {
+  await signIn(page);
+  const read = (path: string) =>
+    page.evaluate(async (from) => (await fetch(from)).json() as Promise<Record<string, unknown>>, path);
+  const [me, visits] = [await read("/api/me"), await read("/api/visits")];
+  const own = { ...LACE, ends_month: monthsFrom(2), last_service_on: null, next_service_on: null, ...patch };
+  await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, hair_system: null, own_hair_patch: own } }));
+  await page.route("**/api/visits", (route) =>
+    route.fulfill({ json: { ...visits, past: [], their_patches: history } }),
+  );
+  await page.reload();
+}
+
+test("another brand's hair patch reads on Home and its page as ours does, with nothing to book", async ({ page }) => {
+  const [served, due] = [addDays(todayInIndia(Date.now()), -20), addDays(todayInIndia(Date.now()), 10)];
+  await wearingTheirs(page, { last_service_on: served, next_service_on: due }, [{ ...LACE, ...LATER }]);
+  const block = page.getByRole("region", { name: appCopy.home.hairSystem.title, exact: true });
+  await expect(block.getByText("Norvane, Active")).toBeVisible();
+  await expect(block.getByText(appCopy.home.hairSystem.month(5, 6))).toBeVisible();
+  const year = Number(todayInIndia(Date.now()).slice(0, 4));
+  await expect(block.getByText(appCopy.home.hairSystem.dueIn(listMonth(monthsFrom(2), year)))).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+
+  await block.getByRole("link", { name: appCopy.home.hairSystem.history }).click();
+  const copy = appCopy.hairSystems;
+  const worn = page.getByRole("region", { name: "Norvane, Active" });
+  await expect(worn.getByRole("term")).toHaveText([copy.fitted, copy.replaceDue, copy.lastService, copy.nextDue]);
+  await expect(worn.getByRole("definition")).toHaveText([
+    ...[fullMonth(monthsFrom(-4)), fullMonth(monthsFrom(2)), fullDate(served), fullDate(due)],
+  ]);
+  await expect(page.getByRole("heading", { name: appCopy.replacement.title })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: copy.worn })).toContainText(
+    copy.span(shortMonth(monthsFrom(-4)), null, 4),
+  );
+  await expect(page.getByText(copy.compareMetaTheirs)).toBeVisible();
+  await expect(page.getByRole("button", { name: appCopy.replacement.book })).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("another brand's hair patch little is known of says what there is", async ({ page }) => {
+  const copy = appCopy.home.hairSystem;
+  const unknown = { brand: null, kind: "not_known", fitted_month: null, ends_month: null };
+  await wearingTheirs(page, { ...unknown, last_service_on: "2026-01-10" }, [
+    { ...unknown, ...LATER, ends_month: undefined },
+  ]);
+  const block = page.getByRole("region", { name: copy.title, exact: true });
+  await expect(block.getByText(appCopy.hairSystems.anotherBrands)).toBeVisible();
+  await expect(block.getByText(/^Month/)).toHaveCount(0);
+  await block.getByRole("link", { name: copy.history }).click();
+  const worn = page.getByRole("region", { name: appCopy.hairSystems.anotherBrands });
+  await expect(worn.getByRole("term")).toHaveText([appCopy.hairSystems.lastService]);
+  await expect(page.getByRole("region", { name: appCopy.hairSystems.worn })).toContainText(appCopy.hairSystems.wornNow);
+});
+
+test("another brand's hair patch past its month says when it was due", async ({ page }) => {
+  await wearingTheirs(page, { fitted_month: "2025-01", ends_month: "2025-07" }, []);
+  const block = page.getByRole("region", { name: appCopy.home.hairSystem.title, exact: true });
+  await expect(block.getByText(appCopy.home.hairSystem.month(6, 6))).toBeVisible();
+  await expect(block.getByText(appCopy.home.hairSystem.wasDueIn("July 2025"))).toBeVisible();
 });
 
 test("the bell counts the alerts unread, and the inbox opens what each is about, marking them read", async ({

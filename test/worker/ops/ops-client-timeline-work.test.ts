@@ -225,6 +225,30 @@ describe("money on the Timeline", () => {
     ]);
   });
 
+  it("names who asked for a refund Razorpay made without answering, though it was asked for again later", async () => {
+    const paid = (await aPayment({ person_id: PERSON, status: "partially_refunded", captured_at: FIRST })).id ?? "";
+    const why = { payment: paid, amount: 50_000, reason: "The technician came late" };
+    await aRefund({ payment_id: paid, amount: 50_000, created_at: "2026-09-12T05:00:00.000Z" });
+    await did("payment.refund_unanswered", { kind: "client", id: PERSON }, why);
+    const later = { by: NEHA, at: "2026-09-12T05:40:00.000Z" };
+    await did("payment.refund", { kind: "client", id: PERSON }, { ...why, reason: "Asked again" }, later);
+    expect((await of("payment"))[0]).toMatchObject({
+      ...{ event: "refunded", by: staff(FARAH), text: "The technician came late", order_refunded: null },
+    });
+  });
+
+  it("names who asked for a custom order's refund Razorpay made without answering, before it is settled", async () => {
+    await order({ id: "paid", number: 7, state: "paid", razorpay_payment_id: "pay_order", paid_at: FIRST });
+    const of7 = { person_id: PERSON, amount: 3_540_000, razorpay_payment_id: "pay_order", captured_at: FIRST };
+    const paid = (await aPayment({ ...of7, status: "refunded" })).id ?? "";
+    await aRefund({ payment_id: paid, amount: 3_540_000, created_at: "2026-09-12T05:00:00.000Z" });
+    const why = { custom_order: "paid", amount: 3_540_000, reason: "late" };
+    await did("payment.refund_unanswered", { kind: "client", id: PERSON }, why);
+    expect((await of("payment"))[0]).toMatchObject({
+      ...{ event: "refunded", order: 7, order_refunded: "late", text: null, by: staff(FARAH) },
+    });
+  });
+
   it("gives a part of a custom order's payment back in the words typed on Payments", async () => {
     await order({ id: "paid", number: 7, state: "paid", razorpay_payment_id: "pay_order", paid_at: FIRST });
     const of7 = { person_id: PERSON, amount: 3_540_000, razorpay_payment_id: "pay_order", captured_at: FIRST };

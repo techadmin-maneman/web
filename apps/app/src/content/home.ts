@@ -57,6 +57,9 @@ export const home = {
     booked: (date: string) => keptWhole(`Replacement booked for ${date}.`),
     bookNow: (ends: string) => keptWhole(`Ends ${ends}. Book its replacement now.`),
     bookFrom: (fitted: string, opens: string) => keptWhole(`Fitted ${fitted}. Book its replacement from ${opens}.`),
+    /** Another brand's, due by the month alone. */
+    dueIn: (month: string) => keptWhole(`Due to be replaced in ${month}.`),
+    wasDueIn: (month: string) => keptWhole(`Was due to be replaced in ${month}.`),
   },
   /** Home's rows beneath the hair system. */
   rows: {
@@ -233,6 +236,15 @@ export const home = {
     wording: "2026-12-20",
     agree: "I agree",
     failed: "That didn’t go through. Try again.",
+    /** A demo changed into the service at the visit: its price, agreed to with the line (ADR 0425). */
+    now: (minutes: number, amount: string) =>
+      keptWhole(
+        `Your technician can service it now, in about ${minutes === 60 ? "an hour" : visitLength(minutes)}. ${amount} with GST. You’ll get a payment link once you agree.`,
+      ),
+    sent: "Service, your own hair patch. We’ve sent the link on WhatsApp too.",
+    pay: (amount: string) => keptWhole(`Pay ${amount}`),
+    noLink: (amount: string) => keptWhole(`To pay: ${amount}. We’ll message you to settle this.`),
+    paid: (technician: string) => keptWhole(`Paid. ${technician} is servicing your hair patch.`),
   },
   /** A one visit the client was fitted at and has not paid for yet. */
   owed: {

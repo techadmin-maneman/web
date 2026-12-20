@@ -55,8 +55,8 @@ export function takesStep(step: JobStep, type: VisitType, oneVisit = false): boo
 }
 
 /**
- * The client's hair profile, a screen of the card at a consultation, a one visit and a first fit
- * (src/policy/hair-profile.ts). It lands in its own table, not as a job event, so the order the API holds a phone's
+ * The client's hair profile, a screen of the card at a consultation, a one visit, a first fit and a service of a patch
+ * we did not supply (src/policy/hair-profile.ts). It lands in its own table, not as a job event, so the order the API holds a phone's
  * events to leaves it out, and a phone that never sends it holds nothing back
  * (docs/decisions/0106-a-clients-hair-profile.md).
  */
@@ -80,9 +80,10 @@ export type CardStep = (typeof CARD_STEPS)[number];
 export function cardStepsFor(
   type: VisitType,
   oneVisit = false,
+  ownPatch = false,
 ): (JobStep | typeof PROFILE_STEP | typeof SIGN_OFF_STEP)[] {
   const steps: (JobStep | typeof PROFILE_STEP | typeof SIGN_OFF_STEP)[] = stepsFor(type, oneVisit);
-  if (takesProfile(type, oneVisit)) {
+  if (takesProfile(type, oneVisit, ownPatch)) {
     const profileBefore = steps.includes("after_photos") ? "after_photos" : "outcome";
     steps.splice(steps.indexOf(profileBefore), 0, PROFILE_STEP);
   }

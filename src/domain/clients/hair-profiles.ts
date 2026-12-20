@@ -385,15 +385,6 @@ export async function profileLanded(db: D1Database, appointmentId: string, event
   return row !== null;
 }
 
-/** When the visit's first version was recorded, for the card's steps done; null before one was. */
-export async function profileTakenAt(db: D1Database, appointmentId: string): Promise<string | null> {
-  const row = await db
-    .prepare("SELECT MIN(created_at) AS at FROM hair_profiles WHERE appointment_id = ?1")
-    .bind(appointmentId)
-    .first<{ at: string | null }>();
-  return row?.at ?? null;
-}
-
 /** The fields that do not hold: a product the services table holds as no first fit's, and a history that clashes. */
 async function problemsOf(db: D1Database, fit: FitSpec, history: History | null, now: Date): Promise<string[]> {
   const fields: string[] = [];

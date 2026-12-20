@@ -37,3 +37,8 @@
   white-space: normal;
   text-wrap: balance;
 }
+
+/* A day a service or a visit was due, gone by. */
+.late {
+  color: var(--status-error);
+}

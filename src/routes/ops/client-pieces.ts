@@ -12,11 +12,16 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { actorOf } from "../../http/audit.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { clientInReach } from "../../http/staff-access.ts";
+import { theirPatchesOf } from "../../domain/clients/worn-patches.ts";
+import { TheirPatchSchema } from "../schemas/current-patch.ts";
 import { PieceSchema } from "../tech/pieces.ts";
 
 const ClientPiecesSchema = z
   .object({
     pieces: z.array(PieceSchema),
+    theirs: z
+      .array(TheirPatchSchema)
+      .openapi({ description: "Those of another brand's they wear or wore before ours, the newest first (ADR 0425)." }),
     failure_reasons: z
       .array(z.object({ code: z.string(), label: z.string() }).strict())
       .openapi({ description: "Why a hair system may have failed, as ops set them, in their order (ADR 0273)." }),
@@ -87,7 +92,11 @@ const undoRoute = opsRoute({
 
 /** The tab as it stands. */
 async function piecesBody(c: Context<AppEnv>, personId: string) {
-  const [pieces, sheet] = await Promise.all([piecesOf(c.env.DB, personId), jobSheet(c.env.DB)]);
+  const [pieces, theirs, sheet] = await Promise.all([
+    piecesOf(c.env.DB, personId),
+    theirPatchesOf(c.env.DB, personId),
+    jobSheet(c.env.DB),
+  ]);
   return {
     pieces: pieces.map((piece) => ({
       piece_code: piece.piece_code,
@@ -99,6 +108,7 @@ async function piecesBody(c: Context<AppEnv>, personId: string) {
       failure_reason: piece.failure_reason,
       replaced_at: piece.replaced_at,
     })),
+    theirs,
     failure_reasons: sheet.failureReasons.items.map((item) => ({ code: item.id, label: item.label })),
   };
 }

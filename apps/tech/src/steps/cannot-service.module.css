@@ -59,3 +59,16 @@
   color: var(--ui-text-soft);
   text-align: center;
 }
+
+/* The sheet that changes a demo into the service (./ServiceInstead.tsx): its facts, and its line close under them. */
+.facts {
+  margin: 0;
+}
+
+.accepts {
+  margin-top: 0;
+}
+
+.plain {
+  margin: 0;
+}

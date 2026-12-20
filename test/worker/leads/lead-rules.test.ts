@@ -5,7 +5,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { giveLeadOwners, growthTeam, leadsLeftBehind } from "../../../src/domain/leads/lead-owners.ts";
-import { OWN_PATCH_TIER } from "../../../src/policy/own-patch.ts";
 import { aLead, aPerson, aVisit } from "../fixtures/index.ts";
 import { NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
@@ -72,7 +71,7 @@ describe("the Growth team", () => {
 });
 
 describe("where a lead stands", () => {
-  it("is not booked by a visit deleted, nor deciding after a visit that was no consultation", async () => {
+  it("is not booked by a visit deleted", async () => {
     const gone = await aFormLead();
     await aVisit({
       person_id: gone,
@@ -82,16 +81,6 @@ describe("where a lead stands", () => {
       deleted_at: ago(1),
     });
     expect((await leadOf(gone)).step).toBe("new");
-    const serviced = await aFormLead();
-    // A patch that was not ours, serviced: no fit, and no consultation.
-    await aVisit({
-      person_id: serviced,
-      type: "service",
-      tier: OWN_PATCH_TIER,
-      status: "completed",
-      window_start: ago(300),
-    });
-    expect((await leadOf(serviced)).step).toBe("new");
   });
 
   it("is in touch for one taken on a call, and for one who wrote and was then called, reached or not", async () => {
@@ -134,7 +123,7 @@ describe("where a lead stands", () => {
 describe("what is read of a lead", () => {
   it("is the patch they wear now, each lead once, those before it left out", async () => {
     const id = await aFormLead();
-    const worn = { fitted_month: null, ends_month: null };
+    const worn = { brand: null, fitted_month: null, last_service_date: null };
     await contact(id, { patch: { kind: "mono", ...worn } });
     await post(neha(), `/api/clients/${id}/current-patch`, { kind: "silk", ...worn, calls_stopped: false });
     const { leads } = await (await post(neha(), "/api/leads/find", {})).json<{ leads: Lead[] }>();

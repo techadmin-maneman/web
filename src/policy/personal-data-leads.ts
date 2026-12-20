@@ -20,8 +20,9 @@ export const LEAD_TABLES: Readonly<Record<string, PersonalTable>> = {
     erasure: { deletes: true, why: "Deleted: nobody contacts an erased record." },
   },
   current_patches: {
-    leftOut: ["id", "person_id", "appointment_id"],
-    whyLeftOut: "Our keys: each record's, the client's and the visit's it was recorded at.",
+    leftOut: ["id", "person_id", "appointment_id", "recorded_from", "recorded_by"],
+    whyLeftOut:
+      "Our keys: each record's, the client's and the visit's it was recorded at; and where it was recorded, with the member of staff who did.",
     erasure: { deletes: true, why: "Deleted: what they wear, and that they asked not to be called about it." },
   },
 };

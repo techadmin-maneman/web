@@ -1,14 +1,14 @@
 // Who is a lead, and who in Growth has them, in SQL (docs/decisions/0413-leads-for-growth.md): anyone who reached us, is
-// not marked not a client, and has never been fitted. The Growth team are the active staff holding a Growth role, given
+// not marked not a client, and has never had a first fit or a service of their own patch done. The Growth team are the active staff holding a Growth role, given
 // nationally (src/policy/roles.ts GROWTH_ROLES). Where a lead stands is ../leads/lead-steps.ts's.
 
 import { GROWTH_ROLES } from "../../policy/roles.ts";
-import { fittedSql } from "./fitted.ts";
+import { servedSql } from "./fitted.ts";
 import { notAClientSql } from "./not-a-client.ts";
 
-/** That the person `alias` names is a lead: on record, not marked not a client, and never fitted. */
+/** That the person `alias` names is a lead: on record, not marked not a client, and not yet a client (servedSql). */
 export const leadSql = (alias: string): string =>
-  `(${alias}.erased_at IS NULL AND NOT ${notAClientSql(alias)} AND NOT ${fittedSql(`${alias}.id`)})`;
+  `(${alias}.erased_at IS NULL AND NOT ${notAClientSql(alias)} AND NOT ${servedSql(`${alias}.id`)})`;
 
 /** Whether the person is a lead. */
 export const isLead = async (db: D1Database, personId: string): Promise<boolean> =>

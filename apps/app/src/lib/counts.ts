@@ -1,6 +1,6 @@
 // What the head's bell and Visits' tab count: the alerts not yet read (docs/decisions/0255-client-alerts-and-push.md)
-// and the issues still open (the issue log), as Home's own answer carries them; the hair system worn; and the questions
-// before a visit. A Home the phone kept from before the API answered them, or one a rolled-back API sends, carries none
+// and the issues still open (the issue log), as Home's own answer carries them; the hair system worn, ours or another
+// brand's; and the questions before a visit. A Home the phone kept from before the API answered them, or one a rolled-back API sends, carries none
 // of them, though the document says they are there, so each reads as none.
 
 import type { Me } from "../api.ts";
@@ -23,3 +23,6 @@ export const questionsOf = (me: Partial<Pick<Me, "questions">>): Me["questions"]
 
 /** The hair system the client wears; null for none. */
 export const wornOf = (me: Partial<Pick<Me, "hair_system">>): Me["hair_system"] => me.hair_system ?? null;
+
+/** Another brand's hair patch the client wears, whom we have not fitted; null for none. */
+export const theirsOf = (me: Partial<Pick<Me, "own_hair_patch">>): Me["own_hair_patch"] => me.own_hair_patch ?? null;

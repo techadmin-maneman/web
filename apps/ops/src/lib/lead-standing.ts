@@ -15,7 +15,7 @@ export function stepWords({
 }): string {
   if (step !== "booked" || visit === null) return copy.steps[step];
   if (visit.type === "consultation" || visit.type === "first_fit") return copy.booked[visit.type];
-  return copy.booked.other;
+  return visit.type === "service" ? copy.booked.service : copy.booked.other;
 }
 
 /** What the last contact came to: "Call, no answer", "Spoke to them", "They wrote"; a cohort's message counts as one. */

@@ -5,6 +5,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { firstNameOf } from "../../lib/names.ts";
 import { failureReason } from "../../log.ts";
 import { linkClosed } from "../../policy/one-visit.ts";
+import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { RazorpayPaymentLink, RazorpayPayment } from "../../providers/payments/razorpay.ts";
 import { serviceOf } from "../booking/services.ts";
 import { DESTINATIONS, underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
@@ -164,7 +165,7 @@ function linkReceipt(db: D1Database, linkId: string, now: Date): D1PreparedState
 
 /**
  * What the client's receipt for a link paid says, or for a fit paid for in the app before it started: what they paid
- * for their hair system, and its reference.
+ * for, their hair system or the service of their own hair patch, and its reference.
  */
 export async function composeLinkPaid(db: D1Database, appointmentId: string, personId: string): Promise<Composed> {
   const paid = await db
@@ -184,8 +185,9 @@ export async function composeLinkPaid(db: D1Database, appointmentId: string, per
     .first<{ amount: number; reference: string | null; tier: string; name: string }>();
   if (paid === null) return { skip: "no captured payment for the link" };
   if (paid.reference === null) return { skip: "the payment has no reference yet" };
-  const product = await serviceOf(db, "first_fit", paid.tier);
-  const hairSystem = product === null ? "hair patch" : hairSystemName(product.name);
+  const product = paid.tier === OWN_PATCH_TIER ? null : await serviceOf(db, "first_fit", paid.tier);
+  const unnamed = paid.tier === OWN_PATCH_TIER ? "service visit" : "hair patch";
+  const hairSystem = product === null ? unnamed : hairSystemName(product.name);
   return {
     template: "link_paid_v1",
     params: [firstNameOf(paid.name), hairSystem, "", "", "", rupees(paid.amount), paid.reference],

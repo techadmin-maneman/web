@@ -20,7 +20,7 @@ const asked = (who: { cookie: string }, path: string, body?: object) =>
   });
 
 interface Home {
-  own_patch: { accepted: boolean } | null;
+  own_patch: { accepted: boolean; changed: null } | null;
   prompt: { kind: string } | null;
   refers: boolean;
   booking: {
@@ -134,10 +134,10 @@ describe("the line they accept first", () => {
     const lead = await client(true);
     expect((await homeOf(lead)).own_patch).toBeNull();
     await ownPatchVisit(lead.id, "scheduled", "2026-09-25T06:30:00.000Z");
-    expect((await homeOf(lead)).own_patch).toEqual({ accepted: false });
+    expect((await homeOf(lead)).own_patch).toEqual({ accepted: false, changed: null });
 
     expect((await asked(lead, "/api/me/own-patch/accept?wording=2026-12-20", {})).status).toBe(204);
-    expect((await homeOf(lead)).own_patch).toEqual({ accepted: true });
+    expect((await homeOf(lead)).own_patch).toEqual({ accepted: true, changed: null });
     const first = await env.DB.prepare("SELECT accepted_at, terms_version FROM own_patch_acceptances").first();
     expect(first).toMatchObject({ terms_version: "2026-12-20" });
     app = appFor("local", fakeDependencies({ now: () => new Date("2026-09-21T09:00:00.000Z") }), {}, "client");

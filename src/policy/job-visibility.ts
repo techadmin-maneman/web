@@ -69,7 +69,8 @@ export const unlocked = (windowStart: Date, now: Date, hour: number = UNLOCK_HOU
 /**
  * The only money a technician's job carries: a badge, never an amount. Free marks a visit the price book charges
  * nothing for, such as a consultation; at_visit a consultation and fit in one visit, paid for once the client is
- * fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).
+ * fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md), or a demo changed into a service of the
+ * client's own hair patch, until its link is paid (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
  */
 export const PAYMENT_BADGES = ["prepaid", "credit", "free", "at_visit"] as const;
 export type PaymentBadge = (typeof PAYMENT_BADGES)[number];

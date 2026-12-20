@@ -2,29 +2,23 @@
 // (docs/decisions/0407-the-patch-they-wear.md).
 
 import { z } from "@hono/zod-openapi";
-import { MonthSchema, PatchKindSchema } from "../../domain/field/job-event-bodies.ts";
+import { PATCH_KINDS } from "../../config/patch-kinds.ts";
+import { MonthSchema, PATCH_SAID, WORN_OR_NOTHING } from "../../domain/field/job-event-bodies.ts";
 
-export const PatchWornSchema = z.object({
-  kind: PatchKindSchema.openapi({ description: "Its type; none for someone who wears none." }),
-  fitted_month: z
-    .union([MonthSchema, z.null()])
-    .openapi({ description: "The month it was fitted, as 2026-09; null where they do not know." }),
-  ends_month: z
-    .union([MonthSchema, z.null()])
-    .openapi({ description: "The month it ends, as 2027-03; null where nobody can say." }),
-});
+/** A patch as staff say it, its end worked out from its type and the month it was fitted. */
+export const PatchSaidSchema = z
+  .object(PATCH_SAID)
+  .strict()
+  .refine(...WORN_OR_NOTHING);
 
-type Rule = [holds: (patch: z.infer<typeof PatchWornSchema>) => boolean, said: { message: string; path: string[] }];
-
-/** What a patch's months must agree on, for a schema's refine: none worn has none, and it ends no sooner than fitted. */
-export const NONE_HAS_NO_MONTHS: Rule = [
-  ({ kind, fitted_month: fitted, ends_month: ends }) => kind !== "none" || (fitted === null && ends === null),
-  { message: "no patch was fitted, or ends", path: ["kind"] },
-];
-export const ENDS_ONCE_FITTED: Rule = [
-  ({ fitted_month: fitted, ends_month: ends }) => fitted === null || ends === null || ends >= fitted,
-  { message: "it ends before it was fitted", path: ["ends_month"] },
-];
+const PatchWornSchema = z
+  .object({
+    ...PATCH_SAID,
+    ends_month: z
+      .union([MonthSchema, z.null()])
+      .openapi({ description: "The month it is due to be replaced, as 2027-03; null where nobody can say." }),
+  })
+  .strict();
 
 const months = z.number().int();
 
@@ -33,9 +27,40 @@ export const MonthsWornSchema = z
   .strict()
   .openapi({ description: "How many months each type is worn, as ops set it, for the end of one picked." });
 
+const day = (description: string) => z.union([z.iso.date(), z.null()]).openapi({ description });
+
+/** The one of ours a client wears, in the same facts as theirs (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md). */
+export const OurPatchSchema = z
+  .object({
+    base: z
+      .union([z.string(), z.null()])
+      .openapi({ description: "As its piece's was recorded; null with no piece in wear, or none recorded." }),
+    fitted_on: day("India's day it was fitted."),
+    due_on: day("India's day it is due to be replaced."),
+    last_service_on: day("India's day of our last service visit; null before the first."),
+    next_service_on: day("India's day the next falls due, after the last visit that fitted or serviced it."),
+  })
+  .strict()
+  .openapi("OurPatch");
+
+/** One of another brand's a person wears or wore. */
+export const TheirPatchSchema = z
+  .object({
+    id: z.string(),
+    brand: z.union([z.string(), z.null()]),
+    kind: z.enum(PATCH_KINDS),
+    fitted_month: z.union([MonthSchema, z.null()]),
+    ends_month: z.union([MonthSchema, z.null()]).openapi({ description: "The month it was due to be replaced." }),
+    came_off: z.union([z.iso.date(), MonthSchema, z.null()]).openapi({
+      description: "India's day ours took its place, or the month another of theirs did; null for the one worn now.",
+    }),
+  })
+  .strict()
+  .openapi("TheirPatch");
+
 export const CurrentPatchSchema = z
   .object({
-    patch: z.union([PatchWornSchema.strict(), z.null()]).openapi({ description: "Null until it is recorded." }),
+    patch: z.union([PatchWornSchema, z.null()]).openapi({ description: "Null until it is recorded." }),
     calls_stopped: z.boolean().openapi({ description: "They asked not to be called about it." }),
     no_contact: z.boolean().openapi({
       description: "They asked us not to contact them at all, and have not agreed to it since: no call either.",
@@ -45,6 +70,40 @@ export const CurrentPatchSchema = z
         "India's day we call about it, the days ops set before the month it ends; null with nothing to call for.",
     }),
     months_worn: MonthsWornSchema,
+    last_service_on: z.union([z.iso.date(), z.null()]).openapi({
+      description: "India's day it was last serviced, by us or elsewhere; null while nobody knows.",
+    }),
+    service_days: z.number().int().openapi({ description: "Days from one service to the next, by their package." }),
+    next_service_on: z.union([z.iso.date(), z.null()]).openapi({
+      description: "India's day its next service falls due; null with no last one known.",
+    }),
+    welcome: z.union([z.enum(["goes", "no_consent"]), z.null()]).openapi({
+      description:
+        "Whether marking them now sends the welcome on WhatsApp, or they have not agreed to it; null where none is due.",
+    }),
   })
   .strict()
   .openapi("CurrentPatch");
+
+const RECORDED_FROM = ["console", "demo", "service", "booking", "questions"] as const;
+
+/** Another brand's, as Clients lists whoever wears it. */
+export const ListedOwnPatchSchema = z
+  .object({
+    brand: z.union([z.string(), z.null()]),
+    kind: z.enum(PATCH_KINDS),
+    ends_month: z.union([MonthSchema, z.null()]).openapi({ description: "The month it is due to be replaced." }),
+    added_at: z.iso.datetime().openapi({ description: "When the first one of theirs was recorded." }),
+    added_from: z.union([z.enum(RECORDED_FROM), z.null()]).openapi({
+      description: "Where that was; null on those from before it was kept.",
+    }),
+    added_by: z.union([z.string(), z.null()]).openapi({
+      description:
+        "The member of staff who recorded it, or booked the service that did, by e-mail; null for anyone else.",
+    }),
+    services_done: z.number().int().nonnegative().openapi({ description: "The services of it we have done." }),
+    last_service_on: day("India's day it was last serviced, by us or elsewhere."),
+    next_service_on: day("India's day its next service falls due; null with no last one known."),
+  })
+  .strict()
+  .openapi("ListedOwnPatch");

@@ -227,6 +227,7 @@ async function summariesOf(
   const rowsLive = rows.map((row) => ({
     id: row.id,
     type: row.type,
+    tier: row.tier,
     oneVisit: row.one_visit !== null,
     startsAt: row.window_start,
     technicianId: row.technician_id,

@@ -1,5 +1,5 @@
 // The Timeline's lines of the follow-up and the talk (./timeline.ts): contacts logged, follow-ups set, how they reached
-// us, when they were marked lost and reopened, and their chats, a line a day.
+// us, the campaign link staff tagged them to, when they were marked lost and reopened, and their chats, a line a day.
 
 import { indiaDateSql } from "../../lib/india-time.ts";
 import { onInstagramSql } from "../../lib/instagram-account.ts";
@@ -43,6 +43,20 @@ interface ReachedRow {
   readonly at: string;
   readonly source: LeadSource | null;
   readonly channel: ChannelCode | null;
+  readonly campaign: string | null;
+}
+
+/** Tagged to a campaign link and the tag taken off (docs/decisions/0421-one-campaign-link-a-person.md), from the log. */
+const TAGGED = `SELECT a.id, a.at, a.action, a.actor AS "by",
+    (SELECT k.name FROM campaign_links k WHERE k.id = json_extract(a.detail, '$.link_id')) AS campaign
+  FROM audit_log a WHERE a.subject_kind = 'person' AND a.subject_id IN ${THEIRS}
+   AND a.action IN ('client.link_tag', 'client.link_untag') ${newest("a.at")}`;
+
+interface TaggedRow {
+  readonly id: number;
+  readonly at: string;
+  readonly action: "client.link_tag" | "client.link_untag";
+  readonly by: string;
   readonly campaign: string | null;
 }
 
@@ -99,10 +113,11 @@ export async function contactLines(db: D1Database, personId: string): Promise<Ti
   ];
 }
 
-/** How they reached us, and each time they were marked lost or reopened. */
+/** How they reached us, and each time they were tagged to a link, marked lost or reopened. */
 export async function stageLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
-  const [reached, lost, reasons] = await Promise.all([
+  const [reached, tagged, lost, reasons] = await Promise.all([
     rowsOf<ReachedRow>(db, REACHED_US, personId),
+    rowsOf<TaggedRow>(db, TAGGED, personId),
     rowsOf<LostRow>(db, LOST, personId),
     leadLostReasons(db),
   ]);
@@ -112,6 +127,10 @@ export async function stageLines(db: D1Database, personId: string): Promise<Time
       ...{ ...stage, id: `lost ${String(id)}`, at, by: staff(by), text: objection },
       event: action === "client.lost" ? ("lost" as const) : ("reopened" as const),
       reason: reason === null ? null : (reasons.words.get(reason) ?? null),
+    })),
+    ...tagged.map(({ id, at, by, action, campaign }) => ({
+      ...{ ...stage, id: `tag ${String(id)}`, at, by: staff(by), campaign },
+      event: action === "client.link_tag" ? ("tagged" as const) : ("untagged" as const),
     })),
     ...reached.map((row) => ({ ...stage, ...row, by: CLIENT, event: "reached_us" as const })),
   ];

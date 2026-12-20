@@ -48,8 +48,8 @@ export async function throughTheTasks(page: Page): Promise<void> {
 /** Says the client wears no patch, which the close of one not going ahead waits for, and what it then sends. */
 export async function wearsNone(page: Page): Promise<object> {
   await expect(stepAction(page)).toBeDisabled();
-  await page.getByRole("button", { name: stepWords.currentPatch.kinds.none, exact: true }).click();
-  return { current_patch: { kind: "none", fitted_month: null } };
+  await page.getByRole("radio", { name: stepWords.currentPatch.no, exact: true }).check();
+  return { current_patch: { kind: "none", brand: null, fitted_month: null, last_service_date: null } };
 }
 
 /** How many things are marked in brass, the one mark a screen of the new look has: the step under way in the bar. */

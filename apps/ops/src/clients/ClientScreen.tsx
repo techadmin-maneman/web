@@ -48,7 +48,7 @@ import { Photos, usePhotos } from "./Photos.tsx";
 import { Pieces } from "./Pieces.tsx";
 import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
-import { STAGES } from "../lib/client-states.ts";
+import { STAGES, stepWords } from "../lib/client-states.ts";
 
 const ClientTimeline = lazyScreen(() => import("./Timeline.tsx").then((module) => module.ClientTimeline));
 
@@ -234,7 +234,7 @@ function ClientPage({
       />
       {!record.not_a_client && (
         <NamedSteps
-          names={STAGES.map((stage) => clients.journey.steps[stage])}
+          names={STAGES.map((stage) => stepWords(record, stage))}
           reached={STAGES.indexOf(record.stage)}
           label={clients.journey.label}
         />

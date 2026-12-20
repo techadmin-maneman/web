@@ -1,5 +1,5 @@
 // The patch a client wears that we did not supply, on their page in the console
-// (docs/decisions/0407-the-patch-they-wear.md): Care record it, change when it ends, and stop calls about it. Each is
+// (docs/decisions/0407-the-patch-they-wear.md): Care record it, change it, and stop calls about it. Each is
 // audited. On the ops surface behind Access.
 
 import { z } from "@hono/zod-openapi";
@@ -8,10 +8,13 @@ import { staffMemberOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { queueMessage } from "../../http/queue-message.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
-import { CurrentPatchSchema, ENDS_ONCE_FITTED, NONE_HAS_NO_MONTHS, PatchWornSchema } from "../schemas/current-patch.ts";
+import { indiaDate } from "../../lib/india-time.ts";
+import { monthsWorn } from "../../policy/current-patch.ts";
+import { CurrentPatchSchema, PatchSaidSchema } from "../schemas/current-patch.ts";
 
 const saveRoute = opsRoute({
   method: "post",
@@ -22,13 +25,9 @@ const saveRoute = opsRoute({
     body: {
       required: true,
       ...json(
-        PatchWornSchema.extend({
+        PatchSaidSchema.safeExtend({
           calls_stopped: z.boolean().openapi({ description: "They asked not to be called about it." }),
-        })
-          .strict()
-          .refine(...NONE_HAS_NO_MONTHS)
-          .refine(...ENDS_ONCE_FITTED)
-          .openapi("CurrentPatchSave"),
+        }).openapi("CurrentPatchSave"),
       ),
     },
   },
@@ -50,14 +49,19 @@ export function registerOpsCurrentPatch(app: App): void {
     if (staff === null) return refuse(c, "access_required");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
     if ((await currentPatchOf(c.env.DB, id)) === null) return refuse(c, "not_found");
-    await setCurrentPatch(c.env.DB, {
+    const now = c.var.deps.now();
+    if ((patch.last_service_date ?? "") > indiaDate(now)) return refuse(c, "invalid_request", ["last_service_date"]);
+    const { patchWear } = await opsInputs(c);
+    const welcome = await setCurrentPatch(c.env.DB, {
       personId: id,
       patch,
+      worn: monthsWorn(patchWear),
       callsStopped,
-      now: c.var.deps.now(),
+      now,
       audit: { surface: "ops", actor: staff, requestId: c.var.requestId },
     });
-    const saved = patchForCare(await currentPatchOf(c.env.DB, id), (await opsInputs(c)).patchWear);
+    if (welcome !== null) await queueMessage(c, welcome);
+    const saved = patchForCare(await currentPatchOf(c.env.DB, id), patchWear);
     return saved === null ? refuse(c, "not_found") : c.json(saved, 200);
   });
 }

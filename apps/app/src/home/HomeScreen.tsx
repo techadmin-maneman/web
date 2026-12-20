@@ -85,7 +85,7 @@ export function HomeScreen() {
         <HeldBookingCard />
         <CustomOrderCard fitBooked={fitBooked} />
         {invoice !== null && <InvoiceLine invoice={invoice} />}
-        {me.state === "fitted" && <HairSystemBlock me={me} />}
+        <HairSystemBlock me={me} />
         <HomeRows me={me} />
       </div>
     </Shell>
@@ -323,6 +323,13 @@ function Prompt({ prompt }: { prompt: NonNullable<Me["prompt"]> }) {
   }
 }
 
+/** What WhatsApp opens with for each visit the prompt offers, while self-serve booking is off. */
+const BOOK_MESSAGES = {
+  service: messages.book,
+  replacement: messages.bookReplacement,
+  first_fit: messages.bookFirstFit,
+} as const;
+
 /** The next visit, booked on its day and window; beside a service, the replacement once that may be booked. */
 function NextVisitPrompt({ prompt }: { prompt: PromptOf<"next_visit"> }) {
   const { me } = useSession();
@@ -340,7 +347,7 @@ function NextVisitPrompt({ prompt }: { prompt: PromptOf<"next_visit"> }) {
           tier={prompt.tier}
           offer={{ date: prompt.date, window: prompt.window }}
           label={words.book}
-          message={prompt.type === "replacement" ? messages.bookReplacement : messages.book}
+          message={BOOK_MESSAGES[prompt.type]}
         />
         {prompt.type === "replacement" && <Involves />}
         {freeService && (

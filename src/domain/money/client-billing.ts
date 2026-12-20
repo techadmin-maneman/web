@@ -7,6 +7,7 @@
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { closedIfSentBy } from "../../policy/one-visit.ts";
+import { LINK_KIND } from "./changed-demos.ts";
 
 export const LINK_STATES = ["making", "open", "paid", "refused", "lapsed"] as const;
 type LinkState = (typeof LINK_STATES)[number];
@@ -43,10 +44,10 @@ interface InvoiceRow {
 const ONE_VISIT_LINKS = `SELECT l.id, COALESCE(s.name, l.tier) AS product,
     a.window_start AS visit_start, NULL AS visit_date,
     l.amount, l.reference, l.short_url, l.created_at, l.sent_at, l.paid_at, l.refused_at,
-    COALESCE(l.closes_at <= ?3, l.sent_at <= ?2, 0) AS lapsed
+    l.cancelled_at IS NOT NULL OR COALESCE(l.closes_at <= ?3, l.sent_at <= ?2, 0) AS lapsed
   FROM payment_links l
   JOIN appointments a ON a.id = l.appointment_id
-  LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = l.tier
+  LEFT JOIN services s ON s.kind = ${LINK_KIND} AND s.tier = l.tier
   WHERE a.person_id = ?1`;
 
 // A hold's link is made, and texted, as ops book the visit; a hold let go or run out unpaid has lapsed.

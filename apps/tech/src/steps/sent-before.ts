@@ -79,8 +79,13 @@ interface OutcomeSent {
 
 /** The patch a refused close sent; null for one that sent none, or not as this build knows them. */
 function patchSent(sent: unknown): Job["current_patch"] {
-  const { kind, fitted_month: month } = fieldsOf(sent) ?? {};
-  return isOneOf(PATCH_KINDS, kind) ? { kind, fitted_month: typeof month === "string" ? month : null } : null;
+  const { brand, kind, fitted_month, last_service_date } = fieldsOf(sent) ?? {};
+  if (!isOneOf(PATCH_KINDS, kind)) return null;
+  const said = (value: unknown) => (typeof value === "string" ? value : null);
+  return {
+    ...{ kind, brand: said(brand) },
+    ...{ fitted_month: said(fitted_month), last_service_date: said(last_service_date) },
+  };
 }
 
 /** The outcome the refused step sent, or null where there is none to start from. */

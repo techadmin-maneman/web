@@ -3585,6 +3585,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tech/jobs/{id}/service-instead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the demo under way may become a service of the client's own hair patch, and what it costs */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The offer, or why there is none */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianServiceInstead"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Change the demo under way into a service of the client's own hair patch */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Changed, now or before: the job's card says what it now is */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: not this technician's demo under way, or not a service this client may have */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description taken: the technician's day has no room for it from now */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "taken";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tech/pieces/lookup": {
         parameters: {
             query?: never;
@@ -6503,6 +6669,8 @@ export interface components {
             fit_approval: components["schemas"]["FitApproval"] | null;
             /** @description On the service of a patch we did not supply, whether the client has accepted its line (ADR 0406): the checklist waits until they have. Null for every other visit. */
             own_patch: components["schemas"]["OwnPatch"] | null;
+            /** @description A demo whose client we have not fitted, which may become a service of their own hair patch (ADR 0425). */
+            may_be_service: boolean;
             /** @description A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed or declined. Null before it is asked, and for a visit that takes none. Outcome's done waits for signed or declined. */
             sign_off: components["schemas"]["SignOff"] | null;
             /** @description The steps ops sent back to the technician, oldest first: each opens again, lands even after the close, and leaves this list once it has (ADR 0246). */
@@ -6714,9 +6882,13 @@ export interface components {
             };
         };
         PatchSeen: {
+            /** @description Whose it is; null where they do not know. */
+            brand?: string | null;
             kind: components["schemas"]["PatchKind"];
             /** @description The month it was fitted, as 2026-09; null where they do not know. */
             fitted_month: string | null;
+            /** @description India's day another place last serviced their hair patch; null where they do not know. */
+            last_service_date?: string | null;
         };
         /**
          * @description Its type; none for someone who wears none.
@@ -6772,6 +6944,8 @@ export interface components {
             /** @description When a technician last asked from a visit; null while nobody had to. */
             asked_at: string | null;
             asks: number;
+            /** @description On a demo changed into the service, the price they agree to with the line, in paise, GST included, at this visit whatever they accepted before (ADR 0425). Null on one booked. */
+            price: number | null;
         };
         SignOff: {
             /**
@@ -7019,6 +7193,7 @@ export interface components {
             based_on: string | null;
             /** @description At a demo, the year the client was born, where it is another than the card's: from 1940 to 18 years before this one, or null to take theirs off. Left out, theirs stays as it is. */
             birth_year?: number | null;
+            hair_patch?: components["schemas"]["ServicedPatch"];
         };
         /** @description Every field is sent, null where it was not taken; a null grey is kept as 0. */
         HairFitSpecWrite: {
@@ -7094,6 +7269,14 @@ export interface components {
              */
             temple_to_temple_cm?: number | string | null;
         };
+        /** @description At a service of a patch we did not supply, and there alone, where it is needed: whose it is, its type and the month it was fitted (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md). */
+        ServicedPatch: {
+            /** @description Whose it is; null where they do not know. */
+            brand: string | null;
+            kind: components["schemas"]["PatchKind"];
+            /** @description The month it was fitted, as 2026-09; null where they do not know. */
+            fitted_month: string | null;
+        };
         OutcomeRequest: {
             /** @enum {string} */
             outcome: "done";
@@ -7166,6 +7349,20 @@ export interface components {
         };
         TechnicianFitTodayBooked: {
             visit_id: string | null;
+        };
+        TechnicianServiceInstead: {
+            offer: {
+                minutes: number;
+                /**
+                 * Format: date-time
+                 * @description When it would be done, changed now.
+                 */
+                ends_at: string;
+                /** @description In paise, GST included: what the client agrees to. */
+                price: number;
+            } | null;
+            /** @description Why it is not offered: not_offered (not this technician's demo under way, the service not on sale, the client fitted by us, or no payment taken online), no_room (it would run past the end of their day or into the drive to their next visit). Null with an offer. */
+            refusal: ("not_offered" | "no_room") | null;
         };
         /** @description What the label names, and whether it is this job's. */
         PieceLookup: {

@@ -18,6 +18,7 @@ import { type NoShowDecision, type DisputeRuling, WAIVER_GIVES_BACK, type Waiver
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import { latestArrival } from "../visits/check-ins.ts";
 import { askedInReminder, hasHairQuestions } from "../visits/hair-questions.ts";
+import { firstOwnPatchSql } from "../visits/own-patch-messages.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { codeOnVisit } from "../money/discount-code-uses.ts";
@@ -169,7 +170,8 @@ async function composeVisitText(
 ): Promise<Composed> {
   const visit = await db
     .prepare(
-      `SELECT a.type, a.one_visit, a.window_start, a.status, a.technician_id, p.name
+      `SELECT a.type, a.one_visit, a.window_start, a.status, a.technician_id, p.name,
+         ${firstOwnPatchSql("a")} AS own_patch
        FROM appointments a JOIN people p ON p.id = a.person_id
        WHERE a.id = ?1 AND a.person_id = ?2 AND a.deleted_at IS NULL`,
     )
@@ -181,6 +183,7 @@ async function composeVisitText(
       status: AppointmentStatus;
       technician_id: string | null;
       name: string;
+      own_patch: number;
     }>();
   if (visit === null) return { skip: "no such visit" };
   if (visit.type === null || visit.window_start === null) return { skip: "the visit has no type or time" };
@@ -214,6 +217,8 @@ async function textOf(
     readonly type: VisitType | null;
     readonly one_visit: OneVisitState | null;
     readonly technician_id: string | null;
+    /** 1 for our first service of their own hair patch, whose booking and reminder have words of their own. */
+    readonly own_patch: number;
     readonly start: Date;
   },
   params: string[],
@@ -225,6 +230,7 @@ async function textOf(
   }
   if (kind === "nothing_to_pay") return { template: "visit_fitted_code_v4", params };
   if (kind === "visit_reminder") {
+    if (visit.own_patch === 1) return { template: "own_patch_reminder_v1", params };
     const asks = await askedInReminder(db, visit);
     return { template: asks ? "visit_reminder_questions_v1" : "visit_reminder_v1", params };
   }
@@ -246,6 +252,9 @@ async function textOf(
       .first<{ amount: number; reference: string | null }>();
     if (payment === null) return bookedWithNothingPaid(db, appointmentId, params);
     if (payment.reference === null) return { skip: "the payment has no reference yet" };
+    // Without their consent to messages about visits only a receipt may go, which those words are not.
+    if (visit.own_patch === 1 && (await consentGiven(db, visit.personId, "whatsapp_visits")))
+      return { template: "own_patch_booked_v1", params };
     params[5] = rupees(payment.amount);
     params[6] = payment.reference;
     return { template: "visit_booked_v1", params };

@@ -90,7 +90,18 @@ export async function refundCustomOrder(
     { askedBefore, record: { db, now: written.now } },
   );
   const number = `CU-${String(order.number).padStart(4, "0")}`;
+  const entry = {
+    surface: "ops" as const,
+    actor: written.actor,
+    subject: { kind: "client" as const, id: order.person_id },
+    requestId: written.requestId,
+    detail: { custom_order: asked.orderId, reason: asked.reason, amount: order.amount },
+  };
   if (outcome.kind !== "refunded") {
+    // Kept as it is asked, as a payment's is (./payment-refunds.ts): the refund's own time is this ask's, not a later one's.
+    if (outcome.kind === "unanswered") {
+      await auditStatement(db, { ...entry, action: "payment.refund_unanswered" }, written.now).run();
+    }
     await deps.alertOnce({
       key: `custom_order_refund:${asked.orderId}`,
       message: refundLeftToOps(outcome.kind, `custom order ${number}`, paymentId, order.amount),
@@ -113,18 +124,7 @@ export async function refundCustomOrder(
          WHERE id = ?1 AND state IN ('drafted', 'approved')`,
       )
       .bind(order.po_id, written.actor.id, at, `${number} refunded before it was sent`),
-    auditStatement(
-      db,
-      {
-        surface: "ops",
-        actor: written.actor,
-        action: "custom_order.refund",
-        subject: { kind: "client", id: order.person_id },
-        requestId: written.requestId,
-        detail: { custom_order: asked.orderId, reason: asked.reason, amount: order.amount },
-      },
-      written.now,
-    ),
+    auditStatement(db, { ...entry, action: "custom_order.refund" }, written.now),
   ]);
   return { kind: "refunded" };
 }

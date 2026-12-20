@@ -6,6 +6,9 @@ import type { VisitType } from "../config/visit-types.ts";
 /** The service's tier: never offered to a client we fitted. */
 export const OWN_PATCH_TIER = "own_patch";
 
+/** How many days after the welcome someone who has booked nothing is nudged, once, until ops set it. */
+export const OWN_PATCH_NUDGE_DAYS = 3;
+
 /**
  * Each wording of that line, named by its date, the first first: the app says which it showed
  * (apps/app/src/content/home.ts). A later one is asked for again only where we say so.
