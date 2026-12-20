@@ -25,6 +25,7 @@ const TO_FIND = {
     { name: "Bengaluru", state: "Karnataka", ours: true },
     { name: "Mumbai", state: "Maharashtra", ours: true },
     { name: "Aurangabad, Bihar", state: "Bihar", ours: false },
+    { name: "Dadra and Nagar Haveli", state: "The Dadra and Nagar Haveli and Daman and Diu", ours: false },
     { name: "Jaipur", state: "Rajasthan", ours: false },
     { name: "Jalandhar", state: "Punjab", ours: false },
     { name: "Jodhpur", state: "Rajasthan", ours: false },
@@ -96,6 +97,33 @@ test("finds any city by its name, says what choosing it does, and puts them on i
   await expect(panel(page)).toContainText("Noida");
   await expect(panel(page)).not.toContainText(copy.waits);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("gives a name its room beside its state, which stands beneath where it is long", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, anApi().answers);
+    await change(page).click();
+    const parts = async (typed: string, name: string, state: string) => {
+      await box(page).fill(typed);
+      const at = async (words: string) =>
+        (await option(page, name).getByText(words, { exact: true }).boundingBox()) ?? {
+          x: 0,
+          y: 0,
+          width: 0,
+          height: 0,
+        };
+      return { name: await at(name), state: await at(state) };
+    };
+    const short = await parts("jai", "Jaipur", "Rajasthan");
+    expect(short.state.x).toBeGreaterThan(short.name.x + 100);
+    const long = await parts("dad", "Dadra and Nagar Haveli", "The Dadra and Nagar Haveli and Daman and Diu");
+    expect(long.name.width).toBeGreaterThan(120);
+    // Beside the name or beneath it, and never over it.
+    expect(long.state.y >= long.name.y + long.name.height || long.state.x >= long.name.x + long.name.width).toBe(true);
+    // The name is on one line of its own.
+    expect(long.name.height).toBeLessThan(short.name.height + 2);
+  }
 });
 
 test("says before and after that one who has not agreed will not be messaged", async ({ page }) => {
