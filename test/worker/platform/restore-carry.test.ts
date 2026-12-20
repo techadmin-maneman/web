@@ -173,6 +173,7 @@ describe("restoring the whole database", () => {
       "usage_cohort_members",
       "tech_alerts",
       "lead_owners",
+      "waitlist_entries",
     ]);
   });
 });
