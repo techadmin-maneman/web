@@ -38,8 +38,8 @@ async function stillInvited(db: D1Database, personId: string): Promise<boolean> 
 
 /**
  * What a cohort's message says. It leaves minutes after the send, in the paced line, so what it rests on is read again
- * here: a consent withdrawn meanwhile stops it, as does a booking made by one of those who had made none, and an erased
- * client's send is gone.
+ * here: a consent withdrawn meanwhile stops it, as does being marked lost, or a booking made by one of those who had
+ * made none, and an erased client's send is gone.
  */
 export async function composeCohortMessage(
   db: D1Database,
@@ -51,14 +51,16 @@ export async function composeCohortMessage(
     return { skip: "no consent to WhatsApp about launches" };
   const row = await db
     .prepare(
-      `SELECT s.template, s.lead_group, p.name FROM cohort_sends s JOIN people p ON p.id = s.person_id
+      `SELECT s.template, s.lead_group, p.name, pa.lost_reason IS NOT NULL AS lost FROM cohort_sends s
+         JOIN people p ON p.id = s.person_id LEFT JOIN person_attribution pa ON pa.person_id = p.id
        WHERE s.id = ?1 AND s.person_id = ?2`,
     )
     .bind(sendId, personId)
-    .first<{ template: string; lead_group: string | null; name: string }>();
+    .first<{ template: string; lead_group: string | null; name: string; lost: 0 | 1 }>();
   if (row === null) return { skip: "no such send" };
   if (!isCohortTemplate(row.template)) return { skip: "not a cohort template" };
-  if (row.lead_group !== null && !(await stillInvited(db, personId))) return { skip: "no longer to be invited" };
+  if (row.lost === 1 || (row.lead_group !== null && !(await stillInvited(db, personId))))
+    return { skip: "no longer to be invited" };
   // WhatsApp refuses a template with an empty word in it.
   const name = hasName(row.name) ? firstNameOf(row.name) : "there";
   return row.template === "cohort_consultation_v1"

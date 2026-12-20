@@ -306,6 +306,34 @@ describe("where they stand", () => {
     expect(await statusOf(id)).toBe("not_contacted");
   });
 
+  it("is contacted by no cohort's message WhatsApp refused, nor is that their last contact", async () => {
+    const id = await reachable();
+    const send = crypto.randomUUID();
+    await writeRow(
+      "cohort_sends",
+      { id: send, lead_group: "code", person_id: id, template: "cohort_consultation_v1", created_at: ago(1) },
+      {},
+    );
+    const { id: message = "" } = await writeRow(
+      "outbound_messages",
+      {
+        id: crypto.randomUUID(),
+        person_id: id,
+        kind: "cohort_message",
+        subject_kind: "cohort_send",
+        subject_id: send,
+        state: "sent",
+        attempts: 1,
+        created_at: ago(1),
+      },
+      {},
+    );
+    const theirs = async () => (await leadsInGroup(env.DB, "code", { reach: null, joined: EVER }))[0];
+    expect(await theirs()).toMatchObject({ id, status: "contacted", messaged_at: ago(1) });
+    await env.DB.prepare("UPDATE outbound_messages SET state = 'failed' WHERE id = ?1").bind(message).run();
+    expect(await theirs()).toMatchObject({ id, status: "not_contacted", messaged_at: null });
+  });
+
   it("lists everyone nobody has contacted across the cohorts, each with their own", async () => {
     const code = await reachable({ created_at: ago(3) });
     const look = await reachable({ source: "tryon", created_at: ago(1) });

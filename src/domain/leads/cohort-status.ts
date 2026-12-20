@@ -12,9 +12,13 @@ const named = (status: CohortStatus): string => `'${status}'`;
 export const sendStandsSql = (alias: string): string => `NOT EXISTS (SELECT 1 FROM outbound_messages stopped
   WHERE stopped.subject_id = ${alias}.id AND stopped.state = 'skipped' AND stopped.attempts = 0)`;
 
-/** When a cohort's message last went to the person `person` names. */
+/**
+ * When a cohort's message last went to the person `person` names: not one WhatsApp refused, which reached nobody, though
+ * it still holds back the next (sendStandsSql).
+ */
 export const lastMessagedSql = (person: string): string => `(SELECT MAX(sent.created_at) FROM cohort_sends sent
-  WHERE sent.person_id = ${person} AND ${sendStandsSql("sent")})`;
+  WHERE sent.person_id = ${person} AND ${sendStandsSql("sent")} AND NOT EXISTS (SELECT 1 FROM outbound_messages refused
+    WHERE refused.subject_id = sent.id AND refused.state = 'failed'))`;
 
 /**
  * Whether we have contacted the person `person` names since `since`: a call or a meeting, which a lead taken by phone

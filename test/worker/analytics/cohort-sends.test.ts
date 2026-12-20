@@ -175,13 +175,15 @@ describe("the invitation to book, to someone who had not booked as it was sent",
     }
   });
 
-  it("still goes to a PostHog cohort's member, whom another rule chose", async () => {
+  it("still goes to a PostHog cohort's member who booked, whom another rule chose, and not to one lost since", async () => {
     const asha = await client("Asha Rao");
     await aConsent(asha, LAUNCHES);
     await aVisit({ person_id: asha, type: "consultation" });
-    expect(await saidTo(asha, await sent(asha, "cohort_consultation_v1"))).toMatchObject({
-      template: "cohort_consultation_v1",
-    });
+    const send = await sent(asha, "cohort_consultation_v1");
+    expect(await saidTo(asha, send)).toMatchObject({ template: "cohort_consultation_v1" });
+    const why = { person_id: asha, lost_reason: "price", lost_at: daysAgo(0), updated_at: daysAgo(0) };
+    await writeRow("person_attribution", why, {});
+    expect(await saidTo(asha, send)).toEqual({ skip: "no longer to be invited" });
   });
 });
 

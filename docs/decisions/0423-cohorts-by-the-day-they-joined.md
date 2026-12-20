@@ -20,7 +20,7 @@ no one in it. A PostHog cohort had two counts, ours and PostHog's, with no word 
    it. The page opens on the last 30 days. The setting `lead_group_days` is gone; a row it left is read by nothing.
 2. **Each person has one status** (`src/domain/leads/cohort-status.ts`), the first of these that is so: booked; lost;
    don't contact, as nothing may reach them; contacted; not contacted. Contacted is a call or a meeting logged, a lead
-   taken by phone, a message one of us wrote, or a cohort's message that went. An automatic reply is none of these. The
+   taken by phone, a message one of us wrote, or a cohort's message that went and that WhatsApp did not refuse. An automatic reply is none of these. The
    bar, the list, the message and the call list all read this one rule. For a PostHog cohort a contact counts only from
    when they came into it, and booked is no status, as their stage says it.
 3. **A cohort holds everyone who came to it in the dates**, by the furthest step they reached, booked and lost among
@@ -32,8 +32,8 @@ no one in it. A PostHog cohort had two counts, ours and PostHog's, with no word 
 5. **A message or a call list is for the not contacted, the contacted, or both**, in the dates chosen. Someone booked,
    lost or not to be contacted can never be chosen, a client in a PostHog cohort who is marked lost included. A list
    narrowed on the screen sends the people it shows (`among`), and the server checks each one's cohort, joining day,
-   city and status again. As each message's turn in the line comes, one to a cohort of ours is still stopped where its
-   person has booked, been lost or come under "Outside our area" since.
+   city and status again. As each message's turn in the line comes, it is still stopped where its person has been
+   marked lost since, and one to a cohort of ours where they have booked or come under "Outside our area".
 6. **"Not contacted" is a list across our cohorts** too, with one message for all of them. The people outside our area are
    in it and are sent none. `cohort_sends` keeps each person's own cohort.
 7. **A PostHog cohort has one count, ours**: its clients who joined in the dates, how many nobody has contacted, and how
