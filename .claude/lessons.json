@@ -2679,6 +2679,20 @@
    "source": "PR5-round1",
    "added": "2026-12-20",
    "why": "a picture's own fault: no test reads what a screenshot leaves out"
+  },
+  {
+   "id": "M297",
+   "class": "logic",
+   "triggers": [
+    "query",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a record matched to its audit entry by a value two can share (an amount), tried with two of the same value, and with each route that writes the entry",
+   "source": "PR5-round2",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/ops-client-timeline-work.test.ts",
+   "automate": "test"
   }
  ]
 }
