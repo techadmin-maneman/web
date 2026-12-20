@@ -60,6 +60,12 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
   };
 }
 
+/**
+ * A link's words with its first two and its last two kept together ("Open Devansh Kohli" whole), so neither "Open" nor a
+ * surname stands alone on a line, while a long name may still break between its middle words.
+ */
+const joinedEnds = (words: string): string => words.replace(/ /, "\u00a0").replace(/ (?=\S+$)/, "\u00a0");
+
 /** Another record a mistyped number may have made of them, to open, where there is one (ADR 0419). */
 export function SameAs({ record }: { record: ClientRecord }) {
   const other = record.same_as;
@@ -71,8 +77,7 @@ export function SameAs({ record }: { record: ClientRecord }) {
     <Notice tone="warning">
       {called === number ? clients.head.sameAsNumber(number) : clients.head.sameAs(called, number)}{" "}
       <OpsLink to={clientPath(other.id, "follow-up")} className={textLinkLook({ inline: true })}>
-        {/* The link's words stay on one line: a name broken across two reads as two links. */}
-        {clients.head.openSameAs(called).replaceAll(" ", "\u00a0")}
+        {joinedEnds(clients.head.openSameAs(called))}
       </OpsLink>
     </Notice>
   );
