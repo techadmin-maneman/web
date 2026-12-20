@@ -129,9 +129,7 @@ export async function setServiceDyeMinutes(
       now,
     ),
     db
-      .prepare(
-        "UPDATE services SET dye_minutes = ?3, updated_by = ?4, updated_at = ?5 WHERE kind = ?1 AND tier = ?2",
-      )
+      .prepare("UPDATE services SET dye_minutes = ?3, updated_by = ?4, updated_at = ?5 WHERE kind = ?1 AND tier = ?2")
       .bind(kind, tier, minutes, actor.id, now.toISOString()),
   ]);
   return null;
