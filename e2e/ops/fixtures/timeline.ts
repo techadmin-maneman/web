@@ -1,5 +1,5 @@
-// A person's Timeline as their page reads it (../client-timeline.e2e.ts), at noon on Wednesday 22 September 2027, every
-// kind of line among them. Every name, number and word is made up.
+// A person’s Timeline as their page reads it (../client-timeline.e2e.ts), every kind of line among them, at the noon
+// TIMELINE_READ_AT names. Every name, number and word is made up.
 
 import type { OpsReply } from "../answer.ts";
 
