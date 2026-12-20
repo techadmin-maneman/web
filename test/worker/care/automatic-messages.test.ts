@@ -109,7 +109,7 @@ describe("a client who has never written to us", () => {
     expect(item?.text).toEqual(expect.stringContaining("Vivek"));
     expect(item?.text).not.toContain("{{");
     expect(chat?.last_line).toBe(item?.text);
-    const labels = (approvedTemplate("tryon_result_v1")?.buttons ?? []).flatMap((button) =>
+    const labels = (approvedTemplate("tryon_result_v2")?.buttons ?? []).flatMap((button) =>
       "label" in button ? [button.label] : [],
     );
     expect(item?.buttons).toEqual(labels);

@@ -27,14 +27,6 @@ export const NEXT_VERSION: Partial<Record<TemplateName, TemplateName>> = {
   no_show_waived_credit_gone_v1: "no_show_waived_credit_gone_v2",
 };
 
-const OWN_PATCH = [
-  "own_patch_welcome_v1",
-  "own_patch_nudge_v1",
-  "own_patch_booked_v1",
-  "own_patch_reminder_v1",
-  "own_patch_care_v1",
-] as const satisfies readonly TemplateName[];
-
 /**
  * Submitted and not yet approved: MSG91 is not asked to send them, and their messages are skipped rather than failed
  * (docs/decisions/0300-payment-links-on-whatsapp.md); the reminder and the nudges of
@@ -43,10 +35,7 @@ const OWN_PATCH = [
  * cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A next version is never skipped for being here: the
  * one before it goes. A template leaves the list once WhatsApp approves it, in Hindi too where it has a Hindi text.
  */
-export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
-  ...Object.values(NEXT_VERSION),
-  ...OWN_PATCH,
-]);
+export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>();
 
 /** The version of a text to send: the next one once WhatsApp has approved it, else the text itself. */
 export function inForce(name: TemplateName, awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL): TemplateName {

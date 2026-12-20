@@ -39,8 +39,8 @@ const CONSULTATION = /(?<!-)\b(?:consultations?|consulted)\b(?!-)|कंसल�
 const PUBLISHED: ReadonlySet<string> = new Set(NOTICES.flatMap((notice) => notice.text));
 
 /**
- * The words kept as they were approved: a WhatsApp text's, its buttons' and what the console
- * shows of it, sent until WhatsApp approves its next version; and the words a chat still opens with from an old link.
+ * The words kept as they were approved: a WhatsApp text's and its buttons', where a next version takes over from it;
+ * and the words a chat still opens with from an old link.
  */
 const KEPT: ReadonlySet<string> = new Set([
   ...Object.keys(NEXT_VERSION)
@@ -62,7 +62,6 @@ const KEPT_IN = new Set([
   "src/config/hindi-templates.ts",
   "src/config/approved-templates.ts",
   "src/config/whatsapp-menu.ts",
-  "apps/ops/src/content/areas.ts",
 ]);
 const isKept = (path: string, text: string): boolean => PUBLISHED.has(text) || (KEPT_IN.has(path) && KEPT.has(text));
 

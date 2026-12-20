@@ -56,7 +56,7 @@ const QUESTIONS = {
 };
 
 const CHAT = "11111111-1111-4111-8111-111111111111";
-const CONFIRMED = "consultation_booked_v1";
+const CONFIRMED = "consultation_booked_v2";
 
 const SENT: SendResult = { ok: true, providerMessageId: "wa-1" };
 const REFUSED: SendResult = { ok: false, transient: false, detail: "refused" };

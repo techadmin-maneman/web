@@ -34,13 +34,14 @@ visit.
    then the version before goes on being sent, so nobody misses a confirmation or a reminder; once a new one leaves the
    list it takes the old one's place (`inForce`, `src/config/template-versions.ts`), in Hindi too, so it leaves only when
    both languages are approved. The Words page lists the one being sent. Five more, about the service of someone's own
-   hair patch, are written and wait in the same list; nothing sends them yet.
+   hair patch, are written and wait in the same list; nothing sends them yet. WhatsApp approved all 22, the Hindi
+   included, on 20 December 2026, and none is in the list since.
 6. **The legal pages keep their words until their next version.** Nobody is asked to agree again for this alone.
 
 ## Consequences
 
-- The glossary test lets the old words stand only in the legal pages, the notices already shown, the WhatsApp texts whose
-  next version waits, with the console's preview of the launch alert, and the opening words of links already out.
+- The glossary test lets the old words stand only in the legal pages, the notices already shown, the WhatsApp texts a
+  next version takes over from, and the opening words of links already out.
 - A service's name is data ops keep, and the app, the site's payment and the console draw it as it stands. Two say the
   old words: "Consultation", which migration 0050 named, and "Service, your own patch". Ops rename them "Demo" and
   "Service, your own hair patch" on the services page, which renames their items in Books, before this is released:

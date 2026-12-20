@@ -5,8 +5,8 @@ WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is 
 ([ADR 0367](decisions/0367-messaging-a-cohort.md)), approved on 7 December 2026; and the questions before a visit
 ([ADR 0385](decisions/0385-the-questions-before-a-visit.md)), approved on 8 December 2026; and the reminder that asks
 those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md)), approved in English and Hindi on
-13 December 2026. The batch of [ADR 0420](decisions/0420-the-demo-and-the-hair-patch.md) is written and not yet
-submitted ([below](#the-batch-of-adr-0420)). A template whose name is in `AWAITING_APPROVAL`
+13 December 2026; and the batch of [ADR 0420](decisions/0420-the-demo-and-the-hair-patch.md)
+([below](#the-batch-of-adr-0420)), approved in English and Hindi on 20 December 2026. A template whose name is in `AWAITING_APPROVAL`
 (`src/config/approved-templates.ts`) goes to no one through MSG91. Every other template we send is approved already;
 `scripts/ops/whatsapp-templates.ts` prints them all.
 
@@ -44,8 +44,8 @@ https://maneman.in`. Each goes under its English template's name, as that templa
 
 ## The batch of ADR 0420
 
-Seventeen next versions, whose first versions go on being sent until each is approved, and five about the service of
-someone's own hair patch, which nothing sends yet. `node scripts/ops/whatsapp-templates.ts` prints each with its
+Seventeen next versions, each sent in place of the one before it since all were approved on 20 December 2026, and five
+about the service of someone's own hair patch, approved the same day, which nothing sends yet. `node scripts/ops/whatsapp-templates.ts` prints each with its
 category, buttons and samples, and `--language hi` the seven that are in Hindi too.
 
 | Next version                                                                                                           | Takes over from             | In Hindi |
@@ -66,12 +66,14 @@ category, buttons and samples, and `--language hi` the seven that are in Hindi t
 The five: `own_patch_welcome_v1` and `own_patch_nudge_v1` (marketing), `own_patch_booked_v1`, `own_patch_reminder_v1` and
 `own_patch_care_v1` (utility), in English alone.
 
-1. Submit them as above, the Hindi once someone who reads Hindi has read it. `tryon_result_v2`, whose header is a
-   picture, goes in through Meta's own API, as its first version's Hindi did.
+The next batch goes the same way:
+
+1. Submit them as above, the Hindi once someone who reads Hindi has read it. One whose header is a picture, as
+   `tryon_result_v2`'s is, goes in through Meta's own API.
 2. Once one is `APPROVED`, in Hindi too where it has Hindi, a pull request takes its name out of `AWAITING_APPROVAL`, adds
    it to `HINDI_APPROVED` where it has Hindi, and runs `npm run words`. From then on it is sent in place of its first
    version (`inForce`, `src/config/template-versions.ts`).
-3. With `launch_alert_v2`, the same pull request changes the words the console shows before a launch
+3. With a launch alert, the same pull request changes the words the console shows before a launch
    (`apps/ops/src/content/areas.ts`), which a test holds to the message sent.
 
 ## The English ones
