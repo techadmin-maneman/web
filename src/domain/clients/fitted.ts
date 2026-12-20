@@ -4,13 +4,17 @@ import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
  * A service of a patch we did not supply, which fits nobody (docs/decisions/0406-service-your-own-patch.md). An old
  * visit's tier is null, so it is compared with IS.
  */
-const OWN_PATCH = `(a.type = 'service' AND a.tier IS '${OWN_PATCH_TIER}')`;
+const ownPatch = (visit: string): string => `(${visit}.type = 'service' AND ${visit}.tier IS '${OWN_PATCH_TIER}')`;
+const OWN_PATCH = ownPatch("a");
+
+/** Whether the visit `visit` names, done, means its client has been fitted: a first fit, or any visit after one. As SQL. */
+export const fitsSql = (visit: string): string => `${visit}.deleted_at IS NULL
+  AND ${visit}.window_start IS NOT NULL AND ${visit}.window_end IS NOT NULL AND ${visit}.status = 'completed'
+  AND ${visit}.type IN ('first_fit', 'service', 'replacement') AND NOT ${ownPatch(visit)}`;
 
 /** Whether the client `person` names has been fitted: a first fit, or any visit after one, has been done. As SQL. */
 export const fittedSql = (person: string): string => `EXISTS (SELECT 1 FROM appointments a
-  WHERE a.person_id = ${person} AND a.deleted_at IS NULL
-  AND a.window_start IS NOT NULL AND a.window_end IS NOT NULL AND a.status = 'completed'
-  AND a.type IN ('first_fit', 'service', 'replacement') AND NOT ${OWN_PATCH})`;
+  WHERE a.person_id = ${person} AND ${fitsSql("a")})`;
 
 /** Whether the client ?1 has been fitted. */
 export const FITTED = fittedSql("?1");

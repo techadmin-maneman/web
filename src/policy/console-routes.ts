@@ -7,6 +7,7 @@
 
 import type { Level } from "./access.ts";
 import { markDoneLevel } from "./alerts.ts";
+import { CLIENT_ROUTES } from "./client-routes.ts";
 import type { TaskGroup } from "./tasks.ts";
 import { alertArea, TASK_AREAS } from "./areas.ts";
 import { inOwnAreas, inOwnPlaces, need, orGrowthsLead, readFromAnyPlace, RULES, type RouteNeed } from "./route-need.ts";
@@ -139,45 +140,16 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/clients": inOwnPlaces("clients_care", "view"),
   "POST /api/clients/search": inOwnPlaces("clients_care", "view"),
   "POST /api/clients/find": inOwnPlaces("clients_care", "view"),
-  "GET /api/clients/{id}": inOwnPlaces("clients_care", "view"),
-  "GET /api/clients/{id}/photos": inOwnPlaces("clients_care", "view"),
-  "POST /api/clients/{id}/photos/view": inOwnPlaces("clients_care", "view"),
-  "GET /api/clients/{id}/photos/{photo_id}": inOwnPlaces("clients_care", "view"),
-  "GET /api/clients/{id}/consents": inOwnPlaces("clients_care", "view"),
-  "GET /api/clients/{id}/export.html": inOwnPlaces("clients_care", "manage"),
-  "GET /api/clients/{id}/pieces": inOwnPlaces("clients_care", "view"),
-  "POST /api/clients/{id}/pieces/{code}/failure": inOwnPlaces("clients_care", "act"),
-  "DELETE /api/clients/{id}/pieces/{code}/failure": inOwnPlaces("clients_care", "act"),
-  "GET /api/clients/{id}/hair-profile": inOwnPlaces("clients_care", "view"),
-  "GET /api/clients/{id}/notes": inOwnPlaces("clients_care", "view"),
-  "POST /api/clients/{id}/notes": inOwnPlaces("clients_care", "act"),
-  "POST /api/clients/{id}/notes/{note_id}/take-off": inOwnPlaces("clients_care", "act"),
-  "GET /api/clients/{id}/alerts": inOwnPlaces("clients_care", "view"),
-  "POST /api/clients/{id}/alerts": inOwnPlaces("clients_care", "act"),
-  "POST /api/clients/{id}/alerts/{alert_id}/take-off": inOwnPlaces("clients_care", "act"),
-  "POST /api/clients/{id}/hair-profile": inOwnPlaces("clients_care", "act"),
-  "POST /api/clients/{id}/package": inOwnPlaces("clients_care", "act"),
-  "GET /api/clients/{id}/stock-match": inOwnPlaces("clients_care", "view"),
-  "GET /api/clients/{id}/custom-orders": inOwnPlaces("clients_care", "view"),
-  "POST /api/clients/{id}/custom-orders": inOwnPlaces("clients_care", "act"),
+  ...CLIENT_ROUTES,
   "POST /api/custom-orders/{id}/send-link": inOwnPlaces("clients_care", "act"),
   "POST /api/custom-orders/{id}/cancel": inOwnPlaces("clients_care", "act"),
   "POST /api/custom-orders/{id}/refund": inOwnPlaces("money", "manage"),
-  "POST /api/clients/{id}/name": inOwnPlaces("clients_care", "manage"),
-  "GET /api/clients/{id}/merge/{other}": inOwnPlaces("clients_care", "manage"),
-  "POST /api/clients/{id}/merge": inOwnPlaces("clients_care", "manage"),
-  "POST /api/clients/{id}/second-number/release": inOwnPlaces("clients_care", "manage"),
-  "POST /api/clients/{id}/address/suggestions": orGrowthsLead("clients_care", "act"),
-  "POST /api/clients/{id}/address": orGrowthsLead("clients_care", "act"),
-  "POST /api/clients/{id}/city": orGrowthsLead("clients_care", "act"),
-  "POST /api/clients/{id}/current-patch": orGrowthsLead("clients_care", "act"),
   "GET /api/grievances": inOwnPlaces("clients_care", "view"),
   "POST /api/grievances/{id}/resolve": inOwnPlaces("clients_care", "act"),
   "GET /api/number-changes": inOwnPlaces("clients_care", "view"),
   "POST /api/number-changes/{id}/decision": inOwnPlaces("clients_care", "act"),
   "GET /api/deletion-requests": inOwnPlaces("clients_care", "view"),
   "POST /api/deletion-requests/{id}/decision": inOwnPlaces("clients_care", "manage"),
-  "POST /api/clients/{id}/erasure": inOwnPlaces("clients_care", "manage"),
 
   // Finance: payments, refunds, no-show charges and their disputes, credits, discount codes and prices. A day's money,
   // no-shows, disputes, credits and a code on a visit keep to the caller's cities. Codes and prices are the same in

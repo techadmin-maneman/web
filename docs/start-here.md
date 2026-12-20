@@ -210,6 +210,17 @@ this map, or when the map names something that no longer exists.
 - **Jobs** (`src/scheduled/`): `record-jobs`
 - **Tests:** `test/worker/merging/`, `test/worker/ops/client-edit.test.ts`, `test/node/database/merging.test.ts`
 
+### The Timeline
+
+Everything that has happened with a person, newest first, the first tab of their page
+(docs/decisions/0421-one-profile-one-timeline.md).
+
+- **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds),
+  `lead-lines` (the follow-up and the chats), `visit-lines` (the visits, their money and custom orders), `task-people`
+  (whose each task is)
+- **Routes** (`src/routes/`): `ops/client-timeline`
+- **Tests:** `test/worker/ops/ops-client-timeline.test.ts`
+
 ### Leads and the CRM
 
 Everyone who reached us and was never fitted, whom Growth follow up (docs/decisions/0413-leads-for-growth.md).

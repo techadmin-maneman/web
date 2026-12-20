@@ -4460,7 +4460,7 @@ Indexes:
 
 Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 
-Made by `0126_task_spans.sql`.
+Made by `0126_task_spans.sql`; changed by `0289_task_spans_by_subject.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4475,6 +4475,7 @@ Made by `0126_task_spans.sql`.
 Indexes:
 
 - `task_spans_by_close`: on (`closed_at`)
+- `task_spans_by_subject`: on (`subject_id`)
 - `task_spans_open`: unique on (`task_group`, `subject_id`, `episode`), where `closed_at IS NULL`
 
 ## tech_alert_kinds_off

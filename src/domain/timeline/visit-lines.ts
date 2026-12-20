@@ -1,0 +1,192 @@
+// The Timeline's lines of the work and its money (./timeline.ts): each visit booked, moved, cancelled and done, what was
+// paid and given back, and each custom order.
+
+import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
+import type { VisitType } from "../../config/visit-types.ts";
+import { recordsOfSql } from "../../lib/second-numbers.ts";
+import { fitsSql } from "../clients/fitted.ts";
+import { CLIENT, newest, NO_STAGE, NOBODY, rowsOf, staff, technician, type TimelineLine } from "./lines.ts";
+
+/** When a visit was to start before it was first moved, by the client or by us; null for one never moved. */
+const FIRST_START = `(SELECT was_start FROM (
+      SELECT c.was_start, c.created_at FROM visit_changes c WHERE c.appointment_id = a.id AND c.kind = 'moved'
+      UNION ALL
+      SELECT d.was_start, d.created_at FROM dispatch_moves d WHERE d.appointment_id = a.id AND d.was_start <> d.now_start)
+    ORDER BY created_at LIMIT 1)`;
+
+/** Each visit as it was booked and as it ended, and whether it is the one that first fitted them. */
+const VISITS = `SELECT a.id, a.type, a.status, a.window_start, COALESCE(a.first_seen_at, a.synced_at) AS booked_at,
+    COALESCE(${FIRST_START}, a.window_start) AS booked_for,
+    (SELECT b.actor FROM audit_log b JOIN slot_holds h ON h.id = json_extract(b.detail, '$.hold_id')
+      WHERE b.subject_kind = 'person' AND b.subject_id IN ${recordsOfSql("?1")} AND b.action = 'visit.book'
+        AND h.appointment_id = a.id ORDER BY b.at LIMIT 1) AS booked_by,
+    o.ended_at, o.outcome, o.closed_by, o.close_reason,
+    (SELECT t.name FROM technicians t WHERE t.id = a.technician_id) AS technician,
+    EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id AND n.closed_at IS NOT NULL) AS not_home,
+    a.id IS (SELECT f.id FROM appointments f WHERE f.person_id = ?1 AND ${fitsSql("f")}
+      ORDER BY f.window_start LIMIT 1) AS fitted
+  FROM appointments a LEFT JOIN visit_outcomes o ON o.appointment_id = a.id
+  WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start IS NOT NULL ${newest("a.window_start")}`;
+
+interface VisitRow {
+  readonly id: string;
+  readonly type: VisitType;
+  readonly status: string;
+  readonly window_start: string;
+  readonly booked_at: string;
+  readonly booked_for: string;
+  readonly booked_by: string | null;
+  readonly ended_at: string | null;
+  readonly outcome: string | null;
+  /** Staff who closed it by hand, and why. */
+  readonly closed_by: string | null;
+  readonly close_reason: string | null;
+  readonly technician: string | null;
+  readonly not_home: number;
+  readonly fitted: number;
+}
+
+/** How a visit ended; null while it has not, or was cancelled. */
+function endOf(row: VisitRow): "done" | "partial" | "not_home" | "ended" | null {
+  if (row.status === "completed") return row.outcome === "partial" ? "partial" : "done";
+  if (row.status !== "terminated") return null;
+  return row.not_home === 1 ? "not_home" : "ended";
+}
+
+function linesOfVisit(row: VisitRow): TimelineLine[] {
+  const visit = { kind: "visit" as const, visit_id: row.id, type: row.type, was_start: null, text: null };
+  const booked: TimelineLine = {
+    ...visit,
+    id: `booked ${row.id}`,
+    at: row.booked_at,
+    by: row.booked_by === null ? CLIENT : staff(row.booked_by),
+    event: "booked",
+    start: row.booked_for,
+  };
+  const end = endOf(row);
+  if (end === null) return [booked];
+  // One that kept no time of its own is dated by its start.
+  const at = row.ended_at ?? row.window_start;
+  const by = row.closed_by === null ? technician(row.technician) : staff(row.closed_by);
+  const over: TimelineLine = {
+    ...{ ...visit, id: `ended ${row.id}`, at, by },
+    ...{ event: end, start: row.window_start, text: row.close_reason },
+  };
+  if (row.fitted === 0) return [booked, over];
+  return [booked, over, { ...NO_STAGE, id: `fitted ${row.id}`, at, by, kind: "stage", event: "fitted" }];
+}
+
+/** The client's own moves and every cancel, and the moves ops made of the start, not of the technician alone. */
+const CHANGES = `SELECT c.id, c.created_at AS at, a.id AS visit_id, a.type, iif(c.kind = 'moved', 'moved', 'cancelled') AS event,
+    c.was_start, c.now_start, c.cancelled_by AS "by", c.cancel_reason AS text
+  FROM visit_changes c JOIN appointments a ON a.id = c.appointment_id WHERE c.person_id = ?1
+  UNION ALL
+  SELECT d.id, d.created_at, a.id, a.type, 'moved', d.was_start, d.now_start, d.actor, NULL
+  FROM dispatch_moves d JOIN appointments a ON a.id = d.appointment_id
+  WHERE a.person_id = ?1 AND d.was_start <> d.now_start ${newest("2")}`;
+
+interface ChangeRow {
+  readonly id: string;
+  readonly at: string;
+  readonly visit_id: string;
+  readonly type: VisitType;
+  readonly event: "moved" | "cancelled";
+  readonly was_start: string;
+  readonly now_start: string | null;
+  readonly by: string | null;
+  readonly text: string | null;
+}
+
+export async function visitLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
+  const [visits, changes] = await Promise.all([
+    rowsOf<VisitRow>(db, VISITS, personId),
+    rowsOf<ChangeRow>(db, CHANGES, personId),
+  ]);
+  return [
+    ...visits.flatMap(linesOfVisit),
+    ...changes.map(({ by, was_start, now_start, ...change }) => ({
+      ...{ ...change, kind: "visit" as const, by: by === null ? CLIENT : staff(by) },
+      ...{ start: now_start ?? was_start, was_start: now_start === null ? null : was_start },
+    })),
+  ];
+}
+
+/** Payments taken and refunds made; a refund ops asked for says who and why, from the entry of its amount. */
+const PAYMENTS = `SELECT p.id, COALESCE(p.captured_at, p.created_at) AS at, 'paid' AS event, p.amount, p.method, p.reference,
+    p.kind = 'late_fee' AS late_fee, COALESCE(a.type, h.type) AS visit_type, NULL AS "by", NULL AS text
+  FROM payments p LEFT JOIN appointments a ON a.id = p.appointment_id AND a.deleted_at IS NULL
+    LEFT JOIN slot_holds h ON h.razorpay_order_id = p.razorpay_order_id
+  WHERE p.person_id = ?1 AND ${statusIn("p.status", PAYMENT_TAKEN)}
+  UNION ALL
+  SELECT r.id, r.created_at, 'refunded', r.amount, p.method, p.reference, 0, a.type,
+    asked.actor, json_extract(asked.detail, '$.reason')
+  FROM refunds r JOIN payments p ON p.id = r.payment_id
+    LEFT JOIN appointments a ON a.id = p.appointment_id AND a.deleted_at IS NULL
+    LEFT JOIN audit_log asked ON asked.id = (SELECT b.id FROM audit_log b WHERE b.subject_kind = 'client'
+      AND b.subject_id IN ${recordsOfSql("?1")} AND b.action = 'payment.refund' AND json_extract(b.detail, '$.payment') = p.id
+      AND json_extract(b.detail, '$.amount') = r.amount ORDER BY b.at DESC LIMIT 1)
+  WHERE p.person_id = ?1 AND r.status <> 'failed' ${newest("2")}`;
+
+interface PaymentRow {
+  readonly id: string;
+  readonly at: string;
+  readonly event: "paid" | "refunded";
+  readonly amount: number;
+  readonly method: string | null;
+  readonly reference: string | null;
+  readonly late_fee: number;
+  readonly visit_type: VisitType | null;
+  readonly by: string | null;
+  readonly text: string | null;
+}
+
+export async function paymentLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
+  const rows = await rowsOf<PaymentRow>(db, PAYMENTS, personId);
+  return rows.map((row) => ({
+    ...{ ...row, kind: "payment" as const, late_fee: row.late_fee === 1 },
+    by: row.event === "paid" ? CLIENT : staff(row.by),
+  }));
+}
+
+const ORDERS = `SELECT o.id, o.number, o.product, o.base_width_in, o.base_length_in, o.raised_by, o.raised_at, o.paid_at,
+    o.refunded_at, gone.at AS cancelled_at, gone.actor AS cancelled_by
+  FROM custom_orders o LEFT JOIN audit_log gone ON gone.subject_kind = 'custom_order' AND gone.subject_id = o.id
+    AND gone.action = 'custom_order.cancel'
+  WHERE o.person_id = ?1 ${newest("o.raised_at")}`;
+
+interface OrderRow {
+  readonly id: string;
+  readonly number: number;
+  readonly product: string;
+  readonly base_width_in: number;
+  readonly base_length_in: number;
+  readonly raised_by: string;
+  readonly raised_at: string;
+  readonly paid_at: string | null;
+  readonly refunded_at: string | null;
+  readonly cancelled_at: string | null;
+  readonly cancelled_by: string | null;
+}
+
+function linesOfOrder(row: OrderRow): TimelineLine[] {
+  const steps = [
+    ["placed", row.raised_at, staff(row.raised_by)],
+    ["paid", row.paid_at, CLIENT],
+    ["cancelled", row.cancelled_at, staff(row.cancelled_by)],
+    ["refunded", row.refunded_at, NOBODY],
+  ] as const;
+  return steps.flatMap(([event, at, by]) =>
+    at === null
+      ? []
+      : [
+          {
+            ...{ id: `${event} ${row.id}`, at, by, kind: "order" as const, event, number: row.number },
+            ...{ product: row.product, width_in: row.base_width_in, length_in: row.base_length_in },
+          },
+        ],
+  );
+}
+
+export async function orderLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
+  return (await rowsOf<OrderRow>(db, ORDERS, personId)).flatMap(linesOfOrder);
+}

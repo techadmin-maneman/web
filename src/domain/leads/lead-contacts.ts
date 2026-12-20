@@ -50,6 +50,8 @@ export const contactStatements = (db: D1Database, contact: Contact): D1PreparedS
     if (followUpAt === null) return [noFollowUp(db, personId)];
     return [followUpStatement(db, { personId, at: followUpAt.toISOString(), by: actor.id }, now)];
   };
+  // The next follow-up overwrites this one, so the log keeps when it was for (src/domain/timeline/lead-lines.ts).
+  const followUp = { follow_up_at: followUpAt instanceof Date ? followUpAt.toISOString() : null };
   return [
     db
       .prepare(
@@ -66,7 +68,7 @@ export const contactStatements = (db: D1Database, contact: Contact): D1PreparedS
         action: "lead.contact",
         subject: { kind: "person", id: personId },
         requestId: contact.requestId,
-        detail: { way, outcome, follow_up: followUpAt instanceof Date },
+        detail: { way, outcome, follow_up: followUpAt instanceof Date, ...followUp },
       },
       now,
       { table: "lead_contacts", id },
