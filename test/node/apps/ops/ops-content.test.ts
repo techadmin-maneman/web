@@ -14,6 +14,7 @@ import { ledger } from "../../../../apps/ops/src/content/ledger.ts";
 import { stockViews } from "../../../../apps/ops/src/content/stock-views.ts";
 import { DELETION_ALERT_AFTER_MS } from "../../../../src/domain/privacy/deletion.ts";
 import { GRIEVANCE_ANSWERED_WITHIN_DAYS } from "../../../../src/policy/grievances.ts";
+import { inForce } from "../../../../src/config/approved-templates.ts";
 import { renderMessage } from "../../../../src/config/message-templates.ts";
 import { HOSTNAME } from "../../../../src/config/environments.ts";
 import { BOOKING_WINDOWS } from "../../../../src/config/scheduling.ts";
@@ -28,7 +29,7 @@ describe("the ops console’s content", () => {
   it("previews the launch alert word for word, with the first name left as a placeholder", () => {
     const url = BOOKING_URL.staging;
     expect(areas.launch.message("Bandra W", url)).toBe(
-      renderMessage("launch_alert_v1", ["{first name}", "Bandra W", url]),
+      renderMessage(inForce("launch_alert_v1"), ["{first name}", "Bandra W", url]),
     );
   });
 

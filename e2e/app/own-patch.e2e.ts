@@ -33,7 +33,7 @@ async function homeWith(page: Page, accepted: () => boolean | null): Promise<voi
 const card = (page: Page) => page.getByRole("region", { name: line.title });
 const agree = (page: Page) => card(page).getByRole("button", { name: line.agree });
 
-test("Home with nothing booked offers the service of their own patch beneath a consultation, at its own price", async ({
+test("Home with nothing booked offers the service of their own hair patch beneath a consultation, at its own price", async ({
   page,
 }) => {
   await signIn(page);
@@ -56,6 +56,7 @@ test("Home with nothing booked offers the service of their own patch beneath a c
   await expect(page.getByRole("dialog", { name: WHEN_STEP }).locator(OPEN_TIMES).first()).toBeVisible();
   await continueToPayment(page);
   const review = page.getByRole("dialog", { name: appCopy.booking.pay.title });
+  // The service by the name ops gave it.
   await expect(review).toContainText("Service, your own patch");
   await expect(review.getByRole("button", { name: appCopy.booking.pay.pay("Rs. 1,200") })).toBeVisible();
 });
@@ -126,7 +127,7 @@ test("Home offers it beneath the first fit too, once the consultation is done", 
     async () => (await fetch("/api/me")).json() as Promise<{ booking: { services: object[] } }>,
   );
   const fit = { ...me.booking.services[0], type: "first_fit", tier: "natural", name: "Mane Man Natural" };
-  const own = { ...me.booking.services[0], type: "service", tier: "own_patch", name: "Service, your own patch" };
+  const own = { ...me.booking.services[0], type: "service", tier: "own_patch", name: "Service, your own hair patch" };
   const consulted = {
     ...me,
     state: "nothing_booked",

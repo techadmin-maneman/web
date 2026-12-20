@@ -129,7 +129,7 @@ export const cities = {
     city: "City",
     item: "Service",
     items: {
-      consultation: "Consultation",
+      consultation: "Demo",
       first_fit: "First fit",
       service: "Service visit",
       replacement: "Replacement",

@@ -47673,10 +47673,10 @@ Request body:
     "months_worn": {
       "type": "object",
       "properties": {
-        "french_lace": {
+        "mono": {
           "type": "integer"
         },
-        "mono": {
+        "french_lace": {
           "type": "integer"
         },
         "silk": {
@@ -47684,13 +47684,17 @@ Request body:
         },
         "skin": {
           "type": "integer"
+        },
+        "other": {
+          "type": "integer"
         }
       },
       "required": [
-        "french_lace",
         "mono",
+        "french_lace",
         "silk",
-        "skin"
+        "skin",
+        "other"
       ],
       "additionalProperties": false,
       "description": "How many months each type is worn, as ops set it, for the end of one picked."
@@ -47714,10 +47718,11 @@ Request body:
   "type": "string",
   "enum": [
     "none",
-    "french_lace",
     "mono",
+    "french_lace",
     "silk",
     "skin",
+    "other",
     "not_known"
   ],
   "description": "Its type; none for someone who wears none."
@@ -51257,10 +51262,11 @@ Request body:
               "type": "string",
               "enum": [
                 "none",
-                "french_lace",
                 "mono",
+                "french_lace",
                 "silk",
                 "skin",
+                "other",
                 "not_known"
               ]
             },
@@ -51607,10 +51613,10 @@ Request body:
     "months_worn": {
       "type": "object",
       "properties": {
-        "french_lace": {
+        "mono": {
           "type": "integer"
         },
-        "mono": {
+        "french_lace": {
           "type": "integer"
         },
         "silk": {
@@ -51618,13 +51624,17 @@ Request body:
         },
         "skin": {
           "type": "integer"
+        },
+        "other": {
+          "type": "integer"
         }
       },
       "required": [
-        "french_lace",
         "mono",
+        "french_lace",
         "silk",
-        "skin"
+        "skin",
+        "other"
       ],
       "additionalProperties": false,
       "description": "How many months each type is worn, as ops set it, for the end of one picked."

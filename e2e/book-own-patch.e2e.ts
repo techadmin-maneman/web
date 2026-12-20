@@ -17,6 +17,7 @@ import {
 } from "./book-fixtures.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
 import * as siteCopy from "../site/src/content/site.ts";
+import { linesOfLastTwo } from "./holds.ts";
 import { axeViolations } from "./a11y.ts";
 import { analyticsEvents, enterNumberCode, expect, NUMBER_CODE_ID, test } from "./support.ts";
 
@@ -27,7 +28,7 @@ const { consultation } = referralCopy.referral;
 
 const priced = (plan: string) => openDays().map((day) => ({ ...day, price: plan === "own_patch" ? 120_000 : null }));
 const plans = (page: Page) => page.getByRole("group", { name: consultation.plan.legend });
-const ownPatch = (page: Page) => plans(page).getByRole("radio", { name: "Service my own patch" });
+const ownPatch = (page: Page) => plans(page).getByRole("radio", { name: "Service my own hair patch" });
 
 /** /book at the visit, every day's price known, and Razorpay's page a page of its own. */
 async function atTheVisit(page: Page) {
@@ -38,9 +39,10 @@ async function atTheVisit(page: Page) {
   return requests;
 }
 
-test("books a service of their own patch, and goes on to pay for it", async ({ page }) => {
+test("books a service of their own hair patch, and goes on to pay for it", async ({ page }) => {
   const requests = await atTheVisit(page);
   await expect(plans(page).getByRole("radio")).toHaveCount(3);
+  expect(await linesOfLastTwo(plans(page).getByText("Service my own hair patch"))).toBe(1);
   await ownPatch(page).check();
   await expect(page.getByText("60 minutes at home. Rs. 1,200, paid online when you book.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.booking.titleOwnPatch);
@@ -91,7 +93,7 @@ test("says where their link is when they come back from Razorpay, while it can b
   expect(await axeViolations(page)).toEqual([]);
   // It is of their own patch alone.
   await plans(page)
-    .getByRole("radio", { name: /^Consultation and fit/ })
+    .getByRole("radio", { name: /^Demo and fit/ })
     .check();
   await expect(line).toHaveCount(0);
   await ownPatch(page).check();
@@ -221,7 +223,7 @@ test("keeps the price's room while it loads, and says none where it is not sold"
   expect((await dates.boundingBox())?.y).toBe(before?.y);
 });
 
-test("offers WhatsApp where a service of their own patch cannot be sold", async ({ page }) => {
+test("offers WhatsApp where a service of their own hair patch cannot be sold", async ({ page }) => {
   await atTheVisit(page);
   await answerOpen(page, (plan) =>
     plan === "own_patch" ? openDays({}, FULL).map((day) => ({ ...day, starts: [] })) : priced(plan),

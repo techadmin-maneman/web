@@ -6,7 +6,7 @@ import { googleCalendarLink, icsFile, icsHref, type CalendarEntry } from "../../
 
 const afternoon = windowSpan("2026-10-13", WINDOW_TIMES.afternoon);
 const entry: CalendarEntry = {
-  title: "Mane Man consultation",
+  title: "Mane Man demo",
   ...afternoon,
   details: "Your technician arrives between 12 and 4 pm; it takes an hour.\nDetails on WhatsApp.",
   uid: "2026-10-13-afternoon@maneman.in",
@@ -24,7 +24,7 @@ describe("a visit in the client's calendar", () => {
     expect(link.origin + link.pathname).toBe("https://calendar.google.com/calendar/render");
     expect(Object.fromEntries(link.searchParams)).toEqual({
       action: "TEMPLATE",
-      text: "Mane Man consultation",
+      text: "Mane Man demo",
       dates: "20261013T063000Z/20261013T103000Z",
       details: entry.details,
     });

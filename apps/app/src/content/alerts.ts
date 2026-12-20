@@ -32,7 +32,7 @@ const PAYMENTS = "/profile/payments";
 export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
   tryon_result: { title: "Your try-on is ready", line: "See the look on your own photo.", page: "/photos" },
   consultation_confirmation: {
-    title: "Consultation booked",
+    title: "Demo booked",
     line: "We confirm the exact hour on WhatsApp the day before.",
     page: "/visits",
   },
@@ -70,7 +70,7 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
   friend_credited: { title: "Free service visits added", line: "They’re applied when you book.", page: "/rewards" },
   referral_rejected: { title: "About your invite", line: "See Rewards for why.", page: "/rewards" },
   credits_expiring: { title: "Free service visits ending soon", line: "Use them before they end.", page: "/rewards" },
-  launch_alert: { title: "We’re in your city", line: "Book a free consultation.", page: "/" },
+  launch_alert: { title: "We’re in your city", line: "Book a free demo.", page: "/" },
   deletion_rejected: { title: "About your deletion request", line: "See Account for why.", page: "/profile/account" },
   concern_received: {
     title: "We have your concern",
@@ -84,7 +84,7 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     page: "/",
   },
   consultation_follow_up: {
-    title: "After your consultation",
+    title: "After your demo",
     line: "Book your first fit when you’re ready.",
     page: "/",
   },
@@ -110,7 +110,7 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
     page: "/",
   },
   own_patch_asked: {
-    title: "Your own patch",
+    title: "Your own hair patch",
     line: "Read one line and agree before we start.",
     page: "/",
   },

@@ -285,9 +285,9 @@ test("books a consultation asked for from its Tasks row, at the first start in t
     ...WINDOWS,
     kind: "consultation",
     services: [
-      { tier: "standard", name: "Consultation", minutes: 60, price: { ...SERVICE_PRICE, amount: 0, amount_ex_gst: 0 } },
+      { tier: "standard", name: "Demo", minutes: 60, price: { ...SERVICE_PRICE, amount: 0, amount_ex_gst: 0 } },
     ],
-    service: { tier: "standard", name: "Consultation", minutes: 60 },
+    service: { tier: "standard", name: "Demo", minutes: 60 },
     pays: "nothing",
   } satisfies OpsReply<"/api/visits/availability">;
   const sent: unknown[] = [];
@@ -490,9 +490,7 @@ test("books the fit of an arrived custom piece from its Tasks row, as a replacem
 });
 
 // A one visit refused by a consultation still to come was named as a first fit, and a paid booking offered "Let it go".
-test("names a consultation that refuses a one visit as a consultation, and lets no paid booking go", async ({
-  page,
-}) => {
+test("names a demo that refuses a one visit as a demo, and lets no paid booking go", async ({ page }) => {
   await openVisits(page, {
     [BOOK]: json({ error: { code: "already_booked", request_id: "r-1" } }, 409),
     [`GET /api/clients/${CLIENT.id}/held-bookings`]: json({
@@ -517,7 +515,7 @@ test("names a consultation that refuses a one visit as a consultation, and lets 
     .getByRole("button", { name: /^Book Thu/ })
     .click();
   const inTheWay = opsCopy.clients.visits.book.inTheWay;
-  await expect(panel(page)).toContainText(inTheWay.visit("consultation", "Fri 24 Sep, 10 am"));
+  await expect(panel(page)).toContainText(inTheWay.visit("demo", "Fri 24 Sep, 10 am"));
   await expect(panel(page)).toContainText(inTheWay.paid("service visit", "Wed 22 Sep, 12 pm"));
   await expect(panel(page).getByRole("button", { name: inTheWay.letGo })).toHaveCount(0);
   await expect(panel(page).getByRole("button", { name: opsCopy.tasks.link.copy })).toHaveCount(0);

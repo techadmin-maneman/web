@@ -55,12 +55,12 @@ interface PendingInvite {
 export function notYetOpenLines(reward: Reward | null, invite: PendingInvite | null): readonly [string, string] {
   const theirs = reward?.friend_visits ?? 0;
   if (invite === null || theirs === 0)
-    return ["Referrals go live after your first consultation.", afterOpening(promiseOf(reward))];
+    return ["Referrals go live after your first demo.", afterOpening(promiseOf(reward))];
   const whose = invite.referrer_first_name === null ? "Your friend’s invite" : `${invite.referrer_first_name}’s invite`;
   const arrive = theirs === 1 ? "arrives" : "arrive";
   return [
     `${whose}: your ${freeServiceVisits(theirs)} ${arrive} when you’re fitted.`,
-    "Your own referrals go live after your first consultation.",
+    "Your own referrals go live after your first demo.",
   ];
 }
 
@@ -98,11 +98,7 @@ export const refer = {
     label: "How it works",
     /** The last step is the reward's own, as ops set it (fittedStepOf). */
     steps: (reward: Reward | null) =>
-      [
-        "Share your invite on WhatsApp.",
-        "Your friend books a free consultation at home.",
-        fittedStepOf(reward),
-      ] as const,
+      ["Share your invite on WhatsApp.", "Your friend books a free demo at home.", fittedStepOf(reward)] as const,
   },
   card: {
     title: "Which card?",

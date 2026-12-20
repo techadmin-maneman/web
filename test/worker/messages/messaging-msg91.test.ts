@@ -60,7 +60,7 @@ describe("MSG91", () => {
   it("sends a message in Hindi as the Hindi template, its variables in the order its own text uses them", async () => {
     const http = fakeFetch({ [SEND_URL]: accepted });
     const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
-    const params = ["Arjun", "कंसल्टेशन", "गुरु 24 सितंबर", "दोपहर 12 से 12:30"];
+    const params = ["Arjun", "डेमो", "गुरु 24 सितंबर", "दोपहर 12 से 12:30"];
     await msg91.send({ to: "+919810000001", template: "consultation_exists_v2", language: "hi", params });
     const { template, components } = sent(http);
     expect(template).toMatchObject({ name: "consultation_exists_v2", language: { code: "hi" } });
@@ -68,7 +68,7 @@ describe("MSG91", () => {
       body_1: { type: "text", value: "Arjun" },
       body_2: { type: "text", value: "गुरु 24 सितंबर" },
       body_3: { type: "text", value: "दोपहर 12 से 12:30" },
-      body_4: { type: "text", value: "कंसल्टेशन" },
+      body_4: { type: "text", value: "डेमो" },
     });
   });
 
@@ -188,7 +188,7 @@ describe("MSG91", () => {
   it("sends a message with buttons, or a link, in the chat", async () => {
     const http = fakeFetch({ [REPLY_URL]: () => json({ status: "success", data: { message_uuid: "b1" } }) });
     const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
-    const replies = [{ id: "menu_book", title: "Book consultation" }];
+    const replies = [{ id: "menu_book", title: "Book demo" }];
     const buttons = { kind: "replies", replies } as const;
     expect(await msg91.buttons?.("+919810000001", { text: "Choose.", buttons })).toEqual({
       ok: true,
@@ -205,7 +205,7 @@ describe("MSG91", () => {
       interactive: {
         type: "button",
         body: { text: "Choose." },
-        action: { buttons: [{ type: "reply", reply: { id: "menu_book", title: "Book consultation" } }] },
+        action: { buttons: [{ type: "reply", reply: { id: "menu_book", title: "Book demo" } }] },
       },
     });
     expect(sentBodies[1]?.interactive).toMatchObject({
@@ -222,7 +222,7 @@ describe("MSG91", () => {
     const http = fakeFetch({ [REPLY_URL]: () => json({ status: "success", data: { message_uuid: "f1" } }) });
     const msg91 = createMsg91Messaging(settings, { fetch: http.fetch, log });
     const opens = { formId: "form-en", token: "a-token", screen: "AREA", data: { name: "Karan Bhatia" } };
-    const buttons = { kind: "form", title: "Book consultation", ...opens } as const;
+    const buttons = { kind: "form", title: "Book demo", ...opens } as const;
     expect(await msg91.buttons?.("+919810000001", { text: "Free.", buttons })).toMatchObject({ ok: true });
     expect(JSON.parse(http.calls[0]?.body ?? "")).toMatchObject({
       content_type: "interactive",
@@ -235,7 +235,7 @@ describe("MSG91", () => {
             flow_message_version: "3",
             flow_id: "form-en",
             flow_token: "a-token",
-            flow_cta: "Book consultation",
+            flow_cta: "Book demo",
             flow_action: "navigate",
             flow_action_payload: { screen: "AREA", data: { name: "Karan Bhatia" } },
           },
@@ -261,7 +261,7 @@ describe("MSG91", () => {
   it("says a message may have gone where no answer comes in time", async () => {
     const fetch = () => Promise.reject(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
     const msg91 = createMsg91Messaging(settings, { fetch, log });
-    const buttons = { kind: "replies", replies: [{ id: "menu_book", title: "Book consultation" }] } as const;
+    const buttons = { kind: "replies", replies: [{ id: "menu_book", title: "Book demo" }] } as const;
     expect(await msg91.buttons?.("+919810000001", { text: "Here’s your new look", buttons })).toMatchObject({
       ok: false,
       transient: false,

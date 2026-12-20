@@ -4,10 +4,12 @@ import {
   approvedParams,
   approvedTemplate,
   AWAITING_APPROVAL,
+  inForce,
+  NEXT_VERSION,
   SUBMITTED_TEMPLATES,
 } from "../../../src/config/approved-templates.ts";
 import { HINDI_APPROVED, HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
-import { COHORT_TEMPLATES, sendsToApp, TEMPLATES } from "../../../src/config/message-templates.ts";
+import { COHORT_TEMPLATES, isKnownTemplate, sendsToApp, TEMPLATES } from "../../../src/config/message-templates.ts";
 
 const VARIABLES = /\{\{(\d+)\}\}/g;
 /** Every template submitted, in both languages, but the login code: WhatsApp writes its words. */
@@ -132,6 +134,59 @@ describe("the templates submitted to WhatsApp", () => {
     expect(approvedTemplate("cohort_app_v1")).toMatchObject({ category: "marketing", takes: [1] });
     expect(approvedTemplate("cohort_app_v1")?.buttons.map((button) => button.kind)).toEqual(["app", "stop"]);
     for (const name of COHORT_TEMPLATES) expect(AWAITING_APPROVAL.has(name), name).toBe(false);
+  });
+});
+
+describe("a text's next version", () => {
+  const pairs = Object.entries(NEXT_VERSION).flatMap(([name, next]) =>
+    isKnownTemplate(name) && isKnownTemplate(next) ? [{ name, next }] : [],
+  );
+  const numbers = (text: string) => [...new Set([...text.matchAll(VARIABLES)].map((match) => Number(match[1])))].sort();
+
+  it("is sent once WhatsApp has approved it, and until then the one before it is", () => {
+    for (const { name, next } of pairs) {
+      expect(inForce(name, new Set([next])), name).toBe(name);
+      expect(inForce(name, new Set()), name).toBe(next);
+      expect(inForce(next, new Set()), next).toBe(next);
+    }
+    expect(inForce("visit_booked_v1")).toBe("visit_booked_v1");
+  });
+
+  it("takes no param the one before it lacks, in the same category, with the same picture and buttons", () => {
+    for (const { name, next } of pairs) {
+      const [before, after] = [approvedTemplate(name), approvedTemplate(next)];
+      if (before === null || after === null) throw new Error(`${next} is not submitted`);
+      const had = numbers(TEMPLATES[name]);
+      expect(had, next).toEqual(expect.arrayContaining(numbers(TEMPLATES[next])));
+      expect(after.category, next).toBe(before.category);
+      expect(after.imageHeader, next).toBe(before.imageHeader);
+      const kinds = [before, after].map(({ buttons }) => buttons.map((button) => button.kind));
+      expect(kinds[1], next).toEqual(kinds[0]);
+    }
+  });
+
+  // Out of the list before its Hindi is approved, it would go in English to someone who reads Hindi.
+  it("has Hindi words where the one before it does, and waits for those to be approved too", () => {
+    for (const { name, next } of pairs) {
+      expect(HINDI_TEXTS[next] === undefined, next).toBe(HINDI_TEXTS[name] === undefined);
+      if (HINDI_APPROVED.has(name) && !AWAITING_APPROVAL.has(next)) expect(HINDI_APPROVED.has(next), next).toBe(true);
+    }
+  });
+});
+
+describe("the templates about a service of someone's own hair patch", () => {
+  const OWN = (Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]).filter((name) => name.startsWith("own_patch_"));
+
+  it("say no price and wait for approval, the two that ask for a booking as marketing with a link to make one", () => {
+    expect(OWN).toHaveLength(5);
+    for (const name of OWN) {
+      expect(TEMPLATES[name], name).not.toMatch(/Rs\.|\{\{6\}\}/);
+      expect(AWAITING_APPROVAL.has(name), name).toBe(true);
+      const asks = name === "own_patch_welcome_v1" || name === "own_patch_nudge_v1";
+      expect(approvedTemplate(name)?.category, name).toBe(asks ? "marketing" : "utility");
+      const buttons = approvedTemplate(name)?.buttons.map((button) => button.kind);
+      if (asks) expect(buttons, name).toEqual(["link", "stop"]);
+    }
   });
 });
 

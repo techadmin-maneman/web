@@ -10,13 +10,13 @@ import { apiDate, clock, dayAfter, todayInIndia } from "./when.ts";
 
 type Named = Pick<JobSummary, "type" | "one_visit">;
 
-/** "Consultation and fit", or the kind: "Service". */
+/** "Demo and fit", or the kind: "Service". */
 export function kindName(job: Named): string {
   if (job.type === null) return copy.locked.title;
   return job.one_visit ? oneVisit.name : types[job.type];
 }
 
-/** The same in the card's line, in lower case: "consultation and fit", "service". */
+/** The same in the card's line, in lower case: "demo and fit", "service". */
 export function kindNameLower(job: Named): string {
   if (job.type === null) return copy.locked.title;
   return job.one_visit ? oneVisit.nameLower : typesLower[job.type];

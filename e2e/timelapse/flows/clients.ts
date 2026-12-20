@@ -83,10 +83,10 @@ export async function acquire(sim: Sim, wave: string, count: number, cohort: num
     await sim.steps.run(
       {
         wave,
-        workflow: "Lead → consultation",
+        workflow: "Lead → demo",
         app: "site",
         screen: "/book",
-        action: `${name} books a free consultation in ${place.pincode}`,
+        action: `${name} books a free demo in ${place.pincode}`,
         mode: "api",
       },
       async () => {
@@ -135,14 +135,14 @@ export async function acquire(sim: Sim, wave: string, count: number, cohort: num
           if (answer.status === 409) continue;
           check(
             answer.status === 201,
-            `the consultation answered ${String(answer.status)}: ${JSON.stringify(answer.body).slice(0, 200)}`,
+            `the demo answered ${String(answer.status)}: ${JSON.stringify(answer.body).slice(0, 200)}`,
           );
           booked = answer.body;
           break;
         }
         check(booked !== null, `every start offered in ${place.pincode} was refused as taken`);
         if (booked === null) return;
-        check(booked.state === "booked", `the consultation reads ${booked.state}`);
+        check(booked.state === "booked", `the demo reads ${booked.state}`);
         sim.world.clients.push(client);
       },
     );

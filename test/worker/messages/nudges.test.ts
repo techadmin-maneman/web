@@ -88,8 +88,8 @@ describe("a consultation's reminder", () => {
     expect((await queued()).map((row) => row.subject_id).sort()).toEqual([soon, oneVisit].sort());
     expect(await composeVisitMessage(env.DB, "consultation_soon", soon, PERSON)).toEqual({
       template: "consultation_soon_v1",
-      params: ["Rohit", "consultation", "Mon 21 Sep", expect.any(String) as string, "Imran", "", "", ""],
-      hindi: { 2: "कंसल्टेशन", 3: "सोम 21 सितंबर", 4: expect.any(String) as string },
+      params: ["Rohit", "demo", "Mon 21 Sep", expect.any(String) as string, "your technician", "", "", ""],
+      hindi: { 2: "डेमो", 3: "सोम 21 सितंबर", 4: expect.any(String) as string, 5: "आपके टेक्नीशियन" },
     });
   });
 
@@ -103,7 +103,7 @@ describe("a consultation's reminder", () => {
     await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T06:30:00.000Z' WHERE id = ?1")
       .bind(soon)
       .run();
-    expect(await isMessageStale(check)).toBe("the consultation is no longer in two hours");
+    expect(await isMessageStale(check)).toBe("the demo is no longer in two hours");
   });
 
   it("is not written while its template awaits WhatsApp's approval", async () => {

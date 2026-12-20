@@ -38,7 +38,7 @@ export const guidesPage = {
   description:
     "Straight answers on hair patches: how they compare with a transplant, and how they’re fitted, cared for and priced.",
   lead: "Straight answers, before you book anything.",
-  book: "Book a free consultation",
+  book: "Book a free demo",
   /** Beneath each guide: the others, and the range, the try-on and the home page's questions. */
   related: "More guides",
   tryOn: "See your new look",
@@ -85,7 +85,7 @@ export const guides: readonly Guide[] = [
         heading: "Which suits you",
         paragraphs: [
           "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair patch. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
-          "At the free consultation, your technician looks at your hair, tells you what a hair patch will and won’t do, and quotes before anything is fitted.",
+          "At the free demo, your technician looks at your hair, tells you what a hair patch will and won’t do, and quotes before anything is fitted.",
         ],
       },
     ],
@@ -109,7 +109,7 @@ export const guides: readonly Guide[] = [
         heading: "The hair and the base",
         paragraphs: [
           "Every strand is 100% real human hair, tied into the base by hand. The base is fine lace, monofilament mesh or a clear skin film, and it decides almost everything: how natural it looks, how cool it feels and how long it lasts.",
-          "The thinner the base, the better it looks and the sooner it wears. Your technician helps you choose at the consultation.",
+          "The thinner the base, the better it looks and the sooner it wears. Your technician helps you choose at the demo.",
         ],
       },
       {
@@ -181,7 +181,7 @@ export const guides: readonly Guide[] = [
         heading: "The hair",
         paragraphs: [
           "100% real human hair: cut, washed and styled like your own. It does not grow, so the hair patch is renewed when it wears.",
-          "Matched to you: colour and grey matched to your own hair in daylight, at the consultation.",
+          "Matched to you: colour and grey matched to your own hair in daylight, at the demo.",
         ],
       },
       {
@@ -207,11 +207,11 @@ export const guides: readonly Guide[] = [
     updated: "2026-12-13",
     title: "How a hair patch is fitted at home",
     description:
-      "What happens when a technician fits a hair patch at your home: the consultation, the colour match, the fit and the cut.",
+      "What happens when a technician fits a hair patch at your home: the demo, the colour match, the fit and the cut.",
     lead: "Your technician comes to you. No one sees you walk in anywhere.",
     sections: [
       {
-        heading: "The free consultation",
+        heading: "The free demo",
         paragraphs: [
           "Your technician measures your scalp, matches your colour to samples in daylight, grey included, and draws the hairline on your forehead in pencil for you to agree. You choose the base together, and you hear the price before anything is fitted.",
         ],
@@ -289,7 +289,7 @@ export const guides: readonly Guide[] = [
       {
         heading: "What we tell you",
         paragraphs: [
-          "At the consultation, before anything is fitted, your technician tells you what to expect from the base you choose.",
+          "At the demo, before anything is fitted, your technician tells you what to expect from the base you choose.",
         ],
       },
     ],
@@ -303,12 +303,12 @@ export const guides: readonly Guide[] = [
     searchTitle: "Hair patch cost: what decides the price — Mane Man",
     description:
       "What decides the price of a hair patch, what you pay for and when, and why you hear the price before anything is fitted.",
-    lead: "You hear the price at a free consultation, before anything is fitted or paid.",
+    lead: "You hear the price at a free demo, before anything is fitted or paid.",
     sections: [
       {
         heading: "What you pay for",
         paragraphs: [
-          "The hair patch itself, and the visits: the first fit, then a service visit about once a month. No consultation fee, no deposit, no package.",
+          "The hair patch itself, and the visits: the first fit, then a service visit about once a month. No demo fee, no deposit, no package.",
         ],
       },
       {
@@ -320,7 +320,7 @@ export const guides: readonly Guide[] = [
       {
         heading: "When you hear it",
         paragraphs: [
-          "At the free consultation, from your technician, before anything is fitted. If it isn’t for you, you owe nothing.",
+          "At the free demo, from your technician, before anything is fitted. If it isn’t for you, you owe nothing.",
         ],
       },
     ],
@@ -359,7 +359,7 @@ export const cityPage = {
   title: "Hair patches in {city}",
   /** "{searchCity}" is the city plus its other name, as in "Gurgaon (Gurugram)". */
   description:
-    "Hair patches in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The consultation is free.",
+    "Hair patches in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The demo is free.",
   /** Over the hero's footage, at its top left. */
   area: "{city} · home service",
   areas: "Areas we cover in {city}",

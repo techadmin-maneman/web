@@ -13,6 +13,7 @@ import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useEffect, useId, useState } from "react";
 import { COHORT_TEMPLATE_NAMES, renderMessage, type CohortTemplate } from "@rules/config/message-templates.ts";
+import { inForce } from "@rules/config/template-versions.ts";
 import form from "@maneman/ui/forms.module.css";
 import { BOOKING_URL } from "../content/common.ts";
 import { cohorts as words } from "../content/cohorts.ts";
@@ -40,7 +41,8 @@ type Preview =
   | { readonly state: "failed"; readonly requestId: string | null }
   | { readonly state: "asked"; readonly each: ReadonlyMap<CohortTemplate, Asked> };
 
-const messageOf = (template: CohortTemplate) => renderMessage(template, ["{first name}", bookingUrl]) ?? "";
+/** The words the send will use, in the version WhatsApp has approved. */
+const messageOf = (template: CohortTemplate) => renderMessage(inForce(template), ["{first name}", bookingUrl]) ?? "";
 
 /** What each template would do, asked at once, so choosing between them changes the figures at once. */
 async function askEach<Template extends CohortTemplate>({

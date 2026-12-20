@@ -3,7 +3,7 @@
 
 /** The kinds whose own words would read badly. */
 const NAMED: Readonly<Record<string, string>> = {
-  consultation_confirmation: "Consultation booked",
+  consultation_confirmation: "Demo booked",
   tryon_result: "Try-on result",
   upi_received: "UPI received",
 };

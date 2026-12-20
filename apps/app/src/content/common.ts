@@ -127,7 +127,7 @@ export const calendar = {
 
 /** Each kind of visit, as the design names it. */
 export const VISIT_TYPES = {
-  consultation: "Consultation",
+  consultation: "Demo",
   first_fit: "First fit",
   service: "Service visit",
   replacement: "Replacement",
@@ -137,7 +137,7 @@ export const VISIT_TYPES = {
 export const OTHER_VISIT = "Visit";
 
 // A consultation and fit in one visit, as the site and the technician's phone call it.
-export const ONE_VISIT = "Consultation and fit";
+export const ONE_VISIT = "Demo and fit";
 
 /** How long a visit takes, or took, word for word as the site says it: "90 minutes", "3 hours". */
 export const visitLength = lengthWords;
@@ -166,7 +166,7 @@ export const messages = {
   book: "I’d like to book my next visit",
   bookFirstFit: "I’d like to book my first fit",
   bookReplacement: "I’d like to book my replacement",
-  bookOwnPatch: "I’d like my own patch serviced",
+  bookOwnPatch: "I’d like my own hair patch serviced",
   document: (what: string, reference: string) => `Please send me the ${what.toLowerCase()} for ${reference}.`,
   // A visit's invoice that has not come in the day it should have.
   lateInvoice: (what: string, date: string) => `Please send me the invoice for my ${what.toLowerCase()} on ${date}.`,
@@ -188,7 +188,7 @@ export const empty = {
   },
   payments: {
     title: "Payments",
-    lines: ["Nothing to pay yet.", "Your consultation is free."],
+    lines: ["Nothing to pay yet.", "Your demo is free."],
   },
   // A consultation and fit in one visit, booked with nothing paid.
   paymentsOneVisit: {

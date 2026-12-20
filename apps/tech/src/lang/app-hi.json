@@ -17,12 +17,13 @@
     "That hair patch can’t be fitted from your kit. Pick another.": "उस हेयर पैच को आपकी किट से फ़िट नहीं किया जा सकता। दूसरा चुनें।",
     "Pick the hair patch": "हेयर पैच चुनें",
     "Couldn’t send this step": "यह स्टेप भेजा नहीं जा सका",
-    "Current patch": "मौजूदा पैच",
-    "Pick their current patch": "उनका मौजूदा पैच चुनें",
-    "French lace": "फ़्रेंच लेस",
-    "Mono": "मोनो",
-    "Silk": "सिल्क",
-    "Skin": "स्किन",
+    "Current hair patch": "मौजूदा हेयर पैच",
+    "Pick their current hair patch": "उनका मौजूदा हेयर पैच चुनें",
+    "Essential": "Essential",
+    "Active": "Active",
+    "Natural": "Natural",
+    "Celebrity": "Celebrity",
+    "Others": "अन्य",
     "Not known": "पता नहीं",
     "Scan the label instead": "इसके बजाय लेबल स्कैन करें",
     "No labels? Receive all": "लेबल नहीं हैं? सब लें",
@@ -89,15 +90,15 @@
     "Close without fitting?": "बिना फ़िट किए बंद करें?",
     "Closed": "बंद",
     "Closed out": "बंद हो गया",
-    "Closing sends the payment link, or ends a declined visit as a free consultation.": "बंद करने पर पेमेंट लिंक जाएगा, या मना करने पर विज़िट फ़्री कंसल्टेशन के तौर पर बंद होगी।",
+    "Closing sends the payment link, or ends a declined visit as a free demo.": "बंद करने पर पेमेंट लिंक जाएगा, या मना करने पर विज़िट फ़्री डेमो के तौर पर बंद होगी।",
     "Codes aren’t going out right now. Try again shortly.": "अभी कोड नहीं जा रहे। थोड़ी देर में फिर से कोशिश करें।",
     "We couldn’t confirm you’re a person. Try again.": "हम पुष्टि नहीं कर पाए कि आप इंसान हैं। फिर से कोशिश करें।",
     "Colour faded": "रंग फीका पड़ा",
     "Compare with before": "पहले वाली से मिलाएँ",
     "Compare with last visit": "पिछली विज़िट से मिलाएँ",
-    "Consultation and fit checklist": "कंसल्टेशन और फ़िट की चेकलिस्ट",
-    "Consultation checklist": "कंसल्टेशन की चेकलिस्ट",
-    "Consultations": "कंसल्टेशन",
+    "Demo and fit checklist": "डेमो और फ़िट की चेकलिस्ट",
+    "Demo checklist": "डेमो की चेकलिस्ट",
+    "Demos": "डेमो",
     "Consumables used": "इस्तेमाल हुआ सामान",
     "Copied": "कॉपी हो गया",
     "Copy": "कॉपी करें",
@@ -118,7 +119,7 @@
     "Distance": "दूरी",
     "Door photo": "दरवाज़े की फ़ोटो",
     "Edges lifting": "किनारे उठ रहे हैं",
-    "Ends as a free consultation. Nothing to pay.": "फ़्री कंसल्टेशन के तौर पर बंद होगी। कोई पेमेंट नहीं।",
+    "Ends as a free demo. Nothing to pay.": "फ़्री डेमो के तौर पर बंद होगी। कोई पेमेंट नहीं।",
     "Enter your 10-digit mobile number.": "अपना 10 अंकों का मोबाइल नंबर डालें।",
     "February": "फ़रवरी",
     "Finasteride": "फ़िनास्टेराइड",
@@ -213,7 +214,7 @@
     "Note for ops (optional)": "ऑप्स के लिए नोट (ज़रूरी नहीं)",
     "Nothing asked for.": "कुछ नहीं माँगा।",
     "Nothing booked needs consumables.": "बुक हुए किसी जॉब के लिए सामान नहीं चाहिए।",
-    "Nothing is fitted. The visit ends as a free consultation.": "कुछ फ़िट नहीं हुआ। विज़िट फ़्री कंसल्टेशन के तौर पर बंद होगी।",
+    "Nothing is fitted. The visit ends as a free demo.": "कुछ फ़िट नहीं हुआ। विज़िट फ़्री डेमो के तौर पर बंद होगी।",
     "Nothing more can be sent for it.": "इसके लिए अब और कुछ नहीं भेजा जा सकता।",
     "Nothing on sale yet.": "अभी बिक्री के लिए कुछ नहीं।",
     "Nothing used. Why?": "कुछ इस्तेमाल नहीं हुआ। क्यों?",
@@ -440,7 +441,7 @@
     "closed": "बंद",
     "ear in the centre": "कान बीच में",
     "fit to book": "फ़िट बुक करना है",
-    "free consultation": "फ़्री कंसल्टेशन",
+    "free demo": "फ़्री डेमो",
     "hand back the expired stock and ops are told": "एक्सपायर हुआ सामान लौटाएँ, ऑप्स को बताया गया",
     "last visit": "पिछली विज़िट",
     "leave now": "अभी निकलें",
@@ -463,7 +464,7 @@
     "Type it instead": "इसके बजाय टाइप करें",
     "the rest to come": "बाकी आने वाले हैं",
     "Length runs front to back, width side to side.": "लंबाई आगे से पीछे, चौड़ाई एक ओर से दूसरी ओर।",
-    "Nothing in your kit can be fitted without a label now. Scan the piece’s label.": "अब आपकी किट में बिना लेबल वाला कुछ भी फ़िट नहीं हो सकता। पीस का लेबल स्कैन करें।",
+    "Nothing in your kit can be fitted without a label now. Scan the hair patch’s label.": "अब आपकी किट में बिना लेबल वाला कुछ भी फ़िट नहीं हो सकता। हेयर पैच का लेबल स्कैन करें।",
     "Earlier week": "पिछला हफ़्ता",
     "Later week": "अगला हफ़्ता",
     "No jobs": "कोई जॉब नहीं",
@@ -508,7 +509,7 @@
     "Nothing to pay. Start the fit.": "कोई पेमेंट नहीं। फ़िट शुरू करें।",
     "Waiting for the client to pay": "क्लाइंट के पेमेंट का इंतज़ार",
     "Waiting for ops to refund": "ऑप्स के रिफ़ंड का इंतज़ार",
-    "Ends as a consultation. Ops will call to book the fit.": "कंसल्टेशन के रूप में खत्म होगा। ऑप्स फ़िट बुक करने के लिए कॉल करेंगे।",
+    "Ends as a demo. Ops will call to book the fit.": "डेमो के रूप में खत्म होगा। ऑप्स फ़िट बुक करने के लिए कॉल करेंगे।",
     "The client approves and pays in their app before you fit.": "आपके फ़िट करने से पहले क्लाइंट अपने ऐप में मंज़ूरी देकर पेमेंट करेंगे।",
     "Request items": "आइटम मँगवाएँ",
     "Tools": "टूल",
@@ -551,18 +552,18 @@
     "Waiting for the client to accept": "क्लाइंट की मंज़ूरी का इंतज़ार",
     "Send again": "फिर से भेजें",
     "What they accept": "वे क्या मंज़ूर करते हैं",
-    "We’ll handle it with care. We can’t guarantee a patch we didn’t supply.": "हम इसे ध्यान से संभालेंगे। जो पैच हमने नहीं दिया, उसकी गारंटी नहीं दे सकते।",
+    "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.": "हम इसे ध्यान से संभालेंगे। जो हेयर पैच हमने नहीं दिया, उसकी गारंटी नहीं दे सकते।",
     "The client hasn’t accepted in their app yet.": "क्लाइंट ने अभी अपने ऐप में मंज़ूरी नहीं दी है।",
     "Can’t be serviced": "सर्विस नहीं हो सकती",
-    "Photo of the patch": "पैच की फ़ोटो",
+    "Photo of the hair patch": "हेयर पैच की फ़ोटो",
     "The visit closes and the client is refunded in full.": "विज़िट बंद होगी और क्लाइंट को पूरा रिफ़ंड मिलेगा।",
     "The visit closes and the client gets the free visit back.": "विज़िट बंद होगी और क्लाइंट को फ़्री विज़िट वापस मिलेगी।",
     "The visit closes.": "विज़िट बंद होगी।",
     "Free visit given back": "फ़्री विज़िट वापस दी गई",
-    "Take a photo of the patch first": "पहले पैच की फ़ोटो लें",
+    "Take a photo of the hair patch first": "पहले हेयर पैच की फ़ोटो लें",
     "Close and refund": "बंद करें और रिफ़ंड दें",
-    "The whole patch in the frame": "पूरा पैच फ़्रेम में",
-    "The camera’s view of the patch": "कैमरे में पैच",
+    "The whole hair patch in the frame": "पूरा हेयर पैच फ़्रेम में",
+    "The camera’s view of the hair patch": "कैमरे में हेयर पैच",
     "Closed, not serviced": "बंद, सर्विस नहीं हुई",
     "not serviced": "सर्विस नहीं हुई",
     "Refunded in full": "पूरा रिफ़ंड"
@@ -680,8 +681,8 @@
       "hi": "समय से पहले उतरा · $1"
     },
     {
-      "match": "^From consultation, ([^·]+)$",
-      "hi": "कंसल्टेशन से, $1"
+      "match": "^From demo, ([^·]+)$",
+      "hi": "डेमो से, $1"
     },
     {
       "match": "^Taken ([^·]+)$",
@@ -1104,8 +1105,8 @@
       "hi": "पूरा: $1"
     },
     {
-      "match": "^Ends as a consultation\\. Ops will call to book ([^·]+); it’s paid at that visit\\.$",
-      "hi": "कंसल्टेशन के तौर पर बंद होगी। ऑप्स $1 बुक करने के लिए कॉल करेंगे; पेमेंट उसी विज़िट पर होगा।"
+      "match": "^Ends as a demo\\. Ops will call to book ([^·]+); it’s paid at that visit\\.$",
+      "hi": "डेमो के तौर पर बंद होगी। ऑप्स $1 बुक करने के लिए कॉल करेंगे; पेमेंट उसी विज़िट पर होगा।"
     },
     {
       "match": "^Expired ([^·]+)$",
@@ -1164,8 +1165,8 @@
       "hi": "खत्म, $1 कम"
     },
     {
-      "match": "^Piece fitted: ([^·]+)$",
-      "hi": "फ़िट किया पीस: $1"
+      "match": "^Hair patch fitted: ([^·]+)$",
+      "hi": "फ़िट किया हेयर पैच: $1"
     },
     {
       "match": "^Reference photo: ([^·]+)$",
@@ -1288,8 +1289,8 @@
       "hi": "$1 बुकिंग"
     },
     {
-      "match": "^([^·]+) pieces$",
-      "hi": "$1 पीस"
+      "match": "^([^·]+) hair patches$",
+      "hi": "$1 हेयर पैच"
     },
     {
       "match": "^([^·]+) visits? since ([^·]+)$",

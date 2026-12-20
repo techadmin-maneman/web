@@ -30,9 +30,9 @@ import { migratedDatabase } from "../d1-over-sqlite.ts";
 describe("staging's marks", () => {
   it("are the label before a summary or description, and the names our scripts give", () => {
     for (const marked of [
-      "Staging test: Consultation for Staging test",
+      "Staging test: Demo for Staging test",
       "Staging test: Razorpay payment pay_1",
-      "Load test: Consultation",
+      "Load test: Demo",
       "Staging test",
       "Staging test convert",
       "Load test",
@@ -42,7 +42,7 @@ describe("staging's marks", () => {
   });
 
   it("are carried by nothing a person wrote, however like a test it looks", () => {
-    for (const unmarked of ["Staging Test Client", "staging test", "Consultation for Rohit", "Testing", "", null]) {
+    for (const unmarked of ["Staging Test Client", "staging test", "Demo for Rohit", "Testing", "", null]) {
       expect(isStagingMarked(unmarked), String(unmarked)).toBe(false);
     }
     expect(looksLikeATest("Staging Test Client")).toBe(true);

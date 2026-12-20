@@ -74,7 +74,7 @@ test("opens a hair system’s labels after its delivery, the latest batch ticked
 
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
-  await expect(labels.getByLabel(stockLabels.item)).toHaveValue(HAIR.code);
+  await expect(labels.getByLabel(stockLabels.item, { exact: true })).toHaveValue(HAIR.code);
   await expect(labels.getByLabel(stockLabels.place)).toHaveValue("central");
   await expect(labels.getByRole("checkbox", { name: stockLabels.batch("Mon 21 Sep, 12 pm", 2) })).toBeChecked();
   await expect(labels.getByRole("checkbox", { name: stockLabels.batch("Mon 14 Sep, 12 pm", 1) })).not.toBeChecked();
@@ -108,7 +108,7 @@ test("labels the pieces a place held before labels", async ({ page }) => {
   });
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
-  await labels.getByLabel(stockLabels.item).selectOption({ label: HAIR.name });
+  await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: HAIR.name });
   await expect(labels).toContainText(stockLabels.unlabelled(4));
   const sent = posted(page, "/api/stock/units");
   await labels.getByRole("button", { name: stockLabels.labelThem(4) }).click();
@@ -124,7 +124,7 @@ test("prints a lot’s label for each of its boxes", async ({ page }) => {
   const printed = await catchPrints(page);
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
-  await labels.getByLabel(stockLabels.item).selectOption({ label: "Tape strips" });
+  await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: "Tape strips" });
   await labels.getByLabel(stockLabels.copies).fill("3");
   await labels.getByRole("button", { name: stockLabels.print(3) }).click();
   await expect
@@ -146,7 +146,7 @@ test("prints each tool’s own label", async ({ page }) => {
   const printed = await catchPrints(page);
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
-  await labels.getByLabel(stockLabels.item).selectOption({ label: CLIPPER.name });
+  await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: CLIPPER.name });
   await expect(labels.getByRole("rowheader")).toHaveText(["T-0002", "T-0001"]);
   await labels.getByRole("button", { name: stockLabels.print(2) }).click();
   await expect.poll(printed).toEqual([`T-0002${CLIPPER.name}`, `T-0001${CLIPPER.name}`]);
@@ -162,7 +162,7 @@ test("prints the labels alone on the page", async ({ page }) => {
   });
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
-  await labels.getByLabel(stockLabels.item).selectOption({ label: "Tape strips" });
+  await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: "Tape strips" });
   await labels.getByRole("button", { name: stockLabels.print(1) }).click();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#label-sheet")).toBeVisible();

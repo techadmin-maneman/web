@@ -109,6 +109,7 @@ const SECOND_IS_NOT_THE_VISIT: ReadonlySet<string> = new Set([
   "waitlist_listed_v1",
   "waitlist_listed_alert_v1",
   "launch_alert_v1",
+  "launch_alert_v2",
   "friend_fitted_v2",
   "friend_fitted_each_v1",
   "friend_fitted_yours_v1",

@@ -111,12 +111,12 @@ describe("a draft's technician", () => {
       rules: { booking: BOOKING_RULES, drive: DRIVE_ESTIMATE, times: DRIVE_TIMES, learning: DRIVE_LEARNING },
     });
 
-  it("is not named to the client, nor on the technician's list, until it is fixed", async () => {
-    expect(await told()).toContain("with our technician");
+  it("is not named to the client, and is on the technician's list only once it is fixed", async () => {
+    expect(await told()).toContain("with your technician");
     expect(await theirs()).toHaveLength(0);
 
     await env.DB.prepare("UPDATE appointments SET technician_draft = 0 WHERE id = ?1").bind(visitId).run();
-    expect(await told()).toContain("with Imran");
+    expect(await told()).toContain("with your technician");
     expect(await theirs()).toHaveLength(1);
   });
 });

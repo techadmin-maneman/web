@@ -14,14 +14,14 @@ export const isAFitting = (type: VisitType | null): boolean => type !== null && 
 
 /** What each kind of visit is called, as clients, technicians and ops read it. */
 export const VISIT_TYPE_NAMES: Readonly<Record<VisitType, string>> = {
-  consultation: "Consultation",
+  consultation: "Demo",
   first_fit: "First fit",
   service: "Service visit",
   replacement: "Replacement",
 };
 
 /** A consultation and fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md), as clients read it. */
-export const ONE_VISIT_NAME = "Consultation and fit";
+export const ONE_VISIT_NAME = "Demo and fit";
 
 /**
  * The tier of a kind's standard service, which a booking that names none is for while it is offered, and the late

@@ -49,7 +49,7 @@ describe("something wrong, told from the app", () => {
         direction: "note",
         author: "system",
         text:
-          "From the app. Piece MM-NAT-4417-A, fitted 1 Aug 2026 · replacement due 1 Feb 2027 · " +
+          "From the app. Hair patch MM-NAT-4417-A, fitted 1 Aug 2026 · replacement due 1 Feb 2027 · " +
           "no supplier receipt on record",
       },
     ]);
@@ -91,7 +91,7 @@ describe("something wrong, told from the app", () => {
       { direction: "in", text: "MM-ISS-0001 · A visit or technician:\nThe adhesive itched." },
       {
         direction: "note",
-        text: "From the app. About the first fit of Sat 1 Aug with Sana Mirza. No piece on record.",
+        text: "From the app. About the first fit of Sat 1 Aug with Sana Mirza. No hair patch on record.",
       },
     ]);
   });

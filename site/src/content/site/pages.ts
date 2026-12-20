@@ -14,8 +14,8 @@ const CODE_EXPIRED = "Your WhatsApp code has expired.";
 export const booking = {
   /** The page's heading follows what the form books, and where we do not come yet, the waitlist. */
   title: "Meet your hair again. Completely private, right at home.",
-  titleOneVisit: "Book a consultation and fit",
-  titleOwnPatch: "Your patch, serviced at home.",
+  titleOneVisit: "Book a demo and fit",
+  titleOwnPatch: "Your hair patch, serviced at home.",
   /** What a phone's top bar names the flow, once a service of their own patch is what it books. */
   shortOwnPatch: "Service",
   titleWaitlist: "Not in your area yet",
@@ -32,7 +32,7 @@ export const booking = {
   step: "Step {at} · {name}",
   steps: { you: "About you", visit: "Your visit", address: "Your address", list: "The list" },
   /** The first step's last button, once the pincode is one we serve. Its arrow keeps to the last word. */
-  start: "Book your free consultation\u00a0→",
+  start: "Book your free demo\u00a0→",
   /** The first step's first button, which keeps the name and number and sends the code; and the visit's. */
   next: "Continue",
   confirmNumber: "Confirm my number",
@@ -108,7 +108,7 @@ export const pageTitles = {
   // Gurgaon, the one city ops serve; the next city goes here when it opens.
   home: "Hair patches, fitted at home in Gurgaon — Mane Man",
   tryOn: "Try on a hair patch with one photo — Mane Man",
-  book: "Book a free home consultation — Mane Man",
+  book: "Book a free home demo — Mane Man",
   privacy: "Privacy — Mane Man",
   terms: "Terms — Mane Man",
   aftercare: "Aftercare — Mane Man",
@@ -123,11 +123,11 @@ export const pageTitles = {
 /** Each page's description, for search results and shared links: plain spaces, as it leaves the page. */
 export const pageDescriptions = {
   home: plainSpaces(
-    "Non-surgical hair replacement in Gurgaon (Gurugram). A hair patch in 100% real human hair, fitted at your home by a trained technician. Free consultation.",
+    "Non-surgical hair replacement in Gurgaon (Gurugram). A hair patch in 100% real human hair, fitted at your home by a trained technician. Free demo.",
   ),
   tryOn: plainSpaces(`See a hair patch on your own photo before you book. ${tryOnTeaser.body} No visit needed.`),
   book: plainSpaces(
-    `A free consultation at home in Gurgaon, ${visitLength.consultation} long. A technician measures, colour-matches and maps the hairline. You owe nothing if it isn’t for you.`,
+    `A free demo at home in Gurgaon, ${visitLength.consultation} long. A technician measures, colour-matches and maps the hairline. You owe nothing if it isn’t for you.`,
   ),
   privacy: "What Mane Man keeps about you, who processes it, how long it is kept, and how to have it erased.",
   terms: "The terms of Mane Man’s hair patch service.",

@@ -62,9 +62,9 @@ describe("cleanUsageEvent", () => {
     expect(cleanUsageEvent(invite, SITE).properties).not.toHaveProperty("title");
     const book = {
       event: "$pageview",
-      properties: { $current_url: "https://maneman.in/book", title: "Book a free consultation — Mane Man" },
+      properties: { $current_url: "https://maneman.in/book", title: "Book a free demo — Mane Man" },
     };
-    expect(cleanUsageEvent(book, SITE).properties.title).toBe("Book a free consultation — Mane Man");
+    expect(cleanUsageEvent(book, SITE).properties.title).toBe("Book a free demo — Mane Man");
   });
 
   it("leaves out each place the pointer was over what is not recorded, and an entry of those alone", () => {

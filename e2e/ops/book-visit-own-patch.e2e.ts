@@ -12,7 +12,7 @@ const BOOK = "POST /api/visits";
 test("books the service of a patch we did not supply, by payment link", async ({ page }) => {
   const own = {
     tier: "own_patch",
-    name: "Service, your own patch",
+    name: "Service, your own hair patch",
     minutes: 60,
     price: { amount_ex_gst: 101_695, amount: 120_000, gst_percent: 18 },
   };

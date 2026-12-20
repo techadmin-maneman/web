@@ -23,7 +23,7 @@ describe("the WhatsApp menu's buttons", () => {
     for (const text of ["Book a visit", "Book consultation"]) expect(pressOf({ text }, ours)).toBe("book");
     expect(pressOf({ text: "हमसे बात करें " }, ours)).toBe("talk");
     expect(pressOf({ text: "LANGUAGE" }, ours)).toBe("language");
-    expect(pressOf({ text: "I want to book a consultation", button: null }, ours)).toBeNull();
+    expect(pressOf({ text: "I want to book a demo", button: null }, ours)).toBeNull();
     expect(pressOf({ text: "Confirm", button: "someone-elses" }, ours)).toBeNull();
   });
 
@@ -63,9 +63,10 @@ describe("what the WhatsApp menu answers", () => {
   });
 
   it.each([
+    ["Hi, I’d like to book a demo.", "book"],
+    ["hi, i'd like to book a demo.", "book"],
     ["Hi, I’d like to book a consultation.", "book"],
-    ["hi, i'd like to book a consultation.", "book"],
-    ["Hi, I’d like to book a consultation. (code M7K2Q9XP)", "book"],
+    ["Hi, I’d like to book a demo. (code M7K2Q9XP)", "book"],
     ["Hi, I’d like to see my new look.", "look"],
     ["विज़िट बुक करें", "book"],
     ["कंसल्टेशन बुक करें", "book"],
@@ -73,7 +74,7 @@ describe("what the WhatsApp menu answers", () => {
     ["Talk to us", null],
     ["English", null],
     ["Hi, I’d like to know more.", null],
-    ["Can I book a consultation in Delhi?", null],
+    ["Can I book a demo in Delhi?", null],
     ["", null],
     [null, null],
   ])("reads what someone came for from %j: %j", (text, reason) => {

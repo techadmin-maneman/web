@@ -282,7 +282,7 @@ describe("the not fitted reasons ops keep", () => {
       .bind(JOB)
       .run();
     const saved = await job.opsPost("/api/job-sheet/not-fitted-reasons", {
-      items: [{ code: "piece_damaged", label: "Piece damaged" }, { label: "Base too small" }],
+      items: [{ code: "piece_damaged", label: "Hair patch damaged" }, { label: "Base too small" }],
     });
     expect((await saved.json<Sheet>()).not_fitted_reasons.items.map((reason) => reason.code)).toEqual([
       "piece_damaged",
@@ -290,7 +290,7 @@ describe("the not fitted reasons ops keep", () => {
     ]);
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ not_fitted_reasons: unknown }>();
     expect(card.not_fitted_reasons).toEqual([
-      { id: "piece_damaged", label: "Piece damaged" },
+      { id: "piece_damaged", label: "Hair patch damaged" },
       { id: "base_too_small", label: "Base too small" },
     ]);
 
@@ -327,7 +327,7 @@ describe("the not fitted reasons ops keep", () => {
       groups: { group: string; tasks: { facts: { not_fitted: string | null } }[] }[];
     }>();
     const [task] = board.groups.find((each) => each.group === "partial_visit")?.tasks ?? [];
-    expect(task?.facts.not_fitted).toBe("Piece damaged");
+    expect(task?.facts.not_fitted).toBe("Hair patch damaged");
     const client = await (
       await job.opsGet(`/api/clients/${PERSON}`)
     ).json<{
@@ -337,7 +337,7 @@ describe("the not fitted reasons ops keep", () => {
       };
     }>();
     const visit = [...client.visits.upcoming, ...client.visits.past].find((each) => each.id === JOB);
-    expect(visit?.not_fitted_reason).toEqual({ code: "piece_damaged", label: "Piece damaged" });
+    expect(visit?.not_fitted_reason).toEqual({ code: "piece_damaged", label: "Hair patch damaged" });
   });
 
   it("are none on a visit that fits nothing", async () => {

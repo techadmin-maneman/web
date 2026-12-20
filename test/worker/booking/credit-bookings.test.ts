@@ -70,7 +70,7 @@ describe("booking with a credit", () => {
     const composed = await composeVisitMessage(env.DB, "payment_receipt", visitId, PERSON);
     expect("skip" in composed ? composed : renderMessage(composed.template, composed.params)).toBe(
       // Three days ahead, its technician is named the evening before (ADR 0290).
-      "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with our technician, covered by one of your free service visits.",
+      "Hi Rohit, you're booked.\nYour service visit is Thu 24 Sep, 12–12:30 pm, with your technician, covered by one of your free service visits.",
     );
   });
 

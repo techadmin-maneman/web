@@ -125,7 +125,7 @@ export async function payStatement(sim: Sim, wave: string, month: string): Promi
       await expect(sim.desk.page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       if (partialFits > 0)
         sim.world.notes.push(
-          `${month}: pay counts ${String(partialFits)} fits closed "Can't fit today" at the consultation rate`,
+          `${month}: pay counts ${String(partialFits)} fits closed "Can't fit today" at the demo rate`,
         );
       check(faults.length === 0, faults.slice(0, 6).join("; "));
     },

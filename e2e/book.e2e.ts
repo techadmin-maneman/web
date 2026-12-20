@@ -321,7 +321,7 @@ test("restates the day and window booked, says what the visit asks, and offers i
     (await page.getByRole("link", { name: referralCopy.referral.booked.calendar.google }).getAttribute("href")) ?? "",
   );
   expect(google.searchParams.get("dates")).toBe("20260925T033000Z/20260925T063000Z");
-  expect(google.searchParams.get("text")).toBe("Mane Man consultation");
+  expect(google.searchParams.get("text")).toBe("Mane Man demo");
   const file = page.getByRole("link", { name: referralCopy.referral.booked.calendar.file });
   await expect(file).toHaveAttribute("download", "mane-man-visit.ics");
   const ics = decodeURIComponent((await file.getAttribute("href"))?.split(",")[1] ?? "");
@@ -388,8 +388,8 @@ test("offers the consultation and fit in one visit, and says what it holds", asy
 
   const plan = page.getByRole("group", { name: referralCopy.referral.consultation.plan.legend });
   await expect(plan.getByRole("radio")).toHaveCount(3);
-  await plan.getByRole("radio", { name: "Consultation and fit" }).check();
-  await expect(plan.getByRole("radio", { name: "Consultation and fit" })).toBeChecked();
+  await plan.getByRole("radio", { name: "Demo and fit" }).check();
+  await expect(plan.getByRole("radio", { name: "Demo and fit" })).toBeChecked();
   await expect(page.getByText(referralCopy.referral.consultation.plan.oneVisitNote)).toBeVisible();
   // When it starts, a laptop's alone; a phone's note says only how it is paid (ADR 0269).
   const when = page.getByText(/^Starts in the morning or the afternoon\./);
@@ -419,7 +419,7 @@ test("says the one visit is paid in the app before the fit, where it is", async 
   const words = referralCopy.referral;
   await page
     .getByRole("group", { name: words.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit" })
+    .getByRole("radio", { name: "Demo and fit" })
     .check();
   await expect(page.getByText(words.consultation.plan.oneVisitInAppNote)).toBeVisible();
   await expect(page.getByText(words.consultation.plan.oneVisitNote)).toHaveCount(0);
@@ -435,7 +435,7 @@ async function bookOneVisitWithCode(page: Page, code: string): Promise<void> {
   await openForm(page);
   await page
     .getByRole("group", { name: referralCopy.referral.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit" })
+    .getByRole("radio", { name: "Demo and fit" })
     .check();
   await toAddress(page);
   await page.getByLabel(referralCopy.referral.consultation.code.label).fill(code);
@@ -506,12 +506,12 @@ test("offers the one visit the morning and the afternoon, never the evening, and
   const times = startTimes(page);
   await times.getByRole("radio", { name: "4:30 pm" }).check();
 
-  await plan.getByRole("radio", { name: "Consultation and fit" }).check();
+  await plan.getByRole("radio", { name: "Demo and fit" }).check();
   await expect(times.getByRole("radio")).toHaveCount(4);
   await expect(times.getByText("Evening")).toHaveCount(0);
   await expect(times.getByRole("radio", { name: "9 am" })).toBeChecked();
 
-  await plan.getByRole("radio", { name: "Consultation · 60 minutes", exact: true }).check();
+  await plan.getByRole("radio", { name: "Demo · 60 minutes", exact: true }).check();
   await expect(times.getByRole("radio")).toHaveCount(6);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.booking.title);
 

@@ -174,7 +174,7 @@ owner confirms the plain names):
 | Site        | Opened the home page, a city page, a guide; Watched the hero film             |
 | Site        | Started a try-on; Uploaded a photo; Made a try-on look; Try-on failed         |
 | Site        | Started booking; Gave name and number; Entered a pincode; Area not served     |
-| Site        | Picked a consultation time; Booked a consultation; Joined the waitlist        |
+| Site        | Picked a demo time; Booked a demo; Joined the waitlist                        |
 | Site        | Opened an invite link; Tapped WhatsApp; Tapped call                           |
 | Site        | Opened a payment link; Paid by link                                           |
 | App         | Opened the app; Opened a visit; Rescheduled; Cancelled a visit                |
@@ -182,7 +182,7 @@ owner confirms the plain names):
 | App         | Paid in the app; Payment failed                                               |
 | App         | Opened photos; Opened before and after; Opened rewards; Shared an invite      |
 | App         | Raised an issue; Opened an alert; Changed a privacy choice                    |
-| Server      | Consultation booked; Consultation done; Fit booked; Fit done                  |
+| Server      | Demo booked; Demo done; Fit booked; Fit done                                  |
 | Server      | First fit paid; Service paid; Refunded; Visit missed; Issue raised            |
 | Server, PR3 | Sent a cohort message                                                         |
 

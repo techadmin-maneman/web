@@ -217,7 +217,7 @@ async function notSoon(db: D1Database, appointmentId: string, now: Date): Promis
   if (start === null) return null;
   const minutes = (Date.parse(start) - now.getTime()) / MINUTE_MS;
   // A move of a quarter hour later leaves "today, at this time" true enough.
-  if (minutes <= 0 || minutes > CONSULTATION_SOON_MINUTES + 15) return "the consultation is no longer in two hours";
+  if (minutes <= 0 || minutes > CONSULTATION_SOON_MINUTES + 15) return "the demo is no longer in two hours";
   return null;
 }
 

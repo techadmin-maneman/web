@@ -119,17 +119,18 @@ export const CLIENT_SETTINGS = [
   {
     // A patch we did not supply (docs/decisions/0407-the-patch-they-wear.md).
     name: "patch_wear",
-    title: "Patches from elsewhere",
-    note: "How many months each type is worn, which gives the month one ends, and how many days before it Care call. A patch already recorded keeps its month.",
+    title: "Hair patches from elsewhere",
+    note: "How many months each type is worn, which gives the month one ends, and how many days before it Care call. A hair patch already recorded keeps its month.",
     unit: "months",
     min: 1,
     max: 90,
     keys: PATCH_RULE_KEYS,
     bounds: {
-      french_lace: { min: 1, max: 24 },
       mono: { min: 1, max: 24 },
+      french_lace: { min: 1, max: 24 },
       silk: { min: 1, max: 24 },
       skin: { min: 1, max: 24 },
+      other: { min: 1, max: 24 },
       call_days: { min: 1, max: 90, unit: "days" },
     },
     fallback: PATCH_RULE,

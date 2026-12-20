@@ -70,7 +70,7 @@ const ATTRIBUTION_PART: Part = {
   fields: {
     attributed_channel: words("Channel"),
     last_touch_channel: words("Latest channel"),
-    settled_at: time("Settled when your first consultation was booked"),
+    settled_at: time("Settled when your first demo was booked"),
     heard_from: words("What you told us"),
     heard_from_other: text("In your words"),
     heard_from_at: time("Told us"),

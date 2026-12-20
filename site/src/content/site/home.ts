@@ -31,9 +31,9 @@ export const header = {
   },
   /** The client app's sign-in, where the app answers (site/src/lib/app-link.ts). */
   signIn: "Sign in",
-  book: "Book a free consultation",
+  book: "Book a free demo",
   /** The same button on a phone, where the full words would run into the wordmark. */
-  bookShort: "Free consultation",
+  bookShort: "Free demo",
 };
 
 export const stickyBar = {
@@ -102,7 +102,7 @@ export const hero = {
   title: "A full head of hair, matched to your own.",
   body: "Your technician comes when it suits you, matches a hair patch to your hair and fits it.",
   tryOn: "See your new look",
-  book: "Book a free consultation",
+  book: "Book a free demo",
   // The footage and the opening line loop, so both can be stopped (WCAG 2.2.2).
   pause: "Pause",
   play: "Play",
@@ -162,7 +162,7 @@ export const norwood = {
   ] satisfies NorwoodStage[],
   /** The last card: a hairline restored, after the five stages. Its picture is media.ts's norwoodRestored. */
   restored: `From these to this in ${visitLength.firstFit}.`,
-  book: "Book a free consultation",
+  book: "Book a free demo",
   /** A phone's choice of stage over its picture (ADR 0263), and each option said aloud. */
   picker: "Choose your stage",
   pickerOption: "Stage {numeral}, {name}",
@@ -226,7 +226,7 @@ export const howItWorks = {
   steps: [
     {
       number: "01",
-      title: "Consultation at home",
+      title: "Demo at home",
       body: "Your scalp measured, your colour matched in daylight, and your hair patch chosen with you. Then see how one looks on you, for real.",
       meta: `${capitalised(visitLength.consultation)} · free`,
     },
@@ -301,7 +301,7 @@ export const faq = {
     },
     {
       q: "How do you match the colour and the hairline?",
-      a: "Colour is matched against forty samples in daylight at the consultation, including the grey percentage. The hairline is drawn on your forehead with a pencil and agreed with you before anything is fitted.",
+      a: "Colour is matched against forty samples in daylight at the demo, including the grey percentage. The hairline is drawn on your forehead with a pencil and agreed with you before anything is fitted.",
     },
     {
       q: "What if I don’t like it?",
@@ -316,7 +316,7 @@ export const faq = {
     },
     {
       q: "What does it cost?",
-      a: "It depends on the hair patch you choose. Your technician quotes it at the free consultation, before anything is fitted. No deposit, no package.",
+      a: "It depends on the hair patch you choose. Your technician quotes it at the free demo, before anything is fitted. No deposit, no package.",
     },
     {
       q: "Is this the same thing as a wig?",
@@ -326,8 +326,8 @@ export const faq = {
 };
 
 export const closing = {
-  title: `The consultation takes ${visitLength.consultation} and costs nothing.`,
-  book: "Book a free consultation",
+  title: `The demo takes ${visitLength.consultation} and costs nothing.`,
+  book: "Book a free demo",
 };
 
 // ---------------------------------------------------------------------------

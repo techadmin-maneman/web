@@ -34303,17 +34303,18 @@ export interface components {
             call_on: string | null;
             /** @description How many months each type is worn, as ops set it, for the end of one picked. */
             months_worn: {
-                french_lace: number;
                 mono: number;
+                french_lace: number;
                 silk: number;
                 skin: number;
+                other: number;
             };
         };
         /**
          * @description Its type; none for someone who wears none.
          * @enum {string}
          */
-        PatchKind: "none" | "french_lace" | "mono" | "silk" | "skin" | "not_known";
+        PatchKind: "none" | "mono" | "french_lace" | "silk" | "skin" | "other" | "not_known";
         CreditOrigin: {
             /**
              * @description A referral's reward, a remedy Care gave, ops by hand, or the pre-January import.
@@ -35159,7 +35160,7 @@ export interface components {
             /** @description The patch they wear that we did not supply, none among its kinds; null until they are asked. */
             patch: {
                 /** @enum {string} */
-                kind: "none" | "french_lace" | "mono" | "silk" | "skin" | "not_known";
+                kind: "none" | "mono" | "french_lace" | "silk" | "skin" | "other" | "not_known";
                 ends_month: string | null;
             } | null;
             /**
@@ -35228,10 +35229,11 @@ export interface components {
             tries: number;
             /** @description How many months each type is worn, as ops set it, for the end of one picked. */
             months_worn: {
-                french_lace: number;
                 mono: number;
+                french_lace: number;
                 silk: number;
                 skin: number;
+                other: number;
             };
         };
         LeadFind: {

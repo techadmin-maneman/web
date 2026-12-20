@@ -112,7 +112,7 @@ describe("a move to another day ops ask the client to confirm", () => {
     expect(await composeMoveProposed(env.DB, proposalId, ROHIT, NOW)).toEqual({
       template: "move_proposed_v1",
       // The morning's first start, and the arrival window after it.
-      params: ["Rohit", "service visit", "Tue 22 Sep", "Wed 23 Sep", "9–9:30 am", "Sameer"],
+      params: ["Rohit", "service visit", "Tue 22 Sep", "Wed 23 Sep", "9–9:30 am", "your technician"],
     });
   });
 

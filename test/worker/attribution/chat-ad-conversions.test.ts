@@ -61,7 +61,7 @@ const FROM_AD = {
         source_id: "120262136366100371",
         source_type: "ad",
         headline: "Confidence restored.",
-        body: "A free consultation at home.",
+        body: "A free demo at home.",
         media_type: "image",
         image_url: "https://scontent.example/ad.jpg",
         ctwa_clid: CTWA_CLID,

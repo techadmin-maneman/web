@@ -48,7 +48,7 @@ test.describe(() => {
 const ROUTES = [
   { path: "/", title: "Hair patches, fitted at home in Gurgaon — Mane Man" },
   { path: "/try", title: "Try on a hair patch with one photo — Mane Man" },
-  { path: "/book", title: "Book a free home consultation — Mane Man" },
+  { path: "/book", title: "Book a free home demo — Mane Man" },
   { path: "/privacy", title: "Privacy — Mane Man" },
   { path: "/terms", title: "Terms — Mane Man" },
 ];

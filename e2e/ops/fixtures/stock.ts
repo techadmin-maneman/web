@@ -79,7 +79,7 @@ export const CONSUMABLES = {
   // The services the console holds, by name, in its order (docs/decisions/0085-services-ops-can-edit.md): a premium
   // first fit retired from October, which a fit sold before it still reads.
   services: [
-    { visit_type: "consultation", tier: "standard", name: "Consultation", retired_date: null, expected: [] },
+    { visit_type: "consultation", tier: "standard", name: "Demo", retired_date: null, expected: [] },
     {
       visit_type: "first_fit",
       tier: "standard",
@@ -158,8 +158,8 @@ export const JOB_SHEET = {
     ["not_ready", "Not ready yet"],
   ]),
   not_fitted_reasons: list([
-    ["piece_damaged", "Piece damaged"],
-    ["wrong_piece", "Wrong piece"],
+    ["piece_damaged", "Hair patch damaged"],
+    ["wrong_piece", "Wrong hair patch"],
   ]),
   failure_reasons: list([
     ["edges_lifting", "Edges lifting"],

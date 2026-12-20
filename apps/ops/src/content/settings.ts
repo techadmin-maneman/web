@@ -103,7 +103,7 @@ export const settings = {
     capOnlyPercent: "Only for a percentage.",
     covers: "Applies to",
     coverNames: {
-      first_fit: "First fits, and consultation-and-fit visits",
+      first_fit: "First fits, and demo-and-fit visits",
       service: "Service visits",
       replacement: "Replacements",
     },
@@ -326,8 +326,8 @@ export const settings = {
       allotment: {
         overflow: "Overflow ring",
         overflow_cost: "Going into the ring",
-        stockroom_cost: "Piece in the stockroom",
-        no_piece_cost: "Piece nowhere in the city",
+        stockroom_cost: "Hair patch in the stockroom",
+        no_piece_cost: "Hair patch nowhere in the city",
         share_cost: "Each hour more booked that week",
       },
       steering: {
@@ -361,7 +361,7 @@ export const settings = {
       },
       // The days the next visit turns on (docs/decisions/0086-the-next-visit-is-offered.md).
       booking_days: {
-        first_fit_lead: "Consultation to first fit",
+        first_fit_lead: "Demo to first fit",
         /** Named where a package's cadence reaches past the horizon (Settings · Packages). */
         service_every_days: "A package’s service visits",
         reminder_before_due: "Reminder before a service is due",
@@ -408,10 +408,11 @@ export const settings = {
       check_in_days: { first: "First follow-up", second: "Second follow-up" },
       // A patch we did not supply (docs/decisions/0407-the-patch-they-wear.md).
       patch_wear: {
-        french_lace: PATCH_NAMES.french_lace,
         mono: PATCH_NAMES.mono,
+        french_lace: PATCH_NAMES.french_lace,
         silk: PATCH_NAMES.silk,
         skin: PATCH_NAMES.skin,
+        other: PATCH_NAMES.other,
         call_days: "Growth call before it ends",
       },
       // Following up leads (docs/decisions/0413-leads-for-growth.md).
@@ -445,8 +446,8 @@ export const settings = {
         learning_days: "Rates learned over the last",
         enough_to_learn: "Learned once there are",
         due_booking_percent: "Due clients who book",
-        consultation_fit_percent: "Consultations that fit",
-        consultation_to_fit_days: "Consultation to fit",
+        consultation_fit_percent: "Demos that fit",
+        consultation_to_fit_days: "Demo to fit",
       },
       // The reply clock (docs/decisions/0132-the-reply-clock.md), its times to the minute (docs/decisions/0322-care-times.md).
       care_times: {
@@ -624,8 +625,8 @@ export const settings = {
    * the two late fees. Every other service is a package's (Settings · Packages, docs/decisions/0211-packages.md).
    */
   services: {
-    consultation: "Consultation",
-    ownPatch: "Service, your own patch",
+    consultation: "Demo",
+    ownPatch: "Service, your own hair patch",
     lateFees: "Late fees",
     rows: { name: "Name", description: "Description", noDescription: "None", length: "Length", price: "Price" },
     minutes: (minutes: number) => keptWhole(`${String(minutes)} min`),

@@ -85,9 +85,9 @@ export const TERMS_PARTS = {
     },
   },
   own_patch_acceptances: {
-    title: "Having your own patch serviced",
+    title: "Having your own hair patch serviced",
     fields: {
-      accepted_at: time("You accepted that we can’t guarantee a patch we didn’t supply"),
+      accepted_at: time("You accepted that we can’t guarantee a hair patch we didn’t supply"),
       terms_version: text("Version of those words"),
       asked_at: time("Last asked at a visit"),
       asks: text("Times asked"),

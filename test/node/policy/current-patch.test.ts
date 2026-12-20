@@ -1,14 +1,29 @@
 // The patch a person wears that we did not supply: when each type ends, and the day Care call before it.
 
 import { describe, expect, it } from "vitest";
-import { PATCH_KINDS } from "../../../src/config/patch-kinds.ts";
+import { PATCH_KINDS, PATCH_NAMES } from "../../../src/config/patch-kinds.ts";
 import { callDay, endsForCallOn, endsMonth, PATCH_RULE } from "../../../src/policy/current-patch.ts";
+
+describe("a patch's type", () => {
+  it("reads as the hair patch of our range it is made like, whatever it is stored as", () => {
+    expect(PATCH_KINDS.map((kind) => [kind, PATCH_NAMES[kind]])).toEqual([
+      ["none", "None"],
+      ["mono", "Essential"],
+      ["french_lace", "Active"],
+      ["silk", "Natural"],
+      ["skin", "Celebrity"],
+      ["other", "Others"],
+      ["not_known", "Not known"],
+    ]);
+  });
+});
 
 describe("the month a patch ends", () => {
   it("is as long after its fit as its type is worn, over the year's end", () => {
     const ends = Object.fromEntries(PATCH_KINDS.map((kind) => [kind, endsMonth(kind, "2026-09", PATCH_RULE)]));
     expect(ends).toEqual({
-      ...{ none: null, french_lace: "2027-03", mono: "2027-05", silk: "2027-03", skin: "2027-01", not_known: null },
+      ...{ none: null, mono: "2027-05", french_lace: "2027-03", silk: "2027-03", skin: "2027-01" },
+      ...{ other: "2027-03", not_known: null },
     });
   });
 

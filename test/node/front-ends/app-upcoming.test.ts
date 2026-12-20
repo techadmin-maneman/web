@@ -59,7 +59,7 @@ describe("Upcoming on Visits", () => {
 
 describe("a visit being booked", () => {
   it("is called a consultation and fit when it is one visit, else by its kind", () => {
-    expect(bookingName(BOOKING)).toBe("Consultation and fit");
+    expect(bookingName(BOOKING)).toBe("Demo and fit");
     expect(bookingName({ ...BOOKING, one_visit: null })).toBe("First fit");
     expect(bookingName({ ...BOOKING, type: "service", one_visit: null })).toBe("Service visit");
   });

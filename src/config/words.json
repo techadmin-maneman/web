@@ -100,7 +100,7 @@
     "surface": "site",
     "group": "Home",
     "where": "header",
-    "text": "Book a free consultation",
+    "text": "Book a free demo",
     "reviewed": false
   },
   {
@@ -108,7 +108,7 @@
     "surface": "site",
     "group": "Home",
     "where": "header",
-    "text": "Free consultation",
+    "text": "Free demo",
     "reviewed": false
   },
   {
@@ -356,8 +356,8 @@
     "surface": "site",
     "group": "Home",
     "where": "hero",
-    "text": "Book a free consultation",
-    "reviewed": true
+    "text": "Book a free demo",
+    "reviewed": false
   },
   {
     "key": "site:home/hero.pause",
@@ -620,8 +620,8 @@
     "surface": "site",
     "group": "Home",
     "where": "norwood",
-    "text": "Book a free consultation",
-    "reviewed": true
+    "text": "Book a free demo",
+    "reviewed": false
   },
   {
     "key": "site:home/norwood.picker",
@@ -932,8 +932,8 @@
     "surface": "site",
     "group": "Home",
     "where": "howItWorks",
-    "text": "Consultation at home",
-    "reviewed": true
+    "text": "Demo at home",
+    "reviewed": false
   },
   {
     "key": "site:home/howItWorks.steps.0.body",
@@ -1404,8 +1404,8 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "Colour is matched against forty samples in daylight at the consultation, including the grey percentage. The hairline is drawn on your forehead with a pencil and agreed with you before anything is fitted.",
-    "reviewed": true
+    "text": "Colour is matched against forty samples in daylight at the demo, including the grey percentage. The hairline is drawn on your forehead with a pencil and agreed with you before anything is fitted.",
+    "reviewed": false
   },
   {
     "key": "site:home/faq.items.6.q",
@@ -1452,8 +1452,8 @@
     "surface": "site",
     "group": "Home",
     "where": "faq",
-    "text": "It depends on the hair patch you choose. Your technician quotes it at the free consultation, before anything is fitted. No deposit, no package.",
-    "reviewed": true
+    "text": "It depends on the hair patch you choose. Your technician quotes it at the free demo, before anything is fitted. No deposit, no package.",
+    "reviewed": false
   },
   {
     "key": "site:home/faq.items.9.q",
@@ -1476,7 +1476,7 @@
     "surface": "site",
     "group": "Home",
     "where": "closing",
-    "text": "The consultation takes 60 minutes and costs nothing.",
+    "text": "The demo takes 60 minutes and costs nothing.",
     "reviewed": false
   },
   {
@@ -1484,8 +1484,8 @@
     "surface": "site",
     "group": "Home",
     "where": "closing",
-    "text": "Book a free consultation",
-    "reviewed": true
+    "text": "Book a free demo",
+    "reviewed": false
   },
   {
     "key": "site:pages/booking.title",
@@ -1500,15 +1500,15 @@
     "surface": "site",
     "group": "Book",
     "where": "booking",
-    "text": "Book a consultation and fit",
-    "reviewed": true
+    "text": "Book a demo and fit",
+    "reviewed": false
   },
   {
     "key": "site:pages/booking.titleOwnPatch",
     "surface": "site",
     "group": "Book",
     "where": "booking",
-    "text": "Your patch, serviced at home.",
+    "text": "Your hair patch, serviced at home.",
     "reviewed": false
   },
   {
@@ -1596,7 +1596,7 @@
     "surface": "site",
     "group": "Book",
     "where": "booking",
-    "text": "Book your free consultation →",
+    "text": "Book your free demo →",
     "reviewed": false
   },
   {
@@ -1876,7 +1876,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageTitles",
-    "text": "Book a free home consultation — Mane Man",
+    "text": "Book a free home demo — Mane Man",
     "reviewed": false
   },
   {
@@ -1956,7 +1956,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageDescriptions",
-    "text": "Non-surgical hair replacement in Gurgaon (Gurugram). A hair patch in 100% real human hair, fitted at your home by a trained technician. Free consultation.",
+    "text": "Non-surgical hair replacement in Gurgaon (Gurugram). A hair patch in 100% real human hair, fitted at your home by a trained technician. Free demo.",
     "reviewed": false
   },
   {
@@ -1972,7 +1972,7 @@
     "surface": "site",
     "group": "Page titles",
     "where": "pageDescriptions",
-    "text": "A free consultation at home in Gurgaon, 60 minutes long. A technician measures, colour-matches and maps the hairline. You owe nothing if it isn’t for you.",
+    "text": "A free demo at home in Gurgaon, 60 minutes long. A technician measures, colour-matches and maps the hairline. You owe nothing if it isn’t for you.",
     "reviewed": false
   },
   {
@@ -2540,8 +2540,8 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "Book a free consultation",
-    "reviewed": true
+    "text": "Book a free demo",
+    "reviewed": false
   },
   {
     "key": "site:tryon/tryOn.sent.home",
@@ -2580,8 +2580,8 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "Book a consultation instead",
-    "reviewed": true
+    "text": "Book a demo instead",
+    "reviewed": false
   },
   {
     "key": "site:tryon/tryOn.error.kinds.photo.frame",
@@ -2772,8 +2772,8 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "We couldn’t make your look this time. Try again, or book a free consultation to see it in person.",
-    "reviewed": true
+    "text": "We couldn’t make your look this time. Try again, or book a free demo to see it in person.",
+    "reviewed": false
   },
   {
     "key": "site:tryon/tryOn.error.kinds.busy.frame",
@@ -2796,8 +2796,8 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "Try again in a few minutes, or book a consultation and see it in person.",
-    "reviewed": true
+    "text": "Try again in a few minutes, or book a demo and see it in person.",
+    "reviewed": false
   },
   {
     "key": "site:tryon/tryOn.error.kinds.unavailable.frame",
@@ -2820,7 +2820,7 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "Try again in a few minutes, or book a free consultation and see the real thing.",
+    "text": "Try again in a few minutes, or book a free demo and see the real thing.",
     "reviewed": false
   },
   {
@@ -2844,8 +2844,8 @@
     "surface": "site",
     "group": "Try-on",
     "where": "tryOn",
-    "text": "Book a free consultation and see the real thing.",
-    "reviewed": true
+    "text": "Book a free demo and see the real thing.",
+    "reviewed": false
   },
   {
     "key": "site:tryon/numberCode.label",
@@ -3068,8 +3068,8 @@
     "surface": "site",
     "group": "Guides",
     "where": "guidesPage",
-    "text": "Book a free consultation",
-    "reviewed": true
+    "text": "Book a free demo",
+    "reviewed": false
   },
   {
     "key": "site:guides/guidesPage.related",
@@ -3236,7 +3236,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "At the free consultation, your technician looks at your hair, tells you what a hair patch will and won’t do, and quotes before anything is fitted.",
+    "text": "At the free demo, your technician looks at your hair, tells you what a hair patch will and won’t do, and quotes before anything is fitted.",
     "reviewed": false
   },
   {
@@ -3300,8 +3300,8 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "The thinner the base, the better it looks and the sooner it wears. Your technician helps you choose at the consultation.",
-    "reviewed": true
+    "text": "The thinner the base, the better it looks and the sooner it wears. Your technician helps you choose at the demo.",
+    "reviewed": false
   },
   {
     "key": "site:guides/guides.1.sections.1.heading",
@@ -3588,7 +3588,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "Matched to you: colour and grey matched to your own hair in daylight, at the consultation.",
+    "text": "Matched to you: colour and grey matched to your own hair in daylight, at the demo.",
     "reviewed": false
   },
   {
@@ -3660,7 +3660,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "What happens when a technician fits a hair patch at your home: the consultation, the colour match, the fit and the cut.",
+    "text": "What happens when a technician fits a hair patch at your home: the demo, the colour match, the fit and the cut.",
     "reviewed": false
   },
   {
@@ -3676,7 +3676,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "The free consultation",
+    "text": "The free demo",
     "reviewed": false
   },
   {
@@ -3900,7 +3900,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "At the consultation, before anything is fitted, your technician tells you what to expect from the base you choose.",
+    "text": "At the demo, before anything is fitted, your technician tells you what to expect from the base you choose.",
     "reviewed": false
   },
   {
@@ -3932,7 +3932,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "You hear the price at a free consultation, before anything is fitted or paid.",
+    "text": "You hear the price at a free demo, before anything is fitted or paid.",
     "reviewed": false
   },
   {
@@ -3948,7 +3948,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "The hair patch itself, and the visits: the first fit, then a service visit about once a month. No consultation fee, no deposit, no package.",
+    "text": "The hair patch itself, and the visits: the first fit, then a service visit about once a month. No demo fee, no deposit, no package.",
     "reviewed": false
   },
   {
@@ -3980,7 +3980,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "guides",
-    "text": "At the free consultation, from your technician, before anything is fitted. If it isn’t for you, you owe nothing.",
+    "text": "At the free demo, from your technician, before anything is fitted. If it isn’t for you, you owe nothing.",
     "reviewed": false
   },
   {
@@ -4060,7 +4060,7 @@
     "surface": "site",
     "group": "Guides",
     "where": "cityPage",
-    "text": "Hair patches in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The consultation is free.",
+    "text": "Hair patches in 100% real human hair, fitted at your home in {searchCity} by a trained technician. No surgery, no salon. The demo is free.",
     "reviewed": false
   },
   {
@@ -4124,7 +4124,7 @@
     "surface": "site",
     "group": "Hair patches",
     "where": "rangePage",
-    "text": "Confirmed with your technician at the consultation.",
+    "text": "Confirmed with your technician at the demo.",
     "reviewed": false
   },
   {
@@ -4820,7 +4820,7 @@
     "surface": "site",
     "group": "Hair patches",
     "where": "hairSystems",
-    "text": "At the free consultation, before anything is fitted.",
+    "text": "At the free demo, before anything is fitted.",
     "reviewed": false
   },
   {
@@ -5196,7 +5196,7 @@
     "surface": "site",
     "group": "Hair patches",
     "where": "hairSystems",
-    "text": "At the free consultation, before anything is fitted.",
+    "text": "At the free demo, before anything is fitted.",
     "reviewed": false
   },
   {
@@ -5548,7 +5548,7 @@
     "surface": "site",
     "group": "Hair patches",
     "where": "hairSystems",
-    "text": "At the free consultation, before anything is fitted.",
+    "text": "At the free demo, before anything is fitted.",
     "reviewed": false
   },
   {
@@ -5924,7 +5924,7 @@
     "surface": "site",
     "group": "Hair patches",
     "where": "hairSystems",
-    "text": "At the free consultation, before anything is fitted.",
+    "text": "At the free demo, before anything is fitted.",
     "reviewed": false
   },
   {
@@ -6020,24 +6020,24 @@
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "The consultation is still free.",
-    "reviewed": true
+    "text": "The demo is still free.",
+    "reviewed": false
   },
   {
     "key": "site:referral/rewardWords.unknown.one",
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "The consultation is still free; the {visits} does not apply.",
-    "reviewed": true
+    "text": "The demo is still free; the {visits} does not apply.",
+    "reviewed": false
   },
   {
     "key": "site:referral/rewardWords.unknown.many",
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "The consultation is still free; the {visits} do not apply.",
-    "reviewed": true
+    "text": "The demo is still free; the {visits} do not apply.",
+    "reviewed": false
   },
   {
     "key": "site:referral/rewardWords.told.named",
@@ -6100,24 +6100,24 @@
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "More than 12 months old. The consultation is still free.",
-    "reviewed": true
+    "text": "More than 12 months old. The demo is still free.",
+    "reviewed": false
   },
   {
     "key": "site:referral/rewardWords.expired.one",
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "More than 12 months old. The consultation is still free; the {visits} does not apply.",
-    "reviewed": true
+    "text": "More than 12 months old. The demo is still free; the {visits} does not apply.",
+    "reviewed": false
   },
   {
     "key": "site:referral/rewardWords.expired.many",
     "surface": "site",
     "group": "Invite page",
     "where": "rewardWords",
-    "text": "More than 12 months old. The consultation is still free; the {visits} do not apply.",
-    "reviewed": true
+    "text": "More than 12 months old. The demo is still free; the {visits} do not apply.",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.arrival.invited",
@@ -6164,8 +6164,8 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "A hair patch, fitted at home. The consultation is free.",
-    "reviewed": true
+    "text": "A hair patch, fitted at home. The demo is free.",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.arrival.unknown.title",
@@ -6196,7 +6196,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation at home",
+    "text": "Demo at home",
     "reviewed": false
   },
   {
@@ -6284,7 +6284,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "We lift your patch, and clean the base and your scalp.",
+    "text": "We lift your hair patch, and clean the base and your scalp.",
     "reviewed": false
   },
   {
@@ -6436,16 +6436,16 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Book a free consultation",
-    "reviewed": true
+    "text": "Book a free demo",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.consultation.titleOneVisit",
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Book a consultation and fit",
-    "reviewed": true
+    "text": "Book a demo and fit",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.consultation.body",
@@ -6564,7 +6564,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation · 60 minutes",
+    "text": "Demo · 60 minutes",
     "reviewed": false
   },
   {
@@ -6572,7 +6572,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation and fit",
+    "text": "Demo and fit",
     "reviewed": false
   },
   {
@@ -6580,7 +6580,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Service my own patch",
+    "text": "Service my own hair patch",
     "reviewed": false
   },
   {
@@ -6644,16 +6644,16 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Book the consultation",
-    "reviewed": true
+    "text": "Book the demo",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.consultation.submitOneVisit",
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Book the consultation and fit",
-    "reviewed": true
+    "text": "Book the demo and fit",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.consultation.confirm",
@@ -7132,7 +7132,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation and fit at home. Paid through a Razorpay link once you’re fitted.",
+    "text": "Demo and fit at home. Paid through a Razorpay link once you’re fitted.",
     "reviewed": false
   },
   {
@@ -7140,7 +7140,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation and fit at home. Pay in the app before your fit.",
+    "text": "Demo and fit at home. Pay in the app before your fit.",
     "reviewed": false
   },
   {
@@ -7172,16 +7172,16 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Mane Man consultation",
-    "reviewed": true
+    "text": "Mane Man demo",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.booked.calendar.title.oneVisit",
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Mane Man consultation and fit",
-    "reviewed": true
+    "text": "Mane Man demo and fit",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.booked.calendar.details",
@@ -7460,7 +7460,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Your consultation is booked",
+    "text": "Your demo is booked",
     "reviewed": false
   },
   {
@@ -7468,7 +7468,7 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "That’s your consultation. We haven’t booked another.",
+    "text": "That’s your demo. We haven’t booked another.",
     "reviewed": false
   },
   {
@@ -7756,8 +7756,8 @@
     "surface": "site",
     "group": "Invite page",
     "where": "referral",
-    "text": "Consultation and fit in one visit isn’t open to book yet. Book the consultation instead.",
-    "reviewed": true
+    "text": "Demo and fit in one visit isn’t open to book yet. Book the demo instead.",
+    "reviewed": false
   },
   {
     "key": "site:referral/referral.errors.notProved",

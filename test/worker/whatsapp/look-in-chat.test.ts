@@ -256,10 +256,10 @@ describe("a look that was not made", () => {
     ["several_people", "Only you in the photo, please.\nUse a photo with no one else in it.", ANOTHER],
     ["not_styleable", "We couldn’t style this photo.\nPlease try another one.", ANOTHER],
     ["refused", "Please try another photo.\nWe can’t use this one.", ANOTHER],
-    ["unavailable", "Try-on is temporarily unavailable.\nBook a free consultation and see the real thing.", BOOK],
+    ["unavailable", "Try-on is temporarily unavailable.\nBook a free demo and see the real thing.", BOOK],
     [
       undefined,
-      "The look didn’t work this time.\nWe couldn’t make your look this time. Try again, or book a free consultation to see it in person.",
+      "The look didn’t work this time.\nWe couldn’t make your look this time. Try again, or book a free demo to see it in person.",
       AGAIN_OR_BOOK,
     ],
   ] as const)("says why, and what to do: %s", async (reason, text, replies) => {

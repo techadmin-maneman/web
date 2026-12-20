@@ -2,7 +2,7 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 // The Stock page's labels, and the pieces scanned by them (docs/decisions/0161-pieces-as-units.md,
 // 0162-scanning-labels.md). No design draws them; every word here is ours. Only the Stock page reads it.
 
-const pieces = (count: number) => keptWhole(`${String(count)} ${count === 1 ? "piece" : "pieces"}`);
+const items = (count: number) => keptWhole(`${String(count)} ${count === 1 ? "item" : "items"}`);
 
 export const stockLabels = {
   /** A piece a row, as the redesign draws Labels. */
@@ -12,15 +12,15 @@ export const stockLabels = {
   title: "Labels",
   item: "Item",
   place: "Place",
-  unlabelled: (count: number) => keptWhole(`${pieces(count)} here without a label.`),
-  labelThem: (count: number) => keptWhole(`Label ${pieces(count)}`),
+  unlabelled: (count: number) => keptWhole(`${items(count)} here without a label.`),
+  labelThem: (count: number) => keptWhole(`Label ${items(count)}`),
   labelling: "Labelling…",
-  notLabelled: "Those pieces weren’t labelled. Try again.",
+  notLabelled: "Those items weren’t labelled. Try again.",
   /** "Labelled 21 Sep, 12:00 · 3 pieces" */
-  batch: (when: string, count: number) => keptWhole(`Labelled ${when} · ${pieces(count)}`),
+  batch: (when: string, count: number) => keptWhole(`Labelled ${when} · ${items(count)}`),
   /** Said to a screen reader: the batches to print labels for. */
   batchesLegend: "Batches to print",
-  noUnits: "No labelled pieces here.",
+  noUnits: "No labelled items here.",
   print: (count: number) => keptWhole(`Print ${String(count)} ${count === 1 ? "label" : "labels"}`),
   printing: "Printing…",
   copies: "Copies",
@@ -38,11 +38,11 @@ export const stockLabels = {
     opening: "Opening the camera…",
     refused: "No camera here. Type the label, or use a scanner.",
   },
-  scanned: (count: number) => keptWhole(`${pieces(count)} scanned`),
+  scanned: (count: number) => keptWhole(`${items(count)} scanned`),
   remove: "Remove",
   removeLabel: (label: string) => keptWhole(`Remove ${label}`),
   find: "Find a label",
-  notFound: "No piece here has that label.",
+  notFound: "No item here has that label.",
   states: {
     held: "Held",
     in_transit: "In transit",

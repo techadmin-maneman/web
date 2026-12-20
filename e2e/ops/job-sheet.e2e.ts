@@ -210,8 +210,8 @@ test("sets the reasons a fit is not fitted, which the technician picks from at C
   await add.getByRole("button", { name: copy.addButton, exact: true }).click();
   expect((await sent).postDataJSON()).toEqual({
     items: [
-      { code: "piece_damaged", label: "Piece damaged" },
-      { code: "wrong_piece", label: "Wrong piece" },
+      { code: "piece_damaged", label: "Hair patch damaged" },
+      { code: "wrong_piece", label: "Wrong hair patch" },
       { label: "Base too small" },
     ],
   });
