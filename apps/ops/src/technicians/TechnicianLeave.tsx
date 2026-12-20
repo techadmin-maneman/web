@@ -234,22 +234,23 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
   );
 }
 
-/** Record, which waits for the days and says so, and Cancel. */
-function LeaveActions({ sending, noDays, onCancel }: { sending: boolean; noDays: boolean; onCancel: () => void }) {
+/** Record, which waits for the day or days still to choose and says so, and Cancel. */
+function LeaveActions(props: { sending: boolean; waitsFor: string | null; onCancel: () => void }) {
+  const { sending, waitsFor, onCancel } = props;
   const waits = useId();
   return (
     <>
       <div className={shared.actions}>
         <SubmitButton
           className={shared.save}
-          disabled={sending || noDays}
-          aria-describedby={describedBy(waits, noDays)}
+          disabled={sending || waitsFor !== null}
+          aria-describedby={describedBy(waits, waitsFor !== null)}
         >
           {sending ? copy.saving : copy.save}
         </SubmitButton>
         <CancelButton disabled={sending} onClick={onCancel} />
       </div>
-      <Missing id={waits} what={noDays ? WAITING_FOR.days : null} />
+      <Missing id={waits} what={waitsFor} />
     </>
   );
 }
@@ -275,6 +276,7 @@ function LeaveForm({
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
   const noDays = entry.from === "" || (!entry.partDay && entry.to === "");
+  const missing = entry.partDay ? WAITING_FOR.day : WAITING_FOR.days;
 
   const send = () =>
     once(async () => {
@@ -324,7 +326,7 @@ function LeaveForm({
           )}
         </Field>
       </div>
-      <LeaveActions sending={sending} noDays={noDays} onCancel={onCancel} />
+      <LeaveActions sending={sending} waitsFor={noDays ? missing : null} onCancel={onCancel} />
       {failed !== null && <Refusal className={shared.error} said={failed} />}
     </form>
   );
