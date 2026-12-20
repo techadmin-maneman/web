@@ -330,7 +330,10 @@ describe("POST /api/r/:code/consultation", () => {
     ).first<{ id: string; number_proved_at: string }>();
     expect(friend?.number_proved_at).toBe(NOW.toISOString());
     // The referrer's number is one digit from the friend's, first on record the same day, and proved by signing in.
-    expect(await numberStanding(env.DB, friend?.id ?? "", null)).toEqual({ number_checked: true, same_as: null });
+    expect(await numberStanding(env.DB, friend?.id ?? "", { kind: "everywhere" })).toEqual({
+      number_checked: true,
+      same_as: null,
+    });
   });
 
   it("keeps it for a friend ops have booked already, whom it books nothing", async () => {
@@ -340,12 +343,12 @@ describe("POST /api/r/:code/consultation", () => {
     await person(id, "Karan Bhatia", "+919810000002");
     await aLead(id, { source: "phone" });
     await aVisit({ person_id: id, type: "consultation" });
-    expect((await numberStanding(env.DB, id, null)).same_as).toMatchObject({ id: REFERRER });
+    expect((await numberStanding(env.DB, id, { kind: "everywhere" })).same_as).toMatchObject({ id: REFERRER });
     const visit = { pincode: "122018", date: "2026-09-23", window: "morning", address: ADDRESS };
     const body = await withProof({ ...FRIEND, ...visit, consent: true, terms: true });
     const answer = await request(site(), `/api/r/${code}/consultation`, post(body));
     expect(await answer.json()).toMatchObject({ state: "not_booked" });
-    expect((await numberStanding(env.DB, id, null)).same_as).toBeNull();
+    expect((await numberStanding(env.DB, id, { kind: "everywhere" })).same_as).toBeNull();
   });
 
   // With self-serve booking off, ops fix the hour on WhatsApp. The friend is not

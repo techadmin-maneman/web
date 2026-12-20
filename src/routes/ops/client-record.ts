@@ -29,8 +29,8 @@ import { earlyClosesOf, VISIT_OUTCOMES } from "../../domain/visits/visit-status.
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { standingShown } from "../../http/standing-shown.ts";
-import { anyClientInReach } from "../../http/staff-access.ts";
+import { numberStanding } from "../../domain/clients/number-checked.ts";
+import { anyClientInReach, routeReach } from "../../http/staff-access.ts";
 import { EntrySchema } from "../client/payments.ts";
 import { CITY_AND_BIRTH_YEAR, clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
@@ -372,7 +372,7 @@ export function registerOpsClientRecord(app: App): void {
       Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
       cityOfClient(db, id),
       isLead(db, id),
-      standingShown(c, id),
+      routeReach(c).then((reach) => numberStanding(db, id, reach)),
     ]);
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),

@@ -4,7 +4,8 @@
 
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Logger } from "../../log.ts";
-import { withinReach } from "./places.ts";
+import type { PlacesReached } from "../../policy/access.ts";
+import { reachBinding, withinReach } from "./places.ts";
 
 /** The most digits an E.164 number has, with its +. */
 const LONGEST_NUMBER = 16;
@@ -109,13 +110,13 @@ const sameAsOf = (json: string | null): SameAs | null => (json === null ? null :
 export async function numberStanding(
   db: D1Database,
   personId: string,
-  reach: string | null,
+  reach: PlacesReached,
 ): Promise<{ readonly number_checked: boolean; readonly same_as: SameAs | null }> {
   const row = await db
     .prepare(
       `SELECT ${numberCheckedSql("p")} AS checked, ${sameAsSql("p", "?2")} AS same_as FROM people p WHERE p.id = ?1`,
     )
-    .bind(personId, reach)
+    .bind(personId, reachBinding(reach))
     .first<{ checked: number; same_as: string | null }>();
   return { number_checked: row?.checked !== 0, same_as: sameAsOf(row?.same_as ?? null) };
 }

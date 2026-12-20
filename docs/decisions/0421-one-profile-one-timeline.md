@@ -37,6 +37,10 @@ them: a call is under Follow-up, the visit it led to under Visits, what they pai
    at a demo, a one visit's included, with the hair profile. The phone sends it only where it was changed, so a card
    read before ops put it right does not undo that. The audit log says it was set, never the year. It is in the
    person's export, an erasure blanks it, and it goes to no vendor.
+9. **Growth sees every person whole, a client as a lead:** both lists, and on the page every tab, chat, photograph, try-on
+   and technicians' alert, and who the same person may be ([0419](0419-a-number-not-checked.md)), in the cities its role
+   is given and logged as Care's looks are. What Growth may change stays a lead's alone
+   ([0413](0413-leads-for-growth.md), point 9).
 
 ## Consequences
 

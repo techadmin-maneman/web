@@ -32,11 +32,9 @@ first number was never shown to be theirs, nor that the two were likely one pers
    theirs (ADR 0397) proves nothing of the one they sign in with. Neither erased (a record merged away is erased too).
    Each of the two pages says so in a warning notice naming the other, with a link to it, and Leads tags both, to staff
    who reach the other record. A WhatsApp lead is dated from its first message (ADR 0396), so a chat that came before
-   the record was made still pairs. Staff whose roles only follow up leads, as Growth's do, are not told which client a
-   lead may be: once the other record has been fitted, a lead's page tells them "Possibly the same person as a client",
-   with no name, number or link, unless another role of theirs sees clients in that city (`followsLeads`,
-   `src/policy/roles.ts`). The API leaves them out, not the page. This holds for the notice alone: the Growth role still
-   views clients on their own pages (ADR 0413, point 9).
+   the record was made still pairs. The
+   Growth role is named the other too, client or not, as it views clients on their own pages (ADR 0413, point 9;
+   ADR 0421, point 9).
 3. **Nothing is changed by it.** Care decide, and merge the two from Edit client (ADR 0397), then take the wrong number
    off as a second number. A number is never edited by hand: a typed one could point a client's account and messages at
    someone else's phone.

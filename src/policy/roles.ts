@@ -98,13 +98,6 @@ const reaches = (held: Level | undefined, needed: Level): boolean =>
   held !== undefined && LEVELS.indexOf(held) >= LEVELS.indexOf(needed);
 
 /**
- * Whether a role's work is following up leads: it reaches Growth at Act, and Clients & Care to view alone, as the
- * business's own roles may too. One that works in Clients & Care as well sees clients by it.
- */
-export const followsLeads = (levels: RoleLevels): boolean =>
-  reaches(levels.growth, "act") && !reaches(levels.clients_care, "act");
-
-/**
  * Whether a person's roles let them work in an area, at a level, over a place: any one of them is enough. "anywhere"
  * asks only whether some role reaches the area at that level, for a route that then keeps to the person's own places.
  */
