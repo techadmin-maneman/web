@@ -51,17 +51,24 @@ test("lists the pincodes with their counts, and marks the ones we already come t
 // The area was packed into what the figure columns left, each drawn wider than it needs.
 test("gives the area and the city the room the figures leave, and each figure its own width", async ({ page }) => {
   await open(page);
-  const width = async (name: string) =>
-    (await page.getByRole("columnheader", { name, exact: true }).boundingBox())?.width ?? 0;
+  // Read at one moment: the pincodes to open next, come after the list, leave the table less room.
+  const widths = await page.getByRole("table").evaluate((table) => ({
+    table: table.getBoundingClientRect().width,
+    columns: Object.fromEntries(
+      [...table.querySelectorAll("thead th")].map((head) => [
+        head.textContent.trim(),
+        head.getBoundingClientRect().width,
+      ]),
+    ),
+  }));
+  const width = (name: string) => widths.columns[name] ?? 0;
   // The first and the last hold the panel’s 20 px edge too.
   const figures = { Pincode: 96, Waiting: 72, Oldest: 76, Referred: 72, "Opted in": 82 };
-  for (const [name, wide] of Object.entries(figures)) expect(Math.round(await width(name)), name).toBe(wide);
-  const table = (await page.getByRole("table").boundingBox())?.width ?? 0;
+  for (const [name, wide] of Object.entries(figures)) expect(Math.round(width(name)), name).toBe(wide);
   const taken = Object.values(figures).reduce((sum, wide) => sum + wide, 0);
-  expect(Math.abs((await width("Area")) + (await width(opsCopy.waitlist.columns[2])) - (table - taken))).toBeLessThan(
-    2,
-  );
-  expect(Math.abs((await width("Area")) - (await width(opsCopy.waitlist.columns[2])))).toBeLessThan(2);
+  const [area, city] = [width("Area"), width(opsCopy.waitlist.columns[2])];
+  expect(Math.abs(area + city - (widths.table - taken))).toBeLessThan(2);
+  expect(Math.abs(area - city)).toBeLessThan(2);
 });
 
 // The waitlist was read whole, however many pincodes had people waiting.
