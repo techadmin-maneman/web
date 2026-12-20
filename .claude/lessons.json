@@ -2597,6 +2597,19 @@
    "added": "2026-12-20",
    "ref": "e2e/ops/spend.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M291",
+   "class": "logic",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a dom test that opens a lazy part: it waits for the import (openPanel, vi.dynamicImportSettled), never counted timer turns, and throws when nothing opened",
+   "source": "PR 3 CI, unit tests 1, 2 and 4 of 4",
+   "added": "2026-12-20",
+   "ref": "eslint.config.ts",
+   "automate": "lint"
   }
  ]
 }
