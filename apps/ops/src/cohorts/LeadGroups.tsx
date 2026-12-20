@@ -308,6 +308,9 @@ function GroupsTable(props: { list: LeadGroupList; standing: Standing; onOpen: O
 
 const NO_GROUPS: readonly LeadGroup[] = [];
 
+/** The title's line with no leads to count, or none read yet: it holds its place, so the days beneath never move. */
+const NO_LEADS = "\u00a0";
+
 /** The cohorts, read by the page, which draws what is beneath them once their rows have come. */
 export function LeadGroups({
   loaded,
@@ -326,7 +329,7 @@ export function LeadGroups({
   const [leads, untouched] = [notBookedIn(standing), standing.not_contacted];
   useHeaderSub(
     useMemo(() => {
-      if (leads === 0) return undefined;
+      if (leads === 0) return NO_LEADS;
       if (untouched === 0) return copy.count(leads);
       return (
         <>

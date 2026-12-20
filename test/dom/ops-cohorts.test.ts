@@ -501,12 +501,13 @@ describe("a cohort's WhatsApp message", () => {
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
   });
 
-  it("says why a template cannot go yet, and sends nothing", async () => {
+  it("says why a template cannot go yet, with no count of whom, and sends nothing", async () => {
     refusing = "template_awaiting";
     await openCohort();
     await press(buttonIn(drawer(), copy.send.open));
 
     expect(drawer()?.textContent).toContain(copy.send.errors.template_awaiting);
+    expect(choices()).toEqual([]);
     expect(buttonIn(drawer(), review.send)?.disabled).toBe(true);
     expect(sends.every((each) => !each.confirm)).toBe(true);
   });

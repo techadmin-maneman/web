@@ -318,6 +318,32 @@ for (const size of [
     expect(asked.at(-1)).toBe(`/api/lead-groups/times${week}`);
   });
 
+  test(`keeps the choice of days where it is as the leads are read, and with none to count, ${at}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const { promise: read, resolve: letGo } = Promise.withResolvers<undefined>();
+    const { "GET /api/lead-groups": list } = standing();
+    await openPage(page, {
+      "GET /api/lead-groups": async (route) => {
+        await read;
+        // With no days chosen, as though no one had ever joined.
+        await (new URL(route.request().url()).search === "" ? json(leadGroups()) : list)(route);
+      },
+    });
+    const main = page.getByRole("main");
+    const top = async (words: string) =>
+      (await main.getByRole("button", { name: words, exact: true }).boundingBox())?.y;
+    const stood = await top(`${copy.joined} last 30 days`);
+    expect(stood).toBeGreaterThan(0);
+    letGo(undefined);
+    await expect(main.getByText(copy.leads.count(4))).toBeVisible();
+    expect(await top(`${copy.joined} last 30 days`)).toBe(stood);
+    await main.getByRole("button", { name: /^Clear: / }).click();
+    await expect(main.getByText(copy.leads.count(4))).toHaveCount(0);
+    expect(await top(`${copy.joined}: ${copy.anyDay}`)).toBe(stood);
+  });
+
   test(`opens a cohort to its people, and messages and calls those its list shows, ${at}`, async ({ page }) => {
     await page.setViewportSize(size);
     await openPage(page);

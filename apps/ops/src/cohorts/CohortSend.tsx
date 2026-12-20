@@ -87,14 +87,14 @@ const linesOf = ({ sending, members, to_call: toCall, had_it: hadIt }: ReturnTyp
   ...(hadIt > 0 ? [copy.hadIt(hadIt)] : []),
 ];
 
-/** How many there are of each part, alike whichever template was asked about. */
+/** How many there are of each part, alike whichever template was asked about; null where the API would send none. */
 function countsOf(each: ReadonlyMap<CohortTemplate, Answer>) {
   for (const answer of each.values()) {
     if (!("code" in answer)) {
       return { not_contacted: answer.not_contacted.members, contacted: answer.contacted.members };
     }
   }
-  return { not_contacted: 0, contacted: 0 };
+  return null;
 }
 
 /** While what each template would do is asked, or where it could not be: it takes the keyboard, and can be left. */
@@ -190,7 +190,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
     return <Asking preview={preview} onRetry={askAgain} onBack={onBack} />;
   }
   const counts = countsOf(preview.each);
-  const whom = picked ?? whomOf(props.asked.whom, counts);
+  const whom = picked ?? (counts === null ? props.asked.whom : whomOf(props.asked.whom, counts));
   const figures = "code" in chosen ? null : figuresFor(chosen, whom);
 
   const send = () =>
@@ -217,16 +217,18 @@ export function CohortSend<Template extends CohortTemplate>(props: {
         onSend={() => void send()}
         onBack={onBack}
       >
-        <Whom
-          legend={words.whom.send}
-          counts={counts}
-          whom={whom}
-          busy={busy}
-          onWhom={(next) => {
-            setRefused(null);
-            setPicked(next);
-          }}
-        />
+        {counts !== null && (
+          <Whom
+            legend={words.whom.send}
+            counts={counts}
+            whom={whom}
+            busy={busy}
+            onWhom={(next) => {
+              setRefused(null);
+              setPicked(next);
+            }}
+          />
+        )}
         {message.templates.length > 1 && (
           <Templates
             templates={message.templates}
