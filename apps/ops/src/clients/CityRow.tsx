@@ -31,15 +31,17 @@ function Beneath({ city }: { readonly city: City }) {
     const byPincode = city.name !== null && city.waits_by_pincode_in.includes(city.name);
     return byPincode ? <span className={styles.beneath}>{copy.waits}</span> : null;
   }
+  if (city.hears_of_launches)
+    return (
+      <span className={`${styles.beneath} ${styles.hears}`}>
+        {copy.waits}
+        <span className={styles.dot}>{" · "}</span>
+        <span>{copy.optedIn}</span>
+      </span>
+    );
   return (
     <span className={styles.beneath}>
-      {city.hears_of_launches ? (
-        copy.waitsAndHears
-      ) : (
-        <>
-          {copy.waits} <Badge tone="attention">{copy.noConsent}</Badge>
-        </>
-      )}
+      {copy.waits} <Badge tone="attention">{copy.noConsent}</Badge>
     </span>
   );
 }

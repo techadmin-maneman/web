@@ -85,7 +85,7 @@ test("finds any city by its name, says what choosing it does, and puts them on i
   // Chosen, Enter is the form's.
   await box(page).press("Enter");
   await expect(panel(page)).toContainText("Jaipur");
-  await expect(panel(page)).toContainText(copy.waitsAndHears);
+  await expect(panel(page)).toContainText(`${copy.waits} · ${copy.optedIn}`);
   await expect(change(page)).toBeFocused();
   expect(api.sent).toEqual([{ city: "Jaipur" }]);
 
@@ -178,6 +178,28 @@ test("keeps Saved clear of what stands beneath the city on a narrow phone, and t
   }
 });
 
+test("keeps the row of one who will hear its height as Saved comes and goes, down to the narrowest phone", async ({
+  page,
+}) => {
+  for (const width of [375, 360, 344, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, anApi().answers);
+    await change(page).click();
+    await option(page, "Mumbai").click();
+    await save(page).click();
+    const saved = panel(page).getByText(EDITING.saved, { exact: true });
+    await expect(saved).toBeVisible();
+    const height = async () => (await panel(page).boundingBox())?.height;
+    const beside = await height();
+    const [word, line] = [await saved.boundingBox(), await panel(page).getByText(copy.waits).boundingBox()];
+    const clear =
+      (line?.x ?? 0) + (line?.width ?? 0) <= (word?.x ?? 0) || (line?.y ?? 0) >= (word?.y ?? 0) + (word?.height ?? 0);
+    expect(clear, `at ${String(width)}`).toBe(true);
+    await expect(saved).toHaveCount(0, { timeout: 10_000 });
+    expect(await height(), `at ${String(width)}`).toBe(beside);
+  }
+});
+
 test("says someone waits there already, by a pincode, and never that they join", async ({ page }) => {
   await open(page, anApi({ ...NOWHERE, name: "Mumbai", waits_by_pincode_in: ["Mumbai"] }).answers);
   await expect(panel(page).getByText(copy.waits, { exact: true })).toBeVisible();
@@ -228,7 +250,7 @@ test("puts someone already said to be in a city on its waitlist, and sends nothi
     await expect(dialog(page)).toContainText(does);
     await save(page).click();
     await expect(dialog(page)).toHaveCount(0);
-    await expect(panel(page)).toContainText(copy.waitsAndHears);
+    await expect(panel(page)).toContainText(`${copy.waits} · ${copy.optedIn}`);
   };
   // Not on it yet, and then on it.
   await again(copy.joins("Mumbai", true));

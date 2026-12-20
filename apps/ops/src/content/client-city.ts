@@ -12,7 +12,7 @@ export const clientCity = {
   /** Beneath the city: where it comes from, or that they wait for it. */
   byAddress: "From their address",
   waits: "On the waitlist",
-  waitsAndHears: "On the waitlist · Opted in",
+  optedIn: "Opted in",
   noConsent: "No consent",
   /** What choosing one we do not serve does, before Save. */
   joins: (city: string, hears: boolean) =>
