@@ -11930,6 +11930,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/growth/marketing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each channel, campaign and ad cost and brought, against as many days before */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description India's first day; every day since we began where left out. */
+                    from?: string;
+                    /** @description India's last day; yesterday where left out. */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The figures */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Marketing"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads/call": {
         parameters: {
             query?: never;
@@ -38504,6 +38581,231 @@ export interface components {
                     city: string | null;
                     leads: number;
                 }[];
+            }[];
+        };
+        Marketing: {
+            /** @description The days chosen; a null from for every day since we began. */
+            days: {
+                from: string | null;
+                /** Format: date */
+                to: string;
+            };
+            /** @description As many days just before; null since we began. */
+            before: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+            } | null;
+            /** @description Whether revenue is sent. */
+            money: boolean;
+            channels: {
+                id: string;
+                /**
+                 * @description unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad.
+                 * @enum {string}
+                 */
+                kind: "channel" | "campaign" | "link" | "unmatched" | "ad" | "unsplit";
+                /** @description Empty where the page names it itself. */
+                name: string;
+                /** @description A Google ad's ad group, or a Meta ad's ad set. */
+                group: string | null;
+                now: {
+                    /** @description Paise, before GST. */
+                    spend: number;
+                    /** @description Times the ads were shown. */
+                    views: number;
+                    clicks: number;
+                    /** @description Our own site visitors in the days. */
+                    visitors: number;
+                    /** @description People whose first lead came in the days. */
+                    leads: number;
+                    /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                    booked: number;
+                    done: number;
+                    fits: number;
+                    /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                    revenue?: number;
+                    fit_revenue?: number;
+                    service_revenue?: number;
+                };
+                before: {
+                    /** @description Paise, before GST. */
+                    spend: number;
+                    /** @description Times the ads were shown. */
+                    views: number;
+                    clicks: number;
+                    /** @description Our own site visitors in the days. */
+                    visitors: number;
+                    /** @description People whose first lead came in the days. */
+                    leads: number;
+                    /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                    booked: number;
+                    done: number;
+                    fits: number;
+                    /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                    revenue?: number;
+                    fit_revenue?: number;
+                    service_revenue?: number;
+                };
+                rows: {
+                    id: string;
+                    /**
+                     * @description unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad.
+                     * @enum {string}
+                     */
+                    kind: "channel" | "campaign" | "link" | "unmatched" | "ad" | "unsplit";
+                    /** @description Empty where the page names it itself. */
+                    name: string;
+                    /** @description A Google ad's ad group, or a Meta ad's ad set. */
+                    group: string | null;
+                    now: {
+                        /** @description Paise, before GST. */
+                        spend: number;
+                        /** @description Times the ads were shown. */
+                        views: number;
+                        clicks: number;
+                        /** @description Our own site visitors in the days. */
+                        visitors: number;
+                        /** @description People whose first lead came in the days. */
+                        leads: number;
+                        /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                        booked: number;
+                        done: number;
+                        fits: number;
+                        /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                        revenue?: number;
+                        fit_revenue?: number;
+                        service_revenue?: number;
+                    };
+                    before: {
+                        /** @description Paise, before GST. */
+                        spend: number;
+                        /** @description Times the ads were shown. */
+                        views: number;
+                        clicks: number;
+                        /** @description Our own site visitors in the days. */
+                        visitors: number;
+                        /** @description People whose first lead came in the days. */
+                        leads: number;
+                        /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                        booked: number;
+                        done: number;
+                        fits: number;
+                        /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                        revenue?: number;
+                        fit_revenue?: number;
+                        service_revenue?: number;
+                    };
+                    rows: {
+                        id: string;
+                        /**
+                         * @description unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad.
+                         * @enum {string}
+                         */
+                        kind: "channel" | "campaign" | "link" | "unmatched" | "ad" | "unsplit";
+                        /** @description Empty where the page names it itself. */
+                        name: string;
+                        /** @description A Google ad's ad group, or a Meta ad's ad set. */
+                        group: string | null;
+                        now: {
+                            /** @description Paise, before GST. */
+                            spend: number;
+                            /** @description Times the ads were shown. */
+                            views: number;
+                            clicks: number;
+                            /** @description Our own site visitors in the days. */
+                            visitors: number;
+                            /** @description People whose first lead came in the days. */
+                            leads: number;
+                            /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                            booked: number;
+                            done: number;
+                            fits: number;
+                            /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                            revenue?: number;
+                            fit_revenue?: number;
+                            service_revenue?: number;
+                        };
+                        before: {
+                            /** @description Paise, before GST. */
+                            spend: number;
+                            /** @description Times the ads were shown. */
+                            views: number;
+                            clicks: number;
+                            /** @description Our own site visitors in the days. */
+                            visitors: number;
+                            /** @description People whose first lead came in the days. */
+                            leads: number;
+                            /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                            booked: number;
+                            done: number;
+                            fits: number;
+                            /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                            revenue?: number;
+                            fit_revenue?: number;
+                            service_revenue?: number;
+                        };
+                    }[];
+                }[];
+            }[];
+            spend_days: {
+                /** Format: date */
+                day: string;
+                google_ads: number;
+                meta_ads: number;
+            }[];
+            spend_days_before: {
+                /** Format: date */
+                day: string;
+                google_ads: number;
+                meta_ads: number;
+            }[];
+            sources: {
+                /** Format: date */
+                day: string;
+                /** @enum {string} */
+                channel: "google_ads" | "meta_ads";
+                clicks: number;
+                /** @description Null while GA4 is not read. */
+                sessions: number | null;
+                visitors: number;
+            }[];
+            search_shares: {
+                campaign_id: string;
+                shown: number | null;
+                budget_lost: number | null;
+                rank_lost: number | null;
+            }[];
+            meta_ads: {
+                ad_id: string;
+                impressions: number;
+                link_clicks: number | null;
+                arrived: number | null;
+                views_3s: number | null;
+                views_to_end: number | null;
+                chats: number | null;
+                frequency: number | null;
+                quality_ranking: string | null;
+                engagement_ranking: string | null;
+                conversion_ranking: string | null;
+                /** @description Our own copy of the ad's picture. */
+                picture: string | null;
+            }[];
+            meta_places: {
+                /** @enum {string} */
+                place: "reels" | "feed" | "stories" | "other";
+                spend: number;
+                impressions: number;
+                clicks: number;
+            }[];
+            reads: {
+                /** @enum {string} */
+                source: "google_ads" | "meta_ads" | "ga4";
+                read_at: string | null;
+                failing: boolean;
+                /** @description False for GA4 where no property is named. */
+                set_up: boolean;
             }[];
         };
         CallLeadTaken: {
