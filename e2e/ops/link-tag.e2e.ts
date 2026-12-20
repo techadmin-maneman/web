@@ -171,6 +171,19 @@ test("says a link was deleted meanwhile, and keeps the drawer to choose another"
   await expect(save(page)).toBeEnabled();
 });
 
+/** A refusal stands whole above the drawer's foot, which starts above its button by its own edge and padding. */
+async function expectClearOfFoot(page: Page) {
+  const said = drawer(page).getByRole("alert");
+  await expect(said).toBeInViewport({ ratio: 1 });
+  const footTop = await save(page).evaluate((button) => {
+    let at: HTMLElement | null = button as HTMLElement;
+    while (at !== null && getComputedStyle(at).position !== "sticky") at = at.parentElement;
+    return at?.getBoundingClientRect().top ?? 0;
+  });
+  const line = await said.boundingBox();
+  expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(footTop);
+}
+
 test("brings a refusal into view above the drawer's foot, however long the list of links", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const many = Array.from({ length: 14 }, (_, nth) => ({
@@ -186,16 +199,21 @@ test("brings a refusal into view above the drawer's foot, however long the list 
   await page.getByRole("button", { name: copy.again }).click();
   await drawer(page).getByRole("radio").first().check();
   await save(page).click();
-  const said = drawer(page).getByRole("alert");
-  await expect(said).toBeInViewport({ ratio: 1 });
-  // The foot starts above its button by its own edge and padding.
-  const footTop = await save(page).evaluate((button) => {
-    let at: HTMLElement | null = button as HTMLElement;
-    while (at !== null && getComputedStyle(at).position !== "sticky") at = at.parentElement;
-    return at?.getBoundingClientRect().top ?? 0;
-  });
-  const line = await said.boundingBox();
-  expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(footTop);
+  await expectClearOfFoot(page);
+
+  // The question on taking the tag off makes the foot taller: it takes the refusal's place, and a save closes it.
+  const remove = drawer(page).getByRole("button", { name: copy.removing.label(CLIENT.name) });
+  const question = drawer(page).getByRole("group", { name: copy.removing.warning(RECORDED) });
+  await remove.click();
+  await expect(question).toBeVisible();
+  await expect(drawer(page).getByRole("alert")).toHaveCount(0);
+  await save(page).click();
+  await expectClearOfFoot(page);
+  await expect(question).toHaveCount(0);
+
+  await remove.click();
+  await drawer(page).getByRole("radio").nth(1).check();
+  await expect(question).toHaveCount(0);
 });
 
 test("offers no tag to who may not make one", async ({ page }) => {

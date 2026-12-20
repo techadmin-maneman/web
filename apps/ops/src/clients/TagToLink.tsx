@@ -96,15 +96,26 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
   const [picked, setPicked] = useState(now);
   const [typed, setTyped] = useState("");
   const [refused, setRefused] = useState<Failure | null>(null);
+  /** How often a pick or a save has closed the question under the foot's Remove, whose room would hide a refusal. */
+  const [closed, setClosed] = useState(0);
   const [busy, once] = useOneAtATime();
+  const close = () => {
+    setClosed((times) => times + 1);
+  };
   const chosen = links.find((link) => link.id === picked);
   return {
     picked,
     typed,
     refused,
     busy,
+    closed,
     ready: chosen !== undefined && picked !== now,
+    /** Told as the question opens, which takes the room a refusal stood in. */
+    forget: () => {
+      setRefused(null);
+    },
     pick: (id: string) => {
+      close();
       setRefused(null);
       setPicked(id);
     },
@@ -116,6 +127,7 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
     save: () =>
       once(async () => {
         if (chosen === undefined || picked === now) return;
+        close();
         setRefused(null);
         const answer = await clientsApi.tagToLink(clientId, chosen.id);
         if (answer.ok) onDone(copy.tagged(chosen.name));
@@ -131,19 +143,30 @@ export function TagToLink(props: Tagging) {
   const [loaded, retry] = useLoad(read);
   const links = loaded.state === "loaded" ? loaded.value.links : [];
   const tagging = useTagging(props, links);
+  const [removing, setRemoving] = useState(false);
+  const removal = async () => {
+    setRemoving(true);
+    const answer = await clientsApi.untag(clientId);
+    setRemoving(false);
+    return answer;
+  };
   const foot = (
     <div className={styles.foot}>
-      <SubmitButton form={form} busy={tagging.busy} disabled={!tagging.ready}>
+      <SubmitButton form={form} busy={tagging.busy} disabled={!tagging.ready || removing}>
         {tagging.busy ? copy.saving : copy.save}
       </SubmitButton>
       {props.tag !== null && (
         <DeleteAction
+          key={tagging.closed}
           icon={ACTION_ICONS.undo2}
           tone="danger"
           name={name}
           disabled={tagging.busy}
           words={{ ...copy.removing, warning: () => copy.removing.warning(recorded) }}
-          send={() => clientsApi.untag(clientId)}
+          send={removal}
+          onAsking={(asking) => {
+            if (asking) tagging.forget();
+          }}
           refusal={(code) => errorText(foundUs.errors, { code })}
           onDeleted={() => {
             props.onDone(copy.removed);
@@ -177,7 +200,7 @@ export function TagToLink(props: Tagging) {
             onType={tagging.type}
             picked={tagging.picked}
             onPick={tagging.pick}
-            busy={tagging.busy}
+            busy={tagging.busy || removing}
           />
           <Refused failed={tagging.refused} errors={foundUs.errors} />
         </form>
