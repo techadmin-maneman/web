@@ -44,6 +44,9 @@ test("Resend says a link that has closed has, and that ops can send a new one", 
   const link = page.getByRole("region", { name: closeOut.payment.title });
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.closed);
+  // Nothing more to send from here: the line says the link closed, and Resend goes.
+  await expect(link).toContainText(closeOut.payment.closed);
+  await expect(link.getByRole("button", { name: closeOut.payment.resend })).toHaveCount(0);
 });
 
 test("a visit left partly done asks ops for a time to finish it", async ({ page }) => {

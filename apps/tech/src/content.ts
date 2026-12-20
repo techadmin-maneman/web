@@ -1086,6 +1086,7 @@ export const closeOut = localised({
     title: "Payment link",
     paid: "Paid",
     notPaid: "Sent · not paid",
+    closed: "Closed · not paid",
     resend: "Resend",
     sending: "Sending…",
     said: {
