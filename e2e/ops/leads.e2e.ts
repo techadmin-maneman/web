@@ -8,6 +8,7 @@ import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
 import { leads as copy } from "../../apps/ops/src/content/leads.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
+import { daysButton } from "./period.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { answer, chooseCity, empty, fails, json, signedInLocally, type Answers } from "./fixtures.ts";
@@ -100,6 +101,38 @@ test("keeps the calendar's labels clear of its boxes, opened from the filters", 
   await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
   const box = page.getByRole("group", { name: listFilters.joined }).getByLabel(DATES.from, { exact: true });
   await expect(box).toHaveCSS("margin-top", "8px");
+});
+
+// A phone opens the calendar in a sheet, whose own entry in the history took the address with it as it went.
+test("keeps the days joined in a phone's address: a quick pick, and a day typed before Back closes the sheet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const asked = await open(page);
+  const filters = page.getByRole("dialog", { name: listFilters.open, exact: true });
+  const sheet = page.getByRole("dialog", { name: listFilters.joined, exact: true });
+  const openSheet = async () => {
+    await page.getByRole("button", { name: new RegExp(`^${listFilters.open}`) }).click();
+    await daysButton(filters, listFilters.joined).click();
+    await expect(sheet).toBeVisible();
+  };
+  const joined = (from: string, to: string) => ({ joined_from: from, joined_to: to });
+  const kept = async (days: Record<string, string>) => {
+    await expect(sheet).toHaveCount(0);
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual(days);
+    await page.reload();
+    await expect.poll(() => asked.at(-1)).toEqual(days);
+  };
+  await openSheet();
+  await sheet.getByRole("button", { name: DATES.presets.last7 }).click();
+  await kept(joined("2026-12-08", "2026-12-14"));
+
+  await openSheet();
+  const from = sheet.getByLabel(DATES.from, { exact: true });
+  await from.fill("10 Dec 2026");
+  await from.press("Enter");
+  await page.goBack();
+  await kept(joined("2026-12-10", "2026-12-14"));
 });
 
 test("says the days joined on its filter, and takes them off by the filter's own cross", async ({ page }) => {

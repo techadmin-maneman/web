@@ -1,5 +1,6 @@
 // What the list of clients is narrowed to, as its address has it: "/clients?view=fitted&source=meta_ads".
 
+import { keepAddress } from "@maneman/ui/page-address";
 import { isOneOf } from "@rules/lib/one-of.ts";
 import { CHANNEL_CODES } from "@rules/policy/channels.ts";
 import type { ClientListQuery } from "../api.ts";
@@ -40,5 +41,5 @@ export function keepClientQuery(query: ClientListQuery): void {
   const asked = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) asked.set(name, value);
   const search = asked.toString();
-  history.replaceState(history.state, "", search === "" ? location.pathname : `${location.pathname}?${search}`);
+  keepAddress(search === "" ? location.pathname : `${location.pathname}?${search}`);
 }

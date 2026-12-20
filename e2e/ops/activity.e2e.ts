@@ -12,7 +12,9 @@ import { clients, shell, states } from "../../apps/ops/src/content.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
 import { CONSOLE_CALLS, DONE } from "../../apps/ops/src/content/activity-sentences.ts";
 import { staffName } from "../../apps/ops/src/lib/who.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 import { tables } from "../../packages/ui/words.ts";
+import { daysButton } from "./period.ts";
 
 const NOW = new Date("2026-11-24T06:30:00.000Z");
 
@@ -199,6 +201,24 @@ test("applies each choice as it is made, into the address, with the bar and the 
   await bar.getByRole("button", { name: tables.clear }).click();
   await expect(page).toHaveURL(/\/activity$/);
   await expect(first.getByRole("listitem")).toHaveCount(2);
+});
+
+test("keeps the days chosen in a phone's sheet in the address, once the sheet has gone and after a reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const bar = page.getByRole("search", { name: activity.filters.label });
+  await daysButton(bar, tables.period).click();
+  const sheet = page.getByRole("dialog", { name: tables.period, exact: true });
+  await sheet.getByRole("button", { name: DATES.presets.yesterday }).click();
+  await expect(sheet).toHaveCount(0);
+  const asked = page.url();
+  await page.waitForFunction(() => history.state === null || !("sheet" in (history.state as object)));
+  expect(page.url()).toContain("?");
+  await page.reload();
+  expect(page.url()).toBe(asked);
+  await expect(daysButton(bar, tables.period)).toHaveAccessibleName(new RegExp(DATES.presets.yesterday));
 });
 
 test("narrows to a member of staff by name, and to a client found by name", async ({ page }) => {
