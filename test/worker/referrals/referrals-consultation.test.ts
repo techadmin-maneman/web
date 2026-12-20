@@ -1,10 +1,11 @@
 // Referral codes, the landing's APIs, the waitlist and the credit ledger (docs/decisions/0048-referrals.md).
 // NOW is Monday 21 September 2026, 12 noon in India. Every name and number here is made up.
 
-import { aGenericFirstFit } from "../fixtures/index.ts";
+import { aGenericFirstFit, aLead, aVisit } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LEGAL_VERSIONS } from "../../../src/config/legal-versions.ts";
+import { numberStanding } from "../../../src/domain/clients/number-checked.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { captureLogs, fakeQueue, markDatabase, NOW, provedNumberCode, request, withProof } from "../helpers.ts";
 import { ALL_QUESTIONS } from "../site/consultations-fixtures.ts";
@@ -308,6 +309,43 @@ describe("POST /api/r/:code/consultation", () => {
       loss_extent: null,
       proposed_visit_date: "2026-09-23",
     });
+  });
+
+  // The page enters the code with no number, so the booking is what keeps it: for someone new, on the lead it writes.
+  it.each([
+    ["a slot booked", {}, "booked"],
+    ["a request to ops, holding no slot", { selfServeBooking: false, selfServeConsultations: false }, "requested"],
+  ])("keeps that a code proved the friend's number, with %s", async (_case, settings, state) => {
+    await pincode("122018", "Gurgaon South City II", true);
+    const code = await codeOf();
+    const visit = { pincode: "122018", date: "2026-09-23", window: "morning", address: ADDRESS };
+    const body = await withProof({ ...FRIEND, ...visit, consent: true, terms: true });
+    const answer = await request(site(settings), `/api/r/${code}/consultation`, post(body), {
+      CRM_QUEUE: fakeQueue(),
+    });
+    expect(await answer.json()).toMatchObject({ state });
+    const friend = await env.DB.prepare(
+      `SELECT p.id, l.number_proved_at FROM people p JOIN leads l ON l.person_id = p.id
+       WHERE p.mobile_e164 = '+919810000002'`,
+    ).first<{ id: string; number_proved_at: string }>();
+    expect(friend?.number_proved_at).toBe(NOW.toISOString());
+    // The referrer's number is one digit from the friend's, first on record the same day, and proved by signing in.
+    expect(await numberStanding(env.DB, friend?.id ?? "", null)).toEqual({ number_checked: true, same_as: null });
+  });
+
+  it("keeps it for a friend ops have booked already, whom it books nothing", async () => {
+    await pincode("122018", "Gurgaon South City II", true);
+    const code = await codeOf();
+    const id = "22222222-2222-4222-8222-222222222222";
+    await person(id, "Karan Bhatia", "+919810000002");
+    await aLead(id, { source: "phone" });
+    await aVisit({ person_id: id, type: "consultation" });
+    expect((await numberStanding(env.DB, id, null)).same_as).toMatchObject({ id: REFERRER });
+    const visit = { pincode: "122018", date: "2026-09-23", window: "morning", address: ADDRESS };
+    const body = await withProof({ ...FRIEND, ...visit, consent: true, terms: true });
+    const answer = await request(site(), `/api/r/${code}/consultation`, post(body));
+    expect(await answer.json()).toMatchObject({ state: "not_booked" });
+    expect((await numberStanding(env.DB, id, null)).same_as).toBeNull();
   });
 
   // With self-serve booking off, ops fix the hour on WhatsApp. The friend is not

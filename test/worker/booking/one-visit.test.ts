@@ -8,6 +8,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { createLogger } from "../../../src/log.ts";
+import { closedIfSentBy } from "../../../src/policy/one-visit.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { createPaymentsProvider, type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
@@ -179,7 +180,22 @@ describe("closing a one visit the client was fitted at", () => {
     ]);
     expect(await linkRow()).toMatchObject({ tier: NATURAL.tier, amount: NATURAL.amount, made: 1, paid_at: null });
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json();
-    expect(card).toMatchObject({ payment_link: { url: expect.stringMatching(/^https:\/\/rzp\.io\//) as string } });
+    const url = expect.stringMatching(/^https:\/\/rzp\.io\//) as string;
+    expect(card).toMatchObject({ payment_link: { url, paid: false, closed: false } });
+    // Past its close, the card says so, as the Tasks board does; paid, it is never closed.
+    await env.DB.prepare("UPDATE payment_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    const past = await (await job.get(`/api/tech/jobs/${JOB}`)).json();
+    expect(past).toMatchObject({ payment_link: { paid: false, closed: true } });
+    // One from before links kept a close has closed the committed days after it was sent.
+    const sentAt = (at: string) =>
+      env.DB.prepare("UPDATE payment_links SET closes_at = NULL, sent_at = ?1").bind(at).run();
+    await sentAt(closedIfSentBy(NOW).toISOString());
+    expect(await (await job.get(`/api/tech/jobs/${JOB}`)).json()).toMatchObject({ payment_link: { closed: true } });
+    await sentAt(NOW.toISOString());
+    expect(await (await job.get(`/api/tech/jobs/${JOB}`)).json()).toMatchObject({ payment_link: { closed: false } });
+    await env.DB.prepare("UPDATE payment_links SET paid_at = ?1").bind(NOW.toISOString()).run();
+    const paid = await (await job.get(`/api/tech/jobs/${JOB}`)).json();
+    expect(paid).toMatchObject({ payment_link: { paid: true, closed: false } });
   });
 
   // At launch with no online payment: the hair system is paid by UPI at the visit, and ops record it (ADR 0209).

@@ -3,26 +3,62 @@
 // proves it, so one digit typed wrong makes a record nobody answers on, while the person writes to us from their own.
 
 import { hasNumberSql } from "../../lib/mobile.ts";
+import type { Logger } from "../../log.ts";
 import { withinReach } from "./places.ts";
 
 /** The most digits an E.164 number has, with its +. */
 const LONGEST_NUMBER = 16;
 
 /**
- * That the number of the person in the row `p` is shown to be theirs, as SQL: a WhatsApp code proved it, on a lead or a
- * try-on's claim; they wrote to us from it (kept on the chat when its messages are archived) or pressed a button in its
- * chat; they hold a session in the app on it, kept until the sweeper deletes it; or a visit was booked or held for
- * them. An archived chat alone shows nothing, as the archive takes chats of our messages too. A record with no number
- * (one given up to someone else) has nothing to check.
+ * That the person in the row `p` showed their number to be theirs by an act of their own, as SQL: a code proved it, kept
+ * on a lead (keepNumberProved) or a try-on's claim; they wrote to us from it (kept on the chat when its messages are
+ * archived) or pressed a button in its chat; or they hold a session in the app on it, which is all that is left of a
+ * sign-in from before sign-ins were kept on the lead. An archived chat alone shows nothing, as the archive takes chats of
+ * our messages too.
  */
-export const numberCheckedSql = (p: string): string => `(
-  NOT ${hasNumberSql(`${p}.mobile_e164`)}
-  OR EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${p}.id AND proved.number_proved_at IS NOT NULL)
+const numberProvedSql = (p: string): string => `(
+  EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${p}.id AND proved.number_proved_at IS NOT NULL)
   OR EXISTS (SELECT 1 FROM tryon_jobs tried WHERE tried.person_id = ${p}.id AND tried.number_proved_at IS NOT NULL)
   OR EXISTS (SELECT 1 FROM conversations wrote WHERE wrote.mobile_e164 = ${p}.mobile_e164
     AND (wrote.last_inbound_at IS NOT NULL
       OR EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = wrote.id AND m.direction = 'in')))
-  OR EXISTS (SELECT 1 FROM sessions signed WHERE signed.subject_kind = 'client' AND signed.subject_id = ${p}.id)
+  OR EXISTS (SELECT 1 FROM sessions signed WHERE signed.subject_kind = 'client' AND signed.subject_id = ${p}.id))`;
+
+/**
+ * Keeps for good that a code proved `mobile`, on the site or signing in to the app, on the last lead of whoever signs in
+ * with it, whatever they have booked; nothing where a lead of theirs says so already, nor for a second number of theirs,
+ * which proves nothing of the one they sign in with. Everyone has a lead from the day they are on record.
+ */
+export const numberProvedStatement = (db: D1Database, mobile: string, now: Date): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE leads SET number_proved_at = ?2
+       WHERE id = (SELECT l.id FROM leads l JOIN people holder ON holder.id = l.person_id
+           WHERE holder.mobile_e164 = ?1 ORDER BY l.created_at DESC LIMIT 1)
+         AND NOT EXISTS (SELECT 1 FROM leads said
+           WHERE said.person_id = leads.person_id AND said.number_proved_at IS NOT NULL)`,
+    )
+    .bind(mobile, now.toISOString());
+
+/** Keeps it as numberProvedStatement says. What the code was entered for goes on whether or not it is kept. */
+export async function keepNumberProved(
+  db: D1Database,
+  proved: { readonly mobile: string; readonly now: Date; readonly log: Logger },
+): Promise<void> {
+  await numberProvedStatement(db, proved.mobile, proved.now)
+    .run()
+    .catch((error: unknown) => {
+      proved.log.warn("number_proof_not_kept", { error });
+    });
+}
+
+/**
+ * That the number of the person in the row `p` is checked, as SQL: they proved it themselves, or a visit was booked or
+ * held for them. A record with no number (one given up to someone else) has nothing to check.
+ */
+export const numberCheckedSql = (p: string): string => `(
+  NOT ${hasNumberSql(`${p}.mobile_e164`)}
+  OR ${numberProvedSql(p)}
   OR EXISTS (SELECT 1 FROM slot_holds held WHERE held.person_id = ${p}.id)
   OR EXISTS (SELECT 1 FROM appointments booked WHERE booked.person_id = ${p}.id))`;
 
@@ -40,20 +76,22 @@ const oneDigitApart = (mobile: string): string => `SELECT substr(${mobile}, 1, p
   FROM ${PLACES}, ${DIGITS} WHERE place <= length(${mobile}) AND digit <> substr(${mobile}, place, 1)`;
 
 /**
- * The record the person in the row `p` may be, as SQL giving its ID, name and number as JSON, or NULL: while neither of
- * the two is a client yet, someone else first on record within a day of them, whose number is one digit apart, and
- * whose number is checked where theirs is not, or the other way round; so each of the two names the other, or neither
- * does. Neither erased, nor merged into another, which erases the one let go; none for a record with no number. Only
- * one the caller reaches, the cities bound at `reach` (reachBinding), so nobody is named to staff who may not see them.
+ * The record the person in the row `p` may be, as SQL giving its ID, name and number as JSON, or NULL: someone else
+ * first on record within a day of them, whose number is one digit apart, where one of the two numbers is checked and
+ * they have not both been proved by the people themselves. Each of the two names the other, or neither does, and a visit
+ * booked on either ends nothing, as ops can book one on the mistyped record. Neither erased, nor merged into another,
+ * which erases the one let go; none for a record with no number. Only one the caller reaches, the cities bound at
+ * `reach` (reachBinding), so nobody is named to staff who may not see them.
  */
 export const sameAsSql = (p: string, reach: string): string => `(SELECT json_object('id', other.id, 'name', other.name,
     'mobile', other.mobile_e164)
   FROM (${oneDigitApart(`${p}.mobile_e164`)}) typo CROSS JOIN people other ON other.mobile_e164 = typo.number
-  WHERE ${hasNumberSql(`${p}.mobile_e164`)} AND ${p}.client_since IS NULL
-    AND other.erased_at IS NULL AND other.client_since IS NULL
+  WHERE ${hasNumberSql(`${p}.mobile_e164`)}
+    AND other.erased_at IS NULL
     AND other.created_at BETWEEN strftime('%Y-%m-%dT%H:%M:%fZ', ${p}.created_at, '-1 day')
       AND strftime('%Y-%m-%dT%H:%M:%fZ', ${p}.created_at, '+1 day')
-    AND ${numberCheckedSql("other")} <> ${numberCheckedSql(p)}
+    AND (${numberCheckedSql("other")} OR ${numberCheckedSql(p)})
+    AND NOT (${numberProvedSql("other")} AND ${numberProvedSql(p)})
     AND ${withinReach("client", "other", reach)}
   ORDER BY other.created_at LIMIT 1)`;
 

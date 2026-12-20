@@ -15,6 +15,9 @@ import {
   type LinkDeps,
 } from "../../../src/domain/money/payment-links.ts";
 import { composeLinkPaid, linkPaid } from "../../../src/domain/money/payment-links-paid.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { closedIfSentBy } from "../../../src/policy/one-visit.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, type TestDependencies } from "../helpers.ts";
@@ -129,6 +132,20 @@ describe("ops sending a link again", () => {
     await link({ razorpayLinkId: "plink_1", sentAt: NOW.toISOString() });
 
     expect(await resendLink(env.DB, linkDeps(["+919810000002"]), LINK, NOW)).toBe("not_texted");
+  });
+
+  // Links made before they kept their closing time: the Tasks board counts one closed 14 days after it was sent.
+  it("finds a link with no closing time closed once it was sent as long ago as the Tasks board allows", async () => {
+    const cutOff = closedIfSentBy(NOW);
+    await link({ razorpayLinkId: "plink_1", sentAt: cutOff.toISOString() });
+    expect(await resendLink(env.DB, linkDeps(), LINK, NOW)).toBe("closed");
+    const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS);
+    expect(tasks.find((one) => one.group === "payment_owed")?.facts).toMatchObject({ state: "closed" });
+
+    await env.DB.prepare("UPDATE payment_links SET sent_at = ?1")
+      .bind(new Date(cutOff.getTime() + 1).toISOString())
+      .run();
+    expect(await resendLink(env.DB, linkDeps(), LINK, NOW)).not.toBe("closed");
   });
 });
 

@@ -40,6 +40,20 @@ describe("a payment link texted again from the close", () => {
     expect((await resend(4)).status).toBe(429);
   });
 
+  it("is logged as sending nothing where the link has closed, by the technician and for the visit", async () => {
+    const job = await working("service");
+    await withLink();
+    await env.DB.prepare("UPDATE payment_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    const answer = await job.post(`/api/tech/jobs/${JOB}/payment-link/resend`, undefined, "resend-1");
+    expect(await answer.json()).toEqual({ outcome: "closed" });
+    const logged = await env.DB.prepare(
+      "SELECT surface, actor_kind, subject_id, detail FROM audit_log WHERE action = 'payment.link_not_sent'",
+    ).all();
+    expect(logged.results).toEqual([
+      { surface: "tech", actor_kind: "technician", subject_id: JOB, detail: '{"outcome":"closed"}' },
+    ]);
+  });
+
   it("is nothing for a visit with no link, or one given to another technician", async () => {
     const job = await working("service");
     expect((await job.post(`/api/tech/jobs/${JOB}/payment-link/resend`, undefined, "resend-1")).status).toBe(404);

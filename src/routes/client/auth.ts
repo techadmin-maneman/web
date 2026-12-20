@@ -8,6 +8,7 @@
 import { createRoute, z, type RouteHandler } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
+import { keepNumberProved } from "../../domain/clients/number-checked.ts";
 import { findEligiblePerson, openChallenge, replaceCode, verifyCode } from "../../domain/sign-in/login.ts";
 import { mobileHashOf } from "../../domain/clients/number-codes.ts";
 import { createChallenge, type Challenge } from "../../domain/sign-in/one-time-codes.ts";
@@ -253,7 +254,7 @@ export function registerClientAuth(app: App): void {
     }
 
     // A code that verifies is never an erased person's: the erasure voids their codes.
-    const name = (await liveContact(db, verification.personId))?.name;
+    const contact = await liveContact(db, verification.personId);
     const token = await openSession(db, {
       kind: "client",
       subjectId: verification.personId,
@@ -261,8 +262,9 @@ export function registerClientAuth(app: App): void {
       now,
     });
     setClientCookie(c, token);
+    if (contact !== null) await keepNumberProved(db, { mobile: contact.mobileE164, now, log });
     log.info("client_logged_in", { person_id: verification.personId });
-    return c.json({ verified: true as const, first_name: firstNameOf(name ?? "") }, 200);
+    return c.json({ verified: true as const, first_name: firstNameOf(contact?.name ?? "") }, 200);
   });
 
   app.openapi(logoutRoute, async (c) => {

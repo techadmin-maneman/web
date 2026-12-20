@@ -211,6 +211,9 @@ export const JobDetailSchema = JobSummarySchema.extend({
             description: "The link Razorpay texted the client, to show them; null until Razorpay has made it.",
           }),
           paid: z.boolean(),
+          closed: z.boolean().openapi({
+            description: "Whether it has closed unpaid, as the Tasks board counts it: sent again, nothing would go.",
+          }),
         })
         .strict(),
       z.null(),

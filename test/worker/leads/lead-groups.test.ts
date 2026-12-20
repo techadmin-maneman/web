@@ -102,6 +102,11 @@ describe("the cohort someone is in", () => {
     expect(await cohortsOf(await reached(row))).toEqual([group]);
   });
 
+  it("goes by when they called, not by a code for their number kept on that lead later", async () => {
+    const id = await reached({ source: "phone", created_at: ago(20), number_proved_at: ago(1) });
+    expect(await leadsInGroup(env.DB, "met", { ...WINDOW, reach: null })).toMatchObject([{ id, at: ago(20) }]);
+  });
+
   it("is the furthest they got, whichever lead came last", async () => {
     const id = await reached({ city: "Gurgaon", created_at: ago(20) });
     await aLead(id, { source: "tryon", created_at: ago(1) });

@@ -47,10 +47,16 @@ const STEP = `CASE l.source WHEN 'waitlist' THEN 'outside' WHEN 'tryon' THEN 'lo
 const RANK = `CASE step WHEN 'times' THEN 0 WHEN 'outside' THEN 1 WHEN 'pincode' THEN 2 WHEN 'code' THEN 3
     WHEN 'look' THEN 4 WHEN 'wrote' THEN 5 ELSE 6 END`;
 
+/**
+ * When a lead took its step. Only a form's goes by its code: on any other lead the proof is kept for the number alone
+ * (../clients/number-checked.ts), and is no step of theirs.
+ */
+const STEP_AT = `COALESCE(l.pincode_at, CASE l.source WHEN 'form' THEN l.number_proved_at END, l.created_at)`;
+
 /** Each person's furthest step since ?2, and when they last took it. */
 const FURTHEST = `SELECT person_id, step, at FROM (
     SELECT person_id, step, at, ROW_NUMBER() OVER (PARTITION BY person_id ORDER BY ${RANK}, at DESC) AS nth FROM (
-      SELECT l.person_id, ${STEP} AS step, COALESCE(l.pincode_at, l.number_proved_at, l.created_at) AS at
+      SELECT l.person_id, ${STEP} AS step, ${STEP_AT} AS at
         FROM leads l WHERE l.created_at >= ?2
       UNION ALL
       SELECT c.person_id, 'wrote', c.last_inbound_at FROM conversations c

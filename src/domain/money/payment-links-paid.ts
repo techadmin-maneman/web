@@ -4,7 +4,7 @@
 import { rupees } from "@maneman/web-kit/money";
 import { firstNameOf } from "../../lib/names.ts";
 import { failureReason } from "../../log.ts";
-import { closedIfSentBy } from "../../policy/one-visit.ts";
+import { linkClosed } from "../../policy/one-visit.ts";
 import type { RazorpayPaymentLink, RazorpayPayment } from "../../providers/payments/razorpay.ts";
 import { serviceOf } from "../booking/services.ts";
 import { DESTINATIONS, underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
@@ -69,10 +69,6 @@ function ownLinkOf(row: VisitOfLinkRow): PaidVisit["ownLink"] {
   if (row.razorpay_link_id === null || row.sent_at === null) return null;
   return { razorpayLinkId: row.razorpay_link_id, sentAt: row.sent_at, closesAt: row.closes_at };
 }
-
-/** Whether a link has stopped taking payment: by its own close, or, made before links kept one, the committed days. */
-const linkClosed = (link: { readonly sentAt: string; readonly closesAt: string | null }, now: Date): boolean =>
-  link.closesAt === null ? link.sentAt <= closedIfSentBy(now).toISOString() : link.closesAt <= now.toISOString();
 
 /**
  * The visit's own link, cancelled once the visit is paid by another, as one ops made by hand, so that it neither
