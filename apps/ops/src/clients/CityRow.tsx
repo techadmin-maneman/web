@@ -90,7 +90,9 @@ export function CityRow(props: {
             draft={draft}
             onDraft={setDraft}
             hears={city.hears_of_launches}
-            waitsIn={city.waits_by_pincode_in}
+            waitsIn={
+              city.on_waitlist && city.set !== null ? [...city.waits_by_pincode_in, city.set] : city.waits_by_pincode_in
+            }
           />
         </Suspense>
       )}

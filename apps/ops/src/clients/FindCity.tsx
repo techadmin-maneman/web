@@ -23,7 +23,7 @@ interface FindProps {
   readonly onDraft: (next: CityDraft) => void;
   /** Whether we may message them as we launch somewhere. */
   readonly hears: boolean;
-  /** The cities they wait in already, by a pincode. */
+  /** The cities they wait for already, by a pincode or by the city alone. */
   readonly waitsIn: readonly string[];
 }
 

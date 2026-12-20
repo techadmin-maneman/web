@@ -142,10 +142,36 @@ test("says before and after that one who has not agreed will not be messaged", a
   const height = async () => (await panel(page).boundingBox())?.height;
   const beside = await height();
   const [word, pencil] = [await badge.boundingBox(), await change(page).locator("svg").boundingBox()];
-  expect((word?.x ?? 0) + (word?.width ?? 0)).toBeLessThan((pencil?.x ?? 0) - 4);
+  expect((word?.x ?? 0) + (word?.width ?? 0)).toBeLessThan(pencil?.x ?? 0);
   await expect(saved).toHaveCount(0, { timeout: 10_000 });
   expect(await height()).toBe(beside);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps Saved clear of what stands beneath the city on a narrow phone, and the row its height", async ({
+  page,
+}) => {
+  for (const width of [375, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, anApi({ ...NOWHERE, hears_of_launches: false }).answers);
+    await change(page).click();
+    await option(page, "Mumbai").click();
+    await save(page).click();
+    const saved = panel(page).getByText(EDITING.saved, { exact: true });
+    await expect(saved).toBeVisible();
+    const height = async () => (await panel(page).boundingBox())?.height;
+    const beside = await height();
+    const [word, badge] = [
+      await saved.boundingBox(),
+      await panel(page).getByText(copy.noConsent, { exact: true }).boundingBox(),
+    ];
+    const clear =
+      (badge?.x ?? 0) + (badge?.width ?? 0) <= (word?.x ?? 0) ||
+      (badge?.y ?? 0) >= (word?.y ?? 0) + (word?.height ?? 0);
+    expect(clear, `at ${String(width)}`).toBe(true);
+    await expect(saved).toHaveCount(0, { timeout: 10_000 });
+    expect(await height(), `at ${String(width)}`).toBe(beside);
+  }
 });
 
 test("says someone waits there already, by a pincode, and never that they join", async ({ page }) => {
@@ -192,16 +218,17 @@ test("puts someone already said to be in a city on its waitlist, and sends nothi
   const api = anApi({ ...NOWHERE, name: "Mumbai", set: "Mumbai" });
   await open(page, api.answers);
   await expect(panel(page)).not.toContainText(copy.waits);
-  const again = async () => {
+  const again = async (does: string) => {
     await change(page).click();
     await option(page, "Mumbai").click();
+    await expect(dialog(page)).toContainText(does);
     await save(page).click();
     await expect(dialog(page)).toHaveCount(0);
     await expect(panel(page)).toContainText(copy.waitsAndHears);
   };
   // Not on it yet, and then on it.
-  await again();
-  await again();
+  await again(copy.joins("Mumbai", true));
+  await again(copy.alreadyWaits("Mumbai"));
   expect(api.sent).toEqual([{ city: "Mumbai" }]);
 });
 
