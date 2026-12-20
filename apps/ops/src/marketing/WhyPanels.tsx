@@ -7,7 +7,7 @@ import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { classes } from "@maneman/ui/classes";
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import { arrivedOf, googleHeld, metaHeld, metaOf, nameOf, ratingOf, whole, type Held } from "./figures.ts";
 import type { Marketing, MarketingRow } from "./marketing-api.ts";
@@ -76,19 +76,21 @@ export function GooglePanel({ read, channels }: { read: Marketing; channels: rea
  * from blob: and not data:, so nothing else may slip in by one.
  */
 function usePicture(data: string | null): string | null {
-  const blob = useMemo(() => {
+  const [blob, setBlob] = useState<string | null>(null);
+  useEffect(() => {
     const parts = data === null ? null : /^data:(image\/[a-z+]+);base64,([A-Za-z0-9+/=]+)$/.exec(data);
     const [, type, base64] = parts ?? [];
-    if (type === undefined || base64 === undefined) return null;
+    if (type === undefined || base64 === undefined) {
+      setBlob(null);
+      return;
+    }
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    return URL.createObjectURL(new Blob([bytes], { type }));
+    const made = URL.createObjectURL(new Blob([bytes], { type }));
+    setBlob(made);
+    return () => {
+      URL.revokeObjectURL(made);
+    };
   }, [data]);
-  useEffect(
-    () => () => {
-      if (blob !== null) URL.revokeObjectURL(blob);
-    },
-    [blob],
-  );
   return blob;
 }
 
