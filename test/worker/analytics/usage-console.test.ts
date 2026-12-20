@@ -88,6 +88,19 @@ describe("the console's cohorts", () => {
     expect((await cohortMembers(env.DB, 41, { ...chosen, days: DAYS })).map(({ id }) => id)).toEqual([recent]);
   });
 
+  it("count someone back in the cohort once, and their booking from the first time they came", async () => {
+    const [between, after] = [await client("Asha Rao"), await client("Ravi Kumar")];
+    await cohort(41, "Booked, never paid");
+    for (const id of [between, after]) {
+      await member(41, id, LONG_BEFORE, LONG_BEFORE);
+      await member(41, id, TODAY);
+    }
+    await aVisit({ person_id: between, type: "consultation", first_seen_at: EARLIER });
+    await aPayment({ person_id: after, captured_at: new Date(Date.parse(TODAY) + 60_000).toISOString() });
+
+    expect(await listCohorts(env.DB, EVER)).toMatchObject([{ members: 2, been: 2, booked_or_paid: 2 }]);
+  });
+
   it("count who nobody has contacted, and who booked or paid, since each came into the cohort", async () => {
     const reachable = (name: string) => client(name, { contactable: 1 });
     const [before, since, booked, paid, earlier, phoned, answered] = [

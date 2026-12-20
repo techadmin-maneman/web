@@ -17,7 +17,7 @@ import { notAClientSql } from "../clients/not-a-client.ts";
 import { withinReach } from "../clients/places.ts";
 import { COHORT_PERSON, type CohortPersonRow } from "./cohort-person.ts";
 import { cohortStatusSql } from "./cohort-status.ts";
-import { joinedWithinSql } from "./joined.ts";
+import { joinedSql, joinedWithinSql } from "./joined.ts";
 import { nextVisitSql, stepSql } from "./lead-steps.ts";
 import { periodBefore, type PeriodBefore } from "./period-before.ts";
 
@@ -71,19 +71,23 @@ const STEP = `CASE l.source WHEN 'waitlist' THEN 'outside' WHEN 'tryon' THEN 'lo
 const RANK = `CASE step WHEN 'times' THEN 0 WHEN 'outside' THEN 1 WHEN 'pincode' THEN 2 WHEN 'code' THEN 3
     WHEN 'look' THEN 4 WHEN 'wrote' THEN 5 ELSE 6 END`;
 
-/** Each person's furthest step by then, or with `only` that person's alone. */
-const furthest = (only?: string): string => {
-  const theirs = (row: string): string => (only === undefined ? "" : ` AND ${row}.person_id = ${only}`);
-  return `SELECT person_id, step FROM (
-    SELECT person_id, step, ROW_NUMBER() OVER (PARTITION BY person_id ORDER BY ${RANK}) AS nth FROM (
-      SELECT l.person_id, ${STEP} AS step FROM leads l WHERE ${byThen("l.created_at")}${theirs("l")}
-      UNION ALL
-      SELECT c.person_id, 'wrote' FROM conversations c
-        WHERE c.person_id IS NOT NULL AND c.last_inbound_at IS NOT NULL${theirs("c")}
-          AND (?4 IS NULL OR EXISTS (SELECT 1 FROM chat_messages w
-            WHERE w.conversation_id = c.id AND w.direction = 'in' AND w.sent_at <= ?4))))
-  WHERE nth = 1`;
-};
+/** The steps people had taken by then: one a lead, and one for having written to us. */
+const LEAD_STEP = `SELECT l.person_id, ${STEP} AS step FROM leads l`;
+const WROTE = `SELECT c.person_id, 'wrote' AS step FROM conversations c
+  WHERE c.person_id IS NOT NULL AND c.last_inbound_at IS NOT NULL
+    AND (?4 IS NULL OR EXISTS (SELECT 1 FROM chat_messages w
+      WHERE w.conversation_id = c.id AND w.direction = 'in' AND w.sent_at <= ?4))`;
+
+const IN_ORDER = `SELECT person_id, step, ROW_NUMBER() OVER (PARTITION BY person_id ORDER BY ${RANK}) AS nth`;
+
+/** Each person's furthest step. Nobody who joined since ?2 has a lead from before it, so the leads are read from there. */
+const FURTHEST = `SELECT person_id, step FROM (${IN_ORDER} FROM (
+    ${LEAD_STEP} INDEXED BY leads_by_created WHERE l.created_at >= COALESCE(?2, '') AND ${byThen("l.created_at")}
+    UNION ALL ${WROTE})) WHERE nth = 1`;
+
+/** The same for one person alone (?5). */
+const ONE_FURTHEST = `SELECT person_id, step FROM (${IN_ORDER} FROM (
+    ${LEAD_STEP} WHERE l.person_id = ?5 AND ${byThen("l.created_at")} UNION ALL ${WROTE} AND c.person_id = ?5)) WHERE nth = 1`;
 
 /**
  * Whether a person has a visit, holds a time or asked for a consultation, in SQL over the column naming them; with `by`,
@@ -102,29 +106,30 @@ export const bookedSql = (
  * Everyone the caller reaches (?1: reachBinding) who came to a cohort and joined in the days chosen (?2 and ?3:
  * instantsOf), as they stood at the moment asked about (?4), whether they booked or were lost since or not.
  */
-const came = (got: string): string => `FROM (${got}) got JOIN people client ON client.id = got.person_id
+const WHO_CAME = `JOIN people client ON client.id = got.person_id
     LEFT JOIN person_attribution pa ON pa.person_id = client.id
   WHERE client.erased_at IS NULL AND client.test_record = 0 AND NOT ${notAClientSql("client")}
     AND ${withinReach("client", "client", "?1")} AND ${joinedWithinSql("client", "?2", "?3")}`;
 
+const CAME = `FROM (${FURTHEST}) got ${WHO_CAME}`;
+
 const STATUS = cohortStatusSql({ booked: bookedSql("client.id"), since: "''" });
 
-const LISTED = `SELECT got.step AS id, ${STATUS} AS status, COUNT(*) AS people ${came(furthest())} GROUP BY 1, 2`;
+const LISTED = `SELECT got.step AS id, ${STATUS} AS status, COUNT(*) AS people ${CAME} GROUP BY 1, 2`;
 
 const LISTED_BEFORE = `SELECT got.step AS id, COUNT(*) AS came, SUM(${bookedSql("client.id", byThen)}) AS booked
-  ${came(furthest())} GROUP BY 1`;
+  ${CAME} GROUP BY 1`;
 
 /** One cohort's people (?5), or for null those in every cohort; of `?6`'s status alone where it names one. */
-const IN_GROUP = `SELECT * FROM (
-  SELECT ${COHORT_PERSON}, got.step AS lead_group, ${STATUS} AS status,
+const IN_GROUP = `SELECT ${COHORT_PERSON}, got.step AS lead_group, ${STATUS} AS status,
     ${stepSql("client.id", "pa.lost_reason")} AS step, ${nextVisitSql("client.id", "type")} AS visit_type, pa.lost_reason,
     (SELECT pincode FROM (SELECT g.pincode, g.pincode_at AS at FROM leads g WHERE g.person_id = client.id
         UNION ALL SELECT w.pincode, w.created_at FROM waitlist_entries w WHERE w.person_id = client.id)
       WHERE pincode IS NOT NULL ORDER BY at DESC LIMIT 1) AS pincode
-  ${came(furthest())} AND (?5 IS NULL OR got.step = ?5))
-  WHERE ?6 IS NULL OR status = ?6 ORDER BY joined_at DESC, name, id`;
+  ${CAME} AND (?5 IS NULL OR got.step = ?5) AND (?6 IS NULL OR ${STATUS} = ?6)
+  ORDER BY ${joinedSql("client")} DESC, client.name, client.id`;
 
-const ONE_PERSONS = `SELECT got.step AS id ${came(furthest("?5"))} AND pa.lost_reason IS NULL
+const ONE_PERSONS = `SELECT got.step AS id FROM (${ONE_FURTHEST}) got ${WHO_CAME} AND pa.lost_reason IS NULL
   AND NOT ${bookedSql("client.id")}`;
 
 /** Whom the caller reaches, the days they joined in, and now. */

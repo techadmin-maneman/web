@@ -71,10 +71,11 @@ export const MEMBER_STATUS = cohortStatusSql({ booked: "0", since: "m.joined_at"
 const PEOPLE = `usage_cohort_members m JOIN people client ON client.id = m.person_id
     LEFT JOIN person_attribution pa ON pa.person_id = client.id`;
 
-/** Whether someone has booked or paid since the moment `since` names, in SQL. */
-const BOOKED_OR_PAID = `(${bookedSql("been.person_id", (at) => `${at} > been.since`)}
-    OR EXISTS (SELECT 1 FROM payments paid WHERE paid.person_id = been.person_id AND paid.captured_at > been.since))`;
+/** Whether the member in the row `m` has booked or paid since they came into the cohort, in SQL. */
+const BOOKED_OR_PAID = `(${bookedSql("m.person_id", (at) => `${at} > m.joined_at`)}
+    OR EXISTS (SELECT 1 FROM payments paid WHERE paid.person_id = m.person_id AND paid.captured_at > m.joined_at))`;
 
+/** The open cohorts. `ever` has a row each time someone came into one, so it counts people, those back again once. */
 const LISTED = `SELECT c.posthog_id AS id, c.name, COALESCE(present.members, 0) AS members,
     COALESCE(present.not_contacted, 0) AS not_contacted, COALESCE(ever.been, 0) AS been,
     COALESCE(ever.booked_or_paid, 0) AS booked_or_paid,
@@ -84,11 +85,11 @@ const LISTED = `SELECT c.posthog_id AS id, c.name, COALESCE(present.members, 0) 
   FROM usage_cohorts c
     LEFT JOIN (SELECT m.cohort_id, COUNT(*) AS members, SUM(${MEMBER_STATUS} = '${NOT_CONTACTED}') AS not_contacted
       FROM ${PEOPLE} WHERE ${IN_NOW} GROUP BY m.cohort_id) present ON present.cohort_id = c.posthog_id
-    LEFT JOIN (SELECT been.cohort_id, COUNT(*) AS been, SUM(${BOOKED_OR_PAID}) AS booked_or_paid
-      FROM (SELECT m.cohort_id, m.person_id, MIN(m.joined_at) AS since
-        FROM usage_cohort_members m JOIN people client ON client.id = m.person_id
-        WHERE ${CHOSEN} GROUP BY m.cohort_id, m.person_id) been
-      GROUP BY been.cohort_id) ever ON ever.cohort_id = c.posthog_id
+    LEFT JOIN (SELECT m.cohort_id, COUNT(DISTINCT m.person_id) AS been,
+        COUNT(DISTINCT iif(${BOOKED_OR_PAID}, m.person_id, NULL)) AS booked_or_paid
+      FROM usage_cohorts open CROSS JOIN usage_cohort_members m ON m.cohort_id = open.posthog_id
+        JOIN people client ON client.id = m.person_id
+      WHERE open.removed_at IS NULL AND ${CHOSEN} GROUP BY m.cohort_id) ever ON ever.cohort_id = c.posthog_id
   WHERE c.removed_at IS NULL ORDER BY c.name, c.posthog_id`;
 
 const OPEN_COHORT = `SELECT posthog_id AS id, name, posthog_count, synced_at FROM usage_cohorts

@@ -190,6 +190,18 @@ describe("the cohort someone is in", () => {
     expect(await cohortsOf(id)).toEqual(["look"]);
   });
 
+  it("is a person's own when one is asked about alone, whoever else has come", async () => {
+    const [look, { id: chatted = "" }, { id: nobodys = "" }, code] = [
+      await reached({ source: "tryon" }),
+      await aPerson(),
+      await aPerson(),
+      await reached(),
+    ];
+    await wrote(chatted, ago(1));
+    const asked = [look, chatted, nobodys, code].map((id) => leadGroupOf(env.DB, id));
+    expect(await Promise.all(asked)).toEqual(["look", "wrote", null, "code"]);
+  });
+
   it("is none for someone we wrote to who never wrote, nor for a chat with nobody of ours", async () => {
     const { id = "" } = await aPerson();
     await wrote(id, null);
