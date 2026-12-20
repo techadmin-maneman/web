@@ -110,21 +110,32 @@ describe("Not a client", () => {
     ]);
   });
 
-  it("leaves the Clients list and its count, and stays so when they write again", async () => {
+  it("leaves the Leads list and its count for neither list, and stays so when they write again", async () => {
     const listed = async () => {
-      const list = await (
-        await request(care(), "/api/clients")
-      ).json<{ clients: { name: string }[]; counts: { all: number } }>();
-      return { names: list.clients.map(({ name }) => name), all: list.counts.all };
+      const [found, list] = await Promise.all([
+        post(care(), "/api/leads/find", {}).then((res) =>
+          res.json<{ leads: { name: string }[]; counts: { open: number } }>(),
+        ),
+        request(care(), "/api/clients").then((res) =>
+          res.json<{ clients: { name: string }[]; counts: { all: number } }>(),
+        ),
+      ]);
+      return {
+        leads: found.leads.map(({ name }) => name),
+        open: found.counts.open,
+        clients: list.clients.map(({ name }) => name),
+        all: list.counts.all,
+      };
     };
-    expect(await listed()).toEqual({ names: ["Tape House"], all: 1 });
+    const neither = { leads: [], open: 0, clients: [], all: 0 };
+    expect(await listed()).toEqual({ ...neither, leads: ["Tape House"], open: 1 });
     await mark(true);
-    expect(await listed()).toEqual({ names: [], all: 0 });
+    expect(await listed()).toEqual(neither);
 
     await writes("Any order today?", { name: "Tape House" });
     expect(await chatOf()).toMatchObject({ state: "open", not_a_client: true, care_person: null });
     expect(await rows("SELECT id FROM leads")).toEqual([]);
-    expect(await listed()).toEqual({ names: [], all: 0 });
+    expect(await listed()).toEqual(neither);
   });
 
   it("pressed again makes them the lead they were, from when they first wrote, and opens the chat it closed", async () => {
