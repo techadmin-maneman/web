@@ -403,6 +403,12 @@ describe("a time picker", () => {
     expect(taken).toEqual(["10:15"]);
   });
 
+  it("goes to no time by the arrow keys where the start is past the day's last quarter hour", () => {
+    draw("", { start: "23:50" });
+    for (const each of ["ArrowDown", "ArrowUp", "Enter"]) key(each);
+    expect(taken).toEqual([]);
+  });
+
   it("keeps Escape to itself while its grid is open", async () => {
     draw("09:00");
     const outside = vi.fn();
