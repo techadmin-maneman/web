@@ -204,21 +204,23 @@ describe("the client’s custom orders", () => {
   });
 
   it("refunds a paid order in full for the reason chosen, and says when that reason does not hold", async () => {
+    const paid = { ...ORDER, status: "ordered", paid_at: "2026-09-21T06:00:00.000Z", po_number: 3, po_id: "po-3" };
+    let shown: object = paid;
     vi.stubGlobal(
       "fetch",
       contractChecked("ops", (url: string, init?: RequestInit) => {
         const address = new URL(url, "https://ops.maneman.test");
-        const paid = { ...ORDER, status: "ordered", paid_at: "2026-09-21T06:00:00.000Z", po_number: 3, po_id: "po-3" };
         if (address.pathname === "/api/whoami") return Promise.resolve(UNKNOWN_CALLER());
-        if (init?.method !== "POST") return Promise.resolve(Response.json({ ...BOOK, orders: [paid] }));
+        // A read after the refund answers as the refund left it: the page reads again once a write settles.
+        if (init?.method !== "POST") return Promise.resolve(Response.json({ ...BOOK, orders: [shown] }));
         posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
         if (posted.length === 1) {
           return Promise.resolve(
             Response.json({ error: { code: "refund_not_due", request_id: "r-1" } }, { status: 409 }),
           );
         }
-        const refunded = { ...paid, status: "refunded", refund_reason: "late" };
-        return Promise.resolve(Response.json({ ...BOOK, orders: [refunded] }));
+        shown = { ...paid, status: "refunded", refund_reason: "late" };
+        return Promise.resolve(Response.json({ ...BOOK, orders: [shown] }));
       }),
     );
     await show();
