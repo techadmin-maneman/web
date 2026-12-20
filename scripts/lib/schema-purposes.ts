@@ -267,6 +267,17 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   slot_times: "Each change of the day's half-slot times ops set, from the day it applies; never changed (ADR 0102).",
   spend_entries:
     "Spend to win clients, by the day, for a city or national, by channel: typed on the console's Spend page, taken from an ad account's CSV, or a society activation's costs; one taken off kept, with who and when (ADR 0150, ADR 0288).",
+  ad_days:
+    "Each ad's cost, views and clicks by the day, read from Google's and Meta's ad accounts, and for Meta who reached our page, watched or started a chat (ADR 0400).",
+  ads: "Each ad's name, ad group and campaign as an ad account last gave them, with our copy of Meta's picture of it (ADR 0400).",
+  ad_weeks:
+    "Meta's figures for an ad over seven days that single days do not add up to: how often each saw it, and its ratings (ADR 0400).",
+  ad_places:
+    "Where Meta showed each ad by the day, in Reels, Feed, Stories or elsewhere, and what it cost there (ADR 0400).",
+  search_share_days:
+    "How much of the searches it could have shown in each Google search campaign was shown in, by the day, and the shares lost to budget and to rank (ADR 0400).",
+  site_session_days:
+    "The site's visits as GA4 counts them, by the day and the visit's source, medium and campaign (ADR 0425).",
   visitors:
     "Each browser the site's visitor cookie names, with the reference its WhatsApp messages end with, and the person once a number names them (ADR 0288).",
   touches:

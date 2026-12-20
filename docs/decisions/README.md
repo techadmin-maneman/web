@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0425. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0426. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -456,6 +456,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0413](0413-leads-for-growth.md) Leads are Growth's until their first fit
 - [0422](0422-one-profile-one-timeline.md) One profile a person, and their Timeline first
 - [0424](0424-a-city-with-no-pincode.md) A person's city, and a place on the waitlist with no pincode
+- [0425](0425-the-marketing-page.md) The Marketing page, and the site's visits from GA4
 
 ## Every decision, oldest first
 
@@ -857,7 +858,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0397](0397-merging-two-clients.md) | Merging two records of one client, and editing a name | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0398](0398-staging-sends-meta-nothing.md) | Staging sends Meta nothing | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0399](0399-one-tap-on-an-ad-one-landing.md) | One tap on an ad is one landing | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
-| [0400](0400-ad-spend-from-the-ad-accounts.md) | Ad spend from the ad accounts | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 |  |
+| [0400](0400-ad-spend-from-the-ad-accounts.md) | Ad spend from the ad accounts | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 | [0425](0425-the-marketing-page.md) |
 | [0401](0401-what-was-fitted-is-asked.md) | What was fitted is asked when a visit is closed by hand | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0402](0402-the-fee-read-from-the-payouts-payments.md) | Razorpay's fee, read from the payments in its payout | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
 | [0403](0403-the-other-ads.md) | The ads neither Google nor Meta sells, and e-mail | 2026-12-13 | accepted, on the owner's ask of 13 December 2026 |  |
@@ -870,7 +871,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0410](0410-photos-in-the-chat.md) | Photos in the chat | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 | [0414](0414-instagram-in-the-inbox.md) |
 | [0411](0411-snoozed-tasks-in-view.md) | Snoozed tasks in view | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
-| [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 | [0416](0416-the-try-on-notice-tells-of-a-call.md), [0422](0422-one-profile-one-timeline.md), [0424](0424-a-city-with-no-pincode.md) |
+| [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 | [0416](0416-the-try-on-notice-tells-of-a-call.md), [0422](0422-one-profile-one-timeline.md), [0424](0424-a-city-with-no-pincode.md), [0425](0425-the-marketing-page.md) |
 | [0414](0414-instagram-in-the-inbox.md) | Instagram's messages are read and answered in Chats | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
 | [0415](0415-gst-by-what-is-sold.md) | Each visit is taxed as what it sells | 2026-12-15 | accepted, on the CA's answer the owner gave on 15 December 2026 |  |
 | [0416](0416-the-try-on-notice-tells-of-a-call.md) | The try-on's notice tells of a call | 2026-12-15 | accepted, on the owner's approval of the words on 15 December 2026 |  |
@@ -882,3 +883,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0422](0422-one-profile-one-timeline.md) | One profile a person, and their Timeline first | 2026-12-20 | accepted, on the owner's yes of 20 December 2026 |  |
 | [0423](0423-cohorts-by-the-day-they-joined.md) | Cohorts by the day people joined, and where each stands | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
 | [0424](0424-a-city-with-no-pincode.md) | A person's city, and a place on the waitlist with no pincode | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
+| [0425](0425-the-marketing-page.md) | The Marketing page, and the site's visits from GA4 | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
