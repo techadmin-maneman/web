@@ -53,6 +53,8 @@ const UNKNOWN_CALLER = () => Response.json({ error: { code: "internal_error", re
 let page: HTMLDivElement;
 let root: Root;
 let posted: { path: string; body: unknown }[];
+/** The book as the last write left it, which every read answers: the page reads again once a write settles. */
+let book: object;
 /** What was brought into view, in order. */
 let scrolled: Element[];
 
@@ -61,6 +63,8 @@ const button = (text: string) =>
   [...document.body.querySelectorAll("button")].find((each) => each.textContent.trim() === text);
 
 const settle = () => answered();
+/** Past the read useLoad makes again 250 ms after a write settles, so what is asserted is what that read drew. */
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
 function type(label: string, value: string) {
   const field = [...page.querySelectorAll("label")].find((each) => each.textContent.trim() === label);
@@ -83,6 +87,7 @@ beforeEach(() => {
   // Refunding opens a drawer beside the page, as a modal dialog.
   openDialogsAsJsdomCan();
   posted = [];
+  book = BOOK;
   scrolled = [];
   Reflect.set(Element.prototype, "scrollIntoView", function (this: Element) {
     scrolled.push(this);
@@ -95,10 +100,11 @@ beforeEach(() => {
         posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
         const status = address.pathname.endsWith("/cancel") ? "cancelled" : "awaiting_payment";
         const sent = { ...ORDER, status, short_url: "https://rzp.io/i/abc", link_sent_at: "2026-09-21T05:20:00.000Z" };
-        return Promise.resolve(Response.json({ ...BOOK, orders: [sent] }));
+        book = { ...BOOK, orders: [sent] };
+        return Promise.resolve(Response.json(book));
       }
       if (address.pathname === "/api/whoami") return Promise.resolve(UNKNOWN_CALLER());
-      return Promise.resolve(Response.json(BOOK));
+      return Promise.resolve(Response.json(book));
     }),
   );
   page = document.createElement("div");
@@ -152,6 +158,7 @@ describe("the client’s custom orders", () => {
       },
     ]);
     expect(document.body.textContent).toContain(copy.raise.raised);
+    await settled();
     expect(page.querySelector("a")?.getAttribute("href")).toBe("https://rzp.io/i/abc");
   });
 
@@ -167,6 +174,7 @@ describe("the client’s custom orders", () => {
       "/api/custom-orders/co-1/send-link",
       "/api/custom-orders/co-1/cancel",
     ]);
+    await settled();
     expect(page.textContent).toContain(copy.statuses.cancelled);
     // The ask went with the order's buttons: the focus is on the panel's heading, not lost.
     expect(document.activeElement).toBe(page.querySelector("#custom-orders"));
@@ -237,6 +245,7 @@ describe("the client’s custom orders", () => {
       { path: "/api/custom-orders/co-1/refund", body: { reason: "late" } },
     ]);
     expect(document.body.textContent).toContain(copy.refunded);
+    await settled();
     expect(page.textContent).toContain(copy.statuses.refunded);
   });
 });
