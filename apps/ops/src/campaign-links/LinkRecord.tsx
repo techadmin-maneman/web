@@ -1,7 +1,7 @@
 // A campaign link's record, in the drawer beside the list (./CampaignLinksScreen.tsx): where it sends people, with
 // which tags and code, and what it has come to. At its foot the link is copied and its QR code saved; it is retired,
-// asked once; and deleted while it has converted no one: nobody who came through it left their details, and no cost
-// stands on it (docs/decisions/0354-deleting-links-that-converted-no-one.md).
+// asked once; and deleted while it has converted no one: nobody who came through it left their details, nobody is
+// tagged to it, and no cost stands on it (docs/decisions/0354-deleting-links-that-converted-no-one.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";

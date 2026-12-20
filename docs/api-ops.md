@@ -17075,7 +17075,7 @@ Retire a link: it sends visitors to its page with nothing, and keeps what it bro
 
 ### DELETE /api/campaign-links/{id}
 
-Delete a link that has converted no one: nobody who came through it left their details, and no cost stands on it
+Delete a link that has converted no one: nobody who came through it left their details, nobody is tagged to it, and no cost stands on it
 
 **204**: Deleted
 
@@ -17188,7 +17188,7 @@ Delete a link that has converted no one: nobody who came through it left their d
 }
 ```
 
-**409**: in_use: someone who came through it left their details, or a cost stands on it; retire it instead
+**409**: in_use: someone who came through it left their details or is tagged to it, or a cost stands on it; retire it instead
 
 ```json
 {

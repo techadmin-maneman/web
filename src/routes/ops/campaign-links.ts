@@ -280,13 +280,14 @@ const deleteRoute = opsRoute({
   method: "delete",
   path: "/api/campaign-links/{id}",
   summary:
-    "Delete a link that has converted no one: nobody who came through it left their details, and no cost stands on it",
+    "Delete a link that has converted no one: nobody who came through it left their details, nobody is tagged to it, " +
+    "and no cost stands on it",
   request: { params: z.object({ id: z.uuid() }) },
   responses: {
     204: { description: "Deleted" },
     404: errorResponse("not_found"),
     409: errorResponse(
-      "in_use: someone who came through it left their details, or a cost stands on it; retire it instead",
+      "in_use: someone who came through it left their details or is tagged to it, or a cost stands on it; retire it instead",
     ),
   },
 });

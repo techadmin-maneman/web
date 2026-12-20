@@ -12762,7 +12762,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a link that has converted no one: nobody who came through it left their details, and no cost stands on it */
+        /** Delete a link that has converted no one: nobody who came through it left their details, nobody is tagged to it, and no cost stands on it */
         delete: {
             parameters: {
                 query?: never;
@@ -12835,7 +12835,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description in_use: someone who came through it left their details, or a cost stands on it; retire it instead */
+                /** @description in_use: someone who came through it left their details or is tagged to it, or a cost stands on it; retire it instead */
                 409: {
                     headers: {
                         [name: string]: unknown;

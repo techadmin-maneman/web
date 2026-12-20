@@ -20,9 +20,28 @@ export async function expectTableFits(page: Page, table: Locator, { to = 601 } =
     await expect(table).toBeVisible();
     const past = await table.evaluate((drawn, sortBy) => {
       const room = drawn.parentElement;
-      // A cell that cuts its one line short with an ellipsis, as a concern's words are, holds more than it shows.
+      const wordsEnd = (cell: Element) => {
+        const words = document.createRange();
+        words.selectNodeContents(cell);
+        return words.getBoundingClientRect().right;
+      };
+      // Where a cell's words must end: at its own edge, or past the cells beside it that hold nothing, as a total's do.
+      const roomEnd = (cell: Element) => {
+        let last = cell;
+        for (let next = cell.nextElementSibling; next !== null; next = next.nextElementSibling) {
+          if (!next.checkVisibility()) continue;
+          if ((next as HTMLElement).innerText.trim() !== "") break;
+          last = next;
+        }
+        return last.getBoundingClientRect().right;
+      };
+      // A cell that cuts its one line short with an ellipsis, as a concern's words are, holds more than it shows; and a
+      // figure's room for a finger reaches past its cell where its words do not.
       const over = [...drawn.querySelectorAll("th, td")].filter(
-        (cell) => cell.scrollWidth > cell.clientWidth && getComputedStyle(cell).textOverflow !== "ellipsis",
+        (cell) =>
+          cell.scrollWidth > cell.clientWidth &&
+          getComputedStyle(cell).textOverflow !== "ellipsis" &&
+          wordsEnd(cell) > roomEnd(cell),
       );
       const label = [...document.querySelectorAll("label")].find(
         (each) => each.textContent === sortBy && drawn.closest("main section")?.contains(each) === true,

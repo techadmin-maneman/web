@@ -7,8 +7,9 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, empty, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { campaignLinks as copy } from "../../apps/ops/src/content/campaign-links.ts";
+import { clients } from "../../apps/ops/src/content.ts";
 import { clientFilters } from "../../apps/ops/src/content/client-city.ts";
-import { deleting, tables } from "../../packages/ui/words.ts";
+import { CLOSE, deleting, tables } from "../../packages/ui/words.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectRowsAlike, expectTableFits, expectTotals } from "./table-fits.ts";
 
@@ -66,7 +67,75 @@ const LINKS = {
   sources: ["google", "meta"],
   mediums: ["cpc", "offline"],
   cities: ["Gurgaon"],
+  people: { referred: 2, neither: 4, everyone: 9 },
 } satisfies OpsReply<"/api/campaign-links">;
+
+const KARAN = "11111111-1111-4111-8111-111111111101";
+
+/** The three people Green Valley Towers counts. */
+const FROM_GREEN_VALLEY = {
+  people: [
+    {
+      id: KARAN,
+      name: "Karan Bedi",
+      city: "Gurgaon",
+      stage: "lead",
+      reached_at: "2026-09-20T06:30:00.000Z",
+    },
+    {
+      id: "11111111-1111-4111-8111-111111111102",
+      name: "Nitin Arora",
+      city: "Delhi",
+      stage: "active",
+      reached_at: "2026-09-14T06:30:00.000Z",
+    },
+    {
+      id: "11111111-1111-4111-8111-111111111103",
+      name: "Vivek Suri",
+      city: null,
+      stage: "lead",
+      reached_at: "2026-09-13T06:30:00.000Z",
+    },
+  ],
+} satisfies OpsReply<"/api/campaign-links/{id}/people">;
+
+const REFERRED = {
+  people: [
+    {
+      id: "11111111-1111-4111-8111-111111111104",
+      name: "Manav Arora",
+      city: "Gurgaon",
+      referred_by: "Rohit Malhotra",
+      referrer: "client",
+      reached_at: "2026-09-16T06:30:00.000Z",
+    },
+    {
+      id: "11111111-1111-4111-8111-111111111105",
+      name: "Ishaan Kapoor",
+      city: "Delhi",
+      referred_by: "Style Studio",
+      referrer: "partner",
+      reached_at: "2026-09-15T06:30:00.000Z",
+    },
+  ],
+} satisfies OpsReply<"/api/campaign-links/people/referred">;
+
+/** Four, as the figure says: a channel each, and none recorded of the last. */
+const NEITHER = {
+  people: (["organic_search", "whatsapp", "phone", null] as const).map((channel, nth) => ({
+    id: `11111111-1111-4111-8111-11111111111${String(nth)}`,
+    name: `Dev Anand ${"ABCD".charAt(nth)}`,
+    city: null,
+    channel,
+    reached_at: "2026-09-12T06:30:00.000Z",
+  })),
+} satisfies OpsReply<"/api/campaign-links/people/neither">;
+
+const PEOPLE = {
+  "GET /api/campaign-links/{id}/people": json(FROM_GREEN_VALLEY),
+  "GET /api/campaign-links/people/referred": json(REFERRED),
+  "GET /api/campaign-links/people/neither": json(NEITHER),
+};
 
 /** Clients, narrowed to Green Valley Towers: nobody listed, the link offered. */
 const CLIENTS_OF_THE_LINK = {
@@ -78,6 +147,20 @@ const CLIENTS_OF_THE_LINK = {
   care_people: [],
   links: [{ id: GREEN_VALLEY.id, name: GREEN_VALLEY.name }],
 } satisfies OpsReply<"/api/clients">;
+
+/** Someone who sees Growth everywhere and no clients. */
+const GROWTH_ALONE = {
+  signed_in_as: "neha@maneman.test",
+  sign_out: null,
+  staff: {
+    enforced: true,
+    listed: true,
+    roles: [{ levels: { growth: "view" }, geography: "national", place: null }],
+    may_call: ["GET /api/campaign-links", "GET /api/campaign-links/{id}/people"],
+  },
+  cities: ["Gurgaon"],
+  every_city: true,
+} satisfies OpsReply<"/api/whoami">;
 
 async function open(page: Page, size: { width: number; height: number }, more: Answers = {}): Promise<void> {
   await page.setViewportSize(size);
@@ -92,16 +175,94 @@ async function openRecord(page: Page, name: string): Promise<void> {
   await expect(record(page).getByRole("heading", { name })).toBeVisible();
 }
 
-// The people a link brought open Clients narrowed to them; a link that brought nobody is a figure alone.
-test("opens the clients a link brought from its people", async ({ page }) => {
-  await open(page, { width: 1440, height: 900 }, { "GET /api/clients": json(CLIENTS_OF_THE_LINK) });
-  const people = page.getByRole("link", { name: copy.peopleFrom(3, GREEN_VALLEY.name), exact: true });
-  await expect(people).toHaveAttribute("href", `/clients?link=${GREEN_VALLEY.id}`);
-  await expect(page.getByRole("link", { name: copy.peopleFrom(0, MISTAKE.name) })).toHaveCount(0);
-  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/clients");
-  await people.click();
-  expect(new URL((await asked).url()).searchParams.get("link")).toBe(GREEN_VALLEY.id);
-  await expect(page.getByRole("combobox", { name: clientFilters.link })).toHaveValue(GREEN_VALLEY.id);
+/** A figure of people, where the table draws it at this width. */
+const figure = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`opens as many people as a link's figure counts, each to their page, at ${String(size.width)}`, async ({
+    page,
+  }) => {
+    await open(page, size, PEOPLE);
+    await expect(page.getByRole("button", { name: copy.peopleFrom(0, MISTAKE.name) })).toHaveCount(0);
+    await figure(page, copy.peopleFrom(3, GREEN_VALLEY.name)).click();
+    const drawer = page.getByRole("dialog", { name: copy.peopleFrom(3, GREEN_VALLEY.name) });
+    const people = drawer.getByRole("link");
+    await expect(people).toHaveCount(3);
+    await expect(people.first()).toHaveAttribute("href", `/clients/${KARAN}/visits`);
+
+    await drawer.getByRole("combobox", { name: copy.people.stage }).selectOption({ label: clients.stages.lead });
+    await expect(people).toHaveCount(2);
+    await drawer.getByRole("searchbox").fill("vivek");
+    await expect(people).toHaveCount(1);
+
+    await drawer.getByRole("button", { name: CLOSE }).click();
+    await expect(drawer).toBeHidden();
+    await expect(figure(page, copy.peopleFrom(3, GREEN_VALLEY.name))).toBeFocused();
+  });
+}
+
+test("presses a one-digit figure in a finger's square", async ({ page }) => {
+  await open(page, { width: 390, height: 844 }, PEOPLE);
+  const people = figure(page, copy.peopleFrom(3, GREEN_VALLEY.name));
+  await people.scrollIntoViewIfNeeded();
+  const box = await people.boundingBox();
+  if (box === null) throw new Error("the figure is not drawn");
+  expect(box.width).toBeLessThan(20);
+  const tap = await people.evaluate((drawn) => {
+    const { width, height } = getComputedStyle(drawn, "::after");
+    return { width: Number.parseFloat(width), height: Number.parseFloat(height) };
+  });
+  expect(tap.width).toBeGreaterThanOrEqual(44);
+  expect(tap.height).toBeGreaterThanOrEqual(44);
+  await page.mouse.click(box.x - 15, box.y + box.height / 2);
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+// Whoever is on no link stands under the links' total, so that the rows add up to everyone.
+test("places everyone under the links, and opens those referred and those neither brought", async ({ page }) => {
+  await open(page, { width: 1440, height: 900 }, PEOPLE);
+  const { links, referrals, neither, everyone } = copy.foot;
+  const all = [links, "Rs. 5,000", "12", "3"];
+  await expectTotals(page, page.getByRole("table"), [
+    ...all,
+    `${referrals.label}${referrals.note}`,
+    "2",
+    `${neither.label}${neither.note}`,
+    "4",
+    everyone,
+    "9",
+  ]);
+
+  await figure(page, copy.people.ofReferrals(2)).click();
+  const referred = page.getByRole("dialog", { name: copy.people.ofReferrals(2) });
+  await expect(referred.getByRole("link")).toHaveCount(2);
+  await expect(referred.getByRole("row").filter({ hasText: "Ishaan Kapoor" })).toContainText("Style StudioPartner");
+  await referred
+    .getByRole("combobox", { name: copy.people.from })
+    .selectOption({ label: copy.people.referrers.client });
+  await expect(referred.getByRole("link")).toHaveText(["Manav Arora"]);
+  await page.keyboard.press("Escape");
+
+  await figure(page, copy.people.ofNeither(4)).click();
+  const others = page.getByRole("dialog", { name: copy.people.ofNeither(4) });
+  await expect(others.getByRole("link")).toHaveCount(4);
+  await others.getByRole("combobox", { name: copy.people.channel }).selectOption({ label: "Direct" });
+  await expect(others.getByRole("link")).toHaveText(["Dev Anand D"]);
+  await page.keyboard.press("Escape");
+
+  // Narrowed, the table no longer holds every link, so only its own total stands.
+  await page.getByRole("search", { name: copy.find }).getByRole("searchbox").fill("green");
+  await expectTotals(page, page.getByRole("table"), [tables.total, "Rs. 5,000", "12", "3"]);
+});
+
+// Growth without Clients & Care may count the people, and not see who they are.
+test("leaves the figures plain for who may not see clients by name", async ({ page }) => {
+  await open(page, { width: 1440, height: 900 }, { "GET /api/whoami": json(GROWTH_ALONE) });
+  await expect(page.getByRole("row").filter({ hasText: copy.foot.everyone })).toContainText("9");
+  await expect(page.getByRole("button", { name: /^\d+ (other )?(person|people)/ })).toHaveCount(0);
 });
 
 // A link the list does not offer, as an old address may name, goes by the filter's own name; "Any link" clears it.
@@ -139,14 +300,17 @@ test("says beside its title how many links are live", async ({ page }) => {
   await expect(page.getByRole("button", { name: copy.open("An old stall") })).toHaveText("An old stall");
 });
 
-// One person may come through two links, so People has no total.
-test("adds up what was spent on the links and the visits they brought, those that match alone", async ({ page }) => {
+test("adds up what was spent on the links, the visits and the people they brought, those that match alone", async ({
+  page,
+}) => {
   const diwali = { ...MISTAKE, name: "Diwali offer", spent: 120_000, touches: 1005, people: 2 };
   await answer(page, { "GET /api/campaign-links": json({ ...LINKS, links: [GREEN_VALLEY, diwali] }) });
   await page.goto("/campaign-links");
-  await expectTotals(page, page.getByRole("table"), [tables.total, "Rs. 6,200", "1,017"]);
+  const kinds = page.getByRole("combobox", { name: copy.columns.state });
+  await kinds.selectOption({ label: copy.states.live });
+  await expectTotals(page, page.getByRole("table"), [tables.total, "Rs. 6,200", "1,017", "5"]);
   await page.getByRole("search", { name: copy.find }).getByRole("searchbox").fill("diwali offer");
-  await expectTotals(page, page.getByRole("table"), [tables.total, "Rs. 1,200", "1,005"]);
+  await expectTotals(page, page.getByRole("table"), [tables.total, "Rs. 1,200", "1,005", "2"]);
 });
 
 test("narrows the links to the days they were made on", async ({ page }) => {
@@ -206,12 +370,12 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test(`opens a link's record from its name, its row holding no buttons, at ${String(size.width)}`, async ({
+  test(`opens a link's record from its name, its row holding no other button but its people, at ${String(size.width)}`, async ({
     page,
   }) => {
     await open(page, size);
     const row = page.getByRole("row").filter({ hasText: "Green Valley Towers" });
-    await expect(row.getByRole("button")).toHaveCount(1);
+    await expect(row.getByRole("button").filter({ visible: true })).toHaveText(["Green Valley Towers", "3"]);
     await openRecord(page, "Green Valley Towers");
     await expect(record(page)).toContainText("society · offline · green-valley-towers-20260926");
     await expect(record(page)).toContainText("21 Sep, by growth@maneman.in");

@@ -54,6 +54,7 @@ const LINKS = {
   sources: ["google", "meta", "youtube", "whatsapp", "newsletter", "partner"],
   mediums: ["cpc", "paid_social", "social", "email", "offline"],
   cities: ["Gurgaon"],
+  people: { referred: 2, neither: 4, everyone: 9 },
 };
 
 const FOUND = {
@@ -82,6 +83,7 @@ const FOUND = {
     link_name: null,
   },
   touches: 2,
+  tag: null,
   heard_from: null,
   heard_from_other: null,
   heard_from_at: null,
@@ -403,6 +405,44 @@ describe("How they found us", () => {
     await click(copy.stopping.label("Rohit Malhotra"));
     await click(copy.stopping.confirm);
     expect(sent.at(-1)).toEqual({ path: `/api/clients/${PERSON}/stop-sharing`, body: null });
+  });
+
+  it("offers the tag only to who may make one, over what was recorded, which its taking off names", async () => {
+    const tag = {
+      link_id: LINK,
+      link_name: "Palm Court",
+      by: "asha@maneman.in",
+      at: "2026-09-21T06:30:00.000Z",
+      reached_at: "2026-09-19T06:30:00.000Z",
+    };
+    answers.set(`GET /api/clients/${PERSON}/attribution`, () => Response.json({ ...FOUND, tag }));
+    answers.set(`GET /api/clients/${PERSON}/link-tag/links`, () =>
+      Response.json({
+        links: [
+          {
+            id: LINK,
+            name: "Palm Court",
+            kind: "society",
+            code: "PC2345",
+            city: null,
+            created_at: "2026-09-01T06:30:00.000Z",
+            retired_at: "2026-09-10T06:30:00.000Z",
+          },
+        ],
+      }),
+    );
+    await show(createElement(FoundUs, { clientId: PERSON, name: "Rohit Malhotra" }));
+    const recorded = copy.touch("Society activations", copy.link("Green Valley Towers"), "19 Sep");
+    expect(page.textContent).toContain(copy.touch("Society activations", copy.link("Palm Court"), "19 Sep"));
+    expect(page.textContent).toContain(copy.tagging.by("asha@maneman.in", "21 Sep"));
+    expect(page.textContent).toContain(copy.tagging.was(recorded));
+
+    await click(copy.tagging.again);
+    expect(document.body.textContent).toContain(linksCopy.states.retired);
+    // The link they are on already is nothing to save.
+    expect(button(copy.tagging.save)?.disabled ?? button(copy.tagging.save)?.ariaDisabled).toBeTruthy();
+    await click(copy.tagging.removing.label("Rohit Malhotra"));
+    expect(document.body.textContent).toContain(copy.tagging.removing.warning(recorded));
   });
 
   /** The row of how they heard of us, as it reads before Change. */

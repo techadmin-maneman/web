@@ -46,4 +46,4 @@ from a society's stall who later searched for us read as Organic search, with no
 - The Clients list's own filter by link still keeps everyone who ever came through it.
 - A merge keeps the kept record's tag, else the other's.
 - Tests: `test/worker/attribution/link-tag.test.ts`, `test/worker/attribution/unlinked-people.test.ts`,
-  `test/dom/ops-attribution.test.ts` and `e2e/ops/campaign-links.e2e.ts`.
+  `test/dom/ops-attribution.test.ts`, `e2e/ops/campaign-links.e2e.ts` and `e2e/ops/link-tag.e2e.ts`.

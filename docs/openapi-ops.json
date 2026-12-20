@@ -53066,7 +53066,7 @@
     },
     "/api/campaign-links/{id}": {
       "delete": {
-        "summary": "Delete a link that has converted no one: nobody who came through it left their details, and no cost stands on it",
+        "summary": "Delete a link that has converted no one: nobody who came through it left their details, nobody is tagged to it, and no cost stands on it",
         "parameters": [
           {
             "schema": {
@@ -53198,7 +53198,7 @@
             }
           },
           "409": {
-            "description": "in_use: someone who came through it left their details, or a cost stands on it; retire it instead",
+            "description": "in_use: someone who came through it left their details or is tagged to it, or a cost stands on it; retire it instead",
             "content": {
               "application/json": {
                 "schema": {

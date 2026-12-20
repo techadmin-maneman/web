@@ -222,7 +222,8 @@ test("deletes campaign links nobody came through for good, and retires one they 
   } as const;
   const diwali = { ...link, id: "33333333-3333-4333-8333-333333333332", name: "Diwali", touches: 2 };
   const stall = { ...link, id: "33333333-3333-4333-8333-333333333333", name: "Stall", people: 3, deletable: false };
-  const list = { discount_codes: [], sources: ["google"], mediums: ["cpc"], cities: [] };
+  const people = { referred: 0, neither: 0, everyone: 3 };
+  const list = { discount_codes: [], sources: ["google"], mediums: ["cpc"], cities: [], people };
   const listed = keptRows(
     [link, diwali, stall],
     ({ id }) => id,
