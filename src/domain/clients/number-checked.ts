@@ -65,7 +65,7 @@ export interface SameAs {
 }
 
 /** The record someone may be, read from sameAsSql's JSON. */
-export const sameAsOf = (json: string | null): SameAs | null => (json === null ? null : (JSON.parse(json) as SameAs));
+const sameAsOf = (json: string | null): SameAs | null => (json === null ? null : (JSON.parse(json) as SameAs));
 
 /** Whether one person's number is checked, and the record they may be within `reach`, as their record gives them. */
 export async function numberStanding(
