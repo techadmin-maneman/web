@@ -36,6 +36,7 @@ export const clientsApi = {
   /** Takes a second number off a client; the answer is those left. */
   removeSecondNumber: (id: string, mobile: string) =>
     client.post("/api/clients/{id}/second-number/release", { path: { id }, body: { mobile } }),
+  timeline: (id: string) => client.get("/api/clients/{id}/timeline", { path: { id } }),
   attribution: (id: string) => client.get("/api/clients/{id}/attribution", { path: { id } }),
   usage: (id: string) => client.get("/api/clients/{id}/usage", { path: { id } }),
   setHeardFrom: (id: string, body: HeardFromAnswer) =>

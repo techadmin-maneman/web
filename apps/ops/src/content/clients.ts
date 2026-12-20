@@ -124,6 +124,7 @@ export const clients = {
   noneYet: "None yet",
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
   tabs: [
+    { tab: "timeline", label: "Timeline" },
     // A lead's alone (docs/decisions/0413-leads-for-growth.md).
     { tab: "follow-up", label: "Follow-up" },
     { tab: "visits", label: "Visits" },

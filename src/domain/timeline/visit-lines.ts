@@ -148,9 +148,11 @@ export async function paymentLines(db: D1Database, personId: string): Promise<Ti
   }));
 }
 
-const ORDERS = `SELECT o.id, o.number, o.product, o.base_width_in, o.base_length_in, o.raised_by, o.raised_at, o.paid_at,
+/** A custom order, its product by the name it is sold under. */
+const ORDERS = `SELECT o.id, o.number, COALESCE(s.name, o.product) AS product, o.base_width_in, o.base_length_in, o.raised_by, o.raised_at, o.paid_at,
     o.refunded_at, gone.at AS cancelled_at, gone.actor AS cancelled_by
-  FROM custom_orders o LEFT JOIN audit_log gone ON gone.subject_kind = 'custom_order' AND gone.subject_id = o.id
+  FROM custom_orders o LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = o.product
+    LEFT JOIN audit_log gone ON gone.subject_kind = 'custom_order' AND gone.subject_id = o.id
     AND gone.action = 'custom_order.cancel'
   WHERE o.person_id = ?1 ${newest("o.raised_at")}`;
 

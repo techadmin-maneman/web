@@ -15,7 +15,8 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { redirect } from "@maneman/ui/router";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, isErased, type ClientRecord } from "../api.ts";
 import { ClientChat } from "../care/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -49,6 +50,8 @@ import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
 import { STAGES } from "../lib/client-states.ts";
 
+const ClientTimeline = lazyScreen(() => import("./Timeline.tsx").then((module) => module.ClientTimeline));
+
 /** What a change answered makes of the record, until it is next read. */
 type Made = (was: ClientRecord) => ClientRecord;
 
@@ -69,6 +72,12 @@ interface TabProps {
 
 function Tab(props: TabProps) {
   const { clientId, tab, record, onMade } = props;
+  if (tab === "timeline")
+    return (
+      <Suspense fallback={<PanelLoading />}>
+        <ClientTimeline clientId={clientId} name={record.name} isLead={record.is_lead} />
+      </Suspense>
+    );
   if (tab === "follow-up")
     return (
       <LeadFollowUp
@@ -351,7 +360,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
               <ClientPage
                 clientId={clientId}
                 // A client has no Follow-up, which a link kept since they were a lead still names.
-                tab={tab === "follow-up" && !record.is_lead ? "visits" : tab}
+                tab={tab === "follow-up" && !record.is_lead ? "timeline" : tab}
                 record={record}
                 onMade={(made) => {
                   setRecord((was) => (isErased(was) ? was : made(was)));

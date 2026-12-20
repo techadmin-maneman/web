@@ -185,10 +185,11 @@ export const settingsPageOf = (tab: SettingsTab): SettingsPage => {
 export type PlainPage = Exclude<Page, "clients" | "technicians" | "stock">;
 
 /**
- * The tabs of the design's eight that a client's page carries, in its order, after the Overview, which the board draws
- * no tab for: the page opens on it. Follow-up is a lead's alone (docs/decisions/0413-leads-for-growth.md).
+ * The tabs of a person's page, in their order. It opens on the Timeline (docs/decisions/0421-one-profile-one-timeline.md).
+ * Follow-up is a lead's alone (docs/decisions/0413-leads-for-growth.md).
  */
 export const CLIENT_TABS = [
+  "timeline",
   "follow-up",
   "visits",
   "pieces",
@@ -200,7 +201,7 @@ export const CLIENT_TABS = [
   "history",
 ] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
-const OPENING_TAB: ClientTab = "visits";
+const OPENING_TAB: ClientTab = "timeline";
 
 /** A technician's page, a tab at a time, in its order. It opens on their week. */
 export const TECHNICIAN_TABS = ["week", "hours", "leave", "phones", "kit"] as const;

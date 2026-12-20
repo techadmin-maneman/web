@@ -226,9 +226,14 @@ describe("GET /api/clients/{id}/timeline", () => {
       NOW.toISOString(),
     );
     await run(
+      `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+       VALUES ('first_fit', 'essential', 'Mane Man Essential', 180, 1, ?1, ?2)`,
+      ...[NEHA, NOW.toISOString()],
+    );
+    await run(
       `INSERT INTO custom_orders (id, number, person_id, product, base_width_in, base_length_in, colour, grey_percent,
          density_percent, supplier_id, supplier_price, amount, state, raised_by, raised_at, updated_at, paid_at, refunded_at)
-       VALUES ('ord', 7, ?1, 'Essential', 8, 10, 'natural black', 0, 100, 'sup', 100, 200, 'cancelled', ?2,
+       VALUES ('ord', 7, ?1, 'essential', 8, 10, 'natural black', 0, 100, 'sup', 100, 200, 'cancelled', ?2,
          '2026-09-01T05:00:00.000Z', ?3, '2026-09-02T05:00:00.000Z', '2026-09-03T05:00:00.000Z')`,
       ...[PERSON, NEHA, NOW.toISOString()],
     );
@@ -237,5 +242,7 @@ describe("GET /api/clients/{id}/timeline", () => {
       ["paid", "client"],
       ["placed", "staff"],
     ]);
+    // By the name it is sold under, not its code.
+    expect((await of("order"))[0]).toMatchObject({ product: "Mane Man Essential", width_in: 8, length_in: 10 });
   });
 });

@@ -131,9 +131,9 @@ describe("the ops console’s routes", () => {
 
   // A client's page opened on an empty Pieces tab, and so did every bare link; then on an overview, whose figures
   // now stand at the page's right.
-  it("opens a client’s page on their visits, and names the tab of every link to it", () => {
-    expect(routeOf("/clients")).toEqual({ page: "clients", clientId: null, tab: "visits" });
-    expect(routeOf(`/clients/${CLIENT}`)).toEqual({ page: "clients", clientId: CLIENT, tab: "visits" });
+  it("opens a client’s page on their Timeline, and names the tab of every link to it", () => {
+    expect(routeOf("/clients")).toEqual({ page: "clients", clientId: null, tab: "timeline" });
+    expect(routeOf(`/clients/${CLIENT}`)).toEqual({ page: "clients", clientId: CLIENT, tab: "timeline" });
     expect(clientPath(CLIENT, "visits")).toBe(`/clients/${CLIENT}/visits`);
     expect(routeOf(clientPath(CLIENT, "referrals"))).toEqual({ page: "clients", clientId: CLIENT, tab: "referrals" });
   });

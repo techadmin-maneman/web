@@ -91,12 +91,20 @@ test("moves between the tabs without reading the record again, and keeps the pho
 
 // History stood alone on a second line of tabs.
 test("keeps a client's tabs on one line on a laptop", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await openClient(page, `/clients/${CLIENT.id}/visits`);
   const tabs = page.getByRole("navigation", { name: CLIENT.name }).getByRole("link");
-  await expect(tabs.first()).toBeVisible();
-  const tops = await tabs.evaluateAll((drawn) => drawn.map((tab) => Math.round(tab.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
+  // A lead has one more, Follow-up, which the narrowest laptop has no room for.
+  for (const [record, widths] of [
+    [RECORD, [1280, 1366, 1440]],
+    [NEW_RECORD, [1366, 1440]],
+  ] as const) {
+    await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(record) });
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(tabs.first()).toBeVisible();
+      const tops = await tabs.evaluateAll((drawn) => drawn.map((tab) => Math.round(tab.getBoundingClientRect().top)));
+      expect(new Set(tops).size, `${String(tops.length)} tabs at ${String(width)} px`).toBe(1);
+    }
+  }
 });
 
 test("says so when the client cannot be loaded, and loads them on Try again", async ({ page }) => {

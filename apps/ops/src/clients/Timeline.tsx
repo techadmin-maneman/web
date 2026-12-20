@@ -1,0 +1,100 @@
+// The Timeline, the first tab of a person's page (docs/decisions/0421-one-profile-one-timeline.md): everything that has
+// happened with them, newest first, a day at a time, narrowed to one kind by the row of filters above. It is read whole
+// at once; a long story is shown a part at a time.
+
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { focusIfLost } from "@maneman/ui/arrival";
+import { Button } from "@maneman/ui/Button";
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { Panel } from "@maneman/ui/Panel";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
+import { TimelineDays, TimelineKinds, type TimelineDay } from "@maneman/ui/TimelineDays";
+import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
+import { apiNow } from "@maneman/web-kit/clock";
+import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { timeline as copy } from "../content/timeline.ts";
+import { clientsApi } from "./clients-api.ts";
+import { drawnOf, headingOf, type About, type Line } from "./timeline-words.ts";
+
+const PART = 50;
+
+type Kind = keyof typeof copy.kinds;
+const KINDS = Object.keys(copy.kinds) as Kind[];
+
+/** The filter a line is under: a follow-up set is one of the contacts. */
+const kindOf = (line: Line): Kind => (line.kind === "follow_up" ? "contact" : line.kind);
+
+function daysOf(shown: readonly Line[], about: About): TimelineDay[] {
+  const days = Map.groupBy(shown, (line) => indiaDate(line.at));
+  return [...days].map(([day, lines]) => ({
+    ...{ key: day, heading: headingOf(day, about.today) },
+    lines: lines.map((line) => drawnOf(line, about)),
+  }));
+}
+
+function Story({ about }: { readonly about: About }) {
+  const { lines } = about;
+  const [kind, setKind] = useState<Kind>("all");
+  const [parts, setParts] = useState(1);
+  const log = useRef<HTMLDivElement>(null);
+  const counts = KINDS.map((each) => ({
+    ...{ kind: each, name: copy.kinds[each] },
+    count: each === "all" ? lines.length : lines.filter((line) => kindOf(line) === each).length,
+  })).filter(({ count }) => count > 0);
+  // A kind whose last line has gone since, as a note taken off, is no longer offered.
+  const chosen = counts.some((each) => each.kind === kind) ? kind : "all";
+  const asked = lines.filter((line) => chosen === "all" || kindOf(line) === chosen);
+  const shown = asked.slice(0, parts * PART);
+  // The last press takes the button with it: the keyboard goes to the first line it brought.
+  useEffect(() => {
+    if (parts === 1) return;
+    focusIfLost(log.current?.querySelectorAll("li")[(parts - 1) * PART] ?? null, { preventScroll: true });
+  }, [parts]);
+  if (lines.length === 0) return <EmptyState look="panel" icon={ACTION_ICONS.rotateCcwClock} line={copy.nothing} />;
+  return (
+    <div ref={log}>
+      <TimelineKinds
+        label={copy.show}
+        kinds={counts}
+        chosen={chosen}
+        onChoose={(next) => {
+          setKind(next);
+          setParts(1);
+        }}
+      />
+      <TimelineDays
+        days={daysOf(shown, about)}
+        foot={
+          shown.length < asked.length && (
+            <Button
+              icon={ACTION_ICONS.chevronDown}
+              variant="outline"
+              size="small"
+              onClick={() => {
+                setParts(parts + 1);
+              }}
+            >
+              {copy.earlier}
+            </Button>
+          )
+        }
+      />
+    </div>
+  );
+}
+
+export function ClientTimeline(props: Pick<About, "clientId" | "name" | "isLead">) {
+  const { clientId } = props;
+  const load = useCallback(() => clientsApi.timeline(clientId), [clientId]);
+  const [loaded, retry] = useLoad(load);
+  return (
+    <Panel titleId="client-timeline" title={copy.title}>
+      {whenLoaded(loaded, {
+        loading: <PanelLoading />,
+        failed: <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />,
+        loaded: ({ lines }) => <Story about={{ ...props, today: todayInIndia(apiNow()), lines }} />,
+      })}
+    </Panel>
+  );
+}

@@ -92,10 +92,10 @@ export async function contactLines(db: D1Database, personId: string): Promise<Ti
     rowsOf<{ id: string; at: string; by: string; due: string | null }>(db, FOLLOW_UPS, personId),
   ]);
   return [
-    ...followUps.map(({ id, at, by, due }) => ({ id, at, by: staff(by), kind: "follow_up" as const, due })),
     ...contacts.map(({ id, at, way, outcome, note, logged_by }) => {
       return { id, at, by: staff(logged_by), kind: "contact" as const, way, outcome, text: note };
     }),
+    ...followUps.map(({ id, at, by, due }) => ({ id, at, by: staff(by), kind: "follow_up" as const, due })),
   ];
 }
 

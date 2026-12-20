@@ -344,19 +344,17 @@ test("says a fitted client's hair system was not recorded, rather than that none
   await expect(glanceFigure(page, opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.pieceNotRecorded);
 });
 
-// The page opened on an empty Pieces tab, a click away from the visit; then on an overview, whose figures now stand
-// at the page's right; and Book a visit lived on the Visits tab alone.
-test("opens on Visits, first, with Book a visit on every tab and the invite on How they found us", async ({ page }) => {
+test("opens on the Timeline, first, with Book a visit on every tab", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`);
   // Follow-up is a lead's alone.
   const tabs = opsCopy.clients.tabs.filter((each) => each.tab !== "follow-up").map((each) => each.label);
   // Visits says how many it lists after its name.
   const visits = RECORD.visits.upcoming.length + RECORD.visits.past.length;
   await expect(page.getByRole("navigation", { name: CLIENT.name }).getByRole("link")).toHaveText(
-    tabs.map((label, index) => (index === 0 ? `${label}${String(visits)}` : label)),
+    tabs.map((label) => (label === tabName("visits") ? `${label}${String(visits)}` : label)),
   );
-  expect(tabs[0]).toBe(tabName("visits"));
-  await expect(clientTab(page, tabName("visits"))).toHaveAttribute("aria-current", "page");
+  expect(tabs[0]).toBe(tabName("timeline"));
+  await expect(clientTab(page, tabName("timeline"))).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: opsCopy.clients.visits.book.open })).toBeVisible();
   await clientTab(page, tabName("payments")).click();
   await expect(page.getByRole("button", { name: opsCopy.clients.visits.book.open })).toBeVisible();

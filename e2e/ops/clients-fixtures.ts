@@ -23,6 +23,8 @@ export const RECORD_PATH = `/api/clients/${CLIENT.id}` as const;
 
 export const READ_RECORD = `GET ${RECORD_PATH}` as const satisfies Call;
 
+export const READ_TIMELINE = `GET ${RECORD_PATH}/timeline` as const satisfies Call;
+
 export const READ_PIECES = `GET ${RECORD_PATH}/pieces` as const satisfies Call;
 
 export const READ_PHOTOS = `GET ${RECORD_PATH}/photos` as const satisfies Call;
@@ -92,6 +94,7 @@ export const VIEW = {
 export async function clientRoutes(page: Page, over: Answers = {}): Promise<void> {
   await answer(page, {
     [READ_RECORD]: json(RECORD),
+    [READ_TIMELINE]: json({ lines: [] }),
     [READ_PIECES]: json(PIECES),
     [READ_PHOTOS]: json(PHOTOS),
     [VIEW_PHOTOS]: json(VIEW),
