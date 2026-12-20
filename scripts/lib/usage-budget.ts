@@ -91,9 +91,10 @@ export const LEADS_ROWS_READ_FIXED = 1900;
 export const LEADS_ROWS_READ_PER_PERSON = 50;
 /**
  * What finding a city of India reads (src/domain/clients/india-cities.ts): three rows a district of the 785 India Post
- * lists, 2,432 when measured. And what a look at the waitlist reads, for each person on record: eight rows for one
- * waiting when measured, and 37, a row a state, for each city that is not ours and was given with no pincode.
- * test/worker/ops/city-reads.test.ts holds both to these.
+ * lists, 2,432 when measured. And what a look at the waitlist, at who waits for one city or at Served reads, for each
+ * person on record: for one waiting by a city alone, 16 rows on its names and 19 on Served when measured; on the list
+ * eight, and 37, a row a state, for each city that is not ours and was given with no pincode.
+ * test/worker/ops/city-reads.test.ts holds each to these.
  */
 export const CITIES_TO_FIND_ROWS_READ = 3000;
 export const WAITLIST_ROWS_READ_FIXED = 400;
@@ -113,12 +114,15 @@ export function routeRowsRead(size: {
   /** The leads of the last week, as Tasks reads them (NEW_LEAD_TASK_DAYS, src/policy/leads.ts). */
   readonly newLeads: number;
 }): Readonly<Record<string, number>> {
+  const waiting = WAITLIST_ROWS_READ_FIXED + WAITLIST_ROWS_READ_PER_PERSON * size.people;
   return {
     "/api/dispatch": BOARD_READS_MARGIN * (BOARD_ROWS_READ_FIXED + BOARD_ROWS_READ_PER_VISIT * size.boardVisits),
     "/api/cities/to-find": CITIES_TO_FIND_ROWS_READ,
     "/api/leads/find": BOARD_READS_MARGIN * (LEADS_ROWS_READ_FIXED + LEADS_ROWS_READ_PER_PERSON * size.people),
     "/api/tasks": TASKS_ROWS_READ_PER_LOOK + TASKS_ROWS_READ_PER_NEW_LEAD * size.newLeads,
-    "/api/waitlist": WAITLIST_ROWS_READ_FIXED + WAITLIST_ROWS_READ_PER_PERSON * size.people,
+    "/api/service-area": waiting,
+    "/api/waitlist": waiting,
+    "/api/waitlist/people": waiting,
   };
 }
 export const OTHER_ROUTE_ROWS_READ = 300;

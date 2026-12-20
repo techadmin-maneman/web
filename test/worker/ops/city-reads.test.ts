@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { OTHER_ROUTE_ROWS_READ, routeRowsRead } from "../../../scripts/lib/usage-budget.ts";
-import { aPerson } from "../fixtures/index.ts";
+import { aConsent, aPerson } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { rowsReadBy } from "../jobs/cron-reads-fixtures.ts";
@@ -61,4 +61,17 @@ it("sets a city, and lists who waits by city and by pincode, within theirs", asy
   expect(await readsOf(() => request(ops, "/api/waitlist"))).toBeLessThanOrEqual(
     ceilingOf("/api/waitlist", ids.length),
   );
+});
+
+it("names who waits for one city, and counts them on Served, within theirs", async () => {
+  for (let nth = 0; nth < 40; nth += 1) {
+    const { id = "" } = await aPerson({ name: `Person ${String(nth)}`, contactable: 1 });
+    await aConsent(id, { purpose: "contact", notice_version: "v1", created_at: NOW.toISOString() });
+    await aConsent(id, { purpose: "whatsapp_visits", notice_version: "v1", created_at: NOW.toISOString() });
+    await post(ops, `/api/clients/${id}/city`, { city: "District 7" });
+  }
+  const names = await readsOf(() => request(ops, "/api/waitlist/people?city=District%207"));
+  const served = await readsOf(() => request(ops, "/api/service-area"));
+  expect(names).toBeLessThanOrEqual(ceilingOf("/api/waitlist/people", 40));
+  expect(served).toBeLessThanOrEqual(ceilingOf("/api/service-area", 40));
 });

@@ -104,7 +104,7 @@ async function routeCeilings(): Promise<{
   let size = { people: 0, newLeads: 0 };
   if ("unreadable" in onRecord) {
     cannotRead("Leads', Tasks' and the waitlist's reads", onRecord.unreadable);
-    unjudgeable.push("/api/leads/find", "/api/tasks", "/api/waitlist");
+    unjudgeable.push("/api/leads/find", "/api/tasks", "/api/service-area", "/api/waitlist", "/api/waitlist/people");
   } else size = onRecord;
   return { ceilings: routeRowsRead({ boardVisits, ...size }), unjudgeable };
 }
