@@ -3,7 +3,7 @@
 - Status: accepted, on the owner's yes of 20 December 2026
 - Date: 2026-12-20
 - Topic: The console
-- Amends [0413](0413-leads-for-growth.md): what has passed with a lead is on their Timeline, not under Follow-up
+- Amends [0413](0413-leads-for-growth.md): what has passed with a lead is on their Timeline, not under Follow-up; [0082](0082-try-ons-in-the-app.md): staff see a person's try-ons too
 
 ## Context
 
@@ -24,6 +24,14 @@ them: a call is under Follow-up, the visit it led to under Visits, what they pai
    opened today is on the Timeline tomorrow and in the open tasks above it now.
 5. **A contact's audit entry keeps when its follow-up was for** (`follow_up_at`), as the next one takes its place. One
    set before that reads only that it was set.
+6. **Their try-ons are under Photos, after their visits' photographs:** each the photograph they uploaded beside the look
+   made from it, with the date, the stage and, on one made while the site asked for it, the colour. They are listed by
+   the app's own rule ([0082](0082-try-ons-in-the-app.md)): claimed with their proved number, and not failed. One is
+   listed once its look is made, and stays, its image said to be deleted, once the retention rule
+   ([0084](0084-a-clients-try-on-is-kept.md)) lets it go.
+7. **A try-on's image is a photograph of theirs to staff** ([0031](0031-access-and-audit.md)): opened by the same press,
+   which is logged before any image is served, and kept to the cities whoever asks may reach. There are no signed
+   links: `GET /api/clients/{id}/try-ons/{try_on_id}/{image}` serves it through the session.
 
 ## Consequences
 

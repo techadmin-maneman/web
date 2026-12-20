@@ -8,6 +8,7 @@ export const CLIENT_ROUTES: Readonly<Record<string, RouteNeed>> = {
   "GET /api/clients/{id}/photos": inOwnPlaces("clients_care", "view"),
   "POST /api/clients/{id}/photos/view": inOwnPlaces("clients_care", "view"),
   "GET /api/clients/{id}/photos/{photo_id}": inOwnPlaces("clients_care", "view"),
+  "GET /api/clients/{id}/try-ons/{try_on_id}/{image}": inOwnPlaces("clients_care", "view"),
   "GET /api/clients/{id}/consents": inOwnPlaces("clients_care", "view"),
   "GET /api/clients/{id}/export.html": inOwnPlaces("clients_care", "manage"),
   "GET /api/clients/{id}/pieces": inOwnPlaces("clients_care", "view"),

@@ -277,7 +277,24 @@ export const PHOTOS = {
       photos: PHASES.flatMap((phase, set) => ANGLES.map((angle, n) => photo(phase, angle, set * 5 + n))),
     },
   ],
+  try_ons: [],
 } satisfies Photos;
+
+/** Three try-ons: both images held, the look deleted, and both deleted; the first from when the site asked for a colour. */
+export const TRY_ONS = [
+  {
+    ...{ id: "77000000-0000-4000-8000-000000000001", made_on: "2026-11-01", stage: "crown", colour: "black" },
+    ...{ photo: true, look: true },
+  },
+  {
+    ...{ id: "77000000-0000-4000-8000-000000000002", made_on: "2026-10-28", stage: "crown", colour: null },
+    ...{ photo: true, look: false },
+  },
+  {
+    ...{ id: "77000000-0000-4000-8000-000000000003", made_on: "2026-10-12", stage: "receding", colour: null },
+    ...{ photo: false, look: false },
+  },
+] as const satisfies Photos["try_ons"];
 
 export const CONSENTS = {
   consents: [

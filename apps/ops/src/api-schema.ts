@@ -581,7 +581,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Which photographs the client has, by visit, newest first. No image is served here */
+        /** Which photographs the client has, by visit, and their try-ons, newest first. No image is served here */
         get: {
             parameters: {
                 query?: never;
@@ -593,7 +593,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Visits that have photographs */
+                /** @description Visits that have photographs, and try-ons */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -861,6 +861,119 @@ export interface paths {
                     };
                 };
                 /** @description unavailable: the view could not be audited, so no photograph is served */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unavailable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clients/{id}/try-ons/{try_on_id}/{image}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A try-on's photograph or look, within an opening logged in the last 30 minutes; asked for outside one, it logs one first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    try_on_id: string;
+                    image: "photo" | "look";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The image */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such try-on of this person's, or the image is deleted */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description unavailable: the view could not be audited, so no image is served */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -35234,6 +35347,8 @@ export interface components {
                 /** @description Before then after, each in the design's angle order. */
                 photos: components["schemas"]["ClientPhoto"][];
             }[];
+            /** @description Their try-ons claimed with their proved number, once made, newest first. */
+            try_ons: components["schemas"]["ClientTryOn"][];
         };
         ClientPhoto: {
             /**
@@ -35249,6 +35364,26 @@ export interface components {
             height: number | null;
             /** Format: date-time */
             taken_at: string;
+        };
+        ClientTryOn: {
+            /**
+             * Format: uuid
+             * @description For GET /api/clients/{id}/try-ons/{try_on_id}/{image}, which is audited.
+             */
+            id: string;
+            /**
+             * Format: date
+             * @description India's date the look was asked for.
+             */
+            made_on: string;
+            /** @description How far their hair loss had gone, as they chose it. */
+            stage: string | null;
+            /** @description Null on one made since the site stopped asking. */
+            colour: string | null;
+            /** @description Whether the photograph they uploaded is held; false once deleted. */
+            photo: boolean;
+            /** @description Whether the look made from it is held; false once deleted. */
+            look: boolean;
         };
         PhotoView: {
             /**

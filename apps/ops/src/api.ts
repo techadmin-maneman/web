@@ -49,6 +49,7 @@ export type ClientInvite = NonNullable<ClientRecord["invite"]>;
 export type InviteAttachment = Sent<paths["/api/clients/{id}/referral"]["post"]>;
 export type PhotoVisit = Body<paths["/api/clients/{id}/photos"]["get"]>["visits"][number];
 export type Photo = PhotoVisit["photos"][number];
+export type ClientTryOn = Body<paths["/api/clients/{id}/photos"]["get"]>["try_ons"][number];
 export type PhotoView = Body<paths["/api/clients/{id}/photos/view"]["post"]>;
 export type Consent = Body<paths["/api/clients/{id}/consents"]["get"]>["consents"][number];
 /** Whether the client's use of the app is measured, and when they last changed it. */

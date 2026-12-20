@@ -189,7 +189,7 @@ test("fetches the newest visits' photographs first, and earlier ones when asked"
     visit_id: `33000000-0000-4000-8000-00000000001${String(n)}`,
     date,
   });
-  const three = { visits: [visit, earlier(1, "2027-06-27"), earlier(2, "2026-11-14")] };
+  const three = { ...PHOTOS, visits: [visit, earlier(1, "2027-06-27"), earlier(2, "2026-11-14")] };
   await openClient(page, `/clients/${CLIENT.id}/photos`, { [READ_PHOTOS]: json(three) });
   await page.getByRole("button", { name: opsCopy.clients.photos.open }).click();
 

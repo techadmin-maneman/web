@@ -699,9 +699,9 @@ Everything that has happened with the person, newest first
 
 ### GET /api/clients/{id}/photos
 
-Which photographs the client has, by visit, newest first. No image is served here
+Which photographs the client has, by visit, and their try-ons, newest first. No image is served here
 
-**200**: Visits that have photographs
+**200**: Visits that have photographs, and try-ons
 
 ```json
 {
@@ -1091,6 +1091,157 @@ One of the client's photographs, within an opening logged in the last 30 minutes
 ```
 
 **503**: unavailable: the view could not be audited, so no photograph is served
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/clients/{id}/try-ons/{try_on_id}/{image}
+
+A try-on's photograph or look, within an opening logged in the last 30 minutes; asked for outside one, it logs one first
+
+**200**: The image
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such try-on of this person's, or the image is deleted
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: the view could not be audited, so no image is served
 
 ```json
 {
@@ -51481,10 +51632,18 @@ Request body:
         ],
         "additionalProperties": false
       }
+    },
+    "try_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/ClientTryOn"
+      },
+      "description": "Their try-ons claimed with their proved number, once made, newest first."
     }
   },
   "required": [
-    "visits"
+    "visits",
+    "try_ons"
   ],
   "additionalProperties": false
 }
@@ -51550,6 +51709,65 @@ Request body:
     "width",
     "height",
     "taken_at"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientTryOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "For GET /api/clients/{id}/try-ons/{try_on_id}/{image}, which is audited."
+    },
+    "made_on": {
+      "type": "string",
+      "format": "date",
+      "description": "India's date the look was asked for."
+    },
+    "stage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How far their hair loss had gone, as they chose it."
+    },
+    "colour": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null on one made since the site stopped asking."
+    },
+    "photo": {
+      "type": "boolean",
+      "description": "Whether the photograph they uploaded is held; false once deleted."
+    },
+    "look": {
+      "type": "boolean",
+      "description": "Whether the look made from it is held; false once deleted."
+    }
+  },
+  "required": [
+    "id",
+    "made_on",
+    "stage",
+    "colour",
+    "photo",
+    "look"
   ],
   "additionalProperties": false
 }

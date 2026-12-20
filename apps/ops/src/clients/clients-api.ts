@@ -114,6 +114,14 @@ export const clientsApi = {
     client.request<Blob>("GET", `/api/clients/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`, {
       file: true,
     }),
+  tryOnImage: (id: string, tryOnId: string, image: "photo" | "look") =>
+    client.request<Blob>(
+      "GET",
+      `/api/clients/${encodeURIComponent(id)}/try-ons/${encodeURIComponent(tryOnId)}/${image}`,
+      {
+        file: true,
+      },
+    ),
   clientConsents: (id: string) => client.get("/api/clients/{id}/consents", { path: { id } }),
   /** The client's pieces. */
   clientPieces: (id: string) => client.get("/api/clients/{id}/pieces", { path: { id } }),

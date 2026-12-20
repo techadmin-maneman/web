@@ -1,8 +1,9 @@
-// A client's own try-ons, for the client app's Photos tab (docs/decisions/0082-try-ons-in-the-app.md): the
+// A client's own try-ons, for the client app's Photos tab (docs/decisions/0082-try-ons-in-the-app.md) and, to staff,
+// for Photos on their page in the console (docs/decisions/0421-one-profile-one-timeline.md): the
 // photograph they uploaded on the site and the look made from it, each only while it is held. A try-on is the
 // client's once the site's gate was passed with their number, proved by its WhatsApp code (src/domain/try-on/tryon-claims.ts),
 // the number they log in to the app with. One claimed without a proved number may have been anyone's, so it is not
-// shown. Every image goes through a link that lasts 15 minutes, and only to that client.
+// shown. In the app every image goes through a link that lasts 15 minutes, and only to that client.
 //
 // A client's try-on is kept (docs/decisions/0084-a-clients-try-on-is-kept.md): its photograph, as the small copy the
 // site sent with it, until they ask us to delete it, and its look until their first fit is photographed. Which try-on
@@ -66,6 +67,8 @@ interface TryOnRow {
   upload_deleted_at: string | null;
   parent_job_id: string | null;
   state: JobState;
+  stage: string | null;
+  hair_color: string | null;
   result_key: string | null;
   expires_at: string | null;
   photo_consent_version: string;
@@ -76,7 +79,7 @@ interface TryOnRow {
   last_look_at: string;
 }
 
-const COLUMNS = `j.id, j.created_at, j.upload_key, j.uploaded_at, j.upload_deleted_at, j.parent_job_id, j.state,
+const COLUMNS = `j.id, j.created_at, j.upload_key, j.uploaded_at, j.upload_deleted_at, j.parent_job_id, j.state, j.stage, j.hair_color,
   j.result_key, j.expires_at, j.photo_consent_version, j.copy_key, j.kept_at, j.kept_look_key,
   (SELECT MAX(o.created_at) FROM tryon_jobs o WHERE o.upload_key = j.upload_key) AS last_look_at`;
 
@@ -148,6 +151,47 @@ async function keptOne(
   return { id, lookKept: !(await firstFitPhotographed(db, personId)) };
 }
 
+/** Each try-on claimed with the person's proved number, newest first, with what is held of it. One that failed is left out. */
+async function heldTryOns(
+  db: D1Database,
+  personId: string,
+  now: Date,
+): Promise<{ row: TryOnRow; kept: boolean; photo: Held | null; look: Held | null }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLUMNS} FROM tryon_jobs j
+       WHERE j.person_id = ?1 AND j.state != 'failed' AND j.number_proved_at IS NOT NULL ORDER BY j.created_at DESC`,
+    )
+    .bind(personId)
+    .all<TryOnRow>();
+  const kept = await keptOne(db, personId, results, now);
+  return results.map((row) => {
+    const keeping = row.id === kept.id ? { kept: true, lookKept: kept.lookKept } : NOT_KEPT;
+    return { row, kept: keeping.kept, photo: heldPhoto(row, keeping, now), look: heldLook(row, keeping, now) };
+  });
+}
+
+/** A try-on as the console lists it: what was chosen, and which of its two images are still held. */
+interface PersonTryOn {
+  readonly id: string;
+  readonly made_on: string;
+  readonly stage: string | null;
+  readonly colour: string | null;
+  readonly photo: boolean;
+  readonly look: boolean;
+}
+
+/** A person's try-ons for the console, newest first, once their look is made, and still listed once it is deleted. */
+export async function personTryOns(db: D1Database, personId: string, now: Date): Promise<PersonTryOn[]> {
+  const tryOns = await heldTryOns(db, personId, now);
+  return tryOns
+    .filter(({ row }) => row.uploaded_at !== null && (row.state === "ready" || row.state === "expired"))
+    .map(({ row, photo, look }) => ({
+      ...{ id: row.id, made_on: indiaDate(new Date(row.created_at)), stage: row.stage, colour: row.hair_color },
+      ...{ photo: photo !== null, look: look !== null },
+    }));
+}
+
 /**
  * The client's try-ons with a photograph or a look still held, newest first. A render still being made shows its
  * photograph alone. A failed one is left out: no look came of it, and the site asks for another photograph, which
@@ -159,27 +203,18 @@ export async function clientTryOns(
   signingKey: SigningSecret,
   now: Date,
 ): Promise<ClientTryOn[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT ${COLUMNS} FROM tryon_jobs j
-       WHERE j.person_id = ?1 AND j.state != 'failed' AND j.number_proved_at IS NOT NULL ORDER BY j.created_at DESC`,
-    )
-    .bind(personId)
-    .all<TryOnRow>();
-  const kept = await keptOne(db, personId, results, now);
   const tryOns: ClientTryOn[] = [];
-  for (const row of results) {
-    const keeping = row.id === kept.id ? { kept: true, lookKept: kept.lookKept } : NOT_KEPT;
-    const photo = await linkTo({ image: "photo", jobId: row.id, held: heldPhoto(row, keeping, now), signingKey, now });
-    const look = await linkTo({ image: "look", jobId: row.id, held: heldLook(row, keeping, now), signingKey, now });
+  for (const { row, kept, ...held } of await heldTryOns(db, personId, now)) {
+    const photo = await linkTo({ image: "photo", jobId: row.id, held: held.photo, signingKey, now });
+    const look = await linkTo({ image: "look", jobId: row.id, held: held.look, signingKey, now });
     if (photo === null && look === null) continue;
-    tryOns.push({ id: row.id, made_on: indiaDate(new Date(row.created_at)), kept: keeping.kept, photo, look });
+    tryOns.push({ id: row.id, made_on: indiaDate(new Date(row.created_at)), kept, photo, look });
   }
   return tryOns;
 }
 
 /**
- * One of the client's own try-on images while it is held, where it is held, and the day it was made; null for anyone
+ * One of the person's own try-on images while it is held, where it is held, and the day it was made; null for anyone
  * else's. Whether it is held does not wait on the client's booking: until its look's day every image is held, and
  * after it only what the sweeper kept.
  */

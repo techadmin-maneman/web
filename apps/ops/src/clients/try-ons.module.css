@@ -1,0 +1,21 @@
+/* A person's try-ons beneath their visits' photographs (./TryOns.tsx). */
+
+.tryOns {
+  margin: var(--sp-24) 0;
+}
+
+.beneath {
+  border-top: var(--hairline) solid var(--ui-line);
+}
+
+.title {
+  margin: var(--sp-20) 0 var(--sp-12);
+  font-size: var(--fs-15);
+  font-weight: var(--weight-semibold);
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--sp-20);
+}
