@@ -2582,6 +2582,21 @@
    "added": "2026-12-20",
    "ref": "e2e/ops/technicians-changes.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M290",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "shared",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part that gains a button whose name begins as another's does: every lookup by that name, exact, and every screen that draws the part (a table with a day column draws the period's pill), not only the files that import it",
+   "source": "PR 3 review round 5",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/spend.e2e.ts",
+   "automate": "test"
   }
  ]
 }
