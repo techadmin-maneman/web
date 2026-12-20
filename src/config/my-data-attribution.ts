@@ -82,6 +82,7 @@ const ATTRIBUTION_PART: Part = {
     lost_no_contact: yesNo("You asked us not to contact you again"),
     calls_stopped_at: time("You stopped our calls"),
     tagged_channel: words("Channel we put you down to"),
+    tagged_campaign: text("Campaign we put you down to"),
     tagged_at: time("Put down to it"),
   },
 };

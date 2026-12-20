@@ -80,9 +80,21 @@ const LEADS = `SELECT l.id, l.person_id, p.erased_at IS NOT NULL AS erased, l.cr
    LEFT JOIN person_attribution pa ON pa.person_id = l.person_id WHERE p.test_record = 0
    ORDER BY l.created_at`;
 
+interface TaggedCampaign {
+  readonly channel: string;
+  readonly source: string;
+  readonly medium: string;
+  readonly campaign: string;
+}
+
+/** The campaigns of the links ops tagged a client to, which no lead may have come by. */
+const TAGGED_CAMPAIGNS = `SELECT DISTINCT pa.tagged_channel AS channel, g.utm_source AS source, g.utm_medium AS medium,
+     g.utm_campaign AS campaign
+   FROM person_attribution pa JOIN campaign_links g ON g.id = pa.tagged_link_id`;
+
 /**
  * The leads, the oldest first; the channels; the campaigns their tags name, each with the channel of its first lead and
- * its city; and each client's first touch, by their key.
+ * its city, and those of the links ops tagged a client to; and each client's first touch, by their key.
  */
 export async function leadTables(
   db: D1Database,
@@ -92,6 +104,7 @@ export async function leadTables(
 
   const { lostReasons } = await jobSheet(db);
   const cityOf = await campaignCities(db);
+  const { results: tagged } = await db.prepare(TAGGED_CAMPAIGNS).all<TaggedCampaign>();
   const lostWords = new Map([...lostReasons.retired, ...lostReasons.items].map((item) => [item.id, item.label]));
   const leads: Row[] = [];
   const campaigns = new Map<string, Row>();
@@ -132,6 +145,16 @@ export async function leadTables(
       first_fit_done_date: dayOf(row.fit_done),
       lost_reason:
         row.fit_done === null && row.lost_reason !== null ? (lostWords.get(row.lost_reason) ?? row.lost_reason) : null,
+    });
+  }
+  for (const { channel, ...tags } of tagged) {
+    const campaign = campaignKeyOf(tags.campaign);
+    if (campaign === null || campaigns.has(campaign)) continue;
+    campaigns.set(campaign, {
+      campaign_key: campaign,
+      channel: channelNamed(channel),
+      ...tags,
+      city: cityOf(campaign),
     });
   }
   const channels = CHANNELS.map((each, index) => ({

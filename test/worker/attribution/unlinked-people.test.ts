@@ -149,12 +149,28 @@ describe("the foot of the links' table", () => {
       ]);
     expect(await who()).toEqual(
       expect.arrayContaining([
-        [PEOPLE.rohit, "client", "Arjun Mehta", MOBILE.arjun],
+        [PEOPLE.rohit, "client", "Arjun Mehta", null],
         [PEOPLE.dev, "partner", "Sharp Cuts", null],
       ]),
     );
     await eraseByMobile(MOBILE.arjun);
     expect(await who()).toContainEqual([PEOPLE.rohit, "client", null, null]);
+  });
+
+  it("gives a client's number only where they gave no name", async () => {
+    await byClient(PEOPLE.rohit);
+    await env.DB.prepare("UPDATE people SET name = '' WHERE id = ?1").bind(PEOPLE.arjun).run();
+    expect(await opened("people/referred")).toMatchObject([
+      { id: PEOPLE.rohit, referrer_name: "", referrer_mobile: MOBILE.arjun },
+    ]);
+  });
+
+  it("never gives a partner's name for a client's, for someone both sent", async () => {
+    await byClient(PEOPLE.rohit);
+    await byPartner(PEOPLE.rohit);
+    expect(await opened("people/referred")).toMatchObject([{ referrer: "client", referrer_name: "Arjun Mehta" }]);
+    await eraseByMobile(MOBILE.arjun);
+    expect(await opened("people/referred")).toMatchObject([{ referrer: "client", referrer_name: null }]);
   });
 
   it("names the record a referrer's was merged into, as their code stays with the one merged", async () => {

@@ -13442,7 +13442,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "The channel their touches gave. While they are tagged to a link, theirs is the tag's."
           },
           "last_touch_channel": {
             "anyOf": [
@@ -13805,6 +13806,27 @@
           "link_name": {
             "type": "string"
           },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "meta_ads",
+              "chatgpt_ads",
+              "reddit_ads",
+              "other_ads",
+              "referral",
+              "organic_search",
+              "business_profile",
+              "direct",
+              "partner",
+              "society",
+              "organic_social",
+              "referral_site",
+              "whatsapp",
+              "phone",
+              "email"
+            ]
+          },
           "by": {
             "type": "string"
           },
@@ -13821,6 +13843,7 @@
         "required": [
           "link_id",
           "link_name",
+          "channel",
           "by",
           "at",
           "reached_at"
@@ -14546,7 +14569,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "The client's, to name one who has given no name; null once it is someone else's."
+                  "description": "A client's who has given no name, to name them; null for any other, and once it is someone else's."
                 },
                 "referrer": {
                   "type": "string",
@@ -52183,7 +52206,7 @@
     },
     "/api/clients/{id}/link-tag/links": {
       "get": {
-        "summary": "The campaign links a client may be tagged to, the newest first, those retired too",
+        "summary": "The campaign links a client may be tagged to, the newest first, those retired too; where the caller has only some cities, those of no one city, of theirs or that brought someone there, and the one the client is tagged to",
         "parameters": [
           {
             "schema": {
@@ -52353,7 +52376,7 @@
             "description": "Tagged"
           },
           "400": {
-            "description": "invalid_request: fields names link_id for a link that is not there, or was deleted",
+            "description": "invalid_request: fields names link_id for a link that is not there, was deleted or is not offered to the caller",
             "content": {
               "application/json": {
                 "schema": {

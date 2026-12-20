@@ -2,7 +2,7 @@
 // it in the console, with words of their own for "other". It is kept beside the channel the touches give
 // (./channels.ts), never in place of it, so the two can be set side by side.
 
-import { clientChannelSql, DECLARED_CHANNELS, type ChannelCode } from "./channels.ts";
+import { DECLARED_CHANNELS, type ChannelCode } from "./channels.ts";
 
 export const HEARD_FROM = [
   { code: "google", label: "Google" },
@@ -44,10 +44,11 @@ export const heardByChannel = (channel: ChannelCode | null): HeardFrom | null =>
 /**
  * What a client added on a call said when Add a client asked them, in SQL over their person_attribution and their first
  * touch: the answer of the call's channel, or "other" where the list has none for it, as "Already knew us". Null where
- * no call brought them, or a code settled their channel after it.
+ * no call brought them, or a code settled their channel after it. A campaign link ops tagged them to leaves it as it
+ * was: what they said is theirs (docs/decisions/0421-one-campaign-link-a-person.md).
  */
 export const heardOnCallSql = (attribution: string, firstTouch: string): string =>
-  `CASE WHEN ${firstTouch}.via = 'call' AND ${firstTouch}.channel = ${clientChannelSql(attribution)}
+  `CASE WHEN ${firstTouch}.via = 'call' AND ${firstTouch}.channel = ${attribution}.attributed_channel
     THEN CASE ${firstTouch}.channel ${DECLARED_CHANNELS.map((channel) => `WHEN '${channel}' THEN '${BY_CHANNEL[channel] ?? "other"}'`).join(" ")} END END`;
 
 /** The longest "other" ops may type. */

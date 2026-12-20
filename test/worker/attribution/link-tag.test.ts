@@ -122,7 +122,7 @@ describe("the people a link counts", () => {
     await tag(MERGED, OLD_STALL);
     expect(await merge()).toBe("merged");
     expect(await counted()).toEqual({ [OLD_STALL]: [KEPT] });
-    expect((await foundUs(KEPT)).attributed_channel).toBe("society");
+    expect((await foundUs(KEPT)).tag).toMatchObject({ channel: "society" });
   });
 
   it("keeps the kept record's own tag when both had one", async () => {
@@ -203,10 +203,10 @@ describe("a tag", () => {
     );
     await refreshAttribution(env.DB, KEPT, NOW);
     expect(await foundUs(KEPT)).toMatchObject({
-      attributed_channel: "society",
       first_touch: { channel: "organic_search" },
       tag: {
         link_id: STALL,
+        channel: "society",
         link_name: "Palm Court",
         by: CARE,
         at: NOW.toISOString(),
@@ -224,9 +224,9 @@ describe("a tag", () => {
     const [{ created_at: joined } = {}] = await rows(`SELECT created_at FROM people WHERE id = '${NOBODY_YET}'`);
     await tag(NOBODY_YET, OFFER);
     expect(await foundUs(NOBODY_YET)).toMatchObject({
-      attributed_channel: "meta_ads",
+      attributed_channel: null,
       first_touch: null,
-      tag: { link_id: OFFER, reached_at: joined },
+      tag: { link_id: OFFER, channel: "meta_ads", reached_at: joined },
     });
     await untag(NOBODY_YET);
     expect(await foundUs(NOBODY_YET)).toMatchObject({ attributed_channel: null, tag: null });
@@ -304,6 +304,36 @@ describe("a tag", () => {
     expect(await tried("growth3@maneman.test", ["growth:act:national"])).toEqual([200, 204, 204]);
     // Out of the caller's cities they are nobody.
     expect(await tried("delhi3@maneman.test", ["clients_care:act:city:Delhi"])).toEqual([404, 404, 404]);
+  });
+
+  it("offers staff of some cities a link of no one city, of theirs or that brought someone there, and the one it is on", async () => {
+    const elsewhere = "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c24";
+    const brought = "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c25";
+    await aLink(elsewhere, "Sector 50 stall", { city: "Gurgaon" });
+    await aLink(brought, "Cyber Hub stall", { city: "Gurgaon" });
+    await env.DB.prepare("UPDATE campaign_links SET city = 'Delhi' WHERE id = ?1").bind(STALL).run();
+    await env.DB.prepare("UPDATE people SET said_city = 'Delhi' WHERE id IN (?1, ?2)").bind(KEPT, KABIR).run();
+    await came(KABIR, brought, "2026-09-02T06:00:00.000Z");
+    await enforce();
+    const delhi = "delhi4@maneman.test";
+    await listStaff(delhi, ["clients_care:act:city:Delhi"]);
+    const offered = async () => {
+      const read = await request(as(delhi), `/api/clients/${KEPT}/link-tag/links`);
+      return (await read.json<{ links: { id: string }[] }>()).links.map(({ id }) => id).sort();
+    };
+    expect(await offered()).toEqual([STALL, OFFER, OLD_STALL, brought]);
+    expect((await tag(KEPT, STALL, delhi)).status).toBe(204);
+
+    const refused = await tag(KEPT, elsewhere, delhi);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["link_id"] } });
+    expect(await foundUs(KEPT)).toMatchObject({ tag: { link_id: STALL } });
+
+    // Tagged there by someone who reaches everywhere, they read the link they are on, and may take it off.
+    expect((await tag(KEPT, elsewhere)).status).toBe(204);
+    expect(await offered()).toContain(elsewhere);
+    expect((await untag(KEPT, delhi)).status).toBe(204);
+    expect(await offered()).not.toContain(elsewhere);
   });
 
   it("offers every link, the retired ones marked", async () => {

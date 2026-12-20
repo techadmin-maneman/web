@@ -41,7 +41,7 @@ function FirstTouch({ found }: { found: ClientAttribution }) {
   if (tag === null) return recorded === null ? copy.none : touchWords(recorded);
   return (
     <span>
-      {copy.touch(channelNamed(found.attributed_channel), copy.link(tag.link_name), dayOf(tag.reached_at))}
+      {copy.touch(channelNamed(tag.channel), copy.link(tag.link_name), dayOf(tag.reached_at))}
       <CellDetail>{copy.tagging.by(tag.by, dayOf(tag.at))}</CellDetail>
       {recorded !== null && <CellDetail>{copy.tagging.was(touchWords(recorded))}</CellDetail>}
     </span>
@@ -96,6 +96,7 @@ function Rows(props: {
   onTag: () => void;
 }) {
   const { found, clientId } = props;
+  const channel = found.tag?.channel ?? found.attributed_channel;
   const access = useAccess();
   const mayTell = access.mayCall("POST /api/clients/{id}/heard-from");
   const save = async (heardFrom: string, other: string | null) => {
@@ -112,10 +113,7 @@ function Rows(props: {
   return (
     <>
       <SettingPairs>
-        <ReadRow
-          label={copy.rows.channel}
-          value={found.attributed_channel === null ? copy.none : channelNamed(found.attributed_channel)}
-        />
+        <ReadRow label={copy.rows.channel} value={channel === null ? copy.none : channelNamed(channel)} />
         <ReadRow
           label={copy.rows.lastTouch}
           value={found.last_touch === null ? copy.none : touchWords(found.last_touch)}

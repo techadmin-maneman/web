@@ -16276,7 +16276,7 @@ Send nothing more of the client's to Google or Meta, as they asked; whatever was
 
 ### GET /api/clients/{id}/link-tag/links
 
-The campaign links a client may be tagged to, the newest first, those retired too
+The campaign links a client may be tagged to, the newest first, those retired too; where the caller has only some cities, those of no one city, of theirs or that brought someone there, and the one the client is tagged to
 
 **200**: The links
 
@@ -16409,7 +16409,7 @@ Request body:
 
 **204**: Tagged
 
-**400**: invalid_request: fields names link_id for a link that is not there, or was deleted
+**400**: invalid_request: fields names link_id for a link that is not there, was deleted or is not offered to the caller
 
 ```json
 {
@@ -61159,7 +61159,8 @@ Request body:
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "The channel their touches gave. While they are tagged to a link, theirs is the tag's."
     },
     "last_touch_channel": {
       "anyOf": [
@@ -61532,6 +61533,27 @@ Request body:
     "link_name": {
       "type": "string"
     },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "google_ads",
+        "meta_ads",
+        "chatgpt_ads",
+        "reddit_ads",
+        "other_ads",
+        "referral",
+        "organic_search",
+        "business_profile",
+        "direct",
+        "partner",
+        "society",
+        "organic_social",
+        "referral_site",
+        "whatsapp",
+        "phone",
+        "email"
+      ]
+    },
     "by": {
       "type": "string"
     },
@@ -61548,6 +61570,7 @@ Request body:
   "required": [
     "link_id",
     "link_name",
+    "channel",
     "by",
     "at",
     "reached_at"
@@ -62318,7 +62341,7 @@ Request body:
                 "type": "null"
               }
             ],
-            "description": "The client's, to name one who has given no name; null once it is someone else's."
+            "description": "A client's who has given no name, to name them; null for any other, and once it is someone else's."
           },
           "referrer": {
             "type": "string",

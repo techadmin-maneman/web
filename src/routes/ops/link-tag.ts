@@ -9,12 +9,13 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import { reachBinding } from "../../domain/clients/places.ts";
 import { removeLinkTag, tagLinks, tagToLink } from "../../domain/attribution/link-tag.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { clientInReach } from "../../http/staff-access.ts";
+import { clientInReach, routeReach } from "../../http/staff-access.ts";
 
 const Id = z.object({ id: z.uuid() });
 const NotFound = errorResponse("not_found: no such client within the caller's cities");
@@ -22,7 +23,8 @@ const NotFound = errorResponse("not_found: no such client within the caller's ci
 const tagLinksRoute = opsRoute({
   method: "get",
   path: "/api/clients/{id}/link-tag/links",
-  summary: "The campaign links a client may be tagged to, the newest first, those retired too",
+  summary:
+    "The campaign links a client may be tagged to, the newest first, those retired too; where the caller has only some cities, those of no one city, of theirs or that brought someone there, and the one the client is tagged to",
   request: { params: Id },
   responses: {
     200: {
@@ -63,7 +65,9 @@ const tagRoute = opsRoute({
   },
   responses: {
     204: { description: "Tagged" },
-    400: errorResponse("invalid_request: fields names link_id for a link that is not there, or was deleted"),
+    400: errorResponse(
+      "invalid_request: fields names link_id for a link that is not there, was deleted or is not offered to the caller",
+    ),
     404: NotFound,
   },
 });
@@ -89,13 +93,15 @@ const changeOf = (c: Context<AppEnv>, personId: string) => ({
 export function registerOpsLinkTag(app: App): void {
   app.openapi(tagLinksRoute, async (c) => {
     if ((await clientInReach(c, c.req.valid("param").id)) === null) return refuse(c, "not_found");
-    return c.json({ links: await tagLinks(c.env.DB) }, 200);
+    const reach = reachBinding(await routeReach(c));
+    return c.json({ links: await tagLinks(c.env.DB, c.req.valid("param").id, reach) }, 200);
   });
 
   app.openapi(tagRoute, async (c) => {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
-    const change = { ...changeOf(c, id), linkId: c.req.valid("json").link_id };
+    const reach = reachBinding(await routeReach(c));
+    const change = { ...changeOf(c, id), linkId: c.req.valid("json").link_id, reach };
     if ((await tagToLink(c.env.DB, change)) === "no_link") return refuse(c, "invalid_request", ["link_id"]);
     return c.body(null, 204);
   });

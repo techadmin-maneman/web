@@ -6,13 +6,7 @@
 import { audienceLeaveStatement } from "./audiences.ts";
 import { reachedAtSql } from "./person-link.ts";
 import { signalsLetGoStatements } from "./retarget-signals.ts";
-import {
-  clientChannel,
-  clientChannelSql,
-  type ChannelCode,
-  type TouchCode,
-  type TouchVia,
-} from "../../policy/channels.ts";
+import { clientChannel, type ChannelCode, type TouchCode, type TouchVia } from "../../policy/channels.ts";
 import type { HeardFrom } from "../../policy/heard-from.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
@@ -184,6 +178,8 @@ interface TouchShown {
 interface TagShown {
   readonly link_id: string;
   readonly link_name: string;
+  /** The link's channel, which is theirs while they are tagged. */
+  readonly channel: ChannelCode;
   readonly by: string;
   readonly at: string;
   /** The day they count on: when they first reached us, never when they were tagged. */
@@ -191,7 +187,7 @@ interface TagShown {
 }
 
 export interface ClientAttribution {
-  /** The tagged link's while they are tagged, else the one their touches gave. */
+  /** The one their touches gave, whatever link they are tagged to: the tag has its own. */
   readonly attributed_channel: ChannelCode | null;
   readonly last_touch_channel: ChannelCode | null;
   readonly first_touch: TouchShown | null;
@@ -215,12 +211,12 @@ const SHOWN = `SELECT t.at, t.via, t.channel, t.utm_source, t.utm_medium, t.utm_
 export async function clientAttribution(db: D1Database, personId: string): Promise<ClientAttribution | null> {
   const row = await db
     .prepare(
-      `SELECT pa.first_touch_id, pa.last_touch_id, ${clientChannelSql("pa")} AS attributed_channel,
+      `SELECT pa.first_touch_id, pa.last_touch_id, pa.attributed_channel,
          pa.last_touch_channel, pa.heard_from, pa.heard_from_other, pa.heard_from_at, pa.sharing_stopped_at,
          pa.lost_reason, pa.lost_objection, pa.lost_at,
          (SELECT COUNT(*) FROM touches t WHERE t.person_id = ?1) AS touches,
-         (SELECT json_object('link_id', l.id, 'link_name', l.name, 'by', pa.tagged_by, 'at', pa.tagged_at,
-            'reached_at', ${reachedAtSql("p", "pa")}) FROM campaign_links l WHERE l.id = pa.tagged_link_id) AS tag
+         (SELECT json_object('link_id', l.id, 'link_name', l.name, 'channel', pa.tagged_channel,
+            'by', pa.tagged_by, 'at', pa.tagged_at, 'reached_at', ${reachedAtSql("p", "pa")}) FROM campaign_links l WHERE l.id = pa.tagged_link_id) AS tag
        FROM person_attribution pa JOIN people p ON p.id = pa.person_id WHERE pa.person_id = ?1`,
     )
     .bind(personId)

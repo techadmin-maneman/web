@@ -26,10 +26,15 @@ from a society's stall who later searched for us read as Organic search, with no
    every place, as well as Growth · View; a login without it sees the figure alone.
 3. **Ops tag a person to a link from How they found us,** a retired link too, as people still come in from a stall after
    its link is. Whoever may write down how a client heard of us may tag them. A tag can be changed, or taken off; each
-   is on the audit log with who did it.
+   is on the audit log with who did it. Staff of some cities alone are offered the links of no one city, of theirs or
+   that brought someone there, and the one the client is on already, as Clients' own filter names a link
+   (`broughtWithinReachSql`, `src/domain/clients/places.ts`); any other is refused.
 4. **The tag stands over their channel wherever the first touch's is read** (`clientChannelSql`,
    `src/policy/channels.ts`), through every later touch and code. A milestone already recorded keeps its channel and is
    counted under the tag's. Nothing recorded is written over, so taking the tag off puts everything back.
+   How they heard of us stays by the recorded channel: what a client told us on a call is theirs, and a tag neither
+   answers for them nor has Care ask again. `test/node/architecture/client-channel-readers.test.ts` lists the files that
+   may read the recorded channel itself.
 5. **They count on the day they first reached us,** not the day they were tagged: a tag made in January can add to
    December's figures. Someone with no touch counts on the day we first had their details.
 6. **A tag moves nobody's credit:** a friend's, a partner's and a referrer's stay as they were, and what Google and Meta
@@ -46,5 +51,6 @@ from a society's stall who later searched for us read as Organic search, with no
 - A link someone is tagged to cannot be deleted, only retired.
 - The Clients list's own filter by link still keeps everyone who ever came through it.
 - A merge keeps the kept record's tag, else the other's.
-- Tests: `test/worker/attribution/link-tag.test.ts`, `test/worker/attribution/unlinked-people.test.ts`,
+- Tests: `test/worker/attribution/link-tag.test.ts`, `test/worker/attribution/tag-readers.test.ts`,
+  `test/worker/attribution/unlinked-people.test.ts`,
   `test/dom/ops-attribution.test.ts`, `e2e/ops/campaign-links.e2e.ts` and `e2e/ops/link-tag.e2e.ts`.

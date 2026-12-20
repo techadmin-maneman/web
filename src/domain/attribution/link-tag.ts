@@ -5,6 +5,7 @@
 import { touchChannel } from "../../policy/channels.ts";
 import type { LinkKind } from "../../policy/campaign-links.ts";
 import { auditStatementWhen, opsEntry, type Written } from "../platform/audit.ts";
+import { broughtWithinReachSql } from "../clients/places.ts";
 
 /** A link a person may be tagged to: a retired one too, as people still come in from a stall after it. */
 export interface TagLink {
@@ -17,12 +18,23 @@ export interface TagLink {
   readonly retired_at: string | null;
 }
 
-/** Every link a person may be tagged to, the newest first. */
-export async function tagLinks(db: D1Database): Promise<TagLink[]> {
+/**
+ * The links staff may tag the person at ?1 to, in SQL over campaign_links `l`, with the cities they reach bound at ?2
+ * (reachBinding): those of no one city, of a city of theirs or that brought someone there, and the one the person is
+ * tagged to already.
+ */
+const OFFERED = `(?2 IS NULL OR l.city IS NULL OR l.city IN (SELECT value FROM json_each(?2))
+  OR ${broughtWithinReachSql("l.id", "?2")}
+  OR l.id = (SELECT tagged_link_id FROM person_attribution WHERE person_id = ?1))`;
+
+/** Every link staff may tag the person to, the newest first. */
+export async function tagLinks(db: D1Database, personId: string, reach: string | null): Promise<TagLink[]> {
   const { results } = await db
     .prepare(
-      "SELECT id, name, kind, code, city, created_at, retired_at FROM campaign_links ORDER BY created_at DESC, id",
+      `SELECT l.id, l.name, l.kind, l.code, l.city, l.created_at, l.retired_at FROM campaign_links l
+       WHERE ${OFFERED} ORDER BY l.created_at DESC, l.id`,
     )
+    .bind(personId, reach)
     .all<TagLink>();
   return results;
 }
@@ -53,15 +65,20 @@ const channelOfLink = (link: LinkTags) =>
 
 type Change = Written & { readonly personId: string };
 
-/** Tags the person to the link, over any tag before it; no_link for one that is not there, or was deleted meanwhile. */
+/**
+ * Tags the person to the link, over any tag before it; no_link for one that is not there or not offered within `reach`,
+ * or that was deleted meanwhile.
+ */
 export async function tagToLink(
   db: D1Database,
-  change: Change & { readonly linkId: string },
+  change: Change & { readonly linkId: string; readonly reach: string | null },
 ): Promise<"tagged" | "no_link"> {
   const { personId, linkId } = change;
   const link = await db
-    .prepare("SELECT kind, utm_source, utm_medium, utm_campaign FROM campaign_links WHERE id = ?1")
-    .bind(linkId)
+    .prepare(
+      `SELECT l.kind, l.utm_source, l.utm_medium, l.utm_campaign FROM campaign_links l WHERE l.id = ?3 AND ${OFFERED}`,
+    )
+    .bind(personId, change.reach, linkId)
     .first<LinkTags>();
   if (link === null) return "no_link";
   const at = change.now.toISOString();

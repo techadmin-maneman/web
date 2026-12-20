@@ -153,7 +153,8 @@ export const EXPORT_QUERIES = {
     FROM touches WHERE person_id = ?1 ORDER BY at`,
   attribution: `SELECT attributed_channel, last_touch_channel, settled_at, heard_from, heard_from_other, heard_from_at,
       sharing_stopped_at, lost_reason, lost_objection, lost_at, lost_try_on, lost_no_contact,
-      calls_stopped_at, tagged_channel, tagged_at
+      calls_stopped_at, tagged_channel,
+      (SELECT l.utm_campaign FROM campaign_links l WHERE l.id = tagged_link_id) AS tagged_campaign, tagged_at
     FROM person_attribution WHERE person_id = ?1`,
   ad_sends: `SELECT c.event, c.occurred_at, ${WORTH_BEFORE_GST} AS value_paise, c.attributed_channel,
       c.last_touch_channel, c.source_url, c.meta_state, c.meta_sent_at, c.google_state, c.google_sent_at, c.created_at

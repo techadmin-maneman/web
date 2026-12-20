@@ -320,7 +320,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "updated_at",
     ],
     whyLeftOut:
-      "Our keys to their touches, which are given, and to the link we put them down to, and which member of staff wrote down what they said or put them down to it.",
+      "Our keys to their touches, which are given, and to the link we put them down to, whose campaign is given, and which member of staff wrote down what they said or put them down to it.",
     erasure: {
       blanks: ["heard_from_other", "lost_objection", "lost_try_on"],
       why: "Their own words go, of how they heard of us and why they held back, and the day to try them again; channels and reasons stay, naming nobody.",

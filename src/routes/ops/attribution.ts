@@ -105,7 +105,9 @@ const readRoute = opsRoute({
       ...json(
         z
           .object({
-            attributed_channel: z.union([z.enum(CHANNEL_CODES), z.null()]),
+            attributed_channel: z.union([z.enum(CHANNEL_CODES), z.null()]).openapi({
+              description: "The channel their touches gave. While they are tagged to a link, theirs is the tag's.",
+            }),
             last_touch_channel: z.union([z.enum(CHANNEL_CODES), z.null()]),
             first_touch: z.union([TouchShownSchema, z.null()]),
             last_touch: z.union([TouchShownSchema, z.null()]),
@@ -116,6 +118,7 @@ const readRoute = opsRoute({
                   .object({
                     link_id: z.uuid(),
                     link_name: z.string(),
+                    channel: z.enum(CHANNEL_CODES),
                     by: z.string(),
                     at: z.iso.datetime(),
                     reached_at: z.iso.datetime().openapi({

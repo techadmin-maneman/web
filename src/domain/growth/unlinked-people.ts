@@ -22,7 +22,7 @@ interface Unlinked {
   readonly reached_at: string;
 }
 
-/** Someone a client or a partner sent us, and who; no name or number for a client erased since, or number for a partner. */
+/** Someone a client or a partner sent us, and who; no name for a client erased since, and a number only for a nameless one. */
 export interface ReferredPerson extends Unlinked {
   readonly referrer: "client" | "partner";
   readonly referrer_name: string | null;
@@ -55,7 +55,8 @@ export async function referredPeople(db: D1Database): Promise<ReferredPerson[]> 
   const { results } = await db
     .prepare(
       `SELECT ${SHOWN}, iif(sent.id IS NULL, 'partner', 'client') AS referrer,
-         COALESCE(friend.name, partner.name) AS referrer_name, friend.mobile_e164 AS referrer_mobile
+         iif(sent.id IS NULL, partner.name, friend.name) AS referrer_name,
+         iif(trim(friend.name) = '', friend.mobile_e164, NULL) AS referrer_mobile
        FROM ${PEOPLE} LEFT JOIN referral_attributions sent ON sent.referred_person_id = client.id
          LEFT JOIN referral_codes invite ON invite.code = sent.code
          LEFT JOIN people inviter ON inviter.id = invite.person_id

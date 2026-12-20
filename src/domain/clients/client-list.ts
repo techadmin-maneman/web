@@ -6,7 +6,7 @@
 
 import { stageSql, type ClientStage, type StageDays } from "./client-stage.ts";
 import { isHeldSql } from "./not-a-client.ts";
-import { clientCityOf, withinReach } from "./places.ts";
+import { broughtWithinReachSql, clientCityOf, withinReach } from "./places.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
@@ -266,8 +266,7 @@ export async function narrowingChoices(db: D1Database, reach: string | null): Pr
     db
       .prepare(
         `SELECT l.id, l.name FROM campaign_links l
-         WHERE EXISTS (SELECT 1 FROM touches t JOIN people came ON came.id = t.person_id
-           WHERE t.link_id = l.id AND ${withinReach("client", "came", "?1")}) ORDER BY l.name`,
+         WHERE ${broughtWithinReachSql("l.id", "?1")} ORDER BY l.name`,
       )
       .bind(reach),
   ]);

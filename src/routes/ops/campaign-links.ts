@@ -225,7 +225,8 @@ const referredRoute = opsRoute({
                     .union([z.string(), z.null()])
                     .openapi({ description: "The client's or the partner's; null for a client erased since." }),
                   referrer_mobile: z.union([z.string(), z.null()]).openapi({
-                    description: "The client's, to name one who has given no name; null once it is someone else's.",
+                    description:
+                      "A client's who has given no name, to name them; null for any other, and once it is someone else's.",
                   }),
                   referrer: z.enum(["client", "partner"]),
                 })

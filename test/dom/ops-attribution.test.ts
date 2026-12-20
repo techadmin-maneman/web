@@ -411,6 +411,7 @@ describe("How they found us", () => {
     const tag = {
       link_id: LINK,
       link_name: "Palm Court",
+      channel: "society",
       by: "asha@maneman.in",
       at: "2026-09-21T06:30:00.000Z",
       reached_at: "2026-09-19T06:30:00.000Z",
@@ -456,6 +457,22 @@ describe("How they found us", () => {
     const label = [...page.querySelectorAll("span")].find((each) => each.textContent === copy.rows.heardFrom);
     return label?.parentElement?.textContent ?? "";
   };
+
+  it("keeps how they heard of us as it was while they are tagged to a link of another channel", async () => {
+    const tag = {
+      link_id: LINK,
+      link_name: "September letter",
+      channel: "email",
+      by: "asha@maneman.in",
+      at: "2026-09-21T06:30:00.000Z",
+      reached_at: "2026-09-19T06:30:00.000Z",
+    };
+    const called = { ...FOUND.first_touch, via: "call", channel: "referral", link_name: null, utm_campaign: null };
+    const row = await heardRow({ attributed_channel: "referral", first_touch: called, tag });
+    expect(row).toContain("Friend or family");
+    expect(row).not.toContain(copy.byChannel("Friend or family"));
+    expect(await heardRow({ attributed_channel: "organic_search", tag })).toContain(copy.byChannel("Google"));
+  });
 
   it("fills how they heard of us from their channel until ops ask, and never over an answer kept", async () => {
     expect(await heardRow({})).toContain(copy.byChannel("Society event"));

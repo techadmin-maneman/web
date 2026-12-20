@@ -244,7 +244,13 @@ describe("the acquisition figures", () => {
       "SELECT person_id FROM conversions WHERE event = 'first_fit_paid' AND attributed_channel = 'google_ads'",
     ).first<string>("person_id");
     const personId = fitted ?? "";
-    const change = { personId, actor: { kind: "staff", id: "asha@maneman.test" }, requestId: "tag", now: NOW } as const;
+    const change = {
+      personId,
+      actor: { kind: "staff", id: "asha@maneman.test" },
+      requestId: "tag",
+      now: NOW,
+      reach: null,
+    } as const;
     expect(await tagToLink(env.DB, { ...change, linkId: link.id ?? "" })).toBe("tagged");
     expect(await byChannel()).toMatchObject({
       leads: 1,

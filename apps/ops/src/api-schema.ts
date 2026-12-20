@@ -12113,7 +12113,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The campaign links a client may be tagged to, the newest first, those retired too */
+        /** The campaign links a client may be tagged to, the newest first, those retired too; where the caller has only some cities, those of no one city, of theirs or that brought someone there, and the one the client is tagged to */
         get: {
             parameters: {
                 query?: never;
@@ -12230,7 +12230,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description invalid_request: fields names link_id for a link that is not there, or was deleted */
+                /** @description invalid_request: fields names link_id for a link that is not there, was deleted or is not offered to the caller */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -37651,6 +37651,7 @@ export interface components {
             city?: string;
         };
         ClientAttribution: {
+            /** @description The channel their touches gave. While they are tagged to a link, theirs is the tag's. */
             attributed_channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
             last_touch_channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
             first_touch: components["schemas"]["TouchShown"] | null;
@@ -37695,6 +37696,8 @@ export interface components {
             /** Format: uuid */
             link_id: string;
             link_name: string;
+            /** @enum {string} */
+            channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
             by: string;
             /** Format: date-time */
             at: string;
@@ -37873,7 +37876,7 @@ export interface components {
                 reached_at: string;
                 /** @description The client's or the partner's; null for a client erased since. */
                 referrer_name: string | null;
-                /** @description The client's, to name one who has given no name; null once it is someone else's. */
+                /** @description A client's who has given no name, to name them; null for any other, and once it is someone else's. */
                 referrer_mobile: string | null;
                 /** @enum {string} */
                 referrer: "client" | "partner";
