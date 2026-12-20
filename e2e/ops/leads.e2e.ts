@@ -102,6 +102,17 @@ test("keeps the calendar's labels clear of its boxes, opened from the filters", 
   await expect(box).toHaveCSS("margin-top", "8px");
 });
 
+// The narrowest window that has two months, just past a phone's.
+test("draws both months whole, and Done, in a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: 601, height: 900 });
+  await open(page);
+  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}: `) }).click();
+  const panel = page.getByRole("group", { name: listFilters.joined });
+  await expect(panel.getByRole("grid")).toHaveCount(2);
+  for (const end of [panel.getByRole("grid").last(), panel.getByRole("button", { name: DATES.done })])
+    await expect(end).toBeInViewport({ ratio: 0.99 });
+});
+
 test("searches every page by name or number, the words never in the address", async ({ page }) => {
   const asked = await open(page, { [FIND]: json(leadsFound(OPEN_LEADS, { next_cursor: "MQ" })) });
   await list(page).getByRole("button", { name: clients.list.next }).click();

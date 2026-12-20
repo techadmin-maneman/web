@@ -71,6 +71,19 @@
     padding: var(--sp-12) var(--sp-16);
   }
 
+  /* A window too narrow for both side by side: the presets over the months, as the sheet has them. */
+  @media (max-width: 760px) {
+    .wide {
+      flex-direction: column;
+    }
+
+    .wide .presets {
+      flex-flow: row wrap;
+      border-right: 0;
+      border-bottom: var(--hairline) solid var(--ui-line);
+    }
+  }
+
   /* In the sheet: each day a finger's size, or a seventh of the sheet where larger text leaves less. */
   .sheet {
     --calendar-day: var(--tap);
