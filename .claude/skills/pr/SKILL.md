@@ -41,7 +41,8 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    progress log says what is next.
 2. Work from the progress log's Next line. The first commit copies this pull request's tickets from the plan's branch, as
    the Rules in `HANDOFF.md` say. Commit as you go, one thing per commit (`CONTRIBUTING.md`), staging the
-   files by name: never `git add -A`, `git add .` or a folder.
+   files by name: never `git add -A`, `git add .` or a folder. Anything drawn new is drawn and approved first:
+   `.claude/rules/designs.md`.
 3. Keep context small: read files in ranges (`grep -n`, then `sed -n`), never a whole file past 300 lines; send any
    long output (tests, builds, installs, logs) to a file in `.handoff-logs/` and read it with `tail` or `grep`.
 4. Every dev server, build and browser test runs with `HANDOFF.md`'s Ports set in its environment; build the surfaces
@@ -128,6 +129,7 @@ MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT
 - Stage files by name; never git add -A, git add . or a folder.
 - Hand over after a committed step at about 25 files read or 80 tool calls: update this file, then a fresh session
   runs /pr.
+- Draw new designs and get the owner's yes before building them: .claude/rules/designs.md.
 - Review and PR as .claude/rules/review-before-push.md says. Never push to main.
 - Open the PR ready, not as a draft, once the three reviewers pass: it merges itself when CI does. Never run gh pr merge,
   and leave the reviewed and hold-for-review labels to the owner.
