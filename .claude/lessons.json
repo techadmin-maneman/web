@@ -2210,6 +2210,20 @@
    "source": "planner/intake-and-workers review 9 (20 Dec 2026)",
    "added": "2026-12-19",
    "why": "no test parses English agreement or what a pronoun points at"
+  },
+  {
+   "id": "M262",
+   "class": "api",
+   "triggers": [
+    "api",
+    "docs"
+   ],
+   "check": "automated",
+   "text": "a route's schema changed, its description words included: npm run gen after the last such edit, and test/worker/platform/contract.test.ts run by name, so the generated api-schema and API docs match",
+   "source": "feat/chats-and-tags review 3 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/worker/platform/contract.test.ts",
+   "automate": "test"
   }
  ]
 }
