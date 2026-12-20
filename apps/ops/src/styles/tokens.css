@@ -170,7 +170,7 @@
      information, the amber for something to put right and the red for something wrong. */
   --notice-pad-y: 11px;
   --notice-pad-x: 14px;
-  --notice-gap: 10px;
+  --notice-gap: var(--ops-mark);
   --notice-text: 13.5px;
   --notice-info-ground: var(--console-blue-wash);
   --notice-warning-ground: var(--console-amber-wash);
