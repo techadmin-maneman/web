@@ -1010,6 +1010,21 @@ export const steps = localised({
     nextNoteWhere: "Shown on this client’s next job.",
     alert: "Alert for every visit",
     notePlaceholder: "What should the next technician know?",
+    // At a service visit, the client's own days to their next one (docs/decisions/0426-a-clients-own-service-interval.md).
+    nextService: "Next service",
+    daysFromNow: "Days from now",
+    /** "Mon 4 Jan. Their package’s usual." */
+    packageUsual: (day: string) => `${shortDate(day)}. Their package’s usual.`,
+    /** "Mon 4 Jan. Was 30 days." */
+    wasDays: (day: string, days: number) => `${shortDate(day)}. Was ${String(days)} days.`,
+    /** "Mon 4 Jan. Their package’s is 30 days.": their own days, not changed. */
+    packageIs: (day: string, days: number) => `${shortDate(day)}. Their package’s is ${String(days)} days.`,
+    daysBetween: "Between 7 and 90 days.",
+    dayFewer: "One day fewer",
+    dayMore: "One day more",
+    typeDays: "Type the days",
+    /** For a screen reader, as the count changes. */
+    daysNow: (days: number) => `${String(days)} days from now`,
     result: "Result",
     summary: "Summary",
     client: "Client",
@@ -1040,6 +1055,7 @@ export const steps = localised({
     /** Not yet said whether they wear one, then which type it is. */
     sayPatch: "Say if they wear a hair patch",
     pickPatch: "Pick its type",
+    fixDays: "Set the days to the next service",
   },
   /** The patch a client wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
   currentPatch: {

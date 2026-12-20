@@ -204,6 +204,40 @@ describe("what a close leaves on the client's record", () => {
     expect((await env.DB.prepare("SELECT id FROM current_patches").all()).results).toEqual([]);
   });
 
+  it("keeps a service visit's days to the next service on the client, audited as the technician's, once", async () => {
+    const job = await working("service");
+    await job.workTo("outcome");
+    expect((await outcome(job, { outcome: "done", service_every_days: 15 })).status).toBe(202);
+    expect((await outcome(job, { outcome: "done", service_every_days: 15 })).status).toBe(202);
+
+    const person = await env.DB.prepare("SELECT service_every_days FROM people WHERE id = ?1").bind(PERSON).first();
+    expect(person).toEqual({ service_every_days: 15 });
+    const audit = await env.DB.prepare(
+      "SELECT surface, actor_kind, actor, subject_id, detail FROM audit_log WHERE action = 'client.service_every'",
+    ).all();
+    expect(audit.results).toEqual([
+      { surface: "tech", actor_kind: "technician", actor: IMRAN, subject_id: PERSON, detail: '{"days":15}' },
+    ]);
+    const event = await env.DB.prepare("SELECT body FROM job_events WHERE kind = 'outcome'").first<{ body: string }>();
+    expect(event?.body).not.toContain("service_every");
+  });
+
+  it("keeps no days from any close but a service visit's", async () => {
+    const demo = await working("consultation");
+    await demo.workTo("outcome");
+    expect((await outcome(demo, { outcome: "done", going_ahead: true, service_every_days: 15 })).status).toBe(202);
+    const person = await env.DB.prepare("SELECT service_every_days FROM people WHERE id = ?1").bind(PERSON).first();
+    expect(person).toEqual({ service_every_days: null });
+  });
+
+  it("refuses days outside 7 to 90", async () => {
+    const service = await working("service");
+    await service.workTo("outcome");
+    for (const days of [6, 91, 14.5]) {
+      expect((await outcome(service, { outcome: "done", service_every_days: days })).status).toBe(400);
+    }
+  });
+
   it("refuses a note past its length", async () => {
     const job = await working("service");
     await job.workTo("outcome");
@@ -213,6 +247,19 @@ describe("what a close leaves on the client's record", () => {
 });
 
 describe("the job card", () => {
+  it("carries the client's own days and their package's at a service visit", async () => {
+    const service = await working("service");
+    await env.DB.prepare("UPDATE people SET service_every_days = 21 WHERE id = ?1").bind(PERSON).run();
+    const card = await (await service.get(`/api/tech/jobs/${JOB}`)).json<{ service_every: unknown }>();
+    expect(card.service_every).toEqual({ own: 21, package: 30 });
+  });
+
+  it("carries no days at a visit other than a service visit", async () => {
+    const demo = await working("consultation");
+    const demoCard = await (await demo.get(`/api/tech/jobs/${JOB}`)).json<{ service_every: unknown }>();
+    expect(demoCard.service_every).toBeNull();
+  });
+
   it("carries the client's alerts and the note left at their visit before, whoever left it, with its photographs", async () => {
     const job = await working("service");
     await anEarlierVisit();

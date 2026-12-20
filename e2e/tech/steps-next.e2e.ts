@@ -225,6 +225,49 @@ test("a list refused with every task done opens on its last task, ready to send"
   await expect(stepAction(page)).toBeEnabled();
 });
 
+// A service visit's days to the next service (docs/decisions/0426-a-clients-own-service-interval.md).
+test("a service visit closes with its changed days to the next service, and waits on days outside 7 to 90", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  fake.serviceEvery = { own: null, package: 30 };
+  startedThrough(fake, ...ALL_BEFORE_THE_CLOSE);
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+  const days = page.getByRole("button", { name: steps.outcome.typeDays });
+  await expect(days).toHaveText("30");
+  await expect(page.getByText(/Their package’s usual\.$/)).toBeVisible();
+
+  for (let tap = 0; tap < 15; tap += 1) await page.getByRole("button", { name: steps.outcome.dayFewer }).click();
+  await expect(days).toHaveText("15");
+  await expect(page.getByText(/Was\s30\sdays\.$/)).toBeVisible();
+
+  await days.click();
+  await page.getByLabel(steps.outcome.typeDays).fill("5");
+  await page.getByLabel(steps.outcome.typeDays).press("Enter");
+  await expect(page.getByText(steps.outcome.daysBetween)).toBeVisible();
+  await expect(stepAction(page)).toBeDisabled();
+  await expect(page.getByText(steps.outcome.fixDays)).toBeVisible();
+
+  await page.getByRole("button", { name: steps.outcome.typeDays }).click();
+  await page.getByLabel(steps.outcome.typeDays).fill("15");
+  await page.getByLabel(steps.outcome.typeDays).press("Enter");
+  await stepAction(page).click();
+  await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", service_every_days: 15 });
+});
+
+test("a service visit whose days are left as they were sends none", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.serviceEvery = { own: 21, package: 30 };
+  startedThrough(fake, ...ALL_BEFORE_THE_CLOSE);
+  await page.goto(`/jobs/${JOB_ID}/outcome`);
+  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+  await expect(page.getByRole("button", { name: steps.outcome.typeDays })).toHaveText("21");
+  await expect(page.getByText(/Their\spackage’s\sis\s30\sdays\.$/)).toBeVisible();
+  await stepAction(page).click();
+  await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done" });
+});
+
 test("a refused close opens with its note and alert as written", async ({ page }) => {
   const fake = await fakeTech(page);
   startedThrough(fake, ...ALL_BEFORE_THE_CLOSE);

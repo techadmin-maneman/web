@@ -10360,6 +10360,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
       ],
       "description": "The patch the client wears that we did not supply, as last recorded, for the close to start from (docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day before the visit."
     },
+    "service_every": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/ServiceEvery"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "At a service visit, for the close to start from (ADR 0426); null at any other, and while locked."
+    },
     "handoff": {
       "$ref": "#/components/schemas/Handoff"
     },
@@ -10545,6 +10556,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "birth_year",
     "client_alerts",
     "current_patch",
+    "service_every",
     "handoff",
     "client_visits",
     "reschedule_asked",
@@ -11566,6 +11578,36 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "not_known"
   ],
   "description": "Its type; none for someone who wears none."
+}
+```
+
+### ServiceEvery
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "own": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their own days between service visits, 7 to 90; null to follow their package."
+    },
+    "package": {
+      "type": "integer",
+      "description": "Their package's days, which they follow while own is null."
+    }
+  },
+  "required": [
+    "own",
+    "package"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -13281,6 +13323,19 @@ One of the client's try-on looks, under the card's own unlock, never cached
               "description": "The patch the client wears that we did not supply, as they told the technician: at a consultation they are not going ahead after, or a service of it (docs/decisions/0407-the-patch-they-wear.md). Its end is worked out."
             }
           ]
+        },
+        "service_every_days": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 90
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0426-a-clients-own-service-interval.md). Kept only from a service visit's close."
         }
       },
       "required": [
@@ -13344,6 +13399,19 @@ One of the client's try-on looks, under the card's own unlock, never cached
               "description": "The patch the client wears that we did not supply, as they told the technician: at a consultation they are not going ahead after, or a service of it (docs/decisions/0407-the-patch-they-wear.md). Its end is worked out."
             }
           ]
+        },
+        "service_every_days": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 90
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0426-a-clients-own-service-interval.md). Kept only from a service visit's close."
         }
       },
       "required": [

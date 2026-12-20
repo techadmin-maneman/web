@@ -1,6 +1,13 @@
 {
   "_note": "The technician app's own lines in Hindi, which the prototype's catalog (design/tech-redesign/strings-hi.json) does not word: states and refusals the prototype does not draw, and the words of the new parts. Read after the catalog, in the same way (apps/tech/src/lang/hindi.ts). Names, codes, product names, Rs. amounts and am/pm stay in English. Draft: have a native Hindi speaker review before launch.",
   "strings": {
+    "Next service": "अगली सर्विस",
+    "Days from now": "आज से कितने दिन",
+    "One day fewer": "एक दिन कम",
+    "One day more": "एक दिन ज़्यादा",
+    "Type the days": "दिन टाइप करें",
+    "Set the days to the next service": "अगली सर्विस तक के दिन सही करें",
+    "Between 7 and 90 days.": "7 से 90 दिन के बीच।",
     "Dates": "तारीखें",
     "Choose dates": "तारीखें चुनें",
     "Yesterday": "कल",
@@ -613,6 +620,22 @@
     "Between {first} and {last}": "{first} से {last} के बीच"
   },
   "patterns": [
+    {
+      "match": "^(.+)\\. Their package’s usual\\.$",
+      "hi": "$1। उनके पैकेज के हिसाब से।"
+    },
+    {
+      "match": "^(.+)\\. Was ([^·]+) days\\.$",
+      "hi": "$1। पहले $2 दिन थे।"
+    },
+    {
+      "match": "^(.+)\\. Their package’s is ([^·]+) days\\.$",
+      "hi": "$1। उनके पैकेज में $2 दिन हैं।"
+    },
+    {
+      "match": "^([^·]+) days from now$",
+      "hi": "आज से $1 दिन"
+    },
     {
       "match": "^(.+) at the earliest\\.$",
       "hi": "$1 या उसके बाद का दिन चुनें।"

@@ -415,6 +415,8 @@ export interface CardOptions {
   readonly ownPatch?: Card["own_patch"];
   readonly mayBeService?: boolean;
   readonly currentPatch?: Card["current_patch"];
+  /** At a service visit, the client's own days and their package's; none where left out. */
+  readonly serviceEvery?: Card["service_every"];
   /** How the visit is paid, where not as the first job's is. */
   readonly badge?: Card["badge"] | null;
   readonly payBeforeFit?: boolean;
@@ -495,6 +497,7 @@ export function card(date: string, progress: Progress, options: CardOptions = {}
     own_patch: options.ownPatch ?? null,
     may_be_service: options.mayBeService ?? false,
     current_patch: options.currentPatch ?? null,
+    service_every: options.serviceEvery ?? null,
     client_visits: options.clientVisits ?? { count: 0, first: null },
     booked_via: options.bookedVia ?? null,
   };
@@ -540,6 +543,7 @@ export function lockedCard(date: string): Card {
     own_patch: null,
     may_be_service: false,
     current_patch: null,
+    service_every: null,
     client_visits: null,
     booked_via: null,
   };

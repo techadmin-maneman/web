@@ -9,6 +9,7 @@ import { SHORT_REASONS } from "../../policy/consumable-shortfall.ts";
 import { ALERT_MAX_CHARS, HANDOFF_MAX_CHARS } from "../../policy/client-record.ts";
 import { PATCH_KINDS, type PatchKind } from "../../config/patch-kinds.ts";
 import { BRAND_MAX_CHARS, MONTH } from "../../policy/current-patch.ts";
+import { SERVICE_EVERY_DAYS } from "../../policy/packages.ts";
 
 const QUANTITY = z.number().int().min(1).max(CONSUMABLE_BOUNDS.maxExpected);
 
@@ -195,6 +196,15 @@ const CLOSE_NOTES = {
       "The patch the client wears that we did not supply, as they told the technician: at a consultation they are not " +
       "going ahead after, or a service of it (docs/decisions/0407-the-patch-they-wear.md). Its end is worked out.",
   }),
+  service_every_days: z
+    .union([z.number().int().min(SERVICE_EVERY_DAYS.min).max(SERVICE_EVERY_DAYS.max), z.null()])
+    .optional()
+    .openapi({
+      description:
+        "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed " +
+        "them; null to follow their package again (docs/decisions/0426-a-clients-own-service-interval.md). Kept " +
+        "only from a service visit's close.",
+    }),
 };
 
 export const OutcomeRequestSchema = z
