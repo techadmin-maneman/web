@@ -1,4 +1,4 @@
-# 0421. One profile a person, and their Timeline first
+# 0422. One profile a person, and their Timeline first
 
 - Status: accepted, on the owner's yes of 20 December 2026
 - Date: 2026-12-20
@@ -57,7 +57,7 @@ them: a call is under Follow-up, the visit it led to under Visits, what they pai
 ## Consequences
 
 - An address that asked Clients for the leads (`/clients?view=lead`) opens Leads; one that asked for the fitted opens
-  all of Clients. The people a campaign link brought may be in either list, so the figure on Campaign links opens neither.
+  all of Clients.
 - Someone whose own hair patch, not from us, we have serviced is still a lead by that rule
   ([0406](0406-service-your-own-patch.md)).
 - A visit that kept no closing time is dated by its start.

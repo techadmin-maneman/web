@@ -216,6 +216,13 @@ export function clientChannel(firstTouch: ChannelCode, codesBeforeBooking: Reado
   return firstTouch;
 }
 
+/**
+ * A client's channel, in SQL over their person_attribution: the campaign link's that ops tagged them to, else the one
+ * their touches gave (docs/decisions/0421-one-campaign-link-a-person.md).
+ */
+export const clientChannelSql = (attribution: string): string =>
+  `COALESCE(${attribution}.tagged_channel, ${attribution}.attributed_channel)`;
+
 /** Whether a campaign's name starts with "national", so it has no city whatever its link says. */
 export const isNational = (campaign: string): boolean => /^national(_|$)/.test(slugOf(campaign, 200));
 

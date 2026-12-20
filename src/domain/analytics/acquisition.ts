@@ -7,7 +7,7 @@
 // their first fit; and, of the clients whose consultation was done then, what they told ops against the channel the
 // rule gives. Records marked as tests are left out.
 
-import { CHANNELS, type ChannelCode } from "../../policy/channels.ts";
+import { CHANNELS, clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import { heardOnCallSql } from "../../policy/heard-from.ts";
 import { netOf } from "../money/net-revenue.ts";
 import { CREDITS_USED } from "./spend.ts";
@@ -74,7 +74,7 @@ interface Range {
 async function leadsIn(db: D1Database, range: Range, by: ChannelBy) {
   const channel =
     by === "first"
-      ? "(SELECT a.attributed_channel FROM person_attribution a WHERE a.person_id = f.person_id)"
+      ? `(SELECT ${clientChannelSql("a")} FROM person_attribution a WHERE a.person_id = f.person_id)`
       : `(SELECT t.channel FROM leads l JOIN touches t ON t.id = l.touch_id WHERE l.person_id = f.person_id
            ORDER BY l.created_at LIMIT 1)`;
   const { results } = await db
@@ -89,9 +89,13 @@ async function leadsIn(db: D1Database, range: Range, by: ChannelBy) {
   return results;
 }
 
+/** A milestone's channel: the one recorded when it happened, or that of the link ops have since tagged the client to. */
+const FIRST_CHANNEL = `COALESCE((SELECT g.tagged_channel FROM person_attribution g WHERE g.person_id = c.person_id),
+    c.attributed_channel)`;
+
 /** Each milestone's count in the range, and first fits' revenue, by the channel recorded when it happened. */
 async function milestonesIn(db: D1Database, range: Range, by: ChannelBy) {
-  const channel = by === "first" ? "c.attributed_channel" : "c.last_touch_channel";
+  const channel = by === "first" ? FIRST_CHANNEL : "c.last_touch_channel";
   const { results } = await db
     .prepare(
       `SELECT ${channel} AS channel, c.event, COUNT(DISTINCT c.person_id) AS n,
@@ -112,12 +116,13 @@ async function milestonesIn(db: D1Database, range: Range, by: ChannelBy) {
  * counted, or for a payment no milestone records, a late fee, the client's as it stands.
  */
 async function revenueIn(db: D1Database, range: Range, by: ChannelBy) {
-  const channel = by === "first" ? "attributed_channel" : "last_touch_channel";
+  const [recorded, now] =
+    by === "first" ? [FIRST_CHANNEL, clientChannelSql("a")] : ["c.last_touch_channel", "a.last_touch_channel"];
   const { results } = await db
     .prepare(
       `SELECT COALESCE(
-           (SELECT c.${channel} FROM conversions c WHERE c.subject_id = y.id AND c.event IN ('first_fit_paid', 'service_paid')),
-           (SELECT a.${channel} FROM person_attribution a WHERE a.person_id = y.person_id)) AS channel,
+           (SELECT ${recorded} FROM conversions c WHERE c.subject_id = y.id AND c.event IN ('first_fit_paid', 'service_paid')),
+           (SELECT ${now} FROM person_attribution a WHERE a.person_id = y.person_id)) AS channel,
          SUM(${NET}) AS revenue
        FROM payments y JOIN people p ON p.id = y.person_id
        WHERE p.test_record = 0 AND y.amount > 0 AND y.captured_at >= ?1 AND y.captured_at < ?2
@@ -165,7 +170,7 @@ const SPANS = [30, 90, 180] as const;
 
 /** The clients first fitted in the range, by channel, with what each paid within each span of their first fit. */
 async function cohortsIn(db: D1Database, range: Range, by: ChannelBy) {
-  const channel = by === "first" ? "c.attributed_channel" : "c.last_touch_channel";
+  const channel = by === "first" ? FIRST_CHANNEL : "c.last_touch_channel";
   const within = (days: number) =>
     `(SELECT COALESCE(SUM(${NET}), 0) FROM payments y WHERE y.person_id = c.person_id AND y.captured_at IS NOT NULL
        AND y.captured_at >= c.occurred_at
@@ -191,7 +196,7 @@ async function heardIn(db: D1Database, range: Range) {
   const { results } = await db
     .prepare(
       `SELECT COALESCE(a.heard_from, ${heardOnCallSql("a", "ft")}, 'not_asked') AS heard_from,
-         COALESCE(a.attributed_channel, 'direct') AS channel,
+         COALESCE(${clientChannelSql("a")}, 'direct') AS channel,
          COUNT(DISTINCT c.person_id) AS clients
        FROM conversions c JOIN people p ON p.id = c.person_id LEFT JOIN person_attribution a ON a.person_id = c.person_id
          LEFT JOIN touches ft ON ft.id = a.first_touch_id

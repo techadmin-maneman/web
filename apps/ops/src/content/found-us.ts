@@ -33,6 +33,32 @@ export const foundUs = {
     sending: "Stopping…",
   },
   none: "Nothing recorded of how they found us.",
+  /** Tagging them to a campaign link, from their first touch's row, and what it then says. */
+  tagging: {
+    open: "Tag to a link",
+    again: "Change the link",
+    title: (name: string) => keptWhole(`Tag ${name} to a link`),
+    save: "Tag to this link",
+    saving: "Tagging…",
+    tagged: (link: string) => keptWhole(`Tagged to ${link}.`),
+    /** "Tagged by asha@maneman.in, 22 Sep" */
+    by: (who: string, day: string) => keptWhole(`Tagged by ${who}, ${day}`),
+    /** "Was Organic search · 14 Sep" */
+    was: (touch: string) => keptWhole(`Was ${touch}`),
+    removing: {
+      open: "Remove tag",
+      label: (name: string) => keptWhole(`Remove ${name}’s tag`),
+      warning: (recorded: string | null) =>
+        keptWhole(
+          recorded === null
+            ? "Remove the tag? Nothing else is recorded of how they found us."
+            : `Remove the tag? First touch goes back to ${recorded}.`,
+        ),
+      confirm: "Remove tag",
+      sending: "Removing…",
+    },
+    removed: "Tag removed.",
+  },
   call: {
     open: "Add a client",
     name: "Name",
@@ -71,6 +97,7 @@ export const foundUs = {
     open_client: "Open their record",
   },
   errors: {
+    link_id: "That link was deleted. Choose another.",
     heard_from: "Pick how they heard of us.",
     heard_from_other: "Type what they said.",
     name: "Type their name.",

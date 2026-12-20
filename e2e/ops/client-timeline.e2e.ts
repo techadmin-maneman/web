@@ -1,4 +1,4 @@
-// The Timeline, the first tab of a person's page (docs/decisions/0421-one-profile-one-timeline.md): everything that has
+// The Timeline, the first tab of a person's page (docs/decisions/0422-one-profile-one-timeline.md): everything that has
 // happened with them, newest first, each line under its day, saying whose it was and opening its record.
 
 import type { Page } from "@playwright/test";

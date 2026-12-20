@@ -2784,7 +2784,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0290_birth_year.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2842,7 +2842,7 @@ Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_per
 
 Each person's first and last touch and their channels, what they told ops of how they heard of us, whether they asked us to stop sharing with Google and Meta (ADR 0288), and, of a lead, whether we may call (ADR 0413, 0416).
 
-Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for_growth.sql`, `0286_calls_stopped.sql`.
+Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for_growth.sql`, `0286_calls_stopped.sql`, `0289_link_tags.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2865,11 +2865,16 @@ Made by `0227_attribution.sql`; changed by `0239_lead_lost.sql`, `0284_leads_for
 | `lost_try_on` | TEXT | yes |  |  | India's day a lead lost is tried again; null to let them go. |
 | `lost_no_contact` | INTEGER | no | `0` |  | 1 where they asked us not to contact them again, as they were lost. It stands, whatever becomes of the loss, until they agree to it again, which makes them contactable. |
 | `calls_stopped_at` | TEXT | yes |  |  | contract: docs/decisions/0416-the-try-on-notice-tells-of-a-call.md When a lead stopped our calls themselves, by a STOP on WhatsApp or the stop link in a visit's message: apart from what staff noted (lost_no_contact), as it hides nothing of a visit or an order of theirs. It stands until they agree again, which makes them contactable. |
+| `tagged_link_id` | TEXT | yes |  | → `campaign_links.id` | The campaign link ops tagged a person to, over their first touch's and beside it (docs/decisions/0421-one-campaign-link-a-person.md): one a person, as their row is. |
+| `tagged_channel` | TEXT | yes |  |  | The channel that link's visitors come by: the client's while they are tagged, over attributed_channel, which stays. |
+| `tagged_by` | TEXT | yes |  |  | The member of staff who tagged them, and when. |
+| `tagged_at` | TEXT | yes |  |  |  |
 
 Indexes:
 
 - `person_attribution_by_first_touch`: on (`first_touch_id`)
 - `person_attribution_by_last_touch`: on (`last_touch_id`)
+- `person_attribution_by_tagged_link`: on (`tagged_link_id`), where `tagged_link_id IS NOT NULL`
 - `person_attribution_to_try`: on (`lost_try_on`), where `lost_try_on IS NOT NULL`
 
 ## photo_sets
@@ -4461,7 +4466,7 @@ Indexes:
 
 Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 
-Made by `0126_task_spans.sql`; changed by `0289_task_spans_by_subject.sql`.
+Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

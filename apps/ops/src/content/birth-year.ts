@@ -1,4 +1,4 @@
-// The year a person was born, on their page, and the age it makes them (docs/decisions/0421-one-profile-one-timeline.md).
+// The year a person was born, on their page, and the age it makes them (docs/decisions/0422-one-profile-one-timeline.md).
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 

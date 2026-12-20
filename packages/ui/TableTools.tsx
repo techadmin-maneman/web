@@ -11,7 +11,7 @@ import { Field, Select } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { SearchInput } from "./SearchInput.tsx";
 import { ClearButton, Toolbar } from "./Toolbar.tsx";
-import { CellDetail, columnWidth, FIGURE, givesWay, NO_SUM, SortButton, SUM, Table } from "./Table.tsx";
+import { CellDetail, columnWidth, FIGURE, FOOT, givesWay, NO_SUM, SortButton, SUM, Table } from "./Table.tsx";
 import { classes } from "./classes.ts";
 import type { ReactNode } from "react";
 import { tables as copy } from "./words.ts";
@@ -253,22 +253,58 @@ function nameSpan<Row>(drawn: readonly Column<Row>[]): number {
   return stop === -1 ? 1 : stop;
 }
 
+/** A row beneath the total, of what the table's rows leave out: its name, a word on it, and a figure in one column. */
+export interface FootRow {
+  readonly label: string;
+  readonly note?: string;
+  /** The head of the column its figure stands in. */
+  readonly column: string;
+  readonly figure: ReactNode;
+  /** Ruled off from the rows above it, as what they all come to. */
+  readonly sum?: boolean;
+}
+
+/** The cells of a row beneath the total, its figure moving beneath another column's as the column's own values do. */
+function FootCells<Row>({ row, drawn, span }: { row: FootRow; drawn: readonly Column<Row>[]; span: number }) {
+  const at = drawn.findIndex((column) => column.label === row.column);
+  const own = drawn[at];
+  const beneath = own?.under === undefined ? at - 1 : drawn.findIndex((column) => column.label === own.under);
+  return drawn.slice(span).map((column, nth) => {
+    const here = span + nth;
+    return (
+      <td
+        key={column.label}
+        className={classes(here !== at && NO_SUM, column.figure === true && FIGURE, givesWay(column.givesWay))}
+      >
+        {here === at && row.figure}
+        {here === beneath && own?.givesWay !== undefined && (
+          <CellDetail once={own.givesWay} name={own.label}>
+            {row.figure}
+          </CellDetail>
+        )}
+      </td>
+    );
+  });
+}
+
 /**
  * The table's last row: what each column that adds up comes to, over every row that matches and not the page's alone.
  * `before` and `after` are the columns the table draws beside the view's, as the boxes that tick rows and a row's
- * buttons. None where nothing matches.
+ * buttons; `rows`, any beneath the total. None where nothing matches.
  */
 export function TableTotal<Row>({
   view,
   label = copy.total,
   before = 0,
   after = 0,
+  rows = [],
 }: {
   view: TableView<Row>;
   /** What the row is called, where the page has its own words for it: "Paid to date". */
   label?: string | undefined;
   before?: number;
   after?: number;
+  rows?: readonly FootRow[];
 }) {
   const drawn = view.columns.filter((column) => column.beneath !== true);
   if (view.matching === 0 || drawn.every((column) => column.total === undefined)) return null;
@@ -297,6 +333,17 @@ export function TableTotal<Row>({
         ))}
         {after > 0 && <td colSpan={after} />}
       </tr>
+      {rows.map((row) => (
+        <tr key={row.label} className={classes(FOOT.row, row.sum === true && FOOT.sum)}>
+          {before > 0 && <td colSpan={before} />}
+          <th scope="row" colSpan={span}>
+            <span className={FOOT.name}>{row.label}</span>
+            {row.note !== undefined && <span className={FOOT.note}>{row.note}</span>}
+          </th>
+          <FootCells row={row} drawn={drawn} span={span} />
+          {after > 0 && <td colSpan={after} />}
+        </tr>
+      ))}
     </tfoot>
   );
 }

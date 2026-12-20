@@ -5,6 +5,9 @@ import { quantity } from "@maneman/web-kit/figures";
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
+/** "12 people" */
+const peopleOf = (count: number) => `${quantity(count)} ${count === 1 ? "person" : "people"}`;
+
 /** "12 visits and chats stay" */
 const visitsStay = (visits: number) =>
   `${quantity(visits)} ${visits === 1 ? "visit or chat stays" : "visits and chats stay"}`;
@@ -105,6 +108,35 @@ export const campaignLinks = {
     state: "State",
   },
   states: { live: "Live", retired: "Retired" },
+  /** The table's last rows: the links' own sum, and those on none; they add up to everyone. */
+  foot: {
+    links: "All links",
+    referrals: { label: "Referrals", note: "From clients and partners" },
+    neither: { label: "Neither", note: "Organic search, WhatsApp, calls and others" },
+    everyone: "Everyone",
+  },
+  /** The people a figure counts, in the drawer it opens. */
+  people: {
+    ofReferrals: (count: number) => keptWhole(`${peopleOf(count)} from referrals`),
+    ofNeither: (count: number) => keptWhole(`${peopleOf(count)} with no link or referral`),
+    name: "Name",
+    stage: "Stage",
+    firstTouch: "First touch",
+    channel: "Channel",
+    referredBy: "Referred by",
+    from: "From",
+    referrers: { client: "Clients", partner: "Partners" },
+    referrer: { client: "Client", partner: "Partner" },
+    /** "by partner Style Studio", in a phone's row. */
+    by: (name: string | null, referrer: "client" | "partner") =>
+      keptWhole(name === null ? "by an erased client" : `by ${referrer} ${name}`),
+    erased: "Erased client",
+    list: "People",
+    find: "Find a person",
+    none: "No one now.",
+  },
+  /** "12 people from Green Valley Towers": a link's people, which open the list of them. */
+  peopleFrom: (count: number, name: string) => keptWhole(`${peopleOf(count)} from ${name}`),
   /** "Open Green Valley Towers": a link's name in its row opens its record. */
   open: (name: string) => keptWhole(`Open ${name}`),
   /** A link's record, in the drawer beside the list. */

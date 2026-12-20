@@ -1,4 +1,4 @@
-// A log newest first, a day at a time (docs/decisions/0421-one-profile-one-timeline.md): each day a heading, each line what
+// A log newest first, a day at a time (docs/decisions/0422-one-profile-one-timeline.md): each day a heading, each line what
 // happened under its kind's icon, with whose it was beside it and the time at its end. The mark is ringed for the
 // client's own line, filled in navy for ours and in green for what finished. Above it, TimelineKinds is the row of
 // filters, each with how many it shows, on one line that slides sideways. The log oldest first is ./Timeline.tsx.

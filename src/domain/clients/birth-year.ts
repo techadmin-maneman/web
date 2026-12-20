@@ -1,4 +1,4 @@
-// The year a person was born (docs/decisions/0421-one-profile-one-timeline.md), set on their page or by the technician at
+// The year a person was born (docs/decisions/0422-one-profile-one-timeline.md), set on their page or by the technician at
 // their demo. Whether it may be one is src/policy/birth-year.ts's to say.
 
 import { auditStatementWhen, type AuditEntry, type Written } from "../platform/audit.ts";

@@ -213,7 +213,7 @@ this map, or when the map names something that no longer exists.
 ### The Timeline
 
 Everything that has happened with a person, newest first, the first tab of their page
-(docs/decisions/0421-one-profile-one-timeline.md).
+(docs/decisions/0422-one-profile-one-timeline.md).
 
 - **Database work** (`src/domain/timeline/`): `timeline` (every line, in order), `lines` (what each kind of line holds),
   `lead-lines` (the follow-up and the chats), `visit-lines` (the visits, their money and custom orders), `task-people`
@@ -350,10 +350,12 @@ docs/tracking.md).
   PostHog hears of, recorded beside the same writes), `conversions` (a lead's),
   `conversion-sends` (each sent to Meta and Google, tried again on failure), `retarget-signals` (a try-on's look
   shared, sent to Meta and GA4 for retargeting), `backfill` (old leads' touches, and what
-  retention lets go), `heard-from-task` (the Tasks board's How they heard of us), `audiences` (clients whose first fit
+  retention lets go), `heard-from-task` (the Tasks board's How they heard of us), `person-link` (the one
+  campaign link a person counts on), `link-tag` (ops' tag of a person to one), `audiences` (clients whose first fit
   was paid, on Google's and Meta's lists of our clients)
 - **Database work** (`src/domain/growth/`): `campaign-links` (society activations and offer links, their costs, and the
-  discount they carry), `campaign-link-delete` (a link deleted while it has converted no one)
+  discount they carry), `campaign-link-delete` (a link deleted while it has converted no one), `link-people` (the
+  people a link counts), `unlinked-people` (those on none, referred or not)
 - **Rules** (`src/policy/`): `channels`, `heard-from` (what a client may say, and what their channel says for
   them), `campaign-links` (the tags and the links), `robots` (whose visits count as nobody's)
 - **Data** (`src/config/`): `ref-tokens`, `visitor-cookie`, `conversions`, `conversion-settings`

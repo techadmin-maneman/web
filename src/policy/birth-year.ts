@@ -1,4 +1,4 @@
-// The year a person was born (docs/decisions/0421-one-profile-one-timeline.md): optional, and the year alone. Our clients
+// The year a person was born (docs/decisions/0422-one-profile-one-timeline.md): optional, and the year alone. Our clients
 // are adults, so the latest is the year of whoever turns that age this year.
 
 import { indiaDate } from "../lib/india-time.ts";

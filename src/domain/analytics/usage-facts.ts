@@ -9,6 +9,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { hasNumber } from "../../lib/has-number.ts";
 import { hasName } from "../../lib/person-name.ts";
+import { clientChannelSql } from "../../policy/channels.ts";
 import { standingOn } from "../../policy/client-standing.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import type { Logger } from "../../log.ts";
@@ -45,7 +46,7 @@ interface FactsRow {
 }
 
 const FACTS = `SELECT p.id, p.name, p.mobile_e164, ${clientCityOf("p")} AS city, ${stageSql("p", "?2", "?3")} AS stage,
-    COALESCE(pa.attributed_channel, 'direct') AS channel, p.package,
+    COALESCE(${clientChannelSql("pa")}, 'direct') AS channel, p.package,
     ${latestConsentSql("p.id", "whatsapp_launches")} AS launches, ${latestConsentSql("p.id", "whatsapp_visits")} AS visits,
     ${everyDaysSql("p.package")} AS every, p.created_at,
     (SELECT MAX(a.window_start) FROM appointments a WHERE a.person_id = p.id AND a.deleted_at IS NULL

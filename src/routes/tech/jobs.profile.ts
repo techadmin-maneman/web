@@ -1,5 +1,5 @@
 // The technician's profile step (docs/decisions/0106-a-clients-hair-profile.md): the client's hair profile and, at a
-// demo, the year they were born (docs/decisions/0421-one-profile-one-timeline.md). A new version of the profile, once
+// demo, the year they were born (docs/decisions/0422-one-profile-one-timeline.md). A new version of the profile, once
 // however often the phone sends it. Like a step it is refused for a job that changed under the phone, before the start,
 // and on a visit that takes none; unlike one it is no job event, and goes to no queue.
 

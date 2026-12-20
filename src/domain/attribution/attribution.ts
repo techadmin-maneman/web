@@ -1,8 +1,10 @@
 // Each person's attribution (docs/decisions/0288-attribution-and-conversions.md): their first touch, set once and never
 // moved; their last, the latest a campaign put something in; their channel, the first touch's unless a code of ours
-// reached us before their first consultation was booked; and, kept apart, what they told ops when asked.
+// reached us before their first consultation was booked; and, kept apart, what they told ops when asked, and the
+// campaign link ops tagged them to, whose channel then stands over theirs (./link-tag.ts).
 
 import { audienceLeaveStatement } from "./audiences.ts";
+import { reachedAtSql } from "./person-link.ts";
 import { signalsLetGoStatements } from "./retarget-signals.ts";
 import { clientChannel, type ChannelCode, type TouchCode, type TouchVia } from "../../policy/channels.ts";
 import type { HeardFrom } from "../../policy/heard-from.ts";
@@ -172,12 +174,26 @@ interface TouchShown {
   readonly link_name: string | null;
 }
 
+/** The campaign link ops tagged the client to, as their page shows it. */
+interface TagShown {
+  readonly link_id: string;
+  readonly link_name: string;
+  /** The link's channel, which is theirs while they are tagged. */
+  readonly channel: ChannelCode;
+  readonly by: string;
+  readonly at: string;
+  /** The day they count on: when they first reached us, never when they were tagged. */
+  readonly reached_at: string;
+}
+
 export interface ClientAttribution {
+  /** The one their touches gave, whatever link they are tagged to: the tag has its own. */
   readonly attributed_channel: ChannelCode | null;
   readonly last_touch_channel: ChannelCode | null;
   readonly first_touch: TouchShown | null;
   readonly last_touch: TouchShown | null;
   readonly touches: number;
+  readonly tag: TagShown | null;
   readonly heard_from: HeardFrom | null;
   readonly heard_from_other: string | null;
   readonly heard_from_at: string | null;
@@ -195,14 +211,18 @@ const SHOWN = `SELECT t.at, t.via, t.channel, t.utm_source, t.utm_medium, t.utm_
 export async function clientAttribution(db: D1Database, personId: string): Promise<ClientAttribution | null> {
   const row = await db
     .prepare(
-      `SELECT first_touch_id, last_touch_id, attributed_channel, last_touch_channel, heard_from, heard_from_other,
-         heard_from_at, sharing_stopped_at, lost_reason, lost_objection, lost_at,
-         (SELECT COUNT(*) FROM touches t WHERE t.person_id = ?1) AS touches
-       FROM person_attribution WHERE person_id = ?1`,
+      `SELECT pa.first_touch_id, pa.last_touch_id, pa.attributed_channel,
+         pa.last_touch_channel, pa.heard_from, pa.heard_from_other, pa.heard_from_at, pa.sharing_stopped_at,
+         pa.lost_reason, pa.lost_objection, pa.lost_at,
+         (SELECT COUNT(*) FROM touches t WHERE t.person_id = ?1) AS touches,
+         (SELECT json_object('link_id', l.id, 'link_name', l.name, 'channel', pa.tagged_channel,
+            'by', pa.tagged_by, 'at', pa.tagged_at, 'reached_at', ${reachedAtSql("p", "pa")}) FROM campaign_links l WHERE l.id = pa.tagged_link_id) AS tag
+       FROM person_attribution pa JOIN people p ON p.id = pa.person_id WHERE pa.person_id = ?1`,
     )
     .bind(personId)
     .first<
-      Omit<ClientAttribution, "first_touch" | "last_touch"> & {
+      Omit<ClientAttribution, "first_touch" | "last_touch" | "tag"> & {
+        tag: string | null;
         first_touch_id: string | null;
         last_touch_id: string | null;
       }
@@ -211,6 +231,7 @@ export async function clientAttribution(db: D1Database, personId: string): Promi
   const touchOf = (id: string | null) =>
     id === null ? Promise.resolve(null) : db.prepare(SHOWN).bind(id).first<TouchShown>();
   const [first, last] = await Promise.all([touchOf(row.first_touch_id), touchOf(row.last_touch_id)]);
-  const { first_touch_id: _first, last_touch_id: _last, ...rest } = row;
-  return { ...rest, first_touch: first, last_touch: last };
+  const { first_touch_id: _first, last_touch_id: _last, tag, ...rest } = row;
+  const tagged = tag === null ? null : (JSON.parse(tag) as TagShown);
+  return { ...rest, tag: tagged, first_touch: first, last_touch: last };
 }

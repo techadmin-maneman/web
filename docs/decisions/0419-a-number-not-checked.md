@@ -36,7 +36,7 @@ first number was never shown to be theirs, nor that the two were likely one pers
    who reach the other record. A WhatsApp lead is dated from its first message (ADR 0396), so a chat that came before
    the record was made still pairs. The
    Growth role is named the other too, client or not, as it views clients on their own pages (ADR 0413, point 9;
-   ADR 0421, point 9).
+   ADR 0422, point 9).
 3. **Nothing is changed by it.** Care decide, and merge the two from Edit client (ADR 0397), then take the wrong number
    off as a second number. A number is never edited by hand: a typed one could point a client's account and messages at
    someone else's phone.

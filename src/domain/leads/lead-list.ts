@@ -7,7 +7,7 @@ import { numberCheckedSql, sameAsSql } from "../clients/number-checked.ts";
 import type { PatchKind } from "../../config/patch-kinds.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import type { ChannelCode } from "../../policy/channels.ts";
+import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import { LEAD_STEPS, type ContactOutcome, type ContactWay, type LeadStep } from "../../policy/leads.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
 import { leadSql } from "../clients/leads.ts";
@@ -61,7 +61,7 @@ interface LightRow extends ContactFacts {
 const JOINED = `COALESCE((SELECT MIN(j.created_at) FROM leads j WHERE j.person_id = p.id), p.created_at)`;
 
 const LIGHT = `SELECT p.id, ${JOINED} AS joined_at, ${clientCityOf("p")} AS city, o.email AS owner,
-    pa.attributed_channel AS channel, ${stepSql("p.id", "pa.lost_reason")} AS step, f.at AS follow_up_at,
+    ${clientChannelSql("pa")} AS channel, ${stepSql("p.id", "pa.lost_reason")} AS step, f.at AS follow_up_at,
     f.why AS follow_up_why,
     (SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = p.id AND ${owedACallSql("g", "p")}) AS call_owed_since,
     (SELECT MAX(c.last_inbound_at) FROM conversations c INDEXED BY conversations_by_person
@@ -82,8 +82,9 @@ const LIGHT = `SELECT p.id, ${JOINED} AS joined_at, ${clientCityOf("p")} AS city
 /** What a row shows, read for the page's leads alone. */
 const SHOWN = `SELECT p.id, p.name, p.mobile_e164, ${triesSql("p.id")} AS tries,
     ${nextVisitSql("p.id", "type")} AS visit_type, ${nextVisitSql("p.id", "window_start")} AS visit_at,
-    (SELECT COALESCE((SELECT l.name FROM campaign_links l WHERE l.id = t.link_id), t.utm_campaign)
-       FROM touches t WHERE t.id = pa.first_touch_id) AS campaign,
+    COALESCE((SELECT g.name FROM campaign_links g WHERE g.id = pa.tagged_link_id),
+      (SELECT COALESCE((SELECT l.name FROM campaign_links l WHERE l.id = t.link_id), t.utm_campaign)
+       FROM touches t WHERE t.id = pa.first_touch_id)) AS campaign,
     (SELECT r.name FROM referral_attributions ra JOIN referral_codes rc ON rc.code = ra.code
        JOIN people r ON r.id = rc.person_id WHERE ra.referred_person_id = p.id AND r.erased_at IS NULL) AS invited_by,
     cp.ends_month AS patch_ends_month,

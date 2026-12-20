@@ -1,5 +1,5 @@
 // A person's whole story for the Timeline, the first tab of their page in the console, newest first
-// (docs/decisions/0421-one-profile-one-timeline.md): the contacts logged and follow-ups set, how they reached us and what became of
+// (docs/decisions/0422-one-profile-one-timeline.md): the contacts logged and follow-ups set, how they reached us and what became of
 // them, their chats (a line a day, with the last message), the tasks about them, their visits, payments, custom orders
 // and try-ons, what they agreed to, and staff's notes. Each kind is read apart and the lines put in order together. The
 // console words each line; nothing here is a sentence.

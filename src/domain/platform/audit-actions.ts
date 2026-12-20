@@ -77,9 +77,12 @@ export const AUDIT_ACTIONS = [
   "lead.contact",
   "lead.owner",
   "client.city",
-  // The year a person was born, set on their page or at their demo (docs/decisions/0421-one-profile-one-timeline.md).
+  // The year a person was born, set on their page or at their demo (docs/decisions/0422-one-profile-one-timeline.md).
   "client.birth_year",
   "client.heard_from",
+  // The campaign link ops tagged a client to, and the tag taken off (docs/decisions/0421-one-campaign-link-a-person.md).
+  "client.link_tag",
+  "client.link_untag",
   "client.named",
   // A client's name corrected, two records of one client made one, and a second number of theirs taken off
   // (docs/decisions/0397-merging-two-clients.md).

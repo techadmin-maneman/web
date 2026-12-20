@@ -1316,6 +1316,10 @@ export interface Rows {
     readonly lost_try_on: string | null;
     readonly lost_no_contact: number;
     readonly calls_stopped_at: string | null;
+    readonly tagged_link_id: string | null;
+    readonly tagged_channel: string | null;
+    readonly tagged_by: string | null;
+    readonly tagged_at: string | null;
   };
   readonly photo_sets: {
     readonly id: string;

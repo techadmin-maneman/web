@@ -1,5 +1,5 @@
 // What we know of the person themselves, beside their tabs: the year they were born, set where it reads, and the age it
-// makes them (docs/decisions/0421-one-profile-one-timeline.md).
+// makes them (docs/decisions/0422-one-profile-one-timeline.md).
 
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { NumberInput } from "@maneman/ui/Field";

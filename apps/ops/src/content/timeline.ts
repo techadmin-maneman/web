@@ -1,4 +1,4 @@
-// A person's Timeline, the first tab of their page (docs/decisions/0421-one-profile-one-timeline.md). Only that tab
+// A person's Timeline, the first tab of their page (docs/decisions/0422-one-profile-one-timeline.md). Only that tab
 // reads it, loaded when the tab opens. What a contact, a consent, a task and how they reached us are called is in those
 // pages' own words (./leads.ts, ./clients.ts, ./tasks.ts).
 

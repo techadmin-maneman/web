@@ -110,6 +110,35 @@
     white-space: nowrap;
   }
 
+  /* A row beneath the total, of what the table's rows leave out; one that sums up those above it is ruled off from them
+     as the total is. Its word starts one measure in, down the rows, and takes no room from the columns: it runs on over
+     the cells beside it, which hold nothing. */
+  .table tfoot tr:has(+ .footRow) > * {
+    border-bottom-color: var(--ui-line);
+  }
+
+  .table tfoot tr:has(+ .footSum) > * {
+    border-bottom-color: var(--ui-line-control);
+  }
+
+  .footName {
+    display: inline-block;
+    min-width: calc(var(--sp-48) + var(--sp-48) + var(--sp-4));
+  }
+
+  .footNote {
+    display: inline-block;
+    width: 0;
+    font-weight: var(--weight-regular);
+    color: var(--ui-text-muted);
+  }
+
+  /* Over such rows, a sum that has moved beneath its neighbour's reads as the figures beneath it do. */
+  .table tfoot:has(.footRow) .openerMeta {
+    font-weight: var(--weight-medium);
+    color: var(--ui-text);
+  }
+
   /* A total of more than one sum, an amount in each currency, may stand one over the next; each keeps its line. */
   .table tfoot td.sum {
     white-space: normal;
@@ -710,6 +739,19 @@
     height: auto;
     padding: 0;
     border: 0;
+  }
+
+  .table[data-cards] tfoot tr.footRow {
+    padding-block: var(--sp-8);
+    border-top-color: var(--ui-line);
+  }
+
+  .table[data-cards] .footNote {
+    display: block;
+    width: auto;
+    margin-top: var(--sp-2);
+    font-size: var(--fs-13);
+    line-height: var(--lh-145);
   }
 
   /* A long name runs on beneath itself, so the figure beside it is seen whole. */

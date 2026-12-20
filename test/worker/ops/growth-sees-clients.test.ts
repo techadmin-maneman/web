@@ -1,4 +1,4 @@
-// What the Growth role sees of a client once fitted (docs/decisions/0421-one-profile-one-timeline.md, point 9): the list,
+// What the Growth role sees of a client once fitted (docs/decisions/0422-one-profile-one-timeline.md, point 9): the list,
 // the page and every tab of it, as Care does, and nothing it may not do. Every name and number is made up.
 
 import { beforeEach, describe, expect, it } from "vitest";

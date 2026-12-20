@@ -1,4 +1,4 @@
-// A before and an after side by side, both seen whole (docs/decisions/0421-one-profile-one-timeline.md): each half its
+// A before and an after side by side, both seen whole (docs/decisions/0422-one-profile-one-timeline.md): each half its
 // picture with its name on it, or, where there is none, why. With both there the pair is pressed to see them large,
 // one over the other, which is CompareLarge: the shared slider (./Compare.tsx) with the same two pictures.
 //

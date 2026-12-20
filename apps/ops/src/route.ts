@@ -186,7 +186,7 @@ export const settingsPageOf = (tab: SettingsTab): SettingsPage => {
 export type PlainPage = Exclude<Page, "clients" | "technicians" | "stock">;
 
 /**
- * The tabs of a person's page, in their order. It opens on the Timeline (docs/decisions/0421-one-profile-one-timeline.md).
+ * The tabs of a person's page, in their order. It opens on the Timeline (docs/decisions/0422-one-profile-one-timeline.md).
  * Follow-up is a lead's alone (docs/decisions/0413-leads-for-growth.md).
  */
 export const CLIENT_TABS = [

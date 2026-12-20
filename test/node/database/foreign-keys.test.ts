@@ -184,6 +184,8 @@ const HANDLED: Readonly<Record<string, string>> = {
     "src/domain/money/discount-codes.ts refuses to delete a code a campaign link names",
   // A campaign link made by mistake, and never once anything came through it or was spent on it.
   "touches.link_id -> campaign_links": "src/domain/growth/campaign-links.ts refuses to delete a link a touch names",
+  "person_attribution.tagged_link_id -> campaign_links":
+    "src/domain/growth/campaign-link-delete.ts refuses to delete a link someone is tagged to",
   "spend_entries.link_id -> campaign_links":
     "src/domain/growth/campaign-links.ts refuses to delete a link a spend entry names",
   // Someone who only wrote to us, marked not a client: a WhatsApp lead goes, and a try-on names its own lead.

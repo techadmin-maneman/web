@@ -1,4 +1,4 @@
-// The year a person was born, on their page (docs/decisions/0421-one-profile-one-timeline.md): beside their tabs with the
+// The year a person was born, on their page (docs/decisions/0422-one-profile-one-timeline.md): beside their tabs with the
 // age it makes them, and set, put right or taken off where it reads.
 
 import type { Page, Route } from "@playwright/test";

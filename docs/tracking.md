@@ -129,7 +129,9 @@ A paid tag (`cpc`, `paid`, `paid_social` and the like) is always an ad's: Google
 `utm_source`, and Other ads for a source we have no channel for. `utm_medium=email` is E-mail
 ([ADR 0403](decisions/0403-the-other-ads.md)).
 
-A client's channel is their first touch's, unless a code reached us before their first consultation was booked. Their
+A client's channel is their first touch's, unless a code reached us before their first consultation was booked, or ops
+tagged them to a campaign link, whose channel then stands over both
+([ADR 0421](decisions/0421-one-campaign-link-a-person.md)). Each client counts on one campaign link at most. Their
 last touch moves only for a campaign's landing, which Meta's click ID alone is not. What
 the client tells ops at the consultation is kept beside it, never in place of it.
 

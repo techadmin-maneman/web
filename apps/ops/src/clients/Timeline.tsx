@@ -1,4 +1,4 @@
-// The Timeline, the first tab of a person's page (docs/decisions/0421-one-profile-one-timeline.md): everything that has
+// The Timeline, the first tab of a person's page (docs/decisions/0422-one-profile-one-timeline.md): everything that has
 // happened with them, newest first, a day at a time, narrowed to one kind by the row of filters above. It is read whole
 // at once; a long story is shown a part at a time.
 

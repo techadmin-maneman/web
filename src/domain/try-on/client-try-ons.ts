@@ -1,5 +1,5 @@
 // A client's own try-ons, for the client app's Photos tab (docs/decisions/0082-try-ons-in-the-app.md) and, to staff,
-// for Photos on their page in the console (docs/decisions/0421-one-profile-one-timeline.md): the
+// for Photos on their page in the console (docs/decisions/0422-one-profile-one-timeline.md): the
 // photograph they uploaded on the site and the look made from it, each only while it is held. A try-on is the
 // client's once the site's gate was passed with their number, proved by its WhatsApp code (src/domain/try-on/tryon-claims.ts),
 // the number they log in to the app with. One claimed without a proved number may have been anyone's, so it is not

@@ -3,7 +3,7 @@
 // days ops keep them there (`lead_group_days`), and leaves it as they book or Care mark them lost.
 
 import { DAY_MS } from "../../lib/durations.ts";
-import type { ChannelCode } from "../../policy/channels.ts";
+import { clientChannelSql, type ChannelCode } from "../../policy/channels.ts";
 import { LEAD_GROUP_IDS, type LeadGroupId } from "../../policy/lead-groups.ts";
 import { notAClientSql } from "../clients/not-a-client.ts";
 import { clientCityOf, withinReach } from "../clients/places.ts";
@@ -86,7 +86,7 @@ const IN_GROUP = `SELECT client.id, client.name, client.mobile_e164, ${clientCit
     (SELECT pincode FROM (SELECT g.pincode, g.pincode_at AS at FROM leads g WHERE g.person_id = client.id
         UNION ALL SELECT w.pincode, w.created_at FROM waitlist_entries w WHERE w.person_id = client.id)
       WHERE pincode IS NOT NULL ORDER BY at DESC LIMIT 1) AS pincode,
-    COALESCE(pa.attributed_channel, 'direct') AS channel, got.at, ${REACH} AS reach
+    COALESCE(${clientChannelSql("pa")}, 'direct') AS channel, got.at, ${REACH} AS reach
   ${NOT_BOOKED} AND got.step = ?3 ORDER BY got.at DESC, client.name, client.id`;
 
 const ONE_PERSONS = `SELECT got.step AS id ${NOT_BOOKED} AND client.id = ?3`;

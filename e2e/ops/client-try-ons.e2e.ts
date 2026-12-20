@@ -1,4 +1,4 @@
-// A person's try-ons under Photos on their page (docs/decisions/0421-one-profile-one-timeline.md): each a before and an
+// A person's try-ons under Photos on their page (docs/decisions/0422-one-profile-one-timeline.md): each a before and an
 // after side by side, opened with their photographs and logged with them, and large under the slider when pressed.
 
 import { readFileSync } from "node:fs";

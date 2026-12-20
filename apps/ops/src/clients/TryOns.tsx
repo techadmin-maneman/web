@@ -1,4 +1,4 @@
-// A person's try-ons, beneath their visits' photographs (docs/decisions/0421-one-profile-one-timeline.md): each the
+// A person's try-ons, beneath their visits' photographs (docs/decisions/0422-one-profile-one-timeline.md): each the
 // photograph they uploaded beside the look made from it, with what was chosen and when; one already deleted says so. With
 // both there the pair opens large, under the slider.
 
