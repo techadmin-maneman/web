@@ -659,6 +659,12 @@ test("keeps both tables and a cohort's list on the screen at every width", async
   for (const width of [1440, 1280, 1024, 768, 761, 720, 601, 600, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await past(page.getByRole("main")), `the page at ${String(width)}`).toBeLessThanOrEqual(0);
+    // Heads over figures stand right, as the figures do, on two lines as well; a phone's cards draw none.
+    const heads = await page
+      .locator("main thead th[data-figure]")
+      .evaluateAll((all) => all.map((head) => getComputedStyle(head).textAlign));
+    expect(heads.length).toBeGreaterThan(2);
+    if (width > 600) expect(heads, `heads over figures at ${String(width)}`).toEqual(heads.map(() => "right"));
     const before = page.getByText(copy.leads.before(1, 3), { exact: true }).filter({ visible: true }).first();
     expect(await linesOf(before), `a share of before at ${String(width)}`).toBe(1);
     await opens(page, SAW_TIMES).click();
@@ -697,7 +703,7 @@ test("gives each figure that opens a list a finger's height on a phone, clear of
   const parts = page.getByRole("button", { name: new RegExp(`, ${SAW_TIMES}$`) });
   expect(await parts.count()).toBeGreaterThan(1);
   for (const part of await parts.all()) {
-    expect(await part.evaluate((button) => button.parentElement?.getBoundingClientRect().height)).toBe(44);
+    expect(await reached(part, 20)).toEqual([true, true]);
   }
 });
 
@@ -715,4 +721,25 @@ test("draws those not to be contacted alike in a dark theme chosen and in the co
     document.documentElement.dataset.theme = "dark";
   });
   expect(await grey()).toBe(computers);
+});
+
+test.describe("under a finger on a tablet", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 } });
+
+  // A long name takes two lines there, and its number stands clear beneath both.
+  test("reaches a person by a finger's press, their number clear beneath a name of two lines", async ({ page }) => {
+    const LONG = "Venkataraghavan Subramaniam Krishnamoorthy";
+    await openPage(page, {}, { leads: LEADS.map((each) => (each.id === ASHA ? { ...each, name: LONG } : each)) });
+    await opens(page, SAW_TIMES).click();
+    const drawer = page.getByRole("dialog");
+    const name = person(drawer, LONG);
+    const said = await name.boundingBox();
+    const number = await drawer.getByText("+91 98100 00001", { exact: true }).boundingBox();
+    expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThanOrEqual((number?.y ?? 0) + 1);
+    const reach = await person(drawer, "+91 98100 00002").evaluate((link) => {
+      const { left, top, height } = link.getBoundingClientRect();
+      return [-20, 20].map((off) => link.contains(document.elementFromPoint(left + 8, top + height / 2 + off)));
+    });
+    expect(reach).toEqual([true, true]);
+  });
 });

@@ -2765,6 +2765,21 @@
    "added": "2026-12-20",
    "ref": "test/worker/leads/lead-groups.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M303",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a finger's height measured on the box around a button, where the button itself is as short as its words (press above and below its middle instead)",
+   "source": "PR 10 cohorts, review round 2",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/cohorts.e2e.ts",
+   "automate": "visual"
   }
  ]
 }

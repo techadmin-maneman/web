@@ -118,8 +118,8 @@ export const cohorts = {
       const getting = sending === 0 ? "No one" : `${quantity(sending)} of ${quantity(members)}`;
       return keptWhole(`${getting} will get it${toCall === 0 ? "" : `; ${quantity(toCall)} to call`}.`);
     },
-    /** Those held back, as they had it within the gap Settings › Growth › Cohorts sets. */
-    hadIt: (count: number) => keptWhole(`${quantity(count)} had it already.`),
+    /** Those held back, as they were sent it within the gap Settings › Growth › Cohorts sets, if WhatsApp refused it too. */
+    hadIt: (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "was" : "were"} sent it already.`),
     done: (sent: number) => keptWhole(sent === 1 ? "1 message sent." : `${quantity(sent)} messages sent.`),
     errors: {
       not_permitted: NOT_PERMITTED,

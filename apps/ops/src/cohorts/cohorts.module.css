@@ -226,7 +226,8 @@
     padding-left: var(--sp-4);
   }
 
-  .people :is(th, td):not(:last-child),
+  /* But for the source, the third from the end, which is the last once the two after it stand beneath it. */
+  .people :is(th, td):not(:last-child, :nth-last-child(3)),
   .cohorts :is(th, td):not(:last-child) {
     padding-right: var(--sp-4);
   }
@@ -236,6 +237,10 @@
   .people thead th button,
   .cohorts thead th button {
     white-space: normal;
+  }
+
+  .people thead th button,
+  .cohorts thead th button {
     text-align: inherit;
   }
 
@@ -254,10 +259,21 @@
    (packages/ui/table.module.css). */
 @media (max-width: 760px), (pointer: coarse) {
   .members th[scope="row"] a,
-  .people th[scope="row"] a,
   .calls th[scope="row"] a,
   .calls td a {
     min-height: var(--tap);
+  }
+
+  /* Over a number, the tap reaches past the name and takes no room, so the number stays as close under it as at a desk,
+     however many lines the name takes. */
+  .people th[scope="row"] a {
+    position: relative;
+  }
+
+  .people th[scope="row"] a::after {
+    position: absolute;
+    inset: min(0%, calc((100% - var(--tap)) / 2)) 0;
+    content: "";
   }
 }
 
@@ -271,6 +287,9 @@
   .key > span {
     display: inline-flex;
     align-items: center;
+  }
+
+  .key button {
     min-height: var(--tap);
   }
 }
