@@ -1,6 +1,7 @@
 // The one way to choose a time of day, typed or tapped: a box with a clock at its end, "9:30 am", over a list of the
 // quarter hours it opens, and Now first where the time may be this moment. Any minute may be typed, in either clock,
-// "9:20 am" or "17:05"; with `quarters`, as a working day's hours are kept, the nearest quarter hour is taken. The value
+// "9:20 am" or "17:05"; with `quarters`, as a working day's hours are kept, the nearest quarter hour is taken once the
+// box is left or on Enter, and words for no time give way to the time it had. The value
 // in and out is the 24-hour clock's "09:30", "" while the box holds no time. WAI-ARIA's combobox: the arrow keys move
 // in the list, Enter takes, Escape closes it and nothing else.
 
@@ -73,7 +74,7 @@ interface TimeProps {
   readonly onTime: (time: string) => void;
   /** Offers Now first, where the time may be this moment's. */
   readonly now?: boolean;
-  /** On the quarter hour alone and never empty: what is typed goes to the nearest, and words for no time are let go. */
+  /** On the quarter hour alone and never empty: what is typed goes to the nearest, words for none to the time it had. */
   readonly quarters?: boolean;
   /** The first time the list offers, and the earliest taken with `quarters`. */
   readonly earliest?: string;
@@ -87,14 +88,22 @@ function usePicking({ value, onTime, now = false, quarters = false, earliest = "
   const [open, setOpen] = useState(false);
   // What is typed, until the box is left with a time in it.
   const [typed, setTyped] = useState<string | null>(null);
-  const [left, setLeft] = useState(false);
+  const [settled, setSettled] = useState(false);
   const [at, setAt] = useState<number | null>(null);
   const times = quartersFrom(earliest);
-  const near = nearest(times, value === "" ? timeNow() : value);
+  const read = typed === null ? null : typedTime(typed);
+  const unread = typed !== null && typed.trim() !== "" && read === null;
+  const near = nearest(times, read ?? (value === "" ? timeNow() : value));
   const kept = (time: string): string => (quarters ? (times[nearest(times, time)] ?? time) : time);
   const close = () => {
     setOpen(false);
     setAt(null);
+  };
+  /** The words as they stand taken: written as the app does, or left with why; `quarters` takes its time only here. */
+  const settle = () => {
+    if (quarters && read !== null) onTime(kept(read));
+    if (quarters || !unread) setTyped(null);
+    setSettled(true);
   };
   const choose = (index: number) => {
     setTyped(null);
@@ -112,20 +121,21 @@ function usePicking({ value, onTime, now = false, quarters = false, earliest = "
       setOpen(true);
     },
     words: typed ?? (value === "" ? "" : dayClock(value)),
-    unread: left && typed !== null && typed.trim() !== "" && typedTime(typed) === null,
+    unread,
+    /** Said once the box is left, on Enter, or as its form is sent. */
+    saysUnread: settled && unread,
+    settle,
     type: (text: string) => {
       const time = typedTime(text);
       setTyped(text);
-      setLeft(false);
+      setSettled(false);
       setAt(null);
       setOpen(true);
-      if (time !== null) onTime(kept(time));
-      else if (!quarters) onTime("");
+      if (!quarters) onTime(time ?? "");
     },
     leave: () => {
       close();
-      setLeft(true);
-      if (typed !== null && (quarters || typed.trim() === "" || typedTime(typed) !== null)) setTyped(null);
+      settle();
     },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -133,13 +143,14 @@ function usePicking({ value, onTime, now = false, quarters = false, earliest = "
         const by = event.key === "ArrowDown" ? 1 : -1;
         setOpen(true);
         setAt(at === null ? near : Math.max(now ? NOW : 0, Math.min(times.length - 1, at + by)));
-      } else if (event.key === "Enter" && open) {
-        // With an option moved to, Enter takes it; with a time typed, the list closes and the form has the Enter.
-        if (at === null) close();
-        else {
-          event.preventDefault();
-          choose(at);
-        }
+      } else if (event.key === "Enter") {
+        // With an option moved to, Enter takes it; with a time typed, the list closes and the form has the Enter, but
+        // never with words for no time.
+        if (at !== null || unread) event.preventDefault();
+        if (at === null) {
+          close();
+          settle();
+        } else choose(at);
       }
     },
   };
@@ -207,12 +218,18 @@ export function TimePicker({
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const picking = usePicking({ value, onTime, now, quarters, earliest });
-  const { open, at, unread } = picking;
+  const { open, at, unread, saysUnread } = picking;
+  const input = useRef<HTMLInputElement>(null);
+  // Words for no time hold their form back, as the browser's own time box does.
+  useLayoutEffect(() => {
+    input.current?.setCustomValidity(unread ? TIMES.unread : "");
+  }, [unread]);
   useEscapeCloses(box, open, picking.close);
   return (
     <div className={styles.box} ref={box}>
       <TextInput
         {...rest}
+        ref={input}
         type="text"
         role="combobox"
         autoComplete="off"
@@ -220,8 +237,8 @@ export function TimePicker({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-activedescendant={open && at !== null ? `${id}-${String(at)}` : undefined}
-        aria-describedby={unread ? classes(describedBy, `${id}-unread`) : describedBy}
-        aria-invalid={invalid ?? (unread ? true : undefined)}
+        aria-describedby={saysUnread ? classes(describedBy, `${id}-unread`) : describedBy}
+        aria-invalid={invalid ?? (saysUnread ? true : undefined)}
         value={picking.words}
         onClick={picking.show}
         onChange={(event) => {
@@ -229,10 +246,11 @@ export function TimePicker({
         }}
         onKeyDown={picking.onKeyDown}
         onBlur={picking.leave}
+        onInvalid={picking.settle}
       />
       <Icon className={styles.icon} d={GLYPHS.clock} size="sm" />
       {open && <TimeList id={id} picking={picking} now={now} value={value} box={box} />}
-      {unread && (
+      {saysUnread && (
         <p id={`${id}-unread`} role="alert" className={styles.unread}>
           {keptWhole(TIMES.unread)}
         </p>

@@ -125,6 +125,59 @@ describe("a date range", () => {
     pressed(named("Clear"));
     expect(taken).toEqual([month]);
   });
+
+  const boxOf = (name: string) => {
+    const box = [...page.querySelectorAll("input")].find((each) => each.labels?.[0]?.textContent === name);
+    if (box === undefined) throw new Error(`no ${name}`);
+    return box;
+  };
+  const typeDay = (name: string, words: string) => {
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(boxOf(name), words);
+      boxOf(name).dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  const day = (date: string) => page.querySelector(`[data-day="${date}"]`);
+
+  it("reads a day typed with no year as the nearest, next year's too where days ahead are as likely", async () => {
+    draw({ from: "", to: "" }, { ahead: true });
+    await chooseDays("Between", { from: "2 Jan", to: "5 Jan" });
+    expect(taken.at(-1)).toEqual({ from: "2027-01-02", to: "2027-01-05" });
+    draw({ from: "", to: "" }, { ahead: true });
+    await chooseDays("Between", { from: "18 Dec", to: "19 Dec" });
+    expect(taken.at(-1)).toEqual({ from: "2026-12-18", to: "2026-12-19" });
+    draw({ from: "", to: "" });
+    await chooseDays("Between", { from: "5 Mar" });
+    expect(taken.at(-1)).toEqual({ from: "2026-03-05", to: "" });
+  });
+
+  it("takes a day tapped after one typed as the other end", async () => {
+    draw({ from: "2026-12-01", to: "2026-12-04" });
+    await open();
+    typeDay("From", "5 Oct");
+    pressed(day("2026-10-14"));
+    expect(taken).toEqual([{ from: "2026-10-05", to: "2026-10-14" }]);
+    expect(page.querySelector("table")).toBeNull();
+  });
+
+  it("stays open on Done while a day typed cannot be taken, and a tap lets go of its words", async () => {
+    draw({ from: "", to: "" });
+    await open();
+    typeDay("To", "31 Feb");
+    pressed(named("Done"));
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain("Type a day like");
+    expect(taken).toEqual([]);
+    pressed(day("2026-12-10"));
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect([boxOf("From").value, boxOf("To").value]).toEqual(["10 Dec", ""]);
+  });
+
+  it("opens on no day chosen where an address names one no month has, and offers no presets where none may be", async () => {
+    draw({ from: "2026-99-99", to: "" }, { min: "2027-06-01" });
+    await open();
+    expect(boxOf("From").value).toBe("");
+    expect(named("Custom")).toBeUndefined();
+  });
 });
 
 describe("the calendar's days", () => {
@@ -237,10 +290,27 @@ describe("a time picker", () => {
     leave();
     expect([taken.at(-1), box().value]).toEqual(["09:15", "9:15 am"]);
     const before = taken.length;
+    // Taken away a letter at a time, each part of it a time of its own; then words for no hour of the day.
+    for (const words of ["9:15 a", "9:15", "9:1", "9:", "9", "", "2", "25", "25:", "25:0", "25:00"]) type(words);
+    expect(key("Enter").defaultPrevented).toBe(true);
+    expect(taken).toHaveLength(before);
+    expect(box().value).toBe("9:15 am");
     type("");
     leave();
     expect(taken).toHaveLength(before);
     expect(box().value).toBe("9:15 am");
+  });
+
+  it("holds its form back over words for no time, and says why on Enter", () => {
+    draw("");
+    type("9:3");
+    expect(box().validity.customError).toBe(true);
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(key("Enter").defaultPrevented).toBe(true);
+    expect(page.querySelector('[role="alert"]')).not.toBeNull();
+    type("9:30");
+    expect(box().validity.customError).toBe(false);
+    expect(key("Enter").defaultPrevented).toBe(false);
   });
 
   it("moves by the arrow keys, takes on Enter, and keeps Escape to itself while its list is open", () => {

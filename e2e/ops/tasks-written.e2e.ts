@@ -9,6 +9,8 @@ import { fails, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
 import { detail, keptBoard, open, row } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
+import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
+import { TIMES } from "../../packages/ui/date-words.ts";
 
 const copy = opsCopy.tasks.write;
 const WRITTEN = "aa000000-0000-4000-8000-000000000001";
@@ -118,6 +120,31 @@ test("writes a task for a department about a client found by name, due when chos
       owner: null,
     },
   ]);
+});
+
+test("sends no task while its time cannot be read, and says so on Enter and on Add", async ({ page }) => {
+  const written: Request[] = [];
+  await open(page, TASKS, undefined, {
+    "POST /api/tasks": (route) => {
+      written.push(route.request());
+      return json({ id: WRITTEN }, 201)(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.open }).click();
+  const panel = page.getByRole("dialog", { name: copy.title });
+  await panel.getByLabel(copy.what, { exact: true }).fill("Call back about the evening slot");
+  const time = panel.getByLabel(copy.time, { exact: true });
+  await time.fill("9:3");
+  await time.press("Enter");
+  await expect(panel.getByRole("alert")).toHaveText(keptWhole(TIMES.unread));
+  await panel.getByRole("button", { name: copy.add }).click();
+  await expect(panel.getByRole("alert")).toHaveText(keptWhole(TIMES.unread));
+  await expect(time).toBeFocused();
+  expect(written).toEqual([]);
+  await time.fill("9:30");
+  await time.press("Enter");
+  await expect(panel).toHaveCount(0);
+  expect(written).toHaveLength(1);
 });
 
 test("lets no client be chosen, nor the panel be left, while the task is being added", async ({ page }) => {

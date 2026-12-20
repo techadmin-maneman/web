@@ -79,6 +79,26 @@ export const presetsWithin = (today: string, limits: DayLimits): (readonly [Pres
     ([, { from, to }]) => within(from, limits) && within(to, limits),
   );
 
+/**
+ * A day typed with no year, `read` in any: this year's or last's, whichever is nearer today, and next year's where days
+ * `ahead` are as likely or it is the only one that may be chosen; where none may be, this year's, to say why not.
+ */
+export function nearestDay(
+  read: (year: number) => string | null,
+  today: string,
+  limits: DayLimits,
+  ahead: boolean,
+): string | null {
+  const year = Number(today.slice(0, 4));
+  const away = (day: string) => Math.abs(Date.parse(day) - Date.parse(today));
+  const nearestOf = (years: readonly number[]) =>
+    years
+      .map(read)
+      .filter((day) => day !== null && within(day, limits))
+      .sort((one, other) => away(one ?? today) - away(other ?? today))[0];
+  return nearestOf(ahead ? [year, year - 1, year + 1] : [year, year - 1]) ?? nearestOf([year + 1]) ?? read(year);
+}
+
 /** A day kept inside the limits. */
 export function clamped(day: string, { min, max }: DayLimits): string {
   if (min !== undefined && day < min) return min;

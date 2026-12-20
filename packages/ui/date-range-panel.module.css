@@ -98,8 +98,7 @@
 
   .title {
     margin: 0;
-    font-family: var(--font-serif);
-    font-size: var(--fs-18);
-    font-weight: var(--weight-regular);
+    font-size: var(--fs-20);
+    font-weight: var(--weight-semibold);
   }
 }

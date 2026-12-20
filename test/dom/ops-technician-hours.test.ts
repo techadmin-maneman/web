@@ -130,6 +130,40 @@ describe("a technician's week", () => {
     expect(changed).toBe(1);
   });
 
+  it("is sent with the start picked from the list and the end typed, on the quarter hour", async () => {
+    show(IMRAN);
+    opened();
+    act(() => {
+      label("Sunday")?.click();
+    });
+    const starts = label(copy.starts)?.control;
+    const ends = label(copy.ends)?.control;
+    if (!(starts instanceof HTMLInputElement) || !(ends instanceof HTMLInputElement)) throw new Error("no times");
+    act(() => {
+      starts.click();
+    });
+    act(() => {
+      [...page.querySelectorAll<HTMLElement>('[role="option"]')]
+        .find((each) => each.textContent === "10:15 am")
+        ?.click();
+    });
+    act(() => {
+      ends.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(ends, "6:40 pm");
+      ends.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => {
+      ends.blur();
+    });
+    await act(async () => {
+      button(EDITING.save)?.click();
+      await answered();
+    });
+    expect(sent.map((each) => each.body)).toEqual([
+      { days: [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, starts: "10:15", ends: "18:45" })) },
+    ]);
+  });
+
   // Every day and time is in view from the start: a day changed is their own week, with no box to untick first.
   it("shows their own week beneath the city's hours, and makes a day changed their own week", async () => {
     show(IMRAN);

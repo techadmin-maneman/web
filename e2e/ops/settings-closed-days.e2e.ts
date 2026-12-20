@@ -81,6 +81,29 @@ test.describe("the blackout days", () => {
     await expect(form).toHaveCount(0);
   });
 
+  test("takes a day clicked straight after one typed, and waits on Done for a day it cannot take", async ({ page }) => {
+    await open(page, "/settings/closed-days");
+    const form = await closeDays(page);
+    await daysButton(form).click();
+    const calendar = page.getByRole("group", { name: DATES.dates, exact: true });
+    const to = calendar.getByLabel(DATES.to, { exact: true });
+    await to.fill("31 Feb");
+    await calendar.getByRole("button", { name: DATES.done }).click();
+    await expect(to).toHaveAccessibleDescription(DATES.unread);
+    await expect(to).toBeFocused();
+    // Nothing of the words refused is left once a day is chosen over them.
+    await to.fill("");
+    await calendar.getByLabel(DATES.from, { exact: true }).fill("24 Dec 2027");
+    await calendar.locator('[data-day="2027-12-27"]').click();
+    await expect(calendar).toHaveCount(0);
+    await expect(daysButton(form)).toHaveAccessibleName(`${DATES.dates}: 24 Dec 2027 ${DATES.until} 27 Dec 2027`);
+    // Words still in a box as Clear is pressed go with the rest.
+    await daysButton(form).click();
+    await to.fill("30 Dec 2027");
+    await calendar.getByRole("button", { name: DATES.clear }).click();
+    await expect(daysButton(form)).toHaveAccessibleName(`${DATES.dates}: ${DATES.from} ${DATES.until} ${DATES.to}`);
+  });
+
   test("closes the days in one city alone, and names it", async ({ page }) => {
     const holi = {
       date: "2028-03-10",

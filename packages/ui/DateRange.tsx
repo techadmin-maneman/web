@@ -5,12 +5,12 @@
 
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Suspense, useContext, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from "react";
-import type { RangeProps } from "./DateRangePanel.tsx";
 import { Field, RefusedBoxes, type FieldControl } from "./Field.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
 import { Popover } from "./Popover.tsx";
 import { DATES } from "./date-words.ts";
+import type { RangeProps } from "./useChoosingDays.ts";
 import styles from "./date-range.module.css";
 
 const RangePopover = lazyScreen(() => import("./DateRangePanel.tsx").then((module) => module.RangePopover));
@@ -120,7 +120,7 @@ export function DateRangeField({
   const refused = boxes.map(refusedOf).find((words) => words !== null);
   return (
     <Field label={label} error={error ?? refused ?? null} className={className}>
-      {(control) => <DateRange {...range} look="line" label={label} control={{ ...control, autoFocus }} />}
+      {(control) => <DateRange ahead {...range} look="line" label={label} control={{ ...control, autoFocus }} />}
     </Field>
   );
 }

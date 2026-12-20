@@ -436,7 +436,8 @@
   }
 
   .unchosen .optionFields,
-  .unchosen .optionFields .box {
+  .unchosen .optionFields .box,
+  .unchosen .optionFields [data-period] {
     color: var(--ui-text-muted);
   }
 

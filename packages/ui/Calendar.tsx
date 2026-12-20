@@ -139,29 +139,44 @@ function stopOf(
   return chosen ?? clamped(`${first}-01`, limits);
 }
 
-export function Calendar(props: {
+/** The first month drawn: the period's as it opens, and that of each period typed since. */
+function useFirstMonth({ range, looking, today, months, limits }: CalendarProps) {
+  const [first, setFirst] = useState(() => firstMonth(range, today, months, limits));
+  const [turnedTo, setTurnedTo] = useState(looking);
+  if (looking !== turnedTo) {
+    setTurnedTo(looking);
+    if (looking !== null) setFirst(firstMonth(looking, today, months, limits));
+  }
+  return [first, setFirst] as const;
+}
+
+interface CalendarProps {
   readonly range: DayRange;
   readonly today: string;
   readonly months: 1 | 2;
   readonly limits: DayLimits;
+  /** A period being typed, whose months it turns to each time another is given. */
+  readonly looking: DayRange | null;
   /** Each of its words as the app says it: a month's name, a day's. */
   readonly say: Say;
   readonly onPick: (day: string) => void;
   /** The day the pointer is on, null once it leaves: the period is drawn to it while its second day is awaited. */
   readonly onOver: (day: string | null) => void;
-}) {
+}
+
+export function Calendar(props: CalendarProps) {
   const { range, today, months, limits, say } = props;
-  const [first, setFirst] = useState(() => firstMonth(range, today, months, limits));
+  const [first, setFirst] = useFirstMonth(props);
   const [at, setAt] = useState<string | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const last = addMonths(first, months - 1);
   const stop = stopOf([first, last], at, props);
-  // The keyboard follows the day it moved to, once the months have.
+  // The keyboard follows the day it moved to or took, once the months have.
   useLayoutEffect(() => {
     if (moved.current) frame.current?.querySelector<HTMLElement>(`[data-day="${stop}"]`)?.focus();
     moved.current = false;
-  }, [stop]);
+  });
 
   const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
     const day = event.target instanceof HTMLElement ? event.target.dataset.day : undefined;
@@ -211,7 +226,11 @@ export function Calendar(props: {
           limits={limits}
           stop={stop}
           say={say}
-          onPick={props.onPick}
+          onPick={(day) => {
+            moved.current = true;
+            setAt(day);
+            props.onPick(day);
+          }}
           onOver={props.onOver}
           onKeyDown={onKeyDown}
         />
