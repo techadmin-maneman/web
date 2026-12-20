@@ -3,6 +3,8 @@
   display: block;
   margin-top: var(--sp-4);
   color: var(--ui-text-muted);
+  /* One line while Saved stands beside it too, so the row keeps its height. */
+  white-space: nowrap;
 }
 
 .willDo {

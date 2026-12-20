@@ -134,7 +134,17 @@ test("says before and after that one who has not agreed will not be messaged", a
   await expect(dialog(page)).toContainText(copy.joins("Mumbai", false));
   await save(page).click();
   await expect(panel(page)).toContainText(copy.waits);
-  await expect(panel(page).getByText(copy.noConsent, { exact: true })).toBeVisible();
+  const badge = panel(page).getByText(copy.noConsent, { exact: true });
+  await expect(badge).toBeVisible();
+  // Saved comes and goes beside it, and the panel keeps its height; the badge stands clear of Change's pencil.
+  const saved = panel(page).getByText(EDITING.saved, { exact: true });
+  await expect(saved).toBeVisible();
+  const height = async () => (await panel(page).boundingBox())?.height;
+  const beside = await height();
+  const [word, pencil] = [await badge.boundingBox(), await change(page).locator("svg").boundingBox()];
+  expect((word?.x ?? 0) + (word?.width ?? 0)).toBeLessThan((pencil?.x ?? 0) - 4);
+  await expect(saved).toHaveCount(0, { timeout: 10_000 });
+  expect(await height()).toBe(beside);
   expect(await axeViolations(page)).toEqual([]);
 });
 
