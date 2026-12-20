@@ -61,7 +61,7 @@ export const marketing = {
     clicks: "Clicks",
     click_rate: "Click rate",
     cost_click: "Cost a click",
-  } as Readonly<Record<string, string>>,
+  },
   perRupee: (n: number) => keptWhole(`Rs. ${n.toFixed(1)}`),
   totals: { ads: "All ads", listed: "All campaigns", all: "All channels" },
   rows: {

@@ -8,7 +8,7 @@ import { COLS, type ViewId } from "./figures.ts";
 
 const KEPT = "ops.marketing-columns";
 type Chosen = Partial<Record<ViewId, readonly string[]>>;
-const KNOWN = new Set(COLS.map((c) => c.id));
+const KNOWN: ReadonlySet<string> = new Set(COLS.map((c) => c.id));
 
 function keptFor(who: string | null): Chosen {
   if (who === null) return {};

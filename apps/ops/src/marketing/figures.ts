@@ -15,7 +15,7 @@ export type Group = keyof typeof copy.groups;
 export const whole = (paise: number): string => rupees(Math.round(paise / 100) * 100);
 
 export interface Col {
-  readonly id: string;
+  readonly id: keyof typeof copy.cols;
   readonly group: Group;
   readonly money?: true;
   /** Null shows a dash: nothing to divide, or nothing at all. */

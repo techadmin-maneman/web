@@ -30,7 +30,7 @@ export type OnPeople = (path: string, step: keyof typeof COUNTS, name: string, n
 const GAP = "\u00a0";
 const LEVELS = (["open", "campaign", "ad"] as const).map((id) => [id, copy.brought.levels[id]] as const);
 const COLUMNS_ICON = "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM9 3v18M15 3v18";
-const labelOf = (c: Col) => copy.cols[c.id] ?? c.id;
+const labelOf = (c: Col) => copy.cols[c.id];
 const isCount = (id: string): id is keyof typeof COUNTS => id in COUNTS;
 
 function useBrought(money: boolean) {
