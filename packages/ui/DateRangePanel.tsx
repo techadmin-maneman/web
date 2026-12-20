@@ -7,6 +7,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ICONS } from "@maneman/brand/icons";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { typedDay } from "@maneman/web-kit/typed";
 import { useId, useEffect, useRef, useState, type RefObject } from "react";
@@ -78,7 +79,7 @@ function DayBox(props: {
     }
   };
   return (
-    <Field label={say(DATES[props.end])} error={wrong} announce>
+    <Field label={say(DATES[props.end])} error={wrong === null ? null : keptWhole(wrong)} announce>
       {(control) => (
         <TextInput
           {...control}

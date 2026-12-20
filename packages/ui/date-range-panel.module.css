@@ -71,9 +71,10 @@
     padding: var(--sp-12) var(--sp-16);
   }
 
-  /* In the sheet: each day a finger's size. */
+  /* In the sheet: each day a finger's size, or a seventh of the sheet where larger text leaves less. */
   .sheet {
     --calendar-day: var(--tap);
+    --calendar-width: 100%;
 
     background: var(--ui-raised);
     color: var(--ui-text);

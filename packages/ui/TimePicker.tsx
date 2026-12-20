@@ -7,6 +7,7 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { apiNow } from "@maneman/web-kit/clock";
 import { dayClock, indiaTimeOf } from "@maneman/web-kit/dates";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { typedTime } from "@maneman/web-kit/typed";
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { classes } from "./classes.ts";
@@ -233,7 +234,7 @@ export function TimePicker({
       {open && <TimeList id={id} picking={picking} now={now} value={value} box={box} />}
       {unread && (
         <p id={`${id}-unread`} role="alert" className={styles.unread}>
-          {TIMES.unread}
+          {keptWhole(TIMES.unread)}
         </p>
       )}
     </div>

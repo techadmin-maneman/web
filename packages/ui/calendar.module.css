@@ -17,7 +17,9 @@
     border-collapse: collapse;
     border-spacing: 0;
     table-layout: fixed;
-    width: calc(var(--day) * 7);
+    /* In a sheet, its whole width up to a finger's size a day: WebKit narrows no table given a length. */
+    width: var(--calendar-width, calc(var(--day) * 7));
+    max-width: calc(var(--day) * 7);
   }
 
   .name {
@@ -53,7 +55,6 @@
   }
 
   .cell {
-    width: var(--day);
     height: var(--day);
     padding: var(--sp-2) 0;
   }

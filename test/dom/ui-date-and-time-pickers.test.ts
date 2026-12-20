@@ -224,7 +224,7 @@ describe("a time picker", () => {
     type("soon");
     expect(taken.at(-1)).toBe("");
     leave();
-    expect(page.querySelector('[role="alert"]')?.textContent).toBe("Type a time like 9:30 am.");
+    expect(page.querySelector('[role="alert"]')?.textContent).toBe("Type a time like 9:30\u00a0am.");
     expect(box().getAttribute("aria-invalid")).toBe("true");
   });
 
