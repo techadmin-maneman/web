@@ -11,6 +11,7 @@ import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers
 import { aPerson } from "../fixtures/index.ts";
 import { writeRow, type RowOf } from "../fixtures/rows.ts";
 import { insertJob } from "../tryon-fixtures.ts";
+import { enforce, listStaff, opsAs, person } from "./staff-fixtures.ts";
 
 const aLead = (row: RowOf<"leads">) => writeRow("leads", { id: crypto.randomUUID(), request_id: "request" }, row);
 
@@ -94,11 +95,8 @@ async function fromGoogle() {
   });
 }
 
-const figures = (by: "first" | "last") =>
-  request(
-    appFor("local", fakeDependencies(), {}, "ops"),
-    `/api/growth/acquisition?period=week&starting=2026-09-14&by=${by}`,
-  );
+const figures = (by: "first" | "last", app = appFor("local", fakeDependencies(), {}, "ops")) =>
+  request(app, `/api/growth/acquisition?period=week&starting=2026-09-14&by=${by}`);
 
 const NOTHING = {
   spend: 0,
@@ -169,6 +167,7 @@ describe("the acquisition figures", () => {
       from: "2026-09-14",
       to: "2026-09-20",
       by: "first",
+      money: true,
       rows: [
         {
           channel: "google_ads",
@@ -336,6 +335,25 @@ describe("the acquisition figures", () => {
     const { rows } = await answer.json<{ rows: { channel: string; spend: number }[] }>();
 
     expect(rows.find((row) => row.channel === "partner")?.spend).toBe(150_000);
+  });
+
+  it("send no revenue to a login that may not see money", async () => {
+    await enforce();
+    await listStaff("growth@maneman.in", ["growth:view:national"]);
+    const answer = await (
+      await figures("first", opsAs(person("growth@maneman.in")))
+    ).json<{
+      money: boolean;
+      rows: Record<string, unknown>[];
+      totals: Record<string, unknown>;
+      cohorts?: unknown;
+    }>();
+
+    expect(answer.money).toBe(false);
+    expect(answer.cohorts).toBeUndefined();
+    expect(Object.keys(answer.totals)).not.toContain("revenue");
+    expect(answer.rows.flatMap(Object.keys)).not.toContain("first_fit_revenue");
+    expect(answer.totals).toMatchObject({ leads: 2, spend: 700_000 });
   });
 
   it("put the same clients under their last touch's channel when asked", async () => {

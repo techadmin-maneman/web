@@ -38557,6 +38557,8 @@ export interface components {
             to: string;
             /** @enum {string} */
             by: "first" | "last";
+            /** @description Whether revenue is sent. */
+            money: boolean;
             rows: {
                 /** @enum {string} */
                 channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
@@ -38568,10 +38570,10 @@ export interface components {
                 consults_done: number;
                 /** @description Clients whose first fit was paid in the period. */
                 first_fits: number;
-                /** @description Paise, before GST, less refunds. */
-                first_fit_revenue: number;
-                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. */
-                revenue: number;
+                /** @description Paise, before GST, less refunds. Sent only to who sees money. */
+                first_fit_revenue?: number;
+                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only to who sees money. */
+                revenue?: number;
                 steps: {
                     /** @description Clients whose first fit was done in the period. */
                     fitted: number;
@@ -38601,10 +38603,10 @@ export interface components {
                 consults_done: number;
                 /** @description Clients whose first fit was paid in the period. */
                 first_fits: number;
-                /** @description Paise, before GST, less refunds. */
-                first_fit_revenue: number;
-                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. */
-                revenue: number;
+                /** @description Paise, before GST, less refunds. Sent only to who sees money. */
+                first_fit_revenue?: number;
+                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only to who sees money. */
+                revenue?: number;
                 steps: {
                     /** @description Clients whose first fit was done in the period. */
                     fitted: number;
@@ -38625,7 +38627,8 @@ export interface components {
                     }[];
                 };
             };
-            cohorts: {
+            /** @description What each cohort paid. Sent only to who sees money. */
+            cohorts?: {
                 /** @enum {string} */
                 channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 clients: number;

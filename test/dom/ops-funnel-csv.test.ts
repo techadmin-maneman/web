@@ -1,5 +1,6 @@
 // The Funnel page's CSV (apps/ops/src/funnel/funnel-csv.ts; docs/decisions/0324-the-weekly-dashboard.md): the header,
-// a row a channel and the total, the money and the steps to fitted together, amounts in whole rupees.
+// a row a channel and the total, the money and the steps to fitted together, amounts in whole rupees; no revenue for a
+// login that does not see money.
 
 import { describe, expect, it } from "vitest";
 import type { Acquisition } from "../../apps/ops/src/funnel/funnel-api.ts";
@@ -35,6 +36,7 @@ const FIGURES: Acquisition = {
   from: "2026-11-23",
   to: "2026-11-29",
   by: "first",
+  money: true,
   rows: [GOOGLE],
   totals: { ...GOOGLE },
   cohorts: [],
@@ -71,5 +73,13 @@ describe("the funnel's CSV", () => {
       "Total revenue (Rs.)": "69000",
     });
     expect(rows[2]?.[0]).toBe(funnel.channels.total);
+  });
+
+  it("leaves both revenue columns out where the read sent no revenue", () => {
+    const { first_fit_revenue: _fit, revenue: _revenue, ...google } = GOOGLE;
+    const rows = funnelCsvRows({ ...FIGURES, money: false, rows: [google], totals: google, cohorts: undefined });
+    expect(rows[0]).toEqual(funnel.csv.columns.slice(0, -2));
+    expect(rows.map((row) => row.length)).toEqual([17, 17, 17]);
+    expect(rows[1]?.at(-1)).toBe("2");
   });
 });

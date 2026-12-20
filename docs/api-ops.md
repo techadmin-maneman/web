@@ -62985,6 +62985,10 @@ Request body:
         "last"
       ]
     },
+    "money": {
+      "type": "boolean",
+      "description": "Whether revenue is sent."
+    },
     "rows": {
       "type": "array",
       "items": {
@@ -63031,11 +63035,11 @@ Request body:
           },
           "first_fit_revenue": {
             "type": "integer",
-            "description": "Paise, before GST, less refunds."
+            "description": "Paise, before GST, less refunds. Sent only to who sees money."
           },
           "revenue": {
             "type": "integer",
-            "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds."
+            "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only to who sees money."
           },
           "steps": {
             "type": "object",
@@ -63121,8 +63125,6 @@ Request body:
           "consults_booked",
           "consults_done",
           "first_fits",
-          "first_fit_revenue",
-          "revenue",
           "steps"
         ],
         "additionalProperties": false
@@ -63151,11 +63153,11 @@ Request body:
         },
         "first_fit_revenue": {
           "type": "integer",
-          "description": "Paise, before GST, less refunds."
+          "description": "Paise, before GST, less refunds. Sent only to who sees money."
         },
         "revenue": {
           "type": "integer",
-          "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds."
+          "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only to who sees money."
         },
         "steps": {
           "type": "object",
@@ -63240,8 +63242,6 @@ Request body:
         "consults_booked",
         "consults_done",
         "first_fits",
-        "first_fit_revenue",
-        "revenue",
         "steps"
       ],
       "additionalProperties": false
@@ -63293,7 +63293,8 @@ Request body:
           "d180"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "What each cohort paid. Sent only to who sees money."
     },
     "cohort_complete": {
       "type": "object",
@@ -63464,9 +63465,9 @@ Request body:
     "from",
     "to",
     "by",
+    "money",
     "rows",
     "totals",
-    "cohorts",
     "cohort_complete",
     "heard",
     "tryons",
