@@ -44,7 +44,8 @@ visit.
 - A service's name is data ops keep, and the app, the site's payment and the console draw it as it stands. Two say the
   old words: "Consultation", which migration 0050 named, and "Service, your own patch". Ops rename them "Demo" and
   "Service, your own hair patch" on the services page, which renames their items in Books, before this is released:
-  until then a client choosing between a demo and a demo and fit reads "Consultation" on the first card.
+  until then a client choosing between a demo and a demo and fit reads "Consultation" on the first card, and either old
+  word on the Review step.
 - The reasons a fit was not done are data too, once ops have saved that list: "Piece damaged" and "Wrong piece" keep
   their Hindi until ops rename them in Settings.
 - PostHog's actions are matched by name (`src/config/usage-actions.ts`): the four that said "consultation" are renamed in
