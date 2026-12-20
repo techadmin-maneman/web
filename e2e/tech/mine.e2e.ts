@@ -74,7 +74,6 @@ test("asks for leave from the phone, and shows the ask with ops", async ({ page 
   expect(await axeViolations(page)).toEqual([]);
 });
 
-// The kinds came after the form and pushed Reason and Ask down under a thumb; the form now waits for the list whole.
 // The narrowest phone, in Hindi with large text: the sheet's calendar keeps to the screen, and two taps are the period.
 test("picks the leave's days in a sheet, one month at a time, at 360 px in Hindi with the text at 130%", async ({
   page,
@@ -110,6 +109,7 @@ test("picks the leave's days in a sheet, one month at a time, at 360 px in Hindi
   await expect.poll(() => fake.writes.at(-1)?.body).toMatchObject(asked);
 });
 
+// The kinds came after the form and pushed Reason and Ask down under a thumb; the form now waits for the list whole.
 test("holds the ask back until the leave list has come, then draws it once", async ({ page }) => {
   await fakeTech(page);
   let release: () => void = () => undefined;

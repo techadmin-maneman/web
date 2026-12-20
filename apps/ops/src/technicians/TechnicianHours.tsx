@@ -113,6 +113,7 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
         name={name}
         label={copy.ownWeek}
         chosen={!week.city}
+        className={week.city ? styles.off : undefined}
         onChoose={() => {
           own({});
         }}
