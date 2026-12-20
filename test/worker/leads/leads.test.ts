@@ -57,7 +57,6 @@ const find = async (asked: object = {}, app = neha()): Promise<Page> => {
 const record = async (id: string) =>
   (await request(neha(), `/api/leads/${id}`)).json<{
     lead: Lead;
-    log: { kind: string; by: string | null; text: string | null; source: string | null }[];
     team: string[];
   }>();
 const contact = (id: string, body: object, app = neha()) =>
@@ -301,42 +300,18 @@ describe("the list", () => {
 });
 
 describe("a contact", () => {
-  it("is kept with its note, and in the log with what was said before it", async () => {
+  it("is kept with its note, which the log of what staff did leaves out", async () => {
     const id = await aFormLead(120);
-    const chat = await chatOf(id);
-    await aChatMessage({
-      conversation_id: chat,
-      direction: "in",
-      author: "client",
-      sent_at: ago(60),
-      text: "How much is it?",
-    });
-    await aChatMessage({
-      conversation_id: chat,
-      direction: "note",
-      author: ASHA,
-      sent_at: ago(50),
-      text: "Asked Growth to call.",
-    });
-    await aChatMessage({
-      conversation_id: chat,
-      direction: "out",
-      author: "system",
-      sent_at: ago(40),
-      text: "See you soon.",
-    });
-    await contact(id, { outcome: "later", note: "Free after Monday.", follow_up_at: inDays(1) });
-    expect((await record(id)).log).toMatchObject([
-      { kind: "contact", by: NEHA, text: "Free after Monday." },
-      { kind: "noted", by: ASHA, text: "Asked Growth to call." },
-      { kind: "wrote", by: null, text: "How much is it?" },
-      { kind: "reached_us", source: "form" },
-    ]);
+    const due = inDays(1);
+    await contact(id, { outcome: "later", note: "Free after Monday.", follow_up_at: due });
+    expect(await env.DB.prepare("SELECT note FROM lead_contacts WHERE person_id = ?1").bind(id).first("note")).toBe(
+      "Free after Monday.",
+    );
     // The log of what staff did outlives an erasure, so it holds no word of the note.
     const { detail } = (await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'lead.contact'").first<{
       detail: string;
     }>()) ?? { detail: "" };
-    expect(JSON.parse(detail)).toEqual({ way: "call", outcome: "later", follow_up: true });
+    expect(JSON.parse(detail)).toEqual({ way: "call", outcome: "later", follow_up: true, follow_up_at: due });
   });
 
   it("takes the place of the follow-up before it, or leaves none", async () => {

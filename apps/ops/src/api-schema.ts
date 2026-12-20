@@ -1845,7 +1845,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One lead: where they stand, what has passed between us, and what logging a contact may pick */
+        /** One lead: where they stand, and what logging a contact may pick */
         get: {
             parameters: {
                 query?: never;
@@ -35578,32 +35578,9 @@ export interface components {
         };
         LeadRecord: {
             lead: components["schemas"]["Lead"];
-            /** @description The newest first. */
-            log: components["schemas"]["LeadLogItem"][];
-            /** @description Whether more than these 100 have passed: the rest is in the chat. */
-            more: boolean;
             choices: components["schemas"]["LeadChoices"];
             /** @description The Growth team, by e-mail. */
             team: string[];
-        };
-        LeadLogItem: {
-            id: string;
-            /** Format: date-time */
-            at: string;
-            /** @enum {string} */
-            kind: "contact" | "wrote" | "replied" | "noted" | "reached_us" | "lost";
-            /** @description The member of staff, by e-mail; null for the lead's own. */
-            by: string | null;
-            /** @description The contact's note, the message, the chat's note, or a lost lead's objection. */
-            text: string | null;
-            /** @description Where a message or a reply was written; null for the rest. */
-            wrote_on: ("whatsapp" | "instagram") | null;
-            way: ("call" | "whatsapp" | "met") | null;
-            outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
-            /** @description How they reached us, for that alone. */
-            source: ("form" | "tryon" | "waitlist" | "whatsapp" | "phone" | "instagram") | null;
-            channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
-            campaign: string | null;
         };
         LeadContact: {
             /** @enum {string} */

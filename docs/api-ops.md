@@ -2341,7 +2341,7 @@ Request body:
 
 ### GET /api/leads/{id}
 
-One lead: where they stand, what has passed between us, and what logging a contact may pick
+One lead: where they stand, and what logging a contact may pick
 
 **200**: The lead
 
@@ -52985,17 +52985,6 @@ Request body:
     "lead": {
       "$ref": "#/components/schemas/Lead"
     },
-    "log": {
-      "type": "array",
-      "items": {
-        "$ref": "#/components/schemas/LeadLogItem"
-      },
-      "description": "The newest first."
-    },
-    "more": {
-      "type": "boolean",
-      "description": "Whether more than these 100 have passed: the rest is in the chat."
-    },
     "choices": {
       "$ref": "#/components/schemas/LeadChoices"
     },
@@ -53009,178 +52998,8 @@ Request body:
   },
   "required": [
     "lead",
-    "log",
-    "more",
     "choices",
     "team"
-  ],
-  "additionalProperties": false
-}
-```
-
-### LeadLogItem
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "id": {
-      "type": "string"
-    },
-    "at": {
-      "type": "string",
-      "format": "date-time"
-    },
-    "kind": {
-      "type": "string",
-      "enum": [
-        "contact",
-        "wrote",
-        "replied",
-        "noted",
-        "reached_us",
-        "lost"
-      ]
-    },
-    "by": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The member of staff, by e-mail; null for the lead's own."
-    },
-    "text": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The contact's note, the message, the chat's note, or a lost lead's objection."
-    },
-    "wrote_on": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "whatsapp",
-            "instagram"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Where a message or a reply was written; null for the rest."
-    },
-    "way": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "call",
-            "whatsapp",
-            "met"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "outcome": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "spoke",
-            "later",
-            "no_answer",
-            "wrong",
-            "not_interested"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "source": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "form",
-            "tryon",
-            "waitlist",
-            "whatsapp",
-            "phone",
-            "instagram"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "How they reached us, for that alone."
-    },
-    "channel": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "google_ads",
-            "meta_ads",
-            "chatgpt_ads",
-            "reddit_ads",
-            "other_ads",
-            "referral",
-            "organic_search",
-            "business_profile",
-            "direct",
-            "partner",
-            "society",
-            "organic_social",
-            "referral_site",
-            "whatsapp",
-            "phone",
-            "email"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "campaign": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    }
-  },
-  "required": [
-    "id",
-    "at",
-    "kind",
-    "by",
-    "text",
-    "wrote_on",
-    "way",
-    "outcome",
-    "source",
-    "channel",
-    "campaign"
   ],
   "additionalProperties": false
 }

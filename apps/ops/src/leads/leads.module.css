@@ -38,17 +38,6 @@
   text-wrap: balance;
 }
 
-.log {
-  padding: var(--sp-20);
-}
-
-/* Where what passed before these is. */
-.earlier {
-  margin: var(--sp-16) 0 0;
-  font-size: var(--fs-13);
-  color: var(--ui-text-muted);
-}
-
 /* On a phone the steps run along one line, scrolled sideways. */
 @media (max-width: 600px) {
   .steps {

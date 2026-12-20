@@ -1,5 +1,5 @@
-// A lead's Follow-up tab (docs/decisions/0413-leads-for-growth.md), the first of their page until they are fitted: where
-// they stand, what has passed between us, and the way to log a contact, mark them lost, reopen them or hand them on.
+// A lead's Follow-up tab (docs/decisions/0413-leads-for-growth.md), there until they are fitted: where they stand, and
+// the way to log a contact, mark them lost, reopen them or hand them on.
 
 import type { Page } from "@playwright/test";
 import { clients, states } from "../../apps/ops/src/content.ts";
@@ -20,23 +20,7 @@ const PATH = `/clients/${CLIENT.id}/follow-up`;
 const here = <Lead extends typeof KARAN>(lead: Lead): Lead => ({ ...lead, ...CLIENT });
 const OPEN = leadRecord(here(KARAN));
 const LOST_FOR = { reason: "price", label: "The price", objection: null, at: "2026-12-12T07:00:00.000Z" };
-const LOST = leadRecord(here(GAURAV), {
-  log: [
-    {
-      ...{ id: "6", at: "2026-12-12T07:00:00.000Z", kind: "lost", by: "neha@maneman.test" },
-      ...{
-        text: "Waiting for my bonus in March",
-        wrote_on: null,
-        way: null,
-        outcome: null,
-        source: null,
-        channel: null,
-        campaign: null,
-      },
-    },
-    ...OPEN.log,
-  ],
-});
+const LOST = leadRecord(here(GAURAV));
 
 async function openLead(page: Page, over: Answers = {}): Promise<void> {
   await page.clock.setFixedTime(LEADS_READ_AT);
@@ -49,20 +33,12 @@ async function openLead(page: Page, over: Answers = {}): Promise<void> {
 }
 
 const standing = (page: Page) => page.getByRole("region", { name: copy.page.title, exact: true });
-const contacts = (page: Page) => page.getByRole("region", { name: copy.page.contacts, exact: true });
 const act = (page: Page, name: string) => standing(page).getByRole("button", { name, exact: true });
 
-test("opens on where they stand and all that has passed, the newest first", async ({ page }) => {
+test("says where they stand, and when they are contacted next", async ({ page }) => {
   await openLead(page);
   for (const words of ["Trying to reach", "Meta Ads · Gurgaon hair patch", "Today, 11 am", "Neha"])
     await expect(standing(page)).toContainText(words);
-  const lines = contacts(page).getByRole("listitem");
-  await expect(lines).toHaveCount(OPEN.log.length + 1);
-  await expect(lines.nth(0)).toContainText(copy.page.toCome("Neha", null));
-  await expect(lines.nth(1)).toContainText("Yesterday, 6:10 pm");
-  await expect(lines.nth(2)).toContainText("Rings out. Try after 6 pm.");
-  await expect(lines.nth(3)).toContainText(copy.page.replied.whatsapp);
-  await expect(lines.last()).toContainText(copy.page.reached.form);
   // Opening the page takes the keyboard nowhere, so no button's name stands over it.
   await expect(act(page, copy.log.open)).not.toBeFocused();
   expect(await axeViolations(page)).toEqual([]);
@@ -98,7 +74,6 @@ test("marks them lost without a contact, the page then says why, and reopens the
   });
   await expect(page.getByText(copy.lost.saved)).toBeVisible();
   for (const words of ["The price", "Sat 12 Dec", "Mon 15 Mar"]) await expect(standing(page)).toContainText(words);
-  await expect(contacts(page).getByRole("listitem").first()).toContainText(copy.page.lost("The price"));
   // The button pressed has gone with the step it was for.
   const reopen = act(page, copy.lost.reopenLabel(CLIENT.name));
   await expect(reopen).toBeFocused();
@@ -123,7 +98,6 @@ test("says they asked us not to contact them, lost or open again", async ({ page
   const never = { ...here(GAURAV), no_contact: true, lost: { ...LOST_FOR, try_on: null } };
   await openLead(page, { [READ_LEAD]: json({ ...LOST, lead: never }) });
   await expect(standing(page)).toContainText(copy.askedNot);
-  await expect(contacts(page).getByRole("listitem").first()).toContainText(copy.neverContact);
   await page.unrouteAll();
   await openLead(page, { [READ_LEAD]: json(leadRecord({ ...here(KARAN), next: null, no_contact: true })) });
   await expect(standing(page)).toContainText(copy.neverContact);
@@ -212,5 +186,5 @@ test("says it could not be read, and reads it again", async ({ page }) => {
   await expect(again).toBeVisible();
   read = json(OPEN);
   await again.click();
-  await expect(contacts(page)).toBeVisible();
+  await expect(act(page, copy.log.open)).toBeVisible();
 });

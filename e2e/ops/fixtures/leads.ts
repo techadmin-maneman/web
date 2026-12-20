@@ -233,32 +233,8 @@ export const NO_LEADS = leadsFound([], {
   owners: [],
 });
 
-type LogItem = LeadRecord["log"][number];
-
-const logged = (id: string, at: string, over: Partial<LogItem>): LogItem => ({
-  ...{ id, at, kind: "contact", by: NEHA, text: null, way: null, outcome: null, source: null },
-  ...{ wrote_on: null, channel: null, campaign: null, ...over },
-});
-
-/** How Karan came in, three calls with no answer, and a message sent between them. */
-export const KARAN_LOG: readonly LogItem[] = [
-  logged("5", "2026-12-13T12:40:00.000Z", { way: "call", outcome: "no_answer" }),
-  logged("4", "2026-12-12T12:30:00.000Z", { way: "call", outcome: "no_answer", text: "Rings out. Try after 6 pm." }),
-  logged("3", "2026-12-12T06:05:00.000Z", {
-    kind: "replied",
-    wrote_on: "whatsapp",
-    text: "Good morning. When is a good time to call?",
-  }),
-  logged("2", "2026-12-11T12:41:00.000Z", { way: "call", outcome: "no_answer" }),
-  logged("1", "2026-12-11T12:34:00.000Z", {
-    ...{ kind: "reached_us", by: null, source: "form", channel: "meta_ads", campaign: "Gurgaon hair patch" },
-  }),
-];
-
 export const leadRecord = (lead: Lead, over: Partial<LeadRecord> = {}): LeadRecord => ({
   lead,
-  log: [...KARAN_LOG],
-  more: false,
   choices: LEAD_CHOICES,
   team: [...GROWTH],
   ...over,

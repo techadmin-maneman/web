@@ -16,7 +16,6 @@ import { reachBinding } from "../../domain/clients/places.ts";
 import { isCityToSay, saidCityStatements } from "../../domain/clients/said-city.ts";
 import { contactStatements } from "../../domain/leads/lead-contacts.ts";
 import { LEAD_FOLLOW_UPS, LEAD_PATCHES, LEADS_PER_PAGE, listLeads, oneLead } from "../../domain/leads/lead-list.ts";
-import { LEAD_LOG_LIMIT, leadLog } from "../../domain/leads/lead-log.ts";
 import { growthEmails, moveLead } from "../../domain/leads/lead-owners.ts";
 import { lostStatements } from "../../domain/leads/lead-stages.ts";
 import { leadLostReasons, type LostReasons } from "../../domain/leads/lost-words.ts";
@@ -36,7 +35,7 @@ import { monthsWorn } from "../../policy/current-patch.ts";
 import { CONTACT_NOTE_MAX, CONTACT_OUTCOMES, CONTACT_WAYS, LEAD_STEPS } from "../../policy/leads.ts";
 import { ClientSearchSchema, searchOf } from "../schemas/client-search.ts";
 import { ENDS_ONCE_FITTED, NONE_HAS_NO_MONTHS, PatchWornSchema } from "../schemas/current-patch.ts";
-import { LeadChoicesSchema, LeadLogItemSchema, LeadSchema, LostSchema } from "../schemas/leads.ts";
+import { LeadChoicesSchema, LeadSchema, LostSchema } from "../schemas/leads.ts";
 
 const Id = z.object({ id: z.uuid() });
 const NotFound = errorResponse("not_found: no such lead in the caller's cities: nobody, a client by now, or erased");
@@ -103,7 +102,7 @@ const findRoute = opsRoute({
 const readRoute = opsRoute({
   method: "get",
   path: "/api/leads/{id}",
-  summary: "One lead: where they stand, what has passed between us, and what logging a contact may pick",
+  summary: "One lead: where they stand, and what logging a contact may pick",
   request: { params: Id },
   responses: {
     200: {
@@ -112,10 +111,6 @@ const readRoute = opsRoute({
         z
           .object({
             lead: LeadSchema,
-            log: z.array(LeadLogItemSchema).openapi({ description: "The newest first." }),
-            more: z.boolean().openapi({
-              description: `Whether more than these ${String(LEAD_LOG_LIMIT)} have passed: the rest is in the chat.`,
-            }),
             choices: LeadChoicesSchema,
             team: z.array(z.string()).openapi({ description: "The Growth team, by e-mail." }),
           })
@@ -274,19 +269,8 @@ function registerReads(app: App): void {
     const lead = await leadNow(c, id);
     if (lead === null) return refuse(c, "not_found");
     const reasons = await leadLostReasons(c.env.DB);
-    const [{ items, more }, choices, team] = await Promise.all([
-      leadLog(c.env.DB, id),
-      choicesOf(c, reasons),
-      growthEmails(c.env.DB),
-    ]);
-    const body = {
-      lead: leadBody(lead, reasons),
-      log: [...items],
-      more,
-      choices,
-      team,
-    };
-    return c.json(body, 200);
+    const [choices, team] = await Promise.all([choicesOf(c, reasons), growthEmails(c.env.DB)]);
+    return c.json({ lead: leadBody(lead, reasons), choices, team }, 200);
   });
 }
 

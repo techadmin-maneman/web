@@ -176,14 +176,7 @@ export const leads = {
     lostOn: "Lost on",
     owner: { none: "Nobody yet", errors: { ...REFUSED, email: "They’re not in Growth any more." } },
     noFollowUp: "None set",
-    contacts: "Contacts",
-    /** The first line of the log, what is to come: "Neha to call", or "Neha to answer" one who wrote. */
-    toCome: (who: string, why: "reply" | null) => keptWhole(`${who} to ${why === null ? "call" : "answer"}`),
-    someone: "Someone",
     noted: "Note in the chat",
-    lost: (reason: string) => keptWhole(`Lost · ${reason}`),
-    wrote: { whatsapp: "Wrote on WhatsApp", instagram: "Wrote on Instagram" },
-    replied: { whatsapp: "Replied on WhatsApp", instagram: "Replied on Instagram" },
     /** How they first reached us. */
     reached: {
       form: "Left their details on the site",
@@ -193,7 +186,5 @@ export const leads = {
       phone: "Called us",
       instagram: "First wrote on Instagram",
     },
-    more: "Earlier messages are in Messages.",
-    nothing: "Nothing yet.",
   },
 } as const;
