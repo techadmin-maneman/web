@@ -1,10 +1,11 @@
 // The services clients book (docs/decisions/0085-services-ops-can-edit.md). Each is a kind of visit and a tier of
 // it (src/policy/services.ts): the kind is code, and the services within it are ops', named, timed, ordered and
-// retired from a day in the console. Every service but the consultation is a package's (./packages.ts), under its
-// code. The price book prices each by its kind and tier (src/domain/money/price-book.ts), so a service keeps every
-// price it was ever sold at; a first fit and a replacement each cost their parts (src/policy/packages.ts). A hold
-// copies its service's price, late fee and length as it is made (src/domain/booking/hold-slot.ts), so nothing already
-// sold moves with a change here.
+// retired from a day in the console. Every service but the consultation and the service of a patch we did not supply
+// (docs/decisions/0406-service-your-own-patch.md) is a package's (./packages.ts), under its code. The price book
+// prices each by its kind and tier (src/domain/money/price-book.ts), so a service keeps every price it was ever sold
+// at; a first fit and a replacement each cost their parts (src/policy/packages.ts). A hold copies its service's price,
+// late fee and length as it is made (src/domain/booking/hold-slot.ts), so nothing already sold moves with a change
+// here.
 //
 // Every change is written in one batch with its audit entry (ADR 0031): a change that is not recorded does not
 // happen. Books' items follow the services, by each one's own item (src/domain/books/books-items.ts).

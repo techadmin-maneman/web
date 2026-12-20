@@ -8,7 +8,8 @@
 // batch; a service keeps its code, and so its prices, whatever it is called; a
 // kind with a standard service always keeps something to book; a first fit, a
 // service visit and a replacement are a package's, changed with it
-// (test/worker/money/ops-packages.test.ts); a price is set only for a service
+// (test/worker/money/ops-packages.test.ts), but for the service of a patch we
+// did not supply, which is changed here; a price is set only for a service
 // that is offered on its day; and the price in force and every spent one stay.
 
 import { env } from "cloudflare:workers";
@@ -271,6 +272,48 @@ describe("changing a service", () => {
     const { results } = await auditFor("service.reorder");
     expect(results).toHaveLength(1);
     expect(JSON.parse(results[0]?.detail ?? "{}")).toEqual({ order: "premium,standard" });
+  });
+
+  // docs/decisions/0406-service-your-own-patch.md: no package holds this one service visit.
+  it.each([
+    ["name", { name: "Service my own hair patch" }, { name: "Service my own hair patch" }],
+    ["description", { description: "For a patch from elsewhere." }, { description: "For a patch from elsewhere." }],
+    ["length", { minutes: 75 }, { minutes: 75 }],
+    ["retire", { from: "2026-10-01" }, { retired_date: "2026-10-01" }],
+  ])(
+    "changes the service of a patch we did not supply (%s), and leaves a package's to it",
+    async (change, body, kept) => {
+      expect((await post(`/api/services/service/own_patch/${change}`, body)).status).toBe(200);
+      const { services: held } = await services();
+      expect(held.find(({ kind, tier }) => kind === "service" && tier === "own_patch")).toMatchObject(kept);
+
+      const packaged = await post(`/api/services/service/standard/${change}`, body);
+      expect(packaged.status).toBe(409);
+      expect(await packaged.json()).toMatchObject({ error: { code: "in_use" } });
+    },
+  );
+
+  it("restores the service of a patch we did not supply, and leaves a package's to it", async () => {
+    expect((await post("/api/services/service/own_patch/retire", { from: "2026-09-21" })).status).toBe(200);
+    const restored = await post("/api/services/service/own_patch/restore");
+    expect(restored.status).toBe(200);
+    const { services: held } = await restored.json<Services>();
+    expect(held.find(({ tier }) => tier === "own_patch")).toMatchObject({ retired_date: null, offered: true });
+
+    const packaged = await post("/api/services/service/standard/restore");
+    expect(packaged.status).toBe(409);
+    expect(await packaged.json()).toMatchObject({ error: { code: "in_use" } });
+  });
+
+  it("adds no service visit and puts them in no order: those are the packages' to do", async () => {
+    for (const [path, body] of [
+      ["/api/services", { kind: "service", name: "Monthly service" }],
+      ["/api/services/service/order", { tiers: ["own_patch", "standard"] }],
+    ] as const) {
+      const answer = await post(path, body);
+      expect(answer.status, path).toBe(409);
+      expect(await answer.json()).toMatchObject({ error: { code: "in_use" } });
+    }
   });
 
   it("answers not_found for a service the console does not hold", async () => {
