@@ -30,6 +30,7 @@ export const MY_DATA = {
         pincode: text("Pincode you gave us"),
         said_city: text("City you told us"),
         birth_year: text("Birth year"),
+        service_every_days: text("Days between your service visits"),
         created_at: time("With us since"),
         package_name: text("Your package"),
       },

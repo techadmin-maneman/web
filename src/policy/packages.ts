@@ -35,6 +35,10 @@ export const isPackageService = (kind: VisitType, tier: string): boolean =>
  */
 export const SERVICE_EVERY_DAYS = { min: 7, max: 90, start: 30 } as const;
 
+/** Whether a client's own days between service visits may be these (docs/decisions/0426-a-clients-own-service-interval.md). */
+export const isServiceEveryDays = (days: number): boolean =>
+  Number.isInteger(days) && days >= SERVICE_EVERY_DAYS.min && days <= SERVICE_EVERY_DAYS.max;
+
 /** How long a package's hair system is worn before its replacement falls due, in months after the fit. */
 export const REPLACE_AFTER_MONTHS = { min: 1, max: 36, start: 6 } as const;
 

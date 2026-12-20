@@ -261,6 +261,7 @@ function ClientPage({
           onSaved={(saved) => {
             onMade((was) => ({ ...was, ...saved }));
           }}
+          onChanged={retry}
         />
       </PageAside>
     </div>

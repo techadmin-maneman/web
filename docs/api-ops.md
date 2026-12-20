@@ -35871,6 +35871,135 @@ Request body:
 }
 ```
 
+### POST /api/clients/{id}/service-every
+
+Set a client's own days between service visits, or follow their package again
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientServiceEvery"
+}
+```
+
+**200**: How often they are serviced now
+
+```json
+{
+  "$ref": "#/components/schemas/ServiceEvery"
+}
+```
+
+**400**: invalid_request: fields names days for fewer than 7 or more than 90
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or they were erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/second-number/release
 
 Take a second number off a client: whoever writes from it next is a new lead, and its chat closes
@@ -48613,6 +48742,9 @@ Request body:
       ],
       "description": "Ours, which they wear; null until we fit them."
     },
+    "service_every": {
+      "$ref": "#/components/schemas/ServiceEvery"
+    },
     "credits": {
       "anyOf": [
         {
@@ -48852,6 +48984,7 @@ Request body:
     "birth_year",
     "current_patch",
     "our_patch",
+    "service_every",
     "credits",
     "visits",
     "payments",
@@ -49349,6 +49482,36 @@ Request body:
     "due_on",
     "last_service_on",
     "next_service_on"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ServiceEvery
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "own": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their own days between service visits, 7 to 90; null to follow their package."
+    },
+    "package": {
+      "type": "integer",
+      "description": "Their package's days, which they follow while own is null."
+    }
+  },
+  "required": [
+    "own",
+    "package"
   ],
   "additionalProperties": false
 }
@@ -66952,6 +67115,7 @@ Request body:
         "lead.owner",
         "client.city",
         "client.birth_year",
+        "client.service_every",
         "client.heard_from",
         "client.link_tag",
         "client.link_untag",
@@ -76830,6 +76994,31 @@ Request body:
   },
   "required": [
     "birth_year"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientServiceEvery
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "days": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their own days between service visits, 7 to 90; null to follow their package."
+    }
+  },
+  "required": [
+    "days"
   ],
   "additionalProperties": false
 }

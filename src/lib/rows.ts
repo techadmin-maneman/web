@@ -1311,6 +1311,7 @@ export interface Rows {
     readonly merged_into: string | null;
     readonly said_city: string | null;
     readonly birth_year: number | null;
+    readonly service_every_days: number | null;
   };
   readonly person_attribution: {
     readonly person_id: string;

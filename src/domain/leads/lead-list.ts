@@ -65,7 +65,7 @@ const LIGHT = `SELECT p.id, ${joinedSql("p")} AS joined_at, ${clientCityOf("p")}
     iif(cp.calls_stopped_at IS NULL AND NOT EXISTS (SELECT 1 FROM task_closures c
       WHERE c.task_group = 'patch_ending' AND c.subject_id = cp.id) AND NOT ${askedNotSql("p.id")}, cp.ends_month, NULL) AS patch_ends,
     CASE WHEN cp.last_service_date IS NOT NULL AND cp.kind <> 'none' AND cp.calls_stopped_at IS NULL
-      AND NOT ${askedNotSql("p.id")} THEN ${serviceDueSql("cp.last_service_date", "p.package")} END AS patch_service_due,
+      AND NOT ${askedNotSql("p.id")} THEN ${serviceDueSql("cp.last_service_date", "p.package", "p.service_every_days")} END AS patch_service_due,
     CASE WHEN cp.last_service_date IS NOT NULL THEN (SELECT MAX(d.window_start) FROM appointments d
       WHERE d.person_id = p.id AND d.deleted_at IS NULL AND d.status = 'completed') END AS seen_at
   FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
@@ -84,7 +84,7 @@ const SHOWN = `SELECT p.id, p.name, p.mobile_e164, ${triesSql("p.id")} AS tries,
     (SELECT r.name FROM referral_attributions ra JOIN referral_codes rc ON rc.code = ra.code
        JOIN people r ON r.id = rc.person_id WHERE ra.referred_person_id = p.id AND r.erased_at IS NULL) AS invited_by,
     cp.ends_month AS patch_ends_month, cp.brand AS patch_brand, cp.last_service_date AS patch_serviced_on,
-    ${serviceDueSql("cp.last_service_date", "p.package")} AS patch_service_due,
+    ${serviceDueSql("cp.last_service_date", "p.package", "p.service_every_days")} AS patch_service_due,
     pa.lost_reason, pa.lost_objection, pa.lost_at, pa.lost_try_on, ${askedNotSql("p.id")} AS no_contact,
     f.lost_reason AS was_lost_reason, f.lost_objection AS was_lost_objection,
     ${lastContactColumns("p.id")},

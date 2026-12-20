@@ -2811,7 +2811,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0297_client_service_interval.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2848,6 +2848,7 @@ Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sq
 | `merged_into` | TEXT | yes |  | → `people.id` | The client this record was merged into; null for everyone else. A merged record is erased_at from that moment. |
 | `said_city` | TEXT | yes |  |  | The city staff set: one of ours, by its name, or "elsewhere" for one that is not. The address we visit wins over it. |
 | `birth_year` | INTEGER | yes |  |  | The year they were born, as they told us: the year alone, never the day. Null until someone asks. |
+| `service_every_days` | INTEGER | yes |  |  | A client's own days from one service visit to the next (docs/decisions/0426-a-clients-own-service-interval.md), set by ops on their page or by the technician at a service visit's close; null to follow their package. |
 
 Indexes:
 
@@ -2861,6 +2862,7 @@ Indexes:
 - `people_fsm_erasure_due`: on (`erased_at`), where `erased_at IS NOT NULL AND fsm_contact_id IS NOT NULL AND fsm_erased_at IS NULL`
 - `people_merged`: on (`merged_into`), where `merged_into IS NOT NULL`
 - `people_never_clients`: on (`created_at`), where `erased_at IS NULL AND client_since IS NULL`
+- `people_own_service_days`: on (`service_every_days`), where `service_every_days IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
 Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.

@@ -105,7 +105,7 @@ const FACTS = `SELECT
   (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
      AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
   ${theirsDueOnSql("?1")} AS theirs_due,
-  ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)")} AS every`;
+  ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)", "(SELECT service_every_days FROM people WHERE id = ?1)")} AS every`;
 
 interface FactsRow {
   last_start: string | null;
@@ -292,7 +292,7 @@ export async function queueNextServiceReminders(
     .prepare(
       `SELECT a.id, a.person_id FROM appointments a JOIN people p ON p.id = a.person_id
        WHERE ${DONE} AND a.window_start >= ?1 AND a.window_start < ?2 AND p.erased_at IS NULL AND NOT ${bookedSince("?6")}
-         AND date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.package")} || ' days') BETWEEN ?4 AND ?5
+         AND date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.package", "p.service_every_days")} || ' days') BETWEEN ?4 AND ?5
          AND NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = a.id AND m.kind = 'next_service_reminder')
          AND ${came.sql}
        ORDER BY a.window_start LIMIT ?3`,
@@ -345,7 +345,7 @@ export async function composeNextServiceReminder(
       `SELECT a.window_start, p.name,
          (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
             AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
-         ${theirsDueOnSql("?1")} AS theirs_due, ${bookedSince("?3")} AS booked, ${everyDaysSql("p.package")} AS every
+         ${theirsDueOnSql("?1")} AS theirs_due, ${bookedSince("?3")} AS booked, ${everyDaysSql("p.package", "p.service_every_days")} AS every
        FROM appointments a JOIN people p ON p.id = a.person_id
        WHERE a.id = ?2 AND a.person_id = ?1 AND ${DONE}`,
     )

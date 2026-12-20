@@ -9,6 +9,7 @@ import { isMerged, mergeClients, recordsToMerge } from "../../domain/merging/mer
 import { removeSecondNumber } from "../../domain/merging/second-number.ts";
 import { renameClient } from "../../domain/clients/client-names.ts";
 import { birthYearStatements } from "../../domain/clients/birth-year.ts";
+import { serviceIntervalOf, serviceIntervalStatements } from "../../domain/clients/service-interval.ts";
 import { citiesToFind, cityOfClient, isCityToSay, saidCityStatements } from "../../domain/clients/said-city.ts";
 import { actorOf } from "../../http/audit.ts";
 import { queueContactSync } from "../../http/contact-sync.ts";
@@ -19,6 +20,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import { failureReason } from "../../log.ts";
 import { isBirthYear } from "../../policy/birth-year.ts";
+import { isServiceEveryDays } from "../../policy/packages.ts";
 import {
   BirthYearSchema,
   CityOfClientSchema,
@@ -26,6 +28,7 @@ import {
   clientAddressOf,
   clientId,
 } from "../schemas/clients.ts";
+import { ServiceEveryDaysSchema, ServiceEverySchema } from "../schemas/current-patch.ts";
 
 const nameRoute = opsRoute({
   method: "post",
@@ -185,6 +188,24 @@ const birthYearRoute = opsRoute({
   },
 });
 
+const serviceEveryRoute = opsRoute({
+  method: "post",
+  path: "/api/clients/{id}/service-every",
+  summary: "Set a client's own days between service visits, or follow their package again",
+  request: {
+    params: clientId,
+    body: {
+      required: true,
+      ...json(z.object({ days: ServiceEveryDaysSchema }).strict().openapi("ClientServiceEvery")),
+    },
+  },
+  responses: {
+    200: { description: "How often they are serviced now", ...json(ServiceEverySchema) },
+    400: errorResponse("invalid_request: fields names days for fewer than 7 or more than 90"),
+    404: errorResponse("not_found: no such client within the caller's cities, or they were erased"),
+  },
+});
+
 // The number is the only name it has, and no number goes in an address, so it is given up by a POST and not a DELETE.
 const releaseNumberRoute = opsRoute({
   method: "post",
@@ -232,6 +253,27 @@ function registerCity(app: App): void {
   });
 }
 
+/** Their birth year, and how often they are serviced. */
+function registerAboutThem(app: App): void {
+  app.openapi(birthYearRoute, async (c) => {
+    const change = changeOf(c, c.req.valid("param").id);
+    if ((await clientInReach(c, change.personId)) === null) return refuse(c, "not_found");
+    const { birth_year: year } = c.req.valid("json");
+    if (year !== null && !isBirthYear(year, change.now)) return refuse(c, "invalid_request", ["birth_year"]);
+    await c.env.DB.batch(birthYearStatements(c.env.DB, { ...change, surface: "ops", year }));
+    return c.json({ birth_year: year }, 200);
+  });
+
+  app.openapi(serviceEveryRoute, async (c) => {
+    const change = changeOf(c, c.req.valid("param").id);
+    if ((await clientInReach(c, change.personId)) === null) return refuse(c, "not_found");
+    const { days } = c.req.valid("json");
+    if (days !== null && !isServiceEveryDays(days)) return refuse(c, "invalid_request", ["days"]);
+    await c.env.DB.batch(serviceIntervalStatements(c.env.DB, { ...change, surface: "ops", days }));
+    return c.json(await serviceIntervalOf(c.env.DB, change.personId), 200);
+  });
+}
+
 export function registerOpsClientEdit(app: App): void {
   app.openapi(nameRoute, async (c) => {
     const { id } = c.req.valid("param");
@@ -244,14 +286,7 @@ export function registerOpsClientEdit(app: App): void {
 
   registerCity(app);
 
-  app.openapi(birthYearRoute, async (c) => {
-    const change = changeOf(c, c.req.valid("param").id);
-    if ((await clientInReach(c, change.personId)) === null) return refuse(c, "not_found");
-    const { birth_year: year } = c.req.valid("json");
-    if (year !== null && !isBirthYear(year, change.now)) return refuse(c, "invalid_request", ["birth_year"]);
-    await c.env.DB.batch(birthYearStatements(c.env.DB, { ...change, surface: "ops", year }));
-    return c.json({ birth_year: year }, 200);
-  });
+  registerAboutThem(app);
 
   app.openapi(releaseNumberRoute, async (c) => {
     const { id } = c.req.valid("param");

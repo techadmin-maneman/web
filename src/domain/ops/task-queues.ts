@@ -48,8 +48,8 @@ const daysOn = (days: number) => `+${String(days)} days`;
 const LEAVE_CONFLICT_EPISODE = `(SELECT l.id FROM technician_leave l WHERE ${LEAVE_ON_THE_DAY}
   ORDER BY l.created_at, l.id LIMIT 1)`;
 
-/** Days from the client's last visit to their next service, by their package. */
-const EVERY = everyDaysSql("pe.package");
+/** Days from the client's last visit to their next service: their own, else their package's. */
+const EVERY = everyDaysSql("pe.package", "pe.service_every_days");
 
 /** A first fit to book is a new task after each later consultation: the consultation it follows. */
 const FIRST_FIT_EPISODE = "s.consulted_start";

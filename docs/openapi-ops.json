@@ -986,6 +986,9 @@
             ],
             "description": "Ours, which they wear; null until we fit them."
           },
+          "service_every": {
+            "$ref": "#/components/schemas/ServiceEvery"
+          },
           "credits": {
             "anyOf": [
               {
@@ -1225,6 +1228,7 @@
           "birth_year",
           "current_patch",
           "our_patch",
+          "service_every",
           "credits",
           "visits",
           "payments",
@@ -1697,6 +1701,31 @@
           "due_on",
           "last_service_on",
           "next_service_on"
+        ],
+        "additionalProperties": false
+      },
+      "ServiceEvery": {
+        "type": "object",
+        "properties": {
+          "own": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their own days between service visits, 7 to 90; null to follow their package."
+          },
+          "package": {
+            "type": "integer",
+            "description": "Their package's days, which they follow while own is null."
+          }
+        },
+        "required": [
+          "own",
+          "package"
         ],
         "additionalProperties": false
       },
@@ -18225,6 +18254,7 @@
               "lead.owner",
               "client.city",
               "client.birth_year",
+              "client.service_every",
               "client.heard_from",
               "client.link_tag",
               "client.link_untag",
@@ -27493,6 +27523,26 @@
         },
         "required": [
           "birth_year"
+        ],
+        "additionalProperties": false
+      },
+      "ClientServiceEvery": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their own days between service visits, 7 to 90; null to follow their package."
+          }
+        },
+        "required": [
+          "days"
         ],
         "additionalProperties": false
       },
@@ -59611,6 +59661,7 @@
                 "lead.owner",
                 "client.city",
                 "client.birth_year",
+                "client.service_every",
                 "client.heard_from",
                 "client.link_tag",
                 "client.link_untag",
@@ -77859,6 +77910,159 @@
           },
           "400": {
             "description": "invalid_request: fields names birth_year for one before 1940, or of somebody under 18",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such client within the caller's cities, or they were erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients/{id}/service-every": {
+      "post": {
+        "summary": "Set a client's own days between service visits, or follow their package again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientServiceEvery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How often they are serviced now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceEvery"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: fields names days for fewer than 7 or more than 90",
             "content": {
               "application/json": {
                 "schema": {

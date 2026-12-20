@@ -107,3 +107,29 @@ export const ListedOwnPatchSchema = z
   })
   .strict()
   .openapi("ListedOwnPatch");
+
+/** A client's own days from one service visit to the next (docs/decisions/0426-a-clients-own-service-interval.md). */
+export const ServiceEveryDaysSchema = z.union([z.number().int(), z.null()]).openapi({
+  description: "Their own days between service visits, 7 to 90; null to follow their package.",
+});
+
+export const ServiceEverySchema = z
+  .object({
+    own: ServiceEveryDaysSchema,
+    package: z.number().int().openapi({ description: "Their package's days, which they follow while own is null." }),
+  })
+  .strict()
+  .openapi("ServiceEvery");
+
+/** The hair patch card of a client's page: theirs or ours, and how often they are serviced. */
+export const PATCH_CARD = {
+  current_patch: z.union([CurrentPatchSchema, z.null()]).openapi({
+    description:
+      "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have " +
+      "fitted them, as they wear ours.",
+  }),
+  our_patch: z
+    .union([OurPatchSchema, z.null()])
+    .openapi({ description: "Ours, which they wear; null until we fit them." }),
+  service_every: ServiceEverySchema,
+};

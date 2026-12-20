@@ -1,0 +1,49 @@
+// A client's own days from one service visit to the next (docs/decisions/0426-a-clients-own-service-interval.md), set
+// on their page or by the technician at a service visit's close. Whether they may be those days is
+// src/policy/packages.ts's to say (`SERVICE_EVERY_DAYS`).
+
+import { SERVICE_EVERY_DAYS } from "../../policy/packages.ts";
+import { everyDaysSql } from "../booking/packages.ts";
+import { auditStatementWhen, type AuditEntry, type Written } from "../platform/audit.ts";
+
+interface ServiceInterval extends Written, Pick<AuditEntry, "surface"> {
+  readonly personId: string;
+  /** Null to follow their package again. */
+  readonly days: number | null;
+}
+
+/** The days set, for a batch of the caller's; audited with them, and only where they are other than theirs. */
+export function serviceIntervalStatements(
+  db: D1Database,
+  { personId, days, surface, actor, requestId, now }: ServiceInterval,
+): D1PreparedStatement[] {
+  const changes = (person: number, given: number): string =>
+    `EXISTS (SELECT 1 FROM people p WHERE p.id = ?${String(person)} AND p.erased_at IS NULL
+       AND p.service_every_days IS NOT ?${String(given)})`;
+  const subject = { kind: "person", id: personId };
+  return [
+    auditStatementWhen(
+      db,
+      { surface, actor, action: "client.service_every", subject, requestId, detail: { days } },
+      now,
+      { sql: changes(10, 11), binds: [personId, days] },
+    ),
+    db.prepare(`UPDATE people SET service_every_days = ?2 WHERE id = ?1 AND ${changes(1, 2)}`).bind(personId, days),
+  ];
+}
+
+/** Their own days, null to follow their package, and their package's days. */
+export interface ServiceIntervalOf {
+  readonly own: number | null;
+  readonly package: number;
+}
+
+export async function serviceIntervalOf(db: D1Database, personId: string): Promise<ServiceIntervalOf> {
+  const row = await db
+    .prepare(
+      `SELECT p.service_every_days AS own, ${everyDaysSql("p.package", "NULL")} AS package FROM people p WHERE p.id = ?1`,
+    )
+    .bind(personId)
+    .first<{ own: number | null; package: number }>();
+  return { own: row?.own ?? null, package: row?.package ?? SERVICE_EVERY_DAYS.start };
+}

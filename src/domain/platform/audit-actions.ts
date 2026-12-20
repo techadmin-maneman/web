@@ -79,6 +79,9 @@ export const AUDIT_ACTIONS = [
   "client.city",
   // The year a person was born, set on their page or at their demo (docs/decisions/0422-one-profile-one-timeline.md).
   "client.birth_year",
+  // A client's own days from one service visit to the next, set on their page or at a service visit's close
+  // (docs/decisions/0426-a-clients-own-service-interval.md).
+  "client.service_every",
   "client.heard_from",
   // The campaign link ops tagged a client to, and the tag taken off (docs/decisions/0421-one-campaign-link-a-person.md).
   "client.link_tag",

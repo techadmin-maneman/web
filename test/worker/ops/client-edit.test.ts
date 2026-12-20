@@ -193,6 +193,49 @@ describe("POST /api/clients/{id}/birth-year", () => {
   });
 });
 
+describe("POST /api/clients/{id}/service-every", () => {
+  const setDays = (days: unknown, id = ARJUN) => post(ops, `/api/clients/${id}/service-every`, { days });
+  const onRecord = async () =>
+    (await (await request(ops, `/api/clients/${ARJUN}`)).json<{ service_every: unknown }>()).service_every;
+
+  it("sets their own days, for their page to read, with an audit entry of who set them", async () => {
+    expect(await onRecord()).toEqual({ own: null, package: 30 });
+    const response = await setDays(15);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ own: 15, package: 30 });
+    expect(await onRecord()).toEqual({ own: 15, package: 30 });
+    const [entry] = await audited("client.service_every");
+    expect(entry).toMatchObject({ actor: "ops@localhost", subject_kind: "person", subject_id: ARJUN });
+  });
+
+  it("takes 7 to 90 days, and refuses any other by its name", async () => {
+    for (const days of [7, 90]) expect((await setDays(days)).status, String(days)).toBe(200);
+    for (const days of [6, 91, 0, -15]) {
+      const refused = await setDays(days);
+      expect(refused.status, String(days)).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["days"] } });
+    }
+    for (const days of [15.5, "15"]) expect((await setDays(days)).status, String(days)).toBe(400);
+    expect(await onRecord()).toEqual({ own: 90, package: 30 });
+  });
+
+  it("follows the package again when emptied, and writes nothing where it is the same", async () => {
+    await setDays(15);
+    await setDays(15);
+    expect(await audited("client.service_every")).toHaveLength(1);
+    expect((await setDays(null)).status).toBe(200);
+    expect(await onRecord()).toEqual({ own: null, package: 30 });
+    expect(await audited("client.service_every")).toHaveLength(2);
+  });
+
+  it("refuses someone erased or unknown", async () => {
+    expect(await refusal(await setDays(15, NOBODY))).toEqual({ status: 404, code: "not_found" });
+    await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(ARJUN, NOW.toISOString()).run();
+    expect(await refusal(await setDays(15))).toEqual({ status: 404, code: "not_found" });
+    expect(await audited("client.service_every")).toEqual([]);
+  });
+});
+
 describe("GET /api/clients/{id}/merge/{other}", () => {
   const preview = (id = ARJUN, other = ARJUNS_OTHER) => request(ops, `/api/clients/${id}/merge/${other}`);
 
