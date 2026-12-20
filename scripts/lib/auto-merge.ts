@@ -1,9 +1,9 @@
 // Whether a pull request merges itself once a CI run passes. A workflow asks this after every run of ci. A pull
 // request merges when its branch is in this repository, the run that passed ran the full suite on its current head,
-// and it is ready for review. One that touches money, personal data or the files that decide this, or updates
-// dependencies, also waits for the reviewed label, which a push takes off (.github/workflows/review-label.yml), and any
-// pull request can be held by hand with the hold label. Who may give the label is CONTRIBUTING.md's: today whoever lands the pull request, after reading
-// it; nothing here checks who.
+// and it is ready for review. One that touches money, personal data, the files that decide this or a workflow, or that
+// updates dependencies, also waits for the reviewed label, which a push takes off (.github/workflows/review-label.yml),
+// and any pull request can be held by hand with the hold label. Who may give the label is CONTRIBUTING.md's: today
+// whoever lands the pull request, after reading it; nothing here checks who.
 //
 // It imports nothing from node_modules: its job installs nothing.
 
@@ -116,8 +116,10 @@ export const SENSITIVE_PATHS = [
   "src/routes/schemas/hair-profile",
   // Every table
   "migrations/",
-  // Which pull requests wait for a person, and every workflow, as each can hold a token or a secret
+  // Which pull requests wait for a person, what decides it included (a test follows the imports), and every workflow,
+  // as each can hold a token or a secret
   "scripts/lib/auto-merge.ts",
+  "scripts/lib/already-checked.ts",
   "scripts/ci/auto-merge.ts",
   ".github/workflows/",
 ] as const;
@@ -174,7 +176,7 @@ export function mergeVerdict(pull: PullRequest, run: Run): Verdict {
 
   const sensitive = sensitiveFiles(pull.files);
   if (sensitive.length > 0 && !pull.labels.includes(REVIEWED_LABEL)) {
-    const reason = `it touches money, personal data or the merge rule (${sensitive.join(", ")}) and waits for the ${REVIEWED_LABEL} label`;
+    const reason = `it touches money, personal data, the merge rule or a workflow (${sensitive.join(", ")}) and waits for the ${REVIEWED_LABEL} label`;
     return { merge: false, reason };
   }
 

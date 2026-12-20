@@ -24,7 +24,7 @@ const PULL: PullRequest = {
   headRepository: "o/r",
   baseRepository: "o/r",
   labels: [],
-  files: ["scripts/lib/already-checked.ts", "test/node/tooling/already-checked.test.ts"],
+  files: ["scripts/lib/pr-size.ts", "test/node/tooling/pr-size.test.ts"],
 };
 const FULL: Run = {
   conclusion: "success",
@@ -72,7 +72,7 @@ describe("a pull request touching money or personal data", () => {
   it("waits for the reviewed label with no label of any kind on it", () => {
     expect(mergeVerdict(refunds, FULL)).toEqual({
       merge: false,
-      reason: `it touches money, personal data or the merge rule (src/domain/money/refunds.ts) and waits for the ${REVIEWED_LABEL} label`,
+      reason: `it touches money, personal data, the merge rule or a workflow (src/domain/money/refunds.ts) and waits for the ${REVIEWED_LABEL} label`,
     });
   });
 
@@ -106,6 +106,7 @@ describe("a pull request touching money or personal data", () => {
       "src/routes/ops/client-record.ts",
       "src/domain/leads/lead-list.ts",
       "scripts/lib/auto-merge.ts",
+      "scripts/lib/already-checked.ts",
       "scripts/ci/auto-merge.ts",
       ".github/workflows/auto-merge.yml",
     ];
@@ -116,7 +117,7 @@ describe("a pull request touching money or personal data", () => {
     const files = [
       "test/worker/refunds.test.ts",
       "apps/ops/src/refunds.ts",
-      "scripts/lib/already-checked.ts",
+      "scripts/lib/pr-size.ts",
       "docs/decisions/0006-deployment-pipeline.md",
       "src/domain/booking/availability.ts",
     ];
@@ -137,6 +138,16 @@ describe("a pull request touching money or personal data", () => {
     const reaching = sources.filter((file) => readFileSync(file, "utf8").includes("providers/payments/"));
     expect(reaching.length).toBeGreaterThan(3);
     expect(reaching.filter((file) => sensitiveFiles([file]).length === 0)).toEqual([]);
+  });
+
+  // The job runs what it imports with a token that can merge and label: a file left out could change the rule unread.
+  it("covers everything the merge job runs", () => {
+    const running = new Set(["scripts/ci/auto-merge.ts"]);
+    for (const file of running)
+      for (const [, path = ""] of readFileSync(file, "utf8").matchAll(/(?:from|import)\s*\(?\s*"(\.[^"]+)"/g))
+        running.add(join(dirname(file), path).replaceAll("\\", "/"));
+    expect(running.size).toBeGreaterThan(2);
+    expect([...running].filter((file) => sensitiveFiles([file]).length === 0)).toEqual([]);
   });
 
   // A file renamed in the code would otherwise quietly fall out of the list.
