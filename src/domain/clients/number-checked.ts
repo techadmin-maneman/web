@@ -2,7 +2,7 @@
 // (docs/decisions/0419-a-number-not-checked.md). /book's first step and ops' Add a client keep a number before any code
 // proves it, so one digit typed wrong makes a record nobody answers on, while the person writes to us from their own.
 
-import { neverWrittenIn } from "../care/automatic-messages.ts";
+import { hasNumberSql } from "../../lib/mobile.ts";
 import { withinReach } from "./places.ts";
 
 /** The most digits an E.164 number has, with its +. */
@@ -10,14 +10,18 @@ const LONGEST_NUMBER = 16;
 
 /**
  * That the number of the person in the row `p` is shown to be theirs, as SQL: a WhatsApp code proved it, on a lead or a
- * try-on's claim, they wrote to us from it or pressed a button in its chat, signed in to the app with it, or a visit was
- * booked or held for them.
+ * try-on's claim; they wrote to us from it (kept on the chat when its messages are archived) or pressed a button in its
+ * chat; they hold a session in the app on it, kept until the sweeper deletes it; or a visit was booked or held for
+ * them. An archived chat alone shows nothing, as the archive takes chats of our messages too. A record with no number
+ * (one given up to someone else) has nothing to check.
  */
 export const numberCheckedSql = (p: string): string => `(
-  EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${p}.id AND proved.number_proved_at IS NOT NULL)
+  NOT ${hasNumberSql(`${p}.mobile_e164`)}
+  OR EXISTS (SELECT 1 FROM leads proved WHERE proved.person_id = ${p}.id AND proved.number_proved_at IS NOT NULL)
   OR EXISTS (SELECT 1 FROM tryon_jobs tried WHERE tried.person_id = ${p}.id AND tried.number_proved_at IS NOT NULL)
   OR EXISTS (SELECT 1 FROM conversations wrote WHERE wrote.mobile_e164 = ${p}.mobile_e164
-    AND NOT ${neverWrittenIn("wrote")})
+    AND (wrote.last_inbound_at IS NOT NULL
+      OR EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = wrote.id AND m.direction = 'in')))
   OR EXISTS (SELECT 1 FROM sessions signed WHERE signed.subject_kind = 'client' AND signed.subject_id = ${p}.id)
   OR EXISTS (SELECT 1 FROM slot_holds held WHERE held.person_id = ${p}.id)
   OR EXISTS (SELECT 1 FROM appointments booked WHERE booked.person_id = ${p}.id))`;
@@ -36,15 +40,17 @@ const oneDigitApart = (mobile: string): string => `SELECT substr(${mobile}, 1, p
   FROM ${PLACES}, ${DIGITS} WHERE place <= length(${mobile}) AND digit <> substr(${mobile}, place, 1)`;
 
 /**
- * The record the person in the row `p` may be, as SQL giving its ID, name and number as JSON, or NULL: someone else not
- * yet a client, first on record within a day of them, whose number is one digit apart, and whose number is checked where
- * theirs is not, or the other way round. Neither erased, nor merged into another, which erases the one let go. Only one
- * the caller reaches, the cities bound at `reach` (reachBinding), so nobody is named to staff who may not see them.
+ * The record the person in the row `p` may be, as SQL giving its ID, name and number as JSON, or NULL: while neither of
+ * the two is a client yet, someone else first on record within a day of them, whose number is one digit apart, and
+ * whose number is checked where theirs is not, or the other way round; so each of the two names the other, or neither
+ * does. Neither erased, nor merged into another, which erases the one let go; none for a record with no number. Only
+ * one the caller reaches, the cities bound at `reach` (reachBinding), so nobody is named to staff who may not see them.
  */
 export const sameAsSql = (p: string, reach: string): string => `(SELECT json_object('id', other.id, 'name', other.name,
     'mobile', other.mobile_e164)
   FROM (${oneDigitApart(`${p}.mobile_e164`)}) typo CROSS JOIN people other ON other.mobile_e164 = typo.number
-  WHERE other.erased_at IS NULL AND other.client_since IS NULL
+  WHERE ${hasNumberSql(`${p}.mobile_e164`)} AND ${p}.client_since IS NULL
+    AND other.erased_at IS NULL AND other.client_since IS NULL
     AND other.created_at BETWEEN strftime('%Y-%m-%dT%H:%M:%fZ', ${p}.created_at, '-1 day')
       AND strftime('%Y-%m-%dT%H:%M:%fZ', ${p}.created_at, '+1 day')
     AND ${numberCheckedSql("other")} <> ${numberCheckedSql(p)}

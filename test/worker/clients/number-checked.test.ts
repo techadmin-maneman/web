@@ -8,6 +8,7 @@ import { numberStanding } from "../../../src/domain/clients/number-checked.ts";
 import { aChat, aChatMessage, aHold, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 import { insertJob } from "../tryon-fixtures.ts";
 
 const TYPED = "11111111-1111-4111-8111-111111111111";
@@ -47,6 +48,22 @@ describe("a number checked", () => {
     await aChatMessage({ conversation_id: "c1", direction: "out" });
     await insertJob({ id: "j1", person_id: TYPED, number_proved_at: null });
     expect((await standing(TYPED)).number_checked).toBe(false);
+  });
+
+  it("is none for a chat archived with only our messages in it", async () => {
+    await aPerson({ id: TYPED, mobile_e164: "+919810006531", created_at: TYPED_AT });
+    await aChat({
+      person_id: TYPED,
+      mobile_e164: "+919810006531",
+      last_inbound_at: null,
+      archive_key: "archive/chats/c1.json",
+    });
+    expect((await standing(TYPED)).number_checked).toBe(false);
+  });
+
+  it("leaves nothing to check on a record whose number was given up to someone else", async () => {
+    await aPerson({ id: TYPED, mobile_e164: `released:${TYPED}`, created_at: TYPED_AT });
+    expect(await standing(TYPED)).toEqual({ number_checked: true, same_as: null });
   });
 
   it.each([
@@ -108,10 +125,14 @@ describe("possibly the same person", () => {
     expect((await standing(TYPED)).same_as).toBeNull();
   });
 
-  it("is nobody already a client", async () => {
+  it.each([
+    ["the one who wrote", WROTE],
+    ["the one typed", TYPED],
+  ])("is nobody, on either page, once %s is a client", async (_case, client) => {
     await typedThenWrote();
-    await env.DB.prepare("UPDATE people SET client_since = ?2 WHERE id = ?1").bind(WROTE, WROTE_AT).run();
+    await env.DB.prepare("UPDATE people SET client_since = ?2 WHERE id = ?1").bind(client, WROTE_AT).run();
     expect((await standing(TYPED)).same_as).toBeNull();
+    expect((await standing(WROTE)).same_as).toBeNull();
   });
 
   it("is nobody where both numbers are checked, or one record is erased", async () => {
@@ -139,5 +160,33 @@ describe("possibly the same person", () => {
       number_checked: false,
       same_as: { id: WROTE, name: "Devansh Kohli", mobile: "+919810006537" },
     });
+  });
+});
+
+describe("the tags on Leads", () => {
+  const staffAs = async (email: string, grants: readonly `${string}:${string}:${string}`[]) => {
+    await listStaff(email, grants);
+    return opsAs(person(email));
+  };
+  const tags = async (app: ReturnType<typeof opsAs>) => {
+    const { leads } = await (
+      await post(app, "/api/leads/find", {})
+    ).json<{
+      leads: { id: string; number_checked: boolean; same_as: boolean }[];
+    }>();
+    return Object.fromEntries(leads.map((lead) => [lead.id, [lead.number_checked, lead.same_as]]));
+  };
+
+  it("are on both records, and name the pair only to a caller who reaches the other record", async () => {
+    await typedThenWrote();
+    await aLead(TYPED, { city: "Delhi" });
+    await aLead(WROTE, { city: "Gurgaon" });
+    await enforce();
+    const everywhere = await staffAs("growth.all@maneman.in", ["growth:view:national"]);
+    expect(await tags(everywhere)).toMatchObject({ [TYPED]: [false, true], [WROTE]: [true, true] });
+    const delhi = await staffAs("growth.delhi@maneman.in", ["growth:view:city:Delhi"]);
+    expect(await tags(delhi)).toEqual({ [TYPED]: [false, false] });
+    const gurgaon = await staffAs("growth.gurgaon@maneman.in", ["growth:view:city:Gurgaon"]);
+    expect(await tags(gurgaon)).toEqual({ [WROTE]: [true, false] });
   });
 });

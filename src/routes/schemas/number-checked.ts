@@ -5,16 +5,17 @@ import { z } from "@hono/zod-openapi";
 
 const NumberCheckedSchema = z.boolean().openapi({
   description:
-    "Whether their number is shown to be theirs: a WhatsApp code proved it, they wrote to us from it, signed in with " +
-    "it, or a visit was booked for them.",
+    "Whether their number is shown to be theirs: a WhatsApp code proved it, on a lead or a try-on's claim; they wrote " +
+    "to us from it or pressed a button in its chat; they hold an app session on it; or a visit was booked or held for " +
+    "them. True for a record with no number, which has nothing to check.",
 });
 
 const SameAsSchema = z
   .union([z.object({ id: z.uuid(), name: z.string(), mobile: z.string() }).strict(), z.null()])
   .openapi({
     description:
-      "Another record they may be: first on record within a day of them, one digit apart, one of the two numbers " +
-      "checked and the other not; null for none.",
+      "Another record they may be, while neither is a client: first on record within a day of them, one digit apart, " +
+      "one of the two numbers checked and the other not, in the caller's cities; null for none.",
   });
 
 /** Both, as a client's record gives them beside the rest. */
