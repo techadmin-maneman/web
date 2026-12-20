@@ -545,7 +545,7 @@ test("draws a lead’s empty Refer, with no count, where the Home carries no rew
   await changed(page, "/api/me", ({ referral_reward: _gone, ...me }) => me);
   await signIn(page);
   await page.getByRole("navigation").getByRole("link", { name: appCopy.refer.title }).click();
-  await expect(page.getByText("Referrals go live after your first consultation.")).toBeVisible();
+  await expect(page.getByText("Referrals go live after your first demo.")).toBeVisible();
   await expect(page.getByText("Then, when a friend you refer is fitted, we tell you.")).toBeVisible();
 });
 
@@ -554,7 +554,7 @@ test("draws a lead’s empty Refer, with no count, where the Home carries no rew
 test("a client with no consultation done sees Refer’s empty state, with no invite to send", async ({ page }) => {
   await signIn(page);
   await page.getByRole("navigation").getByRole("link", { name: appCopy.refer.title }).click();
-  await expect(page.getByText("Referrals go live after your first consultation.")).toBeVisible();
+  await expect(page.getByText("Referrals go live after your first demo.")).toBeVisible();
   await expect(
     page.getByText("Then, when a friend you refer is fitted, you both get 3 free service visits."),
   ).toBeVisible();
@@ -569,7 +569,7 @@ test("a client not yet fitted who came with an invite is told what it gives them
   await signIn(page);
   await page.getByRole("navigation").getByRole("link", { name: appCopy.refer.title }).click();
   await expect(page.getByText("Rohit’s invite: your 3 free service visits arrive when you’re fitted.")).toBeVisible();
-  await expect(page.getByText("Your own referrals go live after your first consultation.")).toBeVisible();
+  await expect(page.getByText("Your own referrals go live after your first demo.")).toBeVisible();
 });
 
 // Refer waited for a first fit; it opens at the first consultation, with the example card until the fit's photos.

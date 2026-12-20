@@ -88,7 +88,7 @@ test("Home asks beneath each kind of card, one rule between the row and what fol
   const CARDS = {
     consultation: { type: "consultation", date: tomorrow, length_minutes: 60 },
     "first fit": firstFit,
-    "consultation and fit": { ...firstFit, one_visit: { covered: false, code: null } },
+    "demo and fit": { ...firstFit, one_visit: { covered: false, code: null } },
     "visit's day": { ...firstFit, date: today },
   };
   let visit: object = CARDS.consultation;

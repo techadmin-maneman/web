@@ -217,8 +217,8 @@ function blankAddress(which: "Mailing" | "Other"): Record<string, null> {
 }
 
 const PLAN_NAMES: Readonly<Record<Plan, string>> = {
-  consultation: "Consultation",
-  one_visit: "Consultation and fit in one visit",
+  consultation: "Demo",
+  one_visit: "Demo and fit in one visit",
   own_patch: "Service of their own patch",
 };
 

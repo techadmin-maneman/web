@@ -16,7 +16,7 @@ export const login = {
     send: "Send code on WhatsApp",
     /** Beneath Send, for a number with no booking yet. */
     newHere: "New to Mane Man?",
-    book: "Book a free consultation",
+    book: "Book a free demo",
     ended: "You’ve been signed out. Sign in to continue.",
     errors: {
       invalid: "Enter the 10-digit mobile number you booked with.",
@@ -58,9 +58,9 @@ export const login = {
     back: "Back",
     // The design's title is "We have no booking on this number"; neutral, it becomes a question.
     title: "No visit booked on this number?",
-    body: "Book a free consultation to get started.",
+    body: "Book a free demo to get started.",
     hint: "Try the number you gave us, or message us and we’ll link it.",
-    book: "Book a free consultation",
+    book: "Book a free demo",
     message: "Message us",
   },
 } as const;

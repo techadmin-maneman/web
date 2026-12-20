@@ -11,7 +11,7 @@ export const targets = {
   measure: "Measure",
   measures: {
     leads: "Leads",
-    consultations: "Consultations done",
+    consultations: "Demos done",
     new_clients: "New clients",
     active_clients: "Active clients",
     revenue: "Revenue, Rs. before GST",

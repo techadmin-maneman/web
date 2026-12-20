@@ -89,7 +89,7 @@ async function consultationExists(db: D1Database, person: Person, now: Date): Pr
   const visit =
     consultation === null
       ? { en: "service visit", hi: HINDI_SERVICE }
-      : { en: oneVisit ? "consultation and fit" : "consultation", hi: hindiVisit(oneVisit) };
+      : { en: oneVisit ? "demo and fit" : "demo", hi: hindiVisit(oneVisit) };
   const params = [firstName, visit.en, shortDate(live.date), timeRange(hours.start, hours.end)];
   const hindi = { 2: visit.hi, 3: hindiDate(live.date), 4: hindiHours(hours) };
   return { template: "consultation_exists_v2", params, hindi };

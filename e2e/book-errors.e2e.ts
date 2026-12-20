@@ -202,7 +202,7 @@ test("asks again for one visit, whose longer block may not fit where a consultat
 
   await page
     .getByRole("group", { name: referralCopy.referral.consultation.plan.legend })
-    .getByRole("radio", { name: "Consultation and fit" })
+    .getByRole("radio", { name: "Demo and fit" })
     .check();
 
   await expect(days.nth(0)).toBeDisabled();

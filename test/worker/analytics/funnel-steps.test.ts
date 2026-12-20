@@ -52,8 +52,8 @@ async function replied(personId: string, wroteAt: string | null, at: string) {
     const said = { conversation_id: chat, direction: "in", author: "client" };
     const dayBefore = new Date(new Date(wroteAt).getTime() - DAY_MS).toISOString();
     for (const { at: sentAt, text, menu } of [
-      { at: dayBefore, text: "Book consultation", menu: "book" },
-      { at: wroteAt, text: "Is the consultation free?", menu: null },
+      { at: dayBefore, text: "Book demo", menu: "book" },
+      { at: wroteAt, text: "Is the demo free?", menu: null },
     ]) {
       const row = { id: crypto.randomUUID(), ...said, text, menu, sent_at: sentAt, created_at: sentAt };
       await writeRow("chat_messages", {}, row);

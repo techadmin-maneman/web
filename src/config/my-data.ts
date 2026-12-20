@@ -67,7 +67,7 @@ export const MY_DATA = {
         window_end: time("Until"),
         status: words("Status"),
         // Booked, fitted or declined: the visit stores where it got to, not a yes or no.
-        one_visit: words("Consultation and fit in one visit"),
+        one_visit: words("Demo and fit in one visit"),
         asked_window: words("Window you asked for"),
         technician: text("Technician"),
         service_city: text("City"),
@@ -101,7 +101,7 @@ export const MY_DATA = {
         starts_at: time("Starts at"),
         pincode: text("Pincode"),
         move_kind: words("Moving a visit"),
-        one_visit: yesNo("Consultation and fit in one visit"),
+        one_visit: yesNo("Demo and fit in one visit"),
         amount: money("Amount"),
         use_credit: yesNo("Paid with a credit"),
         pay_by_link: yesNo("Paid by link"),
@@ -296,12 +296,12 @@ export const MY_DATA = {
       },
     },
     consultation_requests: {
-      title: "Consultations you asked for",
+      title: "Demos you asked for",
       fields: {
         pincode: text("Pincode"),
         requested_date: day("Day"),
         requested_window: words("Window"),
-        one_visit: yesNo("Consultation and fit in one visit"),
+        one_visit: yesNo("Demo and fit in one visit"),
         referral_code: text("Invite code"),
         discount_code: text("Discount code"),
         booked: yesNo("Booked"),

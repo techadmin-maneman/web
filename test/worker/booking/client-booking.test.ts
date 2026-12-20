@@ -211,7 +211,7 @@ describe("a consultation and fit in one visit (docs/decisions/0105-a-consultatio
       days: { date: string; starts: { starts_at: string; open: boolean }[] }[];
     }>();
     // Its own two hours, whatever the consultation and the first fit are booked for.
-    expect(offered.service).toMatchObject({ name: "Consultation and fit", minutes: 120 });
+    expect(offered.service).toMatchObject({ name: "Demo and fit", minutes: 120 });
     expect(offered.price.amount).toBe(0);
     const day = offered.days.find((each) => each.starts.some((start) => start.open));
     const start = day?.starts.find((each) => each.open);

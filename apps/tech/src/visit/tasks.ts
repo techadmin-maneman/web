@@ -61,7 +61,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
     reference: "Template on the head, front",
     how: [
       "Place the template on the head.",
-      "Check the front hairline against the consultation.",
+      "Check the front hairline against the demo.",
       "Check the sides and crown for gaps.",
     ],
     watch: "Doesn’t sit right: call the lead technician before cutting.",
@@ -90,7 +90,7 @@ const TASKS: Readonly<Record<string, TaskWords>> = localised({
   cut_and_styled: {
     title: "Cut and style",
     reference: "Blend at the sides",
-    how: ["Blend into the client’s hair at the sides and back.", "Style as agreed at the consultation."],
+    how: ["Blend into the client’s hair at the sides and back.", "Style as agreed at the demo."],
     watch: null,
   },
   aftercare_explained: {

@@ -12,7 +12,7 @@ import {
 describe("a message's params in Hindi", () => {
   it("are the English ones, but for those Hindi says differently", () => {
     const params = ["Rohit", "consultation", "Thu 24 Sep"];
-    expect(hindiParams({ params, hindi: { 2: "कंसल्टेशन" } })).toEqual(["Rohit", "कंसल्टेशन", "Thu 24 Sep"]);
+    expect(hindiParams({ params, hindi: { 2: "डेमो" } })).toEqual(["Rohit", "डेमो", "Thu 24 Sep"]);
     expect(hindiParams({ params, hindi: {} })).toEqual(params);
   });
 
@@ -20,12 +20,12 @@ describe("a message's params in Hindi", () => {
     const visit = { date: "2026-09-24", hours: { start: "11:30", end: "12:00" } };
     const when = { 3: "गुरु 24 सितंबर", 4: "सुबह 11:30 से दोपहर 12" };
     expect(hindiVisitParams({ ...visit, oneVisit: false })).toEqual({
-      2: "कंसल्टेशन",
+      2: "डेमो",
       ...when,
       5: "आपके टेक्नीशियन",
     });
     expect(hindiVisitParams({ ...visit, oneVisit: true })).toEqual({
-      2: "कंसल्टेशन और फ़िट",
+      2: "डेमो और फ़िट",
       ...when,
       5: "आपके टेक्नीशियन",
     });

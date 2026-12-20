@@ -48,7 +48,7 @@ export const words = {
     one_visit_booked_v4: "One visit booked, paid in the app",
     a: "Answer",
     lead: "Opening line",
-    titleOneVisit: "Title, consultation and fit",
+    titleOneVisit: "Title, demo and fit",
     changeYouLabel: "Change details button",
     changeLabel: "Change button",
     line1: "Address line 1",

@@ -243,7 +243,7 @@ export const areas = {
     resume: "Resume",
     title: (count: number) => keptWhole(count === 1 ? "Pause 1 pincode" : `Pause ${String(count)} pincodes`),
     until: "New clients again from",
-    hint: "No new consultations till then.",
+    hint: "No new demos till then.",
     pausing: "Pausing…",
     paused: (count: number, day: string) =>
       keptWhole(count === 1 ? `1 pincode paused till ${day}.` : `${String(count)} pincodes paused till ${day}.`),

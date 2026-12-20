@@ -34,14 +34,14 @@ const chose = (language: "en" | "hi" | null, mobile = MOBILE) =>
 const aMessage = (message: { template?: TemplateName; hindi?: Record<number, string> | undefined } = {}) => ({
   template: "consultation_booked_v1" as TemplateName,
   params: ["Rohit", "consultation"],
-  hindi: { 2: "कंसल्टेशन" } as Record<number, string> | undefined,
+  hindi: { 2: "डेमो" } as Record<number, string> | undefined,
   ...message,
 });
 const goesIn = async (message = aMessage()) => {
   const { language, params } = await inTheirLanguage(env.DB, PERSON, message);
   return [language, params[1]];
 };
-const HINDI = ["hi", "कंसल्टेशन"];
+const HINDI = ["hi", "डेमो"];
 const ENGLISH = ["en", "consultation"];
 
 describe("the language a message goes in", () => {
@@ -128,7 +128,7 @@ describe("a message to someone who chose Hindi", () => {
       {
         template: "consultation_booked_v1",
         language: "hi",
-        params: ["Rohit", "कंसल्टेशन", "गुरु 24 सितंबर", "दोपहर 12 से 12:30", "Imran", "", "", ""],
+        params: ["Rohit", "डेमो", "गुरु 24 सितंबर", "दोपहर 12 से 12:30", "आपके टेक्नीशियन", "", "", ""],
       },
     ]);
   });
@@ -136,6 +136,6 @@ describe("a message to someone who chose Hindi", () => {
   it("goes in English through the WhatsApp bridge, which has the English words alone", async () => {
     const [message] = await sentThrough(null);
     expect(message?.language).toBeUndefined();
-    expect(message?.params[1]).toBe("consultation");
+    expect(message?.params[1]).toBe("demo");
   });
 });

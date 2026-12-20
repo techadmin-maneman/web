@@ -56,7 +56,7 @@ export const referrals = {
     columns: {
       referrer: "Referrer",
       opens: "Opens",
-      consults: "Consultations",
+      consults: "Demos",
       fits: "Fits",
       granted: "Granted",
       redeemed: "Redeemed",

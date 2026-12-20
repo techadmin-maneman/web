@@ -82,12 +82,12 @@ describe("what the app asks", () => {
 
   it.each([
     ["a first fit", { type: "first_fit" }, ALL],
-    ["a consultation and fit in one visit", { type: "first_fit", one_visit: "booked" }, ALL],
+    ["a demo and fit in one visit", { type: "first_fit", one_visit: "booked" }, ALL],
     ["a service visit", { type: "service" }, null],
     ["a replacement", { type: "replacement" }, null],
-    ["a cancelled consultation", { status: "cancelled" }, null],
-    ["a consultation weeks away", { window_start: "2026-10-12T05:00:00.000Z" }, ALL],
-    ["a consultation called off with its booking", { deleted_at: "2026-09-21T06:00:00.000Z" }, null],
+    ["a cancelled demo", { status: "cancelled" }, null],
+    ["a demo weeks away", { window_start: "2026-10-12T05:00:00.000Z" }, ALL],
+    ["a demo called off with its booking", { deleted_at: "2026-09-21T06:00:00.000Z" }, null],
   ])("before %s", async (_, visit, questions) => {
     await aConsultation(visit);
     expect(await asked(EVENING_BEFORE)).toEqual(questions);

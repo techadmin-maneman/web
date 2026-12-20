@@ -36,7 +36,7 @@ export const hairSystems = {
   lede: "Every hair patch is fitted and serviced at home. The difference is the base.",
   ledeFitted: "You can change at each replacement.",
   /** A lead once consulted, who alone is given prices before their first fit (ADR 0361). */
-  ledeConsulted: "Your technician recommended one at your consultation.",
+  ledeConsulted: "Your technician recommended one at your demo.",
   firstFit: "First fit",
   replacementPrice: "Replacement",
   lasts: "Lasts",
@@ -48,7 +48,7 @@ export const hairSystems = {
   /** A service visit's interval with no price beside it, before the consultation: "Every 4 weeks". */
   everyAlone: (days: number) => capitalised(every(days)),
   /** Before the consultation, when no price is given. */
-  ledeUnpriced: "Your technician recommends one at your consultation and quotes its price.",
+  ledeUnpriced: "Your technician recommends one at your demo and quotes its price.",
   /** A first fit's or a replacement's price in its parts: "Hair patch Rs. 25,000 + service visit Rs. 1,200". */
   parts: (hairSystem: string, serviceVisit: string) =>
     keptWhole(`Hair patch ${hairSystem} + service visit ${serviceVisit}`),

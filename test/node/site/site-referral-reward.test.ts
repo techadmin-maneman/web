@@ -74,10 +74,10 @@ describe("what the landing says an invite earns", () => {
   it("says the design’s words while each side gets 3", () => {
     expect(plain(sentences(reward(3, 3)))).toEqual([
       "Get fitted and you both get 3 service visits free.",
-      "The consultation is still free; the 3 service visits do not apply.",
+      "The demo is still free; the 3 service visits do not apply.",
       "Rohit is told when you are fitted. That is when the 3 visits land.",
       "The 3 service visits land when you are fitted.",
-      "More than 12 months old. The consultation is still free; the 3 visits do not apply.",
+      "More than 12 months old. The demo is still free; the 3 visits do not apply.",
       "Home-fitted hair patches across Delhi NCR. 3 service visits free when you’re fitted.",
     ]);
     expect(referral.consultation.told(null, reward(3, 3))).toBe(
@@ -89,10 +89,10 @@ describe("what the landing says an invite earns", () => {
     const said = sentences(reward(7, 5));
     expect(said[0]).toBe("Get fitted and you get 5 service visits free. Your friend gets 7.");
     expect(plain(said.slice(1))).toEqual([
-      "The consultation is still free; the 5 service visits do not apply.",
+      "The demo is still free; the 5 service visits do not apply.",
       "Rohit is told when you are fitted. That is when the 5 visits land.",
       "The 5 service visits land when you are fitted.",
-      "More than 12 months old. The consultation is still free; the 5 visits do not apply.",
+      "More than 12 months old. The demo is still free; the 5 visits do not apply.",
       "Home-fitted hair patches across Delhi NCR. 5 service visits free when you’re fitted.",
     ]);
     expect(said.join(" ")).not.toMatch(/\b3\b/);
@@ -101,10 +101,10 @@ describe("what the landing says an invite earns", () => {
   it("writes one visit as one", () => {
     expect(plain(sentences(reward(1, 1)))).toEqual([
       "Get fitted and you both get 1 service visit free.",
-      "The consultation is still free; the 1 service visit does not apply.",
+      "The demo is still free; the 1 service visit does not apply.",
       "Rohit is told when you are fitted. That is when the 1 visit lands.",
       "The 1 service visit lands when you are fitted.",
-      "More than 12 months old. The consultation is still free; the 1 visit does not apply.",
+      "More than 12 months old. The demo is still free; the 1 visit does not apply.",
       "Home-fitted hair patches across Delhi NCR. 1 service visit free when you’re fitted.",
     ]);
   });
@@ -112,9 +112,9 @@ describe("what the landing says an invite earns", () => {
   it("promises the friend nothing where ops give the friend nothing, and still says the referrer is told", () => {
     expect(plain(sentences(reward(3, 0)))).toEqual([
       "Get fitted and your friend gets 3 service visits free.",
-      "The consultation is still free.",
+      "The demo is still free.",
       "Rohit is told when you are fitted.",
-      "More than 12 months old. The consultation is still free.",
+      "More than 12 months old. The demo is still free.",
       "Home-fitted hair patches across Delhi NCR.",
     ]);
   });
@@ -129,9 +129,9 @@ describe("what the landing says an invite earns", () => {
 
   it("gives no count while the reward is not known", () => {
     expect(plain(sentences(null))).toEqual([
-      "The consultation is still free.",
+      "The demo is still free.",
       "Rohit is told when you are fitted.",
-      "More than 12 months old. The consultation is still free.",
+      "More than 12 months old. The demo is still free.",
       "Home-fitted hair patches across Delhi NCR.",
     ]);
   });
@@ -162,7 +162,7 @@ describe("the publish gate, on what a referral earns", () => {
   it.each([
     "Get fitted and you both get three service visits free.",
     "Rohit is told when you are fitted. That is when the three visits land.",
-    "The consultation is still free; the three service visits do not apply.",
+    "The demo is still free; the three service visits do not apply.",
   ])("stops a reward spelled out in words: %s", (typed) => {
     const landing = { ...referral, booked: { ...referral.booked, credits: typed } };
     expect(publishProblems(undefined, approved, [site, landing], legalApproved)).toHaveLength(1);

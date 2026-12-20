@@ -60,7 +60,7 @@ export const rangePage = {
   sideBySide: "Side by side",
   which: {
     title: "Which one is for you?",
-    lead: "Confirmed with your technician at the consultation.",
+    lead: "Confirmed with your technician at the demo.",
   },
 };
 
@@ -129,7 +129,7 @@ const PARTING = {
   q: "Can I part my hair?",
   a: "Yes, but up close a parting can show the mesh. Natural and Celebrity show scalp.",
 };
-const PRICE = { q: "When do I hear the price?", a: "At the free consultation, before anything is fitted." };
+const PRICE = { q: "When do I hear the price?", a: "At the free demo, before anything is fitted." };
 const SINGLE_KNOTTING = {
   q: "What is single knotting?",
   a: "Each hair is tied into the base by hand, with one small knot. It lies finer and flatter than a double knot.",

@@ -138,7 +138,7 @@ test("names an At-risk client’s weeks since the last visit, a first fit to boo
     );
   await expect(row(page, "Neha Kapoor")).toContainText("Asked for 24 Sep, afternoon + first fit, morning");
   await expect(row(page, "Sanjay Arora")).toContainText(
-    "Consultation Fri 10 Sep, afternoon · not fitted · picked Mane Man Natural",
+    "Demo Fri 10 Sep, afternoon · not fitted · picked Mane Man Natural",
   );
   await expect(row(page, "Deepak Rao")).toContainText("9 weeks since last visit · due Fri 20 Aug");
   await expect(row(page, "Deepak Rao")).toContainText("24 days overdue");

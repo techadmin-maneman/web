@@ -319,7 +319,7 @@ export const SERVICES = {
     service({
       kind: "consultation",
       tier: "standard",
-      name: "Consultation",
+      name: "Demo",
       minutes: 60,
       prices: [{ amount_ex_gst: 0, gst_percent: 0, valid_from: "2026-09-22", in_force: true }],
     }),

@@ -11,7 +11,7 @@ export const dispatch = {
   /** A block's state, where it is no longer simply booked: drawn on the block itself. */
   chips: { completed: "Done", terminated: "Not done", proposal: "Move proposed", proposed: "Proposed" },
   /** The key beneath the board: a block's edge by its kind of visit. */
-  legend: { service: "Consultation or service", replacement: "Replacement", fit: "First fit", ghost: "Move proposed" },
+  legend: { service: "Demo or service", replacement: "Replacement", fit: "First fit", ghost: "Move proposed" },
   /** A job with neither a client nor a kind on it, which a title still has to name. */
   unnamed: "this visit",
   /** A day's head: how much of its working technicians' time is booked. */
@@ -35,7 +35,7 @@ export const dispatch = {
   oneVisitShort: "consult and first fit",
   /** The same four, named in full, as the drawer and the tray head a job. */
   typeNames: {
-    consultation: "Consultation",
+    consultation: "Demo",
     first_fit: "First fit",
     service: "Service visit",
     replacement: "Replacement",
@@ -45,8 +45,8 @@ export const dispatch = {
     label: "Visit type",
     all: "All types",
     service: "Service visit",
-    consultation: "Consultation",
-    one_visit: "Consultation and first fit",
+    consultation: "Demo",
+    one_visit: "Demo and first fit",
     first_fit: "First fit",
     replacement: "Replacement",
     none: "No visits of this type here.",

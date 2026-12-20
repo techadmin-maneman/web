@@ -70,9 +70,9 @@ describe("the questions' message", () => {
   });
 
   it.each([
-    ["a consultation", {}, 1],
+    ["a demo", {}, 1],
     ["a first fit", { type: "first_fit" }, 1],
-    ["a consultation and fit in one visit", { type: "first_fit", one_visit: "booked" }, 1],
+    ["a demo and fit in one visit", { type: "first_fit", one_visit: "booked" }, 1],
     ["a service visit", { type: "service" }, 0],
     ["a replacement", { type: "replacement" }, 0],
   ])("before %s", async (_, visit, count) => {
@@ -152,9 +152,9 @@ describe("the reminder that asks them", () => {
   const CONSULTATION = { personId: PERSON, type: "consultation", one_visit: null } as const;
 
   it.each([
-    ["a consultation", CONSULTATION, true],
+    ["a demo", CONSULTATION, true],
     ["a first fit", { ...CONSULTATION, type: "first_fit" }, true],
-    ["a consultation and fit in one visit", { ...CONSULTATION, type: "first_fit", one_visit: "booked" }, true],
+    ["a demo and fit in one visit", { ...CONSULTATION, type: "first_fit", one_visit: "booked" }, true],
     ["a service visit", { ...CONSULTATION, type: "service" }, false],
     ["a replacement", { ...CONSULTATION, type: "replacement" }, false],
   ] as const)("before %s", async (_, visit, asks) => {
@@ -181,12 +181,12 @@ describe("the reminder that asks them", () => {
     if ("skip" in composed) throw new Error(composed.skip);
     expect(composed.template).toBe("visit_reminder_questions_v1");
     expect(renderMessage("visit_reminder_questions_v1", composed.params)).toBe(
-      "Hi Rohit, see you tomorrow.\nYour consultation is Tue 22 Sep, 10:30–11 am, with your technician. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
+      "Hi Rohit, see you tomorrow.\nYour demo is Tue 22 Sep, 10:30–11 am, with your technician. A few questions help your technician prepare.\nNeed to move it? Open the Mane Man app.",
     );
     expect(
       renderMessage("visit_reminder_questions_v1", hindiParams(composed), HINDI_TEXTS.visit_reminder_questions_v1),
     ).toBe(
-      "नमस्ते Rohit, कल मिलते हैं।\nमंगल 22 सितंबर को सुबह 10:30 से 11 बजे के बीच आपके टेक्नीशियन के साथ आपका कंसल्टेशन है। कुछ सवालों के जवाब दें, ताकि टेक्नीशियन तैयारी कर सकें।\nसमय बदलना हो तो Mane Man ऐप खोलें।",
+      "नमस्ते Rohit, कल मिलते हैं।\nमंगल 22 सितंबर को सुबह 10:30 से 11 बजे के बीच आपके टेक्नीशियन के साथ आपका डेमो है। कुछ सवालों के जवाब दें, ताकि टेक्नीशियन तैयारी कर सकें।\nसमय बदलना हो तो Mane Man ऐप खोलें।",
     );
   });
 });

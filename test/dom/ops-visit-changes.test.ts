@@ -373,7 +373,7 @@ describe("closing a visit by hand from the console", () => {
     tick("Mane Man Luxe");
     tick("Decided against it");
     expect(text()).not.toContain("Book the first fit");
-    expect(text()).toContain("Ends as a free consultation. Nothing to pay.");
+    expect(text()).toContain("Ends as a free demo. Nothing to pay.");
     answers.push(() => refusal(503, "unavailable"));
     await press("Close visit");
     expect(sent[0]?.body.choice).toEqual({ declined: true });

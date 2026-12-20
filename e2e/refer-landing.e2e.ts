@@ -296,11 +296,11 @@ test("a code we do not know still books, without the invite’s visits", async (
 
   // Headed as /book is, with no line saying there is an invite above the one saying there is not.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(referralCopy.referral.arrival.unknown.title);
-  await expect(page).toHaveTitle("Book a free home consultation — Mane Man");
+  await expect(page).toHaveTitle("Book a free home demo — Mane Man");
   await expect(page.getByText(referralCopy.referral.arrival.unnamed)).toBeHidden();
   await expect(page.getByText(referralCopy.referral.arrival.unknown.notice)).toBeVisible();
   await expect(page.getByRole("img", { name: referralCopy.referral.arrival.card.house })).toBeVisible();
-  await expect(page.getByText("The consultation is still free; the 3 service visits do not apply.")).toBeVisible();
+  await expect(page.getByText("The demo is still free; the 3 service visits do not apply.")).toBeVisible();
   await expect(page.getByText("Get fitted and you both get 3 service visits free.")).toBeHidden();
 
   await page.getByLabel(referralCopy.referral.pincode.label).fill(SERVED.pincode);
@@ -529,7 +529,7 @@ test("a keyboard user sees which day, time and agreement has focus", async ({ pa
 
   await page.keyboard.press("Tab"); // Change the pincode
   await page.keyboard.press("Tab"); // what to book (ADR 0086)
-  await expect(page.getByRole("radio", { name: "Consultation · 60 minutes" })).toBeFocused();
+  await expect(page.getByRole("radio", { name: "Demo · 60 minutes" })).toBeFocused();
   expect(await outlineOf(page, "label")).toBe("solid 2px");
   await page.keyboard.press("Tab"); // the date strip
   await expect(
@@ -681,10 +681,10 @@ test("offers the consultation alone or with the fit in one visit, and asks ops f
   await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
 
   const plan = page.getByRole("group", { name: referralCopy.referral.consultation.plan.legend });
-  await expect(plan.getByRole("radio", { name: "Consultation · 60 minutes" })).toBeChecked();
+  await expect(plan.getByRole("radio", { name: "Demo · 60 minutes" })).toBeChecked();
   // A service of their own patch, which earns an invite nothing, is /book's alone.
   await expect(plan.getByRole("radio")).toHaveCount(2);
-  await plan.getByRole("radio", { name: "Consultation and fit" }).check();
+  await plan.getByRole("radio", { name: "Demo and fit" }).check();
   await expect(plan.getByText(/^Starts in the morning/)).toBeVisible({
     visible: (page.viewportSize()?.width ?? 0) > 760,
   });

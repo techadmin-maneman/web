@@ -552,7 +552,7 @@ test.describe("home sections", () => {
     await page.goto("/");
     const steps = page.locator('[data-section="how"] ol > li');
     await expect(steps).toHaveCount(3);
-    await expect(steps.locator("h3")).toHaveText(["Consultation at home", "The first fit", "Regular service visits"]);
+    await expect(steps.locator("h3")).toHaveText(["Demo at home", "The first fit", "Regular service visits"]);
   });
 
   // The table is on /hair-patches alone (ADR 0380).

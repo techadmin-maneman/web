@@ -9,6 +9,7 @@ import {
   MENU_PRESSES,
   MENU_WORDS,
   READY_MESSAGES,
+  READY_TO_BOOK_BEFORE,
   type ChatLanguage,
   type ChatPress,
   type MenuMessage,
@@ -72,7 +73,8 @@ export function pressOf(
 export function cameFor(text: string | null): "book" | "look" | null {
   const said = spoken(withoutRef(text ?? ""));
   const ready = (["book", "look"] as const).find((each) => spoken(READY_MESSAGES[each]) === said);
-  const press = ready ?? PRESS_BY_WORDS.get(said);
+  const before = said === spoken(READY_TO_BOOK_BEFORE) ? "book" : undefined;
+  const press = ready ?? before ?? PRESS_BY_WORDS.get(said);
   return press === "book" || press === "look" ? press : null;
 }
 

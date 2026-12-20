@@ -105,13 +105,13 @@ export const clients = {
   callLabel: (name: string, mobile: string) =>
     keptWhole(name === mobile ? `Call ${mobile}` : `Call ${name} on ${mobile}`),
   /** How far along a client is, as the prototype writes it (docs/decisions/0307-the-people-rulings.md). */
-  stages: { lead: "Lead", consulted: "Consulted", fitted: "Fitted", active: "Active" },
+  stages: { lead: "Lead", consulted: "Demo done", fitted: "Fitted", active: "Active" },
   /** In the stage's place for whoever Care marked so beside their chat. */
   notAClient: "Not a client",
   /** The line beneath a client's head, each stage by the visit that reaches it. */
   journey: {
     label: "Stage",
-    steps: { lead: "Lead", consulted: "Consultation", fitted: "First fit", active: "Active" },
+    steps: { lead: "Lead", consulted: "Demo", fitted: "First fit", active: "Active" },
   },
   /** The head's free service visits, as the client's Home writes them: "2 · use by 3 Jan 2028". */
   creditLine: (visits: number, expiry: string | null) =>
@@ -297,8 +297,8 @@ export const clients = {
       name: "Name",
       kind: "Visit",
       kinds: {
-        consultation: "Consultation",
-        one_visit: "Consultation and fit together",
+        consultation: "Demo",
+        one_visit: "Demo and fit together",
         first_fit: "First fit",
         service: "Service visit",
         replacement: "Replacement",
@@ -494,10 +494,10 @@ export const clients = {
         ends: {
           fitted: (hairPatch: string) => keptWhole(`Closing asks them to pay for ${hairPatch}.`),
           paid: (hairPatch: string) => keptWhole(`Already paid for ${hairPatch}.`),
-          later: "Ends as a consultation. Their first fit goes on Tasks to book.",
-          laterPaid: "Ends as a consultation. Refund their payment or keep it for the first fit, on Tasks.",
-          declined: "Ends as a free consultation. Nothing to pay.",
-          declinedPaid: "Ends as a free consultation. Closing refunds their payment.",
+          later: "Ends as a demo. Their first fit goes on Tasks to book.",
+          laterPaid: "Ends as a demo. Refund their payment or keep it for the first fit, on Tasks.",
+          declined: "Ends as a free demo. Nothing to pay.",
+          declinedPaid: "Ends as a free demo. Closing refunds their payment.",
         },
       },
       /** What Close visit waits for, said beneath it. */
@@ -533,7 +533,7 @@ export const clients = {
     /** "9 am to 12 pm", as the dispatch drawer writes a window. */
     time: (from: string, to: string) => keptWhole(`${from} to ${to}`),
     types: {
-      consultation: "Consultation",
+      consultation: "Demo",
       first_fit: "First fit",
       service: "Service visit",
       replacement: "Replacement",
@@ -888,7 +888,7 @@ export const clients = {
       [date, type, technician].filter((part) => part !== null).join(" · "),
     // The four visit types, as the board's caption writes one.
     types: {
-      consultation: "consultation",
+      consultation: "demo",
       first_fit: "first fit",
       service: "service visit",
       replacement: "replacement",

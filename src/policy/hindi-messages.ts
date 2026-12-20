@@ -19,7 +19,7 @@ export const hindiParams = ({ params, hindi = {} }: Message): string[] =>
   params.map((param, index) => hindi[index + 1] ?? param);
 
 /** A consultation, or one with the fit in the same visit. */
-export const hindiVisit = (oneVisit: boolean): string => (oneVisit ? "कंसल्टेशन और फ़िट" : "कंसल्टेशन");
+export const hindiVisit = (oneVisit: boolean): string => (oneVisit ? "डेमो और फ़िट" : "डेमो");
 
 /** A service visit. */
 export const HINDI_SERVICE = "सर्विस विज़िट";

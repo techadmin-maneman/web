@@ -65,8 +65,8 @@ describe("the form's pincode", () => {
     expect(data).toMatchObject({
       name: "Karan Bhatia",
       plans: [
-        { id: "consultation", title: "Consultation · 60 minutes" },
-        { id: "one_visit", title: "Consultation and fit" },
+        { id: "consultation", title: "Demo · 60 minutes" },
+        { id: "one_visit", title: "Demo and fit" },
       ],
       plan: "consultation",
       min_date: "2026-09-21",
@@ -80,7 +80,7 @@ describe("the form's pincode", () => {
 
   it("says each time, and what may be booked, in Hindi to someone who chose it", async () => {
     const { data } = await pressed("area", AREA, { language: "hi" });
-    expect(data.plans).toMatchObject([{ title: "कंसल्टेशन · 60 मिनट" }, { title: "कंसल्टेशन और फ़िट" }]);
+    expect(data.plans).toMatchObject([{ title: "डेमो · 60 मिनट" }, { title: "डेमो और फ़िट" }]);
     expect(data.times).toEqual([{ id: "none", title: "तारीख चुनें", enabled: false }]);
     const picked = await pressed("date", CHOSEN, { language: "hi" });
     expect(picked.data.times).toContainEqual({ id: "15:30", title: "दोपहर 3:30" });
@@ -225,7 +225,7 @@ describe("the form's visit", () => {
     [true, "Pay in the app before your fit. Decide against it and pay nothing."],
   ])("says how the one visit is paid for (in the app: %j)", async (payBeforeFit, description) => {
     const { data } = await pressed("plan", CHOSEN, { settings: { payBeforeFit } });
-    expect(data.plans).toContainEqual({ id: "one_visit", title: "Consultation and fit", description });
+    expect(data.plans).toContainEqual({ id: "one_visit", title: "Demo and fit", description });
   });
 
   it("offers the consultation alone where no one can fit", async () => {
@@ -304,10 +304,10 @@ describe("the form's address", () => {
     expect(await pressed("building", NOT_LISTED)).toEqual({
       screen: "CHECK",
       data: {
-        visit: "Consultation · 60 minutes, free",
+        visit: "Demo · 60 minutes, free",
         when: "Wed 23 Sep, 11:30 am–12 noon",
         where: "B-1204, Palm Grove Heights, Sector 65, Gurgaon 122018",
-        book: "Book the consultation",
+        book: "Book the demo",
         pays: false,
         to_pay: "",
         building: "Palm Grove Heights",
@@ -317,17 +317,17 @@ describe("the form's address", () => {
       },
     });
     expect((await pressed("building", { ...NOT_LISTED, plan: "one_visit" })).data).toMatchObject({
-      visit: "Consultation and fit",
-      book: "Book the consultation and fit",
+      visit: "Demo and fit",
+      book: "Book the demo and fit",
     });
   });
 
   it("is checked in Hindi by someone who chose it", async () => {
     expect((await pressed("building", NOT_LISTED, { language: "hi" })).data).toEqual({
-      visit: "कंसल्टेशन · 60 मिनट, मुफ़्त",
+      visit: "डेमो · 60 मिनट, मुफ़्त",
       when: "बुध 23 सितंबर, सुबह 11:30 से दोपहर 12",
       where: "B-1204, Palm Grove Heights, Sector 65, गुड़गांव 122018",
-      book: "कंसल्टेशन बुक करें",
+      book: "डेमो बुक करें",
       pays: false,
       to_pay: "",
       building: "Palm Grove Heights",
@@ -529,7 +529,7 @@ describe("Book, in the form", () => {
     expect(data).toMatchObject({
       error_message: "That time isn’t available. Go back and pick another.",
       when: "Wed 23 Sep, 11:30 am–12 noon",
-      book: "Book the consultation",
+      book: "Book the demo",
     });
     await expectNothingWritten();
   });

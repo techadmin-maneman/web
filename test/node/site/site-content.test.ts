@@ -199,7 +199,7 @@ describe("content", () => {
       "60 minutes · at your home",
     ]);
     expect(plain(site.faq.items[2]?.a ?? "")).toMatch(/About 60 minutes, at your home\.$/);
-    expect(plain(site.closing.title)).toBe("The consultation takes 60 minutes and costs nothing.");
+    expect(plain(site.closing.title)).toBe("The demo takes 60 minutes and costs nothing.");
     expect(plain(referral.consultation.body)).toBe("60 minutes, and free. Or have your fit in the same visit.");
     expect(referral.howItWorks.steps.map((step) => plain(step.lead))).toEqual([
       "60 minutes. Completely confidential.",
@@ -302,7 +302,7 @@ describe("the second copy round", () => {
     expect(site.hero.sequence).toContain("100% real human hair.");
     expect(pages).not.toMatch(/undetectable/i);
     expect(site.pageDescriptions.home).toContain("100% real human hair");
-    expect(referral.arrival.title).toBe("A hair patch, fitted at home. The consultation is free.");
+    expect(referral.arrival.title).toBe("A hair patch, fitted at home. The demo is free.");
   });
 
   // The brand's tagline, written as the brand writes it, ends the hero's turning line (ADR 0279).
@@ -315,7 +315,7 @@ describe("the second copy round", () => {
   it("names who comes on /book and in the try-on before anything is said of them", () => {
     expect(plain(site.booking.intro[0] ?? "")).toMatch(/^In just 60 minutes, a specialist measures/);
     expect(site.pageDescriptions.book).toMatch(
-      /^A free consultation at home in Gurgaon, 60 minutes long\. A technician measures/,
+      /^A free demo at home in Gurgaon, 60 minutes long\. A technician measures/,
     );
     expect(JSON.stringify(site.tryOn)).not.toMatch(/\bHe\b/);
   });
@@ -338,12 +338,12 @@ describe("the second copy round", () => {
 
   it("says how long the consultation takes, and the one visit without a length ops may change", () => {
     expect(referral.consultation.plan.options.map((option) => plain(option.label))).toEqual([
-      "Consultation · 60 minutes",
-      "Consultation and fit",
+      "Demo · 60 minutes",
+      "Demo and fit",
       "Service my own patch",
     ]);
     expect(referral.booked.ready.oneVisit).toBe(
-      "Consultation and fit at home. Paid through a Razorpay link once you’re fitted.",
+      "Demo and fit at home. Paid through a Razorpay link once you’re fitted.",
     );
   });
 

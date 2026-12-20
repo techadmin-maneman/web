@@ -96,7 +96,7 @@ test("a Continue pressed while the times load waits for them, and times that nev
   await expect(page.getByRole("button", { name: bookingWords.next })).toBeVisible();
 
   // The other plan asks for its own times, and says how it is paid for before they come.
-  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await page.getByRole("radio", { name: "Demo and fit" }).check();
   await expect(page.getByText(referral.consultation.plan.oneVisitInAppNote)).toBeVisible();
   await expect(page.getByText(referral.errors.network)).toHaveCount(0);
   await expect.poll(() => asked).toBe(2);
@@ -158,8 +158,8 @@ test("times asked for again wait for the last asking, whatever an earlier one co
     return route.fallback();
   });
   await openForm(page);
-  await page.getByRole("radio", { name: "Consultation and fit" }).check();
-  await page.getByRole("radio", { name: "Consultation · 60 minutes" }).check();
+  await page.getByRole("radio", { name: "Demo and fit" }).check();
+  await page.getByRole("radio", { name: "Demo · 60 minutes" }).check();
   await expect.poll(() => asked).toBe(2);
   await page.getByRole("button", { name: bookingWords.next }).click();
   const failed = page.waitForEvent("requestfailed", (request) => OPEN_WINDOWS.test(request.url()));
@@ -180,7 +180,7 @@ test("after a time is found taken, the other plan's times failing to load say wh
   await openForm(page);
   await continueAndBook(page);
   await expect(page.getByText(referral.errors.taken)).toBeVisible();
-  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await page.getByRole("radio", { name: "Demo and fit" }).check();
   await expect(page.getByText(referral.errors.network)).toBeVisible();
   await expect(page.getByText(referral.errors.taken)).toHaveCount(0);
 });
@@ -198,7 +198,7 @@ test("an address reached with no time chosen goes back to the visit for one", as
   await toAddress(page);
   await fillAddress(page);
   await page.goBack();
-  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await page.getByRole("radio", { name: "Demo and fit" }).check();
   await expect(startTimes(page).getByRole("radio")).toHaveCount(0);
   await page.goForward();
   // It waits here; tapped twice, it still goes back one step.
@@ -227,7 +227,7 @@ test("an address with no time says why there, and asks again, through Back and F
   await openForm(page);
   await toAddress(page);
   await page.goBack();
-  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await page.getByRole("radio", { name: "Demo and fit" }).check();
   const why = page.getByText(referral.errors.network);
   await expect(why).toBeVisible();
   await page.goForward();
@@ -308,7 +308,7 @@ test("on an invite with its fields marked, times that fail to load still say why
   await page.getByRole("button", { name: referral.consultation.submit }).click();
   const marked = page.getByText(/^Check the \d fields/);
   await expect(marked).toBeVisible();
-  await page.getByRole("radio", { name: "Consultation and fit" }).check();
+  await page.getByRole("radio", { name: "Demo and fit" }).check();
   await expect(page.getByText(referral.errors.network)).toBeVisible();
   await expect(marked).toHaveCount(0);
 });

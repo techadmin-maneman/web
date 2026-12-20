@@ -9,8 +9,8 @@ export const technicianPay = {
   /** The rate refused, with the most a visit may pay. */
   amountUpTo: (most: string) => keptWhole(`Enter whole rupees, up to ${most} a visit.`),
   kinds: {
-    consultation: "Consultation",
-    one_visit: "Consultation and fit",
+    consultation: "Demo",
+    one_visit: "Demo and fit",
     first_fit: "First fit",
     service: "Service visit",
     replacement: "Replacement",
@@ -97,8 +97,8 @@ export const technicianPay = {
     grade: "Grade",
     amount: "Amount",
     kindHeads: {
-      consultation: "Consultations",
-      one_visit: "Consultations and fits",
+      consultation: "Demos",
+      one_visit: "Demos and fits",
       first_fit: "First fits",
       service: "Service visits",
       replacement: "Replacements",

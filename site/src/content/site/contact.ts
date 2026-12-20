@@ -68,7 +68,7 @@ export const islandFailed = {
 /** The business as search engines read it (LocalBusiness). Only published facts. */
 export const business = {
   name: "Mane Man",
-  description: `Hair patches in 100% real human hair, fitted at your home across ${serviceArea}. The consultation is free.`,
+  description: `Hair patches in 100% real human hair, fitted at your home across ${serviceArea}. The demo is free.`,
   /**
    * The cities a build that reads none from the console names: a local one, for its tests. A deploy's build names the
    * cities ops serve (site/src/lib/served-cities.ts).

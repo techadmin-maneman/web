@@ -285,9 +285,9 @@ test("books a consultation asked for from its Tasks row, at the first start in t
     ...WINDOWS,
     kind: "consultation",
     services: [
-      { tier: "standard", name: "Consultation", minutes: 60, price: { ...SERVICE_PRICE, amount: 0, amount_ex_gst: 0 } },
+      { tier: "standard", name: "Demo", minutes: 60, price: { ...SERVICE_PRICE, amount: 0, amount_ex_gst: 0 } },
     ],
-    service: { tier: "standard", name: "Consultation", minutes: 60 },
+    service: { tier: "standard", name: "Demo", minutes: 60 },
     pays: "nothing",
   } satisfies OpsReply<"/api/visits/availability">;
   const sent: unknown[] = [];

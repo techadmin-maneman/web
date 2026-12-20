@@ -74,8 +74,8 @@ describe("an alert in the client's app", () => {
   });
 
   it.each([
-    ["a consultation with questions left", "consultation", null, "hair_questions"],
-    ["a consultation, every question answered", "consultation", ["none"], "visit_reminder"],
+    ["a demo with questions left", "consultation", null, "hair_questions"],
+    ["a demo, every question answered", "consultation", ["none"], "visit_reminder"],
     ["a service visit", "service", null, "visit_reminder"],
   ] as const)("asks the questions in the reminder for %s", async (_, type, remedies, kind) => {
     const rohit = await client();

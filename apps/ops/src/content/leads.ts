@@ -42,7 +42,7 @@ export const leads = {
     lost: "Lost",
   },
   /** Where one with a visit booked stands, by the visit. */
-  booked: { consultation: "Consultation booked", first_fit: "First fit booked", other: "Visit booked" },
+  booked: { consultation: "Demo booked", first_fit: "First fit booked", other: "Visit booked" },
   filters: {
     city: "City",
     allCities: "All cities",

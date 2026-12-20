@@ -38,7 +38,7 @@ describe("the words kept of a template", () => {
   });
 
   it("are Hindi where it went in Hindi", async () => {
-    const params = ["Rohit", "कंसल्टेशन", "गुरु 24 सितंबर", "दोपहर 12 से 12:30", "Imran", "", "", ""];
+    const params = ["Rohit", "डेमो", "गुरु 24 सितंबर", "दोपहर 12 से 12:30", "Imran", "", "", ""];
     expect(await said({ language: "hi", params })).toEqual({
       text: "नमस्ते Rohit, आपकी बुकिंग हो गई।\nआपका मुफ़्त कंसल्टेशन गुरु 24 सितंबर, दोपहर 12 से 12:30 बजे के बीच, आपके घर पर है। बदलने के लिए Mane Man ऐप खोलें।",
       buttons: ["ऐप खोलें"],

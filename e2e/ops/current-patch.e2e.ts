@@ -254,12 +254,12 @@ test("comes up on Tasks to be called about, and closes with what came of it", as
   await expect(task.getByRole("link", dial)).toHaveAttribute("href", `tel:${DEV.mobile}`);
   expect(await axeViolations(page)).toEqual([]);
   await task.getByRole("button", { name: tasks.close.patchEnding.open }).click();
-  await page.getByLabel(tasks.close.patchEnding.label).fill("Consultation booked for Saturday.");
+  await page.getByLabel(tasks.close.patchEnding.label).fill("Demo booked for Saturday.");
   await page.getByRole("button", { name: tasks.close.confirm, exact: true }).click();
   await expect
     .poll(() => closed)
     .toMatchObject({
       path: "/api/tasks/patch_ending/96000000-0000-4000-8000-000000000021/close",
-      body: { reason: "Consultation booked for Saturday." },
+      body: { reason: "Demo booked for Saturday." },
     });
 });

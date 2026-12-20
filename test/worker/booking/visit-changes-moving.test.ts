@@ -119,7 +119,7 @@ describe("moving a visit", () => {
     await booked("first_fit", THURSDAY_NOON, 0);
     await env.DB.prepare("UPDATE appointments SET one_visit = 'booked', tier = 'essential'").run();
     const answer = await get(client(), `/api/availability?type=first_fit&from=2026-09-24&moving=${VISIT}`);
-    expect(await answer.json()).toMatchObject({ service: { name: "Consultation and fit" } });
+    expect(await answer.json()).toMatchObject({ service: { name: "Demo and fit" } });
   });
 
   // A client's free move may go to anyone in their city, their own technician first (ADR 0117).

@@ -103,7 +103,7 @@ export const settings = {
     capOnlyPercent: "Only for a percentage.",
     covers: "Applies to",
     coverNames: {
-      first_fit: "First fits, and consultation-and-fit visits",
+      first_fit: "First fits, and demo-and-fit visits",
       service: "Service visits",
       replacement: "Replacements",
     },
@@ -361,7 +361,7 @@ export const settings = {
       },
       // The days the next visit turns on (docs/decisions/0086-the-next-visit-is-offered.md).
       booking_days: {
-        first_fit_lead: "Consultation to first fit",
+        first_fit_lead: "Demo to first fit",
         /** Named where a package's cadence reaches past the horizon (Settings · Packages). */
         service_every_days: "A package’s service visits",
         reminder_before_due: "Reminder before a service is due",
@@ -446,8 +446,8 @@ export const settings = {
         learning_days: "Rates learned over the last",
         enough_to_learn: "Learned once there are",
         due_booking_percent: "Due clients who book",
-        consultation_fit_percent: "Consultations that fit",
-        consultation_to_fit_days: "Consultation to fit",
+        consultation_fit_percent: "Demos that fit",
+        consultation_to_fit_days: "Demo to fit",
       },
       // The reply clock (docs/decisions/0132-the-reply-clock.md), its times to the minute (docs/decisions/0322-care-times.md).
       care_times: {
@@ -625,7 +625,7 @@ export const settings = {
    * the two late fees. Every other service is a package's (Settings · Packages, docs/decisions/0211-packages.md).
    */
   services: {
-    consultation: "Consultation",
+    consultation: "Demo",
     ownPatch: "Service, your own patch",
     lateFees: "Late fees",
     rows: { name: "Name", description: "Description", noDescription: "None", length: "Length", price: "Price" },

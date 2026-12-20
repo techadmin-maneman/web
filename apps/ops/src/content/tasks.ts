@@ -130,7 +130,7 @@ export const tasks = {
     lead_to_contact: "New lead to contact",
     lead_follow_up: "Follow-up due",
     lead_chat: "Lead to answer",
-    consultation_request: "Consultation request",
+    consultation_request: "Demo request",
     // A group the board does not draw (docs/decisions/0086-the-next-visit-is-offered.md).
     first_fit_to_book: "First fit to book",
     patch_ending: "Patch ending soon",
@@ -199,10 +199,10 @@ export const tasks = {
     lead_to_contact: "Left their details, not called yet",
     lead_follow_up: "To be contacted today",
     lead_chat: "A lead past their reply-by time",
-    consultation_request: "Asked for a consultation, none booked",
-    first_fit_to_book: "Consulted, no first fit booked",
+    consultation_request: "Asked for a demo, none booked",
+    first_fit_to_book: "Demo done, no first fit booked",
     patch_ending: "Another’s patch, near its end",
-    heard_from_missing: "After a consultation",
+    heard_from_missing: "After a demo",
     replacement_order: "Order before the replace-by date",
     made_to_order_ask: "Asked for a made-to-order piece",
     custom_order_to_send: "Paid, not yet ordered",
@@ -369,15 +369,15 @@ export const tasks = {
     /** "First fit Sat 19 Dec, 9:00 am · size, density": what of their hair profile is blank. */
     fit_details_missing: (visit: string, when: string, missing: readonly ("size" | "colour" | "density")[]) =>
       keptWhole(`${visit} ${when} · ${missing.join(", ")}`),
-    /** "Consulted Tue 22 Sep · not asked": kept on the client's page, under How they found us. */
-    heard_from_missing: (consulted: string) => keptWhole(`Consulted ${consulted} · not asked`),
+    /** "Demo done Tue 22 Sep · not asked": kept on the client's page, under How they found us. */
+    heard_from_missing: (consulted: string) => keptWhole(`Demo done ${consulted} · not asked`),
     /** "Asked for 23 Sep 2026, morning": the day nobody could book for them, self-serve booking being off. */
     consultation_request: (day: string, when: string) => keptWhole(`Asked for ${day}, ${when}`),
     /**
-     * "+ consultation and fit in one visit", after the day and window asked for: book it from the row,
+     * "+ demo and fit in one visit", after the day and window asked for: book it from the row,
      * paid for once the client is fitted.
      */
-    withOneVisit: "+ consultation and fit together",
+    withOneVisit: "+ demo and fit together",
     /**
      * ", code WEDDNG25", after the one visit: the discount code the client gave on the form, which the
      * booking from the row starts with (docs/decisions/0108-discount-codes.md).
@@ -390,12 +390,12 @@ export const tasks = {
     withFirstFit: (when: string | null) =>
       keptWhole(when === null ? "+ first fit" : `+ first fit, ${when.toLowerCase()}`),
     /**
-     * "Consultation Thu 10 Sep, morning · not fitted · picked Mane Man Natural". The window is the consultation's,
+     * "Demo Thu 10 Sep, morning · not fitted · picked Mane Man Natural". The window is the consultation's,
      * which the fit is booked in from the row; none where a fit cannot start in it. The product is the one the client
      * picked on Options, where they did. The task goes when the client books.
      */
     first_fit_to_book: (consulted: string, when: string | null, picked: string | null) => {
-      const visit = when === null ? `Consultation ${consulted}` : `Consultation ${consulted}, ${when.toLowerCase()}`;
+      const visit = when === null ? `Demo ${consulted}` : `Demo ${consulted}, ${when.toLowerCase()}`;
       return keptWhole(picked === null ? `${visit} · not fitted` : `${visit} · not fitted · picked ${picked}`);
     },
     /** "Service visit · Tue 22 Sep, 9:00 am · no technician": send someone from the board. */

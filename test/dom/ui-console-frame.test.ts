@@ -345,10 +345,7 @@ describe("a rule's figures, two to a row in a drawer", () => {
         { value: !inDrawer },
         createElement(SettingPairs, {
           label: "No-show charge",
-          children: [
-            createElement("div", { key: "a" }, "Consultation"),
-            createElement("div", { key: "b" }, "First fit"),
-          ],
+          children: [createElement("div", { key: "a" }, "Demo"), createElement("div", { key: "b" }, "First fit")],
         }),
       ),
     );
@@ -356,7 +353,7 @@ describe("a rule's figures, two to a row in a drawer", () => {
   it("names the pair's group where it is given a name, and holds its rows in order", () => {
     const markup = pairs(true);
     expect(markup).toMatch(/^<div class="[^"]+" role="group" aria-label="No-show charge">/);
-    expect(markup.indexOf("Consultation")).toBeLessThan(markup.indexOf("First fit"));
+    expect(markup.indexOf("Demo")).toBeLessThan(markup.indexOf("First fit"));
     expect(renderToStaticMarkup(createElement(SettingPairs, { children: "x" }))).not.toContain("role=");
   });
 

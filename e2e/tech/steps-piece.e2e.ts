@@ -771,7 +771,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     // Leaving without one of ours, they are asked what they wear.
     const none = await wearsNone(page);
     await stepAction(page).click();
-    await expect(page.getByText(/^Rohit M\. · .+ · free consultation$/)).toBeVisible();
+    await expect(page.getByText(/^Rohit M\. · .+ · free demo$/)).toBeVisible();
     // Declined, the client is not going ahead with the fit, and the close says so.
     expect(writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done", going_ahead: false, ...none });
   });
