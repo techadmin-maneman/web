@@ -149,6 +149,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "timeline -> clients",
   "timeline -> leads",
   "timeline -> money",
+  "timeline -> try-on",
   "try-on -> attribution",
   "try-on -> booking",
   "try-on -> clients",

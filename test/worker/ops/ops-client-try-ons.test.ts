@@ -16,6 +16,7 @@ const HELD = "77777777-7777-4777-8777-777777777771";
 const LOOK_GONE = "77777777-7777-4777-8777-777777777772";
 const ALL_GONE = "77777777-7777-4777-8777-777777777773";
 const NOT_PROVED = "77777777-7777-4777-8777-777777777774";
+const LEFT = "77777777-7777-4777-8777-777777777775";
 
 let ops: App;
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
@@ -60,10 +61,11 @@ describe("a person's try-ons, with their photographs", () => {
     expect(await views()).toEqual([]);
   });
 
-  it("leave out one claimed without a proved number, one that failed, one being made, and anyone else's", async () => {
+  it("leave out one claimed without a proved number, one that failed, one being made, one left before its look was asked for, and anyone else's", async () => {
     await person(OTHER, "Vikram Sethi", "+919810000002");
     await aLook(NOT_PROVED, DAY_MS, { number_proved_at: null });
-    await aLook(HELD, DAY_MS, { state: "failed" });
+    await aLook(HELD, DAY_MS, { state: "failed", result_key: null });
+    await aLook(LEFT, 2 * DAY_MS, { state: "expired", result_key: null });
     await aLook(LOOK_GONE, MINUTE_MS, { state: "rendering", result_key: null });
     await aLook(ALL_GONE, DAY_MS, { person_id: OTHER });
     expect(await listed()).toEqual([]);

@@ -6,6 +6,7 @@
 
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
+import { lookMadeSql } from "../try-on/client-try-ons.ts";
 import { chatLines, chatNoteLines, contactLines, stageLines } from "./lead-lines.ts";
 import { CLIENT, newest, NOBODY, rowsOf, staff, type TimelineLine } from "./lines.ts";
 import { taskIsAbout } from "./task-people.ts";
@@ -39,9 +40,9 @@ function linesOfTask(row: TaskRow): TimelineLine[] {
   return [opened, { ...task, id: `closed ${row.id}`, at: row.closed_at, event: "closed" }];
 }
 
-/** Only those made with their proved number, as the client app shows them (docs/decisions/0082-try-ons-in-the-app.md). */
+/** Only those made with their proved number, as Photos lists them (docs/decisions/0082-try-ons-in-the-app.md). */
 const TRY_ONS = `SELECT j.id, j.created_at AS at, j.stage, j.hair_color FROM tryon_jobs j
-  WHERE j.person_id = ?1 AND j.state <> 'failed' AND j.number_proved_at IS NOT NULL ${newest("j.created_at")}`;
+  WHERE j.person_id = ?1 AND j.number_proved_at IS NOT NULL AND ${lookMadeSql("j")} ${newest("j.created_at")}`;
 
 const CONSENTS = `SELECT id, created_at AS at, purpose, granted, source FROM consents WHERE person_id = ?1
   ${newest("created_at")}`;

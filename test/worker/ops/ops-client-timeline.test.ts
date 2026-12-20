@@ -35,12 +35,12 @@ const aNote = (body: string, at: string, takenOffAt: string | null = null) =>
     ...[crypto.randomUUID(), PERSON, body, NEHA, at, takenOffAt],
   );
 
-const aTryOn = (id: string, provedAt: string | null, state = "ready") =>
+const aTryOn = (id: string, provedAt: string | null, state = "ready", resultKey: string | null = `results/${id}`) =>
   run(
     `INSERT INTO tryon_jobs (id, created_at, upload_key, state, stage, photo_consent_version, photo_consent_at, ip_hash,
-       request_id, person_id, number_proved_at)
-     VALUES (?1, '2026-08-30T15:42:00.000Z', ?1, ?3, 'crown', 'photo-v2', '2026-08-30T15:42:00.000Z', 'h', 'r', ?2, ?4)`,
-    ...[id, PERSON, state, provedAt],
+       request_id, person_id, number_proved_at, result_key)
+     VALUES (?1, '2026-08-30T15:42:00.000Z', ?1, ?3, 'crown', 'photo-v2', '2026-08-30T15:42:00.000Z', 'h', 'r', ?2, ?4, ?5)`,
+    ...[id, PERSON, state, provedAt, resultKey],
   );
 
 const span = (id: string, group: string, subject: string, opened: string, closed: string | null) =>
@@ -232,11 +232,15 @@ describe("GET /api/clients/{id}/timeline", () => {
     expect((await of("task")).map(({ group }) => group)).toEqual(["number_change", "lead_follow_up"]);
   });
 
-  it("shows a try-on made with their proved number, and none without or that failed", async () => {
+  it("shows a try-on made with their proved number, its look deleted since or not, and none without or with no look made", async () => {
     await aTryOn("proved", "2026-08-30T15:50:00.000Z");
     await aTryOn("not-proved", null);
-    await aTryOn("failed", "2026-08-30T15:50:00.000Z", "failed");
+    await aTryOn("failed", "2026-08-30T15:50:00.000Z", "failed", null);
+    await aTryOn("rendering", "2026-08-30T15:50:00.000Z", "rendering", null);
+    await aTryOn("left-at-the-gate", "2026-08-30T15:50:00.000Z", "expired", null);
     expect(await of("try_on")).toEqual([expect.objectContaining({ id: "proved", stage: "crown", colour: null })]);
+    await run("UPDATE tryon_jobs SET state = 'expired' WHERE id = 'proved'");
+    expect(await of("try_on")).toEqual([expect.objectContaining({ id: "proved" })]);
   });
 
   it("shows each consent given and taken back, and only the notes still on", async () => {

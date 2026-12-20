@@ -69,6 +69,7 @@ interface TryOnRow {
   state: JobState;
   stage: string | null;
   hair_color: string | null;
+  look_made: number;
   result_key: string | null;
   expires_at: string | null;
   photo_consent_version: string;
@@ -79,8 +80,15 @@ interface TryOnRow {
   last_look_at: string;
 }
 
+/**
+ * Whether a look came of the try-on `job`, in SQL. Its key outlives the image: a job claimed and left before its look was
+ * asked for has none, though it expires as one made does (docs/decisions/0104-the-try-ons-look-on-whatsapp-only.md).
+ */
+export const lookMadeSql = (job: string): string => `${job}.result_key IS NOT NULL`;
+
 const COLUMNS = `j.id, j.created_at, j.upload_key, j.uploaded_at, j.upload_deleted_at, j.parent_job_id, j.state, j.stage, j.hair_color,
   j.result_key, j.expires_at, j.photo_consent_version, j.copy_key, j.kept_at, j.kept_look_key,
+  ${lookMadeSql("j")} AS look_made,
   (SELECT MAX(o.created_at) FROM tryon_jobs o WHERE o.upload_key = j.upload_key) AS last_look_at`;
 
 /** When the sweeper deletes the photograph: an hour after the last look asked of it. Null once it is gone. */
@@ -185,7 +193,7 @@ interface PersonTryOn {
 export async function personTryOns(db: D1Database, personId: string, now: Date): Promise<PersonTryOn[]> {
   const tryOns = await heldTryOns(db, personId, now);
   return tryOns
-    .filter(({ row }) => row.uploaded_at !== null && (row.state === "ready" || row.state === "expired"))
+    .filter(({ row }) => row.look_made === 1)
     .map(({ row, photo, look }) => ({
       ...{ id: row.id, made_on: indiaDate(new Date(row.created_at)), stage: row.stage, colour: row.hair_color },
       ...{ photo: photo !== null, look: look !== null },
