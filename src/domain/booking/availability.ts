@@ -12,7 +12,7 @@ import { isOwnPatch, OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { unitsFor } from "../../policy/visit-length.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
 import { startOffers, type StartOffer } from "./start-offers.ts";
-import { FITTED } from "../clients/fitted.ts";
+import { FITTED, theirsDueOnSql } from "../clients/fitted.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { type Moving, type Technician } from "./occupancy.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
@@ -52,7 +52,8 @@ const STAGE = `SELECT
     OR EXISTS (SELECT 1 FROM slot_holds WHERE person_id = ?1 AND type = 'service'
       AND (${PAID_HOLD} OR ${heldOnLink("slot_holds", "?3")}))
     AS service_live,
-  (${WORN_DUE_ON}) AS worn_due_on`;
+  (${WORN_DUE_ON}) AS worn_due_on,
+  ${theirsDueOnSql("?1")} AS theirs_due_on`;
 
 interface StageRow {
   fitted: number;
@@ -64,6 +65,8 @@ interface StageRow {
   /** A service visit the same, or on a payment link ops sent that is open: one we have not fitted has one at a time. */
   service_live: number;
   worn_due_on: string | null;
+  /** The same of another brand's we have serviced (theirsDueOnSql). */
+  theirs_due_on: string | null;
 }
 
 /**
@@ -71,7 +74,7 @@ interface StageRow {
  * A consultation, a first fit or a service of their own patch is booked once at a time: not while one is still to
  * happen (liveVisitOf). A replacement only from the first day of the month the hair system in wear falls due, within how
  * far ahead a visit may be booked, and not while one is booked (ADR 0253). One owed free, by a remake or a recall, is
- * ops' to book.
+ * ops' to book. Where we service another brand's, a first fit from the month that falls due, consulted or not (ADR 0425).
  */
 export async function bookableTypes(
   db: D1Database,
@@ -92,7 +95,9 @@ export async function bookableTypes(
   const ownPatch: VisitType[] = row?.service_live === 1 ? [] : ["service"];
   if (row?.consulted === 1)
     return row.first_fit_live === 1 || owes("first_fit") ? ownPatch : ["first_fit", ...ownPatch];
-  return row?.consultation_live === 1 ? ownPatch : ["consultation", ...ownPatch];
+  const other: VisitType[] = row?.consultation_live === 1 ? ownPatch : ["consultation", ...ownPatch];
+  const due = row === null || row.first_fit_live === 1 || owes("first_fit") ? null : row.theirs_due_on;
+  return replacementOpens(due, addDays(indiaDate(now), 1), inputs) === null ? other : ["first_fit", ...other];
 }
 
 function replacementBookable(row: StageRow, owed: boolean, now: Date, days: NextVisitDays): boolean {

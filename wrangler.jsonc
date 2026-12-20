@@ -152,7 +152,7 @@
     // No ad account is read locally (docs/decisions/0400-ad-spend-from-the-ad-accounts.md).
     "AD_SPEND_PROVIDER": "none",
     "META_AD_ACCOUNT_ID": "",
-    // GA4's property, whose visits Marketing reads; none locally (docs/decisions/0425-the-marketing-page.md).
+    // GA4's property, whose visits Marketing reads; none locally (docs/decisions/0426-the-marketing-page.md).
     "GA4_PROPERTY_ID": "",
     // GA4's Measurement Protocol, stubbed: a send is logged and taken (docs/decisions/0362-tryon-look-shared.md).
     "GA4_MP_PROVIDER": "stub",

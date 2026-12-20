@@ -50,6 +50,8 @@ describe("Home’s prompt for the next visit", () => {
       line: "Your replacement is due in October.",
       book: "Book it for then",
     });
+    // Another brand's is replaced by our first fit, and said the same way.
+    expect(nextVisitWords({ ...coming, type: "first_fit" }, "2026-10")).toEqual(nextVisitWords(coming, "2026-10"));
   });
 });
 

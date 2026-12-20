@@ -1,6 +1,6 @@
 // What our ads cost, read from each ad account by the day, the campaign and the ad
 // (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): Google Ads' API and Meta's Marketing API, read only; and the
-// site's visits from GA4's Data API (docs/decisions/0425-the-marketing-page.md). Only this file knows which
+// site's visits from GA4's Data API (docs/decisions/0426-the-marketing-page.md). Only this file knows which
 // implementation runs. An account with no credentials, or switched off, is null.
 
 import type { AdSpendSettings } from "../../config/ad-spend.ts";

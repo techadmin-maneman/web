@@ -1,4 +1,4 @@
-// The site's visits as the hourly read keeps them from GA4 (ADR 0425): written again whole for the range; a failure or
+// The site's visits as the hourly read keeps them from GA4 (ADR 0426): written again whole for the range; a failure or
 // an empty answer after some leaves them as they were and is told of; no property set reads nothing. Every source,
 // campaign and count here is made up.
 

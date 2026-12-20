@@ -2,11 +2,14 @@
 // narrowed to a view and the header's city, the view kept in the address, a page at a time
 // (docs/decisions/0307-the-people-rulings.md). Every name and number is made up.
 
-import type { Request } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, chooseCity, json, signedInLocally, type OpsReply } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { ownPatchList as own } from "../../apps/ops/src/content/own-patch-list.ts";
+import { pageWidth } from "./page-width.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 const words = opsCopy.clients.list;
 
@@ -20,6 +23,7 @@ const ROHIT = {
   under_way: false,
   package: "Natural hair patch",
   paid: 3540000,
+  own_patch: null,
 };
 const KABIR = {
   id: "11111111-1111-4111-8111-111111111113",
@@ -31,6 +35,7 @@ const KABIR = {
   under_way: false,
   package: null,
   paid: 0,
+  own_patch: null,
 };
 const LISTED = {
   clients: [ROHIT, KABIR],
@@ -112,6 +117,25 @@ test("lists those a task waits on, and leaves out their count where the board wa
   await expect.poll(() => asked.at(-1)).toBe("?view=needs");
 });
 
+test("keeps an amount in crores on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const paid = [{ ...ROHIT, paid: 1_234_567_800 }, KABIR];
+  await answer(page, {
+    "GET /api/clients": json({ ...LISTED, clients: paid }),
+    "GET /api/whoami": signedInLocally(["Gurgaon", "Noida"]),
+  });
+  await page.goto("/clients");
+  const amount = page.getByRole("cell", { name: "Rs. 1,23,45,678" });
+  await expect(amount).toBeVisible();
+  const lines = await amount.evaluate((cell) => {
+    const words = document.createRange();
+    words.selectNodeContents(cell);
+    return new Set([...words.getClientRects()].map(({ top }) => Math.round(top))).size;
+  });
+  expect(lines).toBe(1);
+  await expectTableFits(page, page.getByRole("table"), { to: 1180 });
+});
+
 // Its rows stood 4 px left of the search over them.
 test("starts a phone's rows where the search over them starts", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -130,4 +154,87 @@ test("opens the whole list at an old address that asked for the fitted alone", a
   await page.goto("/clients?view=fitted&source=meta_ads");
   expect(new URL((await asked).url()).search).toBe("?source=meta_ads");
   await expect(page.getByRole("radiogroup", { name: words.view }).getByRole("radio", { name: /^All/ })).toBeChecked();
+});
+
+/** Those who wear another brand's hair patch: a service past due, the next one booked, and one little is known of. */
+const wearer = (nth: number, name: string, over: object, patch: object) => ({
+  ...{ ...KABIR, stage: "active" as const, id: `11111111-1111-4111-8111-${String(nth).padStart(12, "0")}` },
+  ...{ name, mobile: `+9198100044${String(nth)}`, city: "Delhi", ...over },
+  own_patch: {
+    ...{ brand: "Quillon Hair", kind: "silk" as const, ends_month: "2027-02", added_at: "2026-10-18T06:00:00.000Z" },
+    ...{ added_from: "booking" as const, added_by: null, services_done: 1 },
+    ...{ last_service_on: "2026-11-08", next_service_on: "2026-12-08", ...patch },
+  },
+});
+const WEARERS = {
+  ...LISTED,
+  ...{ counts: { all: 3, booked: 1, nothing_booked: 2, needs: 1 }, next_cursor: null },
+  clients: [
+    wearer(31, "Imran Qureshi", {}, {}),
+    wearer(...([32, "Sameer Anand", { next_visit: "2026-12-23T05:00:00.000Z", city: "Gurgaon" }] as const), {
+      brand: "Norvane",
+      added_from: "demo",
+      services_done: 3,
+      last_service_on: "2026-11-23",
+    }),
+    wearer(...([33, "Dhruv Nair", { city: "Noida" }] as const), {
+      brand: null,
+      kind: "not_known",
+      ends_month: null,
+      added_from: "console",
+      added_by: "pooja@maneman.test",
+    }),
+  ],
+} satisfies OpsReply<"/api/clients">;
+
+const openWearers = async (page: Page) => {
+  await page.clock.setFixedTime("2026-12-15T06:30:00.000Z");
+  await answer(page, {
+    "GET /api/clients": (route) =>
+      json(new URL(route.request().url()).searchParams.get("hair_patch") === "own" ? WEARERS : LISTED)(route),
+  });
+};
+
+test("narrows to those who wear another brand's hair patch, in columns of their own", async ({ page }) => {
+  await openWearers(page);
+  await page.goto("/clients");
+  await page.getByLabel(own.patch, { exact: true }).selectOption({ label: own.own });
+  await expect(page).toHaveURL(/hair_patch=own/);
+  const table = page.getByRole("region", { name: opsCopy.clients.title, exact: true }).getByRole("table");
+  const row = (name: string) => table.getByRole("row").filter({ hasText: name });
+  await expect(table.getByRole("columnheader")).toHaveText([
+    ...[words.name, words.city, own.patch, own.added, own.servicesDone, own.lastService, own.nextDue, words.stage],
+  ]);
+  for (const told of ["Quillon Hair", own.addedFrom.booking, "8 Nov", "Tue 8 Dec"])
+    await expect(row("Imran Qureshi")).toContainText(told);
+  await expect(row("Sameer Anand")).toContainText("Wed 23 Dec");
+  await expect(row("Sameer Anand")).toContainText(own.booked);
+  await expect(row("Dhruv Nair")).toContainText(own.brandNotKnown);
+  await expect(row("Dhruv Nair")).toContainText("Pooja");
+  expect(await axeViolations(page)).toEqual([]);
+  await expectTableFits(page, table);
+
+  // Narrower, the day and where it was recorded share a line beneath the patch.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(row("Imran Qureshi")).toContainText(own.addedThen.booking);
+});
+
+test("says none match, not that there are no clients yet, where nobody wears another brand's", async ({ page }) => {
+  const nobody = { ...WEARERS, clients: [], counts: { all: 0, booked: 0, nothing_booked: 0, needs: 0 } };
+  await answer(page, { "GET /api/clients": json(nobody) });
+  await page.goto("/clients?hair_patch=own");
+  await expect(page.getByText(words.none, { exact: true })).toBeVisible();
+  await page.goto("/clients");
+  await expect(page.getByText(words.noneYet, { exact: true })).toBeVisible();
+});
+
+test("lists them on a phone by whose hair patch it is and when they are due", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openWearers(page);
+  await page.goto("/clients?hair_patch=own");
+  const row = (name: string) => page.getByRole("main").getByRole("listitem").filter({ hasText: name });
+  await expect(row("Imran Qureshi")).toContainText("Due Tue 8 Dec");
+  await expect(row("Sameer Anand")).toContainText("Norvane");
+  await expect(row("Sameer Anand")).not.toContainText(own.due("").trim());
+  expect(await pageWidth(page)).toBe(390);
 });

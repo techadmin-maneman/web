@@ -80,6 +80,8 @@ function stageSaid(line: Of<"stage">): Said {
       done: true,
     };
   const icon = ACTION_ICONS.flag;
+  if (line.event === "tagged" || line.event === "untagged")
+    return { icon: ACTION_ICONS.tag, what: copy.stages[line.event](line.campaign), opens: "referrals" };
   if (line.event === "fitted") return { icon, what: copy.stages.fitted, opens: "visits", done: true };
   const what = line.event === "lost" ? copy.stages.lost(line.reason) : copy.stages.reopened;
   return { icon, what, text: line.text, opens: "referrals" };

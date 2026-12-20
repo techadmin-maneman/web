@@ -3,6 +3,7 @@
 // event and queues it (src/routes/hooks/razorpay.ts); its consumer applies it here (src/queues/razorpay.ts). Razorpay
 // delivers at least once and not in order, so every step is safe to apply twice.
 
+import { refundIfUnserviced } from "./visit-given-back.ts";
 import { z } from "zod";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { Logger } from "../../log.ts";
@@ -130,7 +131,9 @@ async function linkEvent(basis: EventBasis, link: RazorpayPaymentLink, payment: 
   }
   const visit = await linkPaid(db, { link, payment }, hashSalt, now);
   log.info("razorpay_hook_link_paid", { ours: visit !== null });
-  if (visit !== null) await cancelLinkPaidElsewhere(basis, { visit, razorpayLinkId: link.id }, now);
+  if (visit === null) return;
+  await cancelLinkPaidElsewhere(basis, { visit, razorpayLinkId: link.id }, now);
+  await refundIfUnserviced(db, basis, visit.appointmentId, now);
 }
 
 /**

@@ -1,5 +1,5 @@
 // The Marketing page's calls, made with the console's client (../api.ts): what each channel, campaign and ad cost and
-// brought in the days chosen, and the people behind one of its counts (docs/decisions/0425-the-marketing-page.md).
+// brought in the days chosen, and the people behind one of its counts (docs/decisions/0426-the-marketing-page.md).
 
 import type { DayRange } from "@maneman/ui/calendar-days";
 import type { Success } from "@maneman/web-kit/api";

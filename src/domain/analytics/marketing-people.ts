@@ -1,4 +1,4 @@
-// The people behind one of the Marketing page's counts (docs/decisions/0425-the-marketing-page.md): those
+// The people behind one of the Marketing page's counts (docs/decisions/0426-the-marketing-page.md): those
 // ./marketing.ts counts under a row, placed by the same rule, listed as Growth's Cohorts list them.
 
 import type { LeadStep } from "../../policy/leads.ts";

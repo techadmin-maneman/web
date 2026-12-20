@@ -347,6 +347,8 @@ export const STOP_LINKS: Readonly<Partial<Record<MessageKind, MessagePurpose>>> 
   fit_last_nudge: "whatsapp_launches",
   review_request: "whatsapp_launches",
   referral_nudge: "whatsapp_launches",
+  own_patch_welcome: "whatsapp_launches",
+  own_patch_nudge: "whatsapp_launches",
   // A cohort's message asks as a nudge does, under the same consent.
   cohort_message: "whatsapp_launches",
 };
@@ -424,6 +426,9 @@ export const MESSAGE_CLASSES: Readonly<Record<MessageKind, MessageClass>> = {
   fit_last_nudge: "automatic", // scheduled
   review_request: "automatic", // scheduled
   referral_nudge: "automatic", // scheduled
+  own_patch_welcome: "automatic", // staff or a technician marked them
+  own_patch_nudge: "automatic", // scheduled
+  own_patch_care: "automatic", // scheduled
   cohort_message: "automatic", // Growth's send to a cohort, not the client's own action
 };
 

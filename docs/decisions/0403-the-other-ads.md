@@ -35,7 +35,7 @@ the Reddit ad's link was made as a partner's. An e-mail of ours counted as Direc
 ## Amended 21 December 2026: the Reddit link was a post
 
 The link `reddit-launch-offer` was an unpaid post in a city's subreddit, not an ad: point 5 took it for one. Migration
-0294 makes it `reddit` and `social`, counts the visits it brought as Organic social, and reads again the channels of the
+0298 makes it `reddit` and `social`, counts the visits it brought as Organic social, and reads again the channels of the
 people they brought, as 0276 reads them; someone tagged to it comes by Organic social. A person who came by an ad
 before it keeps the ad's channel. Nothing is sent to the ad platforms again. Reddit Ads stays in the list for a real
 Reddit ad. A visit by the link from now on is a post by itself, as its tags are the link's. Test:

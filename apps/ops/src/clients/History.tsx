@@ -60,9 +60,3 @@ function issuesOf(issues: ClientRecord["history"]["issues"]): string {
   if (issues.raised === 0) return copy.noIssues;
   return issues.open === 0 ? String(issues.raised) : copy.issues(issues.raised, issues.open);
 }
-
-/** The hair system they wear, by its piece's base. A client fitted with none recorded says so, rather than none fitted. */
-export const hairSystemOf = (history: ClientRecord["history"], fitted = false): string => {
-  if (history.hair_system !== null) return history.hair_system;
-  return fitted ? clients.pieceNotRecorded : clients.noPiece;
-};

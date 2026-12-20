@@ -16,6 +16,7 @@ import {
   tabName,
 } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { erasure } from "../../apps/ops/src/content/erasure.ts";
 import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
@@ -39,8 +40,7 @@ test("counts the client’s visits and replacements, and the month their piece f
   await expect(fact("Issues raised")).toHaveText(opsCopy.clients.history.issues(1, 1));
   const glance = factIn(page, opsCopy.clients.glance.title);
   await expect(glance(opsCopy.clients.glance.visits)).toHaveText("6");
-  await expect(glance(opsCopy.clients.glance.hairSystem)).toHaveText("Essential 10×8");
-  await expect(glance(opsCopy.clients.glance.replaceBy)).toHaveText("Mar 2028");
+  await expect(factIn(page, currentPatch.title)(currentPatch.ends)).toHaveText("1 Mar 2028");
 });
 
 test("writes a client with no record in words, and their true noughts as noughts", async ({ page }) => {
@@ -50,9 +50,6 @@ test("writes a client with no record in words, and their true noughts as noughts
   await expect(fact("Issues raised")).toHaveText(opsCopy.clients.history.noIssues);
   await expect(fact("Service visits")).toHaveText("0");
   const glance = factIn(page, opsCopy.clients.glance.title);
-  // The hair system and its replace-by date, both at a glance.
-  await expect(glance(opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.noPiece);
-  await expect(glance(opsCopy.clients.glance.replaceBy)).toHaveText(`—${opsCopy.states.none}`);
   await expect(glance(opsCopy.clients.glance.paid)).toHaveText("Rs. 0");
   await expect(glance(opsCopy.clients.glance.visits)).toHaveText("0");
 });

@@ -1219,7 +1219,7 @@ export interface paths {
         put?: never;
         /**
          * Answer the questions before a visit
-         * @description Fills in what the client's hair profile does not have, as a new version. What we have already is kept, and once they have answered, a second answer changes nothing.
+         * @description Fills in what the client's hair profile does not have, as a new version, and what nobody has said of another brand's hair patch they wear. What we have already is kept, and once they have answered, a second answer changes nothing.
          */
         post: {
             parameters: {
@@ -3276,6 +3276,8 @@ export interface paths {
                 query?: {
                     /** @description The wording the app showed. An app that says none is one from when there was only the first */
                     wording?: "2026-12-14" | "2026-12-20";
+                    /** @description The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent. One that is not the visit's price agrees to the line alone */
+                    price?: number;
                 };
                 header?: never;
                 path?: never;
@@ -7333,10 +7335,8 @@ export interface components {
             /** @description The next visit that has not happened: a consultation for a lead. */
             next_visit: components["schemas"]["VisitSummary"] | null;
             /** @description While a service of a patch we did not supply is booked or under way: whether they have accepted that we cannot guarantee it, as Home asks. Null for anyone with none. */
-            own_patch: {
-                accepted: boolean;
-            } | null;
-            /** @description Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it starts, each only where we do not have the answer. Null for none. */
+            own_patch: components["schemas"]["OwnPatchAsked"] | null;
+            /** @description Which of the questions before a visit to ask: from the booking of a consultation, a first fit or a service of their own hair patch until it starts, each only where we do not have the answer. Null for none. */
             questions: {
                 /** @description Their hair loss stage. */
                 stage: boolean;
@@ -7344,6 +7344,15 @@ export interface components {
                 remedies: boolean;
                 /** @description Their skin conditions and allergies. */
                 skin: boolean;
+                /** @description Which to ask of another brand's hair patch they wear, before our first service of it. Null for none, and once they have answered, whatever they left empty. */
+                hair_patch: {
+                    /** @description Whose it is. */
+                    brand: boolean;
+                    /** @description The month it was fitted. */
+                    fitted_month: boolean;
+                    /** @description The day another place last serviced it. */
+                    last_service_date: boolean;
+                } | null;
             } | null;
             /** @description The latest consultation done, while the client is not yet fitted. Null before one, and once fitted. */
             consulted: components["schemas"]["Consulted"] | null;
@@ -7392,10 +7401,10 @@ export interface components {
                 /** @enum {string} */
                 kind: "next_visit";
                 /**
-                 * @description The next service, or the replacement where the piece in wear falls due first.
+                 * @description The next service, or the replacement where the piece in wear falls due first: a first fit where that is another brand's.
                  * @enum {string}
                  */
-                type: "service" | "replacement";
+                type: "service" | "replacement" | "first_fit";
                 /** @description The service of its kind it offers, as booking.next's (ADR 0085). */
                 tier: string | null;
                 /**
@@ -7512,7 +7521,19 @@ export interface components {
                  * @description The first day of the month it falls due: the first day its replacement may be booked on (ADR 0253). `booking.types` says whether it may be booked now.
                  */
                 replacement_opens_on: string;
+                /**
+                 * Format: date
+                 * @description India's day of our last service of it; null before the first.
+                 */
+                last_service_on: string | null;
+                /**
+                 * Format: date
+                 * @description India's day its next service falls due.
+                 */
+                next_service_on: string | null;
             } | null;
+            /** @description Another brand's hair patch, worn now by someone we have not fitted (ADR 0425). Null for none on record, and while nothing is known of it. */
+            own_hair_patch: components["schemas"]["TheirPatchNow"] | null;
             referral_reward: components["schemas"]["ReferralReward"];
             /** @description The invite a client not yet fitted came with, while its free service visits (referral_reward's friend_visits) wait on their first fit. Null once they are fitted, and where they came with none or it lapsed. */
             pending_invite: {
@@ -7714,6 +7735,23 @@ export interface components {
             amount: number;
             gst_percent: number;
         };
+        /** @description Whether they have accepted; and, where their demo was changed into the service at the visit, its price, which they agree to with the line, and its payment after (ADR 0425). */
+        OwnPatchAsked: {
+            accepted: boolean;
+            changed: {
+                /** @description In paise, GST included. */
+                price: number;
+                /** @description How long the service takes. */
+                minutes: number;
+                /**
+                 * @description Its payment link: to_pay, no_link until Razorpay has made one, or paid.
+                 * @enum {string}
+                 */
+                payment: "to_pay" | "no_link" | "paid";
+                /** @description The link, while it takes payment. */
+                url: string | null;
+            } | null;
+        };
         /** @description A consultation done: its day, who came, and the hair system recommended there. */
         Consulted: {
             /**
@@ -7777,6 +7815,29 @@ export interface components {
             amount: number;
             gst_percent: number;
         };
+        TheirPatchNow: {
+            /** @description Null while nobody has said. */
+            brand: string | null;
+            /**
+             * @description Its type, by the hair patch of our range it is made like.
+             * @enum {string}
+             */
+            kind: "none" | "mono" | "french_lace" | "silk" | "skin" | "other" | "not_known";
+            /** @description The month it was fitted, 2026-07. */
+            fitted_month: string | null;
+            /** @description The month it is due to be replaced. */
+            ends_month: string | null;
+            /**
+             * Format: date
+             * @description India's day it was last serviced, by us or elsewhere.
+             */
+            last_service_on: string | null;
+            /**
+             * Format: date
+             * @description India's day its next service falls due.
+             */
+            next_service_on: string | null;
+        };
         /** @description What a referral earns now, as ops set it: the Refer tab's promise, for a lead as for a fitted client, and the invite's preview say it (docs/decisions/0107-referral-rewards-in-the-console.md). */
         ReferralReward: {
             /** @description The free service visits the client who sent the invite gets; 0 for none. */
@@ -7792,6 +7853,15 @@ export interface components {
             /** @description Every remedy the client has tried, each once; none, said alone, for none. Empty: not answered. */
             remedies: ("none" | "minoxidil" | "finasteride" | "transplant" | "other_systems" | "other")[];
             skin_and_allergies: string | null;
+            /** @description Left out where they were not asked of it. */
+            hair_patch?: {
+                /** @description Whose it is; null where they do not know. */
+                brand: string | null;
+                /** @description The month it was fitted, as 2026-09; null where they do not know. */
+                fitted_month: string | null;
+                /** @description India's day another place last serviced their hair patch; null where they do not know. */
+                last_service_date: string | null;
+            };
         };
         Profile: {
             name: string;
@@ -7974,6 +8044,8 @@ export interface components {
             upcoming: components["schemas"]["VisitSummary"][];
             past: components["schemas"]["VisitSummary"][];
             history: components["schemas"]["ClientHistory"];
+            /** @description Each hair patch of another brand's they have worn, newest first (ADR 0425). */
+            their_patches: components["schemas"]["TheirPatch"][];
         };
         /** @description What the client's record adds up to, derived at read time. */
         ClientHistory: {
@@ -7993,6 +8065,21 @@ export interface components {
             replacement_due: {
                 month: string;
             } | null;
+        };
+        TheirPatch: {
+            /** Format: uuid */
+            id: string;
+            /** @description Null while nobody has said. */
+            brand: string | null;
+            /**
+             * @description Its type, by the hair patch of our range it is made like.
+             * @enum {string}
+             */
+            kind: "none" | "mono" | "french_lace" | "silk" | "skin" | "other" | "not_known";
+            /** @description The month it was fitted, 2026-07. */
+            fitted_month: string | null;
+            /** @description The day ours took its place, or the month another did; null while it is worn. */
+            came_off: string | null;
         };
         VisitDetail: {
             /** Format: uuid */
@@ -8285,7 +8372,7 @@ export interface components {
              * @description The message it stands beside, by its kind; hair_questions: the day-before reminder, while the client has questions left to answer before the visit; sign_off_asked: the technician asks for a sign-off; fit_approval_asked: the technician asks the client to approve and pay for the hair system chosen; own_patch_asked: the technician asks the client to accept the line on a patch we did not supply.
              * @enum {string}
              */
-            kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "fit_refunded" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "hair_questions" | "sign_off_asked" | "fit_approval_asked" | "own_patch_asked";
+            kind: "tryon_result" | "consultation_confirmation" | "visit_reminder" | "payment_receipt" | "nothing_to_pay" | "link_paid" | "fit_refunded" | "upi_received" | "reschedule_confirmation" | "cancel_confirmation" | "visit_cancelled" | "visit_moved" | "move_proposed" | "arrival_notice" | "technician_update" | "no_show_decided" | "no_show_dispute_ruled" | "booking_refunded" | "next_service_reminder" | "friend_fitted" | "friend_credited" | "referral_rejected" | "credits_expiring" | "launch_alert" | "deletion_rejected" | "concern_received" | "concern_answered" | "recall_notice" | "consultation_follow_up" | "fit_aftercare" | "first_check_in" | "second_check_in" | "hair_questions" | "own_patch_care" | "sign_off_asked" | "fit_approval_asked" | "own_patch_asked";
             /** @description The visit it is about, where it is about one. */
             visit_id: string | null;
             /** @description A technician's word: on the way, running late or at the gate, with their minutes. */

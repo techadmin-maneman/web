@@ -336,6 +336,8 @@ const HISTORY = [
    SELECT 'cp-' || i, 'p-' || i, 'silk', '2025-01', '2030-01', NULL, '${AGO}' FROM n`,
   `INSERT INTO own_patch_acceptances (person_id, terms_version, accepted_at)
    SELECT 'p-' || i, '2026-12-14', '${AGO}' FROM n`,
+  `INSERT INTO changed_demos (appointment_id, changed_at, minutes, amount, amount_ex_gst, gst_percent, agreed_at)
+   SELECT 'a-' || i, '${AGO}', 60, 120000, 114286, 5, '${AGO}' FROM n`,
   `INSERT INTO consumables_used (id, appointment_id, job_event_id, name, quantity, created_at)
    SELECT 'cu-' || i, 'a-' || i, 'je-' || i, 'Bond strip', 2, '${AGO}' FROM n`,
   `INSERT INTO hair_profiles (id, person_id, appointment_id, event_id, technician_id, created_at)

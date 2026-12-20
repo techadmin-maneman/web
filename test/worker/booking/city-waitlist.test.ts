@@ -11,7 +11,7 @@ import { EXPORT_QUERIES } from "../../../src/domain/privacy/data-export.ts";
 import { dormantPeople } from "../../../src/domain/privacy/retention.ts";
 import type { App } from "../../../src/http/context.ts";
 import { aTechnicianInEveryCity } from "../clients.ts";
-import { aConsent, anAddress, aPerson } from "../fixtures/index.ts";
+import { aConsent, anAddress, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person as staff, post } from "../ops/staff-fixtures.ts";
@@ -445,6 +445,22 @@ describe("the waitlist", () => {
       ["500119", null],
       [null, "Jaipur, Rajasthan"],
     ]);
+  });
+
+  it("keeps the place of one with their own hair patch, a lead until we have serviced it and a client then", async () => {
+    const [demo, served] = [await lead("Asha Rao"), await lead("Kabir Sen")];
+    for (const id of [demo, served]) await setCity(id, "Mumbai");
+    await aVisit({ person_id: demo, type: "consultation", status: "completed" });
+    await aVisit({ person_id: served, type: "service", tier: "own_patch", status: "completed" });
+    const { people } = await (
+      await request(ops, "/api/waitlist/people?city=Mumbai")
+    ).json<{ people: { id: string; is_lead: boolean }[] }>();
+    expect(new Map(people.map(({ id, is_lead }) => [id, is_lead]))).toEqual(
+      new Map([
+        [demo, true],
+        [served, false],
+      ]),
+    );
   });
 
   it("is kept to the caller's cities, its people too", async () => {

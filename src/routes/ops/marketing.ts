@@ -1,4 +1,4 @@
-// The Marketing page's figures, behind Access (Growth · View; docs/decisions/0425-the-marketing-page.md): for some
+// The Marketing page's figures, behind Access (Growth · View; docs/decisions/0426-the-marketing-page.md): for some
 // days in India and as many days before them, what each channel, campaign and ad cost and brought
 // (../../domain/analytics/marketing.ts), and beside it the ad accounts' spend by day, whether the sources agree, and
 // what Google and Meta say of each campaign and ad (../../domain/analytics/marketing-sources.ts). Revenue is sent only

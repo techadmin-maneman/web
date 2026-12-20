@@ -138,6 +138,8 @@ export interface OpsInputs {
   readonly creditReminderDays: CreditReminderDays;
   /** Days after a fit that the client's check-ins go (src/policy/follow-ups.ts). */
   readonly checkInDays: CheckInDays;
+  /** Days after the welcome that someone who wears their own hair patch is nudged (src/policy/own-patch.ts). */
+  readonly ownPatchNudgeDays: number;
   /** How long a patch we did not supply is worn, and when Care call before it ends (src/policy/current-patch.ts). */
   readonly patchWear: PatchRule;
   /** Fits a month before a referrer's next grant is held (src/policy/fraud-holds.ts). */
@@ -215,6 +217,7 @@ function shape(values: OpsValues): OpsInputs {
     creditReminderDays: values.credit_reminder_days,
     checkInDays: values.check_in_days,
     patchWear: values.patch_wear,
+    ownPatchNudgeDays: values.own_patch_nudge_days,
     referralMonthlyCap: values.referral_monthly_cap,
     tryonLookDays: values.tryon_look_days,
     cohortMessageDays: values.cohort_message_days,

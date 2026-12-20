@@ -1,5 +1,5 @@
 // What each channel, campaign and ad cost and brought, for the Marketing page
-// (docs/decisions/0425-the-marketing-page.md). People are those whose first lead came in the days chosen, under the
+// (docs/decisions/0426-the-marketing-page.md). People are those whose first lead came in the days chosen, under the
 // channel ADR 0421's one rule gives them and the ad their first touch names; their demos, first fits and revenue are
 // all they have done and paid since, before GST and less refunds (docs/decisions/0393-fit-revenue-and-total-revenue.md).
 // Spend is the ad accounts' by ad beside spend_entries' campaign totals, and our own site visitors are counted from the

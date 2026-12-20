@@ -82,6 +82,8 @@ test("tells a lead’s calls, follow-ups, losses and how they reached us", async
   expect(await told(page)).toEqual([
     ["Call, no answer · Neha6:10 pm", `${HERE}/follow-up`],
     ["Follow-up set for today, 1 pm · Neha6:10 pm", `${HERE}/follow-up`],
+    ["Tag to Diwali offer taken off · Neha6:20 pm", `${HERE}/referrals`],
+    ["Tagged to Diwali offer · Neha6:15 pm", `${HERE}/referrals`],
     ["Reopened · Neha6:11 pm", `${HERE}/referrals`],
     ["Marked lost: The price · NehaWaiting for my bonus in March6:11 pm", `${HERE}/referrals`],
     ["Note in the chat · NehaPrefers Hindi.6:10 pm", `${HERE}/messages`],

@@ -1,4 +1,4 @@
-// What the Marketing page shows beside its table (docs/decisions/0425-the-marketing-page.md): the ad accounts' spend by
+// What the Marketing page shows beside its table (docs/decisions/0426-the-marketing-page.md): the ad accounts' spend by
 // day; per paid channel and day, the accounts' clicks, GA4's sessions and our own site visitors, none taken as the
 // truth; how much of the searches each Google campaign was shown in, and why not; how Meta's ads were seen, and where
 // they ran; and when each source was last read.

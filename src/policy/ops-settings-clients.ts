@@ -10,6 +10,7 @@ import { COHORT_MESSAGE_DAYS } from "./cohort-messages.ts";
 import { MOVE_PROPOSAL_HOURS } from "./dispatch.ts";
 import { GUARANTEE_DAYS } from "./fit-guarantee.ts";
 import { LEAD_RULE_KEYS, LEAD_RULES } from "./leads.ts";
+import { OWN_PATCH_NUDGE_DAYS } from "./own-patch.ts";
 import { RATING_KEYS, RATINGS } from "./ratings.ts";
 import { REFERRAL_MONTHLY_CAP } from "./fraud-holds.ts";
 import type { OpsSetting } from "./ops-settings.ts";
@@ -136,6 +137,17 @@ export const CLIENT_SETTINGS = [
     fallback: PATCH_RULE,
   },
   {
+    // docs/decisions/0425-clients-who-wear-their-own-hair-patch.md.
+    name: "own_patch_nudge_days",
+    title: "Own hair patch nudge",
+    note: "Days after the welcome to someone who wears another brand's hair patch that they are asked once more to book its service, if nothing is booked.",
+    unit: "days",
+    min: 1,
+    max: 30,
+    keys: null,
+    fallback: OWN_PATCH_NUDGE_DAYS,
+  },
+  {
     name: "referral_monthly_cap",
     title: "Hold referral rewards above",
     note: "Fits a referrer may have rewarded in a month before the next is held for your review.",
@@ -183,7 +195,7 @@ export const CLIENT_SETTINGS = [
     fallback: LEAD_RULES,
   },
   {
-    // docs/decisions/0425-the-marketing-page.md.
+    // docs/decisions/0426-the-marketing-page.md.
     name: "ad_limits",
     title: "Ads held back",
     note: "When the Marketing page marks a campaign or an ad as held back: searches missed for budget or for rank, how often each person saw an ad, a weak opening, and few who clicked arriving.",

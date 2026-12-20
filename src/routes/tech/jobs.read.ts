@@ -123,6 +123,7 @@ export function registerTechJobReads(app: App): void {
         waits: inputs.noShowWaitMin,
         phoneClock: inputs.phoneClock,
         clientSignOff: c.var.config.settings.clientSignOff,
+        paysOnline: takesPaymentsOnline(c.var.deps.payments),
         payBeforeFit: c.var.config.settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments),
       }),
       jobSheet(c.env.DB),

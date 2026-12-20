@@ -22,7 +22,7 @@ test("names the record a mistyped number may be, with a link to it, and says the
   await expect(notice).toBeVisible();
   await expect(page.getByRole("link", { name: head.openSameAs(OTHER.name) })).toHaveAttribute(
     "href",
-    `/clients/${OTHER.id}/follow-up`,
+    `/clients/${OTHER.id}/timeline`,
   );
 });
 

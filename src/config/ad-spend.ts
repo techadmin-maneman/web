@@ -1,7 +1,7 @@
 // What reading our ads' cost needs (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): Google's Ads account and the
 // service account that may read it, and Meta's ad account and its token. An account whose secrets are not set is not
 // read, and its cost comes by the CSV. GA4's property is read as the same service account
-// (docs/decisions/0425-the-marketing-page.md).
+// (docs/decisions/0426-the-marketing-page.md).
 
 import { accountId, serviceAccountOf } from "./conversion-settings.ts";
 import type { GoogleSettings } from "./conversions.ts";

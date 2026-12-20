@@ -24,3 +24,8 @@
   font-size: var(--fs-16);
   line-height: var(--lh-145);
 }
+
+/* Over the first task once the client has agreed. */
+.agreed {
+  margin-bottom: var(--sp-24);
+}

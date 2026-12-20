@@ -1,4 +1,4 @@
-// The site's visits as GA4 counts them (docs/decisions/0425-the-marketing-page.md): one runReport of the Data API by
+// The site's visits as GA4 counts them (docs/decisions/0426-the-marketing-page.md): one runReport of the Data API by
 // day, source, medium and campaign, signed in as the service account that reads Google Ads' costs, a Viewer of the
 // Analytics account alone. The property keeps India's time, so its days are ours. A page holds 100,000 rows, more than
 // 30 days of ours can come to.

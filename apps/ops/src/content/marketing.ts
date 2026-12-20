@@ -1,4 +1,4 @@
-// The Marketing page's words, as its approved drawing has them (docs/decisions/0425-the-marketing-page.md).
+// The Marketing page's words, as its approved drawing has them (docs/decisions/0426-the-marketing-page.md).
 
 import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";

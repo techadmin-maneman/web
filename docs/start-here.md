@@ -43,7 +43,8 @@ this map, or when the map names something that no longer exists.
   `day-plans` (each technician's days as booking plans them), `learn-drives` (each city's drive times learned each
   night from the drives done), `driving-report` (Reports › Driving: drives planned against taken), `packages` (each package and its figures, and when its
   visits fall due), `packages-console` (a package added, changed, ordered or deleted in the console), `client-prices`
-  (a first fit priced by the hair system made to the client, and any visit's price from its parts)
+  (a first fit priced by the hair system made to the client, and any visit's price from its parts),
+  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch)
 - **Rules** (`src/policy/`): `booking`, `slot-times`, `site-booking`, `moving-a-visit`, `prepayment`, `services`,
   `visit-length`, `day-plan` (where a visit can start in a technician's day), `learned-drives` (which drives are
   learned from, and the pace a day takes), `packages` (a visit's price from its
@@ -61,7 +62,9 @@ this map, or when the map names something that no longer exists.
   `visit-begun`, `client-visits`, `visit-stage` (where a visit not yet closed stands for the client), `ratings` (a client's stars for a visit done), `client-photo-keys`, `client-history`, `check-ins`, `next-visit`, `follow-ups`, `consultation-recap`, `one-visit`,
   `hand-close`, `lost-reasons` (why a client is not going ahead after a consultation), `finish-asks` (how a technician suggests finishing a visit), `open-proposals`, `technician-draft` (fixing drafts, and giving a draft to another technician), `visit-upkeep` (what a write to a
   visit keeps up beside it),
-  `no-show-notes`, `visit-story` (a visit's steps, for its drawer), `live-visit` (the technician's word and step, for the client), `visit-photo-links` (a visit's photographs with their links), `nudges` (the WhatsApp nudges to book the first fit, to review us on Google and to invite a friend), `hair-questions` (the questions before a visit, ADR 0385), `questions-token` (who answers them on the site's booked page, ADR 0395)
+  `no-show-notes`, `visit-story` (a visit's steps, for its drawer), `live-visit` (the technician's word and step, for the client), `visit-photo-links` (a visit's photographs with their links), `nudges` (the WhatsApp nudges to book the first fit, to review us on Google and to invite a friend), `hair-questions` (the questions before a visit, ADR 0385), `questions-token` (who answers them on the site's booked page, ADR 0395),
+  `own-patch-messages` (the welcome and the nudge to those who wear their own),
+  `demo-becomes-service` (the visit's own row as its demo becomes that service)
 - **Rules** (`src/policy/`): `check-in`, `next-visit`, `follow-ups`, `one-visit`
 - **Routes** (`src/routes/`): `client/visits`, `ops/visits`, `ops/visit-changes`, `ops/visit-lost-reason`, `ops/visit-story`
 - **Screens:** `apps/app/src/visits/`, `apps/ops/src/clients/`
@@ -91,7 +94,7 @@ this map, or when the map names something that no longer exists.
 
 ### The technician's work in the field
 
-- **Database work** (`src/domain/field/`): `tech-jobs`, `past-jobs` (the technician's own past weeks on Schedule, nothing of the clients), `job-card`, `client-history` (a client's past visits for the technician), `step-send-backs` (steps ops sent back to the technician), `sign-offs` (the client's sign-off of a fit), `safety` (where the technician is on a visit, and their SOS), `tech-alerts`, `alert-settings` and `alert-sends` (their alerts: the inbox, the kinds on, and what the cron writes and pushes), `workable-job`, `job-events`, `job-event-bodies`,
+- **Database work** (`src/domain/field/`): `tech-jobs`, `past-jobs` (the technician's own past weeks on Schedule, nothing of the clients), `job-card`, `job-payment-link` (the link a visit is paid by, as the card says it), `client-history` (a client's past visits for the technician), `step-send-backs` (steps ops sent back to the technician), `sign-offs` (the client's sign-off of a fit), `safety` (where the technician is on a visit, and their SOS), `tech-alerts`, `alert-settings` and `alert-sends` (their alerts: the inbox, the kinds on, and what the cron writes and pushes), `workable-job`, `job-events`, `job-event-bodies`,
   `job-record`, `job-use`, `consumable-shortfalls` (a job short of what its service expects, and why), `job-sheet-settings`, `tech-photos`, `visit-photos`, `photo-views`, `job-options` (a
   consultation's packages, prices and the client's try-on looks)
 - **Rules** (`src/policy/`): `in-job-steps`, `piece-step`, `job-visibility`, `phone-clock`, `consumable-shortfall`, `tech-alerts`
@@ -161,7 +164,7 @@ this map, or when the map names something that no longer exists.
   (Razorpay's payouts to the bank), `custom-order-links`,
   `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
-  system approved and paid for in the client's app before the fit, ADR 0358), `visit-given-back` (what a visit closed
+  system approved and paid for in the client's app before the fit, ADR 0358), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
   with nothing done gives back)
 - **Rules** (`src/policy/`): `prices`, `prepayment`, `pay-by-link`, `discount-codes`, `credit-reminders`,
   `fraud-holds`
@@ -187,7 +190,8 @@ this map, or when the map names something that no longer exists.
   a later day), `launch-runs` (those due, served by the cron on the day), `city-off` (a city switched off in Cities,
   its pincodes stopped and its launches cancelled), `pincode-reach` (a city's
   technicians, their reach from home, and its pincodes with whoever reaches each), `pincode-demand` (lookups where we
-  do not serve, the next to open, and the last thirty days' launches), `launch-readiness` (what a city needs first, a pause, what stopping leaves)
+  do not serve, the next to open, and the last thirty days' launches), `launch-readiness` (what a city needs first, a pause, what stopping leaves),
+  `worn-patches` (every hair patch a person has worn, ours or not), `own-patch-list` (Clients narrowed to another brand's), `patch-questions` (what the client app asks of theirs), `profile-taken`
 - **Rules** (`src/policy/`): `hair-profile`, `address-change`, `number-proof`, `client-notes`, `staff-notes`, `client-record` (the limits on alerts and handoff notes), `home-prompt`,
   `area-names` (what an area may be called, and the name a post office gives it)
 - **Vendor** (`src/providers/`): `geocode/`

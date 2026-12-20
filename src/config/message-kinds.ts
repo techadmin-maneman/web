@@ -59,6 +59,11 @@ export const MESSAGE_KINDS = [
   "fit_last_nudge",
   "review_request",
   "referral_nudge",
+  // To someone who wears another brand's hair patch (src/domain/visits/own-patch-messages.ts): a welcome as they are
+  // marked, a nudge while nothing is booked, and the care guide after our first service of it (./follow-ups.ts).
+  "own_patch_welcome",
+  "own_patch_nudge",
+  "own_patch_care",
   "cohort_message", // Growth's message to a PostHog cohort's members; its subject is the send (cohort_sends)
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];

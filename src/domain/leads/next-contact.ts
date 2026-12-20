@@ -1,19 +1,27 @@
 // When a lead is contacted next, and why (docs/decisions/0413-leads-for-growth.md): the soonest of the follow-up set with
-// their last contact, the call owed to one who left their details, the answer to a message they wrote, and the call before
-// a patch we did not supply ends. One with a visit booked waits for that, and one lost for the day they are tried again.
+// their last contact, the call owed to one who left their details, the answer to a message they wrote, the call before
+// a patch we did not supply ends, and the one once its service is past due. One with a visit booked waits for that, and one lost for the day they are tried again.
 
-import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
+import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { clockOf, replyBy, type CareHours } from "../../policy/care-hours.ts";
 import { callUpDay } from "../../policy/current-patch.ts";
 import { firstContactBy, type LeadRules, type LeadStep } from "../../policy/leads.ts";
 
-export const NEXT_REASONS = ["new", "again", "reply", "follow_up", "try_again", "patch_ending"] as const;
+export const NEXT_REASONS = [
+  "new",
+  "again",
+  "reply",
+  "follow_up",
+  "try_again",
+  "patch_ending",
+  "patch_service_due",
+] as const;
 type NextReason = (typeof NEXT_REASONS)[number];
 
 export interface NextContact {
   readonly at: string;
   readonly why: NextReason;
-  /** Whether the moment has passed; a patch's call is due all day. */
+  /** Whether the moment has passed; a call about their patch is due all day. */
   readonly late: boolean;
 }
 
@@ -29,8 +37,12 @@ export interface ContactFacts {
   /** The month the patch they wear ends, where we may call about it and nobody has closed that call. */
   readonly patch_ends: string | null;
   readonly patch_recorded_at: string | null;
+  /** India's day its next service falls due, where we may call about it and know when it was last serviced. */
+  readonly patch_service_due: string | null;
   /** When the last contact with them was logged. */
   readonly contacted_at: string | null;
+  /** When the last visit done began, read for one with `patch_service_due` alone. */
+  readonly seen_at: string | null;
 }
 
 /** What it is worked out with: now, Care's hours, and the figures ops set. */
@@ -39,6 +51,9 @@ export interface ContactClock {
   readonly hours: CareHours;
   readonly rules: LeadRules;
   readonly patchCallDays: number;
+  /** The days past a service's due day that its client is at risk, and the days lapsed after which they count as lost. */
+  readonly atRiskAfterDue: number;
+  readonly lostAfter: number;
 }
 
 /**
@@ -54,6 +69,22 @@ function patchCall(lead: ContactFacts, { hours, patchCallDays }: ContactClock): 
   return indiaInstant(day, clockOf(hours.opens));
 }
 
+/**
+ * When they are called about their patch's service, some days past due, from Care's opening; null once we have been in
+ * touch since it came up, or they have lapsed long enough to count as lost, as its task goes then too.
+ */
+function serviceCall(lead: ContactFacts, { now, hours, atRiskAfterDue, lostAfter }: ContactClock): Date | null {
+  if (lead.patch_service_due === null || lead.patch_recorded_at === null) return null;
+  const from = addDays(lead.patch_service_due, atRiskAfterDue);
+  if (addDays(from, 1 + lostAfter) <= indiaDate(now)) return null;
+  const recorded = new Date(lead.patch_recorded_at);
+  const up = Math.max(recorded.getTime(), indiaInstant(from, "00:00").getTime());
+  if ([lead.contacted_at, lead.seen_at].some((at) => at !== null && new Date(at).getTime() >= up)) return null;
+  return indiaInstant(indiaDate(new Date(up)), clockOf(hours.opens));
+}
+
+const ABOUT_THEIR_PATCH: readonly NextReason[] = ["patch_ending", "patch_service_due"];
+
 export function nextContact(lead: ContactFacts, clock: ContactClock): NextContact | null {
   if (lead.step === "booked" || lead.step === "lost") return null;
   const { now, hours } = clock;
@@ -67,9 +98,13 @@ export function nextContact(lead: ContactFacts, clock: ContactClock): NextContac
   if (lead.waiting_since !== null) asks.push({ at: replyBy(new Date(lead.waiting_since), hours), why: "reply" });
   const patchDue = patchCall(lead, clock);
   if (patchDue !== null) asks.push({ at: patchDue, why: "patch_ending" });
+  const serviceDue = serviceCall(lead, clock);
+  // One thing asked of them at a time: a service past due waits behind anything else due by today.
+  if (serviceDue !== null && !asks.some(({ at }) => indiaDate(at) <= indiaDate(now)))
+    asks.push({ at: serviceDue, why: "patch_service_due" });
   const [next] = asks.sort((one, other) => one.at.getTime() - other.at.getTime());
   if (next === undefined) return null;
-  const late = next.why === "patch_ending" ? indiaDate(next.at) < indiaDate(now) : next.at < now;
+  const late = ABOUT_THEIR_PATCH.includes(next.why) ? indiaDate(next.at) < indiaDate(now) : next.at < now;
   return { at: next.at.toISOString(), why: next.why, late };
 }
 

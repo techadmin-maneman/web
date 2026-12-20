@@ -25,6 +25,9 @@ const asha = () => opsAs(person(ASHA));
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 const inDays = (days: number) => new Date(NOW.getTime() + days * DAY_MS).toISOString();
 
+/** A patch of which nothing but its type is said. */
+const UNSAID = { brand: null, fitted_month: null, last_service_date: null };
+
 interface Lead {
   readonly id: string;
   readonly step: string;
@@ -100,6 +103,42 @@ beforeEach(async () => {
   await holdRole(ASHA, "care_agent");
   await holdRole(DISPATCH, "dispatcher");
   await enforce();
+});
+
+describe("who is a lead", () => {
+  const isClient = async (id: string) => {
+    const answer = await request(asha(), "/api/clients");
+    return (await answer.json<{ clients: { id: string }[] }>()).clients.some((client) => client.id === id);
+  };
+
+  it("is somebody with a demo alone, until their own hair patch is serviced, and then a client", async () => {
+    const [demo, serviced] = [await aFormLead(30), await aFormLead(20)];
+    await aVisit({ person_id: demo, type: "consultation", status: "completed", window_start: ago(600) });
+    const service = { person_id: serviced, type: "service", tier: "own_patch", window_start: ago(60) } as const;
+    const { id: visit = "" } = await aVisit({ ...service, status: "scheduled" });
+    expect((await find()).leads.map(({ id }) => id).sort()).toEqual([demo, serviced].sort());
+    expect([await isClient(demo), await isClient(serviced)]).toEqual([false, false]);
+
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(visit).run();
+    expect((await find()).leads.map(({ id }) => id)).toEqual([demo]);
+    expect([await isClient(demo), await isClient(serviced)]).toEqual([false, true]);
+    // They leave Growth's hands, and Care's take them.
+    await giveLeadOwners(env.DB, NOW);
+    expect([await ownerOf(demo), await ownerOf(serviced)]).toEqual([NEHA, null]);
+    await careForTheFitted(env.DB, { since: ago(6000), now: NOW });
+    const cared = await env.DB.prepare("SELECT person_id FROM care_owners").all<{ person_id: string }>();
+    expect(cared.results).toEqual([{ person_id: serviced }]);
+  });
+
+  it("is still somebody whose one visit closed with neither a decision nor a piece", async () => {
+    const id = await aFormLead();
+    const { id: visit = "" } = await aVisit({
+      ...{ person_id: id, type: "first_fit", status: "completed", one_visit: "booked", window_start: ago(60) },
+    });
+    expect((await find()).leads.map((lead) => lead.id)).toEqual([id]);
+    await env.DB.prepare("UPDATE appointments SET one_visit = 'fitted' WHERE id = ?1").bind(visit).run();
+    expect((await find()).leads).toEqual([]);
+  });
 });
 
 describe("a lead's owner", () => {
@@ -248,10 +287,10 @@ describe("the list", () => {
     const quiet = await aFormLead(60 * 24 * 2, { name: "Vivek Chauhan" });
     await contact(late, {
       follow_up_at: inDays(1),
-      patch: { kind: "silk", fitted_month: "2026-06", ends_month: "2026-12" },
+      patch: { brand: "Norvane", kind: "silk", fitted_month: "2026-06", last_service_date: "2026-09-01" },
     });
     await env.DB.prepare("UPDATE lead_follow_ups SET at = ?1 WHERE person_id = ?2").bind(ago(60), late).run();
-    await contact(quiet, { patch: { kind: "none", fitted_month: null, ends_month: null }, city: "Delhi" });
+    await contact(quiet, { patch: { ...UNSAID, kind: "none" }, city: "Delhi" });
     await giveLeadOwners(env.DB, NOW);
 
     const all = await find();
@@ -263,6 +302,10 @@ describe("the list", () => {
     expect(await ids({ follow_up: "overdue" })).toEqual([late]);
     expect(await ids({ follow_up: "none" })).toEqual([quiet]);
     expect(await ids({ patch: "wears" })).toEqual([late]);
+    expect((await find({ patch: "wears" })).leads[0]?.patch).toEqual({
+      ...{ brand: "Norvane", kind: "silk", ends_month: "2026-12" },
+      ...{ last_service_on: "2026-09-01", next_service_on: "2026-10-01" },
+    });
     expect(await ids({ patch: "none" })).toEqual([quiet]);
     expect(await ids({ patch: "not_asked" })).toEqual([soon]);
     expect(await ids({ city: "Delhi" })).toEqual([quiet]);
@@ -323,14 +366,14 @@ describe("a contact", () => {
 
   it("records the patch they wear, whose end brings the next call, and keeps that they asked us not to call", async () => {
     const id = await aFormLead();
-    const patch = { kind: "french_lace", fitted_month: "2026-04", ends_month: "2026-11" };
+    const patch = { ...UNSAID, kind: "french_lace", fitted_month: "2026-05" };
     await contact(id, { patch });
     expect(await leadOf(id)).toMatchObject({
       patch: { kind: "french_lace", ends_month: "2026-11" },
       next: { why: "patch_ending", late: false },
     });
     await env.DB.prepare("UPDATE current_patches SET calls_stopped_at = ?1").bind(ago(1)).run();
-    await contact(id, { patch: { ...patch, ends_month: "2026-12" } });
+    await contact(id, { patch: { ...patch, fitted_month: "2026-06" } });
     expect((await leadOf(id)).next).toBeNull();
   });
 
@@ -345,7 +388,7 @@ describe("a contact", () => {
     [{ outcome: "not_interested", lost: { reason: "nobody_says_this" } }, "lost.reason"],
     [{ outcome: "not_interested", lost: { reason: "price", try_on: "2026-09-21" } }, "lost.try_on"],
     [{ outcome: "not_interested", lost: { reason: "price", try_on: "2027-01-04", no_contact: true } }, "lost.try_on"],
-    [{ patch: { kind: "none", fitted_month: "2026-04", ends_month: null } }, "patch.kind"],
+    [{ patch: { ...UNSAID, kind: "none", fitted_month: "2026-04" } }, "patch.kind"],
   ])("is refused where it cannot be so, and keeps nothing of it: %j", async (wrong, field) => {
     const id = await aFormLead();
     const refused = await contact(id, wrong);
@@ -397,7 +440,7 @@ describe("a lead lost", () => {
   it("who asked not to be contacted is sent nothing more, called about nothing, and tried again never", async () => {
     const id = await aFormLead();
     await aConsent(id, { purpose: "whatsapp_visits", granted: 1 });
-    await contact(id, { patch: { kind: "silk", fitted_month: "2026-04", ends_month: "2026-10" } });
+    await contact(id, { patch: { ...UNSAID, kind: "silk", fitted_month: "2026-04" } });
     const answer = await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price", no_contact: true });
     expect(answer.status).toBe(204);
     expect(await env.DB.prepare("SELECT contactable FROM people WHERE id = ?1").bind(id).first("contactable")).toBe(0);
@@ -426,7 +469,7 @@ describe("what Growth may do", () => {
     [`/api/clients/${id}/birth-year`, { birth_year: 1984 }],
     [`/api/clients/${id}/lost`, { lost_reason: "price" }],
     [`/api/clients/${id}/heard-from`, { heard_from: HEARD_FROM_CODES[0] }],
-    [`/api/clients/${id}/current-patch`, { kind: "silk", fitted_month: null, ends_month: null, calls_stopped: false }],
+    [`/api/clients/${id}/current-patch`, { ...UNSAID, kind: "silk", calls_stopped: false }],
   ];
 
   it("is the lead's own, and is refused for the same person once they are a client", async () => {

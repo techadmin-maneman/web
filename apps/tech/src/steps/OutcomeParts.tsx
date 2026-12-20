@@ -12,6 +12,8 @@ import { fitsNothingToday } from "../lib/progress.ts";
 import type { Queued } from "../store/outbox.ts";
 import { paidAndKept } from "./fit-approval-standing.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
+import { ChangedLink } from "./ClosedParts.tsx";
+import { changedAt } from "./own-patch-standing.ts";
 import shared from "./steps.module.css";
 import styles from "./outcome.module.css";
 
@@ -64,9 +66,11 @@ export function GoingAheadRows(props: { answer: boolean | null; onAnswer: (value
 /**
  * How the visit is paid, by its badge; a one visit paid in the app before the fit, by its approval: paid, or nothing to
  * pay, and else no row, as nothing is paid at the visit (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). One
- * that fits nothing today has no row either: the close gives a payment back, or leaves it to ops.
+ * that fits nothing today has no row either: the close gives a payment back, or leaves it to ops. Nor has a demo changed
+ * into a service, whose link stands by itself.
  */
 export function paymentOf(job: Job, queued: readonly Queued[]): string | null {
+  if (changedAt(job) !== null) return null;
   if (!job.pay_before_fit) return badges[job.badge];
   if (fitsNothingToday(job, queued)) return null;
   const approval = job.fit_approval;
@@ -89,11 +93,14 @@ export function Summary({ job }: { job: Job }) {
     [copy.outcome.photos, photos],
   ] as const;
   return (
-    <section aria-labelledby="outcome-summary">
-      <SectionHead id="outcome-summary" size="list" title={copy.outcome.summary} className={styles.summaryHead} />
-      <dl className={classes(endsLook, shared.rows)}>
-        {rows.map(([name, value]) => (value === null ? null : <Fact key={name} term={name} details={value} />))}
-      </dl>
-    </section>
+    <>
+      <section aria-labelledby="outcome-summary">
+        <SectionHead id="outcome-summary" size="list" title={copy.outcome.summary} className={styles.summaryHead} />
+        <dl className={classes(endsLook, shared.rows)}>
+          {rows.map(([name, value]) => (value === null ? null : <Fact key={name} term={name} details={value} />))}
+        </dl>
+      </section>
+      <ChangedLink job={job} />
+    </>
   );
 }

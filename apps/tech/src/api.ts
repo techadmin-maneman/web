@@ -39,6 +39,8 @@ export type Challenge = Schema["TechnicianChallenge"];
 export type JobSummary = Schema["TechnicianDayJob"];
 /** Fit today's offer at a consultation's close: the piece in the kit, when the fit would start, how it is paid. */
 export type FitTodayOffer = NonNullable<Schema["TechnicianFitToday"]["offer"]>;
+/** A demo changed into a service of the client's own hair patch: how long it takes, when it would be done, its price. */
+export type ServiceInsteadOffer = NonNullable<Schema["TechnicianServiceInstead"]["offer"]>;
 /** A job of a past week on Schedule: its time, length, kind, drive and how it closed, and nothing of its client. */
 export type PastJob = Schema["TechnicianPastJob"];
 /** A job's card. One an earlier build kept on the phone carries no check-in radius. */
@@ -227,6 +229,12 @@ export const api = {
   /** Books it, with this technician, as a consultation and fit in one visit. Asked straight, with signal. */
   bookFitToday: (jobId: string) =>
     client.post("/api/tech/jobs/{id}/fit-today", { path: { id: jobId }, patience: PATIENCE_MS.write }),
+  /** Whether the demo under way may become a service of the client's own hair patch (ADR 0425). Asked with signal. */
+  serviceInstead: (jobId: string) =>
+    client.get("/api/tech/jobs/{id}/service-instead", { path: { id: jobId }, patience: PATIENCE_MS.read }),
+  /** Changes it, for good; the same again where it was changed already. Asked straight, with signal. */
+  changeToService: (jobId: string) =>
+    client.post("/api/tech/jobs/{id}/service-instead", { path: { id: jobId }, patience: PATIENCE_MS.write }),
   /**
    * Whether the client has paid for the hair system sent to them, asked of Razorpay where its word has not come
    * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). Asked straight, with signal.

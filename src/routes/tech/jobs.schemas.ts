@@ -303,6 +303,10 @@ export const JobDetailSchema = JobSummarySchema.extend({
       "On the service of a patch we did not supply, whether the client has accepted its line (ADR 0406): the " +
       "checklist waits until they have. Null for every other visit.",
   }),
+  may_be_service: z.boolean().openapi({
+    description:
+      "A demo whose client we have not fitted, which may become a service of their own hair patch (ADR 0425).",
+  }),
   sign_off: z.union([SignOffSchema, z.null()]).openapi({
     description:
       "A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed or declined. Null before it is " +

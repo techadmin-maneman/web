@@ -378,7 +378,7 @@ export const settings = {
         friend_visits: "Friend",
         valid_days: "Free service visits valid for",
       },
-      // What marks an ad held back (docs/decisions/0425-the-marketing-page.md).
+      // What marks an ad held back (docs/decisions/0426-the-marketing-page.md).
       ad_limits: {
         budget_lost: "Budget runs out from",
         rank_lost: "Ranks too low from",

@@ -9,6 +9,9 @@ import { closesUnserviced } from "../store/replay.ts";
 /** Their acceptance on the card; null for any other visit, and on a card the phone kept before it was on one. */
 export const ownPatchOf = (job: Job): Job["own_patch"] => job.own_patch ?? null;
 
+/** What the client pays for the service their demo was changed into, in paise; null for any other visit. */
+export const changedAt = (job: Job): number | null => ownPatchOf(job)?.price ?? null;
+
 /** Whether the visit waits for the client to accept the line before its tasks. */
 export function waitsToAccept(job: Job): boolean {
   const ownPatch = ownPatchOf(job);

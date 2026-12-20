@@ -60,7 +60,9 @@ const TimelineLineSchema = z
         event: z.enum(STAGE_EVENTS),
         source: z.union([z.enum(LEAD_SOURCES), z.null()]),
         channel: z.union([z.enum(CHANNEL_CODES), z.null()]),
-        campaign: words,
+        campaign: words.openapi({
+          description: "The campaign link they came through, or were tagged to or off; null for one deleted since.",
+        }),
         reason: words.openapi({ description: "Why they were lost, in the list's words." }),
         text: words.openapi({ description: "Of the loss that stands, the objection in their words." }),
       })

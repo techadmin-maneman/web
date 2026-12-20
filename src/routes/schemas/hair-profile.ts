@@ -20,6 +20,7 @@ import {
   SKIN_AND_ALLERGIES_MAX,
 } from "../../policy/hair-profile.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
+import { PATCH_SAID } from "../../domain/field/job-event-bodies.ts";
 
 /** A measurement in its range, to one decimal; null where it was not taken. */
 const measured = ({ min, max }: { readonly min: number; readonly max: number }, unit: string) => {
@@ -167,6 +168,17 @@ export const HairProfileVersionSchema = HairProfileSchema.extend({
     .openapi({ description: "The visit it was taken at; null for a correction, and for the client's answers." }),
 }).openapi("HairProfileVersion");
 
+/** The patch on the client's head at a service of one we did not supply: each answer given, not known being one. */
+const ServicedPatchSchema = z
+  .object({ brand: PATCH_SAID.brand, kind: PATCH_SAID.kind, fitted_month: PATCH_SAID.fitted_month })
+  .strict()
+  .refine((patch) => patch.kind !== "none", { message: "they wear one", path: ["kind"] })
+  .openapi("ServicedPatch", {
+    description:
+      "At a service of a patch we did not supply, and there alone, where it is needed: whose it is, its type and the " +
+      "month it was fitted (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).",
+  });
+
 /** The technician's profile step, as their phone sends it. */
 export const ProfileRequestSchema = z
   .object({
@@ -181,6 +193,7 @@ export const ProfileRequestSchema = z
           "At a demo, the year the client was born, where it is another than the card's: from 1940 to 18 years before " +
           "this one, or null to take theirs off. Left out, theirs stays as it is.",
       }),
+    hair_patch: ServicedPatchSchema.optional(),
   })
   .strict()
   .openapi("TechnicianProfileRequest", {

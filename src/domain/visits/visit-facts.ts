@@ -13,3 +13,8 @@ export const creditSpentOn = (visit: string): string =>
  */
 export const drivenTo = (lat = "lat", lng = "lng"): string =>
   `COALESCE(d.lat, sp.centre_lat) AS ${lat}, COALESCE(d.lng, sp.centre_lng) AS ${lng}`;
+
+/** Whether the visit is a demo changed into a service that nobody has paid for yet, as SQL. */
+export const changedUnpaidSql = (appointmentId: string): string =>
+  `(EXISTS (SELECT 1 FROM changed_demos c WHERE c.appointment_id = ${appointmentId})
+    AND NOT EXISTS (SELECT 1 FROM payment_links pl WHERE pl.appointment_id = ${appointmentId} AND pl.paid_at IS NOT NULL))`;

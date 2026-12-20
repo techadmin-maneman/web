@@ -1,6 +1,7 @@
 // The service of a patch we did not supply, on the technician's phone (docs/decisions/0406-service-your-own-patch.md):
 // its checklist waits until the client has accepted one line in their app, and a patch too worn to work on closes the
-// visit with its photograph and gives back what was paid, once. NOW is Monday 21 September 2026, 12 noon in India.
+// visit with its photograph and gives back what was paid, once; one serviced closes only once the client's hair profile
+// and their patch's details are taken (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md). NOW is Monday 21 September 2026, 12 noon in India.
 // Every name, number and price here is made up.
 
 import { env } from "cloudflare:workers";
@@ -58,19 +59,19 @@ describe("the line the client accepts first", () => {
     const { job } = await atTheChecklist(false);
     const card = async () =>
       (await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ own_patch: Record<string, unknown> | null }>()).own_patch;
-    expect(await card()).toEqual({ accepted_at: null, asked_at: null, asks: 0 });
+    expect(await card()).toEqual({ accepted_at: null, asked_at: null, asks: 0, price: null });
     const held = await job.post(path("checklist"), { done: [] }, "event-checklist-00");
     expect(held.status).toBe(409);
     expect(await held.json()).toMatchObject({ error: { code: "own_patch_not_accepted" } });
 
     expect((await job.post(path("own-patch-request"), {}, "event-ask-01")).status).toBe(200);
     expect((await job.post(path("own-patch-request"), {}, "event-ask-01")).status).toBe(200);
-    expect(await card()).toEqual({ accepted_at: null, asked_at: NOW.toISOString(), asks: 1 });
+    expect(await card()).toEqual({ accepted_at: null, asked_at: NOW.toISOString(), asks: 1, price: null });
     const alerts = env.DB.prepare("SELECT COUNT(*) AS n FROM client_app_alerts WHERE kind = 'own_patch_asked'");
     expect(await alerts.first("n")).toBe(1);
 
     await acceptOwnPatch(env.DB, { personId: PERSON, wording: "2026-12-20", now: NOW });
-    const accepted = { accepted_at: NOW.toISOString(), asked_at: NOW.toISOString(), asks: 1 };
+    const accepted = { accepted_at: NOW.toISOString(), asked_at: NOW.toISOString(), asks: 1, price: null };
     expect(await card()).toEqual(accepted);
     // An ask that was still on the phone as they accepted asks for nothing.
     expect((await job.post(path("own-patch-request"), {}, "event-ask-02")).status).toBe(200);
@@ -84,7 +85,7 @@ describe("the line the client accepts first", () => {
     await aVisit({ id: "visit-before", person_id: PERSON, type: "service" });
     await askOwnPatch(env.DB, { personId: PERSON, appointmentId: "visit-before", eventId: "event-ask-00", now: NOW });
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json<{ own_patch: unknown }>();
-    expect(card.own_patch).toEqual({ accepted_at: null, asked_at: null, asks: 0 });
+    expect(card.own_patch).toEqual({ accepted_at: null, asked_at: null, asks: 0, price: null });
   });
 
   it("is asked of no other visit's client", async () => {
@@ -92,6 +93,90 @@ describe("the line the client accepts first", () => {
     await job.workTo("checklist");
     expect((await job.post(path("own-patch-request"), {}, "event-ask-01")).status).toBe(400);
     expect((await job.post(path("checklist"), { done: [] }, "event-checklist-01")).status).toBe(202);
+  });
+});
+
+const FIT = {
+  ...{ norwood_stage: "IV", base_width_in: 8, base_length_in: 10, colour: "1B", grey_percent: 20 },
+  ...{ density_percent: 120, product: null, attachment: "tape" },
+};
+const THEIRS = { brand: "Norvane", kind: "french_lace", fitted_month: "2026-07" };
+const profiled = (patch?: object) => ({
+  ...{ fit: FIT, history: null, based_on: null },
+  ...(patch === undefined ? {} : { hair_patch: patch }),
+});
+const worn = () =>
+  env.DB.prepare(
+    `SELECT brand, kind, fitted_month, ends_month, last_service_date, recorded_from, appointment_id
+     FROM current_patches WHERE person_id = ?1 AND replaced_at IS NULL`,
+  )
+    .bind(PERSON)
+    .first();
+
+describe("the hair profile and the patch's details", () => {
+  it("are a step of the card, and hold the close until they are taken, done or partly", async () => {
+    const { job } = await atTheChecklist(true);
+    const card = async () => (await job.get(`/api/tech/jobs/${JOB}`)).json<{ steps: string[]; products: unknown[] }>();
+    expect((await card()).steps).toEqual([
+      ...["before_photos", "checklist", "consumables", "profile", "after_photos", "outcome"],
+    ]);
+    // Nothing of ours is chosen at it.
+    expect((await card()).products).toEqual([]);
+    await job.workTo("outcome");
+    for (const [close, event] of [
+      [{ outcome: "done" }, "event-outcome-00"],
+      [{ outcome: "partial", reason: "client_unwell" }, "event-outcome-01"],
+    ] as const) {
+      const held = await job.post(path("outcome"), close, event);
+      expect(held.status).toBe(400);
+      expect(await held.json()).toMatchObject({ error: { fields: ["profile"] } });
+    }
+    const without = await job.post(path("profile"), profiled(), "event-profile-00");
+    expect(without.status).toBe(400);
+    expect(await without.json()).toMatchObject({ error: { fields: ["hair_patch"] } });
+    expect((await job.post(path("profile"), profiled(THEIRS), "event-profile-01")).status).toBe(202);
+    expect((await job.post(path("outcome"), { outcome: "done" }, "event-outcome-02")).status).toBe(202);
+  });
+
+  it("puts the patch on record, its end worked out, over what booking it left, and once however often it is sent", async () => {
+    const { job } = await atTheChecklist(true);
+    await env.DB.prepare(
+      `INSERT INTO current_patches (id, person_id, kind, last_service_date, recorded_at, recorded_from)
+       VALUES ('booked', ?1, 'not_known', '2026-08-20', '2026-09-10T06:00:00.000Z', 'booking')`,
+    )
+      .bind(PERSON)
+      .run();
+    for (let sent = 0; sent < 2; sent += 1) {
+      expect((await job.post(path("profile"), profiled(THEIRS), "event-profile-01")).status).toBe(202);
+    }
+    expect(await worn()).toEqual({
+      ...{ ...THEIRS, ends_month: "2027-01", last_service_date: "2026-08-20" },
+      ...{ recorded_from: "service", appointment_id: JOB },
+    });
+    const records = env.DB.prepare("SELECT COUNT(*) AS n FROM current_patches WHERE person_id = ?1").bind(PERSON);
+    expect(await records.first("n")).toBe(2);
+    // Their service is booked, so nothing offers it to them.
+    const welcomes = env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages WHERE kind = 'own_patch_welcome'");
+    expect(await welcomes.first("n")).toBe(0);
+  });
+
+  it("takes not known for each, and never that they wear none", async () => {
+    const { job } = await atTheChecklist(true);
+    const none = { brand: null, kind: "none", fitted_month: null };
+    expect((await job.post(path("profile"), profiled(none), "event-profile-00")).status).toBe(400);
+    expect(await worn()).toBeNull();
+    const unknown = { ...none, kind: "not_known" };
+    expect((await job.post(path("profile"), profiled(unknown), "event-profile-01")).status).toBe(202);
+    expect(await worn()).toMatchObject({ ...unknown, ends_month: null });
+  });
+
+  it("asks no patch at another visit", async () => {
+    const job = await working("consultation");
+    await job.workTo("checklist");
+    const refused = await job.post(path("profile"), profiled(THEIRS), "event-profile-00");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { fields: ["hair_patch"] } });
+    expect((await job.post(path("profile"), profiled(), "event-profile-01")).status).toBe(202);
   });
 });
 

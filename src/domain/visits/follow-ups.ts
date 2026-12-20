@@ -1,5 +1,5 @@
 // What follows a visit on WhatsApp: the way to the technician's recommendation after a consultation, the care guide after a fit
-// or a replacement, and two check-ins after it, on the days ops set (`check_in_days`, src/policy/follow-ups.ts). Each
+// or a replacement, or our first service of a hair patch we did not supply, and two check-ins after it, on the days ops set (`check_in_days`, src/policy/follow-ups.ts). Each
 // is queued once a visit by the hourly job, from the reminder hour in India, and goes only with the client's consent
 // to WhatsApp about visits. A reply to a check-in reaches Customer Care's inbox as any reply does.
 
@@ -10,6 +10,7 @@ import { FOLLOW_UP_AFTER_HOURS, type CheckInDays } from "../../policy/follow-ups
 import { queueMessage } from "../messages/queued-messages.ts";
 import { underVisitsConsent, type Composed } from "../messages/visit-message-text.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
+import { firstOwnPatchSql } from "./own-patch-messages.ts";
 
 /** The kinds this sends, each once a visit. */
 const FOLLOW_UP_KINDS = [
@@ -17,6 +18,7 @@ const FOLLOW_UP_KINDS = [
   "fit_aftercare",
   "first_check_in",
   "second_check_in",
+  "own_patch_care",
 ] as const satisfies readonly MessageKind[];
 export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
 
@@ -34,7 +36,7 @@ const NOT_SENT = (kind: FollowUpKind) =>
 
 /**
  * Each kind's visits due a message: a consultation the client is going ahead from, with no fit booked since, and a
- * fit or a replacement, each from a few hours after it; and the check-ins on their days. `?1` and `?2` bound when the
+ * fit, a replacement or our first service of their own hair patch, each from a few hours after it; and the check-ins on their days. `?1` and `?2` bound when the
  * visit started; `?3` is how many a pass takes.
  */
 const DUE: Readonly<Record<FollowUpKind, string>> = {
@@ -45,11 +47,12 @@ const DUE: Readonly<Record<FollowUpKind, string>> = {
   fit_aftercare: DONE("'first_fit', 'replacement'"),
   first_check_in: DONE("'first_fit', 'replacement'"),
   second_check_in: DONE("'first_fit', 'replacement'"),
+  own_patch_care: `${DONE("'service'")} AND ${firstOwnPatchSql("a")}`,
 };
 
-/** When a kind's visits started, for a pass at `now`: a few hours ago at most for the first two, a day for a check-in. */
+/** When a kind's visits started, for a pass at `now`: a day for a check-in, a few hours ago at most for the rest. */
 function startedBetween(kind: FollowUpKind, now: Date, days: CheckInDays): { from: string; to: string } {
-  if (kind === "consultation_follow_up" || kind === "fit_aftercare") {
+  if (kind !== "first_check_in" && kind !== "second_check_in") {
     return {
       from: new Date(now.getTime() - 2 * 24 * 60 * 60_000).toISOString(),
       to: new Date(now.getTime() - FOLLOW_UP_AFTER_HOURS * 60 * 60_000).toISOString(),
@@ -129,6 +132,8 @@ function composedOf(message: { readonly kind: FollowUpKind; readonly origin: str
       return { template: "consultation_follow_up_v3", params: [name], hindi: {} };
     case "fit_aftercare":
       return { template: "fit_aftercare_v4", params: [name, `${message.origin}${CARE_GUIDE}`] };
+    case "own_patch_care":
+      return { template: "own_patch_care_v1", params: [name, `${message.origin}${CARE_GUIDE}`] };
     case "first_check_in":
       return { template: "first_check_in_v1", params: [name] };
     case "second_check_in":

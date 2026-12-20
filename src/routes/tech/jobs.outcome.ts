@@ -3,6 +3,7 @@
 // job is still taken.
 
 import { z } from "@hono/zod-openapi";
+import { profileTakenAt } from "../../domain/clients/profile-taken.ts";
 import { offeredProducts } from "../../domain/booking/services.ts";
 import { OutcomeRequestSchema } from "../../domain/field/job-event-bodies.ts";
 import { jobSheet, knownCodes } from "../../domain/field/job-sheet-settings.ts";
@@ -16,7 +17,7 @@ import { isOwnPatch } from "../../policy/own-patch.ts";
 import { fitsToday } from "../../policy/one-visit.ts";
 import { closesFit, needsSignOff } from "../../policy/sign-off.ts";
 import { signOffOf } from "../../domain/field/sign-offs.ts";
-import { type Ctx, type StepBody } from "./jobs.record.ts";
+import { type Ctx, hasClosed, type StepBody } from "./jobs.record.ts";
 
 type OutcomeBody = z.infer<typeof OutcomeRequestSchema>;
 
@@ -121,8 +122,27 @@ async function cannotServiceBody(c: Ctx, job: WorkableJob, reason: string): Prom
   return photographed ? { outcome: "partial", reason: CANNOT_SERVICE, cannot_service: true } : { invalid: ["photo"] };
 }
 
-/** The close as it is kept, or the fields refused: `sign_off` for a fit closed done before its sign-off. */
+/**
+ * Whether the visit still owes the client's profile and their patch's details: a service of a patch we did not supply,
+ * worked on, does not close without them (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
+ */
+async function owesProfile(c: Ctx, job: WorkableJob, body: OutcomeBody): Promise<boolean> {
+  if (!isOwnPatch(job.type, job.tier) || (body.outcome === "partial" && body.cannot_service === true)) return false;
+  // One closed already is answered as it was, by a phone sending its close again.
+  return (await profileTakenAt(c.env.DB, job.id)) === null && !(await hasClosed(c, job.id));
+}
+
+/**
+ * The close as it is kept, or the fields refused: `sign_off` for a fit closed done before its sign-off, `profile` for a
+ * service of their own patch closed before its profile.
+ */
 export async function outcomeBody(c: Ctx, job: WorkableJob, body: OutcomeBody): Promise<StepBody> {
+  const built = await closeBody(c, job, body);
+  if ("invalid" in built || !(await owesProfile(c, job, body))) return built;
+  return { invalid: ["profile"] };
+}
+
+async function closeBody(c: Ctx, job: WorkableJob, body: OutcomeBody): Promise<StepBody> {
   if (body.outcome === "done") {
     return (await signOffLetsClose(c, job)) ? doneBody(c, job, body) : { invalid: ["sign_off"] };
   }

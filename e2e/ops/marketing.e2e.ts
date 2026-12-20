@@ -1,4 +1,4 @@
-// Growth · Marketing (docs/decisions/0425-the-marketing-page.md): for the days chosen against as many before, what the
+// Growth · Marketing (docs/decisions/0426-the-marketing-page.md): for the days chosen against as many before, what the
 // ads cost and brought, what each channel, campaign and ad brought in three views with each person's columns kept,
 // a count opened to its people, spend by day, what holds a Google campaign or a Meta ad back, and whether the ad
 // platforms, GA4 and our own visits agree. Revenue only for who may see money.

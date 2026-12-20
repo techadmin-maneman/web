@@ -41,7 +41,7 @@ new client read as nothing while three campaigns ran. The owner asked that it be
 
 ## Amended 21 December 2026: down to the ad
 
-ADR [0425](0425-the-marketing-page.md). The same hourly read also reads each ad by the day, beside the campaign's entry,
+ADR [0426](0426-the-marketing-page.md). The same hourly read also reads each ad by the day, beside the campaign's entry,
 which stays as it was: its cost, views and clicks; for Meta its link clicks, those who reached our page, plays past 3
 seconds and to the end, chats started and where it was shown, and over seven days how often each person saw it and its
 three ratings; for Google each search campaign's share of the searches it could have shown in, and the shares lost to

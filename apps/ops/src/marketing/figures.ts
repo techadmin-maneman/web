@@ -1,6 +1,6 @@
 // What the Marketing page works out from its read (./marketing-api.ts): every column there is, each once, the three
 // views, the totals over channels, and what holds a Google campaign or a Meta ad back against the limits Settings
-// sets (docs/decisions/0425-the-marketing-page.md).
+// sets (docs/decisions/0426-the-marketing-page.md).
 
 import { quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";

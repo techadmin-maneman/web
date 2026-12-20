@@ -12,9 +12,11 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { listCities } from "../../domain/cities/cities.ts";
 import { currentPatchStatements } from "../../domain/clients/current-patch.ts";
+import { welcomeStatement, welcomeWritten } from "../../domain/visits/own-patch-messages.ts";
 import { reachBinding } from "../../domain/clients/places.ts";
 import { isCityToSay, saidCityStatements } from "../../domain/clients/said-city.ts";
 import { contactStatements } from "../../domain/leads/lead-contacts.ts";
+import { standardServiceDays } from "../../domain/booking/packages.ts";
 import { LEAD_FOLLOW_UPS, LEAD_PATCHES, LEADS_PER_PAGE, listLeads, oneLead } from "../../domain/leads/lead-list.ts";
 import { growthEmails, moveLead } from "../../domain/leads/lead-owners.ts";
 import { lostStatements } from "../../domain/leads/lead-stages.ts";
@@ -24,6 +26,7 @@ import { queueCrmContact } from "../../http/contact-sync.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { queueMessage } from "../../http/queue-message.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { countOf, CursorQuery, cursorOf, NextCursor } from "../../http/paging.ts";
 import { opsRoute } from "../../http/session-routes.ts";
@@ -34,7 +37,7 @@ import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { monthsWorn } from "../../policy/current-patch.ts";
 import { CONTACT_NOTE_MAX, CONTACT_OUTCOMES, CONTACT_WAYS, LEAD_STEPS } from "../../policy/leads.ts";
 import { ClientSearchSchema, searchOf } from "../schemas/client-search.ts";
-import { ENDS_ONCE_FITTED, NONE_HAS_NO_MONTHS, PatchWornSchema } from "../schemas/current-patch.ts";
+import { PatchSaidSchema } from "../schemas/current-patch.ts";
 import { LeadChoicesSchema, LeadSchema, LostSchema } from "../schemas/leads.ts";
 
 const Id = z.object({ id: z.uuid() });
@@ -131,11 +134,7 @@ const ContactSchema = z
       description:
         "When to contact them next, within a year; left out for none. In place of the one before, either way.",
     }),
-    patch: PatchWornSchema.strict()
-      .refine(...NONE_HAS_NO_MONTHS)
-      .refine(...ENDS_ONCE_FITTED)
-      .optional()
-      .openapi({ description: "The patch they wear, as they just said." }),
+    patch: PatchSaidSchema.optional().openapi({ description: "The patch they wear, as they just said." }),
     city: z.string().trim().min(1).max(60).optional().openapi({
       description: "The city they are in: one of `cities`, or elsewhere.",
     }),
@@ -191,8 +190,11 @@ const ownerRoute = opsRoute({
 
 /** What when a lead is contacted next is worked out with. */
 async function clockFor(c: Context<AppEnv>) {
-  const { careHours, leadRules, patchWear } = await opsInputs(c);
-  return { now: c.var.deps.now(), hours: careHours, rules: leadRules, patchCallDays: patchWear.call_days };
+  const { careHours, leadRules, patchWear, nextVisitDays, lostAfterDays } = await opsInputs(c);
+  return {
+    ...{ now: c.var.deps.now(), hours: careHours, rules: leadRules, patchCallDays: patchWear.call_days },
+    ...{ atRiskAfterDue: nextVisitDays.at_risk_after_due, lostAfter: lostAfterDays },
+  };
 }
 
 type Listed = NonNullable<Awaited<ReturnType<typeof oneLead>>>;
@@ -208,12 +210,18 @@ const leadBody = (lead: Listed, { words }: LostReasons) => ({
 });
 
 async function choicesOf(c: Context<AppEnv>, { offered }: LostReasons) {
-  const [cities, { leadRules, patchWear }] = await Promise.all([listCities(c.env.DB), opsInputs(c)]);
+  const db = c.env.DB;
+  const [cities, { leadRules, patchWear }, serviceDays] = await Promise.all([
+    listCities(db),
+    opsInputs(c),
+    standardServiceDays(db),
+  ]);
   return {
     cities: cities.map(({ name }) => name),
     lost_reasons: offered.map(({ id, label }) => ({ code: id, label })),
     tries: leadRules.tries,
     months_worn: monthsWorn(patchWear),
+    service_days: serviceDays,
   };
 }
 
@@ -231,8 +239,9 @@ async function fieldWrong(
   contact: z.infer<typeof ContactSchema>,
   reasons: LostReasons,
 ): Promise<string | null> {
-  const { follow_up_at: at, city, lost } = contact;
+  const { follow_up_at: at, city, lost, patch } = contact;
   const now = c.var.deps.now();
+  if ((patch?.last_service_date ?? "") > indiaDate(now)) return "patch.last_service_date";
   if (at !== undefined && !isToCome(new Date(at), now)) return "follow_up_at";
   if (city !== undefined && !(await isCityToSay(c.env.DB, city))) return "city";
   if (lost !== undefined && !reasons.offered.some(({ id }) => id === lost.reason)) return "lost.reason";
@@ -292,14 +301,17 @@ export function registerOpsLeads(app: App): void {
     const by = { personId: id, ...written(c) };
     const audit = { surface: "ops", actor: by.actor, requestId: by.requestId } as const;
     const next = followUpAt === undefined ? null : new Date(followUpAt);
-    await db.batch([
-      ...(patch === undefined
-        ? []
-        : await currentPatchStatements(db, { personId: id, patch, callsStopped: "as_before", now: by.now, audit })),
+    const worn = monthsWorn((await opsInputs(c)).patchWear);
+    const said = { personId: id, worn, callsStopped: "as_before", now: by.now, audit } as const;
+    const saved = await db.batch([
+      ...(patch === undefined ? [] : await currentPatchStatements(db, { ...said, patch })),
       ...(city === undefined ? [] : saidCityStatements(db, { ...by, city })),
       ...contactStatements(db, { ...by, way, outcome, note, followUpAt: next }),
       ...(lost === undefined ? [] : lostStatements(db, { ...by, lost: lostOf(lost) })),
+      ...(patch === undefined ? [] : [welcomeStatement(db, by)]),
     ]);
+    const welcome = patch === undefined ? null : welcomeWritten(saved);
+    if (welcome !== null) await queueMessage(c, welcome);
     if (lost?.no_contact === true) await queueCrmContact(c, id);
     const lead = await leadNow(c, id);
     return lead === null ? refuse(c, "not_found") : c.json(leadBody(lead, reasons), 200);

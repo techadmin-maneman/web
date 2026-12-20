@@ -24,3 +24,26 @@
 .footerLine {
   padding-top: var(--sp-8);
 }
+
+/* Of another brand's hair patch (./PatchQuestions.tsx), above the shared questions. */
+.hairPatch {
+  display: grid;
+  gap: var(--sp-16);
+  padding: var(--sp-20) var(--screen-gutter) 0;
+}
+
+.hairPatch:last-child {
+  padding-bottom: var(--sp-24);
+}
+
+.hairPatchTitle {
+  margin: 0;
+  font-size: var(--fs-18);
+  font-weight: var(--weight-semibold);
+}
+
+.hairPatchHint {
+  margin: 0;
+  color: var(--ink-500);
+  font-size: var(--fs-14);
+}

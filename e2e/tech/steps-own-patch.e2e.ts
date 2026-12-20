@@ -10,6 +10,7 @@ import {
   closeOut,
   onePhoto,
   ownPatch,
+  profile,
   queue,
   safety,
   steps,
@@ -20,14 +21,14 @@ import {
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { JOB_ID } from "./fixtures.ts";
-import { atTheDoor, heldOnPhone } from "./on-phone.ts";
+import { JOB_ID, ROHITS_PROFILE } from "./fixtures.ts";
+import { atTheDoor, deviceRecordOnPhone, heldOnPhone } from "./on-phone.ts";
 import { ago, shots, startedThrough, stepAction, throughTheTasks, writesTo } from "./steps-fixtures.ts";
 
 const copy = steps.cannotService;
-const NOT_ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: null, asks: 0 };
-const ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: ago(1), asks: 1 };
-const ACCEPTED: Fake["ownPatch"] = { accepted_at: ago(2 * 24 * 60), asked_at: null, asks: 0 };
+const NOT_ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: null, asks: 0, price: null };
+const ASKED: Fake["ownPatch"] = { accepted_at: null, asked_at: ago(1), asks: 1, price: null };
+const ACCEPTED: Fake["ownPatch"] = { accepted_at: ago(2 * 24 * 60), asked_at: null, asks: 0, price: null };
 
 async function openTheService(page: Page, fake: Fake, standing: Fake["ownPatch"]): Promise<void> {
   fake.type = "service";
@@ -81,7 +82,7 @@ test.describe("waiting for the client to accept", () => {
     const again = page.getByRole("button", { name: ownPatch.sendAgain });
     await expect(again).toBeEnabled();
     await again.focus();
-    fake.ownPatch = { accepted_at: new Date().toISOString(), asked_at: ago(0), asks: 2 };
+    fake.ownPatch = { accepted_at: new Date().toISOString(), asked_at: ago(0), asks: 2, price: null };
     await expect(tasks(page)).toHaveText(visit.task(1, 3), { timeout: 10_000 });
     await expect(stepAction(page)).toBeEnabled();
     // The button the focus was on went with the wait.
@@ -394,35 +395,84 @@ for (const recorded of [false, true]) {
   });
 }
 
-// The patch they wear is asked as their own is serviced, from what was recorded before
-// (docs/decisions/0407-the-patch-they-wear.md).
-test("the close asks what they wear, and starts from what Care recorded", async ({ page }) => {
-  const wears = steps.currentPatch;
-  const fake = await fakeTech(page);
-  fake.type = "service";
-  fake.service = { tier: "own_patch", name: "Service, your own hair patch" };
-  fake.ownPatch = ACCEPTED;
-  startedThrough(fake, "before_photos", "checklist", "consumables", "after_photos");
-  await page.goto(`/jobs/${JOB_ID}/outcome`);
-  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
-  await expect(page.getByText(wears.title, { exact: true })).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
+// The hair profile and the patch's details are taken at each service of it, and its close asks nothing of it
+// (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
+test.describe("the hair profile at the service", () => {
+  const { patch, match, sayPatch, sections } = profile;
 
-  // Recorded since the phone kept the card: the step opens on the kept one, and takes it once it is read again.
-  fake.currentPatch = { kind: "mono", fitted_month: "2026-04" };
-  await page.reload();
-  await expect(page.getByText(wears.title, { exact: true })).toHaveCount(0);
-  await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+  async function atTheProfile(page: Page, recorded: Fake["currentPatch"] = null): Promise<Fake> {
+    const fake = await fakeTech(page);
+    fake.type = "service";
+    fake.service = { tier: "own_patch", name: "Service, your own hair patch" };
+    fake.ownPatch = ACCEPTED;
+    fake.profile = ROHITS_PROFILE;
+    fake.currentPatch = recorded;
+    startedThrough(fake, "before_photos", "checklist", "consumables");
+    await page.goto(`/jobs/${JOB_ID}/profile`);
+    await stepAction(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: match.title })).toBeVisible();
+    return fake;
+  }
 
-  await expect(page.getByRole("button", { name: wears.kinds.mono, exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(page.getByLabel(wears.fitted)).toHaveValue("2026-04");
-  // Nobody knows when: the month goes as not known, and never stops the close.
-  await page.getByLabel(wears.fitted).fill("");
-  await stepAction(page).click();
-  await expect
-    .poll(() => writesTo(fake, "outcome").at(-1)?.body)
-    .toEqual({ outcome: "done", current_patch: { kind: "mono", fitted_month: null } });
+  const notKnown = (page: Page, box: string) =>
+    page.getByRole("group", { name: box, exact: true }).getByRole("button", { name: patch.notKnown });
+  const typed = (page: Page, kind: "mono" | "not_known") =>
+    page
+      .getByRole("radiogroup", { name: patch.type, exact: true })
+      .getByRole("radio", { name: steps.currentPatch.kinds[kind], exact: true });
+
+  test("needs the brand, type and month, each of which may be not known", async ({ page }) => {
+    const fake = await atTheProfile(page);
+    await expect(page.getByRole("radiogroup", { name: sections.product, exact: true })).toHaveCount(0);
+    await expect(page.getByText(sayPatch, { exact: true })).toBeVisible();
+    await expect(stepAction(page)).toBeDisabled();
+    expect(await axeViolations(page)).toEqual([]);
+
+    await page.getByRole("textbox", { name: patch.brand }).fill("Norvane");
+    await typed(page, "mono").click();
+    await expect(stepAction(page)).toBeDisabled();
+    await notKnown(page, patch.fitted).click();
+    await expect(page.getByLabel(patch.fitted, { exact: true }).and(page.locator("input"))).toBeDisabled();
+    await expect(stepAction(page)).toBeEnabled();
+    // Taken back, what was typed is there again.
+    await notKnown(page, patch.brand).click();
+    await expect(page.getByRole("textbox", { name: patch.brand })).toHaveValue("");
+    await notKnown(page, patch.brand).click();
+    await expect(page.getByRole("textbox", { name: patch.brand })).toHaveValue("Norvane");
+    await notKnown(page, patch.brand).click();
+    await typed(page, "not_known").click();
+
+    await stepAction(page).click();
+    await expect
+      .poll(() => writesTo(fake, "profile").at(-1)?.body)
+      .toMatchObject({ hair_patch: { brand: null, kind: "not_known", fitted_month: null } });
+    await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}/after-photos$`));
+  });
+
+  test("starts from what is on record, and keeps what is typed through a reload", async ({ page }) => {
+    const recorded = { kind: "mono", brand: "Norvane", fitted_month: "2026-04", last_service_date: null } as const;
+    const fake = await atTheProfile(page, recorded);
+    await expect(page.getByRole("textbox", { name: patch.brand })).toHaveValue("Norvane");
+    await expect(typed(page, "mono")).toBeChecked();
+    const month = page.getByLabel(patch.fitted, { exact: true }).and(page.locator("input"));
+    await expect(month).toHaveValue("2026-04");
+    await month.fill("2026-05");
+    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain("2026-05");
+    await page.reload();
+    await expect(month).toHaveValue("2026-05");
+    await stepAction(page).click();
+    await expect
+      .poll(() => writesTo(fake, "profile").at(-1)?.body)
+      .toMatchObject({ hair_patch: { brand: "Norvane", kind: "mono", fitted_month: "2026-05" } });
+  });
+
+  test("is followed by a close that asks nothing of it", async ({ page }) => {
+    const fake = await atTheProfile(page);
+    startedThrough(fake, "before_photos", "checklist", "consumables", "profile", "after_photos");
+    await page.goto(`/jobs/${JOB_ID}/outcome`);
+    await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
+    await expect(page.getByText(steps.currentPatch.title, { exact: true })).toHaveCount(0);
+    await stepAction(page).click();
+    await expect.poll(() => writesTo(fake, "outcome").at(-1)?.body).toEqual({ outcome: "done" });
+  });
 });

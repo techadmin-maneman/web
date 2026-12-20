@@ -4,6 +4,8 @@
 
 import { bookedAsDraft, reminderHoursAt } from "./allotment-lock.ts";
 import { onPackageBooked } from "../clients/client-package.ts";
+import { bookedPatchStatements } from "../clients/current-patch.ts";
+import { isOwnPatch } from "../../policy/own-patch.ts";
 import { carePersonStatement } from "../care/care-people.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { paymentsTab } from "../platform/alerts.ts";
@@ -384,6 +386,9 @@ async function writeNewBooking({
     ...(hold.one_visit === 1
       ? []
       : [onPackageBooked(db, { personId: hold.person_id, type: hold.type, tier: hold.tier })]),
+    ...(isOwnPatch(hold.type, hold.tier)
+      ? bookedPatchStatements(db, { personId: hold.person_id, visitId: visit.id, at })
+      : []),
     ...visitUpkeep(db, { visits: [visit.id] }, at),
   ]);
   const booked = await bookingHoldRow(db, hold.id);

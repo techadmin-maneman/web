@@ -1,4 +1,4 @@
-// The site's visits as GA4 counts them, read each hour with the ads' cost (docs/decisions/0425-the-marketing-page.md):
+// The site's visits as GA4 counts them, read each hour with the ads' cost (docs/decisions/0426-the-marketing-page.md):
 // the last 30 days by day, source, medium and campaign, written again whole, as GA4 counts a day's late visits for a
 // while after. Marketing sets them beside the ad accounts' clicks and our own visits.
 

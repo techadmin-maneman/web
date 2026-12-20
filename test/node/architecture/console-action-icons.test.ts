@@ -60,6 +60,8 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   // A quick reply's title, and a placeholder put into the reply; a photograph in a chat, pressed to open it whole.
   "care/QuickReplies.tsx": 2,
   "care/ChatPhoto.tsx": 1,
+  // The way to mark someone, which says what it does to whoever has not met it (docs/decisions/0425).
+  "clients/CurrentPatch.tsx": 1,
 };
 
 function filesUnder(directory: string): string[] {

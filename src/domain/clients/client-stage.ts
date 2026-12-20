@@ -4,6 +4,7 @@
 // gives, as the retention figures count it (src/policy/client-standing.ts).
 
 import { everyDaysSql } from "../booking/packages.ts";
+import { servesSql } from "./fitted.ts";
 
 export const CLIENT_STAGES = ["lead", "consulted", "fitted", "active"] as const;
 export type ClientStage = (typeof CLIENT_STAGES)[number];
@@ -27,9 +28,7 @@ export const stageSql = (alias: string, grace: string, today: string): string =>
       > ${today} THEN 'active'
     ELSE 'fitted' END
   FROM (SELECT MAX(a.window_start) AS fitted FROM appointments a
-    WHERE a.person_id = ${alias}.id AND a.deleted_at IS NULL AND a.status = 'completed'
-      AND a.window_start IS NOT NULL AND a.window_end IS NOT NULL
-      AND a.type IN ('first_fit', 'service', 'replacement')) last)`;
+    WHERE a.person_id = ${alias}.id AND ${servesSql("a")}) last)`;
 
 /** One client's stage. */
 export async function clientStage(db: D1Database, personId: string, days: StageDays): Promise<ClientStage> {

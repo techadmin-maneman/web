@@ -55,7 +55,9 @@ function CannotServiceSheet(props: {
 }) {
   const titleId = useId();
   const [busy, keep] = useSheetKeeps(props.onCancel);
-  const { taken, problem } = props;
+  const { job, taken, problem } = props;
+  // Only a demo changed into the service has a link, sent as its client agreed.
+  const linkCloses = job.badge === "at_visit" && job.payment_link !== null;
   return (
     <Sheet labelledBy={titleId} rises={false} held={busy} onClose={props.onCancel}>
       <SheetClose onClose={props.onCancel}>{copy.dismiss}</SheetClose>
@@ -76,10 +78,10 @@ function CannotServiceSheet(props: {
             </Button>
           )}
         </div>
-        <p className={styles.body}>{copy.body[props.job.badge]}</p>
+        <p className={styles.body}>{linkCloses ? copy.linkCloses : copy.body[job.badge]}</p>
         {!taken && <p className={styles.missing}>{copy.photoFirst}</p>}
         <Button variant="primary" size="action" disabled={!taken} busy={busy} onClick={() => void keep(props.onClose)}>
-          {copy.close[props.job.badge]}
+          {copy.close[job.badge]}
         </Button>
       </SheetPanel>
     </Sheet>

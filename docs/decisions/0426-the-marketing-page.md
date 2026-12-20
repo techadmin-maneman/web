@@ -1,4 +1,4 @@
-# 0425. The Marketing page, and the site's visits from GA4
+# 0426. The Marketing page, and the site's visits from GA4
 
 - Status: accepted, on the owner's approval of the drawn screens, 20 December 2026
 - Date: 2026-12-21

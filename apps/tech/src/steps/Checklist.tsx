@@ -25,8 +25,9 @@ import { dropClose, type Queued } from "../store/outbox.ts";
 import { useDraft, type Draft } from "./drafts.ts";
 import { CannotService, dropPatchPhoto } from "./CannotService.tsx";
 import { mayCloseUnserviced, refusedClose, waitsToAccept } from "./own-patch-standing.ts";
-import { OwnPatchAsk, useUnsentAsk } from "./OwnPatchAsk.tsx";
+import { Agreed, OwnPatchAsk, useUnsentAsk } from "./OwnPatchAsk.tsx";
 import { checklistSent } from "./sent-before.ts";
+import { ServiceInstead } from "./ServiceInstead.tsx";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
 import { stoppedOf } from "./stopped.ts";
@@ -135,6 +136,7 @@ function Tasks({
     >
       {waits && <OwnPatchAsk job={job} unsent={unsentAsk} readAgain={readAgain} onAskAgain={letCloseGo} />}
       {!waits && item !== undefined && <Task job={job} item={item} at={at} total={items.length} />}
+      {job.may_be_service && at === 0 && <ServiceInstead job={job} readAgain={readAgain} />}
       {mayClose && <CannotService job={job} offered={at === 0} refused={close} onClose={onClose} />}
     </StepFrame>
   );
@@ -155,6 +157,7 @@ function Task(props: { job: Job; item: { readonly id: string; readonly label: st
   const words = taskFor(props.item);
   return (
     <section className={styles.task} aria-labelledby="task-title">
+      {props.at === 0 && <Agreed job={props.job} />}
       <p className={styles.taskCount}>{visit.task(props.at + 1, props.total)}</p>
       <h2 className={styles.taskTitle} id="task-title">
         {words.title}

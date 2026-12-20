@@ -1,4 +1,4 @@
--- Migration number: 0294
+-- Migration number: 0298
 -- The campaign link reddit-launch-offer was an unpaid post in a city's subreddit, not an ad
 -- (docs/decisions/0403-the-other-ads.md): the link, the visits it brought, and the channels of the people they brought,
 -- read again as 0276_visits_put_right.sql reads them. Nobody else changes, and nothing is sent to the ad platforms again.

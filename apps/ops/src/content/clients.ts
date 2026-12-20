@@ -109,20 +109,22 @@ export const clients = {
     keptWhole(name === mobile ? `Call ${mobile}` : `Call ${name} on ${mobile}`),
   /** How far along a client is, as the prototype writes it (docs/decisions/0307-the-people-rulings.md). */
   stages: { lead: "Lead", consulted: "Demo done", fitted: "Fitted", active: "Active" },
+  /** The fitted stage of a client whose own hair patch we have serviced. */
+  serviced: "Serviced",
+  /** Beside the stage of whoever wears another brand's hair patch. */
+  ownHairPatch: "Own hair patch",
   /** In the stage's place for whoever Care marked so beside their chat. */
   notAClient: "Not a client",
   /** The line beneath a client's head, each stage by the visit that reaches it. */
   journey: {
     label: "Stage",
     steps: { lead: "Lead", consulted: "Demo", fitted: "First fit", active: "Active" },
+    /** The fitted step of a client whose own hair patch we have serviced, never fitted one of ours. */
+    serviced: "First service",
   },
   /** The head's free service visits, as the client's Home writes them: "2 · use by 3 Jan 2028". */
   creditLine: (visits: number, expiry: string | null) =>
     keptWhole(expiry === null ? String(visits) : `${String(visits)} · use by ${expiry}`),
-  /** At a glance, the hair system of a client wearing none, as the redesign writes it; their replace-by is a gap. */
-  noPiece: "None fitted",
-  /** A client fitted whose hair system was not recorded, so no replacement can be dated. */
-  pieceNotRecorded: "Not recorded",
   /** A figure the head has nothing for yet. */
   noneYet: "None yet",
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
@@ -160,14 +162,12 @@ export const clients = {
     sameAsNumber: (number: string) => keptWhole(`Possibly the same person as ${number}: one digit apart.`),
     openSameAs: (name: string) => keptWhole(`Open ${name}`),
   },
-  /** The four figures at the right of a client's page. */
+  /** The figures at the right of a client's page. */
   glance: {
     title: "At a glance",
     paid: "Paid to date",
     /** The visits done, apart from the Visits tab's count of those to come as well. */
     visits: "Visits done",
-    hairSystem: "Hair patch",
-    replaceBy: "Replace by",
     freeVisits: "Free visits left",
   },
   /** What waits on Tasks for the client, under the page's head, as a screen reader names the list. */
@@ -724,7 +724,7 @@ export const clients = {
     title: "Hair patches",
     columns: {
       code: "Hair patch",
-      base: "Base",
+      type: "Type",
       fitted: "Fitted",
       lot: "Supplier lot",
       due: "Replace due",

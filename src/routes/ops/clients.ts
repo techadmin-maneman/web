@@ -34,6 +34,7 @@ import { INDIAN_MOBILE_PATTERN, toE164 } from "../../lib/mobile.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { ClientSearchSchema, searchOf } from "../schemas/client-search.ts";
 import { unknownClient } from "../schemas/clients.ts";
+import { ListedOwnPatchSchema } from "../schemas/current-patch.ts";
 import { clientCities } from "../../domain/cities/cities.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
@@ -162,6 +163,7 @@ const listRoute = opsRoute({
       link: z.uuid().optional().openapi({
         description: "One of `links`, by its ID: those who came through it at least, by a visit to the site or a chat.",
       }),
+      hair_patch: z.literal("own").optional().openapi({ description: "Those who wear another brand's hair patch." }),
       cursor: CursorQuery,
     }),
   },
@@ -191,6 +193,9 @@ const listRoute = opsRoute({
                     .number()
                     .int()
                     .openapi({ description: "What they have paid, less what was refunded, in paise." }),
+                  own_patch: z.union([ListedOwnPatchSchema, z.null()]).openapi({
+                    description: "Their own hair patch, narrowed to those who wear one; null otherwise.",
+                  }),
                 })
                 .strict(),
             ),
@@ -240,6 +245,7 @@ const listedBody = (client: ListedClient) => ({
   under_way: client.underWay,
   package: client.packageName,
   paid: client.paid,
+  own_patch: client.ownPatch,
 });
 
 /** A client as a search answers them. */
@@ -271,6 +277,7 @@ export function registerOpsClients(app: App): void {
     const narrowed = {
       ...{ source: asked.source, package: asked.package, carePerson: asked.care_person, lastVisit: asked.last_visit },
       ...{ joinedFrom: asked.joined_from, joinedTo: asked.joined_to, link: asked.link },
+      ownPatch: asked.hair_patch === "own",
     };
     const [listed, served, offered] = await Promise.all([
       listClients(c.env.DB, { view, needs: waited?.ids, city, page, reach, days, narrowed }),

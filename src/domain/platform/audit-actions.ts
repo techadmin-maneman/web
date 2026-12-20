@@ -276,6 +276,8 @@ export const AUDIT_ACTIONS = [
   "custom_order.cancel",
   "custom_order.refund",
   "payment.refund",
+  // A payment's or a custom order's refund Razorpay gave no answer to: it may have been made all the same.
+  "payment.refund_unanswered",
   "payment.upi_record",
   // A one visit's payment link sent again, where nothing went: paid, closed, refused, or a number not to be texted.
   "payment.link_not_sent",

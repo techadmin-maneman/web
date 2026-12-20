@@ -21,7 +21,6 @@ import { CurrentPatch, usePatchPicked, type PatchPicked } from "./CurrentPatch.t
 import { DiscountCode } from "./DiscountCode.tsx";
 import { forgetDraft, useDraft, type Draft } from "./drafts.ts";
 import { OptionsList } from "./OptionsList.tsx";
-import { ownPatchOf } from "./own-patch-standing.ts";
 import { outcomeSent } from "./sent-before.ts";
 import { StepFrame } from "./StepFrame.tsx";
 import { useStep } from "./useStep.ts";
@@ -35,12 +34,22 @@ type Choice = "done" | "partial" | null;
  * What the dim Next says: what is still to choose. A fit the client has not signed off, nor declined to,
  * waits for that before it closes done (docs/decisions/0254-client-signs-off-the-fit.md).
  */
-function stillToChoose(choice: Choice, unanswered: boolean, signOffWaits: boolean, whyWaits: boolean): string {
+function stillToChoose(
+  choice: Choice,
+  waits: {
+    readonly unanswered: boolean;
+    readonly signOffWaits: boolean;
+    readonly whyWaits: boolean;
+    /** They have not said whether they wear a patch. */
+    readonly wearsUnsaid: boolean;
+  },
+): string {
   if (choice === null) return copy.outcome.choose;
-  if (choice === "done" && signOffWaits) return signOff.unfinished;
+  if (choice === "done" && waits.signOffWaits) return signOff.unfinished;
   if (choice === "partial") return copy.outcome.pickReason;
-  if (unanswered) return copy.outcome.answerFirst;
-  return whyWaits ? copy.outcome.pickWhy : copy.outcome.pickPatch;
+  if (waits.unanswered) return copy.outcome.answerFirst;
+  if (waits.whyWaits) return copy.outcome.pickWhy;
+  return waits.wearsUnsaid ? copy.outcome.sayPatch : copy.outcome.pickPatch;
 }
 
 /** The code already on the one visit, in place of the box to type one in. */
@@ -282,12 +291,12 @@ function Choosing({
 
   const { closesOneVisit, declined, asksWhy } = closeShape(job, choice, clientChoice);
   const notGoingAhead = asksWhy && (declined || goingAhead === false);
-  // Whoever leaves without one of ours, and whoever's own was serviced, is asked what they wear.
-  const asksPatch = notGoingAhead || (choice === "done" && ownPatchOf(job) !== null);
-  const notes = useCloseNotes(sent, asksPatch ? patchToSend : null);
-  const patchWaits = asksPatch && patch === null;
+  // Whoever leaves without one of ours is asked what they wear.
+  const notes = useCloseNotes(sent, notGoingAhead ? patchToSend : null);
+  const patchWaits = notGoingAhead && patchToSend === null;
   // Not now asks why; a fit the client declined offers the reasons, to pick or leave.
   const mustSayWhy = notGoingAhead && !declined;
+  const whyWaits = mustSayWhy && lost === null;
   // After a consultation the question must be answered: an unanswered one is never recorded as a yes.
   const unanswered = asksWhy && !job.one_visit && goingAhead === null;
   const ready = readyToClose({ choice, reason, codeChecking, signOffWaits, unanswered, mustSayWhy, lost, patchWaits });
@@ -299,7 +308,7 @@ function Choosing({
       title={copy.titles.outcome}
       action={sendsLink ? copy.outcome.sendLinkAndClose : undefined}
       ready={ready}
-      unfinished={stillToChoose(choice, unanswered, signOffWaits, mustSayWhy && lost === null)}
+      unfinished={stillToChoose(choice, { unanswered, signOffWaits, whyWaits, wearsUnsaid: patch.wears === null })}
       notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
       onAction={() =>
@@ -331,7 +340,7 @@ function Choosing({
         />
       )}
       {notGoingAhead && <ReasonList reasons={job.lost_reasons} picked={lost} onPick={setLost} />}
-      {asksPatch && <CurrentPatch picked={patch} onPick={setPatch} />}
+      {notGoingAhead && <CurrentPatch form={patch} onChange={setPatch} />}
       {choice === "partial" && <ReasonList reasons={job.partial_reasons} picked={reason} onPick={setReason} />}
       {!consultation && <Summary job={job} />}
       {notes.fields}

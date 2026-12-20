@@ -50,7 +50,7 @@ import { MINUTE_MS } from "../../lib/durations.ts";
 import { drivesTo, nextJobs, type NextJob } from "../../policy/next-job.ts";
 import { drivingOf, pinOf, type JobRules } from "../dispatch/day-drives.ts";
 import { storedOutcomeOf } from "./job-event-bodies.ts";
-import { creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
+import { changedUnpaidSql, creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import { tierOf } from "../../config/visit-types.ts";
 
 /** The statuses of a job in the list: still live, or closed today so the technician can see what they did. */
@@ -186,7 +186,8 @@ export const SELECT_JOB = `
     (SELECT cs.granted FROM consents cs WHERE cs.person_id = p.id AND cs.purpose = 'whatsapp_visits'
       ORDER BY cs.created_at DESC, cs.rowid DESC LIMIT 1) AS client_whatsapp,
     d.line1, d.line2, d.building, d.tower, d.floor, d.flat, d.landmark, d.locality, d.city, d.pincode,
-    d.access_notes, d.lat, d.lng, ${drivenTo("drive_lat", "drive_lng")}, ${creditSpentOn("a.id")} AS on_credit, EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked') AS pay_at_visit,
+    d.access_notes, d.lat, d.lng, ${drivenTo("drive_lat", "drive_lng")}, ${creditSpentOn("a.id")} AS on_credit, (EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked')
+      OR ${changedUnpaidSql("a.id")}) AS pay_at_visit,
     COALESCE((SELECT b.amount_ex_gst = 0 FROM price_book b
               WHERE b.item = a.type AND a.type NOT IN ('first_fit', 'replacement') AND b.tier = ${tierOf("a.tier")}
                 AND b.valid_from <= ${indiaDateSql("a.window_start")}

@@ -75,7 +75,7 @@ CREATE TABLE search_share_days (
 );
 
 -- The site's visits as GA4 counts them, by India's day and the visit's source, medium and campaign
--- (docs/decisions/0425-the-marketing-page.md). Every read writes its range again.
+-- (docs/decisions/0426-the-marketing-page.md). Every read writes its range again.
 CREATE TABLE site_session_days (
   session_date TEXT NOT NULL,
   source TEXT NOT NULL,

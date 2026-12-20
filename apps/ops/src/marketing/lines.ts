@@ -1,6 +1,6 @@
 // The lines "What each brought" (./Brought.tsx) draws at each level: channels opened down to their campaigns and ads,
 // or every campaign or every ad in one list that sorts by a column, with the totals beneath. A line's path, its row's
-// ID after those above it joined by ">", is what the people read asks for (docs/decisions/0425-the-marketing-page.md).
+// ID after those above it joined by ">", is what the people read asks for (docs/decisions/0426-the-marketing-page.md).
 
 import { channelNamed } from "@rules/policy/channels.ts";
 import { marketing as copy } from "../content/marketing.ts";

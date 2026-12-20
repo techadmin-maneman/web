@@ -1,5 +1,5 @@
 // The Marketing page's figures (src/domain/analytics/marketing.ts, src/domain/analytics/marketing-people.ts,
-// src/routes/ops/marketing.ts; ADR 0425): people whose first lead came in the days, under the ad their first touch
+// src/routes/ops/marketing.ts; ADR 0426): people whose first lead came in the days, under the ad their first touch
 // names, by its ID or a name no other ad has, or under the campaign link they were tagged to; each ad's spend adding up
 // to its campaign's; the sources side by side; revenue only for who sees money; and a count opening to its people by
 // name. Every name and figure is invented. NOW is Monday 21 September 2026; the days asked for are 14 to 20 September,

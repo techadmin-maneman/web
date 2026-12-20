@@ -4,6 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
+import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
 import { aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 
@@ -70,6 +71,27 @@ describe("POST /api/payments/{id}/refund", () => {
       n: number;
     }>();
     expect(audited?.n).toBe(1);
+  });
+
+  it("keeps who asked and why when Razorpay gives no answer, as it may have made the refund", async () => {
+    const asked = { amount: 500_000, key: DRAWER };
+    payments.refund = () => Promise.reject(new PaymentUnanswered("refund", new Error("The operation timed out.")));
+    expect((await refund("The technician came late", asked)).status).toBe(503);
+    const kept = await env.DB.prepare(
+      "SELECT action, subject_id, detail FROM audit_log WHERE action LIKE 'payment.%'",
+    ).all<{ detail: string }>();
+    expect(kept.results.map((row) => ({ ...row, detail: JSON.parse(row.detail) as unknown }))).toEqual([
+      {
+        ...{ action: "payment.refund_unanswered", subject_id: PERSON },
+        detail: { payment: PAYMENT, amount: 500_000, reason: "The technician came late" },
+      },
+    ]);
+  });
+
+  it("keeps no such entry of a refund Razorpay refuses", async () => {
+    payments.refund = () => Promise.reject(new Error("The payment is too old to refund."));
+    expect((await refund()).status).toBe(503);
+    expect(await env.DB.prepare("SELECT action FROM audit_log WHERE action LIKE 'payment.%'").first()).toBeNull();
   });
 
   it("refuses a payment whose refund is on its way, and one we do not have", async () => {
