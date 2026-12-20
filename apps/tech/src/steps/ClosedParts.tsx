@@ -52,6 +52,8 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
     },
     [foundClosed],
   );
+  // Opened closed already, it says what to do next too.
+  const told = said ?? (closed && !link.paid ? { words: copy.payment.said.closed, time: 0 } : null);
   const unpaid = closed ? copy.payment.closed : copy.payment.notPaid;
   const state = link.paid ? copy.payment.paid : unpaid;
   return (
@@ -68,7 +70,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       {/* Here before anything is said, so a screen reader hears each answer; its words are new each time, so one the
           same as the last is heard too. */}
       <p className={styles.said} role="status" ref={line}>
-        {said !== null && <span key={said.time}>{said.words}</span>}
+        {told !== null && <span key={told.time}>{told.words}</span>}
       </p>
     </section>
   );

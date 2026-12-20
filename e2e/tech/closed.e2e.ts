@@ -59,7 +59,7 @@ test("Resend says a link that has closed has, and that ops can send a new one", 
   await page.goBack();
   await expect(link).toContainText(closeOut.payment.closed);
   await expect(link.getByRole("button", { name: closeOut.payment.resend })).toHaveCount(0);
-  await expect(link.getByRole("status")).toBeEmpty();
+  await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.closed);
 });
 
 test("each answer is told in the line already there, one the same as the last among them", async ({ page }) => {
