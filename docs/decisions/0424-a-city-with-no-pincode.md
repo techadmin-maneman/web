@@ -31,14 +31,14 @@ city for a pincode we do not hold.
    A stop link on such a message records a no even from someone who had never given a yes, and the app's own switch for
    news of launches reads on for them, as does the console's record, so one tap stops it (`standingConsentsOf`).
 4. **They hear once,** at the first pincode launched in their city, whose area the message names, and of one where two
-   are launched at the same moment. Told, they wait no
-   more; nor, once the city is served, does anyone who has not agreed to hear (`stillWaitsSql`). Their place is kept, so
-   agreeing later puts them back, for the next pincode there.
+   are launched at the same moment. Told, they wait no more; nor, once the city is served, does anyone who has not agreed
+   to hear (`stillWaitsSql`). Their place is kept, so agreeing later puts them back, for the next pincode there.
 5. **Joining by a pincode keeps the city it is in** on the entry, which the person's page shows where nothing says
    better: after an address, the city staff set, and any pincode of theirs in a city of ours.
 6. **The expiry of records holds only for those who agreed to wait.** A place staff gave someone who never agreed to be
-   contacted does not keep their record past its time. An entry whose launch box was left empty, which goes a year after
-   its area is launched, stays while the person waits for a city, so that no still holds there.
+   contacted does not keep their record past its time. An entry by pincode goes a year after its area is launched, but
+   where its launch box was left empty and they have not answered since: that no holds for any city set for them later,
+   so it stays as long as their record does, and does not keep the record.
 
 ## Consequences
 
@@ -46,4 +46,6 @@ city for a pincode we do not hold.
   the release before is still serving it groups those with no pincode together on its list.
 - Staff kept to a city no longer reach a lead they say is elsewhere, as before for "Somewhere else". A matter from a chat
   is not sent to a city we are not in, where no team would see it.
-- Entries from before keep only a city of ours; one in Pune names its district on the list, and not on the person's page.
+- Entries from before have their city from migration 0292, which says for itself what each district is called, held to
+  `cityOfDistrict` by a test. One joined in the minutes before the new release serves has none until they join again: the
+  list still names its district, and the person's page does not.

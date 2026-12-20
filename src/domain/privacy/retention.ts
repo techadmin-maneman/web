@@ -17,12 +17,17 @@ import {
 } from "../../policy/retention.ts";
 import { DAY_MS } from "../../lib/durations.ts";
 import { expiredMessagesStatement } from "../messages/queued-messages.ts";
+import { latestConsentSql } from "./consents.ts";
+
+/** The pincodes launched before the cut-off bound at `before`, as SQL. */
+const launchedBefore = (before: string): string =>
+  `SELECT pincode FROM serviceable_pincodes WHERE served = 1 AND launched_at IS NOT NULL AND launched_at < ${before}`;
 
 /**
  * People who never had a visit or a payment (`client_since`, which a visit's write stamps, and migration 0099's
- * triggers for a payment), are on no waitlist (a place by city counts only where they agreed to hear from us), and have
- * done nothing with us since `DORMANT_MONTHS` ago: no booking held, no form sent, no sign-in, no try-on, no message. The
- * oldest first.
+ * triggers for a payment), are on no waitlist (a place by city counts only where they agreed to hear from us, and one by
+ * pincode until a year after its launch), and have done nothing with us since `DORMANT_MONTHS` ago: no booking held, no
+ * form sent, no sign-in, no try-on, no message. The oldest first.
  */
 export async function dormantPeople(db: D1Database, now: Date, limit: number): Promise<string[]> {
   const { results } = await db
@@ -30,7 +35,8 @@ export async function dormantPeople(db: D1Database, now: Date, limit: number): P
       `SELECT p.id FROM people p
        WHERE p.erased_at IS NULL AND p.client_since IS NULL AND p.created_at < ?1
          AND NOT EXISTS (SELECT 1 FROM waitlist_entries w WHERE w.person_id = p.id
-           AND (w.pincode IS NOT NULL OR ${launchConsentAtSql("p.id")} IS NOT NULL))
+           AND iif(w.pincode IS NULL, ${launchConsentAtSql("p.id")} IS NOT NULL,
+             w.pincode NOT IN (${launchedBefore("?3")})))
          AND NOT EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = p.id AND h.created_at >= ?1)
          AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.person_id = p.id AND l.created_at >= ?1)
          AND NOT EXISTS (SELECT 1 FROM tryon_jobs t WHERE t.person_id = p.id AND t.created_at >= ?1)
@@ -40,7 +46,7 @@ export async function dormantPeople(db: D1Database, now: Date, limit: number): P
            SELECT 1 FROM sessions s WHERE s.subject_kind = 'client' AND s.subject_id = p.id AND s.last_seen_at >= ?1)
        ORDER BY p.created_at LIMIT ?2`,
     )
-    .bind(monthsBefore(now, DORMANT_MONTHS), limit)
+    .bind(monthsBefore(now, DORMANT_MONTHS), limit, monthsBefore(now, WAITLIST_AFTER_LAUNCH_MONTHS))
     .all<{ id: string }>();
   return results.map((row) => row.id);
 }
@@ -68,16 +74,14 @@ export async function blankOldCoordinates(db: D1Database, now: Date, disputeWind
 
 /**
  * Deletes the waitlist entries of areas launched over a year ago, and of cities first launched then. One whose launch box
- * was left empty stays while the person waits for a city, whose launch that no keeps from them. Returns how many.
+ * was left empty stays as long as the person's record does, unless they have answered since: it is the only word of that
+ * no, which keeps every later launch from them (../booking/city-waitlist.ts). Returns how many.
  */
 export async function dropLaunchedWaitlist(db: D1Database, now: Date): Promise<number> {
   const result = await db
     .prepare(
-      `DELETE FROM waitlist_entries WHERE (pincode IN (
-         SELECT pincode FROM serviceable_pincodes WHERE served = 1 AND launched_at IS NOT NULL AND launched_at < ?1)
-         AND NOT (launch_alert = 0 AND EXISTS (
-           SELECT 1 FROM waitlist_entries placed
-           WHERE placed.person_id = waitlist_entries.person_id AND placed.pincode IS NULL)))
+      `DELETE FROM waitlist_entries WHERE (pincode IN (${launchedBefore("?1")})
+         AND NOT (launch_alert = 0 AND ${latestConsentSql("waitlist_entries.person_id", "whatsapp_launches")} IS NULL))
        OR (pincode IS NULL AND city IN (
          SELECT city FROM serviceable_pincodes WHERE served = 1 AND launched_at IS NOT NULL AND launched_at < ?1))`,
     )

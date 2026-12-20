@@ -147,8 +147,9 @@ describe("a waitlist entry", () => {
            ('110003', 'Not yet', 'Delhi', 0, NULL)`,
       ),
       env.DB.prepare(
-        `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, created_at) VALUES
-           ('w-old', '110001', '30001', ?1, ?1), ('w-new', '110002', '30001', ?1, ?1), ('w-not', '110003', '30001', ?1, ?1)`,
+        `INSERT INTO waitlist_entries (id, pincode, person_id, contact_consent_at, launch_alert, created_at) VALUES
+           ('w-old', '110001', '30001', ?1, 1, ?1), ('w-new', '110002', '30001', ?1, 1, ?1),
+           ('w-not', '110003', '30001', ?1, 1, ?1)`,
       ).bind(LONG_AGO),
     ]);
 
@@ -157,27 +158,45 @@ describe("a waitlist entry", () => {
     expect(left.results).toEqual([{ id: "w-new" }, { id: "w-not" }]);
   });
 
-  it("by city goes a year after the city's first launch, and keeps until then a no given on another", async () => {
-    for (const id of ["30001", "30002", "30003"]) await person(id);
+  it("by city goes a year after the city's first launch", async () => {
+    for (const id of ["30001", "30002"]) await person(id);
     await env.DB.batch([
       env.DB.prepare(
         `INSERT OR REPLACE INTO serviceable_pincodes (pincode, area, city, served, launched_at) VALUES
            ('400050', 'Old area', 'Mumbai', 1, '2025-06-01'), ('400051', 'New area', 'Mumbai', 1, '2026-06-01'),
-           ('560038', 'New area', 'Bengaluru', 1, '2026-06-01'), ('110001', 'Old area', 'Delhi', 1, '2025-06-01')`,
+           ('560038', 'New area', 'Bengaluru', 1, '2026-06-01')`,
+      ),
+      env.DB.prepare(
+        `INSERT INTO waitlist_entries (id, city, person_id, contact_consent_at, created_at) VALUES
+           ('c-old', 'Mumbai', '30001', ?1, ?1), ('c-new', 'Bengaluru', '30002', ?1, ?1)`,
+      ).bind(LONG_AGO),
+    ]);
+    expect(await dropLaunchedWaitlist(env.DB, NOW)).toBe(1);
+    const left = await env.DB.prepare("SELECT id FROM waitlist_entries").all();
+    expect(left.results).toEqual([{ id: "c-new" }]);
+  });
+
+  it("whose launch box was left empty stays while that is their only word, and holds no record past its time", async () => {
+    for (const id of ["30001", "30002", "30003"]) await person(id);
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT OR REPLACE INTO serviceable_pincodes (pincode, area, city, served, launched_at) VALUES
+           ('110001', 'Old area', 'Delhi', 1, '2025-06-01'), ('110002', 'New area', 'Delhi', 1, '2026-06-01')`,
       ),
       env.DB.prepare(
         `INSERT INTO waitlist_entries (id, pincode, city, person_id, contact_consent_at, launch_alert, created_at) VALUES
-           ('c-old', NULL, 'Mumbai', '30001', ?1, 0, ?1), ('c-new', NULL, 'Bengaluru', '30002', ?1, 0, ?1),
-           ('p-no', '110001', 'Delhi', '30002', ?1, 0, ?1), ('p-yes', '110001', 'Delhi', '30003', ?1, 1, ?1)`,
+           ('no', '110001', 'Delhi', '30001', ?1, 0, ?1), ('answered', '110001', 'Delhi', '30002', ?1, 0, ?1),
+           ('lately', '110002', 'Delhi', '30003', ?1, 0, ?1)`,
+      ).bind(LONG_AGO),
+      env.DB.prepare(
+        `INSERT INTO consents (id, person_id, purpose, notice_version, granted, created_at)
+         VALUES ('yes', '30002', 'whatsapp_launches', 'v1', 1, ?1)`,
       ).bind(LONG_AGO),
     ]);
-    expect(await dropLaunchedWaitlist(env.DB, NOW)).toBe(2);
-    const left = async () => (await env.DB.prepare("SELECT id FROM waitlist_entries ORDER BY id").all()).results;
-    expect(await left()).toEqual([{ id: "c-new" }, { id: "p-no" }]);
-    // Their place by city gone, it goes too.
-    await env.DB.prepare("DELETE FROM waitlist_entries WHERE id = 'c-new'").run();
-    await dropLaunchedWaitlist(env.DB, NOW);
-    expect(await left()).toEqual([]);
+    expect(await dropLaunchedWaitlist(env.DB, NOW)).toBe(1);
+    const left = await env.DB.prepare("SELECT id FROM waitlist_entries ORDER BY id").all();
+    expect(left.results).toEqual([{ id: "lately" }, { id: "no" }]);
+    expect((await dormantPeople(env.DB, NOW, 10)).toSorted()).toEqual(["30001", "30002"]);
   });
 });
 
