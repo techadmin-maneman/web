@@ -35,6 +35,18 @@ export const oneVisitLinkClosesAt = (sentAt: Date, days: number): Date => {
 export const closedIfSentBy = (now: Date): Date => new Date(now.getTime() - PAYMENT_LINKS.pay_within_days * DAY_MS);
 
 /**
+ * Whether a link has stopped taking payment, as the Tasks board counts it: by its own close, or, made before links kept
+ * one, the committed days after it was sent. One not sent yet has not.
+ */
+export const linkClosed = (
+  link: { readonly sentAt: string | null; readonly closesAt: string | null },
+  now: Date,
+): boolean =>
+  link.closesAt === null
+    ? link.sentAt !== null && link.sentAt <= closedIfSentBy(now).toISOString()
+    : link.closesAt <= now.toISOString();
+
+/**
  * How long a one visit is held for until ops set it in Settings (`one_visit_minutes`), whatever a consultation and a
  * first fit are booked for: two hours. The site's lines name no length for it.
  */

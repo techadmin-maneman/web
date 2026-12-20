@@ -179,7 +179,15 @@ describe("closing a one visit the client was fitted at", () => {
     ]);
     expect(await linkRow()).toMatchObject({ tier: NATURAL.tier, amount: NATURAL.amount, made: 1, paid_at: null });
     const card = await (await job.get(`/api/tech/jobs/${JOB}`)).json();
-    expect(card).toMatchObject({ payment_link: { url: expect.stringMatching(/^https:\/\/rzp\.io\//) as string } });
+    const url = expect.stringMatching(/^https:\/\/rzp\.io\//) as string;
+    expect(card).toMatchObject({ payment_link: { url, paid: false, closed: false } });
+    // Past its close, the card says so, as the Tasks board does; paid, it is never closed.
+    await env.DB.prepare("UPDATE payment_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    const past = await (await job.get(`/api/tech/jobs/${JOB}`)).json();
+    expect(past).toMatchObject({ payment_link: { paid: false, closed: true } });
+    await env.DB.prepare("UPDATE payment_links SET paid_at = ?1").bind(NOW.toISOString()).run();
+    const paid = await (await job.get(`/api/tech/jobs/${JOB}`)).json();
+    expect(paid).toMatchObject({ payment_link: { paid: true, closed: false } });
   });
 
   // At launch with no online payment: the hair system is paid by UPI at the visit, and ops record it (ADR 0209).

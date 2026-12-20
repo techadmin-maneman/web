@@ -16,7 +16,7 @@ test("a one visit's unpaid link is texted again from the close", async ({ page }
   fake.type = "consultation";
   fake.oneVisit = true;
   fake.clientChoice = { product: "natural" };
-  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false };
+  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
   startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
   fake.progress = { ...fake.progress, outcome: "done" };
   await page.goto(`/jobs/${JOB_ID}/done`);
@@ -24,6 +24,9 @@ test("a one visit's unpaid link is texted again from the close", async ({ page }
   await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.closed })).toBeVisible();
   const link = page.getByRole("region", { name: closeOut.payment.title });
   await expect(link).toContainText(closeOut.payment.notPaid);
+  // The line is in the page before anything is said, so a screen reader hears what is.
+  await expect(link.getByRole("status")).toHaveCount(1);
+  await expect(link.getByRole("status")).toBeEmpty();
   await link.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(link.getByRole("status")).toHaveText(closeOut.payment.said.resent);
   expect(writesTo(fake, "resend")).toHaveLength(1);
@@ -35,7 +38,7 @@ test("Resend says a link that has closed has, and that ops can send a new one", 
   fake.type = "consultation";
   fake.oneVisit = true;
   fake.clientChoice = { product: "natural" };
-  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false };
+  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
   fake.resendOutcome = "closed";
   startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
   fake.progress = { ...fake.progress, outcome: "done" };
@@ -48,6 +51,48 @@ test("Resend says a link that has closed has, and that ops can send a new one", 
   await expect(link).toContainText(closeOut.payment.closed);
   await expect(link.getByRole("button", { name: closeOut.payment.resend })).toHaveCount(0);
   await expect(link.getByRole("status")).toBeFocused();
+
+  // Away and back: the job says the link has closed by now, so nothing offers to send it.
+  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: true };
+  await page.getByRole("button", { name: closeOut.next.today, exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goBack();
+  await expect(link).toContainText(closeOut.payment.closed);
+  await expect(link.getByRole("button", { name: closeOut.payment.resend })).toHaveCount(0);
+  await expect(link.getByRole("status")).toBeEmpty();
+});
+
+test("each answer is told in the line already there, one the same as the last among them", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.type = "consultation";
+  fake.oneVisit = true;
+  fake.clientChoice = { product: "natural" };
+  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
+  startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
+  fake.progress = { ...fake.progress, outcome: "done" };
+  await page.goto(`/jobs/${JOB_ID}/done`);
+
+  const link = page.getByRole("region", { name: closeOut.payment.title });
+  const status = await link.getByRole("status").elementHandle();
+  const resend = link.getByRole("button", { name: closeOut.payment.resend });
+  // What a screen reader reads: words put into the line, which stays.
+  await status.evaluate((line) => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) for (const added of addedNodes) heard.push(added.textContent ?? "");
+    }).observe(line, { childList: true });
+  });
+  for (const n of [1, 2]) {
+    await resend.click();
+    await expect.poll(() => writesTo(fake, "resend").length).toBe(n);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { heard: string[] }).heard.length)).toBe(n);
+  }
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([
+    closeOut.payment.said.resent,
+    closeOut.payment.said.resent,
+  ]);
+  expect(await status.evaluate((line) => line.isConnected)).toBe(true);
 });
 
 test("Resend that finds the link closed after a refused try still hands the keyboard to the line", async ({ page }) => {
@@ -55,7 +100,7 @@ test("Resend that finds the link closed after a refused try still hands the keyb
   fake.type = "consultation";
   fake.oneVisit = true;
   fake.clientChoice = { product: "natural" };
-  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false };
+  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
   fake.resendRefused = "rate_limited";
   startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
   fake.progress = { ...fake.progress, outcome: "done" };
@@ -108,7 +153,7 @@ test("Resend says when the link has been texted as often as today allows, and wh
   fake.type = "consultation";
   fake.oneVisit = true;
   fake.clientChoice = { product: "natural" };
-  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false };
+  fake.paymentLink = { url: "https://rzp.io/i/made", paid: false, closed: false };
   startedThrough(fake, "before_photos", "profile", "piece", "checklist", "consumables", "after_photos", "outcome");
   fake.progress = { ...fake.progress, outcome: "done" };
   await page.goto(`/jobs/${JOB_ID}/done`);
