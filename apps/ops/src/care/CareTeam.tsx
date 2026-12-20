@@ -95,7 +95,8 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
       title={copy.addLeaveLabel(member.email)}
       words={copy}
       errors={copy.errors}
-      boxes={["from", "to"]}
+      boxes={["days", "from", "to"]}
+      missing={from === "" || to === "" ? "days" : null}
       send={() => careApi.addLeave(member.email, from, to, kind)}
       onAdded={() => onDone(true)}
       onCancel={() => void onDone(false)}
@@ -103,7 +104,7 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
       <div className={form.fields}>
         <DateRangeField
           className={form.field}
-          boxes={["from", "to"]}
+          boxes={["days", "from", "to"]}
           range={{ from, to }}
           onRange={(days) => {
             setFrom(days.from);

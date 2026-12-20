@@ -7,7 +7,7 @@ import { CancelButton } from "./CancelButton.tsx";
 import { Fieldset, RefusedBoxes } from "./Field.tsx";
 import { useOneAtATime } from "./useOneAtATime.ts";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 import { FormActions } from "./FormActions.tsx";
 import { InDrawer } from "./FormDrawer.tsx";
 import { FormRefusal } from "./Refusal.tsx";
@@ -24,6 +24,11 @@ export function AddForm<Body>(props: {
   readonly errors: Readonly<Record<string, string>>;
   /** The names the API refuses the boxes by, each a Field's `box`, which says its own refusal. */
   readonly boxes: readonly string[];
+  /**
+   * The box with no answer yet that the form cannot go without, by a name among `boxes`. Sent so, it goes nowhere, and
+   * the box says its words until it is answered.
+   */
+  readonly missing?: string | null;
   readonly send: () => Promise<Answer<Body>>;
   readonly onAdded: (body: Body) => void | Promise<void>;
   /** Null where there is nothing to go back to, as for a list's first item. */
@@ -32,10 +37,18 @@ export function AddForm<Body>(props: {
 }) {
   const inDrawer = useContext(InDrawer);
   const [busy, once] = useOneAtATime();
-  const [failed, setFailed] = useState<Failure | null>(null);
+  const { missing = null } = props;
+  const [refused, setFailed] = useState<Failure | null>(null);
+  const [incomplete, setIncomplete] = useState(false);
+  const failed = useMemo(
+    () => (incomplete && missing !== null ? { code: "invalid_request", fields: [missing] } : refused),
+    [incomplete, missing, refused],
+  );
   const add = () =>
     once(async () => {
       setFailed(null);
+      setIncomplete(missing !== null);
+      if (missing !== null) return;
       const answer = await props.send();
       if (!answer.ok) {
         setFailed(answer);

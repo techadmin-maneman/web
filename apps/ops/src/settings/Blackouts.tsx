@@ -110,7 +110,7 @@ function DraftBoxes(props: {
     <div className={form.fields}>
       <DateRangeField
         className={form.field}
-        boxes={["from", "to"]}
+        boxes={["days", "from", "to"]}
         presets={false}
         min={today}
         range={{ from: draft.from, to: draft.to }}
@@ -190,7 +190,8 @@ function CloseDays(props: {
       title={copy.formTitle}
       words={copy}
       errors={copy.errors}
-      boxes={["from", "to", "city", "reason"]}
+      boxes={["days", "from", "to", "city", "reason"]}
+      missing={draft.from === "" || draft.to === "" ? "days" : null}
       send={() => settingsApi.addBlackouts({ ...periodOf(draft), reason: draft.reason.trim() })}
       onAdded={(body) => {
         props.onAdded(body.blackouts);

@@ -3,6 +3,7 @@
 
 import type { Page } from "@playwright/test";
 import * as opsCopy from "../../apps/ops/src/content.ts";
+import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 import { expect, test } from "../support.ts";
@@ -62,6 +63,24 @@ test.describe("the blackout days", () => {
     await expect(
       page.getByRole("listitem").filter({ hasText: "Fri 24 Dec 2027 · Every city · Christmas" }),
     ).toBeVisible();
+  });
+
+  test("asks for the days beneath their box when sent without them, and sends nothing until they are chosen", async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST") asked.push(request.url());
+    });
+    await open(page, "/settings/closed-days");
+    const form = await closeDays(page);
+    await form.getByRole("button", { name: settingsCopy.blackouts.add, exact: true }).click();
+    await expect(daysButton(form)).toHaveAccessibleDescription(WAITING_FOR.days);
+    await expect(daysButton(form)).toHaveAttribute("aria-invalid", "true");
+    expect(asked).toEqual([]);
+    await chooseDays(form, { from: "2027-12-24", to: "2027-12-25" });
+    await expect(daysButton(form)).not.toHaveAttribute("aria-invalid");
+    await expect(form.getByText(WAITING_FOR.days)).toHaveCount(0);
   });
 
   test("gives the calendar its Escape, and the drawer it stands over the next", async ({ page }) => {

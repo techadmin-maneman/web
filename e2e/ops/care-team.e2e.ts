@@ -2,9 +2,11 @@
 // had stood beside the e-mail address, and no wider than the page on a laptop, where it scrolled.
 
 import { expect, test } from "../support.ts";
-import { answer, json, type OpsReply } from "./fixtures.ts";
+import { answer, fails, json, type OpsReply } from "./fixtures.ts";
 import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { WAITING_FOR } from "../../apps/ops/src/content/common.ts";
+import { chooseDays, daysButton } from "./period.ts";
 import { tables } from "../../packages/ui/words.ts";
 
 const member = {
@@ -67,4 +69,34 @@ test("adds up the clients the Care team looks after", async ({ page }) => {
   await page.goto("/settings/care-team");
   const table = page.getByRole("region", { name: care.team.title, exact: true }).getByRole("table");
   await expectTotals(page, table, [tables.total, "1,325"]);
+});
+
+test("asks for a member's days of leave beneath their box when sent without them, and says which the API refused", async ({
+  page,
+}) => {
+  const { team } = care;
+  let sent = 0;
+  await answer(page, {
+    "GET /api/care-team": json(TEAM),
+    "POST /api/care-team/leave": (route) => {
+      sent += 1;
+      return fails(400, "invalid_request", ["to"])(route);
+    },
+  });
+  await page.goto("/settings/care-team");
+  await page
+    .getByRole("button", { name: team.open(member.email) })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: team.addLeaveLabel(member.email) }).click();
+  const form = page.getByRole("dialog");
+  const add = form.getByRole("button", { name: team.add, exact: true });
+  await add.click();
+  await expect(daysButton(form)).toHaveAccessibleDescription(WAITING_FOR.days);
+  expect(sent).toBe(0);
+  await chooseDays(form, { from: "2026-09-01", to: "2026-09-02" });
+  await add.click();
+  await expect(daysButton(form)).toHaveAccessibleDescription(team.errors.to);
+  expect(sent).toBe(1);
 });

@@ -186,7 +186,7 @@ export function DateRangeField({
 }: Omit<ComponentProps<typeof DaysBox>, "label" | "control" | "disabled" | "onWaiting"> & {
   readonly label?: string;
   readonly error?: string | null;
-  /** The two days' names in a form that sets RefusedBoxes (./Field.tsx). */
+  /** The names the period is refused by in a form that sets RefusedBoxes (./Field.tsx): each day's, and neither's. */
   readonly boxes?: readonly string[];
   readonly autoFocus?: boolean;
   readonly disabled?: boolean;

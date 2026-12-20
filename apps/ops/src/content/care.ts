@@ -1,9 +1,12 @@
 // The Care inbox's words (Customer Care; docs/decisions/0129-the-care-inbox.md). The page imports them itself, so
 // they stay out of the console's first load.
 
-import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { hasName } from "@rules/lib/person-name.ts";
+
+/** Either of a leave's two days refused. */
+const LEAVE_DAYS = "The leave must end today or later, and not before it starts.";
 
 export const care = {
   title: "Chats",
@@ -423,7 +426,9 @@ export const care = {
     takeBackLabel: (period: string) => keptWhole(`Cancel leave ${period}`),
     errors: {
       email: changed("No longer on the Care team."),
-      to: "The leave must end today or later, and not before it starts.",
+      days: WAITING_FOR.days,
+      from: LEAVE_DAYS,
+      to: LEAVE_DAYS,
       on: "Only the Care team go on shift.",
       not_found: changed("Not found."),
       not_permitted: NOT_PERMITTED,
