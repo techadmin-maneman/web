@@ -125,12 +125,16 @@ function visitSaid(line: Of<"visit">, today: string): Said {
 function paymentSaid(line: Of<"payment">): Said {
   const payment = { icon: ACTION_ICONS.indianRupee, opens: "payments" as const };
   const amount = rupees(line.amount);
-  if (line.event === "refunded") return { ...payment, what: copy.payment.refunded(amount), text: line.text };
+  const order = line.order === null ? null : customOrders.number(line.order);
+  if (line.event === "refunded") {
+    const why = line.order_refunded === null ? line.text : customOrders.reasons[line.order_refunded];
+    return { ...payment, what: copy.payment.refunded(amount), text: dotted(order, why) };
+  }
   const visit = line.visit_type === null ? null : clients.visits.types[line.visit_type];
   const method = line.method === null ? null : (copy.payment.methods[line.method] ?? line.method);
   return {
     ...{ ...payment, what: copy.payment.paid(amount, method), done: true },
-    text: dotted(line.late_fee ? clients.payments.lateFee : visit, line.reference),
+    text: dotted(line.late_fee ? clients.payments.lateFee : (order ?? visit), line.reference),
   };
 }
 
@@ -169,7 +173,7 @@ function saidOf(line: Line, about: About): Said {
       return paymentSaid(line);
     case "order":
       return {
-        ...{ icon: ACTION_ICONS.package, what: copy.order[line.event], opens: "pieces", done: line.event === "paid" },
+        ...{ icon: ACTION_ICONS.package, what: copy.order[line.event], opens: "pieces" },
         text: dotted(customOrders.number(line.number), copy.order.what(line.product, line.length_in, line.width_in)),
       };
     case "try_on":

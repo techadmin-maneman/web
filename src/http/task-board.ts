@@ -6,8 +6,9 @@ import type { Context } from "hono";
 import type { AppEnv } from "./context.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { callerAccess } from "./staff-access.ts";
+import { cityOf } from "../domain/clients/places.ts";
 import { outstandingTasks, type Task } from "../domain/ops/tasks.ts";
-import { narrowedTo, type Level } from "../policy/access.ts";
+import { narrowedTo, reachesCity, type Level } from "../policy/access.ts";
 import { taskNeed } from "../policy/console-routes.ts";
 import { boardDays } from "../policy/next-visit.ts";
 import { selfServeKinds } from "../policy/self-serve.ts";
@@ -40,6 +41,12 @@ export async function groupsSeenBy(c: Context<AppEnv>): Promise<TaskGroup[]> {
   const access = await callerAccess(c);
   if (!access.enforced) return [...TASK_GROUPS];
   return TASK_GROUPS.filter((group) => meetsNeed(access, taskNeed(group, "view")));
+}
+
+/** The groups the caller sees one person's tasks of, as the board would: their own departments', in the person's city. */
+export async function groupsSeenOf(c: Context<AppEnv>, personId: string): Promise<TaskGroup[]> {
+  const [access, city] = await Promise.all([callerAccess(c), cityOf(c.env.DB, "client", personId)]);
+  return TASK_GROUPS.filter((group) => reachesCity(reached(access, taskNeed(group, "view")), city));
 }
 
 /** The tasks of the groups seen, less those past the lapse days unless they are asked for, and those apart. */

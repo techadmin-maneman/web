@@ -2,13 +2,13 @@
 // happened with them, newest first, each line under its day, saying whose it was and opening its record.
 
 import type { Page } from "@playwright/test";
-import { states } from "../../apps/ops/src/content.ts";
+import { clients, states } from "../../apps/ops/src/content.ts";
 import { timeline as copy } from "../../apps/ops/src/content/timeline.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD, READ_TIMELINE } from "./clients-fixtures.ts";
 import { CLIENT, fails, json, NEW_RECORD, type Answers } from "./fixtures.ts";
-import { LEAD_STORY, longStory, STORY, TIMELINE_READ_AT } from "./fixtures/timeline.ts";
+import { LEAD_STORY, longStory, MONEY_STORY, STORY, TIMELINE_READ_AT } from "./fixtures/timeline.ts";
 
 const HERE = `/clients/${CLIENT.id}`;
 
@@ -64,7 +64,7 @@ test("opens on everything that has happened with them, newest first, each line o
     ["Service visit booked for Sun 22 Aug, 9 am · Rohit5:10 pm", `${HERE}/visits`],
     ["Service visit cancelled · Farah AliWas Fri 20 Aug, 9 am · They are travelling5:10 pm", `${HERE}/visits`],
     ["Rs. 500 refunded · Farah AliThe technician came late1:15 pm", `${HERE}/payments`],
-    ["Custom order paid · RohitCU-0007 · Mane Man Essential 10×8 in3:40 pm", `${HERE}/pieces`],
+    ["Rs. 35,400 paid by card · RohitCU-00073:40 pm", `${HERE}/payments`],
     ["Custom order placed · Farah AliCU-0007 · Mane Man Essential 10×8 in3:40 pm", `${HERE}/pieces`],
     ["Photos for the visit record: withdrawn · RohitProfile3:30 pm", `${HERE}/consents`],
     ["Now a client, fitted · Imran Qureshi1:20 pm", `${HERE}/visits`],
@@ -91,11 +91,35 @@ test("tells a lead’s calls, follow-ups, losses and how they reached us", async
   await expect(filter(page, copy.kinds.contact)).toHaveText(/2$/);
 });
 
+test("tells a late fee, an order given back, crores, and the visits that did not go as planned", async ({ page }) => {
+  await openStory(page, { [READ_TIMELINE]: json(MONEY_STORY) });
+  await expect(lines(page)).toHaveCount(MONEY_STORY.lines.length);
+  expect((await told(page)).map(([words]) => words)).toEqual([
+    "Rs. 35,400 refunded · Farah AliCU-0007 · Supplier late past the grace1:15 pm",
+    `Rs. 500 paid · Rohit${clients.payments.lateFee}12:15 pm`,
+    "Rs. 1,23,45,678 paid · Rohit12:15 pm",
+    "Custom order cancelled · Farah AliCU-0008 · Mane Man Essential 10×8 in11:15 am",
+    "Service visit partly done · Imran Qureshi12:15 pm",
+    "Service visit: not home · Imran Qureshi12:15 pm",
+    "Service visit not done · Imran Qureshi12:15 pm",
+  ]);
+});
+
+test("keeps a client's tabs to one line on a laptop 1280 wide, its scroll bar beside them", async ({ page }) => {
+  // The browser here draws no scroll bar, so the window is narrower by one.
+  await page.setViewportSize({ width: 1280 - 15, height: 800 });
+  await openStory(page);
+  const tabs = page.getByRole("navigation", { name: CLIENT.name }).getByRole("link");
+  await expect(tabs.first()).toBeVisible();
+  const tops = await tabs.evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+});
+
 test("narrows to one kind, offering only the kinds there are, on one row", async ({ page }) => {
   await openStory(page);
   await expect(filter(page, copy.kinds.all)).toHaveAttribute("aria-pressed", "true");
   await filter(page, copy.kinds.payment).click();
-  await expect(lines(page)).toHaveCount(2);
+  await expect(lines(page)).toHaveCount(3);
   await expect(filter(page, copy.kinds.payment)).toHaveAttribute("aria-pressed", "true");
   for (const { width, height } of [
     { width: 1440, height: 900 },

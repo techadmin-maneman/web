@@ -5,7 +5,8 @@ import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { recordsOfSql } from "../../lib/second-numbers.ts";
 import { fitsSql } from "../clients/fitted.ts";
-import { CLIENT, newest, NO_STAGE, NOBODY, rowsOf, staff, technician, type TimelineLine } from "./lines.ts";
+import type { RefundReason } from "../money/custom-order-refunds.ts";
+import { CLIENT, newest, NO_STAGE, rowsOf, staff, technician, type TimelineLine } from "./lines.ts";
 
 /** When a visit was to start before it was first moved, by the client or by us; null for one never moved. */
 const FIRST_START = `(SELECT was_start FROM (
@@ -111,20 +112,28 @@ export async function visitLines(db: D1Database, personId: string): Promise<Time
   ];
 }
 
-/** Payments taken and refunds made; a refund ops asked for says who and why, from the entry of its amount. */
+/** The custom order a payment p was for, as k. */
+const ITS_ORDER = "custom_orders k ON k.person_id = p.person_id AND k.razorpay_payment_id = p.razorpay_payment_id";
+
+/**
+ * Payments taken and refunds made, a custom order's among them; a refund ops asked for says who and why, from the entry
+ * of its amount, or of its order.
+ */
 const PAYMENTS = `SELECT p.id, COALESCE(p.captured_at, p.created_at) AS at, 'paid' AS event, p.amount, p.method, p.reference,
-    p.kind = 'late_fee' AS late_fee, COALESCE(a.type, h.type) AS visit_type, NULL AS "by", NULL AS text
+    p.kind = 'late_fee' AS late_fee, COALESCE(a.type, h.type) AS visit_type, NULL AS "by", NULL AS text,
+    k.number AS "order", NULL AS order_refunded
   FROM payments p LEFT JOIN appointments a ON a.id = p.appointment_id AND a.deleted_at IS NULL
-    LEFT JOIN slot_holds h ON h.razorpay_order_id = p.razorpay_order_id
+    LEFT JOIN slot_holds h ON h.razorpay_order_id = p.razorpay_order_id LEFT JOIN ${ITS_ORDER}
   WHERE p.person_id = ?1 AND ${statusIn("p.status", PAYMENT_TAKEN)}
   UNION ALL
   SELECT r.id, r.created_at, 'refunded', r.amount, p.method, p.reference, 0, a.type,
-    asked.actor, json_extract(asked.detail, '$.reason')
+    asked.actor, iif(k.id IS NULL, json_extract(asked.detail, '$.reason'), NULL), k.number, k.refund_reason
   FROM refunds r JOIN payments p ON p.id = r.payment_id
-    LEFT JOIN appointments a ON a.id = p.appointment_id AND a.deleted_at IS NULL
+    LEFT JOIN appointments a ON a.id = p.appointment_id AND a.deleted_at IS NULL LEFT JOIN ${ITS_ORDER}
     LEFT JOIN audit_log asked ON asked.id = (SELECT b.id FROM audit_log b WHERE b.subject_kind = 'client'
-      AND b.subject_id IN ${recordsOfSql("?1")} AND b.action = 'payment.refund' AND json_extract(b.detail, '$.payment') = p.id
-      AND json_extract(b.detail, '$.amount') = r.amount ORDER BY b.at DESC LIMIT 1)
+      AND b.subject_id IN ${recordsOfSql("?1")} AND json_extract(b.detail, '$.amount') = r.amount
+      AND ((b.action = 'payment.refund' AND json_extract(b.detail, '$.payment') = p.id)
+        OR (b.action = 'custom_order.refund' AND json_extract(b.detail, '$.custom_order') = k.id)) ORDER BY b.at DESC LIMIT 1)
   WHERE p.person_id = ?1 AND r.status <> 'failed' ${newest("2")}`;
 
 interface PaymentRow {
@@ -138,6 +147,8 @@ interface PaymentRow {
   readonly visit_type: VisitType | null;
   readonly by: string | null;
   readonly text: string | null;
+  readonly order: number | null;
+  readonly order_refunded: RefundReason | null;
 }
 
 export async function paymentLines(db: D1Database, personId: string): Promise<TimelineLine[]> {
@@ -148,9 +159,9 @@ export async function paymentLines(db: D1Database, personId: string): Promise<Ti
   }));
 }
 
-/** A custom order, its product by the name it is sold under. */
-const ORDERS = `SELECT o.id, o.number, COALESCE(s.name, o.product) AS product, o.base_width_in, o.base_length_in, o.raised_by, o.raised_at, o.paid_at,
-    o.refunded_at, gone.at AS cancelled_at, gone.actor AS cancelled_by
+/** A custom order placed, and cancelled before it was paid, its product by the name it is sold under. Its money is above. */
+const ORDERS = `SELECT o.id, o.number, COALESCE(s.name, o.product) AS product, o.base_width_in, o.base_length_in, o.raised_by, o.raised_at,
+    gone.at AS cancelled_at, gone.actor AS cancelled_by
   FROM custom_orders o LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = o.product
     LEFT JOIN audit_log gone ON gone.subject_kind = 'custom_order' AND gone.subject_id = o.id
     AND gone.action = 'custom_order.cancel'
@@ -164,8 +175,6 @@ interface OrderRow {
   readonly base_length_in: number;
   readonly raised_by: string;
   readonly raised_at: string;
-  readonly paid_at: string | null;
-  readonly refunded_at: string | null;
   readonly cancelled_at: string | null;
   readonly cancelled_by: string | null;
 }
@@ -173,9 +182,7 @@ interface OrderRow {
 function linesOfOrder(row: OrderRow): TimelineLine[] {
   const steps = [
     ["placed", row.raised_at, staff(row.raised_by)],
-    ["paid", row.paid_at, CLIENT],
     ["cancelled", row.cancelled_at, staff(row.cancelled_by)],
-    ["refunded", row.refunded_at, NOBODY],
   ] as const;
   return steps.flatMap(([event, at, by]) =>
     at === null

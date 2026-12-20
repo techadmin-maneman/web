@@ -11,9 +11,16 @@ import { CLIENT, newest, NOBODY, rowsOf, staff, type TimelineLine } from "./line
 import { taskIsAbout } from "./task-people.ts";
 import { orderLines, paymentLines, visitLines } from "./visit-lines.ts";
 
+/**
+ * Those of the groups ?2 lists, which the reader's roles see (docs/decisions/0302-tasks-written-by-hand.md). A concern
+ * has no span (../ops/task-spans.ts): its own row says when it was raised and answered.
+ */
 const TASKS = `SELECT s.id, s.task_group, s.opened_at, s.closed_at,
     (SELECT w.what FROM staff_tasks w WHERE w.id = s.subject_id) AS what
-  FROM task_spans s WHERE ${taskIsAbout("s.subject_id", "?1")} ${newest("s.opened_at")}`;
+  FROM task_spans s WHERE s.task_group IN (SELECT value FROM json_each(?2)) AND ${taskIsAbout("s.subject_id", "?1")}
+  UNION ALL
+  SELECT g.id, 'grievance', g.created_at, g.resolved_at, NULL FROM grievances g
+  WHERE g.person_id = ?1 AND 'grievance' IN (SELECT value FROM json_each(?2)) ${newest("3")}`;
 
 interface TaskRow {
   readonly id: string;
@@ -50,8 +57,12 @@ interface ConsentRow {
 const NOTES = `SELECT id, written_at AS at, written_by, body FROM staff_notes
   WHERE person_id = ?1 AND taken_off_at IS NULL ${newest("written_at")}`;
 
-/** Every line of the person's, the newest first. */
-export async function timelineOf(db: D1Database, personId: string): Promise<TimelineLine[]> {
+/** Every line of the person's, the newest first; of the tasks about them, those of the groups the reader sees. */
+export async function timelineOf(
+  db: D1Database,
+  personId: string,
+  taskGroups: readonly TaskGroup[],
+): Promise<TimelineLine[]> {
   const read = <Row>(sql: string) => rowsOf<Row>(db, sql, personId);
   const kinds = await Promise.all([
     visitLines(db, personId),
@@ -63,7 +74,7 @@ export async function timelineOf(db: D1Database, personId: string): Promise<Time
         return { id, at, by: staff(written_by), kind: "note" as const, in_chat: false, text: body };
       }),
     ),
-    read<TaskRow>(TASKS).then((rows) => rows.flatMap(linesOfTask)),
+    rowsOf<TaskRow>(db, TASKS, personId, JSON.stringify(taskGroups)).then((rows) => rows.flatMap(linesOfTask)),
     paymentLines(db, personId),
     orderLines(db, personId),
     read<{ id: string; at: string; stage: string | null; hair_color: string | null }>(TRY_ONS).then((rows) =>

@@ -1,6 +1,8 @@
 // Whose each task is, so a client's Timeline shows the tasks about them: the record a task's id names
 // (../ops/task-reach.ts) belongs to a person, or, for one about a visit, to the person it is for.
 
+import { recordsOfSql } from "../../lib/second-numbers.ts";
+
 /** The records a task's id may name that belong to a client, as r, and whose each is. */
 const PEOPLES_RECORDS: readonly { readonly rows: string; readonly person: string }[] = [
   ...[
@@ -9,7 +11,6 @@ const PEOPLES_RECORDS: readonly { readonly rows: string; readonly person: string
     "current_patches",
     "made_to_order_asks",
     "custom_orders",
-    "grievances",
     "staff_tasks",
     "number_change_requests",
     "deletion_requests",
@@ -30,13 +31,14 @@ const PEOPLES_RECORDS: readonly { readonly rows: string; readonly person: string
 ];
 
 /**
- * That the task whose id is the column `subject` is about the person `person`, as SQL. Each kind of record is looked in
- * apart, as D1 takes five SELECTs at most in a UNION.
+ * That the task whose id is the column `subject` is about the person `person`, as SQL, or about a record merged into
+ * theirs: a task keeps the record it was opened on. Each kind of record is looked in apart, as D1 takes five SELECTs at
+ * most in a UNION.
  */
 export const taskIsAbout = (subject: string, person: string): string =>
   `(${[
-    `${subject} = ${person}`,
+    `${subject} IN ${recordsOfSql(person)}`,
     ...PEOPLES_RECORDS.map(
-      ({ rows, person: whose }) => `${subject} IN (SELECT r.id FROM ${rows} WHERE ${whose} = ${person})`,
+      ({ rows, person: whose }) => `${subject} IN (SELECT r.id FROM ${rows} WHERE ${whose} IN ${recordsOfSql(person)})`,
     ),
   ].join("\n    OR ")})`;

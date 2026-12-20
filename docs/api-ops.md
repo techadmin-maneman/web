@@ -578,7 +578,7 @@ The client's record: who they are, their address, their visits, their money, the
 
 ### GET /api/clients/{id}/timeline
 
-Everything that has happened with the person, newest first
+Everything that has happened with the person, newest first; of the tasks, those the caller's roles see
 
 **200**: Their lines
 
@@ -51365,6 +51365,33 @@ Request body:
             }
           ],
           "description": "Why staff gave it back."
+        },
+        "order": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of the custom order it was for; null for anything else."
+        },
+        "order_refunded": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "not_ordered",
+                "late",
+                "failed_check"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why a custom order was given back."
         }
       },
       "required": [
@@ -51378,7 +51405,9 @@ Request body:
         "reference",
         "late_fee",
         "visit_type",
-        "text"
+        "text",
+        "order",
+        "order_refunded"
       ],
       "additionalProperties": false
     },
@@ -51433,9 +51462,7 @@ Request body:
           "type": "string",
           "enum": [
             "placed",
-            "paid",
-            "cancelled",
-            "refunded"
+            "cancelled"
           ]
         },
         "number": {

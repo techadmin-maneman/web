@@ -16,7 +16,8 @@ const IMRAN = { side: "technician", name: "Imran Qureshi" } as const;
 
 const STAGE = { kind: "stage", source: null, channel: null, campaign: null, reason: null, text: null } as const;
 const VISIT = { kind: "visit", visit_id: "v-1", type: "service", was_start: null, text: null } as const;
-const PAID = { kind: "payment", method: null, reference: null, late_fee: false, visit_type: null, text: null } as const;
+const FOR_NOTHING = { late_fee: false, visit_type: null, order: null, order_refunded: null } as const;
+const PAID = { ...FOR_NOTHING, kind: "payment", method: null, reference: null, text: null } as const;
 const ORDER = { kind: "order", number: 7, product: "Mane Man Essential", width_in: 8, length_in: 10 } as const;
 const TASK = { kind: "task", by: NOBODY, group: "address_to_confirm", text: null } as const;
 
@@ -67,7 +68,10 @@ export const STORY: Timeline = {
       ...{ ...PAID, id: "r-1", at: "2027-08-02T07:45:00.000Z", by: FARAH, event: "refunded", amount: 50_000 },
       text: "The technician came late",
     },
-    { ...ORDER, id: "paid o-1", at: "2027-07-10T10:10:00.000Z", by: THEIRS, event: "paid" },
+    {
+      ...{ ...PAID, id: "p-o", at: "2027-07-10T10:10:00.000Z", by: THEIRS, event: "paid", amount: 3_540_000 },
+      ...{ method: "card", order: 7 },
+    },
     { ...ORDER, id: "placed o-1", at: "2027-07-09T10:10:00.000Z", by: FARAH, event: "placed" },
     {
       ...{ id: "s-3", at: "2027-01-05T10:00:00.000Z", by: THEIRS, kind: "consent", purpose: "photos_own_record" },
@@ -87,6 +91,23 @@ export const STORY: Timeline = {
       ...{ channel: "meta_ads", campaign: "Gurgaon hair patch" },
     },
     { id: "y-1", at: "2026-11-01T15:42:00.000Z", by: THEIRS, kind: "try_on", stage: "crown", colour: "black" },
+  ],
+};
+
+/** The ends of a visit and the kinds of money STORY has none of: a late fee, an order given back, and crores. */
+export const MONEY_STORY: Timeline = {
+  lines: [
+    {
+      ...{ ...PAID, id: "r-o", at: "2027-09-21T07:45:00.000Z", by: FARAH, event: "refunded", amount: 3_540_000 },
+      ...{ order: 7, order_refunded: "late" },
+    },
+    { ...PAID, id: "p-f", at: "2027-09-21T06:45:00.000Z", by: THEIRS, event: "paid", amount: 50_000, late_fee: true },
+    { ...PAID, id: "p-c", at: "2027-09-20T06:45:00.000Z", by: THEIRS, event: "paid", amount: 1_234_567_800 },
+    { ...ORDER, id: "cancelled o-2", at: "2027-09-20T05:45:00.000Z", by: FARAH, event: "cancelled", number: 8 },
+    ...(["partial", "not_home", "ended"] as const).map((event, nth) => ({
+      ...{ ...VISIT, id: `ended ${event}`, at: `2027-09-1${String(9 - nth)}T06:45:00.000Z`, by: IMRAN, event },
+      start: `2027-09-1${String(9 - nth)}T05:00:00.000Z`,
+    })),
   ],
 };
 

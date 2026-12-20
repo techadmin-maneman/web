@@ -5,6 +5,7 @@ import type { ChannelCode } from "../../policy/channels.ts";
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
+import type { RefundReason } from "../money/custom-order-refunds.ts";
 
 export const TIMELINE_SIDES = ["client", "staff", "technician", "nobody"] as const;
 
@@ -22,7 +23,7 @@ interface Line {
 
 export const VISIT_EVENTS = ["booked", "moved", "cancelled", "done", "partial", "not_home", "ended"] as const;
 export const STAGE_EVENTS = ["reached_us", "fitted", "lost", "reopened"] as const;
-export const ORDER_EVENTS = ["placed", "paid", "cancelled", "refunded"] as const;
+export const ORDER_EVENTS = ["placed", "cancelled"] as const;
 
 export const LEAD_SOURCES = ["form", "tryon", "waitlist", "whatsapp", "phone", "instagram"] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
@@ -80,6 +81,9 @@ export type TimelineLine =
       readonly visit_type: VisitType | null;
       /** Why it was given back, in staff's words. */
       readonly text: string | null;
+      /** The custom order it was for, by its number; and why that was given back, one of the reasons it may be. */
+      readonly order: number | null;
+      readonly order_refunded: RefundReason | null;
     })
   | (Line & {
       readonly kind: "order";
@@ -110,9 +114,14 @@ export const staff = (email: string | null): TimelineBy =>
   email?.includes("@") === true ? { side: "staff", name: email } : NOBODY;
 export const technician = (name: string | null): TimelineBy => (name === null ? NOBODY : { side: "technician", name });
 
-/** A person's rows of one statement, which binds their ID as ?1. */
-export async function rowsOf<Row>(db: D1Database, sql: string, personId: string): Promise<Row[]> {
-  return (await db.prepare(sql).bind(personId).all<Row>()).results;
+/** A person's rows of one statement, which binds their ID as ?1, and after it whatever else it asks. */
+export async function rowsOf<Row>(db: D1Database, sql: string, ...binds: [string, ...string[]]): Promise<Row[]> {
+  return (
+    await db
+      .prepare(sql)
+      .bind(...binds)
+      .all<Row>()
+  ).results;
 }
 
 export const NO_STAGE = { source: null, channel: null, campaign: null, reason: null, text: null } as const;

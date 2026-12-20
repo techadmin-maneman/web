@@ -17,11 +17,14 @@ them: a call is under Follow-up, the visit it led to under Visits, what they pai
    visits booked, moved, cancelled and done, payments and refunds, custom orders, try-ons, consents, and staff's notes.
    Each line says when, whose it was and what, opens its record, and can be narrowed to its kind.
 2. **`GET /api/clients/{id}/timeline` reads it from the records themselves** (`src/domain/timeline/`); nothing is written
-   for it. Whoever may open the page may read it. It answers facts, and the console words them.
+   for it. Whoever may open the page may read it, but for the tasks: each reads those of their own departments, in the
+   person's city, as on the board ([0302](0302-tasks-written-by-hand.md)), Growth too. It answers facts, and the console
+   words them.
 3. **A chat is a line a day in India**, with how many messages and the last of them. Our automatic messages and the
    buttons they pressed are left in the chat.
 4. **A task's two lines are its span's** ([0147](0147-task-spans.md)), which the cron writes each night, so a task
-   opened today is on the Timeline tomorrow and in the open tasks above it now.
+   opened today is on the Timeline tomorrow and in the open tasks above it now. A concern has no span, so its two lines
+   are its own row's. The tasks of a record merged into theirs stay on it, as their audit entries do.
 5. **A contact's audit entry keeps when its follow-up was for** (`follow_up_at`), as the next one takes its place. One
    set before that reads only that it was set.
 6. **Their try-ons are under Photos, after their visits' photographs:** each the photograph they uploaded beside the look
@@ -48,6 +51,8 @@ them: a call is under Follow-up, the visit it led to under Visits, what they pai
     Clients' views are all, Visit booked, Nothing booked and Needs something, and its search and its recently opened hold
     clients alone. The header's search finds everyone, leads and clients each under their own heading. A person's page is the same from either
     list, and stands in the menu and the trail under the one they are in.
+11. **Money on the Timeline is one line each, a payment or a refund.** One for a custom order names the order, whose own
+    lines say only that it was placed, or cancelled before it was paid.
 
 ## Consequences
 

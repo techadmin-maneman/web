@@ -9,6 +9,7 @@ import type { App } from "../../../src/http/context.ts";
 import { aChat, aChatMessage, aConsent, aLead, aPayment, aRefund, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { MOBILE, OTHER, person, PERSON, UNKNOWN } from "./ops-clients-fixtures.ts";
+import { enforce, holdRole, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
 
 let ops: App;
 
@@ -40,6 +41,12 @@ const aTryOn = (id: string, provedAt: string | null, state = "ready") =>
        request_id, person_id, number_proved_at)
      VALUES (?1, '2026-08-30T15:42:00.000Z', ?1, ?3, 'crown', 'photo-v2', '2026-08-30T15:42:00.000Z', 'h', 'r', ?2, ?4)`,
     ...[id, PERSON, state, provedAt],
+  );
+
+const span = (id: string, group: string, subject: string, opened: string, closed: string | null) =>
+  run(
+    "INSERT INTO task_spans (id, task_group, subject_id, episode, opened_at, closed_at) VALUES (?1, ?2, ?3, '', ?4, ?5)",
+    ...[id, group, subject, opened, closed],
   );
 
 const aContact = (at: string, followUpAt: Date | null) =>
@@ -186,11 +193,6 @@ describe("GET /api/clients/{id}/timeline", () => {
   it("shows the tasks about them, opened and closed, through whichever record each names, and nobody else's", async () => {
     await person(OTHER, "Kunal Shah", "+919810000002");
     const visit = await aVisit({ person_id: PERSON, first_seen_at: "2026-08-01T05:00:00.000Z" });
-    const span = (id: string, group: string, subject: string, opened: string, closed: string | null) =>
-      run(
-        "INSERT INTO task_spans (id, task_group, subject_id, episode, opened_at, closed_at) VALUES (?1, ?2, ?3, '', ?4, ?5)",
-        ...[id, group, subject, opened, closed],
-      );
     await run(
       `INSERT INTO staff_tasks (id, department, what, person_id, due_at, created_by, created_at)
        VALUES ('written', 'customer_care', 'Call about the lifted edge', ?1, ?2, ?3, ?2)`,
@@ -204,6 +206,30 @@ describe("GET /api/clients/{id}/timeline", () => {
       ["closed", "address_to_confirm", null],
       ["opened", "address_to_confirm", null],
     ]);
+  });
+
+  it("shows a concern raised and answered, which has no span of its own", async () => {
+    await run(
+      `INSERT INTO grievances (id, person_id, text, state, resolved_by, resolved_at, created_at)
+       VALUES ('g', ?1, 'The edge shows.', 'resolved', ?2, '2026-09-02T05:00:00.000Z', '2026-09-01T05:00:00.000Z')`,
+      ...[PERSON, NEHA],
+    );
+    expect((await of("task")).map(({ event, group, at }) => [event, group, at])).toEqual([
+      ["closed", "grievance", "2026-09-02T05:00:00.000Z"],
+      ["opened", "grievance", "2026-09-01T05:00:00.000Z"],
+    ]);
+  });
+
+  it("keeps the tasks opened on a record since merged into theirs", async () => {
+    await person(OTHER, "Rohit M", "+919810000002");
+    await run("UPDATE people SET merged_into = ?1, erased_at = ?3 WHERE id = ?2", PERSON, OTHER, NOW.toISOString());
+    await run(
+      `INSERT INTO number_change_requests (id, person_id, new_mobile_e164, state, created_at) VALUES ('asked', ?1, '+919810000003', 'withdrawn', ?2)`,
+      ...[OTHER, NOW.toISOString()],
+    );
+    await span("s1", "lead_follow_up", OTHER, "2026-09-01T05:00:00.000Z", null);
+    await span("s2", "number_change", "asked", "2026-09-02T05:00:00.000Z", null);
+    expect((await of("task")).map(({ group }) => group)).toEqual(["number_change", "lead_follow_up"]);
   });
 
   it("shows a try-on made with their proved number, and none without or that failed", async () => {
@@ -221,7 +247,7 @@ describe("GET /api/clients/{id}/timeline", () => {
     expect(await of("note")).toEqual([]);
   });
 
-  it("follows a custom order from placed to given back", async () => {
+  it("calls a custom order by the name its hair patch is sold under, not its code", async () => {
     await run(
       `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at)
        VALUES ('sup', 'A supplier', 'CN', 'USD', 30, 90, ?1, ?1)`,
@@ -239,12 +265,48 @@ describe("GET /api/clients/{id}/timeline", () => {
          '2026-09-01T05:00:00.000Z', ?3, '2026-09-02T05:00:00.000Z', '2026-09-03T05:00:00.000Z')`,
       ...[PERSON, NEHA, NOW.toISOString()],
     );
-    expect((await of("order")).map(({ event, by }) => [event, by.side])).toEqual([
-      ["refunded", "nobody"],
-      ["paid", "client"],
-      ["placed", "staff"],
+    expect(await of("order")).toEqual([
+      expect.objectContaining({ event: "placed", product: "Mane Man Essential", width_in: 8, length_in: 10 }),
     ]);
-    // By the name it is sold under, not its code.
-    expect((await of("order"))[0]).toMatchObject({ product: "Mane Man Essential", width_in: 8, length_in: 10 });
+  });
+});
+
+// A task written for a department is seen by its people alone (docs/decisions/0302-tasks-written-by-hand.md).
+describe("the tasks on a Timeline, once the Staff list is enforced", () => {
+  const WORDS = { finance: "Ask about the disputed charge", customer_care: "Call about the lifted edge" };
+
+  beforeEach(async () => {
+    await aVisit({ person_id: PERSON, service_city: "Gurgaon", first_seen_at: "2026-08-01T05:00:00.000Z" });
+    for (const [department, what] of Object.entries(WORDS)) {
+      await run(
+        `INSERT INTO staff_tasks (id, department, what, person_id, due_at, created_by, created_at)
+         VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?4)`,
+        ...[department, what, PERSON, NOW.toISOString(), NEHA],
+      );
+      await span(department, `staff_task_${department}`, department, "2026-09-03T05:00:00.000Z", null);
+    }
+    await span("decide", "payment_to_refund", PERSON, "2026-09-04T05:00:00.000Z", null);
+    await listStaff(NEHA, []);
+    await enforce();
+    ops = opsAs(staffPerson(NEHA));
+  });
+
+  const groups = async () => (await of("task")).map(({ group }) => group).sort();
+
+  it.each(["care_agent", "growth"])("are not another department's, to a %s", async (role) => {
+    await holdRole(NEHA, role);
+    expect(await groups()).toEqual(["staff_task_customer_care"]);
+    expect(JSON.stringify(await timeline())).not.toContain(WORDS.finance);
+  });
+
+  it("are Finance's too, to Finance, who read Care's as well", async () => {
+    await holdRole(NEHA, "finance");
+    expect(await groups()).toEqual(["payment_to_refund", "staff_task_customer_care", "staff_task_finance"]);
+  });
+
+  it("are a department's only in the cities it is held in", async () => {
+    await holdRole(NEHA, "care_agent");
+    await holdRole(NEHA, "finance", "city:Delhi");
+    expect(await groups()).toEqual(["staff_task_customer_care"]);
   });
 });

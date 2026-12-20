@@ -489,7 +489,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Everything that has happened with the person, newest first */
+        /** Everything that has happened with the person, newest first; of the tasks, those the caller's roles see */
         get: {
             parameters: {
                 query?: never;
@@ -35366,6 +35366,10 @@ export interface components {
             visit_type: ("consultation" | "first_fit" | "service" | "replacement") | null;
             /** @description Why staff gave it back. */
             text: string | null;
+            /** @description The number of the custom order it was for; null for anything else. */
+            order: number | null;
+            /** @description Why a custom order was given back. */
+            order_refunded: ("not_ordered" | "late" | "failed_check") | null;
         } | {
             /** @description One line's alone, within its kind. */
             id: string;
@@ -35380,7 +35384,7 @@ export interface components {
             /** @enum {string} */
             kind: "order";
             /** @enum {string} */
-            event: "placed" | "paid" | "cancelled" | "refunded";
+            event: "placed" | "cancelled";
             number: number;
             product: string;
             width_in: number;

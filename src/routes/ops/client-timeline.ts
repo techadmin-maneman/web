@@ -4,12 +4,14 @@
 import { z } from "@hono/zod-openapi";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { LEAD_SOURCES, ORDER_EVENTS, STAGE_EVENTS, TIMELINE_SIDES, VISIT_EVENTS } from "../../domain/timeline/lines.ts";
+import { REFUND_REASONS } from "../../domain/money/custom-order-refunds.ts";
 import { timelineOf } from "../../domain/timeline/timeline.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
+import { groupsSeenOf } from "../../http/task-board.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS } from "../../policy/leads.ts";
@@ -105,6 +107,12 @@ const TimelineLineSchema = z
         late_fee: z.boolean(),
         visit_type: z.union([visitType, z.null()]),
         text: words.openapi({ description: "Why staff gave it back." }),
+        order: z
+          .union([z.number().int(), z.null()])
+          .openapi({ description: "The number of the custom order it was for; null for anything else." }),
+        order_refunded: z
+          .union([z.enum(REFUND_REASONS), z.null()])
+          .openapi({ description: "Why a custom order was given back." }),
       })
       .strict(),
     z
@@ -142,7 +150,7 @@ const TimelineLineSchema = z
 const timelineRoute = opsRoute({
   method: "get",
   path: "/api/clients/{id}/timeline",
-  summary: "Everything that has happened with the person, newest first",
+  summary: "Everything that has happened with the person, newest first; of the tasks, those the caller's roles see",
   request: { params: z.object({ id: z.uuid() }) },
   responses: {
     200: {
@@ -162,6 +170,6 @@ export function registerOpsClientTimeline(app: App): void {
   app.openapi(timelineRoute, async (c) => {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
-    return c.json({ lines: await timelineOf(c.env.DB, id) }, 200);
+    return c.json({ lines: await timelineOf(c.env.DB, id, await groupsSeenOf(c, id)) }, 200);
   });
 }

@@ -69,9 +69,7 @@ export const timeline = {
   },
   order: {
     placed: "Custom order placed",
-    paid: "Custom order paid",
     cancelled: "Custom order cancelled",
-    refunded: "Custom order refunded",
     /** Length by width: "Mane Man Essential 10×8 in". */
     what: (product: string, length: number, width: number) =>
       keptWhole(`${product} ${String(length)}×${String(width)} in`),
