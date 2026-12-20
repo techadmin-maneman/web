@@ -16,7 +16,8 @@ const statuses = {
 const inLine = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 
 /** "6 not contacted", as a cohort's key and its total say it. */
-const standing = (count: number, status: CohortStatus) => keptWhole(`${quantity(count)} ${inLine(statuses[status])}`);
+const standing = (count: number, status: CohortStatus) =>
+  keptWhole(`${quantity(count)} ${inLine(statuses[status]).replaceAll(" ", "\u00a0")}`);
 
 const share = (part: number, whole: number) => keptWhole(`${String(Math.round((part / whole) * 100))}%`);
 
@@ -110,6 +111,8 @@ export const cohorts = {
     openFor: (name: string) => `Send WhatsApp message: ${name}`,
     legend: "Message",
     question: "Send this cohort a WhatsApp message?",
+    /** The same of those nobody has contacted, whichever cohort each is in. */
+    questionAcross: "Send them a WhatsApp message?",
     /** The check's line: "4 of 12 will get it; 8 to call."; "No one will get it." */
     reach: (sending: number, members: number, toCall: number) => {
       const getting = sending === 0 ? "No one" : `${quantity(sending)} of ${quantity(members)}`;

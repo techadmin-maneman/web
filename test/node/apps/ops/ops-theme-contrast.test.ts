@@ -2,7 +2,7 @@
 // stand on (WCAG 1.4.3), in the light theme (packages/brand/tokens.css) and the dark (apps/ops/src/styles/theme.css),
 // and the navigation's words on its ink.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ratio } from "../../contrast.ts";
 
@@ -43,6 +43,20 @@ function hexOf(theme: ReadonlyMap<string, string>, token: string): string {
   if (hex === undefined) throw new Error(`${token} has no colour`);
   return hex;
 }
+
+/** What a block of theme.css sets, each name with its value. */
+function setBy(selector: string): string[] {
+  const css = readFileSync("apps/ops/src/styles/theme.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const start = css.indexOf(`${selector} {`);
+  return [...css.slice(start, css.indexOf("}", start)).matchAll(/--[\w-]+:[^;]+/g)]
+    .map(([set]) => set.replace(/\s+/g, " "))
+    .sort();
+}
+
+const stylesheets = (folder: string): string[] =>
+  readdirSync(folder, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => `${folder}/${file.replaceAll("\\", "/")}`);
 
 const WORDS = ["--ui-text", "--ui-text-soft", "--ui-text-muted", "--ui-error", "--ui-attention"];
 const GROUNDS = ["--ui-ground", "--ui-raised", "--ui-box"];
@@ -121,6 +135,18 @@ describe("the dark theme", () => {
     const computer = aliases("apps/ops/src/styles/theme.css", ':root:not([data-theme="light"])');
     expect(css).toContain("@media (prefers-color-scheme: dark)");
     expect([...computer]).toEqual([...chosen]);
+    expect(setBy(':root:not([data-theme="light"])')).toEqual(setBy(':root[data-theme="dark"]'));
+  });
+
+  // A rule of its own for the theme chosen would miss everyone whose console follows their computer.
+  it("is set in theme.css alone, as roles the other stylesheets draw", () => {
+    const naming = ["apps/ops/src", "packages/ui"]
+      .flatMap(stylesheets)
+      .filter((file) => !file.includes("node_modules"))
+      .filter((file) =>
+        /data-theme|prefers-color-scheme/.test(readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")),
+      );
+    expect(naming).toEqual(["apps/ops/src/styles/theme.css"]);
   });
 
   it("turns every paper look's role to the ink's", () => {

@@ -6,7 +6,7 @@ import { EmptyState } from "@maneman/ui/EmptyState";
 import { Initials } from "@maneman/ui/Initials";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
-import { CellDetail } from "@maneman/ui/Table";
+import { CellDetail, givesWay } from "@maneman/ui/Table";
 import { Narrowing, TableEnd } from "@maneman/ui/TableTools";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import type { Column, TableView } from "@maneman/ui/useTableView";
@@ -82,23 +82,36 @@ const LAST: Told = {
       </>
     ),
 };
+/** In a window little wider than a phone's, the last two columns stand beneath where each person came from. */
+const NARROWEST = "third";
+
 const SOURCE: Told = {
   label: copy.source,
   choice: (person) => channelNamed(person.channel),
-  cell: ({ channel, campaign }) => (
+  cell: (person) => (
     <>
-      {channelNamed(channel)}
-      {campaign !== null && <CellDetail>{campaign}</CellDetail>}
+      {channelNamed(person.channel)}
+      {person.campaign !== null && <CellDetail>{person.campaign}</CellDetail>}
+      <CellDetail once={NARROWEST} name={copy.joined}>
+        {dayOf(person.joined_at)}
+      </CellDetail>
+      {person.reach !== "none" && (
+        <CellDetail once={NARROWEST} name={copy.reachBy}>
+          {reachOf(person)}
+        </CellDetail>
+      )}
     </>
   ),
 };
 const JOINED: Told = {
   label: copy.joined,
+  givesWay: NARROWEST,
   sort: (person) => person.joined_at,
   cell: (person) => <OneLine>{dayOf(person.joined_at)}</OneLine>,
 };
 const REACH: Told = {
   label: copy.reachBy,
+  givesWay: NARROWEST,
   choice: reachOf,
   cell: (person) => (person.reach === "none" ? <NoValue /> : reachOf(person)),
 };
@@ -255,7 +268,14 @@ export function CohortPeople(props: {
             };
           }}
           cells={(person) =>
-            LISTS[kind].map(({ label, cell }) => cell !== undefined && <td key={label}>{cell(person)}</td>)
+            LISTS[kind].map(
+              ({ label, cell, givesWay: when }) =>
+                cell !== undefined && (
+                  <td key={label} className={givesWay(when)}>
+                    {cell(person)}
+                  </td>
+                ),
+            )
           }
         />
       )}

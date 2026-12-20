@@ -48,11 +48,7 @@
 }
 
 .dontContact {
-  --stands: var(--border-subtle);
-}
-
-:global(:root[data-theme="dark"]) .dontContact {
-  --stands: color-mix(in srgb, var(--border-control) 50%, transparent);
+  --stands: var(--ops-untouchable);
 }
 
 .lost {
@@ -108,7 +104,8 @@
 .key {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--sp-12);
+  /* A key on two lines keeps them far enough apart to press the one meant. */
+  gap: var(--sp-8) var(--sp-12);
   margin-top: var(--sp-4);
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
@@ -222,6 +219,32 @@
   }
 }
 
+/* In a window little wider than a phone's, the columns close up, so every one of them is in view. */
+@media (min-width: 601px) and (max-width: 760px) {
+  .people :is(th, td):not(:first-child),
+  .cohorts :is(th, td):not(:first-child, .came) {
+    padding-left: var(--sp-4);
+  }
+
+  .people :is(th, td):not(:last-child),
+  .cohorts :is(th, td):not(:last-child) {
+    padding-right: var(--sp-4);
+  }
+
+  .people thead th,
+  .cohorts thead th,
+  .people thead th button,
+  .cohorts thead th button {
+    white-space: normal;
+    text-align: inherit;
+  }
+
+  .cohorts :is(th, td).came {
+    min-width: 0;
+    padding-left: var(--sp-12);
+  }
+}
+
 /* On a phone's card, a line of wrapped boxes, the city takes the line under the name. */
 .members th[scope="row"] > span {
   flex-basis: 100%;
@@ -234,6 +257,20 @@
   .people th[scope="row"] a,
   .calls th[scope="row"] a,
   .calls td a {
+    min-height: var(--tap);
+  }
+}
+
+/* On a phone, or under a finger, each of the key's parts is pressed in a finger's height. */
+@media (max-width: 600px), (pointer: coarse) {
+  .key {
+    gap: 0 var(--sp-16);
+    margin-top: 0;
+  }
+
+  .key > span {
+    display: inline-flex;
+    align-items: center;
     min-height: var(--tap);
   }
 }
@@ -282,18 +319,6 @@
 
   .cohorts[data-cards] tr:has(> td.came:not(:empty)) > td.came:not(:empty)::before {
     content: none;
-  }
-
-  /* Each of the key's parts is pressed in a finger's height. */
-  .key {
-    gap: 0 var(--sp-16);
-    margin-top: 0;
-  }
-
-  .key > span {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
   }
 
   .cohorts[data-cards] tfoot tr > td:not(:empty) {

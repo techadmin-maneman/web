@@ -99,7 +99,11 @@ function OpenLeadGroup({ opened, range, joined, onClose }: Joined & { opened: Op
   const message = useMemo<CohortMessage<LeadTemplate> | null>(
     () =>
       isOneOf(MESSAGED, id)
-        ? { templates: LEAD_TEMPLATES, send: (template, asked) => leadGroupsApi.send(id, range, template, asked) }
+        ? {
+            templates: LEAD_TEMPLATES,
+            question: id === NOT_CONTACTED ? cohorts.send.questionAcross : cohorts.send.question,
+            send: (template, asked) => leadGroupsApi.send(id, range, template, asked),
+          }
         : null,
     [id, range],
   );
@@ -336,6 +340,7 @@ export function LeadGroups({
           {copy.count(leads)} ·{" "}
           <TextButton
             inline
+            tight
             onClick={() => {
               setOpened({ id: NOT_CONTACTED, count: untouched, at: { shown: "all", way: null } });
             }}

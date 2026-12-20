@@ -29,6 +29,8 @@ const bookingUrl = BOOKING_URL[import.meta.env.MM_ENV];
 /** What a cohort may be sent, the first of them chosen as the check opens. */
 export interface CohortMessage<Template extends CohortTemplate> {
   readonly templates: readonly [Template, ...Template[]];
+  /** What the check asks. */
+  readonly question: string;
   /** Without confirm, who the template would reach; with it, the send. Kept the same while its cohort is open. */
   readonly send: (template: Template, asked: CohortSendAsked) => Promise<CohortSendAnswer>;
 }
@@ -211,7 +213,7 @@ export function CohortSend<Template extends CohortTemplate>(props: {
   return (
     <>
       <CheckPanel
-        question={copy.question}
+        question={message.question}
         busy={busy}
         ready={figures !== null && figures.sending > 0}
         onSend={() => void send()}

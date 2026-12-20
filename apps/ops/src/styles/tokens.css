@@ -83,7 +83,11 @@
   --ops-filter: 176px; /* a list's narrowest filter, and a date with its time */
   --ops-measure: 560px; /* the widest a line of words runs, and the narrowest a list of people goes */
   --ops-nav: var(--ops-tray); /* the navigation column, 236 px, as wide as a job in the tray is */
-  --ops-mark: 10px; /* the square that says where someone in a cohort stands, beside its word */
+  --ops-ten: 10px; /* between the scale's 8 and 12 px: a notice's room, and the square below */
+  --ops-mark: var(--ops-ten); /* the square that says where someone in a cohort stands, beside its word */
+  --ops-untouchable: var(
+    --border-subtle
+  ); /* the part of a cohort's bar not to be contacted; stronger in the dark theme */
   --ops-caption: var(--sp-12); /* the smallest words the redesign draws, 12 px: a group's name, a badge's */
   --ops-nav-folded: var(--header-h); /* the navigation folded to its icons, as wide as the header is tall */
   --ops-tile: 208px; /* the narrowest a figure's tile goes on Today */
@@ -170,7 +174,7 @@
      information, the amber for something to put right and the red for something wrong. */
   --notice-pad-y: 11px;
   --notice-pad-x: 14px;
-  --notice-gap: var(--ops-mark);
+  --notice-gap: var(--ops-ten);
   --notice-text: 13.5px;
   --notice-info-ground: var(--console-blue-wash);
   --notice-warning-ground: var(--console-amber-wash);

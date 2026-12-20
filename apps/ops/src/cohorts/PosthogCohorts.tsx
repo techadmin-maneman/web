@@ -173,6 +173,7 @@ function OpenCohort(props: Joined & { cohort: Cohort; at: OpenAt; onClose: () =>
   const message = useMemo<CohortMessage<CohortTemplate>>(
     () => ({
       templates: COHORT_TEMPLATES,
+      question: copy.send.question,
       send: (template, asked) => cohortsApi.send(id, range, template, asked),
     }),
     [id, range],

@@ -17,7 +17,15 @@ import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { DISMISS, review, states } from "../../packages/ui/words.ts";
 import { dotted, keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { COHORT_STATUSES, LEAD_GROUPS } from "../../src/policy/lead-groups.ts";
-import { afterSend, callsOf, lead, leadGroups, sendAnswer, standingOf, type SendAsked } from "../../e2e/ops/fixtures/cohorts.ts";
+import {
+  afterSend,
+  callsOf,
+  lead,
+  leadGroups,
+  sendAnswer,
+  standingOf,
+  type SendAsked,
+} from "../../e2e/ops/fixtures/cohorts.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { chooseDays } from "./pickers.ts";
@@ -346,21 +354,31 @@ describe("the days they joined in", () => {
 describe("a cohort's list", () => {
   it("opens on those not booked, each with their place, last contact, source, day and way to reach them", async () => {
     await openGroup();
-    const { reach, notBooked } = copy.people;
+    const { reach, notBooked, joined, reachBy } = copy.people;
     const { contacted, not_contacted: notContacted, dont_contact: dontContact } = copy.statuses;
+    // In the narrowest window the last two columns stand beneath the source (packages/ui/table.module.css).
+    const beneath = (day: string, by?: string) => `${joined}: ${day}${by === undefined ? "" : `${reachBy}: ${by}`}`;
     expect(chosen()).toBe(`${notBooked}3`);
     expect(cellsOf(drawer())).toEqual([
-      ["Ravi Kumar+91 98100 00001", notContacted, "Gurgaon", NONE, "Meta AdsDiwali reel", "6 Dec", reach.whatsapp],
+      [
+        "Ravi Kumar+91 98100 00001",
+        notContacted,
+        "Gurgaon",
+        NONE,
+        `Meta AdsDiwali reel${beneath("6 Dec", reach.whatsapp)}`,
+        "6 Dec",
+        reach.whatsapp,
+      ],
       [
         "+91 98100 00002",
         `${contacted}Trying to reach`,
         "400050",
         "3 DecCall, no answer",
-        "WhatsApp",
+        `WhatsApp${beneath("3 Dec", reach.call)}`,
         "3 Dec",
         reach.call,
       ],
-      [NO_NAME_OR_NUMBER, dontContact, NONE, NONE, "Direct", "3 Dec", NONE],
+      [NO_NAME_OR_NUMBER, dontContact, NONE, NONE, `Direct${beneath("3 Dec")}`, "3 Dec", NONE],
     ]);
   });
 
@@ -507,6 +525,17 @@ describe("their WhatsApp message", () => {
     expect(drawer()?.textContent).toContain(copy.send.done(1));
     expect(namesIn(drawer())).toHaveLength(3);
     expect(document.activeElement).toBe(buttonIn(drawer(), copy.send.open));
+  });
+
+  it("goes to everyone nobody has contacted, whichever cohort they are in, asked of them and not of a cohort", async () => {
+    await show();
+    await press(buttonIn(beside(), copy.standing(2, "not_contacted")));
+    await press(buttonIn(drawer(), copy.send.open));
+    expect(drawer()?.textContent).toContain(copy.send.questionAcross);
+    expect(drawer()?.textContent).not.toContain(copy.send.question);
+    expect(chosen()).toContain(copy.statuses.not_contacted);
+    await press(buttonIn(drawer(), review.send));
+    expect(sends.at(-1)).toEqual({ ...ASKED, cohort: "not_contacted", whom: "not_contacted", confirm: true });
   });
 
   it("gives each choice's figures as it is picked, with nothing more asked", async () => {

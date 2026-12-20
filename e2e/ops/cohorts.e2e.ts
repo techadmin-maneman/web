@@ -24,6 +24,7 @@ import { clientRoutes, openClient } from "./clients-fixtures.ts";
 import { chooseDays } from "./period.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
+import { shell } from "../../apps/ops/src/content/shell.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
 import { leadStages } from "../../apps/ops/src/content/lead-stages.ts";
 import { leads as leadWords } from "../../apps/ops/src/content/leads.ts";
@@ -655,7 +656,7 @@ test("keeps both tables and a cohort's list on the screen at every width", async
       range.selectNodeContents(words);
       return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
     });
-  for (const width of [1440, 1280, 1024, 768, 390, 360]) {
+  for (const width of [1440, 1280, 1024, 768, 761, 720, 601, 600, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await past(page.getByRole("main")), `the page at ${String(width)}`).toBeLessThanOrEqual(0);
     const before = page.getByText(copy.leads.before(1, 3), { exact: true }).filter({ visible: true }).first();
@@ -668,5 +669,50 @@ test("keeps both tables and a cohort's list on the screen at every width", async
     expect(await linesOf(number), `a number in place of a name at ${String(width)}`).toBe(1);
     await drawer.getByRole("button", { name: CLOSE }).click();
     await expect(drawer).toHaveCount(0);
+    await opens(page, PAID_LATER).click();
+    await expect(drawer.getByRole("link").first()).toBeVisible();
+    expect(await past(drawer), `a PostHog cohort's list at ${String(width)}`).toBeLessThanOrEqual(0);
+    await drawer.getByRole("button", { name: CLOSE }).click();
+    await expect(drawer).toHaveCount(0);
   }
+});
+
+// The key's parts and the figure beside the title each open something else, so a finger has room for the one it means.
+test("gives each figure that opens a list a finger's height on a phone, clear of the next", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page);
+  const beside = page.getByRole("button", { name: copy.standing(2, "not_contacted"), exact: true });
+  /** Whether a press this far above and below its middle still lands on it. */
+  const reached = (of: Locator, by: number) =>
+    of.evaluate((button, away) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      return [-away, away].map((off) =>
+        button.contains(document.elementFromPoint(left + width / 2, top + height / 2 + off)),
+      );
+    }, by);
+  expect(await reached(beside, 20)).toEqual([true, true]);
+  // Its reach stops short of the tabs beneath it.
+  const tab = page.getByRole("link", { name: shell.sections.cohorts, exact: true });
+  expect(await reached(tab, 18)).toEqual([true, true]);
+  const parts = page.getByRole("button", { name: new RegExp(`, ${SAW_TIMES}$`) });
+  expect(await parts.count()).toBeGreaterThan(1);
+  for (const part of await parts.all()) {
+    expect(await part.evaluate((button) => button.parentElement?.getBoundingClientRect().height)).toBe(44);
+  }
+});
+
+test("draws those not to be contacted alike in a dark theme chosen and in the computer's own", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openPage(page);
+  const grey = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ops-untouchable").trim());
+  const computers = await grey();
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "light";
+  });
+  expect(await grey()).not.toBe(computers);
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+  expect(await grey()).toBe(computers);
 });
