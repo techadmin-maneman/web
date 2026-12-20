@@ -1,8 +1,8 @@
 // Whether a pull request merges itself once a CI run passes. A workflow asks this after every run of ci. A pull
 // request merges when its branch is in this repository, the run that passed ran the full suite on its current head,
-// and it is ready for review. One that touches money or personal data, or updates dependencies, also waits for the
-// reviewed label, which a push takes off (.github/workflows/review-label.yml), and any pull request can be held by hand
-// with the hold label. Who may give the label is CONTRIBUTING.md's: today whoever lands the pull request, after reading
+// and it is ready for review. One that touches money, personal data or the files that decide this, or updates
+// dependencies, also waits for the reviewed label, which a push takes off (.github/workflows/review-label.yml), and any
+// pull request can be held by hand with the hold label. Who may give the label is CONTRIBUTING.md's: today whoever lands the pull request, after reading
 // it; nothing here checks who.
 //
 // It imports nothing from node_modules: its job installs nothing.
@@ -22,10 +22,11 @@ export const REVIEWED_LABEL = "reviewed";
 export const DEPENDENCIES_LABEL = "dependencies";
 
 /** The files that say what is installed. A change to one, in any folder, is a dependency update whatever its labels. */
-const DEPENDENCY_FILES = ["package.json", "package-lock.json"];
+const DEPENDENCY_FILES = ["package.json", "package-lock.json", "npm-shrinkwrap.json"];
 
 /**
- * Where money or personal data is decided: whole folders where every module is, and the files elsewhere that are.
+ * Where money or personal data is decided, or which pull requests wait: whole folders where every module is, and the
+ * files elsewhere that are.
  * Each entry is the start of a path. A module that reaches the payments provider is covered, which a test holds.
  */
 export const SENSITIVE_PATHS = [
@@ -95,6 +96,8 @@ export const SENSITIVE_PATHS = [
   // Whether a person's number is shown to be theirs, and the record a mistyped one made of them (ADR 0419)
   "src/domain/clients/number-checked",
   "src/routes/schemas/number-checked",
+  "src/routes/ops/client-record",
+  "src/domain/leads/lead-list",
   "src/policy/consents",
   "src/policy/account-deletion",
   "src/policy/personal-data",
@@ -113,6 +116,10 @@ export const SENSITIVE_PATHS = [
   "src/routes/schemas/hair-profile",
   // Every table
   "migrations/",
+  // Which pull requests wait for a person, and every workflow, as each can hold a token or a secret
+  "scripts/lib/auto-merge.ts",
+  "scripts/ci/auto-merge.ts",
+  ".github/workflows/",
 ] as const;
 
 export interface PullRequest {
@@ -167,7 +174,7 @@ export function mergeVerdict(pull: PullRequest, run: Run): Verdict {
 
   const sensitive = sensitiveFiles(pull.files);
   if (sensitive.length > 0 && !pull.labels.includes(REVIEWED_LABEL)) {
-    const reason = `it touches money or personal data (${sensitive.join(", ")}) and waits for the ${REVIEWED_LABEL} label`;
+    const reason = `it touches money, personal data or the merge rule (${sensitive.join(", ")}) and waits for the ${REVIEWED_LABEL} label`;
     return { merge: false, reason };
   }
 

@@ -72,7 +72,7 @@ describe("a pull request touching money or personal data", () => {
   it("waits for the reviewed label with no label of any kind on it", () => {
     expect(mergeVerdict(refunds, FULL)).toEqual({
       merge: false,
-      reason: `it touches money or personal data (src/domain/money/refunds.ts) and waits for the ${REVIEWED_LABEL} label`,
+      reason: `it touches money, personal data or the merge rule (src/domain/money/refunds.ts) and waits for the ${REVIEWED_LABEL} label`,
     });
   });
 
@@ -90,7 +90,7 @@ describe("a pull request touching money or personal data", () => {
     expect(mergeVerdict(reviewed, { ...FULL, headSha: "a" }).merge).toBe(false);
   });
 
-  it("counts a migration, a provider, a consent, an erasure, health data and whether a number is checked", () => {
+  it("counts a migration, a provider, a consent, an erasure, health data, whether a number is checked and the merge rule", () => {
     const files = [
       "migrations/0068_example.sql",
       "src/providers/payments/razorpay.ts",
@@ -103,6 +103,11 @@ describe("a pull request touching money or personal data", () => {
       "src/routes/hooks/razorpay.ts",
       "src/domain/clients/number-checked.ts",
       "src/routes/schemas/number-checked.ts",
+      "src/routes/ops/client-record.ts",
+      "src/domain/leads/lead-list.ts",
+      "scripts/lib/auto-merge.ts",
+      "scripts/ci/auto-merge.ts",
+      ".github/workflows/auto-merge.yml",
     ];
     expect(sensitiveFiles(files)).toEqual(files);
   });
@@ -111,7 +116,7 @@ describe("a pull request touching money or personal data", () => {
     const files = [
       "test/worker/refunds.test.ts",
       "apps/ops/src/refunds.ts",
-      "scripts/lib/auto-merge.ts",
+      "scripts/lib/already-checked.ts",
       "docs/decisions/0006-deployment-pipeline.md",
       "src/domain/booking/availability.ts",
     ];
@@ -177,7 +182,8 @@ describe("a dependency update", () => {
 
   // Only Renovate labels its own: a package added by hand, or by the planner's workers, carries no label.
   it("is known by the files it changes, in any folder, with no label", () => {
-    for (const file of ["package.json", "package-lock.json", "apps/ops/package.json"]) {
+    const shrinkwraps = ["npm-shrinkwrap.json", "apps/ops/npm-shrinkwrap.json"];
+    for (const file of ["package.json", "package-lock.json", "apps/ops/package.json", ...shrinkwraps]) {
       const unlabelled = { ...PULL, files: [...PULL.files, file] };
       expect(mergeVerdict(unlabelled, FULL), file).toEqual({
         merge: false,
