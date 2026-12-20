@@ -2212,6 +2212,131 @@
    "why": "no test parses English agreement or what a pronoun points at"
   },
   {
+   "id": "M270",
+   "class": "async",
+   "triggers": [
+    "async",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a once-only key built from words that change by themselves (a minute count), so the same thing is told of again each time",
+   "source": "planner/master-mode review 1 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner-workers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M272",
+   "class": "security",
+   "triggers": [
+    "jobs",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a stored process id trusted later: the system gives it to another process, which a stop then ends; keep when it began beside it and clear it on every end",
+   "source": "planner/master-mode review 1 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner-workers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M263",
+   "class": "tests",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a refusal tested with a bare toThrow(), which another refusal before it also passes: assert its message",
+   "source": "planner/master-mode review 1 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner-workers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M265",
+   "class": "async",
+   "triggers": [
+    "async",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a stop that answers stopped whatever it found: tried in each state the thing can be in, the gap between two runs included, and what starts it again",
+   "source": "planner/master-mode review 2 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner-workers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M266",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a doc that says a pull request merges itself once CI passes: main's rules want it to hold all of main, so say what happens to the second of two",
+   "source": "planner/master-mode review 2 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M267",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a step a skill repeats on every pass (send a worker back): say which states it may act on, and which it must leave (one at work, one with a question)",
+   "source": "planner/master-mode review 3 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M268",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a doc that promises a pull request is held, where the hold rests on a label only another tool sets (dependencies, set by Renovate): hold it by the files it changes",
+   "source": "planner/master-mode review 4 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/auto-merge.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M269",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a list of states each with its own action, when one thing can be in two at once: number them, say the first that fits wins, and put last the step that can be spent only once",
+   "source": "planner/master-mode review 4 (20 Dec 2026)",
+   "added": "2026-12-19",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M271",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "mocks"
+   ],
+   "check": "automated",
+   "text": "a DOM or unit test whose fake answers a write: every read after it answers as that write left it, since useLoad reads the page again 250 ms after a write settles; the test waits past it (settled) before asserting what that read drew, so a stale fake fails every time",
+   "source": "#1125 CI (20 Dec 2026): ops-custom-orders flake",
+   "added": "2026-12-20",
+   "ref": "test/dom/ops-custom-orders.test.ts",
+   "automate": "test"
+  },
+  {
    "id": "M262",
    "class": "api",
    "triggers": [

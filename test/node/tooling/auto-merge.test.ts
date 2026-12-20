@@ -90,7 +90,7 @@ describe("a pull request touching money or personal data", () => {
     expect(mergeVerdict(reviewed, { ...FULL, headSha: "a" }).merge).toBe(false);
   });
 
-  it("counts a migration, a provider, a consent, an erasure and health data", () => {
+  it("counts a migration, a provider, a consent, an erasure, health data and whether a number is checked", () => {
     const files = [
       "migrations/0068_example.sql",
       "src/providers/payments/razorpay.ts",
@@ -101,6 +101,8 @@ describe("a pull request touching money or personal data", () => {
       "src/domain/money/discount-code-uses.ts",
       "src/domain/no-shows/no-show-disputes.ts",
       "src/routes/hooks/razorpay.ts",
+      "src/domain/clients/number-checked.ts",
+      "src/routes/schemas/number-checked.ts",
     ];
     expect(sensitiveFiles(files)).toEqual(files);
   });
@@ -171,6 +173,21 @@ describe("a dependency update", () => {
       reason: `it updates dependencies and waits for the ${REVIEWED_LABEL} label`,
     });
     expect(mergeVerdict({ ...bump, labels: [DEPENDENCIES_LABEL, REVIEWED_LABEL] }, FULL)).toEqual({ merge: true });
+  });
+
+  // Only Renovate labels its own: a package added by hand, or by the planner's workers, carries no label.
+  it("is known by the files it changes, in any folder, with no label", () => {
+    for (const file of ["package.json", "package-lock.json", "apps/ops/package.json"]) {
+      const unlabelled = { ...PULL, files: [...PULL.files, file] };
+      expect(mergeVerdict(unlabelled, FULL), file).toEqual({
+        merge: false,
+        reason: `it updates dependencies and waits for the ${REVIEWED_LABEL} label`,
+      });
+      expect(mergeVerdict({ ...unlabelled, labels: [REVIEWED_LABEL] }, FULL), file).toEqual({ merge: true });
+    }
+    expect(mergeVerdict({ ...PULL, files: ["docs/package.json.md", "my-package.json"] }, FULL)).toEqual({
+      merge: true,
+    });
   });
 
   // A labels list in renovate.json replaces the one above it, so each must name the label that holds an update back:

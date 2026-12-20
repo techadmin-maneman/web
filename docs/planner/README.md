@@ -3,6 +3,30 @@
 How a one-line ask becomes a merged pull request, with each step started fresh so no session carries more than its
 step needs.
 
+## One command
+
+Type `/master` in Claude Code in the main folder, with your asks one a line after it, or on their own when it asks.
+It asks you what each one means, one question at a time, and shows you the plan for one yes. The plan's own pull
+request then merges by itself once its checks pass, and the workers start: one for each pull request in the plan, two
+at a time, each in its own worktree (`scripts/dev/planner-workers.ts`), started again in a fresh session when it hands
+over. It comes back to you when a pull request opens, merges or fails CI, when a worker has a question, and when one has stopped
+or gone quiet.
+
+A worker's pull request merges itself, once the three reviewers and CI have passed it, and goes to staging. The exception
+is one that touches money or personal data, or changes a `package.json` or `package-lock.json`: it waits for your
+`reviewed` label (`CONTRIBUTING.md`, "When a person must look"), and `/master` tells you when. To hold any other, add
+`hold-for-review` to it. When one merges, the next has fallen behind `main`: `/master` sends its worker back to bring
+`main` in and have it reviewed again. That takes your label off if it had one, and `/master` asks you for it again.
+
+Closing the window does not stop a worker at once: it goes on to its next hand-over, question or pull request, then
+waits, and you hear nothing until you type `/master` again, which carries on from there. To stop the workers, tell
+`/master`, or run `node scripts/dev/planner-workers.ts stop ../web-pr-<n>` for each. A pull request that is open already
+still merges itself: add `hold-for-review` to keep it.
+
+The steps it runs are below; each can also be run by hand.
+
+## Step by step
+
 1. **Ask.** Type `/ask <the ask in a line>` in Claude Code. It reads `glossary.md`, the code map in
    `docs/start-here.md` and the code the ask touches, asks what you mean one question at a time, says the meaning back,
    and on your yes writes a ticket in `tickets/` (the shape is `ticket-template.md`; the bar is `examples/`).
@@ -19,5 +43,5 @@ step needs.
 
 `test/node/tooling/planner.test.ts` holds every ticket to the template, fails the usual ways of writing a phone
 number or a price in the planner's docs (`/ask` reads for the rest), and holds every link in `PLAN.md` to a ticket
-that exists, live or done. The docs-paths test fails a live ticket or one of the three skills whose paths have moved.
+that exists, live or done. The docs-paths test fails a live ticket or one of the four skills whose paths have moved.
 `HANDOFF.md` is git-ignored: it belongs to one worktree.

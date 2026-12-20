@@ -1,6 +1,7 @@
 # A ready pull request from a branch of this repository merges itself once its CI run passes, and its merge deploys to
-# staging (docs/decisions/0006-deployment-pipeline.md, "Merged when green"). One that touches money or personal data
-# waits for the reviewed label, and one labelled hold-for-review waits whatever it touches; the decision is
+# staging (docs/decisions/0006-deployment-pipeline.md, "Merged when green"). One that touches money or personal data,
+# or updates dependencies (labelled dependencies, or a package.json or package-lock.json in any folder), waits for the
+# reviewed label, and one labelled hold-for-review waits whatever it touches; the decision is
 # scripts/lib/auto-merge.ts.
 #
 # It runs main's own scripts with a write token, never the pull request's code.

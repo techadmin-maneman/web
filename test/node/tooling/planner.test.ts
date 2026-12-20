@@ -1,7 +1,7 @@
 // The planner's tickets, examples and plan (docs/planner/README.md): every ticket has the template's sections in its
 // order, quotes the ask and records at least one answered question, and carries no phone number or priced figure, as
 // the repository is public. This checks the shape only; /ask's own checks hold the meaning. Every ticket the plan links
-// is there, and the three skills that write them are present.
+// is there, and the four skills that write and run them are present.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -152,8 +152,40 @@ describe("the plan", () => {
       expect(privateProblems(readFileSync(join(PLANNER, file), "utf8")), file).toEqual([]);
   });
 
-  it("has the three skills that write and build it", () => {
-    for (const skill of ["ask", "planner", "pr"]) {
+  it("has a worker open its pull request ready, and leave the merging and the labels to others", () => {
+    const [steps = "", template = ""] = readFileSync(join(".claude", "skills", "pr", "SKILL.md"), "utf8").split(
+      "## HANDOFF.md template",
+    );
+    expect(steps).toContain("Open it ready, not as a draft");
+    expect(steps).toMatch(/Never merge it yourself, add the `reviewed` label or take\s+`hold-for-review` off/);
+    expect(template).toContain("Open the PR ready, not as a draft");
+    expect(template).toContain("Never run gh pr merge");
+  });
+
+  it("has the master settle an open pull request by the first line that fits, whatever else is true of it", () => {
+    const master = readFileSync(join(".claude", "skills", "master", "SKILL.md"), "utf8");
+    // Only a worker that has finished: one at work, or with a question, would be started over.
+    expect(master).toMatch(/every worker that `status` shows \*\*ended\*\* with\s+`pr-open`/);
+    // A failed check or a missing label comes before falling behind, and the CI run again comes last, as it is spent once.
+    const order = [
+      ...master.matchAll(/^\d\. \*\*(Merged|Closed|`hold|A check|It waits|BEHIND|Checks still|Checks passed)/gm),
+    ];
+    expect(order.map((line) => line[1])).toEqual([
+      "Merged",
+      "Closed",
+      "`hold",
+      "A check",
+      "It waits",
+      "BEHIND",
+      "Checks still",
+      "Checks passed",
+    ]);
+    // A stranger's fork can name its branch as ours, so no run is looked up by branch.
+    expect(master).not.toMatch(/gh run list[^`]*--branch/);
+  });
+
+  it("has the four skills that write, build and run it", () => {
+    for (const skill of ["ask", "planner", "pr", "master"]) {
       const file = join(".claude", "skills", skill, "SKILL.md");
       expect(existsSync(file), file).toBe(true);
       expect(readFileSync(file, "utf8")).toMatch(new RegExp(`^---\\nname: ${skill}\\ndescription: \\S`));
