@@ -52,7 +52,7 @@ const callRoute = opsRoute({
               .optional()
               .openapi({ description: "Where they are, as they said: their city until they give an address." }),
             city: z.string().trim().min(1).max(60).optional().openapi({
-              description: "The city they said, one of ours by its name or elsewhere: it wins over the pincode's.",
+              description: "The city they said, any in India by its name, or elsewhere: it wins over the pincode's.",
             }),
           })
           .strict()
@@ -73,7 +73,7 @@ const callRoute = opsRoute({
           .openapi("CallLeadTaken"),
       ),
     },
-    400: errorResponse("invalid_request: fields names city for none of ours"),
+    400: errorResponse("invalid_request: fields names city for none that may be set"),
   },
 });
 

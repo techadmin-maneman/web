@@ -47,6 +47,11 @@
   color: var(--ui-text-muted);
 }
 
+/* Among a form's boxes, as wide as they are. */
+.inForm {
+  --search-width: 100%;
+}
+
 /* The cities on their way, or not come, across the dialog and at its own edge. */
 .coming {
   --state-inset: 0;

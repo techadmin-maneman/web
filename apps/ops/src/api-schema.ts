@@ -12119,7 +12119,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallLeadTaken"];
                     };
                 };
-                /** @description invalid_request: fields names city for none of ours */
+                /** @description invalid_request: fields names city for none that may be set */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -38972,7 +38972,7 @@ export interface components {
             channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "partner" | "society" | "organic_search" | "business_profile" | "organic_social" | "direct";
             /** @description Where they are, as they said: their city until they give an address. */
             pincode?: string;
-            /** @description The city they said, one of ours by its name or elsewhere: it wins over the pincode's. */
+            /** @description The city they said, any in India by its name, or elsewhere: it wins over the pincode's. */
             city?: string;
         };
         ClientAttribution: {

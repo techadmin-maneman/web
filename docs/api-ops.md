@@ -16233,7 +16233,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names city for none of ours
+**400**: invalid_request: fields names city for none that may be set
 
 ```json
 {
@@ -64691,7 +64691,7 @@ Request body:
       "type": "string",
       "minLength": 1,
       "maxLength": 60,
-      "description": "The city they said, one of ours by its name or elsewhere: it wins over the pincode's."
+      "description": "The city they said, any in India by its name, or elsewhere: it wins over the pincode's."
     }
   },
   "required": [
