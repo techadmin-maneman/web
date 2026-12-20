@@ -48,7 +48,8 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    a browser test needs with them set too. Links the Worker writes into messages and alerts still name the default
    ports (`docs/getting-started.md`, "Ports"): a test that follows one for real reaches whatever holds the default
    port, so intercept it with `page.route`, as `e2e/book-invites.e2e.ts` does.
-5. Update `HANDOFF.md` after each step: what is done (with commit hashes), what is next, every decision and why, and
+5. Update `HANDOFF.md` after each step (and stop the servers you started before a Status that ends the run, as a run
+   with one going is not seen to end): what is done (with commit hashes), what is next, every decision and why, and
    every question for the owner. A question that changes what gets built stops the work: ask the owner, and write their
    answer into `HANDOFF.md` word for word. In a run `/master` started (`scripts/dev/planner-workers.ts` sets
    `PLANNER_HEADLESS=1`; check with `echo $PLANNER_HEADLESS`), nobody reads the chat: write the question under Questions

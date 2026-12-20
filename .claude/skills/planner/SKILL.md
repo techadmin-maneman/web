@@ -26,9 +26,10 @@ worker takes its own tickets from it into its own pull request, so `main` holds 
    (`git rev-list --count origin/main..'<that branch>'` is not 0) and never fetched from anywhere
    (`git config --get 'branch.<that branch>.merge'` prints nothing: `gh pr checkout` of a stranger's pull request sets
    it, and so does publishing our own), the newest by the date and number in the name. If one so named, with commits of
-   its own, fails on its date or that setting, stop and name it to the owner, as it may be the plan: never pass over it
-   for an older one. Any other name is not ours: ignore it. None: there is no plan yet. Never delete the newest one: it
-   is the only copy of the plan and its tickets.
+   its own, fails on its date or that setting and is newer than that one, or there is no other, stop and name it to the
+   owner, as it may be the plan. If it is a stranger's, the owner renames it; if it is ours,
+   `git branch --unset-upstream '<that branch>'` clears the setting. Any other name is not ours: ignore it. None: there
+   is no plan yet. Never delete the newest one: it is the only copy of the plan and its tickets.
 3. Its `docs/planner/PLAN.md` (`git show '<that branch>:docs/planner/PLAN.md'`), never this folder's copy or the one on
    `main`, which holds only the shape; with no plan yet, start from that shape. For each row, its state:
    `gh pr list --state all --head '<branch>'`; none means not started, or being built if `../web-pr-<n>` is there. A

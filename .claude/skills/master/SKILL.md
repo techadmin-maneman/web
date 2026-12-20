@@ -25,8 +25,10 @@ shows as well:
 - **ended**, with `pr-open`: do step 4's **pr-open** line for it if it is still open, then "Pull requests on their way".
 - **ended**, with `question`, `stuck`, `building` or `unknown`: treat it as step 4's event of that name (the last two are
   **ended**), as an earlier session may have ended before it told the owner.
-- **never started:** an earlier session ended between making the worktree and the launch. If its `HANDOFF.md` is there,
-  `launch` it when a place is free; if not, finish `/pr start` steps 4 and 5 in it first.
+- **never started:** no worker was launched there, so the owner may be building it by hand: never `launch` it on this
+  alone. If its Status is `handover`, `question`, `stuck` or `pr-open`, leave it and say so. Otherwise (`building`, or
+  no `HANDOFF.md` yet) ask the owner in one line whether they are; only on a no, finish `/pr start` steps 4 and 5 if
+  they were cut short, and `launch` it when a place is free.
 - **stopped:** the owner stopped it, and typing `/master` again is their word to carry on: `launch` it and say so in one
   line.
 

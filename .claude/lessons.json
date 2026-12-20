@@ -2391,6 +2391,20 @@
    "added": "2026-12-20",
    "ref": "test/node/tooling/planner.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M276",
+   "class": "docs",
+   "triggers": [
+    "docs",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "a new line for a state a tool prints: every way into that state named from the code that prints it (a worktree the owner builds by hand prints as never started too), before it says what to do",
+   "source": "plan/1-carry-over-tooling review 3 (20 Dec 2026)",
+   "added": "2026-12-20",
+   "ref": "test/node/tooling/planner.test.ts",
+   "automate": "test"
   }
  ]
 }

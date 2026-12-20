@@ -205,6 +205,12 @@ describe("the plan", () => {
     expect(skill("planner")).toMatch(/but never one\s+being built/);
   });
 
+  // The owner can build a pull request by hand, which leaves the same trace as a launch that never came.
+  it("has the master ask before it launches in a worktree no worker was started in", () => {
+    const master = readFileSync(join(".claude", "skills", "master", "SKILL.md"), "utf8");
+    expect(master).toMatch(/\*\*never started:\*\*[^*]*never\s+`launch`\s+it\s+on\s+this\s+alone/);
+  });
+
   it("has the four skills that write, build and run it", () => {
     for (const skill of ["ask", "planner", "pr", "master"]) {
       const file = join(".claude", "skills", skill, "SKILL.md");
