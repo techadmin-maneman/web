@@ -20,8 +20,11 @@ interface Look {
   readonly inline?: boolean;
   /** A way about the site, in its header or footer: underlined only when pointed at. */
   readonly quiet?: boolean;
-  /** As high as its words, so the room about it is measured from them, and pressed in a finger's height about them. */
-  readonly tight?: boolean;
+  /**
+   * As high as its words, so the room about it is measured from them, and pressed in a finger's height about them; a
+   * `figure`, as short as one digit, in a finger's width too.
+   */
+  readonly tight?: boolean | "figure";
   readonly className?: string | undefined;
 }
 
@@ -39,7 +42,8 @@ export const textLinkLook = ({
     compact && styles.compact,
     inline && styles.inline,
     quiet && styles.quiet,
-    tight && styles.tight,
+    tight !== false && styles.tight,
+    tight === "figure" && styles.figure,
     className,
   );
 

@@ -32,6 +32,11 @@
 /* Where the members are a table, not a phone's cards (packages/ui/table.module.css, to 600 px), half the room between
    the columns leaves a member's name the room for its words whole. */
 @media (min-width: 601px) {
+  /* As close to the row's edges as the name is, so a line beneath a cell's words leaves the rows as tall. */
+  .members td {
+    padding-block: var(--sp-4);
+  }
+
   .members :is(th, td):not(:first-child) {
     padding-left: var(--sp-4);
   }

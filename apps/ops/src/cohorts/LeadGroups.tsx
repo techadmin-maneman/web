@@ -2,14 +2,13 @@
 // got, from our own records (docs/decisions/0391-cohorts-before-a-booking.md). A cohort opens beside the list to its
 // people, the latest to stop first, with the message to book and the list of those to call.
 
-import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { CellDetail, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
+import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
+import { SortHeads } from "@maneman/ui/TableTools";
+import { TextButton } from "@maneman/ui/TextLink";
 import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { quantity } from "@maneman/web-kit/figures";
@@ -20,16 +19,15 @@ import { channelNamed } from "@rules/policy/channels.ts";
 import { leadGroupNamed, MESSAGED_LEAD_GROUPS } from "@rules/policy/lead-groups.ts";
 import { cohorts } from "../content/cohorts.ts";
 import { useHeaderSub } from "../frame/PageHead.tsx";
-import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
-import { clientPath } from "../route.ts";
 import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer } from "./CohortDrawer.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
 import { foundBy } from "../lib/found-by.ts";
 import { whenOf } from "./cells.ts";
 import { leadGroupsApi, type Lead, type LeadGroup, type LeadGroupList } from "./cohorts-api.ts";
+import { PeopleTable } from "./PeopleTable.tsx";
 import styles from "./cohorts.module.css";
 
 const copy = cohorts.leads;
@@ -51,39 +49,21 @@ const LEAD_COLUMNS: readonly Column<Lead>[] = [
 ];
 
 /** A cohort's people, each by their name over where they are. */
-function LeadsTable({ view, titleId }: { view: TableView<Lead>; titleId: string }) {
-  if (view.total === 0) return <EmptyState look="panel" line={copy.none} />;
-  return (
-    <>
-      <Narrowing view={view} label={copy.find} />
-      <TableScroll labelledBy={titleId}>
-        <Table className={styles.members}>
-          <thead>
-            <tr>
-              <SortHeads view={view} />
-            </tr>
-          </thead>
-          <tbody>
-            {view.shown.map((lead) => (
-              <tr key={lead.id}>
-                <RowHead>
-                  <OpsLink className={textLinkLook({ compact: true })} to={clientPath(lead.id, "visits")}>
-                    {nameOf(lead)}
-                  </OpsLink>
-                  {lead.place !== null && <CellDetail>{lead.place}</CellDetail>}
-                </RowHead>
-                <td>{channelNamed(lead.channel)}</td>
-                <td>{whenOf(lead.at)}</td>
-                <td>{cohorts.members.reach[lead.reach]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </TableScroll>
-      <TableEnd view={view} />
-    </>
-  );
-}
+const LeadsTable = ({ view, titleId }: { view: TableView<Lead>; titleId: string }) => (
+  <PeopleTable
+    view={view}
+    titleId={titleId}
+    words={copy}
+    named={(lead) => ({ id: lead.id, name: nameOf(lead), place: lead.place })}
+    cells={(lead) => (
+      <>
+        <td>{channelNamed(lead.channel)}</td>
+        <td>{whenOf(lead.at)}</td>
+        <td>{cohorts.members.reach[lead.reach]}</td>
+      </>
+    )}
+  />
+);
 
 /** Before its people have come. */
 const NO_LEADS: readonly Lead[] = [];

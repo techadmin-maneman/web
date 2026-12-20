@@ -10,6 +10,7 @@ import { markDoneLevel } from "./alerts.ts";
 import type { TaskGroup } from "./tasks.ts";
 import { alertArea, TASK_AREAS } from "./areas.ts";
 import { LINK_ROUTES } from "./link-routes.ts";
+export { NAMING_A_LINKS_PEOPLE } from "./link-routes.ts";
 import { inOwnAreas, inOwnPlaces, need, orGrowthsLead, readFromAnyPlace, RULES, type RouteNeed } from "./route-need.ts";
 
 export { GIVING_NO_CITY, REFUNDING_A_DISPUTE, RULES, WAIVING_A_NO_SHOW, type RouteNeed } from "./route-need.ts";
