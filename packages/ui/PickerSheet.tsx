@@ -2,11 +2,25 @@
 // a cross. Closed by its own `close`, it hands the keyboard back to the box that opened it.
 
 import { ICONS } from "@maneman/brand/icons";
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { IconButton } from "./IconButton.tsx";
 import { Sheet, SheetPanel } from "./Sheet.tsx";
 import { CLOSE } from "./words.ts";
 import styles from "./picker-sheet.module.css";
+
+/** Escape closes the sheet, as the browser does, and nothing it stands in: not the drawer, nor the row being changed. */
+function useEscapeIsOurs(sheet: RefObject<HTMLDialogElement | null>) {
+  useEffect(() => {
+    const element = sheet.current;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") event.stopPropagation();
+    };
+    element?.addEventListener("keydown", escape);
+    return () => {
+      element?.removeEventListener("keydown", escape);
+    };
+  }, [sheet]);
+}
 
 export function PickerSheet(props: {
   readonly title: string;
@@ -18,6 +32,7 @@ export function PickerSheet(props: {
   const title = useId();
   const sheet = useRef<HTMLDialogElement>(null);
   const close = () => sheet.current?.close();
+  useEscapeIsOurs(sheet);
   return (
     <Sheet ref={sheet} labelledBy={title} onClose={props.onClose}>
       <SheetPanel className={styles.sheet}>
