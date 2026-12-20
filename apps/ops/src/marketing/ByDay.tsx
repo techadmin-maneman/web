@@ -90,9 +90,7 @@ function Bar({ d, i, was, drawn }: { d: SpendDay; i: number; was: number | null;
       {few ? (
         <text x={middle} y={floor + 16}>
           <tspan className={s.weekday}>{shortWeekday(d.day)}</tspan>
-          <tspan x={middle} dy={16}>
-            {Number(d.day.slice(8))}
-          </tspan>
+          <tspan {...(phone ? { x: middle, dy: 16 } : { dx: 4 })}>{Number(d.day.slice(8))}</tspan>
         </text>
       ) : (
         i % 7 === 0 && (

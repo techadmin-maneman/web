@@ -1,5 +1,5 @@
 // The people behind a count on the Marketing page (./Brought.tsx), in a drawer: each by name, a way to their page,
-// where they stand with Cohorts' own marks (../cohorts/standing.tsx), and the day they joined.
+// where they stand with Cohorts' own marks and words (../cohorts/standing.tsx), and the day they joined.
 
 import type { DayRange } from "@maneman/ui/calendar-days";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -9,12 +9,13 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail, Table, TableScroll } from "@maneman/ui/Table";
 import { TextLink } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
-import { hasName } from "@rules/lib/person-name.ts";
+import { indiaDate } from "@maneman/web-kit/dates";
+import { plainDay } from "@maneman/web-kit/plain-date";
 import { useCallback } from "react";
-import { dayOf, Mark } from "../cohorts/index.ts";
+import { Mark } from "../cohorts/index.ts";
 import { marketing as copy } from "../content/marketing.ts";
 import { calledOf } from "../lib/called.ts";
-import { phoneWords } from "../lib/phone.ts";
+import { stepWords } from "../lib/lead-standing.ts";
 import { personPath } from "../route.ts";
 import { marketingApi, type MarketingPerson, type PeopleStep } from "./marketing-api.ts";
 
@@ -28,20 +29,25 @@ export interface Asked {
   readonly n: number;
 }
 
+/** What of their step the mark does not say, in Cohorts' words: nothing for someone new or not yet contacted. */
+function stepOf({ status, step }: MarketingPerson): string | null {
+  if (status === "not_contacted" || status === "dont_contact" || status === "lost" || step === "new") return null;
+  return stepWords({ step, visit: null });
+}
+
 function Person({ person }: { person: MarketingPerson }) {
-  const number = hasName(person.name) && person.mobile !== null ? phoneWords(person.mobile) : null;
   return (
     <tr>
       <RowHead>
         <TextLink compact href={personPath(person.id)}>
           {calledOf(person.name, person.mobile)}
         </TextLink>
-        {number !== null && <CellDetail>{number}</CellDetail>}
+        {person.place !== null && <CellDetail>{person.place}</CellDetail>}
       </RowHead>
       <td>
-        <Mark status={person.status} step={person.step} />
+        <Mark status={person.status} step={stepOf(person)} />
       </td>
-      <td>{dayOf(person.joined_at)}</td>
+      <td>{plainDay(indiaDate(person.joined_at))}</td>
     </tr>
   );
 }

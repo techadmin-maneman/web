@@ -2,7 +2,7 @@
 // chose them, as the city is (../lib/city.ts), so they are theirs alone and let go where someone else signs in.
 
 import { useLoad } from "@maneman/ui/useLoad";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { whoami } from "../lib/access.ts";
 import { COLS, type ViewId } from "./figures.ts";
 
@@ -35,12 +35,21 @@ function keep(who: string, views: Chosen): void {
   }
 }
 
-/** What each view shows for the person signed in, and the way to change it; undefined for a view as it comes. */
+/**
+ * What each view shows for the person signed in, and the way to change it; undefined for a view as it comes. A choice
+ * made before the API has said who is signed in stands, and is kept for them once it has.
+ */
 export function useColumns() {
   const [loaded] = useLoad(whoami);
   const who = loaded.state === "loaded" ? loaded.value.signed_in_as : null;
-  const [own, setOwn] = useState<{ who: string | null; views: Chosen }>({ who: null, views: {} });
-  const views = own.who === who ? own.views : keptFor(who);
+  const [own, setOwn] = useState<{ who: string | null; views: Chosen } | null>(null);
+  const early = own !== null && own.who === null;
+  const views = own !== null && (own.who === who || early) ? own.views : keptFor(who);
+  useEffect(() => {
+    if (!early || who === null) return;
+    keep(who, views);
+    setOwn({ who, views });
+  }, [early, who, views]);
   return {
     views,
     choose: (view: ViewId, ids: readonly string[] | undefined) => {
