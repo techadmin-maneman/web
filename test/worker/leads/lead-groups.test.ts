@@ -70,6 +70,21 @@ const aContact = (personId: string, at = ago(1)) =>
     {},
   );
 
+/** Their asking for a consultation. */
+const anAsk = (personId: string, at: string) =>
+  writeRow(
+    "consultation_requests",
+    {
+      id: crypto.randomUUID(),
+      person_id: personId,
+      pincode: "122018",
+      requested_date: "2026-09-25",
+      requested_window: "morning",
+      created_at: at,
+    },
+    {},
+  );
+
 const aLinkRow = (id: string, name: string): RowOf<"campaign_links"> => ({
   id,
   name,
@@ -205,18 +220,7 @@ describe("where they stand", () => {
     const { id: technician_id = "" } = await aTechnician();
     await aHold({ person_id: holding, technician_id });
     const asking = await reached({ city: "Gurgaon" });
-    await writeRow(
-      "consultation_requests",
-      {
-        id: crypto.randomUUID(),
-        person_id: asking,
-        pincode: "122018",
-        requested_date: "2026-09-25",
-        requested_window: "morning",
-        created_at: ago(1),
-      },
-      {},
-    );
+    await anAsk(asking, ago(1));
     for (const id of [visited, holding, asking]) {
       expect(await statusOf(id)).toBe("booked");
       expect(await cohortsOf(id)).toEqual(["times"]);
@@ -227,6 +231,9 @@ describe("where they stand", () => {
     await env.DB.prepare("UPDATE slot_holds SET state = 'released'").run();
     expect(await statusOf(holding)).toBe("not_contacted");
     expect(await leadGroupOf(env.DB, holding)).toBe("times");
+    // Nor has someone whose visit was deleted.
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?1").bind(ago(1)).run();
+    expect(await statusOf(visited)).not.toBe("booked");
   });
 
   it("is lost once marked so, until that is taken back", async () => {
@@ -370,6 +377,9 @@ describe("the days before", () => {
     });
     for (const open of [{}, { from: "2026-09-15" }, { to: "2026-09-21" }])
       expect((await listed(null, open)).before).toBeNull();
+    // Days still to come are not counted, and there is nothing before days that are all still to come.
+    expect((await listed(null, { ...LAST_7, to: "2026-09-30" })).before).toMatchObject({ from: "2026-09-08" });
+    expect((await listed(null, { from: "2026-09-25", to: "2026-09-30" })).before).toBeNull();
   });
 
   it("count their people as they stood then, so both had as long to book", async () => {
@@ -377,8 +387,12 @@ describe("the days before", () => {
     await aVisit({ person_id: bookedThen, type: "consultation", first_seen_at: ago(8) });
     const bookedSince = await reached({ created_at: ago(9) });
     await aVisit({ person_id: bookedSince, type: "consultation", first_seen_at: ago(2) });
+    const heldSince = await reached({ created_at: ago(9) });
+    const { id: technician_id = "" } = await aTechnician();
+    await aHold({ person_id: heldSince, technician_id, created_at: ago(2) });
+    await anAsk(await reached({ created_at: ago(9) }), ago(2));
     await reached({ created_at: ago(1) });
-    expect((await listed(null, LAST_7)).before).toMatchObject({ came: 2, booked: 1 });
+    expect((await listed(null, LAST_7)).before).toMatchObject({ came: 4, booked: 1 });
   });
 
   it("give a cohort its own only once how far people got was kept for all of them", async () => {
@@ -410,8 +424,20 @@ describe("the days before", () => {
       pincode_served: 1,
       city: "Gurgaon",
     });
-    const { groups } = await listed(null, { from: day(7).slice(0, 10), to: day(13).slice(0, 10) }, new Date(day(13)));
-    expect(groups.filter((group) => group.before?.came === 1).map((group) => group.id)).toEqual(["pincode"]);
+    // Someone who came back since and saw the times, and someone we wrote to who has written back since.
+    const again = await reached({ created_at: day(2) });
+    await aLead(again, { created_at: day(10), city: "Gurgaon" });
+    const { id: answered = "" } = await aPerson({ created_at: day(2) });
+    const chat = await wrote(answered, day(10));
+    await said(chat, { direction: "out", sent_at: day(3) });
+    await said(chat, { direction: "in", sent_at: day(10) });
+    const { before, groups } = await listed(
+      null,
+      { from: day(7).slice(0, 10), to: day(13).slice(0, 10) },
+      new Date(day(13)),
+    );
+    expect(before).toMatchObject({ came: 2 });
+    expect(groups.filter((group) => group.before?.came === 1).map((group) => group.id)).toEqual(["pincode", "code"]);
   });
 });
 

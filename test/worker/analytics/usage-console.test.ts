@@ -14,7 +14,7 @@ import { sha256Hex } from "../../../src/lib/hash.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { UsagePlatform, UsageRecent } from "../../../src/providers/posthog/index.ts";
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
-import { aConsent, aLead, aPerson, aVisit } from "../fixtures/index.ts";
+import { aChat, aChatMessage, aConsent, aLead, aPayment, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
@@ -22,6 +22,7 @@ const SECRET = "the secret the keys are made with, long enough";
 const EVER = { reach: null, joined: {} } as const;
 const DAYS = { grace: 14, today: "2026-09-21" };
 const EARLIER = "2026-09-10T06:30:00.000Z";
+const LONG_BEFORE = "2026-09-01T06:30:00.000Z";
 const TODAY = "2026-09-21T04:00:00.000Z";
 const log = createLogger();
 
@@ -89,15 +90,17 @@ describe("the console's cohorts", () => {
 
   it("count who nobody has contacted, and who booked or paid, since each came into the cohort", async () => {
     const reachable = (name: string) => client(name, { contactable: 1 });
-    const [before, since, booked, paid, earlier] = [
+    const [before, since, booked, paid, earlier, phoned, answered] = [
       await reachable("Asha Rao"),
       await reachable("Ravi Kumar"),
       await reachable("Neha Jain"),
       await reachable("Kiran Shah"),
       await reachable("Vikram Sethi"),
+      await reachable("Dev Anand"),
+      await reachable("Meera Nair"),
     ];
     await cohort(41, "Opened a city page twice, never booked");
-    for (const id of [before, since, earlier]) await member(41, id, EARLIER);
+    for (const id of [before, since, earlier, phoned, answered]) await member(41, id, EARLIER);
     for (const id of [booked, paid]) await member(41, id, EARLIER, TODAY);
     const called = (person_id: string, at: string) =>
       writeRow(
@@ -105,34 +108,27 @@ describe("the console's cohorts", () => {
         { id: crypto.randomUUID(), person_id, way: "call", outcome: "spoke", at, logged_by: "g@maneman.test" },
         {},
       );
-    await called(before, "2026-09-01T06:30:00.000Z");
+    await called(before, LONG_BEFORE);
+    // Taken by phone, and written to by one of us, before they came into it too.
+    await aLead(phoned, { source: "phone", created_at: LONG_BEFORE });
+    const { id: conversation_id = "" } = await aChat({ person_id: answered, mobile_e164: "+919810000077" });
+    await aChatMessage({ conversation_id, direction: "out", sent_at: LONG_BEFORE });
     await called(since, TODAY);
     await aVisit({ person_id: booked, type: "consultation", first_seen_at: TODAY });
-    await aVisit({ person_id: earlier, type: "consultation", first_seen_at: "2026-09-01T06:30:00.000Z" });
-    await writeRow(
-      "payments",
-      {
-        id: crypto.randomUUID(),
-        person_id: paid,
-        razorpay_payment_id: "pay_1",
-        amount: 100,
-        currency: "INR",
-        status: "captured",
-        captured_at: TODAY,
-        created_at: TODAY,
-        updated_at: TODAY,
-      },
-      {},
-    );
+    await aVisit({ person_id: earlier, type: "consultation", first_seen_at: LONG_BEFORE });
+    await aPayment({ person_id: earlier, captured_at: LONG_BEFORE });
+    await aPayment({ person_id: paid, captured_at: TODAY });
 
     expect(await listCohorts(env.DB, EVER)).toMatchObject([
-      { members: 3, not_contacted: 2, been: 5, booked_or_paid: 2 },
+      { members: 5, not_contacted: 4, been: 7, booked_or_paid: 2 },
     ]);
     const members = await cohortMembers(env.DB, 41, { ...EVER, days: DAYS });
     expect(Object.fromEntries(members.map(({ id, status }) => [id, status]))).toEqual({
       [before]: "not_contacted",
       [since]: "contacted",
       [earlier]: "not_contacted",
+      [phoned]: "not_contacted",
+      [answered]: "not_contacted",
     });
   });
 

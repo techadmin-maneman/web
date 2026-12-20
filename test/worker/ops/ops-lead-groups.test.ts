@@ -374,6 +374,8 @@ describe("GET /api/lead-groups/{id}/calls", () => {
   it("lists those reached by a call, with their numbers", async () => {
     await takesNews(await sawTimes("Rohit Malhotra", "Gurgaon"));
     const asha = await sawTimes("Asha Rao", "Delhi", { mobile_e164: "+919810000002" });
+    // Nobody calls someone who has booked.
+    await aVisit({ person_id: await sawTimes("Kabir Sethi", "Delhi"), type: "consultation" });
     expect(await (await request(ops, "/api/lead-groups/times/calls")).json()).toEqual({
       calls: [{ id: asha, name: "Asha Rao", status: "not_contacted", city: "Delhi", mobile: "+919810000002" }],
     });
