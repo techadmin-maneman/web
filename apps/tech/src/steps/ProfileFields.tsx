@@ -5,7 +5,7 @@ import { sayKnown } from "../lang/index.ts";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
 import { capsLook } from "@maneman/ui/Caps";
-import type { greyBox } from "@maneman/web-kit/hair-profile";
+import type { Choices, FitForm, greyBox } from "@maneman/web-kit/hair-profile";
 import { useId, type KeyboardEvent } from "react";
 import shared from "./steps.module.css";
 import styles from "./profile-fields.module.css";
@@ -13,6 +13,26 @@ import styles from "./profile-fields.module.css";
 export interface Option<T> {
   readonly id: T;
   readonly label: string;
+}
+
+/** A list's choices in the order its words are written, each code with its words. */
+export function optionsOf<K extends string>(labels: Readonly<Record<K, string>>): Option<K>[] {
+  return (Object.keys(labels) as K[]).map((id) => ({ id, label: labels[id] }));
+}
+
+/** A list's choice on the fit spec: what choosing one does, and whether one is the one chosen. */
+export function choosing(form: FitForm, onChange: (form: FitForm) => void) {
+  return {
+    choose:
+      <K extends keyof Choices>(key: K) =>
+      (id: NonNullable<Choices[K]>) => {
+        onChange({ ...form, choices: { ...form.choices, [key]: id } });
+      },
+    chosen:
+      <K extends keyof Choices>(key: K) =>
+      (id: NonNullable<Choices[K]>) =>
+        form.choices[key] === id,
+  };
 }
 
 const ARROWS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };

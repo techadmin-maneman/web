@@ -35,6 +35,8 @@ export const timeline = {
     fitted: "Now a client, fitted",
     lost: (why: string | null) => (why === null ? "Marked lost" : `Marked lost: ${why}`),
     reopened: "Reopened",
+    tagged: (link: string | null) => keptWhole(`Tagged to ${link ?? "a campaign link"}`),
+    untagged: (link: string | null) => keptWhole(`Tag to ${link ?? "a campaign link"} taken off`),
   },
   chat: (on: keyof typeof CHAT, messages: number) =>
     keptWhole(`${CHAT[on]}, ${messages === 1 ? "1 message" : `${quantity(messages)} messages`}`),

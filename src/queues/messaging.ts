@@ -66,6 +66,7 @@ import { runConsumer, type Settle } from "./consumer.ts";
 import { composeRecallNotice } from "../domain/inventory/recall-notice.ts";
 import { composeFollowUp } from "../domain/visits/follow-ups.ts";
 import { composeNudge } from "../domain/visits/nudges.ts";
+import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
 import { hasNumber } from "../lib/has-number.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
@@ -220,6 +221,7 @@ async function contentOf(
   at: { readonly now: Date; readonly paysInApp: boolean },
 ): Promise<Content> {
   const { now } = at;
+  const origin = PUBLIC_ORIGIN[config.environment];
   if (isVisitKind(row.kind)) return visitContent(db, row.kind, row, at);
   if (isSiteNoticeKind(row.kind)) return composeSiteNotice(db, { kind: row.kind, personId: row.person_id }, now);
   switch (row.kind) {
@@ -236,11 +238,7 @@ async function contentOf(
     case "upi_received":
       return composeUpiReceived(db, row.subject_id, row.person_id);
     case "payment_link":
-      return composePaymentLink(
-        db,
-        { token: row.subject_id, personId: row.person_id, origin: PUBLIC_ORIGIN[config.environment] },
-        now,
-      );
+      return composePaymentLink(db, { token: row.subject_id, personId: row.person_id, origin }, now);
     case "friend_fitted":
       return composeFriendFitted(db, row.subject_id, row.person_id);
     case "friend_credited":
@@ -265,17 +263,16 @@ async function contentOf(
     case "fit_aftercare":
     case "first_check_in":
     case "second_check_in":
-      return composeFollowUp(db, {
-        kind: row.kind,
-        visitId: row.subject_id,
-        personId: row.person_id,
-        origin: PUBLIC_ORIGIN[config.environment],
-      });
+    case "own_patch_care":
+      return composeFollowUp(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id, origin });
     case "fit_nudge":
     case "fit_last_nudge":
     case "review_request":
     case "referral_nudge":
       return composeNudge(db, { kind: row.kind, visitId: row.subject_id, personId: row.person_id });
+    case "own_patch_welcome":
+    case "own_patch_nudge":
+      return composeOwnPatchMessage(db, { kind: row.kind, personId: row.person_id, origin });
     case "messages_stopped":
       return composeMessagesStopped(db, row.person_id);
     case "move_proposed":

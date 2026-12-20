@@ -46,7 +46,7 @@ export const PHOTO_ALLOWANCE = {
  * tomorrow's visits and the next services falling due, however long the tables grow (November 2026; 100 when this was
  * first set in October, and grown as jobs were added). Every query on the cron's path searches an index that holds
  * only the rows still waiting (test/node/database/query-plans.test.ts), and test/worker/jobs/cron-reads.test.ts
- * measures every job against a history, and against twice that history. Taken as 243, so a statement added to the cron
+ * measures every job against a history, and against twice that history. Taken as 245, so a statement added to the cron
  * is not failed for the one row it reads, as the evening's lock reads one each run (src/domain/booking/allotment-lock.ts),
  * the HR sync's look for leave waiting reads a few (src/domain/hr/leave-push.ts), and the evening's four nudges
  * (src/domain/visits/nudges.ts), the consultation's reminder (src/domain/messages/visit-messages.ts), the minute's
@@ -54,13 +54,14 @@ export const PHOTO_ALLOWANCE = {
  * (src/domain/care/leads-from-chats.ts), the payouts whose fee is unread (src/domain/money/razorpay-settlements.ts),
  * the ad accounts' last read (src/domain/money/ad-spend.ts), the records merged in the last day
  * (src/domain/merging/late-rows.ts), the photographs of chats still to come or left (src/domain/care/chat-photos.ts),
- * the staff whose leads another must have (src/domain/leads/lead-owners.ts) and the last few days' fits with no Care
- * person (src/domain/care/care-people.ts) read a few more;
+ * the staff whose leads another must have (src/domain/leads/lead-owners.ts), the last few days' fits with no Care
+ * person (src/domain/care/care-people.ts), and those welcomed to a service of their own hair patch
+ * (src/domain/visits/own-patch-messages.ts), read a few more;
  * and beside it, each job's own record, its lease taken and its outcome noted,
  * and the hour's look for a job missed: about four rows a job, whatever the history
  * (docs/decisions/0195-the-cron-a-job-at-a-time.md).
  */
-export const cronRowsReadPerQuietRun = (jobs: number): number => 243 + 4 * jobs;
+export const cronRowsReadPerQuietRun = (jobs: number): number => 245 + 4 * jobs;
 /**
  * The most statements one minute's run may send D1, its own record's included: a fifth of the 1,000 an invocation may
  * send, so a job that loops over a table fails here before it fails in a run.
@@ -89,11 +90,22 @@ export const TASKS_ROWS_READ_PER_NEW_LEAD = 16;
  */
 export const LEADS_ROWS_READ_FIXED = 1900;
 export const LEADS_ROWS_READ_PER_PERSON = 50;
+/**
+ * What finding a city of India reads (src/domain/clients/india-cities.ts): three rows a district of the 785 India Post
+ * lists, 2,432 when measured. And what a look at the waitlist, at who waits for one city or at Served reads, for each
+ * person on record: for one waiting by a city alone, 16 rows on its names and 19 on Served when measured; on the list
+ * eight, and 37, a row a state, for each city that is not ours and was given with no pincode.
+ * test/worker/ops/city-reads.test.ts holds each to these.
+ */
+export const CITIES_TO_FIND_ROWS_READ = 3000;
+export const WAITLIST_ROWS_READ_FIXED = 400;
+export const WAITLIST_ROWS_READ_PER_PERSON = 20;
 /** How far past what a board load or a look at Leads was measured to read one may go while a release soaks. */
 const BOARD_READS_MARGIN = 2;
 /**
  * The most rows a request to a route may read, on average while a release soaks, before it is rolled back. The
- * dispatch board's grows with the visits in the busiest week it shows, and Leads' with the people on record. A look at
+ * dispatch board's grows with the visits in the busiest week it shows, and Leads' and the waitlist's with the people on
+ * record. A look at
  * Tasks reads its queues' first pages, however long they are, and each lead of the last week. A route not named has
  * OTHER_ROUTE_ROWS_READ, several times what the busiest of them read when measured.
  */
@@ -103,10 +115,15 @@ export function routeRowsRead(size: {
   /** The leads of the last week, as Tasks reads them (NEW_LEAD_TASK_DAYS, src/policy/leads.ts). */
   readonly newLeads: number;
 }): Readonly<Record<string, number>> {
+  const waiting = WAITLIST_ROWS_READ_FIXED + WAITLIST_ROWS_READ_PER_PERSON * size.people;
   return {
     "/api/dispatch": BOARD_READS_MARGIN * (BOARD_ROWS_READ_FIXED + BOARD_ROWS_READ_PER_VISIT * size.boardVisits),
+    "/api/cities/to-find": CITIES_TO_FIND_ROWS_READ,
     "/api/leads/find": BOARD_READS_MARGIN * (LEADS_ROWS_READ_FIXED + LEADS_ROWS_READ_PER_PERSON * size.people),
     "/api/tasks": TASKS_ROWS_READ_PER_LOOK + TASKS_ROWS_READ_PER_NEW_LEAD * size.newLeads,
+    "/api/service-area": waiting,
+    "/api/waitlist": waiting,
+    "/api/waitlist/people": waiting,
   };
 }
 export const OTHER_ROUTE_ROWS_READ = 300;

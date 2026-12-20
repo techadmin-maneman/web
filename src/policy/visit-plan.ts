@@ -16,7 +16,7 @@ export type PlanScreen =
 export type VisitPlan = "service" | "replacement" | "first_fit" | "consultation" | "one_visit";
 
 export const PLANS: Readonly<Record<VisitPlan, readonly PlanScreen[]>> = {
-  service: ["before_photos", "tasks", "consumables", "after_photos", "outcome"],
+  service: ["before_photos", "tasks", "consumables", "hair_profile", "after_photos", "outcome"],
   replacement: ["before_photos", "hair_system", "tasks", "consumables", "after_photos", "sign_off", "outcome"],
   first_fit: [
     "before_photos",

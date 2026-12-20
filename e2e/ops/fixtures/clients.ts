@@ -14,7 +14,17 @@ const TECHNICIAN = { name: "Imran Qureshi", initials: "IQ" };
 const VISIT_ID = "33000000-0000-4000-8000-000000000001";
 
 export const RECORD = {
-  city: { name: "Gurgaon", set: null, by_address: true, choices: ["Gurgaon", "Delhi", "Noida"] },
+  city: {
+    ...{
+      name: "Gurgaon",
+      set: null,
+      by_address: true,
+      on_waitlist: false,
+      hears_of_launches: true,
+      waits_by_pincode_in: [],
+    },
+    choices: ["Gurgaon", "Delhi", "Noida"],
+  },
   birth_year: 1984,
   ...CLIENT,
   current_patch: null,
@@ -194,9 +204,13 @@ export const RECORD = {
     spend: 4_956_000,
     spend_has_gst: false,
     replacement_due: { on: "2028-03-01", month: "2028-03", piece_code: "MM-STD-4417-C" },
-    hair_system: "Essential 10×8",
     /** One report, edges lifting, still open. */
     issues: { raised: 1, open: 1 },
+  },
+  /** The piece in wear, and the service visits since it was fitted. */
+  our_patch: {
+    ...{ base: "Mono", fitted_on: "2027-06-27", due_on: "2028-03-01" },
+    ...{ last_service_on: "2027-08-22", next_service_on: "2027-09-21" },
   },
   // A visit to come, so the app offers nothing next.
   next_visit: null,
@@ -227,12 +241,17 @@ export const NEW_RECORD = {
     no_contact: false,
     call_on: null,
     months_worn: { mono: 8, french_lace: 6, silk: 6, skin: 4, other: 6 },
+    last_service_on: null,
+    service_days: 30,
+    next_service_on: null,
+    welcome: null,
   },
+  our_patch: null,
   stage: "lead",
   is_lead: true,
   client_since: null,
   address: null,
-  city: { name: null, set: null, by_address: false, choices: RECORD.city.choices },
+  city: { ...RECORD.city, name: null, by_address: false },
   birth_year: null,
   visits: { upcoming: [], past: [] },
   payments: [],
@@ -247,7 +266,6 @@ export const NEW_RECORD = {
     spend: 0,
     spend_has_gst: false,
     replacement_due: null,
-    hair_system: null,
     issues: { raised: 0, open: 0 },
   },
   invite: null,
@@ -377,6 +395,7 @@ export const PIECES = {
       replaced_at: null,
     },
   ],
+  theirs: [],
   failure_reasons: [
     { code: "edges_lifting", label: "Edges lifting" },
     { code: "shedding", label: "Shedding" },

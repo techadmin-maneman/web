@@ -1,4 +1,4 @@
-// A patch ending soon, a new lead and a follow-up are each settled by a call (docs/decisions/0407-the-patch-they-wear.md,
+// A patch ending soon or past its service, a new lead and a follow-up are each settled by a call (docs/decisions/0407-the-patch-they-wear.md,
 // 0413-leads-for-growth.md): the client's number, as its row's one action and its drawer's main one. "Called" closes the
 // patch's, with what came of it (./TaskActions.tsx); a lead's goes once the contact is logged on their page.
 
@@ -9,7 +9,9 @@ import type { Task } from "../api.ts";
 import { clients, tasks } from "../content.ts";
 import { phoneWords } from "../lib/phone.ts";
 
-const CALLS: ReadonlySet<Task["facts"]["group"]> = new Set(["patch_ending", "lead_to_contact", "lead_follow_up"]);
+const CALLS: ReadonlySet<Task["facts"]["group"]> = new Set([
+  ...(["patch_ending", "patch_service_due", "lead_to_contact", "lead_follow_up"] as const),
+]);
 
 /** Whose number to call; null for a task no call settles, and for one whose number is somebody else's now. */
 export function callsFrom({ facts, person }: Task): string | null {

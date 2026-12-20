@@ -882,6 +882,8 @@ export const steps = localised({
       free: "The visit closes.",
       at_visit: "The visit closes.",
     },
+    /** Where a demo changed into the service has its payment link out, not paid. */
+    linkCloses: "The visit closes. The payment link closes with it.",
     /** Above the close while it waits for the photograph. */
     photoFirst: "Take a photo of the hair patch first",
     close: {
@@ -895,6 +897,35 @@ export const steps = localised({
       title: "Photo of the hair patch",
       prompt: "The whole hair patch in the frame",
       view: "The camera’s view of the hair patch",
+    },
+  },
+  /** A demo changed into a service of the hair patch the client came with. */
+  serviceInstead: {
+    action: "Service their own hair patch",
+    checking: "Checking…",
+    takes: "Takes",
+    /** "1 hour, done by 10:40 am" */
+    doneBy: (minutes: number, time: string) => `${minutes === 60 ? "1 hour" : lengthOf(minutes)}, done by ${time}`,
+    price: "Price",
+    inclGst: (price: string) => `${price} incl. GST`,
+    payment: "Payment",
+    byLink: "By link, when they agree",
+    accepts: "The client accepts our care line and the price in their app before you start.",
+    change: "Change to a service",
+    changing: "Changing…",
+    dismiss: "Close",
+    sure: {
+      title: "Change this demo to a service?",
+      body: (price: string) => `It can’t be changed back. The client gets a payment link for ${price} when they agree.`,
+      no: "Keep the demo",
+    },
+    failed: {
+      offline: "No signal. Try again once there is.",
+      unknown: "The demo wasn’t changed. Try again.",
+      /** Something of the visit the phone holds would not go, as a step to put right. */
+      unsent: "Part of this visit hasn’t been sent yet. Try again once it has.",
+      no_room: "Your day has no room for it now. Ops can book it for another day.",
+      not_offered: "This demo can’t be changed now. Ops can help.",
     },
   },
   piece: {
@@ -1006,10 +1037,22 @@ export const steps = localised({
     reason: "Reason",
     pickWhy: "Pick a reason",
     answerFirst: "Pick yes or not now",
-    pickPatch: "Pick their current hair patch",
+    /** Not yet said whether they wear one, then which type it is. */
+    sayPatch: "Say if they wear a hair patch",
+    pickPatch: "Pick its type",
   },
   /** The patch a client wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
-  currentPatch: { title: "Current hair patch", kinds: PATCH_NAMES, fitted: "Fitted" },
+  currentPatch: {
+    title: "Wearing a hair patch now?",
+    yes: "Yes",
+    no: "No",
+    brand: "Brand",
+    type: "Type",
+    kinds: PATCH_NAMES,
+    fitted: "Fitted",
+    lastService: "Last service",
+    datesHint: "Leave a date empty if they don’t know it.",
+  },
 } as const);
 
 /** The close-out, once the outcome is taken. */
@@ -1029,6 +1072,8 @@ export const closeOut = localised({
   /** A patch too worn to service, and what the close gives back by how the visit was paid; nothing for one unpaid. */
   cannotService: "Can’t be serviced",
   givenBack: { prepaid: "Refunded in full", credit: "Free visit given back", free: null, at_visit: null },
+  /** A changed demo's link, closed with the visit and never paid. */
+  linkClosed: "Link closed, not paid",
   /** A fit closed with "Can't fit today": "Not fitted · Piece damaged", and what follows. */
   result: "Result",
   notFittedWhy: (why: string | null) => (why === null ? "Not fitted" : `Not fitted · ${why}`),
@@ -1086,8 +1131,11 @@ export const closeOut = localised({
     title: "Payment link",
     paid: "Paid",
     notPaid: "Sent · not paid",
+    /** A changed demo's link that has not been made. */
+    notMade: "Not sent yet",
     closed: "Closed · not paid",
     resend: "Resend",
+    send: "Send",
     sending: "Sending…",
     said: {
       resent: "Sent again.",
@@ -1256,8 +1304,10 @@ export const profile = localised({
     grey: "Grey (%)",
     density: "Density",
     product: "Product",
-    attachment: "Fixing",
+    attachment: "Tape or glue",
   },
+  /** At a service of a hair patch we did not supply (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md). */
+  patch: { brand: "Brand", type: "Type", fitted: "Fitted", notKnown: "Not known" },
   measurements: {
     base_length_in: "Length",
     base_width_in: "Width",
@@ -1291,6 +1341,7 @@ export const profile = localised({
   /** A birth year outside what we take: the first and the last we do. */
   birthYearRange: (first: number, last: number) => `Between ${String(first)} and ${String(last)}`,
   checkFigures: "Check the figures to continue",
+  sayPatch: "Say the brand, type and month to continue",
   /** Next, held back until the Norwood stage is chosen. */
   chooseStage: "Choose the stage to continue",
   /** Next, held back by a figure outside its range: which one. */
@@ -1316,7 +1367,7 @@ export const profile = localised({
     norwood: "Norwood stage",
     base: "Base",
     colour: "Colour",
-    fixing: "Fixing",
+    fixing: "Tape or glue",
     skin: "Skin and allergies",
     size: (length: number, width: number) => `${String(length)} × ${String(width)} in`,
     shade: (colour: string, grey: number | null) => (grey === null ? colour : `${colour} · ${String(grey)}% grey`),
@@ -1491,6 +1542,8 @@ export const guides = localised({
   },
   /** A consultation's outcome, which asks whether the client goes ahead with a fit, and sends no link of its own. */
   consultationOutcome: "Going ahead or not",
+  /** The hair profile's, where the hair patch is one we did not supply. */
+  ownProfile: "Stage, hair patch and base",
   /** "Service visit · Service", beneath a task's name. */
   where: (kind: string, step: string) => `${kind} · ${step}`,
   gone: "This task isn’t in the guide any more.",
@@ -1527,6 +1580,13 @@ export const ownPatch = localised({
   sendAgain: "Send again",
   accepts: "What they accept",
   line: "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.",
+  /** Under it, where a demo was changed into the service. */
+  price: (price: string) => `${price} incl. GST. The payment link goes when they agree.`,
+  /** Over the first task once they have agreed to the price, and where its link stands. */
+  agreed: "The client agreed",
+  linkSent: "Payment link sent",
+  linkNotMade: "Payment link not sent yet",
+  linkPaid: "Paid",
 } as const);
 
 /**

@@ -9,7 +9,12 @@ import { CARE_HOURS, clockOf } from "../../../src/policy/care-hours.ts";
 import { firstContactBy, LEAD_RULES } from "../../../src/policy/leads.ts";
 
 const at = (time: string, day = "2026-09-21") => indiaInstant(day, time);
-const clock = { now: at("12:00"), hours: CARE_HOURS, rules: LEAD_RULES, patchCallDays: 14 };
+const clock = {
+  now: at("12:00"),
+  hours: CARE_HOURS,
+  rules: LEAD_RULES,
+  ...{ patchCallDays: 14, atRiskAfterDue: 7, lostAfter: 90 },
+};
 const QUIET: ContactFacts = {
   step: "talking",
   follow_up_at: null,
@@ -18,7 +23,9 @@ const QUIET: ContactFacts = {
   waiting_since: null,
   patch_ends: null,
   patch_recorded_at: at("12:00", "2026-06-01").toISOString(),
+  patch_service_due: null,
   contacted_at: null,
+  seen_at: null,
 };
 const next = (facts: Partial<ContactFacts>) => nextContact({ ...QUIET, ...facts }, clock);
 
@@ -79,6 +86,28 @@ describe("when a lead is contacted next", () => {
     expect(next({ ...due, ...followUp, contacted_at: at("00:00", "2026-09-17").toISOString() })).toMatchObject({
       why: "follow_up",
       late: false,
+    });
+  });
+
+  it("is the call about a service past due, seven days on, until we are in touch or they count as lost", () => {
+    const due = { patch_service_due: "2026-09-14" };
+    const call = { at: at(clockOf(CARE_HOURS.opens)).toISOString(), why: "patch_service_due", late: false };
+    expect(next(due)).toEqual(call);
+    expect(next({ patch_service_due: "2026-09-13" })).toMatchObject({ late: true });
+    for (const touched of ["contacted_at", "seen_at"] as const) {
+      expect(next({ ...due, [touched]: at("23:59", "2026-09-20").toISOString() })).toEqual(call);
+      expect(next({ ...due, [touched]: at("00:00").toISOString() })).toBeNull();
+    }
+    expect(next({ patch_service_due: "2026-06-16" })).toMatchObject({ why: "patch_service_due" });
+    expect(next({ patch_service_due: "2026-06-15" })).toBeNull();
+  });
+
+  it("puts a service past due behind anything else due by today, and before what is set for later", () => {
+    const due = { patch_service_due: "2026-09-10", follow_up_why: "contact" } as const;
+    expect(next({ ...due, follow_up_at: at("18:00").toISOString() })).toMatchObject({ why: "follow_up" });
+    expect(next({ ...due, follow_up_at: at("11:00", "2026-09-22").toISOString() })).toMatchObject({
+      why: "patch_service_due",
+      late: true,
     });
   });
 });

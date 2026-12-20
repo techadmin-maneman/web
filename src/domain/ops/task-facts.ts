@@ -202,6 +202,12 @@ export type TaskFacts =
       readonly ends_month: string;
     }
   | {
+      readonly group: "patch_service_due";
+      /** India's day another place last serviced it, and the day its next service fell due. */
+      readonly last_service_on: Day;
+      readonly due_on: Day;
+    }
+  | {
       readonly group: "low_rating";
       readonly kind: VisitType;
       /** The client's stars, low under ops' setting when given. */

@@ -1,6 +1,6 @@
 // The questions before a visit (docs/decisions/0385-the-questions-before-a-visit.md), each only where we do not have the
-// answer: the client's hair loss stage, the remedies they have tried, and their skin conditions and allergies. With
-// nothing to ask, as a message's link opened late finds, it is Home.
+// answer: the hair patch they wear, where we are to service it; their hair loss stage, the remedies they have tried, and
+// their skin conditions and allergies. With nothing to ask, as a message's link opened late finds, it is Home.
 
 import { Button } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -16,6 +16,7 @@ import { Shell } from "../frame/Shell.tsx";
 import { questionsOf } from "../lib/counts.ts";
 import { go, redirect } from "../route.ts";
 import { useSession } from "../session.ts";
+import { NO_PATCH_ANSWERS, PatchQuestions, patchAnswersSent } from "./PatchQuestions.tsx";
 import styles from "./questions.module.css";
 
 type Asked = NonNullable<Me["questions"]>;
@@ -59,6 +60,9 @@ function Sent() {
 function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
   const { refresh } = useSession();
   const [answers, setAnswers] = useState(NO_ANSWERS);
+  const [patch, setPatch] = useState(NO_PATCH_ANSWERS);
+  // Not there in an answer of the API from before it was asked.
+  const patchAsked = (asked as Partial<Asked>).hair_patch ?? null;
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
   const left = unanswered(asked, answers);
@@ -67,7 +71,10 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
   const send = () =>
     once(async () => {
       setFailed(false);
-      const answer = await api.answerHairQuestions(answersSent(answers));
+      const answer = await api.answerHairQuestions({
+        ...answersSent(answers),
+        ...(patchAsked === null ? {} : { hair_patch: patchAnswersSent(patch) }),
+      });
       if (!answer.ok) {
         setFailed(true);
         return;
@@ -101,7 +108,10 @@ function Questions({ asked, onSent }: { asked: Asked; onSent: () => void }) {
         </>
       }
     >
-      <HairQuestions className={styles.page} asked={asked} answers={answers} words={copy} onAnswers={setAnswers} />
+      {patchAsked !== null && <PatchQuestions asked={patchAsked} answers={patch} onAnswers={setPatch} />}
+      {(asked.stage || asked.remedies || asked.skin) && (
+        <HairQuestions className={styles.page} asked={asked} answers={answers} words={copy} onAnswers={setAnswers} />
+      )}
     </Shell>
   );
 }

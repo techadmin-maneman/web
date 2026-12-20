@@ -144,6 +144,7 @@ const card = (id: string, date: string) =>
     pay_before_fit: false,
     fit_approval: null,
     own_patch: null,
+    may_be_service: false,
     current_patch: null,
     client_visits: { count: 0, first: null },
     booked_via: null,

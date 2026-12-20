@@ -83,7 +83,7 @@ export interface RecentLaunch {
   readonly city: string;
   /** India's date it went live. */
   readonly launched_on: string;
-  /** Those waiting who were told it went live. */
+  /** Those waiting for it, or for its city, who were told it went live. */
   readonly told: number;
   /** Visits booked there since, cancelled ones left out. */
   readonly booked: number;
@@ -95,7 +95,8 @@ export async function recentLaunches(db: D1Database, now: Date): Promise<RecentL
   const { results } = await db
     .prepare(
       `SELECT s.pincode, s.area, s.city, s.launched_at,
-         (SELECT COUNT(*) FROM waitlist_entries w WHERE w.pincode = s.pincode AND w.alerted_at >= s.launched_at) AS told,
+         (SELECT COUNT(*) FROM outbound_messages m WHERE m.subject_id = s.pincode AND m.kind = 'launch_alert'
+            AND m.created_at >= s.launched_at) AS told,
          (SELECT COUNT(*) FROM appointments a
             WHERE a.service_pincode = s.pincode AND a.status <> 'cancelled' AND a.deleted_at IS NULL
               AND COALESCE(a.first_seen_at, a.synced_at) >= s.launched_at) AS booked

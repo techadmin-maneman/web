@@ -143,6 +143,12 @@ describe("a service of their own hair patch from the site", () => {
     expect(await rows("SELECT type, tier, status, window_start FROM appointments")).toEqual([
       { type: "service", tier: "own_patch", status: "scheduled", window_start: MORNING },
     ]);
+    // And marks them as wearing their own.
+    expect(
+      await rows(
+        "SELECT p.kind, p.recorded_from, p.replaced_at FROM current_patches p JOIN appointments a ON a.id = p.appointment_id",
+      ),
+    ).toEqual([{ kind: "not_known", recorded_from: "booking", replaced_at: null }]);
     // Asked for again, it is the visit they have.
     expect(await answerTo()).toMatchObject({
       ...{ state: "not_booked", reason: "consultation_exists" },

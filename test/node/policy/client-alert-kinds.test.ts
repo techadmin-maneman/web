@@ -8,9 +8,9 @@ import { WHATSAPP_ONLY } from "../../../src/policy/client-alerts.ts";
 
 describe("the client's alerts beside messages", () => {
   // The triggers as they stand: 0211's, made again by 0233 when a payment link became WhatsApp's own, by 0252 for the
-  // two-hour reminder and the nudges, and by 0260 for a cohort's message.
+  // two-hour reminder and the nudges, by 0260 for a cohort's message, and by 0294 for those about their own hair patch.
   it("leave out, in each of the triggers on messages, exactly the kinds the rule calls WhatsApp's own", () => {
-    const sql = readFileSync("migrations/0260_cohort_sends.sql", "utf8");
+    const sql = readFileSync("migrations/0294_own_patch_messages.sql", "utf8");
     const lists = [...sql.matchAll(/NEW\.kind NOT IN \(([\s\S]*?)\)/g)].map((match) =>
       [...(match[1] ?? "").matchAll(/'(\w+)'/g)].map((kind) => kind[1]).sort(),
     );

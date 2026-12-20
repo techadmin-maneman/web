@@ -85,4 +85,12 @@ describe("a City matter", () => {
     expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["city"] } });
     expect((await send("Who is this?", STRANGER_CHAT)).status).toBe(404);
   });
+
+  it("is refused for a client in a city we are not in, where nobody would see it", async () => {
+    await env.DB.prepare("DELETE FROM addresses").run();
+    await env.DB.prepare("UPDATE people SET said_city = 'Pune' WHERE id = 'p1'").run();
+    const refused = await send("Needs a re-fit.");
+    expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["city"] } });
+    expect(await matters()).toEqual([]);
+  });
 });

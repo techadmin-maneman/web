@@ -125,10 +125,14 @@ export async function payLinkSentAgain(
   return true;
 }
 
+/** Whether the link `l` of `pay_links` is for a visit's payment link closed unpaid with its visit, whatever its time. */
+const CLOSED_WITH_VISIT = `(l.subject_kind = 'payment_link' AND EXISTS (
+  SELECT 1 FROM payment_links v WHERE v.id = l.subject_id AND v.cancelled_at IS NOT NULL))`;
+
 /** Razorpay's address a token sends the client on to, while its link is open; null for a token closed or never made. */
 export async function openPayLink(db: D1Database, token: string, now: Date): Promise<string | null> {
   const link = await db
-    .prepare("SELECT url FROM pay_links WHERE id = ?1 AND open_until > ?2")
+    .prepare(`SELECT l.url FROM pay_links l WHERE l.id = ?1 AND l.open_until > ?2 AND NOT ${CLOSED_WITH_VISIT}`)
     .bind(token, now.toISOString())
     .first<{ url: string }>();
   return link?.url ?? null;
@@ -145,13 +149,13 @@ export async function composePaymentLink(
 ): Promise<{ readonly template: "payment_link_v1"; readonly params: string[] } | { readonly skip: string }> {
   const link = await db
     .prepare(
-      `SELECT l.amount, l.what, l.open_until, p.name FROM pay_links l JOIN people p ON p.id = l.person_id
+      `SELECT l.amount, l.what, l.open_until, p.name, ${CLOSED_WITH_VISIT} AS closed FROM pay_links l JOIN people p ON p.id = l.person_id
        WHERE l.id = ?1 AND l.person_id = ?2`,
     )
     .bind(sent.token, sent.personId)
-    .first<{ amount: number; what: string; open_until: string; name: string }>();
+    .first<{ amount: number; what: string; open_until: string; name: string; closed: number }>();
   if (link === null) return { skip: "no such payment link" };
-  if (link.open_until <= now.toISOString()) return { skip: "the payment link has closed" };
+  if (link.closed === 1 || link.open_until <= now.toISOString()) return { skip: "the payment link has closed" };
   const until = `${shortDate(indiaDate(link.open_until))}, ${indiaClock(link.open_until)}`;
   return {
     template: "payment_link_v1",

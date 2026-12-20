@@ -305,9 +305,10 @@ export async function referralSourceOf(
       `SELECT
          ${ASKED_FOR_A_VISIT} AS asked,
          (SELECT w.pincode FROM waitlist_entries w LEFT JOIN serviceable_pincodes pin ON pin.pincode = w.pincode
-          WHERE w.person_id = ?1 AND COALESCE(pin.served, 0) = 0
+          WHERE w.person_id = ?1 AND w.pincode IS NOT NULL AND COALESCE(pin.served, 0) = 0
           ORDER BY w.created_at DESC LIMIT 1) AS waiting_in,
-         (SELECT pincode FROM waitlist_entries WHERE person_id = ?1 ORDER BY created_at DESC LIMIT 1) AS listed_in,
+         (SELECT pincode FROM waitlist_entries WHERE person_id = ?1 AND pincode IS NOT NULL
+          ORDER BY created_at DESC LIMIT 1) AS listed_in,
          (SELECT pincode FROM addresses WHERE person_id = ?1 AND replaced_at IS NULL
           ORDER BY created_at DESC LIMIT 1) AS lives_in`,
     )

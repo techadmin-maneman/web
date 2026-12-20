@@ -6,11 +6,13 @@ import { type ToldNotice, type WaitlistNotices, LANDING_NOTICES, CURRENT_NOTICE 
 import type { ConsentSource } from "../../policy/consents.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { indiaDate } from "../../lib/india-time.ts";
+import { directoryCity } from "../clients/india-cities.ts";
 import { pincodeOf, takesNewClientsOn } from "../clients/service-area.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { type ConsentRule, recordConsent } from "../privacy/consents.ts";
 import { type InviteState, hasAskedForAVisit } from "../referrals/referrals.ts";
 import { clientCodeOf, type AnyInvite } from "../referrals/channels.ts";
+import { cityWaitlistStatements } from "./city-waitlist.ts";
 import { personWithMobile, formPerson } from "./form-person.ts";
 import {
   type FormRequest,
@@ -74,6 +76,26 @@ function launchAlertRule(knownId: string | null): ConsentRule {
   return knownId === null ? "always" : "if_undecided";
 }
 
+/** The launch alert's consent, where the form asked for one. */
+function launchAlertTicked(
+  { db, now }: FormRequest,
+  request: WaitlistRequest,
+  who: { readonly personId: string; readonly knownId: string | null; readonly ipHash: string | null },
+): D1PreparedStatement[] {
+  if (!request.launchAlert) return [];
+  const consent = recordConsent(db, {
+    person: { id: who.personId },
+    purpose: "whatsapp_launches",
+    granted: true,
+    notice: request.notices?.launches ?? CURRENT_NOTICE.whatsapp_launches,
+    source: request.source,
+    rule: launchAlertRule(who.knownId),
+    ipHash: who.ipHash,
+    givenAt: now.toISOString(),
+  });
+  return [consent.statement];
+}
+
 /**
  * Takes the number for a pincode we do not serve yet, with the launch alert if it was asked for. A number we know is
  * answered as a new number is, whatever its invite came to.
@@ -106,30 +128,28 @@ export async function joinTheWaitlist(
   });
   const personId = person.id;
   const at = now.toISOString();
-  const launchAlert = request.launchAlert
-    ? [
-        recordConsent(db, {
-          person: { id: personId },
-          purpose: "whatsapp_launches",
-          granted: true,
-          notice: request.notices?.launches ?? CURRENT_NOTICE.whatsapp_launches,
-          source: request.source,
-          rule: launchAlertRule(knownId),
-          ipHash: checked.ipHash,
-          givenAt: at,
-        }).statement,
-      ]
-    : [];
+  const city = pincode?.city ?? (await directoryCity(db, request.pincode));
   const written = await db.batch<{ id: string }>([
     ...person.statements,
-    ...launchAlert,
+    ...launchAlertTicked(form, request, { personId, knownId, ipHash: checked.ipHash }),
     db
       .prepare(
         `INSERT INTO waitlist_entries (id, pincode, person_id, referral_code, contact_consent_at, launch_alert,
-           created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?5)
-         ON CONFLICT (pincode, person_id) DO UPDATE SET launch_alert = MAX(launch_alert, excluded.launch_alert)`,
+           created_at, city) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?5, ?7)
+         ON CONFLICT (pincode, person_id) DO UPDATE SET launch_alert = MAX(launch_alert, excluded.launch_alert),
+           city = COALESCE(city, excluded.city)`,
       )
-      .bind(crypto.randomUUID(), request.pincode, personId, clientCodeOf(invite), at, request.launchAlert ? 1 : 0),
+      .bind(
+        crypto.randomUUID(),
+        request.pincode,
+        personId,
+        clientCodeOf(invite),
+        at,
+        request.launchAlert ? 1 : 0,
+        city,
+      ),
+    // Waiting by a pincode there now, they wait for its city no more.
+    ...cityWaitlistStatements(db, personId, at),
     waitlistConfirmation(db, { personId, pincode: request.pincode, now }),
   ]);
   const confirmation = written.at(-1)?.results[0]?.id;

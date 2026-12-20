@@ -26,9 +26,20 @@ export const LeadSchema = z
     brought_by: words.openapi({
       description: "The friend who invited them, or the campaign; null where neither is known.",
     }),
-    patch: z.union([z.object({ kind: z.enum(PATCH_KINDS), ends_month: words }).strict(), z.null()]).openapi({
-      description: "The patch they wear that we did not supply, none among its kinds; null until they are asked.",
-    }),
+    patch: z
+      .union([
+        z
+          .object({
+            ...{ brand: words, kind: z.enum(PATCH_KINDS), ends_month: words },
+            last_service_on: words.openapi({ description: "India's day another place last serviced it." }),
+            next_service_on: words.openapi({ description: "India's day its next service falls due." }),
+          })
+          .strict(),
+        z.null(),
+      ])
+      .openapi({
+        description: "The patch they wear that we did not supply, none among its kinds; null until they are asked.",
+      }),
     step: z.enum(LEAD_STEPS).openapi({
       description:
         "new: nobody has answered them; trying: called, not reached; talking: reached, or they wrote and were answered; " +
@@ -101,6 +112,10 @@ export const LeadChoicesSchema = z
       .int()
       .openapi({ description: "After how many calls unanswered the console offers to mark one lost." }),
     months_worn: MonthsWornSchema,
+    service_days: z
+      .number()
+      .int()
+      .openapi({ description: "Days from one service to the next, for someone with no package." }),
   })
   .strict()
   .openapi("LeadChoices");

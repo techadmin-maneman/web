@@ -32,7 +32,6 @@ import { clientPath, type ClientTab } from "../route.ts";
 import shared from "./clients.module.css";
 import styles from "./client-screen.module.css";
 import { useBookVisit, type Booking } from "./BookOne.tsx";
-import { CityRow } from "./CityRow.tsx";
 import { ClientAside } from "./ClientAside.tsx";
 import { ClientHead, SameAs, WhatsApp } from "./ClientHead.tsx";
 import { ClientPackage } from "./ClientPackage.tsx";
@@ -49,7 +48,7 @@ import { Photos, usePhotos } from "./Photos.tsx";
 import { Pieces } from "./Pieces.tsx";
 import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
-import { STAGES } from "../lib/client-states.ts";
+import { STAGES, stepWords } from "../lib/client-states.ts";
 
 const ClientTimeline = lazyScreen(() => import("./Timeline.tsx").then((module) => module.ClientTimeline));
 
@@ -87,21 +86,7 @@ interface TabProps {
 function Tab(props: TabProps) {
   const { clientId, tab, record, onMade } = props;
   if (tab === "timeline") return <TimelineTab clientId={clientId} name={record.name} isLead={record.is_lead} />;
-  if (tab === "follow-up")
-    return (
-      <LeadFollowUp
-        clientId={clientId}
-        city={
-          <CityRow
-            clientId={clientId}
-            city={record.city}
-            onSaved={(city) => {
-              onMade((was) => ({ ...was, city }));
-            }}
-          />
-        }
-      />
-    );
+  if (tab === "follow-up") return <LeadFollowUp clientId={clientId} />;
   if (tab === "visits")
     return (
       <Visits
@@ -235,13 +220,7 @@ function ClientPage({
         booking={booking}
         edit={
           <EditClient
-            client={{
-              ...{ id: clientId, name: read.name, mobile: read.mobile, secondNumbers: read.second_numbers },
-              city: read.city,
-            }}
-            onCity={(city) => {
-              onMade((was) => ({ ...was, city }));
-            }}
+            client={{ id: clientId, name: read.name, mobile: read.mobile, secondNumbers: read.second_numbers }}
             onNamed={(name) => {
               onMade((was) => ({ ...was, name }));
             }}
@@ -255,7 +234,7 @@ function ClientPage({
       />
       {!record.not_a_client && (
         <NamedSteps
-          names={STAGES.map((stage) => clients.journey.steps[stage])}
+          names={STAGES.map((stage) => stepWords(record, stage))}
           reached={STAGES.indexOf(record.stage)}
           label={clients.journey.label}
         />

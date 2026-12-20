@@ -24,7 +24,9 @@ async function homeWith(page: Page, accepted: () => boolean | null): Promise<voi
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
   await page.route("**/api/me", (route) => {
     const said = accepted();
-    return route.fulfill({ json: { ...me, prompt: null, own_patch: said === null ? null : { accepted: said } } });
+    return route.fulfill({
+      json: { ...me, prompt: null, own_patch: said === null ? null : { accepted: said, changed: null } },
+    });
   });
   await page.reload();
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
@@ -91,6 +93,33 @@ test("Home's prompt is the one way to book their own patch's next service", asyn
   await expect(page.getByRole("button", { name: appCopy.home.nothing.book })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Book/ })).toHaveCount(2);
   await expect(ownPatchButton(page)).toHaveCount(0);
+});
+
+test("Home offers our first fit, in a replacement's words, once their own hair patch falls due", async ({ page }) => {
+  const prompt = {
+    ...{ kind: "next_visit", type: "first_fit", tier: "natural", due_on: "2030-09-01", date: "2030-09-01" },
+    ...{ window: null, replacement_bookable: false },
+  };
+  await nothingBooked(page, ({ booking }) => {
+    const [any] = booking.services;
+    const fit = { ...any, type: "first_fit", tier: "natural", name: "Mane Man Natural" };
+    const own = { ...any, type: "service", tier: "own_patch", name: "Service, your own hair patch" };
+    return {
+      prompt,
+      consulted: null,
+      booking: { ...booking, types: ["first_fit", "consultation", "service"], services: [fit, own] },
+    };
+  });
+  await expect(page.getByText("Your replacement is due in September 2030.")).toBeVisible();
+  // One way to book the fit, and their own service still beneath; nothing on what a replacement of ours involves.
+  await expect(page.getByRole("button", { name: /^Book/ })).toHaveCount(1);
+  await expect(ownPatchButton(page)).toBeVisible();
+  await expect(page.getByRole("link", { name: appCopy.home.prompt.involves })).toHaveCount(0);
+  // The sheet opens on the first fit's own times (test/worker/booking/own-patch-next.test.ts books one).
+  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/availability");
+  await page.getByRole("button", { name: appCopy.home.prompt.bookNext }).click();
+  const query = new URL((await asked).url()).searchParams;
+  expect([query.get("type"), query.get("tier")]).toEqual(["first_fit", "natural"]);
 });
 
 test("Home has the payment link ops sent for the next one, and no other way to book it meanwhile", async ({ page }) => {
@@ -197,7 +226,9 @@ test("Home asks for it first once the technician is waiting, and goes back to th
 }) => {
   await onTheDay(page, (visit) => ({ ...visit, type: "service", stage: "in_progress", step: null }));
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
-  await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, own_patch: { accepted: false } } }));
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { ...me, own_patch: { accepted: false, changed: null } } }),
+  );
   await page.reload();
   const visit = page.getByRole("region", { name: appCopy.live.today });
   await expect(visit).toContainText(line.title);
@@ -236,4 +267,97 @@ test("Home asks nobody who has accepted it, or has no such visit", async ({ page
   await page.reload();
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
+});
+
+const LINK = "https://rzp.io/i/made";
+interface Changed {
+  readonly accepted: boolean;
+  readonly payment?: "to_pay" | "no_link" | "paid";
+  readonly minutes?: number;
+}
+
+/** Home as a demo was changed into the service at the visit, as `standing` says it each time Home is read. */
+async function changedDemo(page: Page, standing: () => Changed, stage = "in_progress") {
+  const visit = await onTheDay(page, (booked) => ({ ...booked, type: "service", stage, step: null }));
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
+  await page.route("**/api/me", (route) => {
+    const { accepted, payment = "no_link", minutes = 60 } = standing();
+    const changed = { price: 120000, minutes, payment, url: payment === "to_pay" ? LINK : null };
+    return route.fulfill({ json: { ...me, own_patch: { accepted, changed } } });
+  });
+  await page.reload();
+  const today = page.getByRole("region", { name: appCopy.live.today });
+  await expect(today).toBeVisible();
+  const technician = (visit.technician as { name: string } | null)?.name.split(" ")[0] ?? appCopy.live.yourTechnician;
+  return { today, technician };
+}
+
+const payLink = (page: Page) => page.getByRole("link", { name: line.pay("Rs. 1,200") });
+
+test("a demo changed into the service: they agree to its price with the line, then pay where they agreed", async ({
+  page,
+}) => {
+  let standing: Changed = { accepted: false };
+  const sent: Record<string, string>[] = [];
+  const { today, technician } = await changedDemo(page, () => standing);
+  await expect(today).toContainText(line.now(60, "Rs. 1,200"));
+  await expect(today).toContainText(line.line);
+  await expect(payLink(page)).toHaveCount(0);
+  await expect(today.getByRole("button", { name: line.agree })).toBeInViewport({ ratio: 1 });
+  expect(await axeViolations(page)).toEqual([]);
+
+  // One that does not go through leaves the price and the line to agree to.
+  await page.route(ACCEPT, (route) => route.abort());
+  await today.getByRole("button", { name: line.agree }).click();
+  await expect(today.getByRole("alert")).toHaveText(line.failed);
+  await expect(today).toContainText(line.now(60, "Rs. 1,200"));
+
+  await page.unroute(ACCEPT);
+  await page.route(ACCEPT, (route) => {
+    sent.push(Object.fromEntries(new URL(route.request().url()).searchParams));
+    standing = { accepted: true, payment: "to_pay" };
+    return route.fulfill({ status: 204 });
+  });
+  await today.getByRole("button", { name: line.agree }).dblclick();
+  await expect(today).toContainText(appCopy.live.inProgress);
+  await expect(today).toContainText(line.sent);
+  await expect(payLink(page)).toHaveAttribute("href", LINK);
+  await expect(payLink(page)).toHaveAttribute("target", "_blank");
+  expect(sent).toEqual([{ wording: line.wording, price: "120000" }]);
+  expect(await axeViolations(page)).toEqual([]);
+
+  // Paid, it says so while the technician is at it.
+  standing = { accepted: true, payment: "paid" };
+  await page.reload();
+  await expect(today).toContainText(line.paid(technician));
+  await expect(payLink(page)).toHaveCount(0);
+});
+
+test("a changed demo's price agreed to says nothing of paying until Home is read again", async ({ page }) => {
+  const { today } = await changedDemo(page, () => ({ accepted: false, minutes: 90 }));
+  await expect(today).toContainText(line.now(90, "Rs. 1,200"));
+  await page.route(ACCEPT, (route) => route.fulfill({ status: 204 }));
+  await page.route("**/api/me", (route) => route.abort());
+  await today.getByRole("button", { name: line.agree }).click();
+  await expect(today).toContainText(appCopy.live.inProgress);
+  await expect(page.getByRole("button", { name: line.agree })).toHaveCount(0);
+  await expect(payLink(page)).toHaveCount(0);
+  await expect(today).not.toContainText(line.noLink("Rs. 1,200"));
+});
+
+test("a changed demo with no link to pay by says we settle it", async ({ page }) => {
+  const { today } = await changedDemo(page, () => ({ accepted: true, payment: "no_link" }));
+  await expect(today).toContainText(line.noLink("Rs. 1,200"));
+  await expect(payLink(page)).toHaveCount(0);
+});
+
+test("a changed demo being closed shows its link to pay by, and nothing where there is none", async ({ page }) => {
+  let standing: Changed = { accepted: true, payment: "no_link" };
+  const { today } = await changedDemo(page, () => standing, "closing");
+  await expect(today).toContainText(appCopy.live.closing);
+  await expect(today).not.toContainText(line.noLink("Rs. 1,200"));
+  standing = { accepted: true, payment: "to_pay" };
+  await page.reload();
+  await expect(today).toContainText(appCopy.live.closing);
+  await expect(payLink(page)).toHaveAttribute("href", LINK);
 });

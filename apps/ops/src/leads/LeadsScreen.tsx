@@ -22,6 +22,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
 import { LeadFilters, LeadSteps } from "./LeadFilters.tsx";
 import { LostRows, OpenRows, PhoneRows } from "./LeadRows.tsx";
+import { OwnPatchRows } from "./OwnPatchRows.tsx";
 import { keepLeadQuery, leadQueryOf, type LeadQuery } from "./leads-asked.ts";
 import { leadsApi, type Lead, type LeadFind, type LeadsFound } from "./leads-api.ts";
 import { LogContact } from "./LogContact.tsx";
@@ -85,8 +86,10 @@ function Rows(props: {
       />
     );
   }
-  if (phone) return <PhoneRows leads={found.leads} />;
+  const own = query.patch === "wears";
+  if (phone) return <PhoneRows leads={found.leads} own={own} />;
   if (query.step === "lost") return <LostRows leads={found.leads} onReopened={props.onReopened} />;
+  if (own) return <OwnPatchRows leads={found.leads} onLog={props.onLog} />;
   return <OpenRows leads={found.leads} onLog={props.onLog} />;
 }
 

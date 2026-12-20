@@ -88,7 +88,18 @@ export async function refundPayment(
     },
     { record: { db, now: written.now } },
   );
+  const entry = {
+    surface: "ops" as const,
+    actor: written.actor,
+    subject: { kind: "client" as const, id: paid.person_id },
+    requestId: written.requestId,
+    detail: { payment: asked.paymentId, amount, reason: asked.reason },
+  };
   if (outcome.kind !== "refunded") {
+    // Kept as it is asked: should Razorpay have made it, its webhook brings the refund, and no later press says why.
+    if (outcome.kind === "unanswered") {
+      await auditStatement(db, { ...entry, action: "payment.refund_unanswered" }, written.now).run();
+    }
     await deps.alertOnce({
       key: `payment_refund:${asked.paymentId}`,
       message: refundLeftToOps(outcome.kind, `${rupees(amount)} of a payment`, paid.razorpay_payment_id, amount),
@@ -98,18 +109,7 @@ export async function refundPayment(
   }
   // Razorpay answered the receipt with the refund it already made: a second press before its webhook landed.
   if (outcome.refundId === null) return { kind: "nothing_left" };
-  await auditStatement(
-    db,
-    {
-      surface: "ops",
-      actor: written.actor,
-      action: "payment.refund",
-      subject: { kind: "client", id: paid.person_id },
-      requestId: written.requestId,
-      detail: { payment: asked.paymentId, amount, reason: asked.reason },
-    },
-    written.now,
-  ).run();
+  await auditStatement(db, { ...entry, action: "payment.refund" }, written.now).run();
   return { kind: "refunded", amount };
 }
 

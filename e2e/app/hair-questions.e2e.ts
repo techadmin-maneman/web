@@ -17,13 +17,19 @@ interface Asked {
   readonly stage: boolean;
   readonly remedies: boolean;
   readonly skin: boolean;
+  /** Of another brand's hair patch, before our first service of it. */
+  readonly hair_patch?: {
+    readonly brand: boolean;
+    readonly fitted_month: boolean;
+    readonly last_service_date: boolean;
+  };
 }
 
 /** Home as the local API answers it, with the questions `asked` says; what is sent is kept, and nothing is asked after. */
 async function asking(page: Page, asked: Asked): Promise<unknown[]> {
   const sent: unknown[] = [];
   await passedThrough(page, "**/api/me", (me: Record<string, unknown>) =>
-    "first_name" in me ? { ...me, questions: sent.length === 0 ? asked : null } : me,
+    "first_name" in me ? { ...me, questions: sent.length === 0 ? { hair_patch: null, ...asked } : null } : me,
   );
   await page.route("**/api/me/hair-questions", (route) => {
     sent.push(route.request().postDataJSON());
@@ -100,7 +106,7 @@ test("Home asks beneath each kind of card, one rule between the row and what fol
           state: "lead",
           prompt: null,
           next_visit: { ...me.next_visit, ...visit },
-          questions: { stage: true, remedies: true, skin: true },
+          questions: { stage: true, remedies: true, skin: true, hair_patch: null },
         },
   );
   // Made to order and arrived, which Home says beneath until the first fit is done.
@@ -145,6 +151,49 @@ test("only what we do not have is asked, and not being sure is an answer", async
   await send(page).click();
   await thanked(page);
   expect(sent).toEqual([{ norwood_stage: null, remedies: [], skin_and_allergies: null }]);
+});
+
+const patchBox = (page: Page, name: string) =>
+  page.getByRole("region", { name: copy.hairPatch.title }).getByLabel(name, { exact: true });
+
+test("before a service of their own hair patch, it is asked of too, above the rest", async ({ page, usage }) => {
+  const hair_patch = { brand: true, fitted_month: true, last_service_date: true };
+  const sent = await asking(page, { stage: false, remedies: true, skin: true, hair_patch });
+  await signIn(page);
+  await row(page).click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([copy.hairPatch.title, copy.remedies]);
+  for (const size of SIZES) await holds(page, size, "the hair patch, empty");
+  await patchBox(page, copy.hairPatch.brand).fill("  Northfield ");
+  await patchBox(page, copy.hairPatch.fitted).fill("2026-07");
+  await patchBox(page, copy.hairPatch.lastService).fill("2026-08-20");
+  await remedy(page, copy.remedyNames.none).click();
+  expect(await axeViolations(page)).toEqual([]);
+  await recordedOnward(page, usage);
+  expectNothingPersonalSent(usage, ["Northfield"]);
+  await send(page).click();
+  await thanked(page);
+  expect(sent).toEqual([
+    {
+      norwood_stage: null,
+      remedies: ["none"],
+      skin_and_allergies: null,
+      hair_patch: { brand: "Northfield", fitted_month: "2026-07", last_service_date: "2026-08-20" },
+    },
+  ]);
+});
+
+test("with the hair patch alone left to ask, what is not known may be left empty", async ({ page }) => {
+  const hair_patch = { brand: false, fitted_month: true, last_service_date: true };
+  const sent = await asking(page, { stage: false, remedies: false, skin: false, hair_patch });
+  await signIn(page);
+  await row(page).click();
+  await expect(patchBox(page, copy.hairPatch.brand)).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([copy.hairPatch.title]);
+  // A day still to come, which the phone's own picker does not offer, is left out.
+  await patchBox(page, copy.hairPatch.lastService).fill("2099-01-01");
+  await send(page).click();
+  await thanked(page);
+  expect(sent).toMatchObject([{ hair_patch: { brand: null, fitted_month: null, last_service_date: null } }]);
 });
 
 test("the reminder in the inbox asks them, and opens them", async ({ page }) => {

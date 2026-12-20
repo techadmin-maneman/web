@@ -5,7 +5,11 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { endsMonth, PATCH_RULE } from "../../../src/policy/current-patch.ts";
-import { patchSeenStatements, setCurrentPatch } from "../../../src/domain/clients/current-patch.ts";
+import {
+  bookedPatchStatements,
+  patchSeenStatements,
+  setCurrentPatch,
+} from "../../../src/domain/clients/current-patch.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { anAddress, aPerson, aVisit } from "../fixtures/index.ts";
 
@@ -18,7 +22,10 @@ const send = (path: string, body?: object) =>
   });
 
 let client: string;
-const FRENCH_LACE = { kind: "french_lace", fitted_month: "2026-04", ends_month: "2026-10", calls_stopped: false };
+const FRENCH_LACE = {
+  ...{ brand: "Norvane", kind: "french_lace", fitted_month: "2026-04", last_service_date: null },
+  calls_stopped: false,
+};
 const record = (changes: object = {}) => send(`/api/clients/${client}/current-patch`, { ...FRENCH_LACE, ...changes });
 const onPage = async () =>
   (await (await send(`/api/clients/${client}`)).json<{ current_patch: unknown }>()).current_patch;
@@ -53,14 +60,19 @@ describe("the patch a client wears", () => {
       no_contact: false,
       call_on: null,
       months_worn: WORN,
+      ...{ last_service_on: null, service_days: 30, next_service_on: null, welcome: "no_consent" },
     });
-    const saved = await record({ ends_month: "2027-03", fitted_month: "2026-09" });
+    const saved = await record({ fitted_month: "2026-09", last_service_date: "2026-09-05" });
     expect(saved.status).toBe(200);
     const now = {
-      patch: { kind: "french_lace", fitted_month: "2026-09", ends_month: "2027-03" },
+      patch: {
+        ...{ brand: "Norvane", kind: "french_lace", fitted_month: "2026-09", ends_month: "2027-03" },
+        last_service_date: "2026-09-05",
+      },
       ...{ calls_stopped: false, no_contact: false },
       call_on: "2027-02-15",
       months_worn: WORN,
+      ...{ last_service_on: "2026-09-05", service_days: 30, next_service_on: "2026-10-05", welcome: null },
     };
     expect(await saved.json()).toEqual(now);
     expect(await onPage()).toEqual(now);
@@ -68,7 +80,7 @@ describe("the patch a client wears", () => {
 
   it("keeps each one recorded, the last standing, and audits only that it was recorded", async () => {
     await record();
-    await record({ kind: "silk", ends_month: "2027-01" });
+    await record({ kind: "silk" });
     expect(await rows("SELECT kind, replaced_at IS NULL AS stands FROM current_patches ORDER BY rowid")).toEqual([
       { kind: "french_lace", stands: 0 },
       { kind: "silk", stands: 1 },
@@ -84,18 +96,29 @@ describe("the patch a client wears", () => {
   it("is called about by its own months where it is like none of our range", async () => {
     const ends = endsMonth("other", "2026-09", PATCH_RULE);
     expect(ends).toBe("2027-03");
-    expect((await record({ kind: "other", fitted_month: "2026-09", ends_month: ends })).status).toBe(200);
+    expect((await record({ kind: "other", fitted_month: "2026-09" })).status).toBe(200);
     expect(await onPage()).toMatchObject({
       patch: { kind: "other", fitted_month: "2026-09", ends_month: "2027-03" },
       call_on: "2027-02-15",
     });
   });
 
-  it("refuses months with no patch, an end before its fit, and a month that is none", async () => {
+  it("keeps its row as a brand or a last service is put right, and who first recorded it", async () => {
+    await record({ brand: null });
+    await record({ brand: "Marrowby Hair", last_service_date: "2026-09-01" });
+    expect(
+      await rows(
+        "SELECT brand, last_service_date, recorded_from, recorded_by IS NOT NULL AS named FROM current_patches",
+      ),
+    ).toEqual([{ brand: "Marrowby Hair", last_service_date: "2026-09-01", recorded_from: "console", named: 1 }]);
+  });
+
+  it("refuses details with no patch, a service still to come, and a month that is none", async () => {
     for (const [wrong, box] of [
       [{ kind: "none" }, "kind"],
-      [{ ends_month: "2026-03" }, "ends_month"],
-      [{ fitted_month: "2026-13", ends_month: null }, "fitted_month"],
+      [{ kind: "none", fitted_month: null }, "kind"],
+      [{ last_service_date: "2026-09-22" }, "last_service_date"],
+      [{ fitted_month: "2026-13" }, "fitted_month"],
       [{ kind: "lace" }, "kind"],
     ] as const) {
       const answer = await record(wrong);
@@ -108,6 +131,9 @@ describe("the patch a client wears", () => {
   it("is asked of nobody we have fitted, who wears ours, and still of one whose own patch we serviced", async () => {
     await aVisit({ id: "serviced", person_id: client, type: "service", tier: "own_patch", status: "completed" });
     expect((await record()).status).toBe(200);
+    // Our own service of it is its last, once later than the one elsewhere.
+    expect((await record({ last_service_date: "2026-01-02" })).status).toBe(200);
+    expect(await onPage()).toMatchObject({ last_service_on: "2026-09-22" });
     await aVisit({ id: "fitted", person_id: client, type: "first_fit", status: "completed" });
     expect(await onPage()).toBeNull();
     expect((await record()).status).toBe(404);
@@ -120,20 +146,23 @@ describe("the patch a client wears", () => {
       env.DB.batch([
         env.DB.prepare("SELECT 1"),
         ...(await patchSeenStatements(env.DB, {
-          ...{ personId: client, appointmentId: "consulted", kind, fittedMonth, worn: WORN, now: NOW },
-          firstSentAt: null,
+          ...{ personId: client, appointmentId: "consulted", from: "demo", worn: WORN, now: NOW },
+          ...{ patch: { kind, fitted_month: fittedMonth }, firstSentAt: null },
         })),
       ]);
     await seen("silk", "2026-06");
     expect(await onPage()).toMatchObject({ patch: { kind: "silk", ends_month: "2026-12" } });
-    await record({ kind: "silk", fitted_month: "2026-06", ends_month: "2027-02", calls_stopped: true });
+    await record({ kind: "silk", fitted_month: "2026-06", last_service_date: "2026-09-01", calls_stopped: true });
+    // An end Care typed before ends were worked out.
+    await env.DB.prepare("UPDATE current_patches SET ends_month = '2027-02' WHERE replaced_at IS NULL").run();
     await seen("silk", "2026-06");
-    expect(await onPage()).toMatchObject({ patch: { ends_month: "2027-02" } });
-    // Another patch, and still not to be called about.
+    expect(await onPage()).toMatchObject({ patch: { brand: "Norvane", ends_month: "2027-02" } });
+    // Another patch, its brand not yet asked, last serviced when the one before was, and still not to be called about.
     await seen("skin", null);
     expect(await onPage()).toEqual({
-      ...{ patch: { kind: "skin", fitted_month: null, ends_month: null }, calls_stopped: true, call_on: null },
-      ...{ no_contact: false, months_worn: WORN },
+      patch: { brand: null, kind: "skin", fitted_month: null, ends_month: null, last_service_date: "2026-09-01" },
+      ...{ calls_stopped: true, call_on: null, no_contact: false, months_worn: WORN },
+      ...{ last_service_on: "2026-09-01", service_days: 30, next_service_on: "2026-10-01", welcome: null },
     });
     // A phone that closes a visit late, of someone we have fitted meanwhile, records nothing.
     await aVisit({ id: "fitted", person_id: client, type: "first_fit", status: "completed" });
@@ -142,12 +171,81 @@ describe("the patch a client wears", () => {
   });
 });
 
+describe("every hair patch they have worn", () => {
+  const worn = async () => (await send(`/api/clients/${client}/pieces`)).json<{ theirs: object[] }>();
+  const ours = async () =>
+    (await (await send(`/api/clients/${client}`)).json<{ our_patch: object | null }>()).our_patch;
+  const lace = { brand: "Norvane", kind: "french_lace", fitted_month: "2026-04", ends_month: "2026-10" };
+
+  it("lists each of theirs, newest first, one put right once, and none where they wear none", async () => {
+    await record({ kind: "not_known", brand: null, fitted_month: null });
+    await record();
+    expect((await worn()).theirs).toEqual([expect.objectContaining({ ...lace, came_off: null })]);
+    await record({ kind: "skin", brand: null, fitted_month: "2026-08" });
+    expect((await worn()).theirs).toEqual([
+      expect.objectContaining({ kind: "skin", brand: null, came_off: null }),
+      expect.objectContaining({ ...lace, came_off: "2026-08" }),
+    ]);
+    await record({ kind: "none", brand: null, fitted_month: null });
+    expect((await worn()).theirs).toEqual([]);
+  });
+
+  it("ends theirs on the day of our first fit, and reads ours from its piece and the visits since", async () => {
+    await record();
+    const done = { person_id: client, status: "completed" };
+    // A service of theirs is none of ours, whose first is still to come once it is fitted.
+    const theirs = { ...done, id: "theirs", type: "service", tier: "own_patch" } as const;
+    await aVisit({ ...theirs, window_start: "2026-07-20T06:30:00.000Z" });
+    expect(await ours()).toBeNull();
+    await aVisit({ ...done, id: "fitted", type: "first_fit", window_start: "2026-08-10T06:30:00.000Z" });
+    const unrecorded = { base: null, fitted_on: null, due_on: null };
+    expect(await ours()).toEqual({ ...unrecorded, last_service_on: null, next_service_on: "2026-09-09" });
+    await env.DB.prepare(
+      `INSERT INTO pieces (id, fsm_id, person_id, piece_code, base, fitted_at, replacement_due_at, synced_at)
+       VALUES ('p1', 'p1', ?1, 'MM-ESS-0001-A', 'Mane Man Essential', '2026-08-10', '2027-04-10', '2026-08-10')`,
+    )
+      .bind(client)
+      .run();
+    await aVisit({ ...done, id: "serviced", type: "service", window_start: "2026-09-12T06:30:00.000Z" });
+    expect(await ours()).toEqual({
+      ...{ base: "Mane Man Essential", fitted_on: "2026-08-10", due_on: "2027-04-10" },
+      ...{ last_service_on: "2026-09-12", next_service_on: "2026-10-12" },
+    });
+    expect((await worn()).theirs).toEqual([expect.objectContaining({ ...lace, came_off: "2026-08-10" })]);
+  });
+});
+
+describe("booking a service of their own", () => {
+  const marked = () =>
+    rows(`SELECT kind, brand, recorded_from, calls_stopped_at IS NOT NULL AS stopped FROM current_patches
+      WHERE replaced_at IS NULL`);
+  const book = (visitId: string) =>
+    env.DB.batch(bookedPatchStatements(env.DB, { personId: client, visitId, at: NOW.toISOString() }));
+
+  it("marks one said to wear none, their ask not to be called kept, and nobody whose booking never was", async () => {
+    await record({ kind: "none", brand: null, fitted_month: null, calls_stopped: true });
+    const none = { kind: "none", brand: null, recorded_from: "console", stopped: 1 };
+    await book("never-written");
+    expect(await marked()).toEqual([none]);
+    await aVisit({ id: "booked", person_id: client, type: "service", tier: "own_patch", status: "scheduled" });
+    await book("booked");
+    expect(await marked()).toEqual([{ ...none, kind: "not_known", recorded_from: "booking" }]);
+  });
+
+  it("leaves what is on record as it was said", async () => {
+    await record();
+    await aVisit({ id: "booked", person_id: client, type: "service", tier: "own_patch", status: "scheduled" });
+    await book("booked");
+    expect(await marked()).toEqual([{ kind: "french_lace", brand: "Norvane", recorded_from: "console", stopped: 0 }]);
+  });
+});
+
 describe("the call before it ends", () => {
   it("waits from two weeks before the month it ends, and not a day sooner", async () => {
-    await record({ ends_month: "2026-11" });
+    await record({ fitted_month: "2026-05" });
     expect(await calls()).toEqual([]);
     // Recorded on 1 August, so it waits from the day the call was due.
-    await record({ ends_month: "2026-10" });
+    await record();
     await env.DB.prepare("UPDATE current_patches SET recorded_at = '2026-08-01T06:30:00.000Z'").run();
     expect(await calls()).toEqual([
       expect.objectContaining({
@@ -170,7 +268,7 @@ describe("the call before it ends", () => {
     )
       .bind(rule)
       .run();
-    await record({ ends_month: "2026-11" });
+    await record({ fitted_month: "2026-05" });
     await env.DB.prepare("UPDATE current_patches SET recorded_at = '2026-08-01T06:30:00.000Z'").run();
     expect(await calls()).toEqual([expect.objectContaining({ since: "2026-09-01T18:30:00.000Z" })]);
     expect(await onPage()).toMatchObject({ call_on: "2026-09-02" });
@@ -199,7 +297,7 @@ describe("the call before it ends", () => {
   it("goes as another patch is recorded that ends later, nobody having called", async () => {
     await record();
     expect(await calls()).toHaveLength(1);
-    await record({ kind: "mono", ends_month: "2027-08" });
+    await record({ kind: "mono" });
     expect(await calls()).toEqual([]);
   });
 
@@ -212,16 +310,15 @@ describe("the call before it ends", () => {
   // The close was on its way as they were erased, and wrote what they wear on a record just emptied.
   it("is not recorded of an erased person, by Care or a technician's close", async () => {
     await aVisit({ id: "consulted", person_id: client, type: "consultation", status: "completed" });
-    const worn = { kind: "skin", fittedMonth: "2026-08", worn: WORN, now: NOW } as const;
+    const patch = { kind: "skin", fitted_month: "2026-08" } as const;
     const closing = await patchSeenStatements(env.DB, {
-      ...{ personId: client, appointmentId: "consulted", ...worn, firstSentAt: null },
+      ...{ personId: client, appointmentId: "consulted", from: "demo", patch, worn: WORN, now: NOW, firstSentAt: null },
     });
     expect(closing).not.toEqual([]);
     await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), client).run();
     await env.DB.batch(closing);
-    const patch = { kind: "skin", fitted_month: "2026-08", ends_month: null } as const;
     const audit = { surface: "ops", actor: { kind: "service", id: "ci.access" }, requestId: "req-1" } as const;
-    await setCurrentPatch(env.DB, { personId: client, patch, callsStopped: false, audit, now: NOW });
+    await setCurrentPatch(env.DB, { personId: client, patch, worn: WORN, callsStopped: false, audit, now: NOW });
     expect(await rows("SELECT id FROM current_patches")).toEqual([]);
   });
 

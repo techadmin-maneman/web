@@ -282,6 +282,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "GET /api/referrers": inOwnPlaces("growth", "view"),
   "POST /api/clients/{id}/referral": inOwnPlaces("growth", "act"),
   "GET /api/waitlist": inOwnPlaces("growth", "view"),
+  "GET /api/waitlist/people": inOwnPlaces("growth", "view"),
   "POST /api/pincodes": inOwnPlaces("growth", "manage"),
   "DELETE /api/pincodes/{pin}": inOwnPlaces("growth", "manage"),
   "POST /api/pincodes/from-directory": inOwnPlaces("growth", "manage"),

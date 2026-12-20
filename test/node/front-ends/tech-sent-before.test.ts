@@ -121,11 +121,12 @@ describe("a refused outcome", () => {
   });
 
   it("keeps the patch they wear as it was picked, and drops one this build does not know", () => {
-    const worn = { kind: "mono", fitted_month: "2026-04" };
+    const worn = { kind: "mono", brand: "Norvane", fitted_month: "2026-04", last_service_date: "2026-08-20" };
     const sent = (patch: unknown) =>
       outcomeSent(refused("outcome", { outcome: "done", current_patch: patch }), [])?.patch;
     expect(sent(worn)).toEqual(worn);
-    expect(sent({ kind: "none", fitted_month: null })).toEqual({ kind: "none", fitted_month: null });
+    const nothing = { brand: null, fitted_month: null, last_service_date: null };
+    expect(sent({ kind: "none", fitted_month: null })).toEqual({ kind: "none", ...nothing });
     expect(sent({ kind: "wig", fitted_month: "2026-04" })).toBeNull();
     expect(sent("mono")).toBeNull();
   });

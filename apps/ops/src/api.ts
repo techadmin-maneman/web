@@ -54,7 +54,10 @@ export type PhotoView = Body<paths["/api/clients/{id}/photos/view"]["post"]>;
 export type Consent = Body<paths["/api/clients/{id}/consents"]["get"]>["consents"][number];
 /** Whether the client's use of the app is measured, and when they last changed it. */
 export type UsageChoice = Body<paths["/api/clients/{id}/consents"]["get"]>["usage"];
-export type Piece = Body<paths["/api/clients/{id}/pieces"]["get"]>["pieces"][number];
+type WornPatches = Body<paths["/api/clients/{id}/pieces"]["get"]>;
+export type Piece = WornPatches["pieces"][number];
+/** One of another brand's, from before ours. */
+export type TheirPatch = WornPatches["theirs"][number];
 /** The client's hair profile, and every version of it (ADR 0106). */
 export type ClientHairProfile = Body<paths["/api/clients/{id}/hair-profile"]["get"]>;
 export type HairProfileVersion = ClientHairProfile["versions"][number];
@@ -122,6 +125,8 @@ export type ServiceCatalogue = Body<paths["/api/services"]["get"]>;
 export type OpsService = ServiceCatalogue["services"][number];
 export type Kind = OpsService["kind"];
 export type ServedPincode = Body<paths["/api/service-area"]["get"]>["pincodes"][number];
+/** Those who gave a city and no pincode, still to hear of a launch there. */
+export type CityWaiting = Body<paths["/api/service-area"]["get"]>["cities_waiting"][number];
 export type AreaChange = Sent<paths["/api/service-area"]["post"]>["changes"][number];
 export type NewPincode = Sent<paths["/api/pincodes"]["post"]>;
 export type PincodesFromDirectory = Sent<paths["/api/pincodes/from-directory"]["post"]>;

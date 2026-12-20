@@ -7,10 +7,27 @@ import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 const ownPatch = (visit: string): string => `(${visit}.type = 'service' AND ${visit}.tier IS '${OWN_PATCH_TIER}')`;
 const OWN_PATCH = ownPatch("a");
 
-/** Whether the visit `visit` names, done, means its client has been fitted: a first fit, or any visit after one. As SQL. */
-export const fitsSql = (visit: string): string => `${visit}.deleted_at IS NULL
+/**
+ * Whether the visit `visit` names, done, makes its client an existing customer: a first fit, a service of any patch, or a
+ * replacement. A consultation and fit in one visit closed with neither a decision nor a piece recorded fitted nobody that
+ * we know of, so it does not. As SQL.
+ */
+export const servesSql = (visit: string): string => `${visit}.deleted_at IS NULL
   AND ${visit}.window_start IS NOT NULL AND ${visit}.window_end IS NOT NULL AND ${visit}.status = 'completed'
-  AND ${visit}.type IN ('first_fit', 'service', 'replacement') AND NOT ${ownPatch(visit)}`;
+  AND ${visit}.type IN ('first_fit', 'service', 'replacement')
+  AND NOT (${visit}.one_visit IS 'booked'
+    AND NOT EXISTS (SELECT 1 FROM pieces undecided
+      WHERE undecided.person_id = ${visit}.person_id AND undecided.appointment_id = ${visit}.id))`;
+
+/** Whether the visit `visit` names, done, means its client has been fitted: a first fit, or any visit after one. As SQL. */
+export const fitsSql = (visit: string): string => `${servesSql(visit)} AND NOT ${ownPatch(visit)}`;
+
+/** Whether the visit `visit` names is a service of a patch we did not supply, done. As SQL. */
+export const servicedSql = (visit: string): string => `${servesSql(visit)} AND ${ownPatch(visit)}`;
+
+/** Whether the person `person` names is an existing customer: fitted, or their own patch serviced, by us. As SQL. */
+export const servedSql = (person: string): string => `EXISTS (SELECT 1 FROM appointments a
+  WHERE a.person_id = ${person} AND ${servesSql("a")})`;
 
 /** Whether the client `person` names has been fitted: a first fit, or any visit after one, has been done. As SQL. */
 export const fittedSql = (person: string): string => `EXISTS (SELECT 1 FROM appointments a
@@ -35,3 +52,13 @@ export const REFERS = `EXISTS (${DONE})`;
  */
 export const CONSULTED = `(EXISTS (${DONE} AND NOT ${OWN_PATCH}) OR EXISTS (SELECT 1 FROM fit_approvals f JOIN appointments a ON a.id = f.appointment_id
   WHERE a.person_id = ?1 AND a.deleted_at IS NULL))`;
+
+/**
+ * India's day another brand's hair patch falls due to be replaced, the first of its month, for a person `person` whose
+ * own we have serviced: our first fit then follows as a replacement does. Null for one we fitted. As SQL.
+ */
+export const theirsDueOnSql = (
+  person: string,
+): string => `(SELECT theirs.ends_month || '-01' FROM current_patches theirs
+  WHERE theirs.person_id = ${person} AND theirs.replaced_at IS NULL AND theirs.kind <> 'none'
+    AND theirs.ends_month IS NOT NULL AND ${servedSql(person)} AND NOT ${fittedSql(person)})`;

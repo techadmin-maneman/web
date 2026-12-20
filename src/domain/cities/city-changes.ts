@@ -41,6 +41,7 @@ export const CITY_COLUMNS: readonly (readonly [table: string, column: string])[]
   ["task_spans", "city"],
   ["technicians", "city"],
   ["visit_pay_rates", "city"],
+  ["waitlist_entries", "city"],
 ];
 
 /** Why a city cannot be written: its name is another city's, or its zone is none of ours. */

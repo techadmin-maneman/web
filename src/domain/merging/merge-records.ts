@@ -6,6 +6,7 @@
 // Their invites are put together in ./merge-invites.ts, how they found us in ./merge-attribution.ts, and what each
 // record has outside, in the CRM and in Books, in ../clients/merged-outside.ts.
 
+import { cityWaitlistStatements } from "../booking/city-waitlist.ts";
 import { hasNumberSql } from "../../lib/mobile.ts";
 import { revokeOthersStatement } from "../sign-in/sessions.ts";
 import { usageMeasuredSql } from "../analytics/usage-choice.ts";
@@ -91,6 +92,11 @@ function ownWays(db: D1Database, pair: Pair): D1PreparedStatement[] {
   const ofPair = (sql: string) => db.prepare(sql).bind(pair.merged, pair.kept);
   return [
     passCreditsOn(db, pair),
+    // One place by city: the kept client's own, where they have one.
+    ofPair(
+      `DELETE FROM waitlist_entries WHERE person_id = ?1 AND pincode IS NULL
+         AND EXISTS (SELECT 1 FROM waitlist_entries own WHERE own.person_id = ?2 AND own.pincode IS NULL)`,
+    ),
     // One look is kept in the app: the kept client's own, where they keep one.
     ofPair(
       `UPDATE tryon_jobs SET kept_at = NULL WHERE person_id = ?1 AND kept_at IS NOT NULL
@@ -236,6 +242,8 @@ export function mergeStatements(db: D1Database, pair: Pair, now: Date): D1Prepar
     ...measuredStatements(db, pair, at),
     ...mergedPeopleStatements(db, pair, at),
     ...upkeepStatements(db, pair, at),
+    // The city they wait for, by the city and the address the kept record has now.
+    ...cityWaitlistStatements(db, pair.kept, at),
   ];
 }
 

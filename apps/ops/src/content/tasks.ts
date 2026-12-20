@@ -38,6 +38,7 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   lead_chat: "Answer in Messages",
   lead_to_contact: "Open their follow-up",
   lead_follow_up: "Open their follow-up",
+  patch_service_due: "Open their follow-up",
   leave_conflict: "Move in Dispatch",
   unassigned_visit: "Assign in Dispatch",
   visit_not_begun: "Open in Dispatch",
@@ -134,6 +135,7 @@ export const tasks = {
     // A group the board does not draw (docs/decisions/0086-the-next-visit-is-offered.md).
     first_fit_to_book: "First fit to book",
     patch_ending: "Hair patch ending soon",
+    patch_service_due: "Hair patch service due",
     heard_from_missing: "How they heard of us",
     replacement_order: "Replacement order",
     made_to_order_ask: "Made to order",
@@ -202,6 +204,7 @@ export const tasks = {
     consultation_request: "Asked for a demo, none booked",
     first_fit_to_book: "Demo done, no first fit booked",
     patch_ending: "Another’s hair patch, near its end",
+    patch_service_due: "Another’s hair patch, past its service due date, none booked",
     heard_from_missing: "After a demo",
     replacement_order: "Order before the replace-by date",
     made_to_order_ask: "Asked for a made-to-order hair patch",
@@ -411,7 +414,9 @@ export const tasks = {
     stock_at_risk: (hairSystem: string) =>
       keptWhole(hairSystem === "" ? "No hair patch matched to their profile" : `${hairSystem} · none in their city`),
     /** "Active, ends Jan 2027" */
-    patch_ending: (kind: PatchKind, ends: string) => `${PATCH_NAMES[kind]}, ${keptWhole(`ends ${ends}`)}`,
+    patch_ending: (kind: PatchKind, ends: string) => `${PATCH_NAMES[kind]}, ${keptWhole(`replace due ${ends}`)}`,
+    /** "Last serviced 3 Nov · due 3 Dec", as another place last serviced it. */
+    patch_service_due: (last: string, due: string) => keptWhole(`Last serviced ${last} · due ${due}`),
     /**
      * "9 weeks since the last visit · due Sat 19 Sep", as the Tasks design writes "9 weeks since service": the day the next
      * service fell due, from the cadence ops set. The task goes when the client books.

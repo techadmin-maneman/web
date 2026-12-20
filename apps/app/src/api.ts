@@ -230,8 +230,12 @@ export const api = {
   /** The client's sign-off of a fit the technician asked them to check: signed, or what isn't right (ADR 0256). */
   signOff: (visitId: string, answer: Schemas["SignOffAnswer"]) =>
     client.post("/api/visits/{id}/sign-off", { path: { id: visitId }, body: answer }),
-  /** The line on a patch we did not supply, accepted once (docs/decisions/0406-service-your-own-patch.md). */
-  acceptOwnPatch: (wording: OwnPatchWording) => client.post("/api/me/own-patch/accept", { query: { wording } }),
+  /**
+   * The line on a patch we did not supply, accepted once (docs/decisions/0406-service-your-own-patch.md), with the price
+   * shown beside it where the demo was changed into the service.
+   */
+  acceptOwnPatch: (wording: OwnPatchWording, price: number | null) =>
+    client.post("/api/me/own-patch/accept", { query: { wording, ...(price !== null && { price }) } }),
   /**
    * The hair system the technician sent, approved and paid for before the fit starts: Checkout's order, or nothing to
    * pay (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).

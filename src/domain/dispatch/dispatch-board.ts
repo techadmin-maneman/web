@@ -19,7 +19,7 @@ import { windowTimesOf, type WindowTimes } from "../../policy/slot-times.ts";
 import { reachBinding, visitCity, withinReach } from "../clients/places.ts";
 import { NO_VISITS_CONSENT } from "../messages/visit-message-text.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
-import { creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
+import { changedUnpaidSql, creditSpentOn, drivenTo } from "../visits/visit-facts.ts";
 import type { AppointmentStatus } from "../visits/visit-status.ts";
 import { boardCities } from "../cities/cities.ts";
 import { boardDrives, driveFacts } from "./board-drives.ts";
@@ -194,7 +194,8 @@ const BOARD_JOBS = `
        JOIN referral_codes code ON code.code = r.code
        JOIN people referrer ON referrer.id = code.person_id
      WHERE r.referred_person_id = a.person_id AND referrer.erased_at IS NULL) AS referred_by,
-    ${creditSpentOn("a.id")} AS on_credit, EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked') AS pay_at_visit,
+    ${creditSpentOn("a.id")} AS on_credit, (EXISTS (SELECT 1 FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked')
+      OR ${changedUnpaidSql("a.id")}) AS pay_at_visit,
     (SELECT COALESCE(h.change_notice_hours, ?4) FROM slot_holds h
      WHERE h.appointment_id = a.id AND h.state = 'booked' ORDER BY h.updated_at DESC LIMIT 1) AS sold_notice_hours,
     COALESCE((SELECT b.amount_ex_gst = 0 FROM price_book b

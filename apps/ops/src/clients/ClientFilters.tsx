@@ -1,9 +1,10 @@
-// How the list of clients is narrowed beneath its views: by city, how they found us, package, Care person, when their
-// last visit was, the day they joined and a campaign link they came through, every one of them together.
+// How the list of clients is narrowed beneath its views: by city, how they found us, package, whether they wear another
+// brand's hair patch, Care person, when their last visit was, the day they joined and a campaign link they came through, every one of them together.
 
 import { CHANNELS } from "@rules/policy/channels.ts";
 import type { ClientList as Listed, ClientListQuery } from "../api.ts";
 import { clientFilters as copy } from "../content/client-city.ts";
+import { ownPatchList } from "../content/own-patch-list.ts";
 import { useCity } from "../lib/city.ts";
 import { JoinedPeriod } from "../lib/ListNarrowing.tsx";
 import { narrowedBy, Pick } from "../lib/Pick.tsx";
@@ -17,6 +18,23 @@ import { LAST_VISITS } from "./clients-asked.ts";
 function linkChoices(link: string | undefined, offered: Listed | null): (readonly [string, string])[] {
   const links = (offered?.links ?? []).map(({ id, name }) => [id, name] as const);
   return link === undefined || links.some(([id]) => id === link) ? links : [[link, copy.link], ...links];
+}
+
+function OwnPatchPick(props: {
+  readonly query: ClientListQuery;
+  readonly narrow: (asked: Pick<ClientListQuery, "hair_patch">) => void;
+}) {
+  return (
+    <Pick
+      label={ownPatchList.patch}
+      all={ownPatchList.any}
+      value={props.query.hair_patch}
+      choices={[["own", ownPatchList.own]]}
+      onPick={(value) => {
+        props.narrow({ hair_patch: value === "own" ? value : undefined });
+      }}
+    />
+  );
 }
 
 export function ClientFilters(props: {
@@ -62,6 +80,7 @@ export function ClientFilters(props: {
           narrow({ package: value });
         }}
       />
+      <OwnPatchPick query={query} narrow={narrow} />
       <Pick
         label={copy.carePerson}
         all={copy.anyone}

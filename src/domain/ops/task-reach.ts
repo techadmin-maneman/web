@@ -27,6 +27,7 @@ const TASK_RECORDS: Readonly<Record<TaskGroup, PlacedRecord>> = {
   consultation_request: "consultation_request",
   first_fit_to_book: "client",
   patch_ending: "current_patch",
+  patch_service_due: "current_patch",
   fit_details_missing: "visit",
   heard_from_missing: "client",
   replacement_order: "piece",

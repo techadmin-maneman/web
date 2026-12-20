@@ -26,7 +26,8 @@ type HomePrompt =
   | { readonly kind: "address" }
   | {
       readonly kind: "next_visit";
-      readonly type: "service" | "replacement";
+      /** A first fit in the place of another brand's hair patch falling due, as a replacement of ours would be. */
+      readonly type: "service" | "replacement" | "first_fit";
       /** The service of its kind it offers (NextOffer.tier). */
       readonly tier: string | null;
       /** India's day it fell or falls due (NextOffer.due_on). */
@@ -105,13 +106,13 @@ export function promptFacts(
 interface ClientStanding {
   readonly booked: boolean;
   readonly offer: NextOffer | null;
+  /** A first fit offered as their own hair patch falls due (NextVisitFacts.renews). */
+  readonly renews: boolean;
 }
 
-type NextService = NextOffer & { readonly type: "service" | "replacement" };
-
-/** The next service, or the replacement in its place, which the prompt offers; a first fit is Home's card, not a prompt. */
-const nextServiceOf = (offer: NextOffer | null): NextService | null =>
-  offer !== null && offer.type !== "first_fit" ? { ...offer, type: offer.type } : null;
+/** The next service, or what replaces it, which the prompt offers; a first fit after a consultation is Home's card. */
+const nextServiceOf = ({ offer, renews }: ClientStanding): NextOffer | null =>
+  offer !== null && (offer.type !== "first_fit" || renews) ? offer : null;
 
 /**
  * The month the piece in wear falls due, while no replacement is booked and that month may be booked now; none while
@@ -173,7 +174,7 @@ async function replacementPrompt(
   return { kind: "replacement_due", month, tier };
 }
 
-function nextVisitPrompt(next: NextService, replacementMonth: string | null): HomePrompt {
+function nextVisitPrompt(next: NextOffer, replacementMonth: string | null): HomePrompt {
   return {
     kind: "next_visit",
     type: next.type,
@@ -203,7 +204,7 @@ export async function homePrompts({
 }): Promise<HomePrompts> {
   if (row === null) return { prompt: null, invoice: null };
   const tomorrow = addDays(indiaDate(now), 1);
-  const next = nextServiceOf(standing.offer);
+  const next = nextServiceOf(standing);
   const replacementMonth = replacementMonthInReach(row, tomorrow, days);
   const invoice = invoiceOf(row);
   const lead = homePromptOf({

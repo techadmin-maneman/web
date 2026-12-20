@@ -174,6 +174,9 @@ export const ALERT_WORDS = {
   paid_elsewhere_link: (a: { readonly visit: string; readonly link: string; readonly reason: string }) =>
     `Cancel payment link ${a.link} in Razorpay's dashboard, and refund one payment if the client paid both: visit ` +
     `${a.visit} was paid by another link, and this one would not cancel (${a.reason}).`,
+  unserviced_link: (a: { readonly visit: string; readonly link: string; readonly reason: string }) =>
+    `Cancel payment link ${a.link} in Razorpay's dashboard: visit ${a.visit} couldn't be serviced, so nothing is owed, ` +
+    `and the link would not cancel (${a.reason}).`,
   erased_link: (a: { readonly link: string; readonly reason: string }) =>
     `Cancel payment link ${a.link} in Razorpay's dashboard: its client was erased, and it would not cancel ` +
     `(${a.reason}).`,

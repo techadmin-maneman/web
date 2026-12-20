@@ -155,6 +155,15 @@ export interface Rows {
     readonly set_by: string;
     readonly set_at: string;
   };
+  readonly changed_demos: {
+    readonly appointment_id: string;
+    readonly changed_at: string;
+    readonly minutes: number;
+    readonly amount: number;
+    readonly amount_ex_gst: number;
+    readonly gst_percent: number;
+    readonly agreed_at: string | null;
+  };
   readonly channel_attributions: {
     readonly id: string;
     readonly channel_id: string;
@@ -529,6 +538,11 @@ export interface Rows {
     readonly appointment_id: string | null;
     readonly recorded_at: string;
     readonly replaced_at: string | null;
+    readonly brand: string | null;
+    readonly last_service_date: string | null;
+    readonly recorded_from: string | null;
+    readonly recorded_by: string | null;
+    readonly answered_at: string | null;
   };
   readonly custom_orders: {
     readonly id: string;
@@ -1232,6 +1246,8 @@ export interface Rows {
     readonly reference_number: number | null;
     readonly payment_checked_at: string | null;
     readonly closes_at: string | null;
+    readonly cancelled_at: string | null;
+    readonly razorpay_cancelled_at: string | null;
   };
   readonly payments: {
     readonly id: string;
@@ -2452,10 +2468,11 @@ export interface Rows {
   };
   readonly waitlist_entries: {
     readonly id: string;
-    readonly pincode: string;
+    readonly pincode: string | null;
+    readonly city: string | null;
     readonly person_id: string;
     readonly referral_code: string | null;
-    readonly contact_consent_at: string;
+    readonly contact_consent_at: string | null;
     readonly launch_alert: number;
     readonly alerted_at: string | null;
     readonly created_at: string;

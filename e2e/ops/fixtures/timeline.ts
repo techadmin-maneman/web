@@ -119,6 +119,10 @@ export const LEAD_STORY: Timeline = {
       text: null,
     },
     { id: "stands", at: "2027-09-21T12:40:00.000Z", by: NEHA, kind: "follow_up", due: "2027-09-22T07:30:00.000Z" },
+    ...(["untagged", "tagged"] as const).map((event, nth) => ({
+      ...{ ...STAGE, id: `tag ${String(nth)}`, by: NEHA, event, campaign: "Diwali offer" },
+      at: `2027-09-20T12:${nth === 0 ? "50" : "45"}:00.000Z`,
+    })),
     { ...STAGE, id: "lost 2", at: "2027-09-20T12:41:00.000Z", by: NEHA, event: "reopened" },
     {
       ...{ ...STAGE, id: "lost 1", at: "2027-09-19T12:41:00.000Z", by: NEHA, event: "lost", reason: "The price" },

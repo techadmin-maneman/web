@@ -254,6 +254,8 @@ async function choosingTier(page: Page) {
             replace_after_months: 6,
             due_on: indiaDay(10),
             replacement_opens_on: indiaDay(-5),
+            last_service_on: null,
+            next_service_on: null,
           },
         }
       : me,

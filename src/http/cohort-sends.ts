@@ -8,6 +8,7 @@ import {
   cohortCalls,
   cohortSendPlan,
   cohortSendStatements,
+  SEND_PART,
   writtenSends,
   type CohortSendPart,
   type CohortSentTo,
@@ -76,23 +77,30 @@ export async function sendToCohort(
   const chosen = REACHED_STATUSES.filter((status) => whom === "both" || whom === status);
   const sending = chosen.flatMap((status) => plan[status].sending);
   if (sending.length === 0) return "nobody_to_send";
-  const { sends, statements } = await cohortSendStatements(db, { to, template, sending, gapDays, now });
-  const ids = sends.map((send) => send.id);
-  const entry = opsEntry(
-    { actor: actorOf(c), requestId: c.var.requestId, now },
-    "cohort.send",
-    { kind: to.kind, id: String(to.id) },
-    { template, whom, sent: ids.length, to_call: chosen.reduce((sum, status) => sum + plan[status].toCall, 0) },
-  );
-  await db.batch([...statements, auditStatementCountingSends(db, entry, now, ids)]);
-  const written = await writtenSends(db, sends);
+  const went = new Set<string>();
+  // A part's people, messages and entry are written together, and its messages queued before the next part, so one that
+  // fails leaves those before it sent, and asking again sends only to the rest.
+  for (let from = 0; from < sending.length; from += SEND_PART) {
+    const part = sending.slice(from, from + SEND_PART);
+    const { sends, statements } = await cohortSendStatements(db, { to, template, sending: part, gapDays, now });
+    const ids = sends.map((send) => send.id);
+    const toCall = from === 0 ? chosen.reduce((sum, status) => sum + plan[status].toCall, 0) : 0;
+    const entry = opsEntry(
+      { actor: actorOf(c), requestId: c.var.requestId, now },
+      "cohort.send",
+      { kind: to.kind, id: String(to.id) },
+      { template, whom, sent: ids.length, to_call: toCall },
+    );
+    await db.batch([...statements, auditStatementCountingSends(db, entry, now, ids)]);
+    const written = await writtenSends(db, sends);
+    await queuePacedMessages(
+      c,
+      written.map((send) => ({ id: send.messageId, delaySeconds: send.delaySeconds })),
+    );
+    for (const send of written) went.add(send.personId);
+  }
   // Confirmed at once by another, or a second tap: this one wrote no one, so it has no entry of its own.
-  if (written.length === 0) return "nobody_to_send";
-  await queuePacedMessages(
-    c,
-    written.map((send) => ({ id: send.messageId, delaySeconds: send.delaySeconds })),
-  );
-  const went = new Set(written.map((send) => send.personId));
+  if (went.size === 0) return "nobody_to_send";
   const wentTo = (status: ReachedStatus): CohortSendCounts =>
     countsOf(plan[status], plan[status].sending.filter(({ id }) => chosen.includes(status) && went.has(id)).length);
   return { not_contacted: wentTo("not_contacted"), contacted: wentTo("contacted"), sent: true };

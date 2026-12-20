@@ -1,7 +1,7 @@
 // What each route of a person's page asks of whoever calls it: the page, its tabs and what is changed there, each kept
 // to the caller's cities. Part of the console's list (./console-routes.ts).
 
-import { inOwnPlaces, orGrowthsLead, type RouteNeed } from "./route-need.ts";
+import { inOwnPlaces, orGrowthsLead, readFromAnyPlace, type RouteNeed } from "./route-need.ts";
 
 export const CLIENT_ROUTES: Readonly<Record<string, RouteNeed>> = {
   "GET /api/clients/{id}": inOwnPlaces("clients_care", "view"),
@@ -33,6 +33,7 @@ export const CLIENT_ROUTES: Readonly<Record<string, RouteNeed>> = {
   "POST /api/clients/{id}/second-number/release": inOwnPlaces("clients_care", "manage"),
   "POST /api/clients/{id}/address/suggestions": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/address": orGrowthsLead("clients_care", "act"),
+  "GET /api/cities/to-find": readFromAnyPlace(["clients_care", "growth"]),
   "POST /api/clients/{id}/city": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/birth-year": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/current-patch": orGrowthsLead("clients_care", "act"),

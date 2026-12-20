@@ -9,7 +9,7 @@ import { READ_CAP } from "../../../src/domain/ops/tasks.ts";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request, savedAddress } from "../helpers.ts";
 import { person } from "./ops-clients-fixtures.ts";
-import { anAddress, aPackage, aPayment, aRefund } from "../fixtures/index.ts";
+import { aHold, anAddress, aPackage, aPayment, aPerson, aRefund, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { enforce, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
 
@@ -168,7 +168,14 @@ describe("GET /api/clients", () => {
     });
   });
 
-  it("narrows to those a campaign link brought, by a visit or a chat, and offers only links that brought someone", async () => {
+  it("offers no package that only a lead has", async () => {
+    await aPackage({ code: "leads_own", firstFit: 3000000, name: "Nobody fitted yet" });
+    await aPerson({ name: "Dev Lead", package: "leads_own" });
+    const { packages } = await (await request(ops, "/api/clients")).json<{ packages: { code: string }[] }>();
+    expect(packages.map(({ code }) => code)).not.toContain("leads_own");
+  });
+
+  it("narrows to those a campaign link brought, by a visit or a chat, and offers only links that brought one", async () => {
     const link = (id: string, name: string, code: string) =>
       writeRow(
         "campaign_links",
@@ -207,8 +214,9 @@ describe("GET /api/clients", () => {
     await touch("t1", DIWALI, KABIR, "site");
     await touch("t2", DIWALI, KABIR, "whatsapp");
     await touch("t3", DIWALI, ARJUN, "whatsapp");
-    // A visitor the link brought whom we do not know yet is nobody on the list.
+    // A visitor the link brought whom we do not know yet is nobody on the list, and a lead is on another.
     await touch("t4", QUIET, null, "site");
+    await touch("t5", QUIET, (await aPerson({ name: "Dev Lead" })).id ?? "", "site");
 
     expect(await names(`?link=${DIWALI}`)).toEqual(["Kabir Suri", "Arjun Shah"]);
     expect(await names(`?link=${QUIET}`)).toEqual([]);
@@ -377,5 +385,98 @@ describe("Leads and Clients", () => {
       ["Rohit Malhotra", true],
       ["Vikram Sethi", true],
     ]);
+  });
+});
+
+describe("those who wear another brand's hair patch", () => {
+  const IMRAN = "11111111-1111-4111-8111-111111111117";
+  const SAMEER = "11111111-1111-4111-8111-111111111118";
+  const own = async (query = "") =>
+    (await request(ops, `/api/clients?hair_patch=own${query}`)).json<{
+      clients: { id: string; own_patch: object | null }[];
+      counts: object;
+    }>();
+  const patch = (personId: string, of: object) =>
+    writeRow(
+      "current_patches",
+      { kind: "silk", recorded_at: "2026-08-01T06:00:00.000Z" },
+      {
+        ...{ id: crypto.randomUUID(), person_id: personId },
+        ...of,
+      },
+    );
+
+  beforeEach(async () => {
+    await person(IMRAN, "Imran Qureshi", "+919810000007");
+    await person(SAMEER, "Sameer Anand", "+919810000008");
+    // Imran booked one online, done on 10 August; Sameer had two, the last on 12 September, and the next is booked.
+    for (const [id, start, status] of [
+      [IMRAN, "2026-08-10T04:30:00.000Z", "completed"],
+      [SAMEER, "2026-08-12T04:30:00.000Z", "completed"],
+      [SAMEER, "2026-09-12T04:30:00.000Z", "completed"],
+      [SAMEER, "2026-10-12T04:30:00.000Z", "scheduled"],
+    ] as const)
+      await aVisit({ person_id: id, type: "service", tier: "own_patch", status, window_start: start });
+    await patch(IMRAN, { kind: "not_known", recorded_from: "booking", recorded_at: "2026-08-05T06:00:00.000Z" });
+    const demo = { recorded_from: "demo", replaced_at: "2026-09-01T06:00:00.000Z" };
+    await patch(SAMEER, { ...demo, recorded_at: "2026-08-02T06:00:00.000Z" });
+    const changed = {
+      recorded_from: "console",
+      recorded_by: "priya@maneman.in",
+      recorded_at: "2026-09-01T06:00:00.000Z",
+    };
+    await patch(SAMEER, { ...changed, brand: "Norvane", ends_month: "2027-05", last_service_date: "2026-07-01" });
+    // Rohit's is from before we fitted him, so he wears ours now.
+    await patch(ROHIT, { brand: "Norvane" });
+  });
+
+  it("are listed the soonest due first, with how they were marked and their services", async () => {
+    const { clients, counts } = await own();
+    expect(clients.map(({ id, own_patch }) => [id, own_patch])).toEqual([
+      [
+        IMRAN,
+        {
+          ...{ brand: null, kind: "not_known", ends_month: null },
+          ...{ added_at: "2026-08-05T06:00:00.000Z", added_from: "booking", added_by: null },
+          ...{ services_done: 1, last_service_on: "2026-08-10", next_service_on: "2026-09-09" },
+        },
+      ],
+      [
+        SAMEER,
+        {
+          ...{ brand: "Norvane", kind: "silk", ends_month: "2027-05" },
+          ...{ added_at: "2026-08-02T06:00:00.000Z", added_from: "demo", added_by: null },
+          ...{ services_done: 2, last_service_on: "2026-09-12", next_service_on: "2026-10-12" },
+        },
+      ],
+    ]);
+    expect(counts).toMatchObject({ all: 2, booked: 1, nothing_booked: 1 });
+    expect((await own("&view=booked")).clients.map(({ id }) => id)).toEqual([SAMEER]);
+    const everyone = (await (await request(ops, "/api/clients")).json<{ clients: { own_patch: unknown }[] }>()).clients;
+    expect(everyone).toHaveLength(7);
+    expect(everyone.every(({ own_patch: none }) => none === null)).toBe(true);
+  });
+
+  it("are added by whoever on staff booked the service that marked them", async () => {
+    const { id: visitId = "" } = await aVisit({
+      ...{ person_id: IMRAN, type: "service", tier: "own_patch", window_start: "2026-10-01T04:30:00.000Z" },
+    });
+    const { id: technician = "" } = await aTechnician();
+    const { id: hold = "" } = await aHold({
+      ...{ person_id: IMRAN, technician_id: technician, appointment_id: visitId, state: "booked", booked_from: "ops" },
+    });
+    await env.DB.prepare("UPDATE current_patches SET appointment_id = ?2 WHERE person_id = ?1")
+      .bind(IMRAN, visitId)
+      .run();
+    await writeRow(
+      "audit_log",
+      { at: NOW.toISOString(), actor_kind: "staff", surface: "ops" },
+      {
+        ...{ actor: "priya@maneman.in", action: "visit.book", subject_kind: "person", subject_id: IMRAN },
+        detail: JSON.stringify({ hold_id: hold }),
+      },
+    );
+    const [imran] = (await own()).clients;
+    expect(imran).toMatchObject({ id: IMRAN, own_patch: { added_from: "booking", added_by: "priya@maneman.in" } });
   });
 });

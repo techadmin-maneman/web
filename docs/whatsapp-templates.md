@@ -45,7 +45,7 @@ https://maneman.in`. Each goes under its English template's name, as that templa
 ## The batch of ADR 0420
 
 Seventeen next versions, each sent in place of the one before it since all were approved on 20 December 2026, and five
-about the service of someone's own hair patch, approved the same day, which nothing sends yet. `node scripts/ops/whatsapp-templates.ts` prints each with its
+about the service of someone's own hair patch, approved the same day. `node scripts/ops/whatsapp-templates.ts` prints each with its
 category, buttons and samples, and `--language hi` the seven that are in Hindi too.
 
 | Next version                                                                                                           | Takes over from             | In Hindi |
@@ -64,7 +64,8 @@ category, buttons and samples, and `--language hi` the seven that are in Hindi t
 | `no_show_waived_credit_v3`                                                                                             | `no_show_waived_credit_v2`  |          |
 
 The five: `own_patch_welcome_v1` and `own_patch_nudge_v1` (marketing), `own_patch_booked_v1`, `own_patch_reminder_v1` and
-`own_patch_care_v1` (utility), in English alone.
+`own_patch_care_v1` (utility), in English alone. Who gets each is
+[ADR 0425](decisions/0425-clients-who-wear-their-own-hair-patch.md)'s.
 
 The next batch goes the same way:
 

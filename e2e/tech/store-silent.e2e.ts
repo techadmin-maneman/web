@@ -340,7 +340,7 @@ const sheets: readonly (readonly [string, Asked])[] = [
     "Can't be serviced",
     {
       type: "service",
-      ownPatch: { accepted_at: "2026-11-01T06:00:00.000Z", asked_at: null, asks: 0 },
+      ownPatch: { accepted_at: "2026-11-01T06:00:00.000Z", asked_at: null, asks: 0, price: null },
       through: ["before_photos"],
       path: "/checklist",
       title: steps.cannotService.title,

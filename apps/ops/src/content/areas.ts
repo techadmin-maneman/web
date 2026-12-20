@@ -42,10 +42,18 @@ export const areas = {
       keptWhole(
         alerts === 0 ? "No one will be messaged" : `Messages ${String(alerts)} ${alerts === 1 ? "person" : "people"}`,
       ),
-    rows: { waiting: "Waiting", alerts: "Opted in", referred: "Referred" },
+    rows: {
+      waiting: "Waiting",
+      /** Those who gave the pincode's city and no pincode. */
+      inCity: (city: string) => `In ${city}, no pincode`,
+      alerts: "Opted in",
+      referred: "Referred",
+    },
     /** One line a pincode, for a save on Served. */
     line: (pincode: string, area: string, people: number) =>
       keptWhole(`${pincode}, ${area}: ${String(people)} opted in.`),
+    /** And one a city, for those who gave it and no pincode. */
+    cityLine: (city: string, people: number) => keptWhole(`${city}, no pincode: ${String(people)} opted in.`),
     /**
      * What each of them gets. The words are those of the launch alert the
      * queue sends (`inForce`, src/config/template-versions.ts);
@@ -405,10 +413,20 @@ export const areas = {
 export const waitlist = {
   /** Beside the page's title: everyone waiting, "and more" where the list holds only the first. */
   waitingCount: (count: number, more: boolean) => keptWhole(`${quantity(count)}${more ? "+" : ""} waiting`),
-  columns: ["Pincode", "Area", "Waiting", "Oldest", "Referred", "Opted in"],
+  columns: ["Pincode", "Area", "City", "Waiting", "Oldest", "Referred", "Opted in"],
   narrow: "Filter the waitlist",
   /** A pincode the service area does not hold, which is added before it is marked live. */
   notHeld: "Not in service area",
+  /** Those who gave a city alone: what their row says, and the button's whole name. */
+  noPincode: "No pincode",
+  who: (place: string) => keptWhole(`No pincode, ${place}: see who is waiting`),
+  /** Their names, beside the list. */
+  people: {
+    sub: "No pincode given",
+    added: (isLead: boolean, day: string) => `${isLead ? "Lead" : "Client"} · Added ${day}`,
+    optedIn: "Opted in",
+    noConsent: "No consent",
+  },
   /** A pincode we already come to. Our words: the board draws only those waiting. */
   live: "Live",
   choose: (pincode: string, area: string) => keptWhole(`Mark ${pincode} live, ${area}`),

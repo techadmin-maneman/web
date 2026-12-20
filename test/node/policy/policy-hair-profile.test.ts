@@ -57,6 +57,7 @@ describe("a client's hair profile", () => {
     // A first fit measures the head again before the piece goes on.
     expect(takesProfile("first_fit", false)).toBe(true);
     expect(takesProfile("service", false)).toBe(false);
+    expect(takesProfile("service", false, true)).toBe(true);
     expect(takesProfile("replacement", false)).toBe(false);
     // The card puts it just before the after photographs: on a one visit, once the product is chosen and fitted. A
     // consultation takes no after set, so there it comes just before the outcome.
@@ -73,6 +74,15 @@ describe("a client's hair profile", () => {
     ]);
     expect(cardStepsFor("first_fit", false)).toEqual(cardStepsFor("first_fit", true));
     expect(cardStepsFor("service", false)).toEqual(stepsFor("service"));
+    // A service of a patch we did not supply takes it, as we have never measured who wears one.
+    expect(cardStepsFor("service", false, true)).toEqual([
+      "before_photos",
+      "checklist",
+      "consumables",
+      "profile",
+      "after_photos",
+      "outcome",
+    ]);
   });
 
   it("asks no consent of its own for the history", () => {

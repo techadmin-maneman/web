@@ -8,6 +8,7 @@ import { z } from "@hono/zod-openapi";
 import { addPincode, serviceArea, setServiceArea } from "../../domain/clients/service-area.ts";
 import { deletePincode } from "../../domain/clients/pincode-delete.ts";
 import { cityOfPincode } from "../../domain/cities/cities.ts";
+import { waitingByCity } from "../../domain/booking/waitlist.ts";
 import { listCities, switchedOffCities } from "../../domain/cities/cities.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
@@ -30,6 +31,12 @@ const serviceAreaRoute = opsRoute({
         z
           .object({
             pincodes: z.array(AreaSchema),
+            cities_waiting: z
+              .array(z.object({ city: z.string(), waiting: z.number().int(), to_alert: z.number().int() }).strict())
+              .openapi({
+                description:
+                  "Those who gave a city and no pincode, still to hear of a launch there: the first in it tells those who agreed.",
+              }),
             cities: z.array(z.string()).openapi({ description: "Our cities, which a pincode added must be in." }),
             off_cities: z.array(z.string()).openapi({
               description: "Cities switched off, not served or not offered: serving a pincode in one switches it on.",
@@ -166,8 +173,9 @@ const setServiceAreaRoute = opsRoute({
 
 export function registerOpsServiceArea(app: App): void {
   app.openapi(serviceAreaRoute, async (c) => {
-    const [pincodes, cities, off, active, here] = await Promise.all([
+    const [pincodes, waiting, cities, off, active, here] = await Promise.all([
       serviceArea(c.env.DB),
+      waitingByCity(c.env.DB),
       listCities(c.env.DB),
       switchedOffCities(c.env.DB),
       activeWithinReach(c, "pincode", { level: "view", area: "growth" }),
@@ -176,6 +184,7 @@ export function registerOpsServiceArea(app: App): void {
     return c.json(
       {
         pincodes: pincodes.filter((each) => reachesCity(here, each.city)),
+        cities_waiting: waiting.filter((each) => reachesCity(here, each.city)),
         cities: cities.map((city) => city.name).filter((city) => reachesCity(here, city)),
         off_cities: off.filter((city) => reachesCity(here, city)),
         active_clients: Object.fromEntries(active),

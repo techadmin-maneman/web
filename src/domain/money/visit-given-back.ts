@@ -8,6 +8,9 @@ import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
 import { restoreRedeemedIf } from "./credits.ts";
+import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
+import { closeLinkUnpaid } from "./payment-link-close.ts";
+import type { LinkDeps } from "./payment-links.ts";
 import { GIVEN_BACK } from "./payment-refunds.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
 
@@ -60,14 +63,15 @@ export async function giveBackInFull(
 
 /**
  * A service closed as "Can't be serviced": the payment made for it goes back in full, or the credit it was booked on,
- * each once; one had free by a code owes nothing.
+ * each once, and a link not yet paid closes; one had free by a code owes nothing.
  */
 export async function refundUnserviced(
   db: D1Database,
-  deps: GivingBack,
+  deps: GivingBack & Pick<LinkDeps, "log">,
   appointmentId: string,
   now: Date,
 ): Promise<void> {
+  await closeLinkUnpaid(db, deps, appointmentId, now);
   await restoreRedeemedIf(db, appointmentId, now, { sql: "TRUE", values: [] }).run();
   const paid = await db
     .prepare(
@@ -79,6 +83,23 @@ export async function refundUnserviced(
     .first<{ razorpay_payment_id: string }>();
   if (paid === null) return;
   await giveBackInFull(db, deps, { appointmentId, razorpayPaymentId: paid.razorpay_payment_id }, now);
+}
+
+/**
+ * A link made, or its payment landed, as or after its visit closed as one that couldn't be serviced: the link closes
+ * unpaid, or the payment goes back too.
+ */
+export async function refundIfUnserviced(
+  db: D1Database,
+  deps: GivingBack & Pick<LinkDeps, "log">,
+  appointmentId: string,
+  now: Date,
+): Promise<void> {
+  const unserviced = await db
+    .prepare("SELECT 1 FROM visit_outcomes WHERE appointment_id = ?1 AND partial_reason = ?2")
+    .bind(appointmentId, CANNOT_SERVICE)
+    .first();
+  if (unserviced !== null) await refundUnserviced(db, deps, appointmentId, now);
 }
 
 /** The client's word that the visit's payment is on its way back, queued once. */

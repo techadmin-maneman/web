@@ -35,7 +35,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
 | Two records of one client merged | `second_numbers`, `people` | A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing | The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand |
-| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits | Adding the rows since `<T>`, checked against Razorpay's dashboard |
+| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `changed_demos`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
@@ -79,6 +79,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
 - [care_owners](#care_owners): Each client's named Care person, given at their first chat and moved by a Customer Care manager (ADR 0131).
 - [care_weekly_off](#care_weekly_off): Each Care team member's weekly days off, as a Customer Care manager sets them (ADR 0134).
+- [changed_demos](#changed_demos): A demo made a service of the client's own hair patch: its price, once agreed (ADR 0425).
 - [channel_attributions](#channel_attributions): A person who came through a partner's code, and what the friend and the partner earned once fitted (ADR 0123).
 - [chat_messages](#chat_messages): Every message in a Care inbox thread: what the client wrote, our replies, and notes only staff see (ADR 0129).
 - [chat_photos](#chat_photos): The photographs in Care's chats, each an object in the client photos bucket: one a client sent on WhatsApp or Instagram, copied from there, and one staff sent with a reply (ADR 0410).
@@ -96,7 +97,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [client_reports](#client_reports): Each issue a client reports from the app, numbered as MM-ISS-0032, with its category, their words, the Care chat it went into, and when Care closed it or the client marked it sorted or reopened it (ADR 0259).
 - [cohort_sends](#cohort_sends): Growth's WhatsApp messages to a cohort's members, a PostHog cohort's or one of people who have not booked yet: a row for each member a send queued one for, with its template, so no one gets one twice within the gap (ADRs 0367 and 0391).
 - [consents](#consents): What each person agreed to, under which notice's version, and where (ADR 0094). Rows are only ever added (ADR 0042, ADR 0049).
-- [consultation_requests](#consultation_requests): A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).
+- [consultation_requests](#consultation_requests): A consultation asked for with self-serve booking off, for ops to fix the hour (ADR 0060).
 - [consumable_shortfalls](#consumable_shortfalls): A job that used less than its service expects, or nothing where a visit always uses something, with the technician's reason; one row a visit, open until ops close its task (ADR 0222).
 - [consumable_usage](#consumable_usage): What each service, a kind of visit at a tier of the price book, is expected to use of each consumable: where the technician's steppers start (ADR 0087).
 - [consumables](#consumables): The consumables ops keep: name, unit, SKU, what one costs, the reorder levels, the day it is retired from, and FSM's part for it (ADR 0087).
@@ -111,7 +112,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [crm_contact_updates](#crm_contact_updates): A client's contact change still owed to their CRM lead, which the sweeper sends again until the lead has it (ADR 0203).
 - [cron_jobs](#cron_jobs): Each job of the cron, and how many runs in a row it has failed (ADR 0067).
 - [cron_runs](#cron_runs): One row: when the cron's latest run started and its last finished run ended, so a run cut short is told by the next.
-- [current_patches](#current_patches): The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Growth's call comes two weeks before, and that they asked not to be called (ADR 0407).
+- [current_patches](#current_patches): The hair patch a person wears that we did not supply, a row each time it is recorded, the last standing: its brand, its type, the month it was fitted and the month it is due to be replaced, which Growth's call comes two weeks before, when another place last serviced it, where it was recorded, and that they asked not to be called (ADR 0407, ADR 0425).
 - [custom_orders](#custom_orders): Each hair system made for one client to their exact spec: the spec, supplier and price, its payment link and payment, and the order it was bought on (ADR 0174).
 - [deletion_requests](#deletion_requests): A client's request to be erased, waiting for ops, and what ops decided (ADR 0042, ADR 0078).
 - [demand_events](#demand_events): The calendar of uplifts ops keep, each an event in a city or every city, which lifts the forecast's baseline (ADR 0179).
@@ -274,7 +275,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [visit_positions](#visit_positions): Where a technician is on a visit, the latest reading alone, from check-in to the close; deleted then, or by the sweep after 12 hours (ADR 0248).
 - [visit_ratings](#visit_ratings): A client's stars for a visit done, one a visit, kept with its technician for their figure on Me, and whether it was low when given, which opens a Tasks row for Care (ADR 0260).
 - [visitors](#visitors): Each browser the site's visitor cookie names, with the reference its WhatsApp messages end with, and the person once a number names them (ADR 0288).
-- [waitlist_entries](#waitlist_entries): Someone waiting for us to reach their pincode, and whether they were told it launched (ADR 0048).
+- [waitlist_entries](#waitlist_entries): Someone waiting for us to reach their pincode, or their city, and whether they were told it launched (ADR 0424).
 - [word_versions](#word_versions): Every wording a line of the site or a WhatsApp message has had on the Words page; the newest is in force (ADR 0126).
 - [zoho_access_tokens](#zoho_access_tokens): Each Zoho client's access token, the CRM's, FSM's and Books', and the lease one caller holds while it asks for a new one (ADR 0070, ADR 0110).
 - [zones](#zones): A region made of cities, as NCR is, which a grant of staff access may name (ADR 0109).
@@ -283,7 +284,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 
 Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 
-Made by `0008_profile.sql`; changed by `0028_address_pin.sql`, `0056_task_owners.sql`, `0225_address_pin_approximate.sql`.
+Made by `0008_profile.sql`; changed by `0028_address_pin.sql`, `0056_task_owners.sql`, `0225_address_pin_approximate.sql`, `0292_waitlist_by_city.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -313,6 +314,8 @@ Made by `0008_profile.sql`; changed by `0028_address_pin.sql`, `0056_task_owners
 Indexes:
 
 - `addresses_by_person`: on (`person_id`, `replaced_at`)
+
+Triggers: `addresses_end_city_waiting`.
 
 ## alerts
 
@@ -563,6 +566,22 @@ Made by `0117_care_days_off.sql`.
 | `weekday` | INTEGER | no |  | primary key |  |
 | `set_by` | TEXT | no |  |  |  |
 | `set_at` | TEXT | no |  |  |  |
+
+## changed_demos
+
+A demo made a service of the client's own hair patch: its price, once agreed (ADR 0425).
+
+Made by `0295_demos_to_services.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `appointment_id` | TEXT | no |  | primary key; → `appointments.id` |  |
+| `changed_at` | TEXT | no |  |  |  |
+| `minutes` | INTEGER | no |  |  | How long the service takes, from then. |
+| `amount` | INTEGER | no |  |  | In paise: the price with GST, and its parts. |
+| `amount_ex_gst` | INTEGER | no |  |  |  |
+| `gst_percent` | INTEGER | no |  |  |  |
+| `agreed_at` | TEXT | yes |  |  | When the client agreed, to our care line and this price; null until they have. |
 
 ## channel_attributions
 
@@ -932,7 +951,7 @@ Triggers: `consents_no_delete`, `consents_no_update`.
 
 ## consultation_requests
 
-A consultation asked for while self-serve booking is off, for ops to fix the hour (ADR 0060).
+A consultation asked for with self-serve booking off, for ops to fix the hour (ADR 0060).
 
 Made by `0032_consultation_requests.sql`; changed by `0056_task_owners.sql`, `0061_one_visit.sql`, `0063_discount_codes.sql`.
 
@@ -1290,9 +1309,9 @@ Made by `0068_cron_runs.sql`.
 
 ## current_patches
 
-The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Growth's call comes two weeks before, and that they asked not to be called (ADR 0407).
+The hair patch a person wears that we did not supply, a row each time it is recorded, the last standing: its brand, its type, the month it was fitted and the month it is due to be replaced, which Growth's call comes two weeks before, when another place last serviced it, where it was recorded, and that they asked not to be called (ADR 0407, ADR 0425).
 
-Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`.
+Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`, `0293_patch_brand.sql`, `0296_patch_answers.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1305,10 +1324,16 @@ Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`.
 | `appointment_id` | TEXT | yes |  | → `appointments.id` | The visit a technician recorded it at; null where Care did. |
 | `recorded_at` | TEXT | no |  |  |  |
 | `replaced_at` | TEXT | yes |  |  | When another took its place; null for the one they wear now. |
+| `brand` | TEXT | yes |  |  | Whose hair patch a person wears and when another place last serviced it (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md), beside its type and months. Null where nobody has said, or it is not known. |
+| `last_service_date` | TEXT | yes |  |  | India's day. |
+| `recorded_from` | TEXT | yes |  |  | Where it was recorded, and the member of staff who did in the console; null on rows from before they were kept. |
+| `recorded_by` | TEXT | yes |  |  |  |
+| `answered_at` | TEXT | yes |  |  | When the client answered the questions about it before a visit, so they are asked once, whatever they left empty (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md). |
 
 Indexes:
 
 - `current_patches_ending`: on (`ends_month`), where `replaced_at IS NULL AND calls_stopped_at IS NULL AND ends_month IS NOT NULL`
+- `current_patches_last_service`: on (`last_service_date`), where `replaced_at IS NULL AND last_service_date IS NOT NULL`
 - `current_patches_now`: unique on (`person_id`), where `replaced_at IS NULL`
 - `current_patches_person`: on (`person_id`)
 
@@ -2550,7 +2575,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2589,7 +2614,7 @@ Triggers: `client_app_alerts_beside_messages`, `client_app_alerts_beside_message
 
 That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).
 
-Made by `0281_own_patch_service.sql`.
+Made by `0281_own_patch_service.sql`; changed by `0295_demos_to_services.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2697,7 +2722,7 @@ Indexes:
 
 The Razorpay payment link a consultation and fit in one visit is paid by once the client is fitted: one a visit, the product and its price, when Razorpay made and texted it, and the payment that paid it (ADR 0105).
 
-Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`.
+Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2720,6 +2745,8 @@ Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `00
 | `reference_number` | INTEGER | yes |  |  |  |
 | `payment_checked_at` | TEXT | yes |  |  |  |
 | `closes_at` | TEXT | yes |  |  |  |
+| `cancelled_at` | TEXT | yes |  |  | When a link was closed unpaid with its visit, as one that couldn't be serviced; null on any other. |
+| `razorpay_cancelled_at` | TEXT | yes |  |  | When Razorpay said it closed such a link to payment; null while it may still take one. |
 
 Indexes:
 
@@ -5118,18 +5145,19 @@ Indexes:
 
 ## waitlist_entries
 
-Someone waiting for us to reach their pincode, and whether they were told it launched (ADR 0048).
+Someone waiting for us to reach their pincode, or their city, and whether they were told it launched (ADR 0424).
 
-Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`.
+Made by `0021_referrals.sql`; changed by `0037_cron_indexes.sql`, `0292_waitlist_by_city.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
-| `pincode` | TEXT | no |  |  |  |
+| `pincode` | TEXT | yes |  |  | Null for someone who waits for a city, whose pincode we do not know. |
+| `city` | TEXT | yes |  |  | The city they wait for, or the one the pincode was in as they joined; null where neither was known. |
 | `person_id` | TEXT | no |  | → `people.id` |  |
 | `referral_code` | TEXT | yes |  | → `referral_codes.code` |  |
-| `contact_consent_at` | TEXT | no |  |  |  |
-| `launch_alert` | INTEGER | no | `0` |  | Whether they asked to be told when we launch there, and when we told them. |
+| `contact_consent_at` | TEXT | yes |  |  | When they agreed to be contacted: joining by pincode, or before staff said their city; null where they never had. |
+| `launch_alert` | INTEGER | no | `0` |  | Whether they asked to be told when we launch there, and when we told them. Never asked of a place by city. |
 | `alerted_at` | TEXT | yes |  |  |  |
 | `created_at` | TEXT | no |  |  |  |
 
@@ -5138,6 +5166,7 @@ Indexes:
 - A `UNIQUE` constraint: unique on (`pincode`, `person_id`)
 - `waitlist_entries_by_person`: on (`person_id`)
 - `waitlist_entries_by_pincode`: on (`pincode`, `created_at`)
+- `waitlist_entries_once_a_city`: unique on (`city`, `person_id`), where `pincode IS NULL`
 
 ## word_versions
 

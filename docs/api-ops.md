@@ -20919,7 +20919,7 @@ Drives between jobs, planned against taken, by technician and city, and the driv
 
 ### GET /api/waitlist
 
-Who is waiting in the caller's cities, by pincode, the longest wait first
+Who is waiting in the caller's cities, by pincode or by city alone, the longest wait first
 
 **200**: Areas with someone waiting
 
@@ -20933,7 +20933,15 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
         "type": "object",
         "properties": {
           "pincode": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for those who gave a city and no pincode, one row for each city."
           },
           "area": {
             "anyOf": [
@@ -20955,6 +20963,17 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
                 "type": "null"
               }
             ]
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its city, with the state where it is none of ours; null for a pincode India Post does not list."
           },
           "served": {
             "type": "boolean"
@@ -20989,13 +21008,14 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
           },
           "alerts": {
             "type": "integer",
-            "description": "How many asked to be told when we launch."
+            "description": "How many asked to be told when we launch; with no pincode, how many agreed to hear from us."
           }
         },
         "required": [
           "pincode",
           "area",
           "city",
+          "place",
           "served",
           "launched_at",
           "waiting",
@@ -21064,6 +21084,136 @@ Who is waiting in the caller's cities, by pincode, the longest wait first
 }
 ```
 
+### GET /api/waitlist/people
+
+Those who wait for a city and gave no pincode, by name, the longest wait first
+
+**200**: The people; none for a city nobody waits for, or outside the caller's
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty for someone who has given none."
+          },
+          "mobile": {
+            "type": "string"
+          },
+          "is_lead": {
+            "type": "boolean"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hears": {
+            "type": "boolean",
+            "description": "Whether we may message them when we launch there."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mobile",
+          "is_lead",
+          "added_at",
+          "hears"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "people"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: no city given
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/pincodes/{pin}/launch
 
 Launch a pincode: without confirm, what it would send; with it, the launch
@@ -21088,8 +21238,13 @@ Request body:
     "waiting": {
       "type": "integer"
     },
+    "in_city": {
+      "type": "integer",
+      "description": "How many more wait for its city, with no pincode given, and are still to hear."
+    },
     "alerts": {
-      "type": "integer"
+      "type": "integer",
+      "description": "How many of both it messages."
     },
     "launched": {
       "type": "boolean"
@@ -21102,6 +21257,7 @@ Request body:
   "required": [
     "pincode",
     "waiting",
+    "in_city",
     "alerts",
     "launched",
     "city_off"
@@ -29343,6 +29499,30 @@ Every pincode we hold, its city, and whether a technician goes there
         "$ref": "#/components/schemas/ServedPincode"
       }
     },
+    "cities_waiting": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "to_alert": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "city",
+          "waiting",
+          "to_alert"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Those who gave a city and no pincode, still to hear of a launch there: the first in it tells those who agreed."
+    },
     "cities": {
       "type": "array",
       "items": {
@@ -29367,6 +29547,7 @@ Every pincode we hold, its city, and whether a technician goes there
   },
   "required": [
     "pincodes",
+    "cities_waiting",
     "cities",
     "off_cities",
     "active_clients"
@@ -35321,6 +35502,100 @@ Request body:
 }
 ```
 
+### GET /api/cities/to-find
+
+The cities a person may be said to be in: where we come, then every other in India
+
+**200**: The cities
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "served": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Where we come, in the console's order."
+    },
+    "waitlist": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ours": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "ours"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Where we do not yet: those of ours first, then the rest by name."
+    }
+  },
+  "required": [
+    "served",
+    "waitlist"
+  ],
+  "additionalProperties": false
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/city
 
 Set the city a client is in, which their address's wins over
@@ -35341,7 +35616,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names city for none of ours
+**400**: invalid_request: fields names city for none we know
 
 ```json
 {
@@ -47740,6 +48015,17 @@ Request body:
           "paid": {
             "type": "integer",
             "description": "What they have paid, less what was refunded, in paise."
+          },
+          "own_patch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListedOwnPatch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their own hair patch, narrowed to those who wear one; null otherwise."
           }
         },
         "required": [
@@ -47751,7 +48037,8 @@ Request body:
           "next_visit",
           "under_way",
           "package",
-          "paid"
+          "paid",
+          "own_patch"
         ],
         "additionalProperties": false
       }
@@ -47874,6 +48161,125 @@ Request body:
     "packages",
     "care_people",
     "links"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ListedOwnPatch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "brand": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "none",
+        "mono",
+        "french_lace",
+        "silk",
+        "skin",
+        "other",
+        "not_known"
+      ]
+    },
+    "ends_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month it is due to be replaced."
+    },
+    "added_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the first one of theirs was recorded."
+    },
+    "added_from": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "console",
+            "demo",
+            "service",
+            "booking",
+            "questions"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where that was; null on those from before it was kept."
+    },
+    "added_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The member of staff who recorded it, or booked the service that did, by e-mail; null for anyone else."
+    },
+    "services_done": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The services of it we have done."
+    },
+    "last_service_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day it was last serviced, by us or elsewhere."
+    },
+    "next_service_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day its next service falls due; null with no last one known."
+    }
+  },
+  "required": [
+    "brand",
+    "kind",
+    "ends_month",
+    "added_at",
+    "added_from",
+    "added_by",
+    "services_done",
+    "last_service_on",
+    "next_service_on"
   ],
   "additionalProperties": false
 }
@@ -48196,6 +48602,17 @@ Request body:
       ],
       "description": "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have fitted them, as they wear ours."
     },
+    "our_patch": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/OurPatch"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Ours, which they wear; null until we fit them."
+    },
     "credits": {
       "anyOf": [
         {
@@ -48434,6 +48851,7 @@ Request body:
     "city",
     "birth_year",
     "current_patch",
+    "our_patch",
     "credits",
     "visits",
     "payments",
@@ -48612,24 +49030,42 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The one staff set: one of ours, or elsewhere; null until they do."
+      "description": "The one staff set: any in India, or elsewhere; null until they do."
     },
     "by_address": {
       "type": "boolean",
       "description": "Whether it is their address's, which wins over the one set."
+    },
+    "on_waitlist": {
+      "type": "boolean",
+      "description": "Whether they wait for that city, with no pincode given."
+    },
+    "hears_of_launches": {
+      "type": "boolean",
+      "description": "Whether they have agreed to hear from us as we launch somewhere, and not stopped it since."
+    },
+    "waits_by_pincode_in": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The cities of the pincodes they wait for, not served yet. A place by city is never given in one."
     },
     "choices": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "The cities that may be set, in the console's order."
+      "description": "Our active cities, in the console's order."
     }
   },
   "required": [
     "name",
     "set",
     "by_address",
+    "on_waitlist",
+    "hears_of_launches",
+    "waits_by_pincode_in",
     "choices"
   ],
   "additionalProperties": false
@@ -48647,6 +49083,19 @@ Request body:
         {
           "type": "object",
           "properties": {
+            "brand": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Whose it is; null where they do not know."
+            },
             "kind": {
               "$ref": "#/components/schemas/PatchKind"
             },
@@ -48662,6 +49111,18 @@ Request body:
               ],
               "description": "The month it was fitted, as 2026-09; null where they do not know."
             },
+            "last_service_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "India's day another place last serviced their hair patch; null where they do not know."
+            },
             "ends_month": {
               "anyOf": [
                 {
@@ -48672,12 +49133,14 @@ Request body:
                   "type": "null"
                 }
               ],
-              "description": "The month it ends, as 2027-03; null where nobody can say."
+              "description": "The month it is due to be replaced, as 2027-03; null where nobody can say."
             }
           },
           "required": [
+            "brand",
             "kind",
             "fitted_month",
+            "last_service_date",
             "ends_month"
           ],
           "additionalProperties": false
@@ -48736,6 +49199,49 @@ Request body:
       ],
       "additionalProperties": false,
       "description": "How many months each type is worn, as ops set it, for the end of one picked."
+    },
+    "last_service_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day it was last serviced, by us or elsewhere; null while nobody knows."
+    },
+    "service_days": {
+      "type": "integer",
+      "description": "Days from one service to the next, by their package."
+    },
+    "next_service_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day its next service falls due; null with no last one known."
+    },
+    "welcome": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "goes",
+            "no_consent"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whether marking them now sends the welcome on WhatsApp, or they have not agreed to it; null where none is due."
     }
   },
   "required": [
@@ -48743,7 +49249,11 @@ Request body:
     "calls_stopped",
     "no_contact",
     "call_on",
-    "months_worn"
+    "months_worn",
+    "last_service_on",
+    "service_days",
+    "next_service_on",
+    "welcome"
   ],
   "additionalProperties": false
 }
@@ -48764,6 +49274,83 @@ Request body:
     "not_known"
   ],
   "description": "Its type; none for someone who wears none."
+}
+```
+
+### OurPatch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "base": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "As its piece's was recorded; null with no piece in wear, or none recorded."
+    },
+    "fitted_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day it was fitted."
+    },
+    "due_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day it is due to be replaced."
+    },
+    "last_service_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day of our last service visit; null before the first."
+    },
+    "next_service_on": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day the next falls due, after the last visit that fitted or serviced it."
+    }
+  },
+  "required": [
+    "base",
+    "fitted_on",
+    "due_on",
+    "last_service_on",
+    "next_service_on"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -50916,17 +51503,6 @@ Request body:
       ],
       "description": "When the piece now in wear falls due; null when the client is wearing none."
     },
-    "hair_system": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The hair system they wear, as its piece's base names it, the newest fitted; null with none known."
-    },
     "issues": {
       "type": "object",
       "properties": {
@@ -50955,7 +51531,6 @@ Request body:
     "spend",
     "spend_has_gst",
     "replacement_due",
-    "hair_system",
     "issues"
   ],
   "additionalProperties": false
@@ -51442,6 +52017,8 @@ Request body:
           "type": "string",
           "enum": [
             "reached_us",
+            "tagged",
+            "untagged",
             "fitted",
             "lost",
             "reopened"
@@ -51501,7 +52078,8 @@ Request body:
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The campaign link they came through, or were tagged to or off; null for one deleted since."
         },
         "reason": {
           "anyOf": [
@@ -51698,6 +52276,7 @@ Request body:
             "consultation_request",
             "first_fit_to_book",
             "patch_ending",
+            "patch_service_due",
             "heard_from_missing",
             "replacement_order",
             "made_to_order_ask",
@@ -52635,7 +53214,7 @@ Request body:
               "withdrawn",
               "not_given"
             ],
-            "description": "not_given until the client first switches it on; withdrawn once they switch it back off."
+            "description": "not_given until the client first switches it on; withdrawn once they switch it back off. News of launches is given too while an earlier consent would tell them of one in the city they wait for."
           },
           "notice_version": {
             "anyOf": [
@@ -53945,6 +54524,16 @@ Request body:
         {
           "type": "object",
           "properties": {
+            "brand": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "kind": {
               "type": "string",
               "enum": [
@@ -53966,11 +54555,36 @@ Request body:
                   "type": "null"
                 }
               ]
+            },
+            "last_service_on": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "India's day another place last serviced it."
+            },
+            "next_service_on": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "India's day its next service falls due."
             }
           },
           "required": [
+            "brand",
             "kind",
-            "ends_month"
+            "ends_month",
+            "last_service_on",
+            "next_service_on"
           ],
           "additionalProperties": false
         },
@@ -54108,7 +54722,8 @@ Request body:
                 "reply",
                 "follow_up",
                 "try_again",
-                "patch_ending"
+                "patch_ending",
+                "patch_service_due"
               ]
             },
             "late": {
@@ -54325,13 +54940,18 @@ Request body:
       ],
       "additionalProperties": false,
       "description": "How many months each type is worn, as ops set it, for the end of one picked."
+    },
+    "service_days": {
+      "type": "integer",
+      "description": "Days from one service to the next, for someone with no package."
     }
   },
   "required": [
     "cities",
     "lost_reasons",
     "tries",
-    "months_worn"
+    "months_worn",
+    "service_days"
   ],
   "additionalProperties": false
 }
@@ -54495,6 +55115,19 @@ Request body:
     "patch": {
       "type": "object",
       "properties": {
+        "brand": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whose it is; null where they do not know."
+        },
         "kind": {
           "$ref": "#/components/schemas/PatchKind"
         },
@@ -54510,23 +55143,24 @@ Request body:
           ],
           "description": "The month it was fitted, as 2026-09; null where they do not know."
         },
-        "ends_month": {
+        "last_service_date": {
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+              "format": "date"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The month it ends, as 2027-03; null where nobody can say."
+          "description": "India's day another place last serviced their hair patch; null where they do not know."
         }
       },
       "required": [
+        "brand",
         "kind",
         "fitted_month",
-        "ends_month"
+        "last_service_date"
       ],
       "additionalProperties": false,
       "description": "The patch they wear, as they just said."
@@ -57233,6 +57867,19 @@ Request body:
 {
   "type": "object",
   "properties": {
+    "brand": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Whose it is; null where they do not know."
+    },
     "kind": {
       "$ref": "#/components/schemas/PatchKind"
     },
@@ -57248,17 +57895,17 @@ Request body:
       ],
       "description": "The month it was fitted, as 2026-09; null where they do not know."
     },
-    "ends_month": {
+    "last_service_date": {
       "anyOf": [
         {
           "type": "string",
-          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+          "format": "date"
         },
         {
           "type": "null"
         }
       ],
-      "description": "The month it ends, as 2027-03; null where nobody can say."
+      "description": "India's day another place last serviced their hair patch; null where they do not know."
     },
     "calls_stopped": {
       "type": "boolean",
@@ -57266,9 +57913,10 @@ Request body:
     }
   },
   "required": [
+    "brand",
     "kind",
     "fitted_month",
-    "ends_month",
+    "last_service_date",
     "calls_stopped"
   ],
   "additionalProperties": false
@@ -66453,6 +67101,7 @@ Request body:
         "custom_order.cancel",
         "custom_order.refund",
         "payment.refund",
+        "payment.refund_unanswered",
         "payment.upi_record",
         "payment.link_not_sent",
         "plan_line.approve",
@@ -68432,6 +69081,13 @@ Request body:
         "$ref": "#/components/schemas/Piece"
       }
     },
+    "theirs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TheirPatch"
+      },
+      "description": "Those of another brand's they wear or wore before ours, the newest first (ADR 0425)."
+    },
     "failure_reasons": {
       "type": "array",
       "items": {
@@ -68455,6 +69111,7 @@ Request body:
   },
   "required": [
     "pieces",
+    "theirs",
     "failure_reasons"
   ],
   "additionalProperties": false
@@ -68555,6 +69212,89 @@ Request body:
     "failed_at",
     "failure_reason",
     "replaced_at"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TheirPatch
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "brand": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "none",
+        "mono",
+        "french_lace",
+        "silk",
+        "skin",
+        "other",
+        "not_known"
+      ]
+    },
+    "fitted_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ends_month": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The month it was due to be replaced."
+    },
+    "came_off": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "string",
+          "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "India's day ours took its place, or the month another of theirs did; null for the one worn now."
+    }
+  },
+  "required": [
+    "id",
+    "brand",
+    "kind",
+    "fitted_month",
+    "ends_month",
+    "came_off"
   ],
   "additionalProperties": false
 }
@@ -69647,6 +70387,7 @@ Request body:
               "consultation_request",
               "first_fit_to_book",
               "patch_ending",
+              "patch_service_due",
               "heard_from_missing",
               "replacement_order",
               "made_to_order_ask",
@@ -69770,6 +70511,7 @@ Request body:
         "consultation_request",
         "first_fit_to_book",
         "patch_ending",
+        "patch_service_due",
         "heard_from_missing",
         "replacement_order",
         "made_to_order_ask",
@@ -71451,6 +72193,31 @@ Request body:
         "group",
         "kind",
         "ends_month"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "patch_service_due"
+          ]
+        },
+        "last_service_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "due_on": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "group",
+        "last_service_on",
+        "due_on"
       ],
       "additionalProperties": false
     },
@@ -73502,6 +74269,7 @@ Request body:
         "credit_reminder_days",
         "check_in_days",
         "patch_wear",
+        "own_patch_nudge_days",
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
@@ -73714,6 +74482,7 @@ Request body:
         "credit_reminder_days",
         "check_in_days",
         "patch_wear",
+        "own_patch_nudge_days",
         "referral_monthly_cap",
         "tryon_look_days",
         "cohort_message_days",
@@ -76031,7 +76800,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "One of ours, by its name, or elsewhere; null to go by their visits and pincodes."
+      "description": "One of `GET /api/cities/to-find`, by its name, or elsewhere; null to go by their visits and pincodes. One we do not serve puts them on its waitlist."
     }
   },
   "required": [

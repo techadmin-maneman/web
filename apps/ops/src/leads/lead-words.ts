@@ -2,10 +2,11 @@
 // where they came from. Where they stand is in ../lib/lead-standing.ts, which Cohorts shares.
 
 import type { BadgeTone } from "@maneman/ui/Badge";
-import { addDays, fullDate, indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { addDays, indiaClock, indiaDate } from "@maneman/web-kit/dates";
 import { areaWhole, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { channelNamed } from "@rules/policy/channels.ts";
 import { leads as copy } from "../content/leads.ts";
+import { dayNear } from "../lib/day-near.ts";
 import type { Lead } from "./leads-api.ts";
 
 export const STEP_TONES: Readonly<Record<Lead["step"], BadgeTone>> = {
@@ -16,15 +17,6 @@ export const STEP_TONES: Readonly<Record<Lead["step"], BadgeTone>> = {
   deciding: "neutral",
   lost: "neutral",
 };
-
-/** How far off a day is, either way, before it needs its year to be told from the next one's. */
-const SAME_YEAR_DAYS = 300;
-
-/** "Sat 12 Dec", or "12 Dec 2025" where that could be another year's. */
-export const dayNear = (day: string, today: string): string =>
-  keptWhole(
-    day > addDays(today, -SAME_YEAR_DAYS) && day < addDays(today, SAME_YEAR_DAYS) ? shortDate(day) : fullDate(day),
-  );
 
 /** "Today", "Yesterday", "Tomorrow" or the day itself. */
 function dayTold(day: string, today: string): string {
@@ -45,7 +37,9 @@ export function lastTold(instant: string, today: string): string {
 
 /** When they are contacted next: its moment, or the day alone for a patch's call, which is due all day. */
 export const nextTold = (next: NonNullable<Lead["next"]>, today: string): string =>
-  next.why === "patch_ending" ? dayTold(indiaDate(next.at), today) : momentTold(next.at, today);
+  next.why === "patch_ending" || next.why === "patch_service_due"
+    ? dayTold(indiaDate(next.at), today)
+    : momentTold(next.at, today);
 
 /** Why it is due, where nobody set the time; of one tried again, with why they were lost. */
 export function whyNext({ next, was_lost: was }: Pick<Lead, "next" | "was_lost">): string | null {

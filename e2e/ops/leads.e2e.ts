@@ -6,6 +6,7 @@ import { clients } from "../../apps/ops/src/content.ts";
 import { listFilters } from "../../apps/ops/src/content/client-city.ts";
 import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
 import { leads as copy } from "../../apps/ops/src/content/leads.ts";
+import { ownPatchList as own } from "../../apps/ops/src/content/own-patch-list.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 import { daysButton } from "./period.ts";
@@ -21,6 +22,8 @@ import {
   NEW_LEAD,
   NO_LEADS,
   OPEN_LEADS,
+  OWN_PATCH_LEADS,
+  RAJAT,
   VIVEK,
 } from "./fixtures/leads.ts";
 import { pageWidth } from "./page-width.ts";
@@ -262,13 +265,12 @@ test("logs a call unanswered, and offers to mark lost once ops’ number of trie
   await expect(logButton(page, KARAN.name)).toBeFocused();
 });
 
-test("asks one spoken to for their patch and their city, until each is known", async ({ page }) => {
+test("asks one spoken to for their patch, until it is known", async ({ page }) => {
   const called = phoneWords(NEW_LEAD.mobile);
   await open(page, { [LOG]: json(NEW_LEAD) });
   await logButton(page, VIVEK.name).click();
   await happened(page, "spoke").click();
   await expect(form(page, VIVEK.name).getByText(copy.log.wears)).toHaveCount(0);
-  await expect(form(page, VIVEK.name).getByLabel(copy.log.city, { exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   await logButton(page, called).click();
@@ -281,8 +283,8 @@ test("asks one spoken to for their patch and their city, until each is known", a
   await expect(contact.getByRole("alert")).toHaveText(currentPatch.errors.kind);
   await contact.getByLabel(currentPatch.kind).selectOption("french_lace");
   await contact.getByLabel(currentPatch.fitted).fill("2026-10");
-  await expect(contact.getByLabel(currentPatch.ends)).toHaveValue("2027-04");
-  await contact.getByLabel(copy.log.city, { exact: true }).selectOption("Noida");
+  await contact.getByLabel(currentPatch.brand).fill("Norvane");
+  await expect(contact).toContainText(currentPatch.endsIn("Apr 2027"));
   await contact.getByLabel(copy.log.followUp).fill("");
   await contact.getByLabel(copy.log.time, { exact: true }).fill("");
   const sent = page.waitForRequest((request) => request.url().endsWith("/contacts"));
@@ -290,8 +292,7 @@ test("asks one spoken to for their patch and their city, until each is known", a
   expect((await sent).postDataJSON()).toEqual({
     way: "whatsapp",
     outcome: "spoke",
-    patch: { kind: "french_lace", fitted_month: "2026-10", ends_month: "2027-04" },
-    city: "Noida",
+    patch: { brand: "Norvane", kind: "french_lace", fitted_month: "2026-10", last_service_date: null },
   });
 });
 
@@ -350,4 +351,43 @@ test("reopens one lost, and says why one could not be", async ({ page }) => {
   await expect(page.getByText(copy.lost.reopened)).toBeVisible();
   await expect(row(page, GAURAV.name)).toHaveCount(0);
   await expect(list(page).getByRole("heading", { name: copy.title })).toBeFocused();
+});
+
+test("gives those who wear another brand's hair patch their last service and next due", async ({ page }) => {
+  await open(page, { [FIND]: json(leadsFound(OWN_PATCH_LEADS)) }, "/leads?patch=wears");
+  const heads = list(page).getByRole("columnheader");
+  for (const head of [own.patch, own.lastService, own.nextDue])
+    await expect(heads.filter({ hasText: head })).toHaveCount(1);
+  await expect(heads.filter({ hasText: copy.columns.source })).toHaveCount(0);
+  for (const told of ["Marrowby Hair", "30 Oct", "Sun 29 Nov"]) await expect(row(page, KARAN.name)).toContainText(told);
+  await expect(row(page, VIVEK.name)).toContainText("Active, replace due Jan 2027");
+  await expect(row(page, RAJAT.name)).toContainText(own.brandNotKnown);
+  await expect(row(page, RAJAT.name)).toContainText(copy.booked.service);
+  expect(await axeViolations(page)).toEqual([]);
+  await expectTableFits(page, list(page).getByRole("table"));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const karan = list(page).getByRole("listitem").filter({ hasText: KARAN.name });
+  await expect(karan).toContainText("Service due Sun 29 Nov");
+  expect(await pageWidth(page)).toBe(390);
+});
+
+test("marks a service past due on a phone too, though the next contact is still to come", async ({ page }) => {
+  const next = { at: "2026-12-16T12:20:00.000Z", why: "new", late: false } as const;
+  const overdue = { ...KARAN, ...OWN_PATCH_LEADS[0], next };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { [FIND]: json(leadsFound([overdue, VIVEK])) }, "/leads?patch=wears");
+  const said = (name: string) =>
+    list(page)
+      .getByRole("listitem")
+      .filter({ hasText: name })
+      .getByText(/^Service due/);
+  const red = await said(KARAN.name).evaluate((words) => getComputedStyle(words).color);
+  const muted = await list(page)
+    .getByRole("listitem")
+    .filter({ hasText: VIVEK.name })
+    .getByText(/Service due/)
+    .evaluate((words) => getComputedStyle(words).color);
+  expect(red).not.toBe(muted);
+  expect(await axeViolations(page)).toEqual([]);
 });

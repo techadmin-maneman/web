@@ -413,6 +413,7 @@ export interface CardOptions {
   /** A one visit's hair system sent for the client to approve and pay for; none asked where left out. */
   readonly fitApproval?: Card["fit_approval"];
   readonly ownPatch?: Card["own_patch"];
+  readonly mayBeService?: boolean;
   readonly currentPatch?: Card["current_patch"];
   /** How the visit is paid, where not as the first job's is. */
   readonly badge?: Card["badge"] | null;
@@ -469,7 +470,7 @@ export function card(date: string, progress: Progress, options: CardOptions = {}
       options.reminderDelivered === undefined
         ? null
         : { state: options.reminderDelivered === null ? "sent" : "delivered", delivered_at: options.reminderDelivered },
-    steps: cardStepsFor(oneVisit ? "first_fit" : type, oneVisit),
+    steps: cardStepsFor(oneVisit ? "first_fit" : type, oneVisit, (options.ownPatch ?? null) !== null),
     checklist: options.checklist ?? CHECKLIST,
     checklist_if_declined: oneVisit ? CONSULTATION_CHECKLIST : [],
     partial_reasons: PARTIAL_REASONS,
@@ -492,6 +493,7 @@ export function card(date: string, progress: Progress, options: CardOptions = {}
     pay_before_fit: options.payBeforeFit ?? false,
     fit_approval: options.fitApproval ?? null,
     own_patch: options.ownPatch ?? null,
+    may_be_service: options.mayBeService ?? false,
     current_patch: options.currentPatch ?? null,
     client_visits: options.clientVisits ?? { count: 0, first: null },
     booked_via: options.bookedVia ?? null,
@@ -536,6 +538,7 @@ export function lockedCard(date: string): Card {
     pay_before_fit: false,
     fit_approval: null,
     own_patch: null,
+    may_be_service: false,
     current_patch: null,
     client_visits: null,
     booked_via: null,

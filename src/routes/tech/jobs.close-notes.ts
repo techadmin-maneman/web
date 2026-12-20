@@ -9,10 +9,13 @@ import { noteAtClose } from "../../domain/clients/handoff-notes.ts";
 import { OutcomeRequestSchema } from "../../domain/field/job-event-bodies.ts";
 import { closedAt, eventByClientId } from "../../domain/field/job-events.ts";
 import { type WorkableJob } from "../../domain/field/workable-job.ts";
+import { welcomeStatement, welcomeWritten } from "../../domain/visits/own-patch-messages.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
+import { queueMessage } from "../../http/queue-message.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { closeNotesLand } from "../../policy/in-job-steps.ts";
 import { monthsWorn } from "../../policy/current-patch.ts";
+import { isOwnPatch } from "../../policy/own-patch.ts";
 import { type Ctx } from "./jobs.record.ts";
 import { type AcceptedSchema } from "./jobs.schemas.ts";
 
@@ -43,9 +46,14 @@ export async function keepCloseNotes(
   ].filter((write) => write !== null);
   const seen = notes.current_patch;
   if (seen !== undefined) {
-    const { kind, fitted_month: fittedMonth } = seen;
     const worn = monthsWorn((await opsInputs(c)).patchWear);
-    writes.push(...(await patchSeenStatements(c.env.DB, { ...kept, kind, fittedMonth, worn, firstSentAt })));
+    const from = isOwnPatch(job.type, job.tier) ? "service" : "demo";
+    writes.push(...(await patchSeenStatements(c.env.DB, { ...kept, from, patch: seen, worn, firstSentAt })));
   }
-  if (writes.length > 0) await c.env.DB.batch(writes);
+  // Marked at a demo, they are welcomed to a service of it.
+  if (seen !== undefined) writes.push(welcomeStatement(c.env.DB, kept));
+  if (writes.length === 0) return;
+  const written = await c.env.DB.batch(writes);
+  const welcome = seen === undefined ? null : welcomeWritten(written);
+  if (welcome !== null) await queueMessage(c, welcome);
 }

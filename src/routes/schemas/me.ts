@@ -1,14 +1,16 @@
 // The client app's Home (GET /api/me, src/routes/client/me.ts): who the client is, their visits, what Home offers and
 // prompts, and what they may book. Kept apart from the route so the route reads as what it does.
 
+import { OwnPatchAskedSchema } from "./own-patch.ts";
 import { z } from "@hono/zod-openapi";
 import { PersonKeySchema } from "./usage.ts";
 import { WINDOW_LABELS } from "../../config/booking.ts";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { CLIENT_STATES } from "../../domain/visits/client-visits.ts";
+import { TheirPatchNowSchema } from "./client-patches.ts";
 import { CreditsSchema } from "./credits.ts";
-import { questionsShape } from "./hair-questions.ts";
+import { patchQuestionsShape, questionsShape } from "./hair-questions.ts";
 import { OwedPaymentSchema } from "./payments.ts";
 import { ReferralRewardSchema } from "./referral-reward.ts";
 import { BookingOfferSchema, WindowHoursSchema } from "./booking.ts";
@@ -62,15 +64,15 @@ export const MeSchema = z
     next_visit: z
       .union([VisitSummarySchema, z.null()])
       .openapi({ description: "The next visit that has not happened: a consultation for a lead." }),
-    own_patch: z.union([z.object({ accepted: z.boolean() }).strict(), z.null()]).openapi({
+    own_patch: z.union([OwnPatchAskedSchema, z.null()]).openapi({
       description:
         "While a service of a patch we did not supply is booked or under way: whether they have accepted that we " +
         "cannot guarantee it, as Home asks. Null for anyone with none.",
     }),
-    questions: z.union([z.object(questionsShape).strict(), z.null()]).openapi({
+    questions: z.union([z.object({ ...questionsShape, ...patchQuestionsShape }).strict(), z.null()]).openapi({
       description:
-        "Which of the questions before a visit to ask: from the booking of a consultation or a first fit until it " +
-        "starts, each only where we do not have the answer. Null for none.",
+        "Which of the questions before a visit to ask: from the booking of a consultation, a first fit or a service " +
+        "of their own hair patch until it starts, each only where we do not have the answer. Null for none.",
     }),
     consulted: z.union([ConsultedSchema, z.null()]).openapi({
       description:
@@ -120,8 +122,10 @@ export const MeSchema = z
         z
           .object({
             kind: z.literal("next_visit"),
-            type: z.enum(["service", "replacement"]).openapi({
-              description: "The next service, or the replacement where the piece in wear falls due first.",
+            type: z.enum(["service", "replacement", "first_fit"]).openapi({
+              description:
+                "The next service, or the replacement where the piece in wear falls due first: a first fit where that " +
+                "is another brand's.",
             }),
             tier: z
               .string()
@@ -228,11 +232,23 @@ export const MeSchema = z
                 "The first day of the month it falls due: the first day its replacement may be booked on (ADR 0253). " +
                 "`booking.types` says whether it may be booked now.",
             }),
+            last_service_on: z.iso.date().nullable().openapi({
+              description: "India's day of our last service of it; null before the first.",
+            }),
+            next_service_on: z.iso
+              .date()
+              .nullable()
+              .openapi({ description: "India's day its next service falls due." }),
           })
           .strict(),
         z.null(),
       ])
       .openapi({ description: "The hair system the client wears now; null for none on record." }),
+    own_hair_patch: z.union([TheirPatchNowSchema, z.null()]).openapi({
+      description:
+        "Another brand's hair patch, worn now by someone we have not fitted (ADR 0425). Null for none on record, and " +
+        "while nothing is known of it.",
+    }),
     referral_reward: ReferralRewardSchema.openapi({
       description:
         "What a referral earns now, as ops set it: the Refer tab's promise, for a lead as for a fitted client, and " +

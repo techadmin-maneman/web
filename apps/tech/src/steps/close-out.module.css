@@ -164,3 +164,8 @@
   font-weight: var(--weight-semibold);
   color: var(--ui-attention);
 }
+
+/* A changed demo's payment link within a step or under All steps, at their gutter. */
+.inStep {
+  padding: 0 var(--screen-gutter);
+}

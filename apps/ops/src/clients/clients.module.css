@@ -336,6 +336,15 @@
   padding-inline: var(--sp-20);
 }
 
+/* A line beneath the boxes of their drawer: the boxes' own gap is the room above it. */
+.patchNote p {
+  margin-top: 0;
+}
+
+.patchMark {
+  padding: var(--sp-12) var(--sp-20) var(--sp-20);
+}
+
 /* On a phone each value stands at the edge, as a card's values do. */
 @media (max-width: 600px) {
   .addressRow {

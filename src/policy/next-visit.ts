@@ -74,6 +74,10 @@ export const serviceDue = (lastVisitDay: string, every: number): string => addDa
 export const nextVisitType = (serviceDay: string, pieceDueDay: string | null): "service" | "replacement" =>
   pieceDueDay !== null && pieceDueDay <= serviceDay ? "replacement" : "service";
 
+/** What one we have not fitted, whose own hair patch we service, books once that falls due: our first fit (ADR 0425). */
+export const replacedAs = (type: "service" | "replacement"): "service" | "first_fit" =>
+  type === "replacement" ? "first_fit" : type;
+
 /** The day the app offers a visit on: its due day, or tomorrow once that has passed. */
 export const offeredDay = (dueDay: string, tomorrow: string): string => later(dueDay, tomorrow);
 

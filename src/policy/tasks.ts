@@ -99,6 +99,7 @@ export const TASK_GROUPS = [
   "consultation_request",
   "first_fit_to_book",
   "patch_ending",
+  "patch_service_due",
   "heard_from_missing",
   "replacement_order",
   "made_to_order_ask",
@@ -215,6 +216,9 @@ export const TASK_SLA_HOURS: Slas = {
   // A patch we did not supply, near its end: called about within the two days
   // (docs/decisions/0407-the-patch-they-wear.md).
   patch_ending: 48,
+  // Its next service past due with nothing booked: called about within the two days too
+  // (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
+  patch_service_due: 48,
   // How a client heard of us, asked at their consultation: kept within two days, while they remember (ADR 0288).
   heard_from_missing: 48,
   replacement_order: 48,

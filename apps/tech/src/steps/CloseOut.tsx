@@ -37,6 +37,7 @@ import { classes } from "@maneman/ui/classes";
 import { endsLook, Fact } from "@maneman/ui/DescriptionList";
 import frame from "../frame/frame.module.css";
 import light from "../frame/light.module.css";
+import { changedAt } from "./own-patch-standing.ts";
 import { DoneForToday, FinishTheWork, NavigateNext, NextUp, PaymentLink } from "./ClosedParts.tsx";
 import { paymentOf } from "./OutcomeParts.tsx";
 import shared from "./steps.module.css";
@@ -271,7 +272,8 @@ function NotFittedRows({ job, said, photos }: { job: Job; said: OutcomeRequest |
 
 /** A service closed with "Can't be serviced": its photographs, and what the client gets back. */
 function NotServicedRows({ job, photos }: { job: Job; photos: string }) {
-  const givenBack = copy.givenBack[job.badge];
+  const linkClosed = job.badge === "at_visit" && job.payment_link !== null;
+  const givenBack = linkClosed ? copy.linkClosed : copy.givenBack[job.badge];
   return (
     <dl className={classes(endsLook, shared.rows, styles.rows)}>
       <Row name={copy.result} value={copy.cannotService} />
@@ -412,7 +414,9 @@ export function CloseOut({ id }: { id: string }) {
           <Rows job={job} took={took} photos={photos} piece={fittedPiece(job, waiting.events)} closing={closing} />
         )}
         {/* A card the phone kept from before one visits names no link. */}
-        {job.one_visit && job.payment_link !== null && <PaymentLink job={job} link={job.payment_link} />}
+        {(job.one_visit || (changedAt(job) !== null && early === null)) && job.payment_link !== null && (
+          <PaymentLink job={job} link={job.payment_link} />
+        )}
         {outcome === "partial" && early !== "not_serviced" && <FinishTheWork job={job} closing={closing} />}
         {/* Asked once the close has reached us, which the offer reads. */}
         {outcome === "done" && !closing && job.type === "consultation" && !job.one_visit && <FitToday job={job} />}

@@ -342,7 +342,7 @@ function registerOutcome(app: App): void {
         // By the close on record, never the request: one under the ID of another step is answered as that step was.
         const close = await closedAs(c.env.DB, job.id);
         if (close?.unserviced === true && isOwnPatch(job.type, job.tier)) {
-          await refundUnserviced(c.env.DB, deps, job.id, deps.now());
+          await refundUnserviced(c.env.DB, linkDepsOf(c), job.id, deps.now());
           return;
         }
         if (job.oneVisit === null || close?.outcome !== "done") return;

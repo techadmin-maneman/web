@@ -23,14 +23,17 @@ import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 import { useState, type ReactNode } from "react";
 import { clientsApi } from "../clients/index.ts";
 import { leads as copy } from "../content/leads.ts";
+import { ownPatchList } from "../content/own-patch-list.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
+import { dayNear } from "../lib/day-near.ts";
 import { lastWords, stepWords } from "../lib/lead-standing.ts";
+import { brandWords, kindWords } from "../lib/own-patch-words.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
 import { personPath } from "../route.ts";
-import { broughtBy, dayNear, lastTold, nextTold, sourceWords, STEP_TONES, whyNext } from "./lead-words.ts";
+import { broughtBy, lastTold, nextTold, sourceWords, STEP_TONES, whyNext } from "./lead-words.ts";
 import type { Lead } from "./leads-api.ts";
 import styles from "./leads.module.css";
 
@@ -40,13 +43,13 @@ const calledFor = (lead: Lead): string => keptWhole(calledOf(lead.name, lead.mob
  * As the table narrows, the city goes beneath the name and whoever has them beneath the follow-up; then where they came
  * from beneath the name and their patch beneath the step; then the last contact beneath the step.
  */
-const CITY_AND_OWNER = "early";
-const SOURCE_AND_PATCH = "first";
-const LAST = "second";
+export const CITY_AND_OWNER = "early";
+export const SOURCE_AND_PATCH = "first";
+export const LAST = "second";
 /** A lost lead's own words go beneath why they are lost. */
 const WORDS = "second";
 
-function Who({ lead }: { lead: Lead }) {
+export function Who({ lead }: { lead: Lead }) {
   const number = hasName(lead.name) ? keptWhole(phoneWords(lead.mobile)) : null;
   return (
     <RowHead
@@ -68,7 +71,7 @@ function Who({ lead }: { lead: Lead }) {
 }
 
 /** A value over a quieter line beneath it, where there is one. */
-function Lines({ over, beneath }: { over: string; beneath: string | null }) {
+export function Lines({ over, beneath }: { over: string; beneath: string | null }) {
   return (
     <>
       {over}
@@ -91,14 +94,14 @@ function Patch({ patch }: Pick<Lead, "patch">) {
   );
 }
 
-/** Their patch on one line: "Active, ends Jan 2027"; "Not asked" until they are. */
+/** Their patch on one line: "Active, replace due Jan 2027"; "Not asked" until they are. */
 function patchWords({ patch }: Lead): string {
   if (patch === null) return copy.filters.patches.not_asked;
-  const kind = PATCH_NAMES[patch.kind];
-  return patch.ends_month === null ? kind : copy.kindEnds(kind, shortMonth(patch.ends_month));
+  return kindWords(patch);
 }
 
-function Step({ lead, today }: { lead: Lead; today: string }) {
+/** Where they stand; `children` are the values of the columns that give way beneath it. */
+export function Step({ lead, today, children }: { lead: Lead; today: string; children: ReactNode }) {
   const { last } = lead;
   return (
     <>
@@ -109,19 +112,17 @@ function Step({ lead, today }: { lead: Lead; today: string }) {
       <CellDetail once={LAST}>
         {last === null ? copy.never : dotted(lastWords(last), lastTold(last.at, today))}
       </CellDetail>
-      <CellDetail once={SOURCE_AND_PATCH} name={copy.columns.patch}>
-        {patchWords(lead)}
-      </CellDetail>
+      {children}
     </>
   );
 }
 
-function Last({ last, today }: Pick<Lead, "last"> & { today: string }) {
+export function Last({ last, today }: Pick<Lead, "last"> & { today: string }) {
   if (last === null) return <span className={styles.quiet}>{copy.never}</span>;
   return <Lines over={lastWords(last)} beneath={lastTold(last.at, today)} />;
 }
 
-function Next({ lead, today }: { lead: Lead; today: string }) {
+export function Next({ lead, today }: { lead: Lead; today: string }) {
   const { next, owner } = lead;
   return (
     <>
@@ -140,7 +141,7 @@ function Next({ lead, today }: { lead: Lead; today: string }) {
 }
 
 /** The table of leads, whichever it lists: a head for each column, and one for its rows' button where there is one. */
-function LeadTable(props: {
+export function LeadTable(props: {
   readonly columns: readonly (readonly [name: string, way?: Parameters<typeof givesWay>[0]])[];
   readonly acts: boolean;
   readonly children: ReactNode;
@@ -165,6 +166,27 @@ function LeadTable(props: {
         <tbody>{props.children}</tbody>
       </Table>
     </TableScroll>
+  );
+}
+
+/** The button that logs a contact with the lead, at the row's end. */
+export function LogCell({ lead, onLog }: { readonly lead: Lead; readonly onLog: (lead: Lead) => void }) {
+  return (
+    <td className={ACTIONS}>
+      <RowActions>
+        <Button
+          icon={ACTION_ICONS.phoneOutgoing}
+          variant="outline"
+          size="small"
+          aria-label={copy.log.title(calledFor(lead))}
+          onClick={() => {
+            onLog(lead);
+          }}
+        >
+          {copy.log.open}
+        </Button>
+      </RowActions>
+    </td>
   );
 }
 
@@ -197,7 +219,11 @@ export function OpenRows(props: { readonly leads: readonly Lead[]; readonly onLo
             <Patch patch={lead.patch} />
           </td>
           <td>
-            <Step lead={lead} today={today} />
+            <Step lead={lead} today={today}>
+              <CellDetail once={SOURCE_AND_PATCH} name={copy.columns.patch}>
+                {patchWords(lead)}
+              </CellDetail>
+            </Step>
           </td>
           <td className={givesWay(LAST)}>
             <Last last={lead.last} today={today} />
@@ -206,23 +232,7 @@ export function OpenRows(props: { readonly leads: readonly Lead[]; readonly onLo
             <Next lead={lead} today={today} />
           </td>
           <td className={givesWay(CITY_AND_OWNER)}>{lead.owner === null ? <NoValue /> : staffName(lead.owner)}</td>
-          {mayLog && (
-            <td className={ACTIONS}>
-              <RowActions>
-                <Button
-                  icon={ACTION_ICONS.phoneOutgoing}
-                  variant="outline"
-                  size="small"
-                  aria-label={copy.log.title(calledFor(lead))}
-                  onClick={() => {
-                    props.onLog(lead);
-                  }}
-                >
-                  {copy.log.open}
-                </Button>
-              </RowActions>
-            </td>
-          )}
+          {mayLog && <LogCell lead={lead} onLog={props.onLog} />}
         </tr>
       ))}
     </LeadTable>
@@ -322,27 +332,58 @@ function endOf(lead: Lead, today: string): string {
   return lead.next === null ? copy.filters.followUps.none : nextTold(lead.next, today);
 }
 
-export function PhoneRows({ leads }: { readonly leads: readonly Lead[] }) {
+/** A service of their own hair patch past due with no visit booked. */
+export const isServiceOverdue = ({ patch, visit }: Lead, today: string): boolean =>
+  visit === null && patch !== null && patch.next_service_on !== null && patch.next_service_on < today;
+
+/** What a phone's row says of a lead, beneath their name. */
+const metaOf = (lead: Lead, first: readonly (string | null)[] = []): string =>
+  dotted(
+    ...first,
+    lead.lost?.label ?? stepWords(lead),
+    lead.city,
+    lead.no_contact ? keptWhole(copy.neverContact) : null,
+    lead.number_checked ? null : keptWhole(copy.numberUnchecked),
+    lead.same_as ? keptWhole(copy.sameAs) : null,
+  );
+
+/**
+ * The same where the list is narrowed to those who wear their own hair patch: first whose it is and when its next
+ * service is due, in red once that has passed.
+ */
+function ownMetaOf(lead: Lead, today: string): ReactNode {
+  const { patch } = lead;
+  if (patch === null) return metaOf(lead);
+  const brand = areaWhole(brandWords(patch));
+  const due = patch.next_service_on === null ? null : ownPatchList.serviceDue(dayNear(patch.next_service_on, today));
+  if (due === null || !isServiceOverdue(lead, today)) return metaOf(lead, [brand, due]);
+  return (
+    <>
+      {brand}
+      {"\u00a0· "}
+      <span className={styles.late}>{due}</span>
+      {"\u00a0· "}
+      {metaOf(lead)}
+    </>
+  );
+}
+
+export function PhoneRows({ leads, own }: { readonly leads: readonly Lead[]; readonly own: boolean }) {
   const today = todayInIndia(apiNow());
   return (
     <ListRows label={copy.title} inPanel>
       {leads.map((lead) => {
         const late = lead.next?.late === true;
+        const rule = late || (own && isServiceOverdue(lead, today)) ? "error" : undefined;
         return (
           <ListRow
             key={lead.id}
             mark={<Initials name={lead.name} small />}
             title={calledFor(lead)}
-            meta={dotted(
-              lead.lost?.label ?? stepWords(lead),
-              lead.city,
-              lead.no_contact ? keptWhole(copy.neverContact) : null,
-              lead.number_checked ? null : keptWhole(copy.numberUnchecked),
-              lead.same_as ? keptWhole(copy.sameAs) : null,
-            )}
+            meta={own ? ownMetaOf(lead, today) : metaOf(lead)}
             end={<span className={styles.end}>{endOf(lead, today)}</span>}
             endTone={late ? "error" : "muted"}
-            rule={late ? "error" : undefined}
+            rule={rule}
             to={personPath(lead.id)}
           />
         );
