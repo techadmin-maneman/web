@@ -14,8 +14,8 @@ const SameAsSchema = z
   .union([z.object({ id: z.uuid(), name: z.string(), mobile: z.string() }).strict(), z.null()])
   .openapi({
     description:
-      "Another record they may be, while neither is a client: first on record within a day of them, one digit apart, " +
-      "one of the two numbers checked and the other not, in the caller's cities; null for none.",
+      "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the " +
+      "two numbers checked and the other not, in the caller's cities; null for none.",
   });
 
 /** Both, as a client's record gives them beside the rest. */

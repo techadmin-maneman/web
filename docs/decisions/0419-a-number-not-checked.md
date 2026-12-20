@@ -1,6 +1,7 @@
 # 0419. A number nobody checked, and the record a mistyped one made
 
-- Status: accepted, on the owner's ruling of 15 December 2026
+- Status: accepted, on the owner's ruling of 15 December 2026. Amended 20 December 2026, on the owner's ruling: possibly
+  the same person stays on both pages after one of the two becomes a client (point 2).
 - Date: 2026-12-15
 - Topic: Messages and the CRM
 
@@ -21,8 +22,8 @@ first number was never shown to be theirs, nor that the two were likely one pers
    page's head, and beside their step on Leads. A record whose number was given up to someone else has no number to
    check, and shows neither.
 2. **Possibly the same person** is another record, first on record within a day of theirs, whose number is one digit
-   apart and checked where theirs is not, or the other way round, while neither of the two is a client yet: once one is,
-   both pages stop saying it. Neither erased (a record merged away is erased too). Each of the two pages says so in a
+   apart and checked where theirs is not, or the other way round. Both pages go on saying it once either is a client, as
+   long as one number is checked and the other is not. Neither erased (a record merged away is erased too). Each of the two pages says so in a
    warning notice naming the other, with a link to it, and Leads tags both, to staff who reach the other record. A
    WhatsApp lead is dated from its first message (ADR 0396), so a chat that came before the record was made still pairs.
 3. **Nothing is changed by it.** Care decide, and merge the two from Edit client (ADR 0397), then take the wrong number

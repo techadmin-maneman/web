@@ -128,11 +128,11 @@ describe("possibly the same person", () => {
   it.each([
     ["the one who wrote", WROTE],
     ["the one typed", TYPED],
-  ])("is nobody, on either page, once %s is a client", async (_case, client) => {
+  ])("is still each of the two, on both pages, once %s is a client", async (_case, client) => {
     await typedThenWrote();
     await env.DB.prepare("UPDATE people SET client_since = ?2 WHERE id = ?1").bind(client, WROTE_AT).run();
-    expect((await standing(TYPED)).same_as).toBeNull();
-    expect((await standing(WROTE)).same_as).toBeNull();
+    expect((await standing(TYPED)).same_as).toMatchObject({ id: WROTE });
+    expect((await standing(WROTE)).same_as).toMatchObject({ id: TYPED });
   });
 
   it("is nobody where both numbers are checked, or one record is erased", async () => {

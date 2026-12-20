@@ -40,17 +40,18 @@ const oneDigitApart = (mobile: string): string => `SELECT substr(${mobile}, 1, p
   FROM ${PLACES}, ${DIGITS} WHERE place <= length(${mobile}) AND digit <> substr(${mobile}, place, 1)`;
 
 /**
- * The record the person in the row `p` may be, as SQL giving its ID, name and number as JSON, or NULL: while neither of
- * the two is a client yet, someone else first on record within a day of them, whose number is one digit apart, and
- * whose number is checked where theirs is not, or the other way round; so each of the two names the other, or neither
- * does. Neither erased, nor merged into another, which erases the one let go; none for a record with no number. Only
- * one the caller reaches, the cities bound at `reach` (reachBinding), so nobody is named to staff who may not see them.
+ * The record the person in the row `p` may be, as SQL giving its ID, name and number as JSON, or NULL: someone else
+ * first on record within a day of them, whose number is one digit apart, and whose number is checked where theirs is
+ * not, or the other way round; so each of the two names the other, or neither does, and both go on saying so once
+ * either is a client. Neither erased, nor merged into another, which erases the one let go; none for a record with no
+ * number. Only one the caller reaches, the cities bound at `reach` (reachBinding), so nobody is named to staff who may
+ * not see them.
  */
 export const sameAsSql = (p: string, reach: string): string => `(SELECT json_object('id', other.id, 'name', other.name,
     'mobile', other.mobile_e164)
   FROM (${oneDigitApart(`${p}.mobile_e164`)}) typo CROSS JOIN people other ON other.mobile_e164 = typo.number
-  WHERE ${hasNumberSql(`${p}.mobile_e164`)} AND ${p}.client_since IS NULL
-    AND other.erased_at IS NULL AND other.client_since IS NULL
+  WHERE ${hasNumberSql(`${p}.mobile_e164`)}
+    AND other.erased_at IS NULL
     AND other.created_at BETWEEN strftime('%Y-%m-%dT%H:%M:%fZ', ${p}.created_at, '-1 day')
       AND strftime('%Y-%m-%dT%H:%M:%fZ', ${p}.created_at, '+1 day')
     AND ${numberCheckedSql("other")} <> ${numberCheckedSql(p)}
