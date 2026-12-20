@@ -2541,6 +2541,47 @@
    "added": "2026-12-20",
    "ref": "test/dom/ui-date-and-time-pickers.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M287",
+   "class": "logic",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a choice that writes the page's address, made from inside a phone's sheet: the address once the sheet has gone, by a pick and by Back, and after a reload (keepAddress)",
+   "source": "PR 3 review round 4",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/leads.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M288",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "two boxes merged into one, or a required control replaced, in a form sent with it empty: its own words beneath it, nothing sent, and gone once it is answered",
+   "source": "PR 3 review round 4",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/settings-closed-days.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M289",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "a sheet or panel opened inside a form that listens for Escape itself: Escape in it at a phone's width leaves the form and its draft",
+   "source": "PR 3 review round 4",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/technicians-changes.e2e.ts",
+   "automate": "test"
   }
  ]
 }
