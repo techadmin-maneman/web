@@ -39,6 +39,7 @@ const LISTED = {
   cities: ["Gurgaon", "Noida"],
   packages: [{ code: "essential", name: "Mane Man Essential" }],
   care_people: ["asha@maneman.test"],
+  links: [{ id: "6f1d6a3e-2b7c-4c1e-9d55-0b8f1f3a7c21", name: "Diwali offer, Gurgaon" }],
 } satisfies OpsReply<"/api/clients">;
 
 const listed = (request: Request) => new URL(request.url()).pathname === "/api/clients";

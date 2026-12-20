@@ -3,6 +3,7 @@
 // joined. Each lead is read once, light, and sorted here, as when each is contacted next is the policy's to say
 // (./next-contact.ts); what a row shows besides is read for its page alone.
 
+import { numberCheckedSql, sameAsSql } from "../clients/number-checked.ts";
 import type { PatchKind } from "../../config/patch-kinds.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -90,7 +91,8 @@ const SHOWN = `SELECT p.id, p.name, p.mobile_e164, ${triesSql("p.id")} AS tries,
     f.lost_reason AS was_lost_reason, f.lost_objection AS was_lost_objection,
     (SELECT json_object('way', k.way, 'outcome', k.outcome, 'at', k.at) FROM lead_contacts k
        WHERE k.person_id = p.id ORDER BY k.at DESC LIMIT 1) AS contact,
-    ${lastWroteSql("p.id")} AS wrote_at, ${lastRepliedSql("p.id")} AS replied_at
+    ${lastWroteSql("p.id")} AS wrote_at, ${lastRepliedSql("p.id")} AS replied_at,
+    ${numberCheckedSql("p")} AS number_checked, ${sameAsSql("p", "?2")} IS NOT NULL AS same_as
   FROM people p LEFT JOIN person_attribution pa ON pa.person_id = p.id
     LEFT JOIN current_patches cp ON cp.person_id = p.id AND cp.replaced_at IS NULL
     LEFT JOIN lead_follow_ups f ON f.person_id = p.id AND ${followUpStandsSql("f")}
@@ -116,6 +118,8 @@ interface ShownRow {
   readonly contact: string | null;
   readonly wrote_at: string | null;
   readonly replied_at: string | null;
+  readonly number_checked: number;
+  readonly same_as: number;
 }
 
 /** The last time we and the lead were in touch: a contact logged, a message of theirs, or a reply of ours. */
@@ -142,6 +146,10 @@ export interface ListedLead {
   readonly owner: string | null;
   /** They asked us not to contact them, and have not agreed to it since. */
   readonly no_contact: boolean;
+  /** Whether their number is shown to be theirs (../clients/number-checked.ts). */
+  readonly number_checked: boolean;
+  /** Whether another record the caller reaches may be them, one digit apart; its page names it. */
+  readonly same_as: boolean;
   readonly lost: {
     readonly reason: string;
     readonly objection: string | null;
@@ -181,6 +189,8 @@ const listedOf = (lead: Sorted, row: ShownRow): ListedLead => ({
   next: lead.next,
   owner: lead.owner,
   no_contact: row.no_contact === 1,
+  number_checked: row.number_checked === 1,
+  same_as: row.same_as === 1,
   lost:
     row.lost_reason === null || row.lost_at === null
       ? null
@@ -259,7 +269,7 @@ export async function listLeads(
   const from = asked.page * LEADS_PER_PAGE;
   const page = listed.slice(from, from + LEADS_PER_PAGE);
   return {
-    leads: await shown(db, page),
+    leads: await shown(db, page, asked.reach),
     more: listed.length > from + LEADS_PER_PAGE,
     counts,
     due: open.filter((lead) => dueToday(lead.next, clock.now)).length,
@@ -267,11 +277,11 @@ export async function listLeads(
   };
 }
 
-async function shown(db: D1Database, page: readonly Sorted[]): Promise<ListedLead[]> {
+async function shown(db: D1Database, page: readonly Sorted[], reach: string | null): Promise<ListedLead[]> {
   if (page.length === 0) return [];
   const { results } = await db
     .prepare(SHOWN)
-    .bind(JSON.stringify(page.map(({ id }) => id)))
+    .bind(JSON.stringify(page.map(({ id }) => id)), reach)
     .all<ShownRow>();
   const rows = new Map(results.map((row) => [row.id, row]));
   return page.flatMap((lead) => {
@@ -290,6 +300,6 @@ export async function oneLead(
     .bind(asked.reach, null, "name", asked.personId)
     .first<LightRow>();
   if (row === null) return null;
-  const [lead] = await shown(db, [{ ...row, next: nextContact(row, asked.clock) }]);
+  const [lead] = await shown(db, [{ ...row, next: nextContact(row, asked.clock) }], asked.reach);
   return lead ?? null;
 }

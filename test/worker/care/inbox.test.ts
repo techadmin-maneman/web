@@ -166,8 +166,9 @@ describe("the Care inbox's list, a page at a time", () => {
     counts: { open: number; mine: number; waiting: number };
   }
 
+  // The threads below have nobody's words in them, so are asked for as a client's page asks.
   const page = async (query: string) =>
-    (await (await request(ops, `/api/conversations?view=all&${query}`)).json<Page>()) satisfies Page;
+    (await (await request(ops, `/api/conversations?view=all&ours=include&${query}`)).json<Page>()) satisfies Page;
 
   /** Sixty threads, each a minute later than the one before; the last is Arjun's. */
   async function sixtyThreads(): Promise<void> {

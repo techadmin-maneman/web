@@ -46,8 +46,13 @@ interface Listed {
 
 let ops: App;
 
-const listed = async (view = "all") =>
-  (await (await request(ops, `/api/conversations?view=${view}`)).json<{ conversations: Listed[] }>()).conversations;
+/** A view's chats; those of our own messages alone too, as a client's page asks, unless `ours` says otherwise. */
+const listed = async (view = "all", ours = true) =>
+  (
+    await (
+      await request(ops, `/api/conversations?view=${view}${ours ? "&ours=include" : ""}`)
+    ).json<{ conversations: Listed[] }>()
+  ).conversations;
 
 const opened = async (id: string) =>
   (await (await request(ops, `/api/conversations/${id}`)).json<{ items: Record<string, unknown>[] }>()).items;
@@ -94,6 +99,10 @@ describe("a client who has never written to us", () => {
       waiting_since: null,
     });
     expect(await listed("open")).toEqual([]);
+    // Closed and All leave it out unless asked for it, as Chats asks.
+    expect(await listed("all", false)).toEqual([]);
+    expect(await listed("closed", false)).toEqual([]);
+    expect(await listed("closed")).toHaveLength(1);
 
     const [item] = await opened(chat?.id ?? "");
     expect(item).toMatchObject({ kind: "auto", message: "tryon_result", state: "sent" });

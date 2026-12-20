@@ -46,7 +46,10 @@ async function leads(from: number, to: number): Promise<void> {
   for (let nth = from; nth <= to; nth += 1) {
     // As HISTORY writes it: D1 binds a number as a real.
     const id = `l-${String(nth)}.0`;
-    await aPerson({ id, created_at: AGO, contactable: 1 });
+    // Each number its own digits twice over, so no two are one digit apart, as people's seldom are: the check for a
+    // mistyped number reads those that are (src/domain/clients/number-checked.ts).
+    const twice = String(nth).padStart(5, "0");
+    await aPerson({ id, created_at: AGO, contactable: 1, mobile_e164: `+91${twice}${twice}` });
     await aVisit({ person_id: id, type: "consultation", status: "completed", window_start: AGO });
   }
   await env.DB.batch(HISTORY.map((sql) => over(sql, from, to)));

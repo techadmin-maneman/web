@@ -17,7 +17,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
-import { TextButton } from "@maneman/ui/TextLink";
+import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { Toast } from "@maneman/ui/Toast";
 import { useLiveLoad } from "@maneman/ui/useLoad";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
@@ -31,6 +31,7 @@ import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { campaignLinks as copy } from "../content/campaign-links.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
+import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
@@ -159,6 +160,20 @@ function useLinkActions(): readonly ChosenAction<CampaignLink>[] {
   ];
 }
 
+/** How many people the link brought, opening Clients narrowed to them; none, a figure alone. */
+function People({ link }: { link: CampaignLink }) {
+  if (link.people === 0) return <>{quantity(link.people)}</>;
+  return (
+    <OpsLink
+      className={textLinkLook({ compact: true, tight: true })}
+      to={`/clients?link=${link.id}`}
+      label={copy.peopleFrom(link.people, link.name)}
+    >
+      {quantity(link.people)}
+    </OpsLink>
+  );
+}
+
 function LinkCells({ link }: { link: CampaignLink }) {
   return (
     <>
@@ -184,10 +199,12 @@ function LinkCells({ link }: { link: CampaignLink }) {
       <td className={FIGURE}>
         {quantity(link.touches)}
         <CellDetail once={PEOPLE} name={copy.columns.people}>
-          {quantity(link.people)}
+          <People link={link} />
         </CellDetail>
       </td>
-      <td className={classes(FIGURE, givesWay(PEOPLE))}>{quantity(link.people)}</td>
+      <td className={classes(FIGURE, givesWay(PEOPLE))}>
+        <People link={link} />
+      </td>
       <td className={classes(styles.day, givesWay(MADE))}>{madeOn(link)}</td>
     </>
   );

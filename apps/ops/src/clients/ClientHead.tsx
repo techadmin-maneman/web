@@ -4,6 +4,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
+import { Notice } from "@maneman/ui/Notice";
 import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
@@ -13,9 +14,12 @@ import type { ClientRecord } from "../api.ts";
 import { useCarePerson } from "../care/index.ts";
 import { clients } from "../content.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
-import { markOf } from "../lib/called.ts";
+import { textLinkLook } from "@maneman/ui/TextLink";
+import { OpsLink } from "../frame/Shell.tsx";
+import { calledOf, markOf } from "../lib/called.ts";
 import { STAGE_TONES } from "../lib/client-states.ts";
 import { phoneWords } from "../lib/phone.ts";
+import { clientPath } from "../route.ts";
 import type { Booking } from "./BookOne.tsx";
 
 /**
@@ -42,6 +46,7 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
         ? { words: clients.notAClient, tone: "neutral" as const }
         : { words: clients.stages[record.stage], tone: STAGE_TONES[record.stage] },
       ...(late ? [{ words: clients.head.replacementLate, tone: "error" as const }] : []),
+      ...(record.number_checked ? [] : [{ words: clients.head.numberUnchecked, tone: "warning" as const }]),
     ],
     facts: [
       // The number, or that there is none, stands for a name they have not given, so it is not said twice.
@@ -53,6 +58,29 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
       ...(care === null ? [] : [care.isOwner ? clients.head.owner(care.name) : clients.head.care(care.name)]),
     ],
   };
+}
+
+/**
+ * A link's words with its first two and its last two kept together ("Open Devansh Kohli" whole), so neither "Open" nor a
+ * surname stands alone on a line, while a long name may still break between its middle words.
+ */
+const joinedEnds = (words: string): string => words.replace(/ /, "\u00a0").replace(/ (?=\S+$)/, "\u00a0");
+
+/** Another record a mistyped number may have made of them, to open, where there is one (ADR 0419). */
+export function SameAs({ record }: { record: ClientRecord }) {
+  const other = record.same_as;
+  if (other === null) return null;
+  // One with no name yet goes by their number, which the line then says once.
+  const called = calledOf(other.name, other.mobile);
+  const number = phoneWords(other.mobile);
+  return (
+    <Notice tone="warning">
+      {called === number ? clients.head.sameAsNumber(number) : clients.head.sameAs(called, number)}{" "}
+      <OpsLink to={clientPath(other.id, "follow-up")} className={textLinkLook({ inline: true })}>
+        {joinedEnds(clients.head.openSameAs(called))}
+      </OpsLink>
+    </Notice>
+  );
 }
 
 /** A chat with the client in WhatsApp, in a new tab; nothing where their number is someone else's now. */

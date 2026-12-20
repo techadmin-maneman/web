@@ -152,6 +152,8 @@ export interface Fake {
   paymentLink: Card["payment_link"];
   /** Set to refuse the link texted again with this code, as the API does past three a day. */
   resendRefused: string | null;
+  /** What sending the link again comes to: resent, unless a test says otherwise. */
+  resendOutcome: "resent" | "closed";
   /** True once ops have closed the job by hand: a write answers `409 already_closed`. */
   closedByOps: boolean;
   /** Each position the phone sent (docs/decisions/0248-safety.md). */
@@ -384,6 +386,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
     rescheduleAsked: null,
     paymentLink: null,
     resendRefused: null,
+    resendOutcome: "resent",
     closedByOps: false,
     positions: [],
     sos: null,
@@ -647,7 +650,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       // From the close (docs/decisions/0246-closed-and-sent-back.md): the link texted again, and how to finish.
       if (path.endsWith("/payment-link/resend")) {
         if (fake.resendRefused !== null) return refuse(route, 429, fake.resendRefused);
-        return reply(route, 200, { outcome: "resent" });
+        return reply(route, 200, { outcome: fake.resendOutcome });
       }
       if (path.endsWith("/finish-ask")) return reply(route, 204);
       // A one visit's hair system sent to the client to approve and pay for, and Razorpay asked whether it is paid

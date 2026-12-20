@@ -215,7 +215,7 @@ describe("the chats on Messages", () => {
   };
 
   const chatsOpened = async () => {
-    const hook = renderHook(() => useChats("open", ""));
+    const hook = renderHook(() => useChats("open", "", false));
     open.push(hook);
     await settled();
     const shown = () =>

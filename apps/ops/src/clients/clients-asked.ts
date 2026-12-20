@@ -8,6 +8,7 @@ const VIEWS = ["booked", "fitted", "nothing_booked", "needs"] as const;
 export const LAST_VISITS = ["within_30", "within_90", "over_90", "none"] as const;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CURSOR = /^[\w-]{1,200}$/;
 
 /** The list as the address narrows it, from its first page or the page it names; anything it would refuse is left out. */
@@ -15,6 +16,7 @@ export function clientQueryOf(search: string, paged = true): ClientListQuery {
   const asked = new URLSearchParams(search);
   const [view, source, lastVisit] = [asked.get("view"), asked.get("source"), asked.get("last_visit")];
   const [from, to, cursor] = [asked.get("joined_from"), asked.get("joined_to"), asked.get("cursor")];
+  const link = asked.get("link");
   const typed = (name: "city" | "package" | "care_person") => {
     const value = asked.get(name)?.trim() ?? "";
     return value === "" ? {} : { [name]: value };
@@ -28,6 +30,7 @@ export function clientQueryOf(search: string, paged = true): ClientListQuery {
     ...(isOneOf(LAST_VISITS, lastVisit) ? { last_visit: lastVisit } : {}),
     ...(from !== null && DAY.test(from) ? { joined_from: from } : {}),
     ...(to !== null && DAY.test(to) ? { joined_to: to } : {}),
+    ...(link !== null && ID.test(link) ? { link } : {}),
     ...(paged && cursor !== null && CURSOR.test(cursor) ? { cursor } : {}),
   };
 }

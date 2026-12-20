@@ -41,6 +41,8 @@ export const KARAN: Lead = {
   no_contact: false,
   lost: null,
   was_lost: null,
+  number_checked: true,
+  same_as: false,
 };
 
 /** Just in, with no name, city or patch known, and nobody's yet. */

@@ -93,6 +93,9 @@ export const leads = {
   /** One who asked not to be contacted, in the column that says when we try them again, and where nothing else does. */
   askedNot: "Asked us not to",
   neverContact: ASKED_NOT,
+  /** Beside the step: nobody has shown the number to be theirs, and another record may be them. */
+  numberUnchecked: "Number not checked",
+  sameAs: "Possibly the same person",
   none: "No leads match.",
   /** Before the first lead comes. */
   noneYet: "No leads yet.",

@@ -12,13 +12,13 @@ import { linkDepsOf } from "../../http/queue-message.ts";
 
 const ResentSchema = z
   .object({
-    outcome: z.enum(["resent", "sent", "not_texted", "paid", "refused"]).openapi({
+    outcome: z.enum(["resent", "sent", "not_texted", "paid", "refused", "closed"]).openapi({
       description:
         "resent: sent again, by Razorpay's text and WhatsApp, or WhatsApp alone for a visit booked in the app; " +
         "sent: the link was never made, and now is and has been sent, the same way; " +
         "not_texted: messaging may not text this number (a staging test record), so nothing was sent; " +
         "paid: the client has paid, so nothing was sent; refused: Razorpay refused to make it, so ops send one from " +
-        "Razorpay's dashboard.",
+        "Razorpay's dashboard; closed: the link has closed, so nothing was sent, and ops send one from the dashboard.",
     }),
   })
   .strict()

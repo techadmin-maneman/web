@@ -162,6 +162,8 @@ export interface InboxAsked {
   readonly person?: string | undefined;
   /** The thread the last page ended on, as `nextBefore` gave it. */
   readonly before?: string | undefined;
+  /** Whether chats nobody has written in, kept for our own messages alone, are listed too. */
+  readonly ours?: boolean | undefined;
   /**
    * The cities whose clients' threads alone are listed: the caller's reach, narrowed to a city asked for; every
    * thread when left out. A thread with someone in no city, only then.
@@ -226,12 +228,13 @@ interface InboxPage {
 const placeOf = (row: ChatRow) => `${row.last_message_at}_${row.id}`;
 
 /**
- * That a chat is in the view ?6. One nobody has written in is listed only while its number is its client's: not once
- * they are erased, nor once a change of number has left it behind (chatsFollowNumber, ./automatic-messages.ts).
+ * That a chat is in the view ?6. One nobody has written in is listed only where ?9 asks for them, and while its number is
+ * its client's: not once they are erased, nor once a change of number has left it behind (chatsFollowNumber,
+ * ./automatic-messages.ts).
  */
 const IN_VIEW = `(?6 = 'all' OR c.state = ?6
     OR (?6 = 'mine' AND ${ANSWERS} IN (SELECT value FROM json_each(?1)) AND c.state <> 'closed'))
-  AND (p.id IS NULL OR c.mobile_e164 = p.mobile_e164 OR NOT ${neverWrittenIn("c")})`;
+  AND (NOT ${neverWrittenIn("c")} OR (?9 = 1 AND (p.id IS NULL OR c.mobile_e164 = p.mobile_e164)))`;
 
 const WAITING_ON_US = `SELECT ${CHAT_COLUMNS}, ${LAST_LINE}, ${priorityColumns("c", "?7", "?8")}
   FROM ${CHATS} WHERE ${waitsOnUs("c")} AND ${IN_VIEW} AND ${FOUND} ORDER BY c.last_inbound_at, c.id`;
@@ -249,17 +252,18 @@ const THE_REST = `SELECT ${CHAT_COLUMNS}, ${LAST_LINE}, 0 AS asked_for_person, 0
 export async function listConversations(db: D1Database, asked: InboxAsked, context: InboxContext): Promise<InboxPage> {
   const { view, me, before } = asked;
   const binds = [answeredFor(me, context), ...foundBy(asked), view];
+  const ours = asked.ours === true ? 1 : 0;
   const [beforeAt = null, beforeId = null] = before === undefined ? [] : before.split("_");
   const [waiting, rest] = await Promise.all([
     before === undefined
       ? db
           .prepare(WAITING_ON_US)
-          .bind(...binds, ...visitBounds(context.today))
+          .bind(...binds, ...visitBounds(context.today), ours)
           .all<ChatRow>()
       : { results: [] },
     db
       .prepare(THE_REST)
-      .bind(...binds, beforeAt, beforeId)
+      .bind(...binds, beforeAt, beforeId, ours)
       .all<ChatRow>(),
   ]);
   const first = waiting.results
