@@ -19,6 +19,7 @@ export const clientCity = {
     hears
       ? `Joins the waitlist for ${city}. We’ll message them when we launch there.`
       : `Joins the waitlist for ${city}. No consent, so we won’t message them.`,
+  alreadyWaits: (city: string) => `Already on the waitlist for ${city}.`,
   elsewhere: "Somewhere else",
   errors: {
     city: "Pick a city.",

@@ -23,6 +23,8 @@ interface FindProps {
   readonly onDraft: (next: CityDraft) => void;
   /** Whether we may message them as we launch somewhere. */
   readonly hears: boolean;
+  /** The cities they wait in already, by a pincode. */
+  readonly waitsIn: readonly string[];
 }
 
 type Cities = Extract<Awaited<ReturnType<typeof clientsApi.citiesToFind>>, { ok: true }>["body"];
@@ -62,7 +64,7 @@ function groupsOf(cities: Cities, typed: string, choose: (name: string, waits: b
   ];
 }
 
-function Find({ cities, control, draft, onDraft, hears }: FindProps & { readonly cities: Cities }) {
+function Find({ cities, control, draft, onDraft, hears, waitsIn }: FindProps & { readonly cities: Cities }) {
   const box = useRef<HTMLInputElement>(null);
   // The row gives the keyboard to its box as it opens, and this one comes after it.
   useEffect(() => {
@@ -82,12 +84,12 @@ function Find({ cities, control, draft, onDraft, hears }: FindProps & { readonly
         })}
         none={copy.none}
         open={chosen === null}
-        refused={{ "aria-describedby": control["aria-describedby"], "aria-invalid": control["aria-invalid"] }}
+        control={control}
         inputRef={box}
       />
       {chosen?.waits === true && (
         <p className={styles.willDo} role="status">
-          {copy.joins(chosen.name, hears)}
+          {waitsIn.includes(chosen.name) ? copy.alreadyWaits(chosen.name) : copy.joins(chosen.name, hears)}
         </p>
       )}
     </>

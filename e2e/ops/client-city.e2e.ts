@@ -138,6 +138,23 @@ test("says before and after that one who has not agreed will not be messaged", a
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("says someone waits there already, by a pincode, and never that they join", async ({ page }) => {
+  await open(page, anApi({ ...NOWHERE, name: "Mumbai", waits_by_pincode_in: ["Mumbai"] }).answers);
+  await expect(panel(page).getByText(copy.waits, { exact: true })).toBeVisible();
+  await change(page).click();
+  await option(page, "Mumbai").click();
+  await expect(dialog(page)).toContainText(copy.alreadyWaits("Mumbai"));
+  await expect(dialog(page)).not.toContainText(copy.joins("Mumbai", true));
+});
+
+test("takes the keyboard back to the box from its own name", async ({ page }) => {
+  await open(page, anApi().answers);
+  await change(page).click();
+  await save(page).focus();
+  await dialog(page).getByText(copy.label, { exact: true }).click();
+  await expect(box(page)).toBeFocused();
+});
+
 test("never saves a name typed and not chosen, nor the city they were in for it", async ({ page }) => {
   const api = anApi({ ...NOWHERE, name: "Mumbai", set: "Mumbai", on_waitlist: true });
   await open(page, api.answers);

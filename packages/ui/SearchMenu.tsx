@@ -146,7 +146,7 @@ export function SearchMenu({
   none,
   keyHint,
   open: stands,
-  refused,
+  control,
   inputRef,
   className,
 }: {
@@ -165,8 +165,8 @@ export function SearchMenu({
    * stays shut, as once a form's box holds the one chosen. Left out, it opens and closes over the page.
    */
   readonly open?: boolean;
-  /** Why what the box holds was refused, as its form names it: the box is marked, and read out with its message. */
-  readonly refused?: Pick<FieldControl, "aria-describedby" | "aria-invalid"> | undefined;
+  /** What a form's row gives its box, whose name then goes to it: refused, the box is marked, and read with why. */
+  readonly control?: FieldControl | undefined;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string | undefined;
 }) {
@@ -174,41 +174,46 @@ export function SearchMenu({
   const shown = groups.filter((group) => group.results.length > 0);
   const results = shown.flatMap((group) => group.results);
   const menu = useMenu(value, results, stands);
+  const box = (own: FieldControl) => (
+    <div className={boxStyles.box}>
+      <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
+      <TextInput
+        {...own}
+        aria-label={control === undefined ? undefined : label}
+        ref={inputRef}
+        type="search"
+        className={classes(boxStyles.input, keyHint !== undefined && styles.hinted)}
+        role="combobox"
+        aria-expanded={menu.open}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant={menu.active >= 0 ? optionId(id, menu.active) : undefined}
+        autoComplete="off"
+        value={value}
+        placeholder={label}
+        onFocus={menu.show}
+        onKeyDown={menu.onKeyDown}
+        onChange={(event) => {
+          menu.show();
+          onChange(event.currentTarget.value);
+        }}
+      />
+      {keyHint !== undefined && value === "" && (
+        <kbd className={styles.key} aria-hidden="true">
+          {keyHint}
+        </kbd>
+      )}
+    </div>
+  );
   return (
     <div className={classes(styles.root, className)} ref={menu.root}>
-      <Field label={label} labelHidden className={boxStyles.search}>
-        {(control) => (
-          <div className={boxStyles.box}>
-            <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
-            <TextInput
-              {...control}
-              {...refused}
-              ref={inputRef}
-              type="search"
-              className={classes(boxStyles.input, keyHint !== undefined && styles.hinted)}
-              role="combobox"
-              aria-expanded={menu.open}
-              aria-controls={`${id}-list`}
-              aria-autocomplete="list"
-              aria-activedescendant={menu.active >= 0 ? optionId(id, menu.active) : undefined}
-              autoComplete="off"
-              value={value}
-              placeholder={label}
-              onFocus={menu.show}
-              onKeyDown={menu.onKeyDown}
-              onChange={(event) => {
-                menu.show();
-                onChange(event.currentTarget.value);
-              }}
-            />
-            {keyHint !== undefined && value === "" && (
-              <kbd className={styles.key} aria-hidden="true">
-                {keyHint}
-              </kbd>
-            )}
-          </div>
-        )}
-      </Field>
+      {control === undefined ? (
+        <Field label={label} labelHidden className={boxStyles.search}>
+          {box}
+        </Field>
+      ) : (
+        <div className={boxStyles.search}>{box(control)}</div>
+      )}
       <div className={classes(styles.panel, stands === true && styles.inPlace)} hidden={!menu.open}>
         <Results id={id} label={label} groups={shown} active={menu.active} onChoose={menu.choose} />
         {value.trim() !== "" && results.length === 0 && <p className={styles.none}>{none}</p>}

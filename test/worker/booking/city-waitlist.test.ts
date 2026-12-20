@@ -141,7 +141,8 @@ describe("the city staff set for someone", () => {
       { id: "w1", pincode: "400050", person_id: asha, contact_consent_at: AT, launch_alert: 1, created_at: AT },
       {},
     );
-    await setCity(asha, "Mumbai");
+    const answer = await setCity(asha, "Mumbai");
+    expect(await answer.json()).toMatchObject({ on_waitlist: false, waits_by_pincode_in: ["Mumbai"] });
     expect(await entriesOf(asha)).toMatchObject([{ pincode: "400050" }]);
 
     const kiran = await lead("Kiran Shah");

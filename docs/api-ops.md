@@ -48901,6 +48901,13 @@ Request body:
       "type": "boolean",
       "description": "Whether they have agreed to hear from us as we launch somewhere, and not stopped it since."
     },
+    "waits_by_pincode_in": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The cities of the pincodes they wait for, not served yet. A place by city is never given in one."
+    },
     "choices": {
       "type": "array",
       "items": {
@@ -48915,6 +48922,7 @@ Request body:
     "by_address",
     "on_waitlist",
     "hears_of_launches",
+    "waits_by_pincode_in",
     "choices"
   ],
   "additionalProperties": false

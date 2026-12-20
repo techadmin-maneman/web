@@ -7,7 +7,7 @@ import { cityWaitlistStatements, launchConsentAtSql, stillWaitsSql } from "../bo
 import { allCities, listCities } from "../cities/cities.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { indiaCities, indiaCitiesNamed } from "./india-cities.ts";
-import { addressCityOf, clientCityOf } from "./places.ts";
+import { addressCityOf, clientCityOf, waitlistCitySql } from "./places.ts";
 
 /** Whether a city may be set: one offered, any other in India, or elsewhere. */
 export async function isCityToSay(db: D1Database, city: string): Promise<boolean> {
@@ -45,6 +45,8 @@ export interface CityOfClient {
   readonly on_waitlist: boolean;
   /** Whether we may message them as we launch somewhere. */
   readonly hears_of_launches: boolean;
+  /** The cities of the pincodes they wait for, not served yet. */
+  readonly waits_by_pincode_in: string[];
   readonly choices: string[];
 }
 
@@ -55,7 +57,11 @@ export async function cityOfClient(db: D1Database, personId: string): Promise<Ci
         `SELECT ${clientCityOf("p")} AS name, p.said_city AS "set", ${addressCityOf("p")} IS NOT NULL AS by_address,
            EXISTS (SELECT 1 FROM waitlist_entries w WHERE w.person_id = p.id AND w.pincode IS NULL
              AND ${stillWaitsSql("w")}) AS on_waitlist,
-           ${launchConsentAtSql("p.id")} IS NOT NULL AS hears_of_launches
+           ${launchConsentAtSql("p.id")} IS NOT NULL AS hears_of_launches,
+           (SELECT json_group_array(DISTINCT ${waitlistCitySql("w")}) FROM waitlist_entries w
+            WHERE w.person_id = p.id AND w.pincode IS NOT NULL AND ${waitlistCitySql("w")} IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM serviceable_pincodes s WHERE s.pincode = w.pincode AND s.served = 1))
+             AS waits_by_pincode_in
          FROM people p WHERE p.id = ?1`,
       )
       .bind(personId)
@@ -65,6 +71,7 @@ export async function cityOfClient(db: D1Database, personId: string): Promise<Ci
         by_address: number;
         on_waitlist: number;
         hears_of_launches: number;
+        waits_by_pincode_in: string;
       }>(),
     listCities(db),
   ]);
@@ -75,6 +82,7 @@ export async function cityOfClient(db: D1Database, personId: string): Promise<Ci
     by_address: row?.by_address === 1,
     on_waitlist: row?.on_waitlist === 1,
     hears_of_launches: row?.hears_of_launches === 1,
+    waits_by_pincode_in: JSON.parse(row?.waits_by_pincode_in ?? "[]") as string[],
     choices: cities.map((city) => city.name),
   };
 }

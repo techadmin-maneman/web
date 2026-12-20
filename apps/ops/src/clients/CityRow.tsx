@@ -27,7 +27,10 @@ const NOT_CHOSEN: CityDraft = { text: "", chosen: null };
 /** Beneath the city: that their address gives it, or that they wait for it and whether they will hear. */
 function Beneath({ city }: { readonly city: City }) {
   if (city.by_address) return <span className={styles.beneath}>{copy.byAddress}</span>;
-  if (!city.on_waitlist) return null;
+  if (!city.on_waitlist) {
+    const byPincode = city.name !== null && city.waits_by_pincode_in.includes(city.name);
+    return byPincode ? <span className={styles.beneath}>{copy.waits}</span> : null;
+  }
   return (
     <span className={styles.beneath}>
       {city.hears_of_launches ? (
@@ -82,7 +85,13 @@ export function CityRow(props: {
             </div>
           }
         >
-          <FindCity control={control} draft={draft} onDraft={setDraft} hears={city.hears_of_launches} />
+          <FindCity
+            control={control}
+            draft={draft}
+            onDraft={setDraft}
+            hears={city.hears_of_launches}
+            waitsIn={city.waits_by_pincode_in}
+          />
         </Suspense>
       )}
     </EditableRow>

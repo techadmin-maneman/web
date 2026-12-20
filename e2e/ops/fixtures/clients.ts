@@ -15,7 +15,14 @@ const VISIT_ID = "33000000-0000-4000-8000-000000000001";
 
 export const RECORD = {
   city: {
-    ...{ name: "Gurgaon", set: null, by_address: true, on_waitlist: false, hears_of_launches: true },
+    ...{
+      name: "Gurgaon",
+      set: null,
+      by_address: true,
+      on_waitlist: false,
+      hears_of_launches: true,
+      waits_by_pincode_in: [],
+    },
     choices: ["Gurgaon", "Delhi", "Noida"],
   },
   birth_year: 1984,

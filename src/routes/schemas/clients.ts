@@ -23,6 +23,9 @@ export const CityOfClientSchema = z
     hears_of_launches: z.boolean().openapi({
       description: "Whether they have agreed to hear from us as we launch somewhere, and not stopped it since.",
     }),
+    waits_by_pincode_in: z.array(z.string()).openapi({
+      description: "The cities of the pincodes they wait for, not served yet. A place by city is never given in one.",
+    }),
     choices: z.array(z.string()).openapi({ description: "Our active cities, in the console's order." }),
   })
   .strict()
