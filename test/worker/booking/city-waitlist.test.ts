@@ -214,32 +214,57 @@ describe("a launch, to those who gave only its city", () => {
     expect(await onTheirPage(asha)).toBe(false);
   });
 
-  it("is one message to someone with a place by city and one by a pincode there, launched together", async () => {
+  /** Asha, with a place by city in Mumbai and one by 400026, a pincode none we held as she joined and held there now. */
+  async function waitingTwiceInMumbai(): Promise<string> {
     const asha = await lead("Asha Rao");
     await aConsent(asha, LAUNCHES);
     await setCity(asha, "Mumbai");
-    // Their pincode was none we held as they joined, and is held in Mumbai now.
     await writeRow(
       "waitlist_entries",
-      {
-        id: "own",
-        pincode: "400026",
-        person_id: asha,
-        contact_consent_at: AT,
-        launch_alert: 1,
-        created_at: AT,
-      },
+      { id: "own", pincode: "400026", person_id: asha, contact_consent_at: AT, launch_alert: 1, created_at: AT },
       {},
     );
-    const changes = ["400026", "400050"].map((pincode) => ({ pincode, area: "Bandra", served: true, launch_on: null }));
-    const answer = await post(ops, "/api/service-area", { changes, not_ready_reason: "First days of Mumbai" });
-    expect(answer.status).toBe(200);
-    expect(await told(asha)).toHaveLength(1);
-    expect(await entriesOf(asha)).toMatchObject([
-      { pincode: null, alerted_at: NOW.toISOString() },
-      { pincode: "400026", alerted_at: NOW.toISOString() },
-    ]);
-  });
+    return asha;
+  }
+
+  it.each([
+    ["400026", "400050"],
+    ["400050", "400026"],
+  ])(
+    "is one message to someone with a place by city and one by a pincode there, launched together, %s first",
+    async (...order) => {
+      const asha = await waitingTwiceInMumbai();
+      const changes = order.map((pincode) => ({ pincode, area: "Bandra", served: true, launch_on: null }));
+      const answer = await post(ops, "/api/service-area", { changes, not_ready_reason: "First days of Mumbai" });
+      expect(answer.status).toBe(200);
+      expect(await told(asha)).toHaveLength(1);
+      expect(await entriesOf(asha)).toMatchObject([
+        { pincode: null, alerted_at: NOW.toISOString() },
+        { pincode: "400026", alerted_at: NOW.toISOString() },
+      ]);
+    },
+  );
+
+  it.each([
+    ["400026", "400050"],
+    ["400050", "400026"],
+  ])(
+    "is one message to someone with a place by city and one by a pincode there, launched on different days, %s first",
+    async (first, second) => {
+      const asha = await waitingTwiceInMumbai();
+      expect(await (await launch(first)).json()).toMatchObject({ alerts: 1 });
+      expect((await listed()).filter((area) => area.pincode === null)).toEqual([]);
+      expect(await onTheirPage(asha)).toBe(false);
+      expect(await (await launch(second, false)).json()).toMatchObject({ alerts: 0 });
+      expect(await (await launch(second)).json()).toMatchObject({ alerts: 0 });
+      expect(await told(asha)).toEqual([first]);
+      expect(await entriesOf(asha)).toMatchObject([
+        { pincode: null, alerted_at: NOW.toISOString() },
+        { pincode: "400026", alerted_at: NOW.toISOString() },
+      ]);
+      expect(await listed()).toEqual([]);
+    },
+  );
 
   it("is one message to each where two pincodes are launched at the same moment", async () => {
     const asha = await lead("Asha Rao");

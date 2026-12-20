@@ -33,12 +33,21 @@ export const launchConsentAtSql = (person: string): string => {
 };
 
 /**
+ * Whether the person of `row`, a waitlist entry, has been told of a launch in its city by another entry of theirs, one of
+ * the two by city alone: they hear of a city once, whichever of the two a launch answers first, on any day.
+ */
+export const toldOfItsCitySql = (row: string): string =>
+  `EXISTS (SELECT 1 FROM waitlist_entries told_by WHERE told_by.person_id = ${row}.person_id AND told_by.id <> ${row}.id
+    AND told_by.alerted_at IS NOT NULL AND (told_by.pincode IS NULL OR ${row}.pincode IS NULL)
+    AND ${waitlistCitySql("told_by")} = ${waitlistCitySql(row)})`;
+
+/**
  * Whether `row`, a place by city with no pincode, still waits: nobody has told them of a launch there, and its city is
  * not served yet, or they have agreed to hear of the next pincode in it. The one rule, for a person's page, the list,
  * its names and what a launch counts.
  */
 export const stillWaitsSql = (row: string): string =>
-  `(${row}.alerted_at IS NULL AND (${launchConsentAtSql(`${row}.person_id`)} IS NOT NULL
+  `(${row}.alerted_at IS NULL AND NOT ${toldOfItsCitySql(row)} AND (${launchConsentAtSql(`${row}.person_id`)} IS NOT NULL
     OR NOT EXISTS (SELECT 1 FROM cities gone_to WHERE gone_to.name = ${row}.city AND gone_to.served = 1
                    AND gone_to.active = 1)))`;
 
