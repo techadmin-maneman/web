@@ -136,11 +136,22 @@ describe("the line they accept first", () => {
     await ownPatchVisit(lead.id, "scheduled", "2026-09-25T06:30:00.000Z");
     expect((await homeOf(lead)).own_patch).toEqual({ accepted: false });
 
-    expect((await asked(lead, "/api/me/own-patch/accept", {})).status).toBe(204);
+    expect((await asked(lead, "/api/me/own-patch/accept", { wording: "2026-12-20" })).status).toBe(204);
     expect((await homeOf(lead)).own_patch).toEqual({ accepted: true });
     const first = await env.DB.prepare("SELECT accepted_at, terms_version FROM own_patch_acceptances").first();
+    expect(first).toMatchObject({ terms_version: "2026-12-20" });
     app = appFor("local", fakeDependencies({ now: () => new Date("2026-09-21T09:00:00.000Z") }), {}, "client");
     expect((await asked(lead, "/api/me/own-patch/accept", {})).status).toBe(204);
     expect(await env.DB.prepare("SELECT accepted_at, terms_version FROM own_patch_acceptances").first()).toEqual(first);
+  });
+
+  it("keeps the first wording for an app that says none, and refuses one we never showed", async () => {
+    const lead = await client(true);
+    expect((await asked(lead, "/api/me/own-patch/accept", { wording: "2026-12-21" })).status).toBe(400);
+    const bare = { method: "POST", headers: { Origin: "https://maneman.test", Cookie: lead.cookie } };
+    expect((await request(app, "/api/me/own-patch/accept", bare)).status).toBe(204);
+    expect(await env.DB.prepare("SELECT terms_version FROM own_patch_acceptances").first("terms_version")).toBe(
+      "2026-12-14",
+    );
   });
 });

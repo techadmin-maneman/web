@@ -6,8 +6,13 @@ import type { VisitType } from "../config/visit-types.ts";
 /** The service's tier: never offered to a client we fitted. */
 export const OWN_PATCH_TIER = "own_patch";
 
-/** The wording clients accept, named by its date: a later one is asked for again only where we say so. */
-export const OWN_PATCH_TERMS = "2026-12-20";
+/**
+ * Each wording of that line, named by its date, the first first: the app says which it showed
+ * (apps/app/src/content/home.ts). A later one is asked for again only where we say so.
+ */
+export const OWN_PATCH_TERMS = ["2026-12-14", "2026-12-20"] as const;
+
+export type OwnPatchWording = (typeof OWN_PATCH_TERMS)[number];
 
 /** Whether a visit is the service of a patch we did not supply. */
 export const isOwnPatch = (type: VisitType | null, tier: string | null): boolean =>

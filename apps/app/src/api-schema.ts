@@ -3278,7 +3278,11 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OwnPatchAccept"];
+                };
+            };
             responses: {
                 /** @description Accepted, now or before */
                 204: {
@@ -3286,6 +3290,24 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
                 };
                 /** @description session_required */
                 401: {
@@ -8205,6 +8227,13 @@ export interface components {
             result: "flagged";
             checks: components["schemas"]["SignOffChecks"];
             flag_text: string;
+        };
+        OwnPatchAccept: {
+            /**
+             * @description The wording the app showed. An app that says none is one from when there was only the first
+             * @enum {string}
+             */
+            wording?: "2026-12-14" | "2026-12-20";
         };
         /** @description Checkout's options to pay with; or nothing to pay, as a code covers it all, or it is paid already. */
         FitPay: {

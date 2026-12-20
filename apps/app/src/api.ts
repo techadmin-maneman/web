@@ -229,7 +229,8 @@ export const api = {
   signOff: (visitId: string, answer: Schemas["SignOffAnswer"]) =>
     client.post("/api/visits/{id}/sign-off", { path: { id: visitId }, body: answer }),
   /** The line on a patch we did not supply, accepted once (docs/decisions/0406-service-your-own-patch.md). */
-  acceptOwnPatch: () => client.post("/api/me/own-patch/accept"),
+  acceptOwnPatch: (wording: NonNullable<Schemas["OwnPatchAccept"]["wording"]>) =>
+    client.post("/api/me/own-patch/accept", { body: { wording } }),
   /**
    * The hair system the technician sent, approved and paid for before the fit starts: Checkout's order, or nothing to
    * pay (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
