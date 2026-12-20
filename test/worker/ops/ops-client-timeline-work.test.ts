@@ -213,6 +213,18 @@ describe("money on the Timeline", () => {
     ]);
   });
 
+  it("names nobody for a refund of a visit called off, though staff gave the same amount back before", async () => {
+    const paid = (await aPayment({ person_id: PERSON, status: "refunded", captured_at: FIRST })).id ?? "";
+    const asked = { payment: paid, amount: 50_000, reason: "The technician came late" };
+    await aRefund({ payment_id: paid, amount: 50_000, created_at: "2026-09-12T05:00:00.000Z" });
+    await did("payment.refund", { kind: "client", id: PERSON }, asked);
+    await aRefund({ payment_id: paid, amount: 50_000, created_at: "2026-09-13T05:00:00.000Z" });
+    expect((await of("payment")).slice(0, 2)).toEqual([
+      expect.objectContaining({ event: "refunded", by: { side: "nobody", name: null }, text: null }),
+      expect.objectContaining({ event: "refunded", by: staff(FARAH), text: "The technician came late" }),
+    ]);
+  });
+
   it("gives a part of a custom order's payment back in the words typed on Payments", async () => {
     await order({ id: "paid", number: 7, state: "paid", razorpay_payment_id: "pay_order", paid_at: FIRST });
     const of7 = { person_id: PERSON, amount: 3_540_000, razorpay_payment_id: "pay_order", captured_at: FIRST };
@@ -239,6 +251,7 @@ describe("money on the Timeline", () => {
       "custom_order.refund",
       { kind: "client", id: PERSON },
       { custom_order: "paid", amount: 3_540_000, reason: "late" },
+      { at: SECOND },
     );
     await order({ id: "cancelled", number: 8, state: "cancelled" });
     await did("custom_order.cancel", { kind: "custom_order", id: "cancelled" }, {});

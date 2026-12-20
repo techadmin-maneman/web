@@ -130,12 +130,16 @@ export async function visitLines(db: D1Database, personId: string): Promise<Time
   ];
 }
 
+/** How far a refund and the entry of its asking may stand apart: Razorpay's word of it can be written first. */
+const ASKED_WITHIN_MINUTES = 15;
+
 /** The custom order a payment p was for, as k. */
 const ITS_ORDER = "custom_orders k ON k.person_id = p.person_id AND k.razorpay_payment_id = p.razorpay_payment_id";
 
 /**
  * Payments taken and refunds made, a custom order's among them; a refund ops asked for says who and why, from the entry
- * of its amount written nearest to it: in the words typed on Payments, or by its order's own reason.
+ * of its amount written with it: in the words typed on Payments, or by its order's own reason. One of a visit called
+ * off has no such entry.
  */
 const PAYMENTS = `SELECT p.id, COALESCE(p.captured_at, p.created_at) AS at, 'paid' AS event, p.amount, p.method, p.reference,
     p.kind = 'late_fee' AS late_fee, COALESCE(a.type, h.type) AS visit_type, NULL AS "by", NULL AS text,
@@ -153,6 +157,7 @@ const PAYMENTS = `SELECT p.id, COALESCE(p.captured_at, p.created_at) AS at, 'pai
       AND b.subject_id IN ${recordsOfSql("?1")} AND json_extract(b.detail, '$.amount') = r.amount
       AND ((b.action = 'payment.refund' AND json_extract(b.detail, '$.payment') = p.id)
         OR (b.action = 'custom_order.refund' AND json_extract(b.detail, '$.custom_order') = k.id))
+      AND abs(julianday(b.at) - julianday(r.created_at)) * 1440 <= ${String(ASKED_WITHIN_MINUTES)}
       ORDER BY abs(julianday(b.at) - julianday(r.created_at)) LIMIT 1)
   WHERE p.person_id = ?1 AND r.status <> 'failed' ${newest("2")}`;
 
