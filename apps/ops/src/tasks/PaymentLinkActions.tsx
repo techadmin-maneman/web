@@ -53,8 +53,12 @@ export function PaymentLinkActions({ task, subject }: { task: Task; subject: str
       if (!answer.ok) setFailed(errorLine(answer.code));
       // A link that closed meanwhile is read again, so its row says so and offers nothing more to send.
       else if (answer.body.outcome === "closed") refresh(`${copy.outcomes.closed} ${LATEST}`);
-      else
-        say((copy.outcomes as Partial<Record<string, string>>)[answer.body.outcome] ?? errorLine(answer.body.outcome));
+      else {
+        // An outcome this build does not know yet is shown as a failure, never as done.
+        const known = (copy.outcomes as Partial<Record<string, string>>)[answer.body.outcome];
+        if (known === undefined) setFailed(errorLine(answer.body.outcome));
+        else say(known);
+      }
     });
 
   return (
