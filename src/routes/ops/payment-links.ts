@@ -5,7 +5,7 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { App } from "../../http/context.ts";
-import { resendLink, visitOfOwnLink } from "../../domain/money/payment-links.ts";
+import { resendLink } from "../../domain/money/payment-links.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { actorOf } from "../../http/audit.ts";
@@ -44,10 +44,9 @@ export function registerOpsPaymentLinks(app: App): void {
     const { deps } = c.var;
     const { id } = c.req.valid("param");
     const outcome = await resendLink(c.env.DB, linkDepsOf(c), id, deps.now());
-    const visit = outcome === "not_found" ? null : await visitOfOwnLink(c.env.DB, id);
-    if (outcome === "not_found" || visit === null) return refuse(c, "not_found");
+    if (outcome === "not_found") return refuse(c, "not_found");
     if (outcome === "unavailable") return refuse(c, "unavailable");
-    await logIfNothingSent(c, { actor: actorOf(c), visit, outcome });
+    await logIfNothingSent(c, { actor: actorOf(c), link: id, outcome });
     return c.json({ outcome }, 200);
   });
 }

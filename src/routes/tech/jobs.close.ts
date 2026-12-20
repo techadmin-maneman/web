@@ -97,7 +97,7 @@ export function registerTechCloseActions(app: App): void {
     if (outcome === "not_found") return refuse(c, "not_found");
     if (outcome === "unavailable") return refuse(c, "unavailable");
     const actor = { kind: "technician", id: technicianOf(c).technicianId } as const;
-    await logIfNothingSent(c, { actor, visit, outcome });
+    await logIfNothingSent(c, { actor, link, outcome });
     return c.json({ outcome }, 200);
   });
 

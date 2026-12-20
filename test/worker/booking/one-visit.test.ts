@@ -8,6 +8,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { createLogger } from "../../../src/log.ts";
+import { closedIfSentBy } from "../../../src/policy/one-visit.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { createPaymentsProvider, type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
@@ -185,6 +186,13 @@ describe("closing a one visit the client was fitted at", () => {
     await env.DB.prepare("UPDATE payment_links SET closes_at = ?1").bind(NOW.toISOString()).run();
     const past = await (await job.get(`/api/tech/jobs/${JOB}`)).json();
     expect(past).toMatchObject({ payment_link: { paid: false, closed: true } });
+    // One from before links kept a close has closed the committed days after it was sent.
+    const sentAt = (at: string) =>
+      env.DB.prepare("UPDATE payment_links SET closes_at = NULL, sent_at = ?1").bind(at).run();
+    await sentAt(closedIfSentBy(NOW).toISOString());
+    expect(await (await job.get(`/api/tech/jobs/${JOB}`)).json()).toMatchObject({ payment_link: { closed: true } });
+    await sentAt(NOW.toISOString());
+    expect(await (await job.get(`/api/tech/jobs/${JOB}`)).json()).toMatchObject({ payment_link: { closed: false } });
     await env.DB.prepare("UPDATE payment_links SET paid_at = ?1").bind(NOW.toISOString()).run();
     const paid = await (await job.get(`/api/tech/jobs/${JOB}`)).json();
     expect(paid).toMatchObject({ payment_link: { paid: true, closed: false } });
