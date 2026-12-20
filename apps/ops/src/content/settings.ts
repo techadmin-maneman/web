@@ -408,10 +408,11 @@ export const settings = {
       check_in_days: { first: "First follow-up", second: "Second follow-up" },
       // A patch we did not supply (docs/decisions/0407-the-patch-they-wear.md).
       patch_wear: {
-        french_lace: PATCH_NAMES.french_lace,
         mono: PATCH_NAMES.mono,
+        french_lace: PATCH_NAMES.french_lace,
         silk: PATCH_NAMES.silk,
         skin: PATCH_NAMES.skin,
+        other: PATCH_NAMES.other,
         call_days: "Growth call before it ends",
       },
       // Following up leads (docs/decisions/0413-leads-for-growth.md).

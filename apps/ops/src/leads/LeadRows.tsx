@@ -100,7 +100,7 @@ function Patch({ patch }: Pick<Lead, "patch">) {
   );
 }
 
-/** Their patch on one line: "French lace, ends Jan 2027"; "Not asked" until they are. */
+/** Their patch on one line: "Active, ends Jan 2027"; "Not asked" until they are. */
 function patchWords({ patch }: Lead): string {
   if (patch === null) return copy.filters.patches.not_asked;
   const kind = PATCH_NAMES[patch.kind];

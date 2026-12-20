@@ -212,7 +212,7 @@ export const LEAD_CHOICES: LeadsReply["choices"] = {
     { code: "wrong_number", label: "Wrong number" },
   ],
   tries: 4,
-  months_worn: { french_lace: 6, mono: 8, silk: 6, skin: 4 },
+  months_worn: { mono: 8, french_lace: 6, silk: 6, skin: 4, other: 6 },
 };
 
 const COUNTS = { open: 6, new: 1, trying: 1, talking: 2, booked: 1, deciding: 1, lost: 4 };

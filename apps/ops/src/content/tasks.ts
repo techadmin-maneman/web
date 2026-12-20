@@ -410,7 +410,7 @@ export const tasks = {
     /** "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */
     stock_at_risk: (hairSystem: string) =>
       keptWhole(hairSystem === "" ? "No hair patch matched to their profile" : `${hairSystem} · none in their city`),
-    /** "French lace, ends Jan 2027" */
+    /** "Active, ends Jan 2027" */
     patch_ending: (kind: PatchKind, ends: string) => `${PATCH_NAMES[kind]}, ${keptWhole(`ends ${ends}`)}`,
     /**
      * "9 weeks since the last visit · due Sat 19 Sep", as the Tasks design writes "9 weeks since service": the day the next

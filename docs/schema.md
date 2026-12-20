@@ -1292,13 +1292,13 @@ Made by `0068_cron_runs.sql`.
 
 The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Growth's call comes two weeks before, and that they asked not to be called (ADR 0407).
 
-Made by `0282_current_patch.sql`.
+Made by `0282_current_patch.sql`; changed by `0287_other_current_patch.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key | A row each time it is recorded: what Care's call about it is closed by. |
 | `person_id` | TEXT | no |  | → `people.id` |  |
-| `kind` | TEXT | no |  |  | 'none' for someone who wears none. |
+| `kind` | TEXT | no |  |  | 'none' for someone who wears none; 'other' for a type that is none of our range's. |
 | `fitted_month` | TEXT | yes |  |  | The month it was fitted, "2026-09"; null where they do not know. |
 | `ends_month` | TEXT | yes |  |  | The month it ends, "2027-03": worked out from its type, or as staff set it; null where nobody can say. |
 | `calls_stopped_at` | TEXT | yes |  |  | They asked not to be called about it, which every row after it keeps. |

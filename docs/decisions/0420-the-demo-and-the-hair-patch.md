@@ -1,0 +1,41 @@
+# 0420. The demo, the hair patch's types, and a technician no message names
+
+- Status: accepted, on the owner's yes of 20 December 2026
+- Date: 2026-12-20
+- Topic: The site
+- Amends [0387](0387-hair-patch.md): the visit's words change as the product's did, and a bare "patch",
+  "piece" or "system" naming the product is refused too
+- Amends [0407](0407-the-patch-they-wear.md): the types read as our own range does, and Others is one of them
+- Amends [0290](0290-allotted-the-evening-before.md): a WhatsApp message names no technician, fixed or draft
+
+## Context
+
+People read "consultation" for the free first visit, "patch" beside "hair patch" for the product, and types of hair
+patch ("French lace", "Mono") that nothing else we show uses. Messages named the technician, who can change until the
+visit.
+
+## Decision
+
+1. **The visit is a "demo"**, and "demo and fit" where the fit is in the same visit; "डेमो" and "डेमो और फ़िट" in Hindi.
+   The client stage after it reads "Demo done". The code keeps `consultation`: the visit type, columns, API paths and
+   file names. No address on the site held the word, so none moves.
+2. **The product is always "hair patch"**, never "patch", "piece" or "system" alone, in any copy
+   (`test/node/architecture/client-glossary.test.ts`). Stored keys such as `own_patch` stay.
+3. **The types of hair patch someone wears that we did not supply** read None, Essential (`mono`), Active
+   (`french_lace`), Natural (`silk`), Celebrity (`skin`), Others (`other`) and Not known. What is stored does not change,
+   so a record reads by its new name. Others is worn six months until ops say otherwise, so its call comes up as the
+   rest's do (migration 0287).
+4. **Every WhatsApp message says "your technician"**, "आपके टेक्नीशियन" in Hindi, from the client's confirmation to a
+   no-show's ruling. The app, the console and the technician app go on naming them.
+5. **The changed WhatsApp texts are new templates**, held in `AWAITING_APPROVAL` until WhatsApp approves them. Until
+   then the version before goes on being sent, so nobody misses a confirmation or a reminder; once a new one leaves the
+   list it takes the old one's place.
+6. **The legal pages keep their words until their next version.** Nobody is asked to agree again for this alone.
+
+## Consequences
+
+- The superseded templates and the legal pages are the only copy the glossary test lets say the old words, by name.
+- Ops rename the services they named themselves, such as "Service, your own patch", on the services page, which renames
+  the item in Books.
+- Tests: `test/worker/messages/technician-unnamed.test.ts`, `test/node/architecture/client-glossary.test.ts`,
+  `test/node/policy/current-patch.test.ts`, `test/node/database/migration-0287.test.ts`.

@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0420. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0421. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -366,6 +366,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0380](0380-the-ranges-cards-and-links.md) The range's cards on the home page, and links to it
 - [0386](0386-the-sites-header-menu-and-footer.md) The site's header, menu and footer
 - [0387](0387-hair-patch.md) "Hair patch", everywhere a person reads it
+- [0420](0420-the-demo-and-the-hair-patch.md) The demo, the hair patch's types, and a technician no message names
 
 ### The ops console
 
@@ -743,7 +744,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0287](0287-a-start-googles-drive-refused-is-not-offered.md) | A start Google's drive leaves no room for is not offered again | 2026-11-19 | accepted, on the owner's go-ahead of 19 November 2026 | [0294](0294-learned-drive-times.md) |
 | [0288](0288-attribution-and-conversions.md) | Attribution and conversions | 2026-11-20 | accepted, on the owner's brief and rulings of 20 November 2026 | [0324](0324-the-weekly-dashboard.md), [0345](0345-click-to-whatsapp-conversions.md), [0351](0351-a-campaign-links-landing.md), [0352](0352-metas-cookies-as-sent.md), [0355](0355-converted-clients-audiences.md), [0362](0362-tryon-look-shared.md), [0363](0363-the-number-proved-and-the-area-first.md), [0389](0389-how-they-heard-of-us-from-the-channel.md), [0393](0393-fit-revenue-and-total-revenue.md), [0396](0396-whoever-writes-is-a-lead.md), [0398](0398-staging-sends-meta-nothing.md), [0399](0399-one-tap-on-an-ad-one-landing.md), [0400](0400-ad-spend-from-the-ad-accounts.md), [0403](0403-the-other-ads.md) |
 | [0289](0289-who-takes-a-visit.md) | Who takes a visit: a radius in km, an overflow ring, and the least cost | 2026-11-22 | accepted | [0290](0290-allotted-the-evening-before.md), [0293](0293-steering-booking-times.md) |
-| [0290](0290-allotted-the-evening-before.md) | A visit's technician is fixed the evening before | 2026-11-22 | accepted | [0292](0292-room-made-at-booking.md), [0297](0297-drafts-off-a-day-that-no-longer-fits.md) |
+| [0290](0290-allotted-the-evening-before.md) | A visit's technician is fixed the evening before | 2026-11-22 | accepted | [0292](0292-room-made-at-booking.md), [0297](0297-drafts-off-a-day-that-no-longer-fits.md), [0420](0420-the-demo-and-the-hair-patch.md) |
 | [0291](0291-pieces-without-labels.md) | A piece without a label never stops the fit | 2026-11-22 | accepted |  |
 | [0292](0292-room-made-at-booking.md) | Booking moves a draft to make room | 2026-11-22 | accepted |  |
 | [0293](0293-steering-booking-times.md) | Clients are steered to the times that drive least | 2026-11-22 | accepted |  |
@@ -839,7 +840,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0384](0384-drives-on-past-days-and-the-console.md) | The drive to a visit shows on past days, and on the console | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 |  |
 | [0385](0385-the-questions-before-a-visit.md) | The questions before a visit | 2026-12-08 | accepted, on the owner's approval of 8 December 2026 | [0395](0395-the-questions-once-booked.md) |
 | [0386](0386-the-sites-header-menu-and-footer.md) | The site's header, menu and footer | 2026-12-08 | accepted, on the owner's approval of 8 December 2026, from drawings of each beside the ones it replaces |  |
-| [0387](0387-hair-patch.md) | "Hair patch", everywhere a person reads it | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 |  |
+| [0387](0387-hair-patch.md) | "Hair patch", everywhere a person reads it | 2026-12-13 | accepted, on the owner's yes of 13 December 2026 | [0420](0420-the-demo-and-the-hair-patch.md) |
 | [0388](0388-every-message-in-the-chat.md) | Every message in the chat, and an alert for each that waits | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 | [0412](0412-message-alerts-beside-the-theme.md), [0413](0413-leads-for-growth.md) |
 | [0389](0389-how-they-heard-of-us-from-the-channel.md) | How they heard of us, from the channel | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0390](0390-a-clients-name-and-number-in-posthog.md) | A client's name and number in PostHog | 2026-12-13 | accepted, on the owner's ruling of 13 December 2026 |  |
@@ -859,7 +860,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0404](0404-two-profile-pages-and-a-silent-store.md) | The hair profile in two pages, and a phone whose store stops answering | 2026-12-13 | accepted, on the owner's approval of 13 December 2026 |  |
 | [0405](0405-a-write-holds-its-drawer.md) | A write is sent once, and its drawer waits for the answer | 2026-12-13 | accepted |  |
 | [0406](0406-service-your-own-patch.md) | Service your own patch | 2026-12-14 | accepted, on the owner's rulings and approval of 13 December 2026 |  |
-| [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 | [0413](0413-leads-for-growth.md) |
+| [0407](0407-the-patch-they-wear.md) | The patch they wear that isn't ours | 2026-12-14 | accepted, on the owner's approval of the drawings on 13 December 2026 | [0413](0413-leads-for-growth.md), [0420](0420-the-demo-and-the-hair-patch.md) |
 | [0408](0408-hair-details-missing.md) | Hair details missing before a fit | 2026-12-14 | accepted, on the owner's rulings of 13 and 14 December 2026 |  |
 | [0409](0409-the-new-logo.md) | The new logo | 2026-12-14 | accepted, on the owner's ruling of 14 December 2026 |  |
 | [0410](0410-photos-in-the-chat.md) | Photos in the chat | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 | [0414](0414-instagram-in-the-inbox.md) |
@@ -872,3 +873,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0417](0417-the-form-finds-the-building.md) | The booking form inside WhatsApp finds the building on Google | 2026-12-15 | accepted, on the owner's approval of the drawings on 15 December 2026 |  |
 | [0418](0418-app-bookings-get-no-razorpay-texts.md) | A visit booked in the app gets no text from Razorpay | 2026-12-15 | accepted, on the owner's ruling of 15 December 2026 |  |
 | [0419](0419-a-number-not-checked.md) | A number nobody checked, and the record a mistyped one made | 2026-12-15 | accepted, on the owner's ruling of 15 December 2026 |  |
+| [0420](0420-the-demo-and-the-hair-patch.md) | The demo, the hair patch's types, and a technician no message names | 2026-12-20 | accepted, on the owner's yes of 20 December 2026 |  |

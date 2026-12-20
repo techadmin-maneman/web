@@ -126,10 +126,11 @@ export const CLIENT_SETTINGS = [
     max: 90,
     keys: PATCH_RULE_KEYS,
     bounds: {
-      french_lace: { min: 1, max: 24 },
       mono: { min: 1, max: 24 },
+      french_lace: { min: 1, max: 24 },
       silk: { min: 1, max: 24 },
       skin: { min: 1, max: 24 },
+      other: { min: 1, max: 24 },
       call_days: { min: 1, max: 90, unit: "days" },
     },
     fallback: PATCH_RULE,

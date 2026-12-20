@@ -65,12 +65,7 @@ test("is recorded from its card, the month it ends worked out, and says when Car
   expect((await sent).postDataJSON()).toEqual({ ...WORN.patch, calls_stopped: false });
   await expect(page.getByText(copy.saved)).toBeVisible();
   await expect(change(page)).toBeFocused();
-  for (const line of [
-    `${copy.kind}French lace`,
-    `${copy.fitted}Sep 2027`,
-    `${copy.ends}Mar 2028`,
-    `${copy.call}2 Feb 2028`,
-  ])
+  for (const line of [`${copy.kind}Active`, `${copy.fitted}Sep 2027`, `${copy.ends}Mar 2028`, `${copy.call}2 Feb 2028`])
     await expect(card(page)).toContainText(line);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -229,7 +224,7 @@ test("offers no call to a number that is theirs no longer, and is taken as any t
   };
   await open(page, { ...board, staff: ["ops@localhost"] }, undefined, signedIn);
   const call = row(page, DEV.name);
-  await expect(call).toContainText("French lace, ends Oct 2027");
+  await expect(call).toContainText("Active, ends Oct 2027");
   await expect(call.getByRole("link", { name: /^Call/ })).toHaveCount(0);
   await call.getByRole("button", { name: new RegExp(`^${tasks.owner.take}`) }).click();
   const search = page.getByRole("banner").getByRole("combobox");
@@ -250,7 +245,7 @@ test("comes up on Tasks to be called about, and closes with what came of it", as
   });
   const call = row(page, DEV.name);
   await expect(call).toContainText(tasks.groups.patch_ending);
-  await expect(call).toContainText("French lace, ends Oct 2027");
+  await expect(call).toContainText("Active, ends Oct 2027");
   // The row's one action is the call itself.
   const dial = { name: clients.callLabel(DEV.name, "+91 98100 00021"), exact: true };
   await expect(call.getByRole("link", dial)).toHaveAttribute("href", `tel:${DEV.mobile}`);

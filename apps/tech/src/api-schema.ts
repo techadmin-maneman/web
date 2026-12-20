@@ -6718,7 +6718,7 @@ export interface components {
          * @description Its type; none for someone who wears none.
          * @enum {string}
          */
-        PatchKind: "none" | "french_lace" | "mono" | "silk" | "skin" | "not_known";
+        PatchKind: "none" | "mono" | "french_lace" | "silk" | "skin" | "other" | "not_known";
         /** @description The note the last technician left for this visit's; null for none. */
         Handoff: {
             note: string;
