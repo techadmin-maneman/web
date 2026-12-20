@@ -202,8 +202,14 @@ export const SUM = styles.sum;
 /** The same where the column adds up to nothing itself, and only its neighbour's total comes beneath: none on a card. */
 export const NO_SUM = styles.noSum;
 
-/** The rows beneath a total, of what the table's rows leave out (./TableTools.tsx's FootRow). */
-export const FOOT = { row: styles.footRow, sum: styles.footSum, name: styles.footName, note: styles.footNote };
+/** A total with rows beneath it, of what the table's rows leave out (./TableTools.tsx's FootRow), and those rows. */
+export const FOOT = {
+  over: styles.footOver,
+  row: styles.footRow,
+  sum: styles.footSum,
+  name: styles.footName,
+  note: styles.footNote,
+};
 
 /** The cell of a row's own buttons, as a payment's Refund: as wide as they are; on a phone's card at the edge, unnamed. */
 export const ACTIONS = styles.actions;
