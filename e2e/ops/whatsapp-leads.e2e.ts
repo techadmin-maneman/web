@@ -143,14 +143,11 @@ for (const [width, height] of [
   [1440, 900],
   [360, 740],
 ] as const)
-  test(`draws a number whole, and says who is no client to be, finding a client at ${String(width)}`, async ({
-    page,
-  }) => {
-    const marked = { ...NEW_RECORD, name: "", is_lead: false, not_a_client: true };
+  test(`draws a number whole, finding a client who has given no name at ${String(width)}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await answer(page, {
-      [`GET /api/clients/${CLIENT.id}`]: json(marked),
-      [FIND]: json({ clients: [{ ...FOUND, name: "", not_a_client: true, next_visit: null }], more: false }),
+      [`GET /api/clients/${CLIENT.id}`]: json({ ...RECORD, name: "" }),
+      [FIND]: json({ clients: [{ ...FOUND, name: "", next_visit: null }], more: false }),
     });
     await page.goto(`/clients/${CLIENT.id}/visits`);
     const number = phoneWords(CLIENT.mobile);
@@ -163,14 +160,16 @@ for (const [width, height] of [
 
     await page.goto("/clients");
     const card = page.getByRole("region", { name: clients.find.recent }).getByRole("link");
-    await expect(card).toContainText(clients.notAClient);
+    await expect(card).toContainText(clients.stages[RECORD.stage]);
     const name = card.getByText(number);
     expect(await isOnOneLine(name)).toBe(true);
     expect(await endOf(name)).toBeLessThan(await endOf(card));
 
     await page.getByLabel(clients.find.label).fill("98100");
     const found = page.getByRole("region", { name: clients.find.found });
-    await expect(found.getByRole("listitem")).toHaveText([`${number}${clients.notAClient}`]);
+    await expect(found.getByRole("listitem")).toHaveText([
+      `${number}${clients.stages[FOUND.stage]} · ${clients.find.noVisit}`,
+    ]);
   });
 
 test("says once that someone has neither name nor number now, with no call or chat offered", async ({ page }) => {

@@ -89,7 +89,7 @@ test("lists the next to contact first, narrowed by step and filter, the address 
   await expect(page.getByLabel(copy.filters.owner)).toHaveValue("pooja@maneman.test");
   // A lead opened and left again by Back, the list is as it was.
   await page.getByRole("link", { name: KARAN.name }).click();
-  await expect(page).toHaveURL(new RegExp(`/clients/${KARAN.id}/follow-up$`));
+  await expect(page).toHaveURL(new RegExp(`/clients/${KARAN.id}/timeline$`));
   await page.goBack();
   await expect(step(page, copy.steps.lost)).toBeChecked();
   await expect.poll(() => asked.at(-1)).toEqual({ step: "lost", owner: "pooja@maneman.test", city: "Delhi" });

@@ -1,7 +1,7 @@
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, CLIENT, CONSENTS, ERASURE_REQUESTED, json, type Call, type OpsReply } from "./fixtures.ts";
-import { RECORD_PATH, READ_CONSENTS, NAME, openClient } from "./clients-fixtures.ts";
+import { NOBODY_LISTED, RECORD_PATH, READ_CONSENTS, NAME, openClient } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { erasure } from "../../apps/ops/src/content/erasure.ts";
 import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
@@ -122,6 +122,7 @@ test("erases a client from their page, once ops confirm the request came from th
 test("offers a client no more whose erasure is answered after their page is left", async ({ page }) => {
   const erased = Promise.withResolvers<undefined>();
   await openClient(page, `/clients/${CLIENT.id}/consents`, {
+    "GET /api/clients": json(NOBODY_LISTED),
     [ERASE]: async (route) => {
       await erased.promise;
       return json(ERASED)(route);
@@ -134,7 +135,7 @@ test("offers a client no more whose erasure is answered after their page is left
   await erasing.getByRole("button", { name: erasure.confirm(CLIENT.name) }).click();
   await page
     .getByRole("navigation")
-    .getByRole("link", { name: opsCopy.shell.palette.clients, exact: true })
+    .getByRole("link", { name: opsCopy.shell.nav.clients, exact: true })
     .first()
     .click();
   const recent = page.getByRole("region", { name: opsCopy.clients.find.recent });
@@ -145,7 +146,7 @@ test("offers a client no more whose erasure is answered after their page is left
   await answered;
   await page.reload();
   // The list beneath is drawn after the clients opened lately would be.
-  await expect(page.getByRole("main").getByRole("row").nth(1)).toBeVisible();
+  await expect(page.getByText(opsCopy.clients.list.noneYet)).toBeVisible();
   await expect(recent).toHaveCount(0);
 });
 

@@ -125,7 +125,7 @@ Request body:
 
 ### GET /api/clients
 
-Every client in the caller's cities, the soonest next visit first, then those with none, newest first
+Everyone in the caller's cities who has been fitted, the soonest next visit first, then those with none, newest first
 
 **200**: A page of the list
 
@@ -47151,15 +47151,7 @@ Request body:
               "type": "integer",
               "minimum": 0
             },
-            "lead": {
-              "type": "integer",
-              "minimum": 0
-            },
             "booked": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "fitted": {
               "type": "integer",
               "minimum": 0
             },
@@ -47182,9 +47174,7 @@ Request body:
           },
           "required": [
             "all",
-            "lead",
             "booked",
-            "fitted",
             "nothing_booked",
             "needs"
           ],
@@ -47328,6 +47318,10 @@ Request body:
             "type": "boolean",
             "description": "Whether Care marked them not a client."
           },
+          "in_clients": {
+            "type": "boolean",
+            "description": "Whether Clients lists them, having been fitted; Leads lists anyone else not marked not a client."
+          },
           "next_visit": {
             "anyOf": [
               {
@@ -47376,6 +47370,7 @@ Request body:
           "mobile",
           "stage",
           "not_a_client",
+          "in_clients",
           "next_visit",
           "under_way",
           "second_number",
@@ -47413,6 +47408,10 @@ Request body:
       "type": "string",
       "format": "uuid",
       "description": "A client whose other record is looked for: left out, and compared with."
+    },
+    "clients_only": {
+      "type": "boolean",
+      "description": "Only those who have been fitted, whom Clients lists; leads too, left out."
     }
   },
   "required": [

@@ -43,6 +43,7 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
   const mobile = phoneWords(record.mobile);
   const late = due !== null && due.on < todayInIndia(apiNow());
   return {
+    under: record.is_lead ? "leads" : "clients",
     badges: [
       record.not_a_client
         ? { words: clients.notAClient, tone: "neutral" as const }

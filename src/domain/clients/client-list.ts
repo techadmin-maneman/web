@@ -1,10 +1,11 @@
-// The console's list of clients (Clients): everyone in the caller's cities, a page at a time, the soonest next visit
-// first, then those with none, the newest of them first; narrowed to one of its views, to a city, and to how they found
+// The console's list of clients (Clients): everyone in the caller's cities who has been fitted (./fitted.ts), the rest
+// being in Leads (../leads/lead-list.ts), a page at a time, the soonest next visit first, then those with none, the newest of them first; narrowed to one of its views, to a city, and to how they found
 // us, their package, their Care person, when their last visit was and when they joined; with each one's
 // stage (./client-stage.ts), package and what they have paid, and, on the first page, how many each view holds.
 // Finding one by name or number is src/routes/ops/clients.ts.
 
 import { stageSql, type ClientStage, type StageDays } from "./client-stage.ts";
+import { fittedSql } from "./fitted.ts";
 import { notAClientSql } from "./not-a-client.ts";
 import { clientCityOf, withinReach } from "./places.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
@@ -15,10 +16,10 @@ import type { ChannelCode } from "../../policy/channels.ts";
 export const CLIENTS_PER_PAGE = 50;
 
 /**
- * What the list may be narrowed to: the leads, those with a visit to come, those fitted (active too), those with none
- * to come, and those a task waits on, whose IDs the caller gives from the board (src/routes/ops/clients.ts).
+ * What the list may be narrowed to: those with a visit to come, those with none to come, and those a task waits on,
+ * whose IDs the caller gives from the board (src/routes/ops/clients.ts).
  */
-export const CLIENT_VIEWS = ["lead", "booked", "fitted", "nothing_booked", "needs"] as const;
+export const CLIENT_VIEWS = ["booked", "nothing_booked", "needs"] as const;
 type ClientView = (typeof CLIENT_VIEWS)[number];
 
 /** The visits of the client `alias` names that are not yet closed, as a subquery's FROM and WHERE. */
@@ -50,8 +51,8 @@ export interface ListedClient {
 /** How many of the caller's clients, in the city asked for, each view holds. */
 type ClientCounts = { readonly all: number } & Readonly<Record<ClientView, number>>;
 
-/** When their last visit was done, as the list may be narrowed: how many days ago, in India, or never. */
-export const LAST_VISITS = ["within_30", "within_90", "over_90", "none"] as const;
+/** When their last visit was done, as the list may be narrowed: how many days ago, in India. */
+export const LAST_VISITS = ["within_30", "within_90", "over_90"] as const;
 
 /** What else the list is narrowed to, every one of them together; everything left out narrows nothing. */
 interface ClientNarrowing {
@@ -95,7 +96,6 @@ const IS_KEPT = (narrowed: string): string => `(${asked(narrowed, "source")} IS 
     AND (${asked(narrowed, "package")} IS NULL OR client.package = ${asked(narrowed, "package")})
     AND (${asked(narrowed, "care")} IS NULL OR EXISTS (SELECT 1 FROM care_owners care
       WHERE care.person_id = client.id AND care.email = ${asked(narrowed, "care")}))
-    AND (${asked(narrowed, "never")} IS NULL OR ${LAST_DONE} IS NULL)
     AND (${asked(narrowed, "since")} IS NULL OR ${LAST_DONE} >= ${asked(narrowed, "since")})
     AND (${asked(narrowed, "before")} IS NULL OR ${LAST_DONE} < ${asked(narrowed, "before")})
     AND (${asked(narrowed, "joined")} IS NULL OR client.created_at >= ${asked(narrowed, "joined")})
@@ -111,7 +111,6 @@ function narrowingOf(narrowed: ClientNarrowing, today: string): string {
   const quarter = starts(addDays(today, -90));
   return JSON.stringify({
     ...{ source: narrowed.source, package: narrowed.package, care: narrowed.carePerson, link: narrowed.link },
-    ...(lastVisit === "none" ? { never: 1 } : {}),
     ...(lastVisit === "within_30" ? { since: month } : {}),
     ...(lastVisit === "within_90" ? { since: quarter, before: month } : {}),
     ...(lastVisit === "over_90" ? { before: quarter } : {}),
@@ -120,8 +119,12 @@ function narrowingOf(narrowed: ClientNarrowing, today: string): string {
   });
 }
 
-/** Everyone but the erased, and those who wrote to us and are marked not a client. */
-const IS_LISTED = `client.erased_at IS NULL AND NOT ${notAClientSql("client")}`;
+/**
+ * That the person `alias` names is a client: on record and fitted, so in Clients. Anyone else on record is a lead
+ * (leadSql, ./leads.ts), so nobody is in both lists; nor in either, once marked not a client.
+ */
+export const clientSql = (alias: string): string =>
+  `(${alias}.erased_at IS NULL AND NOT ${notAClientSql(alias)} AND ${fittedSql(`${alias}.id`)})`;
 
 /** What the person whose ID `person` is has paid, less what was refunded, in paise, in SQL: Paid to date. */
 export const paidToDateSql = (person: string): string =>
@@ -142,15 +145,13 @@ const LISTED = `
       ${NEXT_VISIT_COLUMNS("client")},
       ${clientCityOf("client")} AS city
     FROM people client
-    WHERE ${IS_LISTED} AND ${withinReach("client", "client", "?1")}
+    WHERE ${clientSql("client")} AND ${withinReach("client", "client", "?1")}
       AND (?6 IS NULL OR client.id IN (SELECT value FROM json_each(?6)))
       AND ${IS_KEPT("?9")}
   ) listed
   WHERE (?2 IS NULL OR listed.city = ?2)
     AND (?3 IS NULL OR ?3 = 'needs'
-      OR (?3 = 'lead' AND listed.stage = 'lead')
       OR (?3 = 'booked' AND listed.next_visit IS NOT NULL)
-      OR (?3 = 'fitted' AND listed.stage IN ('fitted', 'active'))
       OR (?3 = 'nothing_booked' AND listed.next_visit IS NULL))
   ORDER BY listed.next_visit IS NULL, listed.next_visit, listed.created_at DESC, listed.id
   LIMIT ?4 OFFSET ?5) page
@@ -159,17 +160,15 @@ const LISTED = `
 /** How many each view holds, by the same reach, city and narrowing as the list. */
 const COUNTED = `
   SELECT COUNT(*) AS everyone,
-    COALESCE(SUM(counted.stage = 'lead'), 0) AS lead,
     COALESCE(SUM(counted.booked), 0) AS booked,
-    COALESCE(SUM(counted.stage IN ('fitted', 'active')), 0) AS fitted,
     COALESCE(SUM(counted.booked = 0), 0) AS nothing_booked,
     COALESCE(SUM(counted.waited), 0) AS needs
   FROM (
-    SELECT ${stageSql("client", "?3", "?4")} AS stage, EXISTS (SELECT 1 ${UPCOMING_OF("client")}) AS booked,
-      client.id IN (SELECT value FROM json_each(?5)) AS waited,
+    SELECT EXISTS (SELECT 1 ${UPCOMING_OF("client")}) AS booked,
+      client.id IN (SELECT value FROM json_each(?3)) AS waited,
       ${clientCityOf("client")} AS city
     FROM people client
-    WHERE ${IS_LISTED} AND ${withinReach("client", "client", "?1")} AND ${IS_KEPT("?6")}
+    WHERE ${clientSql("client")} AND ${withinReach("client", "client", "?1")} AND ${IS_KEPT("?4")}
   ) counted
   WHERE ?2 IS NULL OR counted.city = ?2`;
 
@@ -192,17 +191,13 @@ async function countClients(db: D1Database, listing: ClientListing): Promise<Cli
     .bind(
       listing.reach,
       listing.city ?? null,
-      listing.days.grace,
-      listing.days.today,
       JSON.stringify(listing.needs ?? []),
       narrowingOf(listing.narrowed, listing.days.today),
     )
     .first<{ everyone: number } & Omit<ClientCounts, "all">>();
   return {
     all: row?.everyone ?? 0,
-    lead: row?.lead ?? 0,
     booked: row?.booked ?? 0,
-    fitted: row?.fitted ?? 0,
     nothing_booked: row?.nothing_booked ?? 0,
     needs: row?.needs ?? 0,
   };

@@ -189,7 +189,7 @@ for (const size of [
     await expect(drawer.getByRole("row").filter({ hasText: "Ravi Kumar" })).toContainText(copy.members.reach.call);
     await expect(drawer.getByRole("row").filter({ hasText: "Meera Shah" })).toContainText(copy.members.reach.none);
     const asha = drawer.getByRole("link", { name: "Asha Rao" });
-    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/visits`);
+    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/timeline`);
     expect(await axeViolations(page)).toEqual([]);
 
     // Their city under their name, and still a way to narrow them.
@@ -275,7 +275,7 @@ for (const size of [
     const drawer = page.getByRole("dialog");
     await expect(drawer.getByRole("heading", { name: SAW_TIMES })).toBeVisible();
     const asha = drawer.getByRole("link", { name: "Asha Rao" });
-    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/visits`);
+    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/timeline`);
     await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(channelNamed("meta_ads"));
     // Someone who has given no name goes by their number.
     await expect(drawer.getByRole("link", { name: "+91 98100 00002" })).toBeVisible();

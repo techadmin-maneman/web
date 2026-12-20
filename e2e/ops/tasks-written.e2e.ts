@@ -24,6 +24,7 @@ const FOUND = {
       next_visit: null,
       under_way: false,
       not_a_client: false,
+      in_clients: true,
       second_number: null,
       city: "Gurgaon",
       same_address: false,

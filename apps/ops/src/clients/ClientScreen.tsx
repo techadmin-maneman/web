@@ -188,8 +188,11 @@ function useNamed(clientId: string, read: ClientRecord): ClientRecord {
   // Named by their number all over the page where they have given no name.
   const record = useMemo(() => ({ ...read, name: calledOf(read.name, read.mobile) }), [read]);
   useEffect(() => {
-    rememberClient({ id: clientId, name: record.name, stage: record.stage, notAClient: record.not_a_client });
-  }, [clientId, record.name, record.stage, record.not_a_client]);
+    rememberClient({
+      ...{ id: clientId, name: record.name, stage: record.stage, notAClient: record.not_a_client },
+      inClients: !record.is_lead && !record.not_a_client,
+    });
+  }, [clientId, record.name, record.stage, record.not_a_client, record.is_lead]);
   return record;
 }
 

@@ -1,6 +1,6 @@
 // A client search, kept in the history entry rather than the address, so Back finds its results and a number never
-// reaches an address bar or a log. The clients opened this session, their ids, names and where they stand alone, are
-// kept in sessionStorage for the Clients page, and cleared on sign-out.
+// reaches an address bar or a log. The people opened this session, their ids, names and where they stand alone, are
+// kept in sessionStorage for the Clients page and the header's search, and cleared on sign-out.
 
 import type { ClientRecord, ClientsFound } from "../api.ts";
 
@@ -17,6 +17,8 @@ interface RecentClient {
   readonly stage?: ClientRecord["stage"];
   /** Whether Care have marked them not a client, which stands in the stage's place. */
   readonly notAClient?: boolean;
+  /** Whether Clients lists them, having been fitted; none for one kept before it was. */
+  readonly inClients?: boolean;
 }
 
 const SEARCH = "clientSearch";
@@ -49,7 +51,8 @@ const isRecent = (each: unknown): each is RecentClient =>
   typeof each.id === "string" &&
   "name" in each &&
   typeof each.name === "string" &&
-  (!("stage" in each) || STAGES.includes(each.stage));
+  (!("stage" in each) || STAGES.includes(each.stage)) &&
+  (!("inClients" in each) || typeof each.inClients === "boolean");
 
 /** The clients opened this session, the latest first. Empty where the browser keeps nothing for a page. */
 export function recentClients(): RecentClient[] {

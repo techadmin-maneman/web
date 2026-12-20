@@ -4,7 +4,7 @@
 // (./ChatClient.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { Badge } from "@maneman/ui/Badge";
@@ -108,7 +108,7 @@ function Head(props: {
           <span className={conversation.instagram === null ? undefined : styles.marked}>
             {/* A client's name opens their page; a technician's, or a number nobody is known by, is words alone. */}
             {conversation.person !== null && conversation.technician === null ? (
-              <OpsLink className={textLinkLook({ tight: true })} to={clientPath(conversation.person.id, "visits")}>
+              <OpsLink className={textLinkLook({ tight: true })} to={personPath(conversation.person.id)}>
                 {who}
               </OpsLink>
             ) : (

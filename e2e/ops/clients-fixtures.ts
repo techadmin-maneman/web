@@ -66,6 +66,7 @@ export const FOUND = {
   ...CLIENT,
   stage: "active" as const,
   not_a_client: false,
+  in_clients: true,
   next_visit: "2027-09-25T05:00:00.000Z",
   under_way: false,
   second_number: null,
@@ -76,7 +77,7 @@ export const FOUND = {
 /** The list of every client, empty: the API's own holds whoever other tests made, some by the name a test looks for. */
 export const NOBODY_LISTED = {
   clients: [],
-  counts: { all: 0, lead: 0, booked: 0, fitted: 0, nothing_booked: 0, needs: 0 },
+  counts: { all: 0, booked: 0, nothing_booked: 0, needs: 0 },
   next_cursor: null,
   cities: [],
   packages: [],

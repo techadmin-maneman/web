@@ -105,9 +105,6 @@ export const campaignLinks = {
     state: "State",
   },
   states: { live: "Live", retired: "Retired" },
-  /** "12 people from Green Valley Towers": a link's people, which open the list of them in Clients. */
-  peopleFrom: (count: number, name: string) =>
-    keptWhole(`${quantity(count)} ${count === 1 ? "person" : "people"} from ${name}`),
   /** "Open Green Valley Towers": a link's name in its row opens its record. */
   open: (name: string) => keptWhole(`Open ${name}`),
   /** A link's record, in the drawer beside the list. */

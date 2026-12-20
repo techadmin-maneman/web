@@ -71,7 +71,7 @@ const LINKS = {
 /** Clients, narrowed to Green Valley Towers: nobody listed, the link offered. */
 const CLIENTS_OF_THE_LINK = {
   clients: [],
-  counts: { all: 0, lead: 0, booked: 0, fitted: 0, nothing_booked: 0, needs: 0 },
+  counts: { all: 0, booked: 0, nothing_booked: 0, needs: 0 },
   next_cursor: null,
   cities: ["Gurgaon"],
   packages: [],
@@ -92,16 +92,12 @@ async function openRecord(page: Page, name: string): Promise<void> {
   await expect(record(page).getByRole("heading", { name })).toBeVisible();
 }
 
-// The people a link brought open Clients narrowed to them; a link that brought nobody is a figure alone.
-test("opens the clients a link brought from its people", async ({ page }) => {
-  await open(page, { width: 1440, height: 900 }, { "GET /api/clients": json(CLIENTS_OF_THE_LINK) });
-  const people = page.getByRole("link", { name: copy.peopleFrom(3, GREEN_VALLEY.name), exact: true });
-  await expect(people).toHaveAttribute("href", `/clients?link=${GREEN_VALLEY.id}`);
-  await expect(page.getByRole("link", { name: copy.peopleFrom(0, MISTAKE.name) })).toHaveCount(0);
-  const asked = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/clients");
-  await people.click();
-  expect(new URL((await asked).url()).searchParams.get("link")).toBe(GREEN_VALLEY.id);
-  await expect(page.getByRole("combobox", { name: clientFilters.link })).toHaveValue(GREEN_VALLEY.id);
+// Whoever a link brought may be a lead or a client, and neither list holds both.
+test("says how many people a link brought as a figure, which leads nowhere", async ({ page }) => {
+  await open(page, { width: 1440, height: 900 });
+  const row = page.getByRole("row").filter({ hasText: GREEN_VALLEY.name });
+  await expect(row.getByRole("cell", { name: String(GREEN_VALLEY.people), exact: true })).toBeVisible();
+  await expect(row.getByRole("link")).toHaveCount(0);
 });
 
 // A link the list does not offer, as an old address may name, goes by the filter's own name; "Any link" clears it.

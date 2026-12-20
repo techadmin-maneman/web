@@ -1,7 +1,7 @@
 // Finding a client by part of a name or a number, as staff type it in the console (src/routes/ops/clients.ts), each
 // with where they stand and their next visit, so two of one name can be told apart.
 
-import { NEXT_VISIT_COLUMNS } from "./client-list.ts";
+import { clientSql, NEXT_VISIT_COLUMNS } from "./client-list.ts";
 import { stageSql, type ClientStage, type StageDays } from "./client-stage.ts";
 import { notAClientSql } from "./not-a-client.ts";
 import { clientCityOf, withinReach } from "./places.ts";
@@ -17,6 +17,8 @@ export interface FoundClient {
   readonly secondNumber: string | null;
   readonly stage: ClientStage;
   readonly notAClient: boolean;
+  /** Whether they are in Clients; one who is not, nor marked not a client, is in Leads. */
+  readonly inClients: boolean;
   readonly nextVisit: string | null;
   readonly underWay: boolean;
   readonly city: string | null;
@@ -47,9 +49,10 @@ const found = (by: "number" | "name"): string => {
       : holdsTyped("client.name");
   return `SELECT client.id, client.name, client.mobile_e164, ${second} AS second_number,
       ${stageSql("client", "?4", "?5")} AS stage, ${notAClientSql("client")} AS not_a_client,
-      ${NEXT_VISIT_COLUMNS("client")}, ${clientCityOf("client")} AS city, ${SAME_ADDRESS} AS same_address
+      ${clientSql("client")} AS in_clients, ${NEXT_VISIT_COLUMNS("client")}, ${clientCityOf("client")} AS city, ${SAME_ADDRESS} AS same_address
     FROM people client
     WHERE client.erased_at IS NULL AND client.id IS NOT ?6 AND ${matches} AND ${withinReach("client", "client", "?3")}
+      AND (?7 = 0 OR ${clientSql("client")})
     ORDER BY client.name, client.id LIMIT ?2`;
 };
 
@@ -60,6 +63,7 @@ interface Row {
   readonly second_number: string | null;
   readonly stage: ClientStage;
   readonly not_a_client: number;
+  readonly in_clients: number;
   readonly next_visit: string | null;
   readonly under_way: number;
   readonly city: string | null;
@@ -74,15 +78,17 @@ export async function findClients(
     readonly text: string;
     /** A client whose other record is looked for: left out, and their address compared with. */
     readonly beside: string | null;
+    /** Only those in Clients, as that page's own search asks. */
+    readonly clientsOnly: boolean;
     /** The caller's cities as JSON, or null for everywhere (reachBinding). */
     readonly reach: string | null;
     readonly days: StageDays;
   },
 ): Promise<{ readonly clients: readonly FoundClient[]; readonly more: boolean }> {
-  const { by, text, beside, reach, days } = search;
+  const { by, text, beside, clientsOnly, reach, days } = search;
   const { results } = await db
     .prepare(found(by))
-    .bind(text, CLIENTS_FOUND + 1, reach, days.grace, days.today, beside)
+    .bind(text, CLIENTS_FOUND + 1, reach, days.grace, days.today, beside, clientsOnly ? 1 : 0)
     .all<Row>();
   const clients = results.slice(0, CLIENTS_FOUND).map((row) => ({
     id: row.id,
@@ -91,6 +97,7 @@ export async function findClients(
     secondNumber: row.second_number,
     stage: row.stage,
     notAClient: row.not_a_client === 1,
+    inClients: row.in_clients === 1,
     nextVisit: row.next_visit,
     underWay: row.under_way === 1,
     city: row.city,

@@ -1,7 +1,7 @@
 // The way into a client's page: any part of a name, or four or more digits of a number, found as it is typed and sent
 // in the body so a number stays out of URLs and logs (src/routes/ops/clients.ts). The search and its results are kept in the history entry, so
 // Back finds them; before a search, the clients opened this session (lib/client-search.ts), then every client
-// (./ClientList.tsx).
+// (./ClientList.tsx). A lead is in none of the three: they are on Leads (../leads/LeadsScreen.tsx) until they are fitted.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -19,10 +19,11 @@ import { clients } from "../content.ts";
 import { keepSearch, keptSearch, recentClients, type KeptSearch } from "../lib/client-search.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
-import { clientPath } from "../route.ts";
+import { personPath, redirect } from "../route.ts";
 import { PageActions } from "../frame/PageHead.tsx";
 import { CallLead, CallTakenLine, type CallTaken } from "./CallLead.tsx";
 import { ClientList } from "./ClientList.tsx";
+import { leadsAskedFor } from "./clients-asked.ts";
 import styles from "./clients.module.css";
 import { STAGE_TONES } from "../lib/client-states.ts";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -48,9 +49,8 @@ function findingOf(kept: KeptSearch | null): Finding {
   return kept === null || found === null ? { step: "idle" } : { step: "found", text: kept.text, found };
 }
 
-/** "Fitted · Next visit Sat 20 Sep, 10:30 am"; "Not a client" alone for one marked so. */
+/** "Fitted · Next visit Sat 20 Sep, 10:30 am". */
 function standing(client: ClientsFound["clients"][number]): string {
-  if (client.not_a_client) return clients.notAClient;
   const next = client.next_visit;
   const when = next === null ? copy.noVisit : copy.nextVisit(`${shortDate(indiaDate(next))}, ${indiaClock(next)}`);
   const visit = client.under_way ? copy.underWay : when;
@@ -71,7 +71,7 @@ function Found({ text, found }: { text: string; found: ClientsFound }) {
         {found.clients.map((client) => (
           <li className={styles.foundRow} key={client.id}>
             <span className={styles.foundWho}>
-              <OpsLink className={styles.foundName} to={clientPath(client.id, "visits")}>
+              <OpsLink className={styles.foundName} to={personPath(client.id)}>
                 {calledOf(client.name, client.mobile)}
               </OpsLink>
               <span className={styles.foundStanding}>{standing(client)}</span>
@@ -107,15 +107,14 @@ function RecentName({ name }: { name: string }) {
   );
 }
 
-/** Where they stood when opened, or that they are no client to be. */
-function Standing({ client: { stage, notAClient } }: { client: Opened }) {
-  if (notAClient === true) return <Badge>{clients.notAClient}</Badge>;
+/** Where they stood when opened. */
+function Standing({ client: { stage } }: { client: Opened }) {
   return stage === undefined ? null : <Badge tone={STAGE_TONES[stage]}>{clients.stages[stage]}</Badge>;
 }
 
 /** The clients opened this session, a card each with where they stood, in a row that scrolls sideways on a phone. */
 function Recent() {
-  const [recent] = useState(recentClients);
+  const [recent] = useState(() => recentClients().filter((each) => each.inClients === true));
   if (recent.length === 0) return null;
   return (
     <section className={styles.recent} aria-labelledby="recent-clients">
@@ -125,7 +124,7 @@ function Recent() {
       <ul className={styles.recentList}>
         {recent.map((client) => (
           <li key={client.id}>
-            <OpsLink className={tileLook(styles.recentCard)} to={clientPath(client.id, "visits")}>
+            <OpsLink className={tileLook(styles.recentCard)} to={personPath(client.id)}>
               <Initials name={markOf(client.name)} small />
               <span className={styles.recentWho}>
                 <RecentName name={client.name} />
@@ -139,7 +138,16 @@ function Recent() {
   );
 }
 
+/** Clients, or Leads in its place for an old address that asked Clients for the leads. */
 export function FindClientScreen() {
+  const [leads] = useState(() => leadsAskedFor(location.search));
+  useEffect(() => {
+    if (leads !== null) redirect(leads);
+  }, [leads]);
+  return leads === null ? <ClientsPage /> : null;
+}
+
+function ClientsPage() {
   // A search another page's header sent here, or the one this entry found before Back came back to it.
   const [kept] = useState(keptSearch);
   const [text, setText] = useState(kept?.text ?? "");
@@ -151,7 +159,7 @@ export function FindClientScreen() {
   const find = useCallback(async (typed: string) => {
     asked.current = typed;
     setFinding({ step: "finding" });
-    const answer = await api.findClients(typed);
+    const answer = await api.findClients(typed, { clients_only: true });
     if (asked.current !== typed) return;
     if (!answer.ok) {
       setFinding({ step: "failed", code: answer.code });

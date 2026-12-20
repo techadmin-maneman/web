@@ -19,7 +19,7 @@ import { useState, type ReactNode } from "react";
 import { api, isErased, type ClientInvite } from "../api.ts";
 import { clients } from "../content.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import { useAccess } from "../lib/access.ts";
 import { whoWords } from "../lib/who.ts";
 import shared from "./clients.module.css";
@@ -41,7 +41,7 @@ function InvitedBy({ invite }: { invite: ClientInvite }) {
   if (invite.referrer === null) return `${copy.erased} ${code}`;
   return (
     <>
-      <OpsLink to={clientPath(invite.referrer.id, "visits")}>{invite.referrer.name}</OpsLink> {code}
+      <OpsLink to={personPath(invite.referrer.id)}>{invite.referrer.name}</OpsLink> {code}
     </>
   );
 }

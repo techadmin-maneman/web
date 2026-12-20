@@ -1,4 +1,4 @@
-// The console's list of clients (GET /api/clients): everyone in the caller's cities, the soonest next visit first,
+// The console's list of clients (GET /api/clients): everyone fitted in the caller's cities, the soonest next visit first,
 // each at their stage, narrowed to a view and to a city, a page at a time (docs/decisions/0307-the-people-rulings.md).
 // NOW is Monday 21 September 2026, 12 noon in India. Every name and number here is made up.
 
@@ -18,6 +18,7 @@ const VIKRAM = "11111111-1111-4111-8111-111111111112";
 const KABIR = "11111111-1111-4111-8111-111111111113";
 const ANIL = "11111111-1111-4111-8111-111111111114";
 const ARJUN = "11111111-1111-4111-8111-111111111115";
+const NEHA = "11111111-1111-4111-8111-111111111116";
 
 let ops: App;
 
@@ -42,14 +43,20 @@ async function onTheBoard(): Promise<string[]> {
 const counted = async (query: string) =>
   (await (await request(ops, `/api/clients${query}`)).json<{ counts: unknown }>()).counts;
 
-async function visit(personId: string, type: string, status: string, start: string): Promise<void> {
+async function visit(
+  personId: string,
+  type: string,
+  status: string,
+  start: string,
+  pincode: string | null = "122018",
+): Promise<void> {
   const id = crypto.randomUUID();
   const end = new Date(Date.parse(start) + 60 * 60_000).toISOString();
   await env.DB.prepare(
     `INSERT INTO appointments (id, fsm_id, person_id, type, status, window_start, window_end, service_pincode, synced_at)
-     VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?6, '122018', ?7)`,
+     VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?6, ?8, ?7)`,
   )
-    .bind(id, personId, type, status, start, end, NOW.toISOString())
+    .bind(id, personId, type, status, start, end, NOW.toISOString(), pincode)
     .run();
 }
 
@@ -72,26 +79,31 @@ beforeEach(async () => {
   captureLogs();
   ops = appFor("local", fakeDependencies(), {}, "ops");
   await markDatabase();
-  // Rohit: fitted on 20 August, within his 30 days and the week's grace, his next service on the 30th. Vikram: a
-  // consultation on the 24th. Kabir: consulted on the 10th, nothing booked. Anil: nothing booked, and nowhere known.
-  // Arjun: fitted in March, long past his service, nothing booked.
+  // Rohit: fitted on 20 August, within their 30 days and the week's grace, their next service on the 30th. Vikram: fitted
+  // in March, a service on the 24th. Kabir: fitted on the 10th, nothing booked. Anil: fitted in March, nothing booked,
+  // and nowhere known. Arjun: fitted in March, nothing booked. Neha: a demo done and a first fit booked, so a lead.
   for (const [id, name, mobile] of [
     [ROHIT, "Rohit Malhotra", "+919810000001"],
     [VIKRAM, "Vikram Sethi", "+919810000002"],
     [KABIR, "Kabir Suri", "+919810000003"],
     [ANIL, "Anil Kapoor", "+919810000004"],
     [ARJUN, "Arjun Shah", "+919810000005"],
+    [NEHA, "Neha Rao", "+919810000006"],
   ] as const) {
     await person(id, name, mobile);
   }
-  for (const id of [ROHIT, VIKRAM, KABIR, ARJUN]) await savedAddress(id);
+  for (const id of [ROHIT, VIKRAM, KABIR, ARJUN, NEHA]) await savedAddress(id);
   await aPackage({ code: "natural", name: "Natural hair patch", firstFit: 3_000_000, everyDays: 30 });
   await env.DB.prepare("UPDATE people SET package = 'natural' WHERE id IN (?1, ?2)").bind(ROHIT, ARJUN).run();
   await visit(ROHIT, "first_fit", "completed", "2026-08-20T04:30:00.000Z");
   await visit(ROHIT, "service", "scheduled", "2026-09-30T04:30:00.000Z");
-  await visit(VIKRAM, "consultation", "scheduled", "2026-09-24T04:30:00.000Z");
-  await visit(KABIR, "consultation", "completed", "2026-09-10T04:30:00.000Z");
+  await visit(VIKRAM, "first_fit", "completed", "2026-03-03T04:30:00.000Z");
+  await visit(VIKRAM, "service", "scheduled", "2026-09-24T04:30:00.000Z");
+  await visit(KABIR, "first_fit", "completed", "2026-09-10T04:30:00.000Z");
+  await visit(ANIL, "first_fit", "completed", "2026-03-04T04:30:00.000Z", null);
   await visit(ARJUN, "first_fit", "completed", "2026-03-02T04:30:00.000Z");
+  await visit(NEHA, "consultation", "completed", "2026-09-12T04:30:00.000Z");
+  await visit(NEHA, "first_fit", "scheduled", "2026-09-22T04:30:00.000Z");
   await env.DB.prepare("INSERT OR IGNORE INTO cities (name, served, active, sort) VALUES ('Gurgaon', 1, 1, 1)").run();
 });
 
@@ -99,10 +111,10 @@ describe("GET /api/clients", () => {
   it("lists the soonest next visit first, then those with none, each with their stage and their city", async () => {
     const page = await list();
     expect(page.clients.map(({ name, stage, city }) => ({ name, stage, city }))).toEqual([
-      { name: "Vikram Sethi", stage: "lead", city: "Gurgaon" },
+      { name: "Vikram Sethi", stage: "fitted", city: "Gurgaon" },
       { name: "Rohit Malhotra", stage: "active", city: "Gurgaon" },
-      { name: "Kabir Suri", stage: "consulted", city: "Gurgaon" },
-      { name: "Anil Kapoor", stage: "lead", city: null },
+      { name: "Kabir Suri", stage: "active", city: "Gurgaon" },
+      { name: "Anil Kapoor", stage: "fitted", city: null },
       { name: "Arjun Shah", stage: "fitted", city: "Gurgaon" },
     ]);
     expect(page.clients[0]?.next_visit).toBe("2026-09-24T04:30:00.000Z");
@@ -120,9 +132,7 @@ describe("GET /api/clients", () => {
   });
 
   it("narrows to a view, and to a city", async () => {
-    expect(await names("?view=lead")).toEqual(["Vikram Sethi", "Anil Kapoor"]);
     expect(await names("?view=booked")).toEqual(["Vikram Sethi", "Rohit Malhotra"]);
-    expect(await names("?view=fitted")).toEqual(["Rohit Malhotra", "Arjun Shah"]);
     expect(await names("?view=nothing_booked&city=Gurgaon")).toEqual(["Kabir Suri", "Arjun Shah"]);
   });
 
@@ -140,17 +150,16 @@ describe("GET /api/clients", () => {
     expect(await names("?source=direct")).not.toContain("Kabir Suri");
     expect(await names("?package=natural")).toEqual(["Rohit Malhotra", "Arjun Shah"]);
     expect(await names("?care_person=asha%40maneman.test")).toEqual(["Rohit Malhotra"]);
-    // Kabir's was on 10 September, Rohit's on 20 August, Arjun's in March; the others have had none.
+    // Kabir's was on 10 September, Rohit's on 20 August, the others' in March.
     expect(await names("?last_visit=within_30")).toEqual(["Kabir Suri"]);
     expect(await names("?last_visit=within_90")).toEqual(["Rohit Malhotra"]);
-    expect(await names("?last_visit=over_90")).toEqual(["Arjun Shah"]);
-    expect(await names("?last_visit=none")).toEqual(["Vikram Sethi", "Anil Kapoor"]);
+    expect(await names("?last_visit=over_90")).toEqual(["Vikram Sethi", "Anil Kapoor", "Arjun Shah"]);
     // 1 September at 8 in the evening UTC is the 2nd in India.
     expect(await names("?joined_from=2026-09-02&joined_to=2026-09-02")).toEqual(["Anil Kapoor"]);
     expect(await names("?joined_from=2026-09-01&joined_to=2026-09-01")).toEqual([]);
     expect(await names("?package=natural&last_visit=over_90")).toEqual(["Arjun Shah"]);
     // The views count what is left.
-    expect(await counted("?package=natural")).toMatchObject({ all: 2, fitted: 2, lead: 0 });
+    expect(await counted("?package=natural")).toMatchObject({ all: 2, booked: 1, nothing_booked: 1 });
     expect((await request(ops, "/api/clients?last_visit=yesterday")).status).toBe(400);
     const offered = await (await request(ops, "/api/clients")).json<{ packages: unknown; care_people: unknown }>();
     expect(offered).toMatchObject({
@@ -294,34 +303,79 @@ describe("GET /api/clients", () => {
 
   it("counts each view on the first page, in the city asked for, and not on the pages after", async () => {
     const needs = (await onTheBoard()).length;
-    expect(await counted("")).toEqual({ all: 5, lead: 2, booked: 2, fitted: 2, nothing_booked: 3, needs });
-    expect(await counted("?city=Gurgaon&view=fitted")).toEqual({
-      all: 4,
-      lead: 1,
-      booked: 2,
-      fitted: 2,
-      nothing_booked: 2,
-      needs,
-    });
+    expect(await counted("")).toEqual({ all: 5, booked: 2, nothing_booked: 3, needs });
+    expect(await counted("?city=Gurgaon&view=booked")).toEqual({ all: 4, booked: 2, nothing_booked: 2, needs });
     expect(await counted("?cursor=MQ")).toBeNull();
   });
 
   it("gives a page at a time, saying when another follows", async () => {
+    const ids = Array.from({ length: CLIENTS_PER_PAGE }, () => crypto.randomUUID());
     await env.DB.batch(
-      Array.from({ length: CLIENTS_PER_PAGE }, (_, index) =>
+      ids.map((id, index) =>
         env.DB.prepare("INSERT INTO people (id, created_at, mobile_e164, name) VALUES (?1, ?2, ?3, ?4)").bind(
-          crypto.randomUUID(),
+          id,
           NOW.toISOString(),
           `+9198200${String(index).padStart(5, "0")}`,
           `Client ${String(index)}`,
         ),
       ),
     );
+    for (const id of ids) await visit(id, "first_fit", "completed", "2026-08-20T04:30:00.000Z");
     const first = await list();
     expect(first.clients).toHaveLength(CLIENTS_PER_PAGE);
     expect(first.next_cursor).not.toBeNull();
     const second = await list(`?cursor=${first.next_cursor ?? ""}`);
     expect(second.clients).toHaveLength(5);
     expect(second.next_cursor).toBeNull();
+  });
+});
+
+// Each person is in one of the two lists: Leads until their first fit is done, Clients from then on.
+describe("Leads and Clients", () => {
+  const ask = async (path: string, body: object) =>
+    (
+      await request(ops, path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+        body: JSON.stringify(body),
+      })
+    ).json<Record<string, { name: string; in_clients?: boolean }[]>>();
+  const inLeads = async () => ((await ask("/api/leads/find", {})).leads ?? []).map((lead) => lead.name);
+  const searched = async (body: object) =>
+    ((await ask("/api/clients/find", body)).clients ?? []).map((each) => [each.name, each.in_clients]);
+  const CLIENTS = ["Anil Kapoor", "Arjun Shah", "Kabir Suri", "Rohit Malhotra", "Vikram Sethi"];
+
+  it("hold someone in Leads through their demo, and in Clients once their first fit is done", async () => {
+    expect(await inLeads()).toEqual(["Neha Rao"]);
+    expect((await names()).sort()).toEqual(CLIENTS);
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE person_id = ?1").bind(NEHA).run();
+    expect(await inLeads()).toEqual([]);
+    expect((await names()).sort()).toEqual([...CLIENTS, "Neha Rao"].sort());
+  });
+
+  it("hold nobody marked not a client, who is found by name all the same", async () => {
+    const WRONG = "11111111-1111-4111-8111-111111111117";
+    await person(WRONG, "Neha Wadhwa", "+919810000007");
+    await env.DB.prepare("UPDATE people SET client_since = NULL, not_client_at = ?2 WHERE id = ?1")
+      .bind(WRONG, NOW.toISOString())
+      .run();
+    expect(await inLeads()).toEqual(["Neha Rao"]);
+    expect(await names()).not.toContain("Neha Wadhwa");
+    expect(await searched({ text: "neha" })).toEqual([
+      ["Neha Rao", false],
+      ["Neha Wadhwa", false],
+    ]);
+  });
+
+  it("are both looked through by a search, which says who is in Clients, and Clients alone by its own", async () => {
+    expect(await searched({ text: "ra" })).toEqual([
+      ["Neha Rao", false],
+      ["Rohit Malhotra", true],
+      ["Vikram Sethi", true],
+    ]);
+    expect(await searched({ text: "ra", clients_only: true })).toEqual([
+      ["Rohit Malhotra", true],
+      ["Vikram Sethi", true],
+    ]);
   });
 });

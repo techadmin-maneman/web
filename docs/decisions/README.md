@@ -452,6 +452,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0408](0408-hair-details-missing.md) Hair details missing before a fit
 - [0411](0411-snoozed-tasks-in-view.md) Snoozed tasks in view
 - [0413](0413-leads-for-growth.md) Leads are Growth's until their first fit
+- [0421](0421-one-profile-one-timeline.md) One profile a person, and their Timeline first
 
 ## Every decision, oldest first
 

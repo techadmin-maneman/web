@@ -83,6 +83,10 @@ const findRoute = opsRoute({
               .uuid()
               .optional()
               .openapi({ description: "A client whose other record is looked for: left out, and compared with." }),
+            clients_only: z
+              .boolean()
+              .optional()
+              .openapi({ description: "Only those who have been fitted, whom Clients lists; leads too, left out." }),
           })
           .strict()
           .openapi("ClientFind"),
@@ -103,6 +107,10 @@ const findRoute = opsRoute({
                   mobile: z.string(),
                   stage: Stage,
                   not_a_client: z.boolean().openapi({ description: "Whether Care marked them not a client." }),
+                  in_clients: z.boolean().openapi({
+                    description:
+                      "Whether Clients lists them, having been fitted; Leads lists anyone else not marked not a client.",
+                  }),
                   next_visit: z.union([z.iso.datetime(), z.null()]).openapi({
                     description: "When the client's next visit not yet closed starts; null for none.",
                   }),
@@ -130,7 +138,8 @@ const findRoute = opsRoute({
 const listRoute = opsRoute({
   method: "get",
   path: "/api/clients",
-  summary: "Every client in the caller's cities, the soonest next visit first, then those with none, newest first",
+  summary:
+    "Everyone in the caller's cities who has been fitted, the soonest next visit first, then those with none, newest first",
   request: {
     query: z.object({
       view: z
@@ -138,15 +147,15 @@ const listRoute = opsRoute({
         .optional()
         .openapi({
           description:
-            "The leads, those with a visit to come, those fitted, those with none to come, or those a task on the " +
-            "caller's board waits on; everyone, left out.",
+            "Those with a visit to come, those with none to come, or those a task on the caller's board waits on; " +
+            "every client, left out.",
         }),
       city: z.string().trim().min(1).max(60).optional(),
       source: z.enum(CHANNEL_CODES).optional().openapi({ description: "The channel that brought them." }),
       package: z.string().max(60).optional().openapi({ description: "One of `packages`, by its code." }),
       care_person: z.string().max(320).optional().openapi({ description: "One of `care_people`, by e-mail." }),
       last_visit: z.enum(LAST_VISITS).optional().openapi({
-        description: "When their last visit was done: in the last 30 days, 31 to 90 days ago, longer ago, or never.",
+        description: "When their last visit was done: in the last 30 days, 31 to 90 days ago, or longer ago.",
       }),
       joined_from: z.iso.date().optional().openapi({ description: "India's day they were first on record, or after." }),
       joined_to: z.iso.date().optional().openapi({ description: "That day, or before." }),
@@ -190,9 +199,7 @@ const listRoute = opsRoute({
                 z
                   .object({
                     all: z.number().int().nonnegative(),
-                    lead: z.number().int().nonnegative(),
                     booked: z.number().int().nonnegative(),
-                    fitted: z.number().int().nonnegative(),
                     nothing_booked: z.number().int().nonnegative(),
                     needs: z.union([z.number().int().nonnegative(), z.null()]).openapi({
                       description: "Those a task waits on; null where the board was read only in part.",
@@ -242,6 +249,7 @@ const foundBody = (client: FoundClient) => ({
   mobile: client.mobile,
   stage: client.stage,
   not_a_client: client.notAClient,
+  in_clients: client.inClients,
   next_visit: client.nextVisit,
   under_way: client.underWay,
   second_number: client.secondNumber,
@@ -300,7 +308,7 @@ export function registerOpsClients(app: App): void {
   });
 
   app.openapi(findRoute, async (c) => {
-    const { text, beside } = c.req.valid("json");
+    const { text, beside, clients_only: clientsOnly = false } = c.req.valid("json");
     const search = searchOf(text);
     if (search === null) return refuse(c, "invalid_request", ["text"]);
     const [reached, days] = await Promise.all([routeReach(c), stageDays(c)]);
@@ -309,6 +317,7 @@ export function registerOpsClients(app: App): void {
     const { clients, more } = await findClients(c.env.DB, {
       ...search,
       beside: near?.id ?? null,
+      clientsOnly,
       reach: reachBinding(reached),
       days,
     });

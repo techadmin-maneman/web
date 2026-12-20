@@ -130,12 +130,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every client in the caller's cities, the soonest next visit first, then those with none, newest first */
+        /** Everyone in the caller's cities who has been fitted, the soonest next visit first, then those with none, newest first */
         get: {
             parameters: {
                 query?: {
-                    /** @description The leads, those with a visit to come, those fitted, those with none to come, or those a task on the caller's board waits on; everyone, left out. */
-                    view?: "lead" | "booked" | "fitted" | "nothing_booked" | "needs";
+                    /** @description Those with a visit to come, those with none to come, or those a task on the caller's board waits on; every client, left out. */
+                    view?: "booked" | "nothing_booked" | "needs";
                     city?: string;
                     /** @description The channel that brought them. */
                     source?: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
@@ -143,8 +143,8 @@ export interface paths {
                     package?: string;
                     /** @description One of `care_people`, by e-mail. */
                     care_person?: string;
-                    /** @description When their last visit was done: in the last 30 days, 31 to 90 days ago, longer ago, or never. */
-                    last_visit?: "within_30" | "within_90" | "over_90" | "none";
+                    /** @description When their last visit was done: in the last 30 days, 31 to 90 days ago, or longer ago. */
+                    last_visit?: "within_30" | "within_90" | "over_90";
                     /** @description India's day they were first on record, or after. */
                     joined_from?: string;
                     /** @description That day, or before. */
@@ -34400,9 +34400,7 @@ export interface components {
             /** @description How many in the city asked for each view holds; on the first page, else null. */
             counts: {
                 all: number;
-                lead: number;
                 booked: number;
-                fitted: number;
                 nothing_booked: number;
                 /** @description Those a task waits on; null where the board was read only in part. */
                 needs: number | null;
@@ -34440,6 +34438,8 @@ export interface components {
                 stage: "lead" | "consulted" | "fitted" | "active";
                 /** @description Whether Care marked them not a client. */
                 not_a_client: boolean;
+                /** @description Whether Clients lists them, having been fitted; Leads lists anyone else not marked not a client. */
+                in_clients: boolean;
                 /** @description When the client's next visit not yet closed starts; null for none. */
                 next_visit: string | null;
                 /** @description Whether a visit of theirs has begun and is not yet closed. */
@@ -34461,6 +34461,8 @@ export interface components {
              * @description A client whose other record is looked for: left out, and compared with.
              */
             beside?: string;
+            /** @description Only those who have been fitted, whom Clients lists; leads too, left out. */
+            clients_only?: boolean;
         };
         ClientRecord: {
             /** Format: uuid */

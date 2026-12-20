@@ -101,7 +101,7 @@ test("reaches the client’s record from the name", async ({ page }) => {
   await open(page);
   const drawer = await opened(page);
   await drawer.getByRole("link", { name: "Rohit Malhotra", exact: true }).click();
-  expect(new URL(page.url()).pathname).toBe("/clients/22000000-0000-4000-8000-000000000001/visits");
+  expect(new URL(page.url()).pathname).toBe("/clients/22000000-0000-4000-8000-000000000001/timeline");
 });
 
 test("approves the change from its row, and it leaves the list", async ({ page }) => {

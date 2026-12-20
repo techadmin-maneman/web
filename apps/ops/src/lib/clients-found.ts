@@ -40,7 +40,7 @@ export function useClientsFound(
     let current = true;
     setFound((shown) => ({ ...shown, state: "finding" }));
     const timer = setTimeout(() => {
-      void api.findClients(text.trim(), beside).then((answer) => {
+      void api.findClients(text.trim(), beside === undefined ? {} : { beside }).then((answer) => {
         if (!current) return;
         setFound(answer.ok ? { ...NONE, ...answer.body } : { ...NONE, state: "failed", requestId: answer.requestId });
       });

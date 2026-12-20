@@ -23,7 +23,7 @@ import { useHeaderSub } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer } from "./CohortDrawer.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
@@ -67,7 +67,7 @@ function LeadsTable({ view, titleId }: { view: TableView<Lead>; titleId: string 
             {view.shown.map((lead) => (
               <tr key={lead.id}>
                 <RowHead>
-                  <OpsLink className={textLinkLook({ compact: true })} to={clientPath(lead.id, "visits")}>
+                  <OpsLink className={textLinkLook({ compact: true })} to={personPath(lead.id)}>
                     {nameOf(lead)}
                   </OpsLink>
                   {lead.place !== null && <CellDetail>{lead.place}</CellDetail>}

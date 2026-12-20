@@ -438,15 +438,7 @@
                     "type": "integer",
                     "minimum": 0
                   },
-                  "lead": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
                   "booked": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "fitted": {
                     "type": "integer",
                     "minimum": 0
                   },
@@ -469,9 +461,7 @@
                 },
                 "required": [
                   "all",
-                  "lead",
                   "booked",
-                  "fitted",
                   "nothing_booked",
                   "needs"
                 ],
@@ -605,6 +595,10 @@
                   "type": "boolean",
                   "description": "Whether Care marked them not a client."
                 },
+                "in_clients": {
+                  "type": "boolean",
+                  "description": "Whether Clients lists them, having been fitted; Leads lists anyone else not marked not a client."
+                },
                 "next_visit": {
                   "anyOf": [
                     {
@@ -653,6 +647,7 @@
                 "mobile",
                 "stage",
                 "not_a_client",
+                "in_clients",
                 "next_visit",
                 "under_way",
                 "second_number",
@@ -685,6 +680,10 @@
             "type": "string",
             "format": "uuid",
             "description": "A client whose other record is looked for: left out, and compared with."
+          },
+          "clients_only": {
+            "type": "boolean",
+            "description": "Only those who have been fitted, whom Clients lists; leads too, left out."
           }
         },
         "required": [
@@ -33564,22 +33563,20 @@
     },
     "/api/clients": {
       "get": {
-        "summary": "Every client in the caller's cities, the soonest next visit first, then those with none, newest first",
+        "summary": "Everyone in the caller's cities who has been fitted, the soonest next visit first, then those with none, newest first",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "enum": [
-                "lead",
                 "booked",
-                "fitted",
                 "nothing_booked",
                 "needs"
               ],
-              "description": "The leads, those with a visit to come, those fitted, those with none to come, or those a task on the caller's board waits on; everyone, left out."
+              "description": "Those with a visit to come, those with none to come, or those a task on the caller's board waits on; every client, left out."
             },
             "required": false,
-            "description": "The leads, those with a visit to come, those fitted, those with none to come, or those a task on the caller's board waits on; everyone, left out.",
+            "description": "Those with a visit to come, those with none to come, or those a task on the caller's board waits on; every client, left out.",
             "name": "view",
             "in": "query"
           },
@@ -33649,13 +33646,12 @@
               "enum": [
                 "within_30",
                 "within_90",
-                "over_90",
-                "none"
+                "over_90"
               ],
-              "description": "When their last visit was done: in the last 30 days, 31 to 90 days ago, longer ago, or never."
+              "description": "When their last visit was done: in the last 30 days, 31 to 90 days ago, or longer ago."
             },
             "required": false,
-            "description": "When their last visit was done: in the last 30 days, 31 to 90 days ago, longer ago, or never.",
+            "description": "When their last visit was done: in the last 30 days, 31 to 90 days ago, or longer ago.",
             "name": "last_visit",
             "in": "query"
           },

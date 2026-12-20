@@ -2,8 +2,8 @@
 
 - Status: accepted, on the owner's yes of 20 December 2026
 - Date: 2026-12-20
-- Topic: The console
-- Amends [0413](0413-leads-for-growth.md): what has passed with a lead is on their Timeline, not under Follow-up; [0082](0082-try-ons-in-the-app.md): staff see a person's try-ons too
+- Topic: The ops console
+- Amends [0413](0413-leads-for-growth.md): what has passed with a lead is on their Timeline, not under Follow-up; [0082](0082-try-ons-in-the-app.md): staff see a person's try-ons too; [0307](0307-the-people-rulings.md): Clients lists only those who have been fitted
 
 ## Context
 
@@ -41,8 +41,19 @@ them: a call is under Follow-up, the visit it led to under Visits, what they pai
    and technicians' alert, and who the same person may be ([0419](0419-a-number-not-checked.md)), in the cities its role
    is given and logged as Care's looks are. What Growth may change stays a lead's alone
    ([0413](0413-leads-for-growth.md), point 9).
+10. **Leads, Clients and Technicians are three entries of the menu,** none under another, at a desk and on a phone.
+    Leads lists whoever has not been fitted, and Clients whoever has (`clientSql`, `src/domain/clients/client-list.ts`),
+    both by the one rule (`fittedSql`, `src/domain/clients/fitted.ts`), so a person is in exactly one of them and moves by
+    themselves once their first fit is done; a demo alone moves nobody. Someone marked not a client is in neither.
+    Clients' views are all, Visit booked, Nothing booked and Needs something, and its search and its recently opened hold
+    clients alone. The header's search finds everyone, leads and clients each under their own heading. A person's page is the same from either
+    list, and stands in the menu and the trail under the one they are in.
 
 ## Consequences
 
+- An address that asked Clients for the leads (`/clients?view=lead`) opens Leads; one that asked for the fitted opens
+  all of Clients. The people a campaign link brought may be in either list, so the figure on Campaign links opens neither.
+- Someone whose own hair patch, not from us, we have serviced is still a lead by that rule
+  ([0406](0406-service-your-own-patch.md)).
 - A visit that kept no closing time is dated by its start.
 - The audit log is kept for a time, so a loss, a reopening or a follow-up older than that leaves the Timeline.

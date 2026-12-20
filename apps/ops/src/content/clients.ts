@@ -51,7 +51,6 @@ export const clients = {
     /** The list's views, as the prototype writes them. */
     views: {
       booked: "Visit booked",
-      fitted: "Fitted",
       nothing_booked: "Nothing booked",
       needs: "Needs something",
     },
@@ -60,9 +59,13 @@ export const clients = {
     nextVisit: "Next visit",
     stage: "Stage",
     needs: "Needs",
-    /** Beside the title, as the prototype writes it: "4,603 clients · 312 fitted". Needs something counts the rest. */
-    sub: (all: number, fitted: number) =>
-      keptWhole(`${quantity(all)} ${all === 1 ? "client" : "clients"} · ${quantity(fitted)} fitted`),
+    /** Beside the title: "312 clients · 11 need something"; the first alone where those waited on are not counted. */
+    sub: (all: number, needs: number | null) => {
+      const everyone = keptWhole(`${quantity(all)} ${all === 1 ? "client" : "clients"}`);
+      return needs === null
+        ? everyone
+        : `${everyone} · ${keptWhole(`${quantity(needs)} ${needs === 1 ? "needs" : "need"} something`)}`;
+    },
     /** "51–100 of 4,603". */
     range: (first: number, last: number, total: number) =>
       keptWhole(`${quantity(first)}–${quantity(last)} of ${quantity(total)}`),
