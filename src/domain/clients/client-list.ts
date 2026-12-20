@@ -5,7 +5,7 @@
 // Finding one by name or number is src/routes/ops/clients.ts.
 
 import { stageSql, type ClientStage, type StageDays } from "./client-stage.ts";
-import { notAClientSql } from "./not-a-client.ts";
+import { isHeldSql } from "./not-a-client.ts";
 import { clientCityOf, withinReach } from "./places.ts";
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
@@ -121,7 +121,7 @@ function narrowingOf(narrowed: ClientNarrowing, today: string): string {
 }
 
 /** Everyone but the erased, and those who wrote to us and are marked not a client. */
-const IS_LISTED = `client.erased_at IS NULL AND NOT ${notAClientSql("client")}`;
+const IS_LISTED = isHeldSql("client");
 
 /** What the person whose ID `person` is has paid, less what was refunded, in paise, in SQL: Paid to date. */
 export const paidToDateSql = (person: string): string =>

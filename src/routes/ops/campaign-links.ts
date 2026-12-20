@@ -17,6 +17,7 @@ import {
 import { CLIENT_STAGES } from "../../domain/clients/client-stage.ts";
 import { deleteCampaignLink } from "../../domain/growth/campaign-link-delete.ts";
 import { peopleOnLink } from "../../domain/growth/link-people.ts";
+import { otherPeople, referredPeople } from "../../domain/growth/unlinked-people.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -24,6 +25,7 @@ import { json } from "../../http/openapi.ts";
 import { stageDays } from "../../http/ops-inputs.ts";
 import { permits } from "../../http/staff-access.ts";
 import { NAMING_A_LINKS_PEOPLE } from "../../policy/link-routes.ts";
+import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CAMPAIGN_MAX, LANDINGS, OFFER_MEDIUMS, OFFER_SOURCES, TAG_PATTERN } from "../../policy/campaign-links.ts";
 
 const LandingSchema = z.enum(LANDINGS).openapi({
@@ -91,6 +93,18 @@ const listRoute = opsRoute({
             sources: z.array(z.enum(OFFER_SOURCES)),
             mediums: z.array(z.enum(OFFER_MEDIUMS)),
             cities: z.array(z.string()).openapi({ description: "The cities an offer link may be aimed at." }),
+            people: z
+              .object({
+                referred: z
+                  .number()
+                  .int()
+                  .openapi({ description: "On no link, and referred by a client or a partner." }),
+                neither: z.number().int().openapi({ description: "On no link, and referred by no one." }),
+                everyone: z.number().int().openapi({
+                  description: "Every lead and client: the links' people, the referred and the rest, added up.",
+                }),
+              })
+              .strict(),
           })
           .strict()
           .openapi("CampaignLinks"),
@@ -184,6 +198,73 @@ const peopleRoute = opsRoute({
   },
 });
 
+const unlinkedPerson = {
+  id: z.uuid(),
+  name: z.string(),
+  city: z.union([z.string(), z.null()]),
+  reached_at: z.iso.datetime().openapi({ description: "When they first reached us." }),
+};
+
+const referredRoute = opsRoute({
+  method: "get",
+  path: "/api/campaign-links/people/referred",
+  summary:
+    "The people on no link whom a client or a partner referred, the latest to reach us first; only for a caller who " +
+    "sees every client",
+  responses: {
+    200: {
+      description: "The people, as many as the figure",
+      ...json(
+        z
+          .object({
+            people: z.array(
+              z
+                .object({
+                  ...unlinkedPerson,
+                  referred_by: z
+                    .union([z.string(), z.null()])
+                    .openapi({ description: "The client's or the partner's name; null for a client erased since." }),
+                  referrer: z.enum(["client", "partner"]),
+                })
+                .strict(),
+            ),
+          })
+          .strict()
+          .openapi("ReferredPeople"),
+      ),
+    },
+  },
+});
+
+const neitherRoute = opsRoute({
+  method: "get",
+  path: "/api/campaign-links/people/neither",
+  summary:
+    "The people on no link whom nobody referred, the latest to reach us first; only for a caller who sees every client",
+  responses: {
+    200: {
+      description: "The people, as many as the figure",
+      ...json(
+        z
+          .object({
+            people: z.array(
+              z
+                .object({
+                  ...unlinkedPerson,
+                  channel: z
+                    .union([z.enum(CHANNEL_CODES), z.null()])
+                    .openapi({ description: "The channel they came by; null where nothing is recorded." }),
+                })
+                .strict(),
+            ),
+          })
+          .strict()
+          .openapi("OtherPeople"),
+      ),
+    },
+  },
+});
+
 const retireRoute = opsRoute({
   method: "post",
   path: "/api/campaign-links/{id}/retire",
@@ -226,7 +307,7 @@ const REFUSED_FIELD = {
 
 export function registerOpsCampaignLinks(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const [links, codes, cities] = await Promise.all([
+    const [{ links, counts }, codes, cities] = await Promise.all([
       campaignLinks(c.env.DB),
       linkableCodes(c.env.DB),
       cityNames(c.env.DB),
@@ -240,6 +321,7 @@ export function registerOpsCampaignLinks(app: App): void {
         sources: [...OFFER_SOURCES],
         mediums: [...OFFER_MEDIUMS],
         cities,
+        people: counts,
       },
       200,
     );
@@ -278,6 +360,16 @@ export function registerOpsCampaignLinks(app: App): void {
     if (!(await permits(c, NAMING_A_LINKS_PEOPLE))) return refuse(c, "not_permitted");
     const people = await peopleOnLink(c.env.DB, c.req.valid("param").id, await stageDays(c));
     return c.json({ people }, 200);
+  });
+
+  app.openapi(referredRoute, async (c) => {
+    if (!(await permits(c, NAMING_A_LINKS_PEOPLE))) return refuse(c, "not_permitted");
+    return c.json({ people: await referredPeople(c.env.DB) }, 200);
+  });
+
+  app.openapi(neitherRoute, async (c) => {
+    if (!(await permits(c, NAMING_A_LINKS_PEOPLE))) return refuse(c, "not_permitted");
+    return c.json({ people: await otherPeople(c.env.DB) }, 200);
   });
 
   app.openapi(retireRoute, async (c) => {

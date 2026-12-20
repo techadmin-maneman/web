@@ -16860,6 +16860,104 @@ The people a link counts, by name, the latest to reach us first; only for a call
 }
 ```
 
+### GET /api/campaign-links/people/referred
+
+The people on no link whom a client or a partner referred, the latest to reach us first; only for a caller who sees every client
+
+**200**: The people, as many as the figure
+
+```json
+{
+  "$ref": "#/components/schemas/ReferredPeople"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/campaign-links/people/neither
+
+The people on no link whom nobody referred, the latest to reach us first; only for a caller who sees every client
+
+**200**: The people, as many as the figure
+
+```json
+{
+  "$ref": "#/components/schemas/OtherPeople"
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/campaign-links/{id}/retire
 
 Retire a link: it sends visitors to its page with nothing, and keeps what it brought
@@ -61715,6 +61813,29 @@ Request body:
         "type": "string"
       },
       "description": "The cities an offer link may be aimed at."
+    },
+    "people": {
+      "type": "object",
+      "properties": {
+        "referred": {
+          "type": "integer",
+          "description": "On no link, and referred by a client or a partner."
+        },
+        "neither": {
+          "type": "integer",
+          "description": "On no link, and referred by no one."
+        },
+        "everyone": {
+          "type": "integer",
+          "description": "Every lead and client: the links' people, the referred and the rest, added up."
+        }
+      },
+      "required": [
+        "referred",
+        "neither",
+        "everyone"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -61722,7 +61843,8 @@ Request body:
     "discount_codes",
     "sources",
     "mediums",
-    "cities"
+    "cities",
+    "people"
   ],
   "additionalProperties": false
 }
@@ -62106,6 +62228,158 @@ Request body:
           "city",
           "stage",
           "reached_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "people"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ReferredPeople
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reached_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they first reached us."
+          },
+          "referred_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's or the partner's name; null for a client erased since."
+          },
+          "referrer": {
+            "type": "string",
+            "enum": [
+              "client",
+              "partner"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "reached_at",
+          "referred_by",
+          "referrer"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "people"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OtherPeople
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reached_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they first reached us."
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "google_ads",
+                  "meta_ads",
+                  "chatgpt_ads",
+                  "reddit_ads",
+                  "other_ads",
+                  "referral",
+                  "organic_search",
+                  "business_profile",
+                  "direct",
+                  "partner",
+                  "society",
+                  "organic_social",
+                  "referral_site",
+                  "whatsapp",
+                  "phone",
+                  "email"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The channel they came by; null where nothing is recorded."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "reached_at",
+          "channel"
         ],
         "additionalProperties": false
       }

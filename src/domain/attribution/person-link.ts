@@ -1,17 +1,25 @@
 // The one campaign link a person counts on (docs/decisions/0421-one-campaign-link-a-person.md): the one ops tagged them
-// to, else their first touch's, else none. Every figure and list of a link's people reads it here, so no two differ.
+// to, else their first touch's, else none. Every figure and list of a link's people, and of those on none, reads it
+// here, so no two differ.
+
+import { isHeldSql } from "../clients/not-a-client.ts";
 
 /**
- * The people a link counts, in SQL over the link's ID, each once as `person_id`: those tagged to it, and those whose
- * first touch came through it and who are tagged to none. Nobody erased counts on any.
+ * The people a link counts, in SQL over the link's ID, each once as `person_id`: the leads and clients tagged to it,
+ * and those whose first touch came through it and who are tagged to none.
  */
 export const peopleOnLinkSql = (link: string): string => `(
     SELECT tagged.person_id FROM person_attribution tagged JOIN people held ON held.id = tagged.person_id
-      WHERE tagged.tagged_link_id = ${link} AND held.erased_at IS NULL
+      WHERE tagged.tagged_link_id = ${link} AND ${isHeldSql("held")}
     UNION ALL
     SELECT came.person_id FROM touches first_touch JOIN person_attribution came ON came.first_touch_id = first_touch.id
       JOIN people held ON held.id = came.person_id
-      WHERE first_touch.link_id = ${link} AND came.tagged_link_id IS NULL AND held.erased_at IS NULL)`;
+      WHERE first_touch.link_id = ${link} AND came.tagged_link_id IS NULL AND ${isHeldSql("held")})`;
+
+/** Whether a person is on a link, in SQL over their person_attribution, or over nothing where they have none. */
+export const isOnALinkSql = (attribution: string): string =>
+  `(${attribution}.tagged_link_id IS NOT NULL
+    OR (SELECT through.link_id FROM touches through WHERE through.id = ${attribution}.first_touch_id) IS NOT NULL)`;
 
 /**
  * The day a person counts on, in SQL over their `people` row and person_attribution: when they first reached us, else

@@ -22,6 +22,7 @@ import {
 import { servedCities } from "../cities/served-cities.ts";
 import { peopleOnLinkSql } from "../attribution/person-link.ts";
 import { convertedNoOne } from "./campaign-link-delete.ts";
+import { peopleCountsStatement, type PeopleCounts } from "./unlinked-people.ts";
 import { cityHeld, spendStatement, type CostLine } from "../money/spend.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 
@@ -128,10 +129,18 @@ type ListedRow = Omit<CampaignLink, "deletable"> & { readonly deletable: number 
 
 const listed = (row: ListedRow): CampaignLink => ({ ...row, deletable: row.deletable === 1 });
 
-/** Every link, the newest first. */
-export async function campaignLinks(db: D1Database): Promise<CampaignLink[]> {
-  const { results } = await db.prepare(`${LISTED} ORDER BY l.created_at DESC`).all<ListedRow>();
-  return results.map(listed);
+/** Every link, the newest first, and how many people are on none, counted at one moment so that they add up. */
+export async function campaignLinks(
+  db: D1Database,
+): Promise<{ readonly links: CampaignLink[]; readonly counts: PeopleCounts }> {
+  const [links, counts] = await db.batch([
+    db.prepare(`${LISTED} ORDER BY l.created_at DESC`),
+    peopleCountsStatement(db),
+  ]);
+  return {
+    links: ((links?.results ?? []) as ListedRow[]).map(listed),
+    counts: (counts?.results[0] as PeopleCounts | undefined) ?? { referred: 0, neither: 0, everyone: 0 },
+  };
 }
 
 /** Why a link cannot be made as asked; no_areas_page: an Areas page asked of a link with no city the site shows. */

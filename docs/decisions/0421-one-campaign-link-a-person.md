@@ -20,7 +20,7 @@ from a society's stall who later searched for us read as Organic search, with no
    else none. The schema holds it: a person has one `person_attribution` row, with one first touch and one
    `tagged_link_id`. Every figure and list reads it from `src/domain/attribution/person-link.ts` (`peopleOnLinkSql`), so
    a figure is as long as the list it opens, and the links' figures add up to the number of different people.
-   Nobody erased counts, and two records merged count once.
+   Nobody erased counts, nor anyone marked not a client, and two records merged count once.
 2. **The figure opens the people,** in a drawer beside the links, each going to their page. Their names ask Clients & Care · View in
    every place, as well as Growth · View; a login without it sees the figure alone.
 3. **Ops tag a person to a link from How they found us,** a retired link too, as people still come in from a stall after
@@ -33,6 +33,11 @@ from a society's stall who later searched for us read as Organic search, with no
    December's figures. Someone with no touch counts on the day we first had their details.
 6. **A tag moves nobody's credit:** a friend's, a partner's and a referrer's stay as they were, and what Google and Meta
    were sent is not sent again. Nor does it give the link's discount, which goes to who came through it.
+7. **Under the links, the table places everyone else** (`src/domain/growth/unlinked-people.ts`): All links, Referrals,
+   Neither, and Everyone, which is the first three added up. A person is in the first row that fits: on a link, else
+   referred by a client (`referral_attributions`) or a partner (`channel_attributions`), else neither. Everyone is every
+   lead and client we hold. The figures of Referrals and Neither open their people as a link's does. The rows show only
+   while the table holds every link, with no search and no filter on.
 
 ## Consequences
 
@@ -40,5 +45,5 @@ from a society's stall who later searched for us read as Organic search, with no
 - A link someone is tagged to cannot be deleted, only retired.
 - The Clients list's own filter by link still keeps everyone who ever came through it.
 - A merge keeps the kept record's tag, else the other's.
-- Tests: `test/worker/attribution/link-tag.test.ts`, `test/dom/ops-attribution.test.ts` and
-  `e2e/ops/campaign-links.e2e.ts`.
+- Tests: `test/worker/attribution/link-tag.test.ts`, `test/worker/attribution/unlinked-people.test.ts`,
+  `test/dom/ops-attribution.test.ts` and `e2e/ops/campaign-links.e2e.ts`.

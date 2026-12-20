@@ -12554,6 +12554,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaign-links/people/referred": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people on no link whom a client or a partner referred, the latest to reach us first; only for a caller who sees every client */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people, as many as the figure */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReferredPeople"];
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaign-links/people/neither": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people on no link whom nobody referred, the latest to reach us first; only for a caller who sees every client */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people, as many as the figure */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OtherPeople"];
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaign-links/{id}/retire": {
         parameters: {
             query?: never;
@@ -37646,6 +37754,14 @@ export interface components {
             mediums: ("cpc" | "paid_social" | "social" | "email" | "offline")[];
             /** @description The cities an offer link may be aimed at. */
             cities: string[];
+            people: {
+                /** @description On no link, and referred by a client or a partner. */
+                referred: number;
+                /** @description On no link, and referred by no one. */
+                neither: number;
+                /** @description Every lead and client: the links' people, the referred and the rest, added up. */
+                everyone: number;
+            };
         };
         CampaignLink: {
             /** Format: uuid */
@@ -37736,6 +37852,38 @@ export interface components {
                  * @description When they first reached us.
                  */
                 reached_at: string;
+            }[];
+        };
+        ReferredPeople: {
+            people: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                city: string | null;
+                /**
+                 * Format: date-time
+                 * @description When they first reached us.
+                 */
+                reached_at: string;
+                /** @description The client's or the partner's name; null for a client erased since. */
+                referred_by: string | null;
+                /** @enum {string} */
+                referrer: "client" | "partner";
+            }[];
+        };
+        OtherPeople: {
+            people: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                city: string | null;
+                /**
+                 * Format: date-time
+                 * @description When they first reached us.
+                 */
+                reached_at: string;
+                /** @description The channel they came by; null where nothing is recorded. */
+                channel: ("google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email") | null;
             }[];
         };
         ProductCosts: {
