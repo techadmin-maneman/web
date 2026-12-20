@@ -125,21 +125,39 @@ describe("possibly the same person", () => {
     expect((await standing(TYPED)).same_as).toBeNull();
   });
 
-  it.each([
-    ["the one who wrote", WROTE],
-    ["the one typed", TYPED],
-  ])("is still each of the two, on both pages, once %s is a client", async (_case, client) => {
-    await typedThenWrote();
-    await env.DB.prepare("UPDATE people SET client_since = ?2 WHERE id = ?1").bind(client, WROTE_AT).run();
+  const eachIsTheOther = async () => {
     expect((await standing(TYPED)).same_as).toMatchObject({ id: WROTE });
     expect((await standing(WROTE)).same_as).toMatchObject({ id: TYPED });
+  };
+
+  it.each([
+    ["the one who wrote", [WROTE]],
+    ["the one typed", [TYPED]],
+    ["each of them", [WROTE, TYPED]],
+  ])("is still each of the two, on both pages, once a visit makes %s a client", async (_case, clients) => {
+    await typedThenWrote();
+    for (const client of clients) await aVisit({ person_id: client });
+    await eachIsTheOther();
   });
 
-  it("is nobody where both numbers are checked, or one record is erased", async () => {
+  it("is still each of the two where ops booked both, and neither proved their number", async () => {
+    await aPerson({ id: TYPED, mobile_e164: "+919810006531", created_at: TYPED_AT });
+    await aPerson({ id: WROTE, mobile_e164: "+919810006537", created_at: WROTE_AT });
+    expect((await standing(TYPED)).same_as).toBeNull();
+    await aVisit({ person_id: WROTE });
+    await eachIsTheOther();
+    await aVisit({ person_id: TYPED });
+    await eachIsTheOther();
+  });
+
+  it("is nobody where both proved their number, booked or not, or one record is erased", async () => {
     await typedThenWrote();
+    await aVisit({ person_id: TYPED });
     await aLead(TYPED, { number_proved_at: TYPED_AT });
+    expect((await standing(TYPED)).same_as).toBeNull();
     expect((await standing(WROTE)).same_as).toBeNull();
     await env.DB.prepare("UPDATE leads SET number_proved_at = NULL").run();
+    await eachIsTheOther();
     await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(WROTE, NOW.toISOString()).run();
     expect((await standing(TYPED)).same_as).toBeNull();
   });

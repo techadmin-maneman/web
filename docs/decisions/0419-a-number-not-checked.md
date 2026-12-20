@@ -22,11 +22,13 @@ first number was never shown to be theirs, nor that the two were likely one pers
    page's head, and beside their step on Leads. A record whose number was given up to someone else has no number to
    check, and shows neither.
 2. **Possibly the same person** is another record, first on record within a day of theirs, whose number is one digit
-   apart and checked where theirs is not, or the other way round. Both pages go on saying it once either is a client, as
-   long as one number is checked and the other is not. Neither erased (a record merged away is erased too). Each of the
-   two pages says so in a warning notice naming the other, with a link to it, and Leads tags both, to staff who reach
-   the other record. A WhatsApp lead is dated from its first message (ADR 0396), so a chat that came before the record
-   was made still pairs. Staff whose roles only follow up leads, as Growth's do, are not told which client a lead may
+   apart, where one of the two numbers is checked. Both pages go on saying it once either is a client, a visit ops
+   booked on the mistyped record included, until the two are merged or both numbers have been proved by the people
+   themselves, by a code, a message or the app: a visit checks a number, but ends nothing here. So two people one digit
+   apart, added within a day, are named to each other while either has only ever been booked by phone. Neither erased (a
+   record merged away is erased too). Each of the two pages says so in a warning notice naming the other, with a link to
+   it, and Leads tags both, to staff who reach the other record. A WhatsApp lead is dated from its first message (ADR
+   0396), so a chat that came before the record was made still pairs. Staff whose roles only follow up leads, as Growth's do, are not told which client a lead may
    be: once the other record has been fitted, a lead's page tells them "Possibly the same person as a client", with no
    name, number or link, unless another role of theirs sees clients in that city (`followsLeads`,
    `src/policy/roles.ts`). The API leaves them out, not the page. This holds for the notice alone: the Growth role still

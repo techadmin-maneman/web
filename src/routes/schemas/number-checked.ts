@@ -15,8 +15,8 @@ const SameAsSchema = z
   .openapi({
     description:
       "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the " +
-      "two numbers checked and the other not, in the caller's cities; null for none, or for one not named " +
-      "to the caller (`same_as_a_client`).",
+      "two numbers checked and not both proved by the people themselves, in the caller's cities; null for none, or for " +
+      "one not named to the caller (`same_as_a_client`).",
   });
 
 const SameAsAClientSchema = z.boolean().openapi({
