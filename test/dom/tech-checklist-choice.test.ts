@@ -18,6 +18,7 @@ const CARD = {
   type: "first_fit",
   one_visit: true,
   client_choice: null,
+  birth_year: null,
   client_alerts: [],
   steps: ["before_photos", "piece", "checklist"],
   checklist: ["a", "b", "c", "d", "e", "f", "g", "h", "i"].map(item),

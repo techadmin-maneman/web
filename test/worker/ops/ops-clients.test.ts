@@ -68,6 +68,7 @@ describe("POST /api/clients/find", () => {
           mobile: "+919810000002",
           stage: "lead",
           not_a_client: false,
+          in_clients: false,
           next_visit: null,
           under_way: false,
           second_number: null,

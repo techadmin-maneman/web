@@ -10087,6 +10087,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
       ],
       "description": "The client's hair profile as it stands, for the piece card and for the profile step to start from. Null until the day before the visit, or before one is recorded."
     },
+    "birth_year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The year the client was born, for a demo to start from. Null until someone asks them, at any other visit, and until the day before this one."
+    },
     "client_alerts": {
       "type": "array",
       "items": {
@@ -10283,6 +10294,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "discount_code",
     "client_choice",
     "profile",
+    "birth_year",
     "client_alerts",
     "current_patch",
     "handoff",
@@ -12569,6 +12581,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
         }
       ],
       "description": "The id of the version the form started from: the latest as it was read; null where there was none."
+    },
+    "birth_year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "At a demo, the year the client was born, where it is another than the card's: from 1940 to 18 years before this one, or null to take theirs off. Left out, theirs stays as it is."
     }
   },
   "required": [

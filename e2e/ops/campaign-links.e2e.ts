@@ -150,7 +150,7 @@ const PEOPLE = {
 /** Clients, narrowed to Green Valley Towers: nobody listed, the link offered. */
 const CLIENTS_OF_THE_LINK = {
   clients: [],
-  counts: { all: 0, lead: 0, booked: 0, fitted: 0, nothing_booked: 0, needs: 0 },
+  counts: { all: 0, booked: 0, nothing_booked: 0, needs: 0 },
   next_cursor: null,
   cities: ["Gurgaon"],
   packages: [],
@@ -201,7 +201,7 @@ for (const size of [
     const drawer = page.getByRole("dialog", { name: copy.peopleFrom(3, GREEN_VALLEY.name) });
     const people = drawer.getByRole("link");
     await expect(people).toHaveCount(3);
-    await expect(people.first()).toHaveAttribute("href", `/clients/${KARAN}/visits`);
+    await expect(people.first()).toHaveAttribute("href", `/clients/${KARAN}/timeline`);
 
     await drawer.getByRole("combobox", { name: copy.people.stage }).selectOption({ label: clients.stages.lead });
     await expect(people).toHaveCount(2);

@@ -109,4 +109,11 @@ export const HINDI_APPROVED: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "address_not_served_v3",
   "book_in_app_v4",
   "consultation_follow_up_v3",
+  "tryon_result_v2",
+  "consultation_booked_v2",
+  "one_visit_booked_v6",
+  "launch_alert_v2",
+  "consultation_follow_up_v4",
+  "no_show_missed_v3",
+  "no_show_waived_v3",
 ]);

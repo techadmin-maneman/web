@@ -10,7 +10,7 @@ import {
   type CallerAccess,
   type Place,
 } from "../../../src/policy/access.ts";
-import { reached, seen, seesClients } from "../../../src/policy/decide.ts";
+import { reached, seen } from "../../../src/policy/decide.ts";
 import type { HeldRole } from "../../../src/policy/roles.ts";
 
 const ZONES: ReadonlyMap<string, string> = new Map([
@@ -126,26 +126,5 @@ describe("the cities the console offers a caller to narrow to", () => {
     expect(narrowedTo(ncr, "Mumbai")).toEqual({ kind: "cities", cities: new Set() });
     expect(narrowedTo(ncr, undefined)).toBe(ncr);
     expect(narrowedTo({ kind: "everywhere" }, "Pune")).toEqual({ kind: "cities", cities: new Set(["Pune"]) });
-  });
-});
-
-describe("the cities a caller sees clients in", () => {
-  const leadsIn = (place: Place, clients: Level = "view"): HeldRole => ({
-    levels: { growth: "act", clients_care: clients },
-    place,
-  });
-  const seenBy = (...roles: HeldRole[]) => seesClients(person(...roles));
-
-  it("are none by a role that follows up leads and only views Clients & Care", () => {
-    expect(seenBy(leadsIn(NATIONAL))).toEqual({ kind: "cities", cities: new Set() });
-  });
-
-  it("are those of every other role that views Clients & Care, or of one that works in both", () => {
-    expect(seenBy(leadsIn(NATIONAL), care("view", DELHI))).toEqual({ kind: "cities", cities: new Set(["Delhi"]) });
-    expect(seenBy(leadsIn(NATIONAL, "act"))).toEqual({ kind: "everywhere" });
-  });
-
-  it("are all of them while the list is not enforced", () => {
-    expect(seesClients({ ...person(leadsIn(NATIONAL)), enforced: false })).toEqual({ kind: "everywhere" });
   });
 });

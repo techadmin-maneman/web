@@ -1,0 +1,150 @@
+// A person’s Timeline as their page reads it (../client-timeline.e2e.ts), every kind of line among them, at the noon
+// TIMELINE_READ_AT names. Every name, number and word is made up.
+
+import type { OpsReply } from "../answer.ts";
+
+type Timeline = OpsReply<"/api/clients/{id}/timeline">;
+export type Line = Timeline["lines"][number];
+
+export const TIMELINE_READ_AT = "2027-09-22T06:30:00.000Z";
+
+const THEIRS = { side: "client", name: null } as const;
+const NOBODY = { side: "nobody", name: null } as const;
+const NEHA = { side: "staff", name: "neha@maneman.test" } as const;
+const FARAH = { side: "staff", name: "farah.ali@maneman.test" } as const;
+const IMRAN = { side: "technician", name: "Imran Qureshi" } as const;
+
+const STAGE = { kind: "stage", source: null, channel: null, campaign: null, reason: null, text: null } as const;
+const VISIT = { kind: "visit", visit_id: "v-1", type: "service", was_start: null, text: null } as const;
+const FOR_NOTHING = { late_fee: false, visit_type: null, order: null, order_refunded: null } as const;
+const PAID = { ...FOR_NOTHING, kind: "payment", method: null, reference: null, text: null } as const;
+const ORDER = { kind: "order", number: 7, product: "Mane Man Essential", width_in: 8, length_in: 10 } as const;
+const TASK = { kind: "task", by: NOBODY, group: "address_to_confirm", text: null } as const;
+
+const SPAN = "2027-09-20T06:00:00.000Z";
+
+/** A client's whole story, newest first. */
+export const STORY: Timeline = {
+  lines: [
+    {
+      ...{ id: "c-1 2027-09-22", at: "2027-09-22T05:12:00.000Z", by: THEIRS, kind: "chat", on: "whatsapp" },
+      ...{ messages: 6, text: "Saturday morning works. Please send the same person as last time." },
+    },
+    {
+      ...{ ...TASK, id: "opened t-2", at: "2027-09-22T03:45:00.000Z", event: "opened" },
+      ...{ group: "staff_task_admin", text: "Confirm Saturday’s visit", opened_at: "2027-09-22T03:45:00.000Z" },
+    },
+    {
+      ...{ ...VISIT, id: "m-1", at: "2027-09-21T12:50:00.000Z", by: THEIRS, event: "moved" },
+      ...{ start: "2027-09-25T03:30:00.000Z", was_start: "2027-09-24T11:00:00.000Z" },
+    },
+    { ...TASK, id: "closed t-1", at: "2027-09-21T10:35:00.000Z", event: "closed", opened_at: SPAN },
+    {
+      ...{ id: "n-1", at: "2027-09-21T10:32:00.000Z", by: NEHA, kind: "note", in_chat: false },
+      text: "Front edge lifts after the gym. Asked Imran to carry the stronger tape.",
+    },
+    {
+      ...{ id: "k-1", at: "2027-09-20T06:01:00.000Z", by: NEHA, kind: "contact", way: "call", outcome: "spoke" },
+      text: "Wants a weekend slot from now on.",
+    },
+    { ...TASK, id: "opened t-1", at: SPAN, event: "opened", opened_at: SPAN },
+    {
+      ...{ ...VISIT, id: "ended v-1", at: "2027-08-22T05:04:00.000Z", by: IMRAN, event: "done" },
+      start: "2027-08-22T03:30:00.000Z",
+    },
+    {
+      ...{ ...PAID, id: "p-1", at: "2027-08-20T06:00:00.000Z", by: THEIRS, event: "paid", amount: 236_000 },
+      ...{ method: "upi", reference: "MM-2027-0841", visit_type: "service" },
+    },
+    {
+      ...{ ...VISIT, id: "booked v-1", at: "2027-08-19T11:40:00.000Z", by: THEIRS, event: "booked" },
+      start: "2027-08-22T03:30:00.000Z",
+    },
+    {
+      ...{ ...VISIT, id: "x-1", visit_id: "v-0", at: "2027-08-18T11:40:00.000Z", by: FARAH, event: "cancelled" },
+      ...{ start: "2027-08-20T03:30:00.000Z", text: "They are travelling" },
+    },
+    {
+      ...{ ...PAID, id: "r-1", at: "2027-08-02T07:45:00.000Z", by: FARAH, event: "refunded", amount: 50_000 },
+      text: "The technician came late",
+    },
+    {
+      ...{ ...PAID, id: "p-o", at: "2027-07-10T10:10:00.000Z", by: THEIRS, event: "paid", amount: 3_540_000 },
+      ...{ method: "card", order: 7 },
+    },
+    { ...ORDER, id: "placed o-1", at: "2027-07-09T10:10:00.000Z", by: FARAH, event: "placed" },
+    {
+      ...{ id: "s-3", at: "2027-01-05T10:00:00.000Z", by: THEIRS, kind: "consent", purpose: "photos_own_record" },
+      ...{ granted: false, source: "app_profile" },
+    },
+    { ...STAGE, id: "fitted v-f", at: "2026-11-14T07:50:00.000Z", by: IMRAN, event: "fitted" },
+    {
+      ...{ id: "s-2", at: "2026-11-03T06:07:00.000Z", by: THEIRS, kind: "consent", purpose: "photos_marketing" },
+      ...{ granted: false, source: "site_booking" },
+    },
+    {
+      ...{ id: "s-1", at: "2026-11-03T06:06:00.000Z", by: THEIRS, kind: "consent", purpose: "photos_own_record" },
+      ...{ granted: true, source: "site_booking" },
+    },
+    {
+      ...{ ...STAGE, id: "l-1", at: "2026-11-03T06:00:00.000Z", by: THEIRS, event: "reached_us", source: "form" },
+      ...{ channel: "meta_ads", campaign: "Gurgaon hair patch" },
+    },
+    { id: "y-1", at: "2026-11-01T15:42:00.000Z", by: THEIRS, kind: "try_on", stage: "crown", colour: "black" },
+  ],
+};
+
+/** The ends of a visit and the kinds of money STORY has none of: a late fee, an order given back, and crores. */
+export const MONEY_STORY: Timeline = {
+  lines: [
+    {
+      ...{ ...PAID, id: "r-o", at: "2027-09-21T07:45:00.000Z", by: FARAH, event: "refunded", amount: 3_540_000 },
+      ...{ order: 7, order_refunded: "late" },
+    },
+    { ...PAID, id: "p-f", at: "2027-09-21T06:45:00.000Z", by: THEIRS, event: "paid", amount: 50_000, late_fee: true },
+    { ...PAID, id: "p-c", at: "2027-09-20T06:45:00.000Z", by: THEIRS, event: "paid", amount: 1_234_567_800 },
+    { ...ORDER, id: "cancelled o-2", at: "2027-09-20T05:45:00.000Z", by: FARAH, event: "cancelled", number: 8 },
+    ...(["partial", "not_home", "ended"] as const).map((event, nth) => ({
+      ...{ ...VISIT, id: `ended ${event}`, at: `2027-09-1${String(9 - nth)}T06:45:00.000Z`, by: IMRAN, event },
+      start: `2027-09-1${String(9 - nth)}T05:00:00.000Z`,
+    })),
+  ],
+};
+
+/** A lead's, called and to be called again. */
+export const LEAD_STORY: Timeline = {
+  lines: [
+    {
+      ...{ id: "k-3", at: "2027-09-21T12:40:00.000Z", by: NEHA, kind: "contact", way: "call", outcome: "no_answer" },
+      text: null,
+    },
+    { id: "stands", at: "2027-09-21T12:40:00.000Z", by: NEHA, kind: "follow_up", due: "2027-09-22T07:30:00.000Z" },
+    { ...STAGE, id: "lost 2", at: "2027-09-20T12:41:00.000Z", by: NEHA, event: "reopened" },
+    {
+      ...{ ...STAGE, id: "lost 1", at: "2027-09-19T12:41:00.000Z", by: NEHA, event: "lost", reason: "The price" },
+      text: "Waiting for my bonus in March",
+    },
+    {
+      ...{ id: "n-2", at: "2027-09-19T12:40:00.000Z", by: NEHA, kind: "note", in_chat: true },
+      text: "Prefers Hindi.",
+    },
+    {
+      ...{ ...STAGE, id: "l-2", at: "2027-09-18T12:34:00.000Z", by: THEIRS, event: "reached_us", source: "instagram" },
+      channel: "organic_social",
+    },
+  ],
+};
+
+/** A story of `count` notes, one a day back from yesterday. */
+export const longStory = (count: number): Timeline => ({
+  lines: Array.from({ length: count }, (_, nth) => ({
+    ...{
+      id: `n-${String(nth)}`,
+      by: NEHA,
+      kind: "note" as const,
+      in_chat: false,
+      text: `Note number ${String(nth + 1)}`,
+    },
+    at: new Date(Date.parse("2027-09-21T06:00:00.000Z") - nth * 86_400_000).toISOString(),
+  })),
+});

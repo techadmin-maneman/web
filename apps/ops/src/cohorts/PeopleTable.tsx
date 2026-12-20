@@ -10,7 +10,7 @@ import { textLinkLook } from "@maneman/ui/TextLink";
 import type { TableView } from "@maneman/ui/useTableView";
 import type { ReactNode } from "react";
 import { OpsLink } from "../frame/Shell.tsx";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import styles from "./cohorts.module.css";
 
 /** A person as a list names them. */
@@ -47,7 +47,7 @@ export function PeopleTable<Row>(props: {
               return (
                 <tr key={id}>
                   <RowHead>
-                    <OpsLink className={textLinkLook({ compact: true })} to={clientPath(id, "visits")}>
+                    <OpsLink className={textLinkLook({ compact: true })} to={personPath(id)}>
                       {name}
                     </OpsLink>
                     {place !== null && <CellDetail>{place}</CellDetail>}

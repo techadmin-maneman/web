@@ -9,7 +9,7 @@ import { ANGLES, PHASES } from "../../domain/field/visit-photos.ts";
 import { PatchSeenSchema } from "../../domain/field/job-event-bodies.ts";
 import { BOOKED_VIA, REMINDER_STATES } from "../../domain/field/job-card.ts";
 import { CARD_STEPS, SENT_BACK_KINDS } from "../../policy/in-job-steps.ts";
-import { BasedOnSchema, FitSpecWriteSchema, HairProfileSchema, HistorySchema } from "../schemas/hair-profile.ts";
+import { HairProfileSchema } from "../schemas/hair-profile.ts";
 import { PieceSchema } from "./pieces.ts";
 import { HandoffSchema, TechnicianAlertsSchema } from "../schemas/client-record.ts";
 import { JobSheetItemSchema } from "../schemas/job-sheet.ts";
@@ -256,6 +256,11 @@ export const JobDetailSchema = JobSummarySchema.extend({
       "The client's hair profile as it stands, for the piece card and for the profile step to start from. Null until " +
       "the day before the visit, or before one is recorded.",
   }),
+  birth_year: z.union([z.number().int(), z.null()]).openapi({
+    description:
+      "The year the client was born, for a demo to start from. Null until someone asks them, at any other visit, and " +
+      "until the day before this one.",
+  }),
   client_alerts: TechnicianAlertsSchema,
   current_patch: z.union([PatchSeenSchema, z.null()]).openapi({
     description:
@@ -395,15 +400,6 @@ export const NoShowSchema = z
   })
   .strict()
   .openapi("NoShowClose");
-
-export const ProfileRequestSchema = z
-  .object({ fit: FitSpecWriteSchema, history: z.union([HistorySchema, z.null()]), based_on: BasedOnSchema })
-  .strict()
-  .openapi("TechnicianProfileRequest", {
-    description:
-      "The client's whole profile as it stands now: the card's latest, changed where the technician changed it. " +
-      "Each is a new version.",
-  });
 
 export const ProfileRecordedSchema = z
   .object({

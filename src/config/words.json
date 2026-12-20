@@ -7840,38 +7840,6 @@
     "reviewed": false
   },
   {
-    "key": "message:tryon_result_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "tryon_result_v1",
-    "text": "Hi {{1}}, here's your new look.\nIt's an illustration. See the real thing at a free consultation: {{2}}",
-    "reviewed": false
-  },
-  {
-    "key": "message:consultation_booked_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "consultation_booked_v1",
-    "text": "Hi {{1}}, you're booked.\nYour free consultation is {{3}}, {{4}}, at home. To change it, open the Mane Man app.",
-    "reviewed": true
-  },
-  {
-    "key": "message:one_visit_booked_v3",
-    "surface": "message",
-    "group": "Messages",
-    "where": "one_visit_booked_v3",
-    "text": "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair patch with your technician, and pay only once you're fitted.",
-    "reviewed": true
-  },
-  {
-    "key": "message:one_visit_booked_v4",
-    "surface": "message",
-    "group": "Messages",
-    "where": "one_visit_booked_v4",
-    "text": "Hi {{1}}, you're booked.\nYour consultation and fit is {{3}}, {{4}}, at home. Choose your hair patch with your technician, then approve and pay in the Mane Man app before it's fitted.",
-    "reviewed": false
-  },
-  {
     "key": "message:visit_booked_v1",
     "surface": "message",
     "group": "Messages",
@@ -8008,86 +7976,6 @@
     "reviewed": true
   },
   {
-    "key": "message:no_show_missed_v2",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_missed_v2",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you.",
-    "reviewed": false
-  },
-  {
-    "key": "message:no_show_charged_paid_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_charged_paid_v1",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. We've kept the {{6}} you paid as the missed-visit charge. If you were home, dispute it in the Mane Man app.",
-    "reviewed": true
-  },
-  {
-    "key": "message:no_show_charged_fee_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_charged_fee_v1",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. We've kept {{6}} as the missed-visit charge and refunded {{10}} to your {{8}} (5 to 7 working days). If you were home, dispute it in the Mane Man app.",
-    "reviewed": true
-  },
-  {
-    "key": "message:no_show_charged_credit_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_charged_credit_v1",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. The free service visit it used counts as the missed-visit charge. If you were home, dispute it in the Mane Man app.",
-    "reviewed": true
-  },
-  {
-    "key": "message:no_show_waived_v2",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_waived_v2",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge.",
-    "reviewed": false
-  },
-  {
-    "key": "message:no_show_waived_paid_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_waived_paid_v1",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge. Message us about the {{6}} you paid.",
-    "reviewed": true
-  },
-  {
-    "key": "message:no_show_waived_credit_v2",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_waived_credit_v2",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge. Reply here about the free service visit it used.",
-    "reviewed": false
-  },
-  {
-    "key": "message:no_show_waived_refund_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_waived_refund_v1",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge: we've refunded {{6}} to your {{8}} (5 to 7 working days).",
-    "reviewed": true
-  },
-  {
-    "key": "message:no_show_waived_credit_back_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_waived_credit_back_v1",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge, and your free service visit is back.",
-    "reviewed": true
-  },
-  {
-    "key": "message:no_show_waived_credit_gone_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "no_show_waived_credit_gone_v1",
-    "text": "Hi {{1}}, we missed you.\n{{5}} waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge, but the free service visit it used has expired, so we can't return it.",
-    "reviewed": true
-  },
-  {
     "key": "message:no_show_dispute_refunded_v1",
     "surface": "message",
     "group": "Messages",
@@ -8189,14 +8077,6 @@
     "group": "Messages",
     "where": "waitlist_listed_alert_v1",
     "text": "Hi {{1}}, you're on our list for {{2}}. We'll WhatsApp you as soon as we start coming there.",
-    "reviewed": true
-  },
-  {
-    "key": "message:launch_alert_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "launch_alert_v1",
-    "text": "Hi {{1}}, Mane Man now comes to {{2}}. Book your free consultation: {{3}}",
     "reviewed": true
   },
   {
@@ -8352,14 +8232,6 @@
     "reviewed": true
   },
   {
-    "key": "message:consultation_follow_up_v3",
-    "surface": "message",
-    "group": "Messages",
-    "where": "consultation_follow_up_v3",
-    "text": "Hi {{1}}, your consultation is done.\nYour technician's recommendation is in the Mane Man app. Any question, reply here.",
-    "reviewed": false
-  },
-  {
     "key": "message:fit_aftercare_v4",
     "surface": "message",
     "group": "Messages",
@@ -8464,14 +8336,6 @@
     "reviewed": false
   },
   {
-    "key": "message:cohort_consultation_v1",
-    "surface": "message",
-    "group": "Messages",
-    "where": "cohort_consultation_v1",
-    "text": "Hi {{1}}, still thinking it over?\nA free consultation at home answers every question. Book a time that suits you: {{2}}",
-    "reviewed": false
-  },
-  {
     "key": "message:cohort_app_v1",
     "surface": "message",
     "group": "Messages",
@@ -8510,5 +8374,181 @@
     "where": "care_after_hours_v1",
     "text": "Thank you for your message.\nWe're back at {{1}} and will reply by {{2}}.",
     "reviewed": true
+  },
+  {
+    "key": "message:tryon_result_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "tryon_result_v2",
+    "text": "Hi {{1}}, here's your new look.\nIt's an illustration. See the real thing at a free demo: {{2}}",
+    "reviewed": false
+  },
+  {
+    "key": "message:consultation_booked_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "consultation_booked_v2",
+    "text": "Hi {{1}}, you're booked.\nYour free demo is {{3}}, {{4}}, at home. To change it, open the Mane Man app.",
+    "reviewed": false
+  },
+  {
+    "key": "message:one_visit_booked_v5",
+    "surface": "message",
+    "group": "Messages",
+    "where": "one_visit_booked_v5",
+    "text": "Hi {{1}}, you're booked.\nYour demo and fit is {{3}}, {{4}}, at home. Choose your hair patch with your technician, and pay only once you're fitted.",
+    "reviewed": false
+  },
+  {
+    "key": "message:one_visit_booked_v6",
+    "surface": "message",
+    "group": "Messages",
+    "where": "one_visit_booked_v6",
+    "text": "Hi {{1}}, you're booked.\nYour demo and fit is {{3}}, {{4}}, at home. Choose your hair patch with your technician, then approve and pay in the Mane Man app before it's fitted.",
+    "reviewed": false
+  },
+  {
+    "key": "message:launch_alert_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "launch_alert_v2",
+    "text": "Hi {{1}}, Mane Man now comes to {{2}}. Book your free demo: {{3}}",
+    "reviewed": false
+  },
+  {
+    "key": "message:consultation_follow_up_v4",
+    "surface": "message",
+    "group": "Messages",
+    "where": "consultation_follow_up_v4",
+    "text": "Hi {{1}}, your demo is done.\nYour technician's recommendation is in the Mane Man app. Any question, reply here.",
+    "reviewed": false
+  },
+  {
+    "key": "message:cohort_consultation_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "cohort_consultation_v2",
+    "text": "Hi {{1}}, still thinking it over?\nA free demo at home answers every question. Book a time that suits you: {{2}}",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_missed_v3",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_missed_v3",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you.",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_charged_paid_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_charged_paid_v2",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. We've kept the {{6}} you paid as the missed-visit charge. If you were home, dispute it in the Mane Man app.",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_charged_fee_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_charged_fee_v2",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. We've kept {{6}} as the missed-visit charge and refunded {{10}} to your {{8}} (5 to 7 working days). If you were home, dispute it in the Mane Man app.",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_charged_credit_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_charged_credit_v2",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. The free service visit it used counts as the missed-visit charge. If you were home, dispute it in the Mane Man app.",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_waived_v3",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_waived_v3",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge.",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_waived_paid_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_waived_paid_v2",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge. Message us about the {{6}} you paid.",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_waived_credit_v3",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_waived_credit_v3",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge. Reply here about the free service visit it used.",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_waived_refund_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_waived_refund_v2",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge: we've refunded {{6}} to your {{8}} (5 to 7 working days).",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_waived_credit_back_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_waived_credit_back_v2",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge, and your free service visit is back.",
+    "reviewed": false
+  },
+  {
+    "key": "message:no_show_waived_credit_gone_v2",
+    "surface": "message",
+    "group": "Messages",
+    "where": "no_show_waived_credit_gone_v2",
+    "text": "Hi {{1}}, we missed you.\nYour technician waited {{9}} minutes for your {{2}} on {{3}} but couldn't reach you. There's no charge, but the free service visit it used has expired, so we can't return it.",
+    "reviewed": false
+  },
+  {
+    "key": "message:own_patch_welcome_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "own_patch_welcome_v1",
+    "text": "Hi {{1}}, welcome to Mane Man.\nWe service the hair patch you already wear, at your home. Book a time that suits you: {{2}}",
+    "reviewed": false
+  },
+  {
+    "key": "message:own_patch_nudge_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "own_patch_nudge_v1",
+    "text": "Hi {{1}}, still thinking it over?\nWe can service your own hair patch at your home. Book a time that suits you: {{2}}",
+    "reviewed": false
+  },
+  {
+    "key": "message:own_patch_booked_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "own_patch_booked_v1",
+    "text": "Hi {{1}}, you're booked.\nThe service of your own hair patch is {{3}}, {{4}}, with {{5}}, at home. To change it, open the Mane Man app.",
+    "reviewed": false
+  },
+  {
+    "key": "message:own_patch_reminder_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "own_patch_reminder_v1",
+    "text": "Hi {{1}}, see you tomorrow.\nThe service of your own hair patch is {{3}}, {{4}}, with {{5}}. Need to move it? Open the Mane Man app.",
+    "reviewed": false
+  },
+  {
+    "key": "message:own_patch_care_v1",
+    "surface": "message",
+    "group": "Messages",
+    "where": "own_patch_care_v1",
+    "text": "Hi {{1}}, thank you for having us today.\nHow to look after your hair patch: {{2}}\nAny question, reply here.",
+    "reviewed": false
   }
 ]

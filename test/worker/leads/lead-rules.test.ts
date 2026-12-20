@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { giveLeadOwners, growthTeam, leadsLeftBehind } from "../../../src/domain/leads/lead-owners.ts";
 import { OWN_PATCH_TIER } from "../../../src/policy/own-patch.ts";
 import { aLead, aPerson, aVisit } from "../fixtures/index.ts";
-import { NOW } from "../helpers.ts";
+import { NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import {
   aChatWith,
@@ -23,7 +23,6 @@ import {
   OURS,
   ownerOf,
   POOJA,
-  recordOf,
   tasks,
   THEIRS,
 } from "./lead-fixtures.ts";
@@ -175,15 +174,19 @@ describe("what is read of a lead", () => {
     expect((await leadOf(id)).brought_by).toBeNull();
   });
 
-  it("leaves a button they pressed out of the log, beside what they wrote", async () => {
+  it("leaves a button they pressed out of their Timeline, after what they wrote", async () => {
     const id = await aFormLead();
     await aChatWith(
       id,
-      [50, { ...THEIRS, text: "Talk to us", menu: "talk" }],
-      [40, { ...THEIRS, text: "Where are you?" }],
+      [50, { ...THEIRS, text: "Where are you?" }],
+      [40, { ...THEIRS, text: "Talk to us", menu: "talk" }],
     );
-    const { log } = await recordOf(id);
-    expect(log.filter(({ kind }) => kind === "wrote").map(({ text }) => text)).toEqual(["Where are you?"]);
+    const { lines } = await (
+      await request(neha(), `/api/clients/${id}/timeline`)
+    ).json<{ lines: { kind: string; messages?: number; text?: string | null }[] }>();
+    expect(lines.filter(({ kind }) => kind === "chat")).toEqual([
+      expect.objectContaining({ messages: 1, text: "Where are you?" }),
+    ]);
   });
 });
 

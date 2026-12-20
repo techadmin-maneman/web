@@ -21,7 +21,7 @@ import { cohorts as words } from "../content/cohorts.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import type { CohortCall, CohortCallsAnswer } from "./cohorts-api.ts";
 import { foundBy } from "../lib/found-by.ts";
 import styles from "./cohorts.module.css";
@@ -66,7 +66,7 @@ function CallsTable(props: { calls: readonly CohortCall[]; list: CohortCallList;
               return (
                 <tr key={call.id}>
                   <RowHead>
-                    <OpsLink className={textLinkLook({ compact: true })} to={clientPath(call.id, "visits")}>
+                    <OpsLink className={textLinkLook({ compact: true })} to={personPath(call.id)}>
                       {nameOf(call)}
                     </OpsLink>
                   </RowHead>

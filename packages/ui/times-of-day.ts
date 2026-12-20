@@ -25,9 +25,12 @@ export const timeAt = (minutes: number): string =>
 /** "9:30 am". */
 export const clockAt = (minutes: number): string => dayClock(timeAt(minutes));
 
+/** 11:45 pm, the day's last quarter hour. */
+export const LAST_QUARTER = DAY - QUARTER;
+
 /** The quarter hour nearest a time, from `first` to the day's last. */
 export const quarterNear = (minutes: number, first: number): number =>
-  Math.max(first, Math.min(DAY - QUARTER, Math.round(minutes / QUARTER) * QUARTER));
+  Math.max(first, Math.min(LAST_QUARTER, Math.round(minutes / QUARTER) * QUARTER));
 
 /** Whether a time is outside the hours in view first. */
 export const earlyOrLate = (minutes: number): boolean => minutes < 7 * HOUR || minutes >= 21 * HOUR;

@@ -404,6 +404,7 @@ export interface CardOptions {
   readonly clientChoice?: Card["client_choice"];
   /** The hair systems the technician's kit holds; none unless a test gives them. */
   readonly kitHairSystems?: Card["kit_hair_systems"];
+  readonly birthYear?: Card["birth_year"];
   readonly alerts?: Card["client_alerts"];
   readonly handoff?: Card["handoff"];
   readonly sentBack?: Card["sent_back"];
@@ -482,6 +483,7 @@ export function card(date: string, progress: Progress, options: CardOptions = {}
     discount_code: options.discountCode ?? null,
     client_choice: oneVisit ? (options.clientChoice ?? null) : null,
     profile: options.profile ?? null,
+    birth_year: options.birthYear ?? null,
     client_alerts: options.alerts ?? [],
     handoff: options.handoff ?? null,
     sent_back: options.sentBack ?? [],
@@ -525,6 +527,7 @@ export function lockedCard(date: string): Card {
     discount_code: null,
     client_choice: null,
     profile: null,
+    birth_year: null,
     client_alerts: [],
     handoff: null,
     sent_back: [],

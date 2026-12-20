@@ -24,10 +24,12 @@ import { StatTile } from "@maneman/ui/StatTile";
 import { TabBar, TabBarItem } from "@maneman/ui/TabBar";
 import { columnWidth, RowOpener, rowRule, type RuleTone, Table } from "@maneman/ui/Table";
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
+import { TimelineDays, TimelineKinds } from "@maneman/ui/TimelineDays";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { typeLook } from "@maneman/ui/type";
 import { useState } from "react";
 import { kit as words } from "../content/kit.ts";
+import { Pairs } from "./Pairs.tsx";
 import styles from "./kit.module.css";
 
 const NAV_ICONS = [ACTION_ICONS.house, ACTION_ICONS.listChecks, ACTION_ICONS.squareKanban, ACTION_ICONS.user] as const;
@@ -324,6 +326,35 @@ function Navigation() {
   );
 }
 
+/** A log newest first, narrowed to a kind by the row above it. */
+function Log() {
+  const [kind, setKind] = useState<(typeof words.logKinds)[number]["kind"]>("all");
+  const days = words.logDays
+    .map(({ heading, lines }) => ({
+      key: heading,
+      heading,
+      lines: lines
+        .filter((line) => kind === "all" || line.kind === kind)
+        .map((line) => ({
+          key: line.time,
+          icon: line.kind === "visit" ? ACTION_ICONS.calendar : ACTION_ICONS.stickyNote,
+          what: line.what,
+          to: "#kit",
+          by: line.by,
+          time: line.time,
+          tone: line.tone,
+          ...("text" in line ? { text: line.text } : {}),
+        })),
+    }))
+    .filter((day) => day.lines.length > 0);
+  return (
+    <Panel titleId="kit-log" title={words.log}>
+      <TimelineKinds label={words.logShow} kinds={words.logKinds} chosen={kind} onChoose={setKind} />
+      <TimelineDays days={days} />
+    </Panel>
+  );
+}
+
 export function ConsoleKit() {
   return (
     <section className={styles.section} aria-label={words.console}>
@@ -332,6 +363,8 @@ export function ConsoleKit() {
         <Head />
         <Figures />
         <List />
+        <Log />
+        <Pairs />
         <Picker />
         <Settings />
         <Navigation />

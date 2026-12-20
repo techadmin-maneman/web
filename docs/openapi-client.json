@@ -11833,9 +11833,63 @@
     "/api/me/own-patch/accept": {
       "post": {
         "summary": "Accept the service of a patch we did not supply",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2026-12-14",
+                "2026-12-20"
+              ],
+              "description": "The wording the app showed. An app that says none is one from when there was only the first"
+            },
+            "required": false,
+            "description": "The wording the app showed. An app that says none is one from when there was only the first",
+            "name": "wording",
+            "in": "query"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Accepted, now or before"
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
           },
           "401": {
             "description": "session_required",

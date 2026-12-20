@@ -267,8 +267,8 @@ test("leaves out of the recently opened a client kept with a stage it does not k
     },
     [
       JSON.stringify([
-        { id: "22000000-0000-4000-8000-000000000099", name: "Kabir Anand", stage: "unheard_of" },
-        { id: CLIENT.id, name: CLIENT.name, stage: "active" },
+        { id: "22000000-0000-4000-8000-000000000099", name: "Kabir Anand", stage: "unheard_of", inClients: true },
+        { id: CLIENT.id, name: CLIENT.name, stage: "active", inClients: true },
       ]),
     ] as const,
   );

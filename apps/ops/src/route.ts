@@ -25,8 +25,8 @@ export const SECTIONS = [
   { page: "dispatch", path: "/dispatch", reads: "GET /api/dispatch" },
   { page: "messages", path: "/messages", reads: "GET /api/conversations" },
   { page: "care-team", path: "/care-team", reads: "GET /api/care-team" },
-  { page: "clients", path: "/clients", reads: "POST /api/clients/find" },
   { page: "leads", path: "/leads", reads: "POST /api/leads/find" },
+  { page: "clients", path: "/clients", reads: "POST /api/clients/find" },
   { page: "technicians", path: "/technicians", reads: "GET /api/technicians" },
   { page: "stock", path: "/stock", reads: "GET /api/stock" },
   { page: "tools", path: "/tools", reads: "GET /api/tools" },
@@ -69,7 +69,8 @@ export const NAV = [
   { entry: "tasks", pages: ["tasks"] },
   { entry: "dispatch", pages: ["dispatch"] },
   { entry: "messages", pages: ["messages", "care-team"] },
-  { entry: "clients", pages: ["clients", "leads"] },
+  { entry: "leads", pages: ["leads"] },
+  { entry: "clients", pages: ["clients"] },
   { entry: "technicians", pages: ["technicians"] },
   {
     entry: "inventory",
@@ -101,7 +102,7 @@ export type NavKey = NavEntry["entry"];
  */
 export const NAV_GROUPS = [
   { group: "work", entries: ["today", "tasks", "dispatch", "messages"] },
-  { group: "people", entries: ["clients", "technicians"] },
+  { group: "people", entries: ["leads", "clients", "technicians"] },
   { group: "business", entries: ["inventory", "requests", "money", "growth", "reports"] },
   { group: "admin", entries: [] },
 ] as const satisfies readonly { group: string; entries: readonly NavKey[] }[];
@@ -185,10 +186,11 @@ export const settingsPageOf = (tab: SettingsTab): SettingsPage => {
 export type PlainPage = Exclude<Page, "clients" | "technicians" | "stock">;
 
 /**
- * The tabs of the design's eight that a client's page carries, in its order, after the Overview, which the board draws
- * no tab for: the page opens on it. Follow-up is a lead's alone (docs/decisions/0413-leads-for-growth.md).
+ * The tabs of a person's page, in their order. It opens on the Timeline (docs/decisions/0422-one-profile-one-timeline.md).
+ * Follow-up is a lead's alone (docs/decisions/0413-leads-for-growth.md).
  */
 export const CLIENT_TABS = [
+  "timeline",
   "follow-up",
   "visits",
   "pieces",
@@ -200,7 +202,7 @@ export const CLIENT_TABS = [
   "history",
 ] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
-const OPENING_TAB: ClientTab = "visits";
+const OPENING_TAB: ClientTab = "timeline";
 
 /** A technician's page, a tab at a time, in its order. It opens on their week. */
 export const TECHNICIAN_TABS = ["week", "hours", "leave", "phones", "kit"] as const;
@@ -320,6 +322,9 @@ export const rulePath = (name: OpsSettingName): string => `${settingsPath(rulePa
 
 /** A client's page on the tab named, so a link lands on what it is about. */
 export const clientPath = (clientId: string, tab: ClientTab): string => `/clients/${clientId}/${tab}`;
+
+/** The page of a person, lead or client, on the tab it opens on, for a link about them and nothing more. */
+export const personPath = (personId: string): string => clientPath(personId, OPENING_TAB);
 
 /** Stock, on On hand or the view named. */
 export const stockPath = (view: StockView): string => (view === "on-hand" ? "/stock" : `/stock/${view}`);

@@ -49,7 +49,7 @@ from a society's stall who later searched for us read as Organic search, with no
 
 - Some People figures fell the day this shipped, as later visits through a link no longer count.
 - A link someone is tagged to cannot be deleted, only retired.
-- The Clients list's own filter by link still keeps everyone who ever came through it.
+- The Clients list's own filter by link still keeps every client who ever came through it.
 - A merge keeps the kept record's tag, else the other's.
 - Tests: `test/worker/attribution/link-tag.test.ts`, `test/worker/attribution/tag-readers.test.ts`,
   `test/worker/attribution/unlinked-people.test.ts`,

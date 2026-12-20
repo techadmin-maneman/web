@@ -1,12 +1,12 @@
-// What the list of clients is narrowed to, as its address has it: "/clients?view=fitted&source=meta_ads".
+// What the list of clients is narrowed to, as its address has it: "/clients?view=booked&source=meta_ads".
 
 import { keepAddress } from "@maneman/ui/page-address";
 import { isOneOf } from "@rules/lib/one-of.ts";
 import { CHANNEL_CODES } from "@rules/policy/channels.ts";
 import type { ClientListQuery } from "../api.ts";
 
-const VIEWS = ["booked", "fitted", "nothing_booked", "needs"] as const;
-export const LAST_VISITS = ["within_30", "within_90", "over_90", "none"] as const;
+const VIEWS = ["booked", "nothing_booked", "needs"] as const;
+export const LAST_VISITS = ["within_30", "within_90", "over_90"] as const;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,6 +34,18 @@ export function clientQueryOf(search: string, paged = true): ClientListQuery {
     ...(link !== null && ID.test(link) ? { link } : {}),
     ...(paged && cursor !== null && CURSOR.test(cursor) ? { cursor } : {}),
   };
+}
+
+/**
+ * Leads, for an address that asks Clients for the leads, who are on a page of their own, narrowed as it was; null for
+ * any other.
+ */
+export function leadsAskedFor(search: string): string | null {
+  const asked = new URLSearchParams(search);
+  if (asked.get("view") !== "lead") return null;
+  asked.delete("view");
+  asked.delete("cursor");
+  return asked.size === 0 ? "/leads" : `/leads?${asked.toString()}`;
 }
 
 /** The address of the list narrowed so, kept in this history entry without a reload. */

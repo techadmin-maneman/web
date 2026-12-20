@@ -2,7 +2,7 @@
 // before, the client, the address, the pieces, the last visit, the hair profile and what a one visit offers.
 
 import { type RescheduleAsked, rescheduleAskedOf } from "../dispatch/reschedule-requests.ts";
-import { takesProfile } from "../../policy/hair-profile.ts";
+import { asksBirthYear, takesProfile } from "../../policy/hair-profile.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { cardStepsFor, SIGN_OFF_STEP, type CardStep, type JobEventKind } from "../../policy/in-job-steps.ts";
@@ -18,6 +18,7 @@ import { offeredProducts } from "../booking/services.ts";
 import { type PhoneClock, earliestCheckIn } from "../../policy/phone-clock.ts";
 import { latestProfile, profileTakenAt, type HairProfile } from "../clients/hair-profiles.ts";
 import { alertsForTechnician, type TechnicianAlert } from "../clients/client-alerts.ts";
+import { birthYearOf } from "../clients/birth-year.ts";
 import { currentPatchOf, patchSeen, type PatchSeen } from "../clients/current-patch.ts";
 import { handoffFor, type Handoff } from "../clients/handoff-notes.ts";
 import { sentBackOf, type SentBack } from "./step-send-backs.ts";
@@ -114,6 +115,8 @@ interface JobDetail extends JobSummary {
   readonly client_choice: Decision | null;
   /** The client's hair profile as it stands; null while the job is locked, or before one is recorded. */
   readonly profile: HairProfile | null;
+  /** At a demo, the year they were born; null until someone asks them, at any other visit, or while locked. */
+  readonly birth_year: number | null;
   /** The client's alerts, which every technician reads before they start; none while the job is locked. */
   readonly client_alerts: TechnicianAlert[];
   /** The patch they wear that is not ours, as last recorded; null until it is, once we have fitted them, or while locked. */
@@ -243,26 +246,18 @@ export async function jobDetail(
   });
   const locked = {
     ...summary,
+    ...WITHHELD,
     address: null,
     access_notes: null,
     client: null,
     progress,
     no_show_wait_min: options.waits[type],
     checkin_from: earliestCheckIn(windowStart, options.phoneClock).toISOString(),
-    pieces: null,
-    last_visit: null,
-    reminder: null,
     products,
     ...oneVisitParts,
     own_patch: ownPatch,
-    profile: null,
-    client_alerts: [],
-    handoff: null,
-    client_visits: null,
     sent_back: sentBack,
     reschedule_asked: await rescheduleAskedOf(db, row.id),
-    booked_via: null,
-    current_patch: null,
     ...(await stepsOf(db, { id: row.id, type, oneVisit }, options.clientSignOff)),
   };
   if (unlockedParts === null) return locked;
@@ -302,25 +297,38 @@ async function bookedViaOf(db: D1Database, visitId: string): Promise<BookedVia |
  * What only an unlocked card carries beyond the job's own row: the client's pieces, profile and alerts, their last
  * visit, the note left for this one, and where it was booked.
  */
-async function unlockedPartsOf(
-  db: D1Database,
-  row: JobRow,
-): Promise<
-  Pick<
-    JobDetail,
-    | "pieces"
-    | "last_visit"
-    | "reminder"
-    | "profile"
-    | "client_alerts"
-    | "handoff"
-    | "client_visits"
-    | "booked_via"
-    | "current_patch"
-  >
-> {
+type UnlockedParts = Pick<
+  JobDetail,
+  | "pieces"
+  | "last_visit"
+  | "reminder"
+  | "profile"
+  | "birth_year"
+  | "client_alerts"
+  | "handoff"
+  | "client_visits"
+  | "booked_via"
+  | "current_patch"
+>;
+
+/** The same, of a card still locked: nothing said. */
+const WITHHELD: UnlockedParts = {
+  pieces: null,
+  last_visit: null,
+  reminder: null,
+  profile: null,
+  birth_year: null,
+  client_alerts: [],
+  handoff: null,
+  client_visits: null,
+  booked_via: null,
+  current_patch: null,
+};
+
+async function unlockedPartsOf(db: D1Database, row: JobRow): Promise<UnlockedParts> {
   const job = { personId: row.person_id, id: row.id, startsAt: row.window_start };
-  const [pieces, lastVisit, reminder, profile, alerts, handoff, visits, bookedVia, current] = await Promise.all([
+  const asked = asksBirthYear(row.type, row.one_visit !== null);
+  const [pieces, lastVisit, reminder, profile, alerts, handoff, visits, bookedVia, current, year] = await Promise.all([
     piecesOf(db, row.person_id),
     lastVisitOf(db, row),
     reminderOf(db, row.id),
@@ -330,12 +338,14 @@ async function unlockedPartsOf(
     historyCountOf(db, job),
     bookedViaOf(db, row.id),
     currentPatchOf(db, row.person_id),
+    asked ? birthYearOf(db, row.person_id) : null,
   ]);
   return {
     pieces: pieces.map(cardPiece),
     last_visit: lastVisit,
     reminder,
     profile,
+    birth_year: year,
     client_alerts: alerts,
     handoff: handoff === null ? null : { ...handoff, photos: await afterPhotosOf(db, row.id, handoff.visit_id) },
     client_visits: visits,

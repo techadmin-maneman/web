@@ -27,7 +27,7 @@ beforeEach(async () => {
 
 /** How the console's staff see someone: everywhere, unless the cities they reach are given. */
 const standing = (id: string, cities: readonly string[] | null = null) =>
-  numberStanding(env.DB, id, cities === null ? null : JSON.stringify(cities));
+  numberStanding(env.DB, id, cities === null ? { kind: "everywhere" } : { kind: "cities", cities: new Set(cities) });
 
 /** Someone whose number was typed on /book's first step and never proved, and the person who then wrote to us. */
 async function typedThenWrote(typed = "+919810006531", wrote = "+919810006537", wroteAt = WROTE_AT) {
@@ -291,43 +291,24 @@ const staffAs = async (email: string, grants: readonly `${string}:${string}:${st
   return opsAs(person(email));
 };
 
-describe("the other record on a lead's page, once it is a client's", () => {
-  const A_CLIENT = { same_as: null, same_as_a_client: true };
-  const NAMED = { same_as: { id: WROTE, name: "Devansh Kohli", mobile: "+919810006537" }, same_as_a_client: false };
-  const fitted = () => aVisit({ person_id: WROTE, type: "first_fit", status: "completed" });
-  const seenBy = async (email: string, ...roles: readonly (readonly [role: string, where?: string])[]) => {
-    await listStaff(email, []);
-    for (const [role, where] of roles) await holdRole(email, role, where);
-    const answer = await request(opsAs(person(email)), `/api/clients/${TYPED}`);
-    const { same_as, same_as_a_client } = await answer.json<{ same_as: unknown; same_as_a_client: unknown }>();
-    return { same_as, same_as_a_client };
-  };
-
-  beforeEach(async () => {
+describe("the other record on a person's page", () => {
+  it("is named to every role that opens the page, Growth's included, whether it is a lead or a client", async () => {
     await typedThenWrote();
     await enforce();
-  });
-
-  it("is said to Growth with no name, number or ID, and named to everyone else who reaches it", async () => {
-    await fitted();
-    expect(await seenBy("growth@maneman.in", ["growth"])).toEqual(A_CLIENT);
-    for (const role of ["care_agent", "viewer", "finance", "admin"]) {
-      expect(await seenBy(`${role}@maneman.in`, [role]), role).toEqual(NAMED);
+    const ROLES = ["growth", "care_agent", "viewer", "finance", "admin"];
+    for (const role of ROLES) {
+      await listStaff(`${role}@maneman.in`, []);
+      await holdRole(`${role}@maneman.in`, role);
     }
-  });
-
-  it("is named to Growth while it is a lead too, a visit booked included", async () => {
-    expect(await seenBy("growth.one@maneman.in", ["growth"])).toEqual(NAMED);
-    await aVisit({ person_id: WROTE, type: "consultation" });
-    expect(await seenBy("growth.two@maneman.in", ["growth"])).toEqual(NAMED);
-  });
-
-  it("is named to someone in Growth whose other role sees clients in its city, and in no other", async () => {
-    await fitted();
-    await aLead(WROTE, { city: "Gurgaon" });
-    const dispatcherIn = (city: string) => ["dispatcher", `city:${city}`] as const;
-    expect(await seenBy("both.here@maneman.in", ["growth"], dispatcherIn("Gurgaon"))).toEqual(NAMED);
-    expect(await seenBy("both.there@maneman.in", ["growth"], dispatcherIn("Delhi"))).toEqual(A_CLIENT);
+    const named = async (role: string) => {
+      const email = `${role}@maneman.in`;
+      const answer = await request(opsAs(person(email)), `/api/clients/${TYPED}`);
+      return (await answer.json<{ same_as: unknown }>()).same_as;
+    };
+    const other = { id: WROTE, name: "Devansh Kohli", mobile: "+919810006537" };
+    expect(await named("growth")).toEqual(other);
+    await aVisit({ person_id: WROTE, type: "first_fit", status: "completed" });
+    for (const role of ROLES) expect(await named(role), role).toEqual(other);
   });
 });
 

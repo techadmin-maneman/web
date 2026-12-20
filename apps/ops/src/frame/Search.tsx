@@ -18,7 +18,7 @@ import { useClientsFound } from "../lib/clients-found.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { calledOf } from "../lib/called.ts";
 import {
-  clientPath,
+  personPath,
   mayOpen,
   mayOpenSetting,
   SECTION_NAMES,
@@ -62,7 +62,15 @@ function useTechnicians(wanted: boolean): Named {
   return technicians;
 }
 
-/** What the words find, in the order the panel lists them: clients, technicians, then pages. */
+/** The lists someone found may be in, each heading its own: Clients, Leads, or neither once marked not a client. */
+const LISTS = ["clients", "leads", "neither"] as const;
+
+function listOf(inClients: boolean, notAClient: boolean): (typeof LISTS)[number] {
+  if (notAClient) return "neither";
+  return inClients ? "clients" : "leads";
+}
+
+/** What the words find, in the order the panel lists them: clients, leads, technicians, then pages. */
 function useResults(text: string, onGo: () => void): SearchGroup[] {
   const mayCall = useMayCall();
   const access = useAccess();
@@ -72,18 +80,20 @@ function useResults(text: string, onGo: () => void): SearchGroup[] {
     go(to);
   };
   const { clients: found } = useClientsFound(text, access.mayCall("POST /api/clients/find"));
-  const clients =
+  const people =
     asked === ""
       ? recentClients().map((each) => ({
           key: each.id,
           label: each.name,
-          onChoose: open(clientPath(each.id, "visits")),
+          onChoose: open(personPath(each.id)),
+          list: listOf(each.inClients ?? true, each.notAClient === true),
         }))
       : found.map((each) => ({
           key: each.id,
           label: calledOf(each.name, each.mobile),
           ...(hasName(each.name) ? { detail: phoneWords(each.second_number ?? each.mobile) } : {}),
-          onChoose: open(clientPath(each.id, "visits")),
+          onChoose: open(personPath(each.id)),
+          list: listOf(each.in_clients, each.not_a_client),
         }));
   const technicians = useTechnicians(access.mayCall("GET /api/technicians") && asked !== "")
     .filter((each) => asked !== "" && each.name.toLowerCase().includes(asked))
@@ -104,7 +114,11 @@ function useResults(text: string, onGo: () => void): SearchGroup[] {
     })),
   ].filter((page) => asked !== "" && page.name.toLowerCase().includes(asked));
   return [
-    { key: "clients", name: words.clients, results: clients },
+    ...LISTS.map((list) => ({
+      key: list,
+      name: words[list],
+      results: people.filter((each) => each.list === list).map(({ list: _, ...result }) => result),
+    })),
     { key: "technicians", name: words.technicians, results: technicians },
     { key: "pages", name: words.pages, results: pages },
   ];

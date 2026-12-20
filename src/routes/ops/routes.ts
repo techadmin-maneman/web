@@ -21,6 +21,7 @@ import { registerOpsCohorts } from "./cohorts.ts";
 import { registerOpsClientPhotos } from "./client-photos.ts";
 import { registerOpsClientPieces } from "./client-pieces.ts";
 import { registerOpsClientRecord } from "./client-record.ts";
+import { registerOpsClientTimeline } from "./client-timeline.ts";
 import { registerOpsClientReferral } from "./client-referral.ts";
 import { registerOpsClients } from "./clients.ts";
 import { registerOpsConsumables } from "./consumables.ts";
@@ -132,6 +133,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerClientErrors,
   registerOpsClients,
   registerOpsClientRecord,
+  registerOpsClientTimeline,
   registerOpsClientPhotos,
   registerOpsClientConsents,
   // The PostHog cohorts Growth marks for the console, and a client's use (docs/posthog/DESIGN.md).

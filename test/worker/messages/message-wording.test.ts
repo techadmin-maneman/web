@@ -65,19 +65,19 @@ const setWords = (key: string, text: string) =>
 describe("a message's words", () => {
   it("are the code's until the Words page sets any", async () => {
     const sent = await sentAlert();
-    expect(sent?.template).toBe("launch_alert_v1");
+    expect(sent?.template).toBe("launch_alert_v2");
     expect(sent?.wording).toBeUndefined();
   });
 
   it("are the ones the Words page set, for the text and its stop line, which the bridge sends", async () => {
     const alert = "Hi {{1}}, we now come to {{2}}. Book a free consultation: {{3}}";
-    expect(alert).not.toBe(TEMPLATES.launch_alert_v1);
-    expect((await setWords("message:launch_alert_v1", alert)).status).toBe(200);
+    expect(alert).not.toBe(TEMPLATES.launch_alert_v2);
+    expect((await setWords("message:launch_alert_v2", alert)).status).toBe(200);
     expect((await setWords("message:stop_link_v1", "To stop these: {{1}}")).status).toBe(200);
 
     const sent = await sentAlert();
     expect(sent?.wording).toEqual({ text: alert, stop: "To stop these: {{1}}" });
-    const text = renderWithStopLink("launch_alert_v1", sent?.params ?? [], {
+    const text = renderWithStopLink("launch_alert_v2", sent?.params ?? [], {
       stopLink: sent?.stopLink,
       wording: sent?.wording,
     });

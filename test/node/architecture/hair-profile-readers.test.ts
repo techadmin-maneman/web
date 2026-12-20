@@ -70,7 +70,7 @@ describe("the hair profile's table", () => {
         "src/routes/ops/visits.ts",
         "src/routes/public/forms.ts",
         "src/routes/public/hair-questions.ts",
-        "src/routes/tech/jobs.steps.ts",
+        "src/routes/tech/jobs.profile.ts",
       ].sort(),
     );
   });

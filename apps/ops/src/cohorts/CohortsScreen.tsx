@@ -21,7 +21,7 @@ import { clients } from "../content/clients.ts";
 import { cohorts as copy } from "../content/cohorts.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import type { CohortCallList } from "./CohortCalls.tsx";
 import { CohortDrawer } from "./CohortDrawer.tsx";
 import type { CohortMessage } from "./CohortSend.tsx";
@@ -108,7 +108,7 @@ function MembersTable({ view, titleId }: { view: TableView<CohortMember>; titleI
             {view.shown.map((member) => (
               <tr key={member.id}>
                 <RowHead>
-                  <OpsLink className={textLinkLook({ compact: true })} to={clientPath(member.id, "visits")}>
+                  <OpsLink className={textLinkLook({ compact: true })} to={personPath(member.id)}>
                     {member.name}
                   </OpsLink>
                   {member.city !== null && <CellDetail>{member.city}</CellDetail>}

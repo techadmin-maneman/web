@@ -89,6 +89,7 @@ export function Figure({
   describedBy,
   own,
   onChange,
+  onLeave,
 }: {
   label: string;
   value: string;
@@ -98,6 +99,7 @@ export function Figure({
   /** What the box reads and how it is typed in, where it has a way of its own: the grey's. */
   own?: ReturnType<typeof greyBox>;
   onChange: (text: string) => void;
+  onLeave?: () => void;
 }) {
   return (
     <Field
@@ -117,6 +119,7 @@ export function Figure({
           onChange={(event) => {
             onChange(event.target.value);
           }}
+          onBlur={onLeave}
           {...own}
         />
       )}

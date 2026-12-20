@@ -20,7 +20,7 @@ import { clients } from "../content.ts";
 import { calledOf, markOf } from "../lib/called.ts";
 import { foundBy } from "../lib/found-by.ts";
 import { useIsPhone } from "../lib/media.ts";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import { campaignLinksApi, type LinkPerson, type OtherPerson, type ReferredPerson } from "./campaign-links-api.ts";
 
 const copy = campaignLinks.people;
@@ -96,7 +96,7 @@ function PhoneList<Row extends Person>({ view, list }: { view: TableView<Row>; l
               title={nameOf(person)}
               meta={[person.city, list.words(person)].filter((word) => word !== null).join(" · ")}
               end={dayOf(person.reached_at)}
-              to={clientPath(person.id, "visits")}
+              to={personPath(person.id)}
               chevron
             />
           ))}

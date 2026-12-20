@@ -59,6 +59,7 @@ test("opens on Today, the work an entry a job by kind, Settings last, and what w
     waiting(nav.tasks, 8, true),
     nav.dispatch,
     chatsWaiting(nav.messages, 3, true),
+    nav.leads,
     nav.clients,
     nav.technicians,
     nav.inventory,

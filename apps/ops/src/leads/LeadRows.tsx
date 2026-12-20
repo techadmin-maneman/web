@@ -28,7 +28,7 @@ import { useAccess } from "../lib/access.ts";
 import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { staffName } from "../lib/who.ts";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import {
   broughtBy,
   dayNear,
@@ -69,7 +69,7 @@ function Who({ lead }: { lead: Lead }) {
       }
       mark={<Initials name={lead.name} small />}
     >
-      <OpsLink className={textLinkLook({ compact: true })} to={clientPath(lead.id, "follow-up")}>
+      <OpsLink className={textLinkLook({ compact: true })} to={personPath(lead.id)}>
         {calledFor(lead)}
       </OpsLink>
     </RowHead>
@@ -352,7 +352,7 @@ export function PhoneRows({ leads }: { readonly leads: readonly Lead[] }) {
             end={<span className={styles.end}>{endOf(lead, today)}</span>}
             endTone={late ? "error" : "muted"}
             rule={late ? "error" : undefined}
-            to={clientPath(lead.id, "follow-up")}
+            to={personPath(lead.id)}
           />
         );
       })}

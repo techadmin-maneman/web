@@ -7,10 +7,11 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { ANSWERS, JOB_ID, ROHITS_PROFILE, type HairProfile } from "./fixtures.ts";
 import { fakeTech, type Fake } from "./fake-tech.ts";
-import { deviceRecordOnPhone } from "./on-phone.ts";
+import { deviceRecordOnPhone, queuedOnPhone } from "./on-phone.ts";
 import { startedThrough, writesTo, brassMarks } from "./steps-fixtures.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
 import { stepAction } from "./steps-fixtures.ts";
+import { FIRST_BIRTH_YEAR, lastBirthYear } from "../../src/policy/birth-year.ts";
 
 // The client's hair profile: what they are asked, then what is measured and matched, sent as one write, on no consent of
 // its own (docs/decisions/0106-a-clients-hair-profile.md).
@@ -126,6 +127,85 @@ test.describe("the client’s hair profile", () => {
       // No version stood before this one.
       based_on: null,
     });
+  });
+
+  test("asks their birth year at a demo, holds an impossible one back, keeps it as typed and sends it", async ({
+    page,
+  }) => {
+    const { birthYear, birthYearRange, checkFigure } = techCopy.profile;
+    const year = page.getByRole("textbox", { name: birthYear, exact: true });
+    const wrong = page.getByText(birthYearRange(FIRST_BIRTH_YEAR, lastBirthYear(new Date().getFullYear())));
+    const fake = await atTheProfile(page);
+    await stageOf(page, "IV").click();
+    // Half a year is not said to be wrong until the box is left.
+    await year.pressSequentially("198");
+    await expect(wrong).toBeHidden();
+    await expect(next(page)).toBeDisabled();
+    await year.blur();
+    await expect(wrong).toBeVisible();
+    await year.fill("1939");
+    await expect(wrong).toBeVisible();
+    await expect(page.getByText(checkFigure(birthYear))).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+    await year.fill("1984");
+    await expect(wrong).toBeHidden();
+    await expect.poll(() => deviceRecordOnPhone(page, "profile_draft")).toContain('"birth_year":"1984"');
+    await page.reload();
+    await expect(year).toHaveValue("1984");
+    await toTheMatch(page);
+    await next(page).click();
+    await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
+    expect(writesTo(fake, "profile")[0]?.body).toMatchObject({ birth_year: 1984 });
+  });
+
+  test("opens on the birth year we hold, and sends it only where it was changed", async ({ page }) => {
+    const year = page.getByRole("textbox", { name: techCopy.profile.birthYear, exact: true });
+    const fake = await fakeTech(page);
+    fake.type = "consultation";
+    fake.profile = ROHITS_PROFILE;
+    fake.birthYear = 1984;
+    startedThrough(fake, "before_photos", "checklist", "consumables");
+    await page.goto(`/jobs/${JOB_ID}/profile`);
+    await expect(year).toHaveValue("1984");
+    await toTheMatch(page);
+    await next(page).click();
+    await expect.poll(() => writesTo(fake, "profile").length).toBe(1);
+    expect(writesTo(fake, "profile")[0]?.body).not.toHaveProperty("birth_year");
+  });
+
+  test("opens a refused profile on the birth year as it was sent", async ({ page }) => {
+    const fake = await fakeTech(page);
+    fake.type = "consultation";
+    fake.birthYear = 1990;
+    startedThrough(fake, "before_photos", "checklist", "consumables");
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "3 jobs today" })).toBeVisible();
+    await queuedOnPhone(page, [
+      {
+        id: "01000000-0000-7000-8000-00000000000c",
+        kind: "profile",
+        route: "profile",
+        body: { fit: ROHITS_PROFILE.fit, history: null, based_on: null, birth_year: 1984 },
+        refused: { note: "invalid_request", fields: ["birth_year"] },
+      },
+    ]);
+    await page.goto("/waiting");
+    await page.getByRole("button", { name: techCopy.queue.correct }).click();
+    const year = page.getByRole("textbox", { name: techCopy.profile.birthYear, exact: true });
+    await expect(year).toHaveValue("1984");
+    await year.fill("1985");
+    await toTheMatch(page);
+    await next(page).click();
+    await expect.poll(() => writesTo(fake, "profile").at(-1)?.body).toMatchObject({ birth_year: 1985 });
+  });
+
+  test("does not ask it at a first fit", async ({ page }) => {
+    const fake = await fakeTech(page);
+    fake.type = "first_fit";
+    startedThrough(fake, "before_photos", "piece", "checklist", "consumables");
+    await page.goto(`/jobs/${JOB_ID}/profile`);
+    await headed(page, 2, techCopy.profile.askHead);
+    await expect(page.getByRole("textbox", { name: techCopy.profile.birthYear })).toHaveCount(0);
   });
 
   test("keeps the first page's title on one line, the demo's day beside it, or beneath where both do not fit", async ({

@@ -1,0 +1,10 @@
+/* The rows under "About them" (AboutThem.tsx): each one's Change in line with the buttons in the other panels' heads. */
+.rows {
+  padding-bottom: var(--sp-12);
+}
+
+@media (min-width: 761px) {
+  .rows {
+    margin-right: calc((var(--sp-8) + var(--sp-2)) * -1);
+  }
+}

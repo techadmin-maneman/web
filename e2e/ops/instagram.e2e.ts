@@ -9,7 +9,7 @@ import { clients } from "../../apps/ops/src/content/clients.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
-import { jpeg } from "./answer.ts";
+import { changedBy, jpeg } from "./answer.ts";
 import { answer, CLIENT, fails, json, NEW_RECORD, RECORD, signedInLocally, type Answers } from "./fixtures.ts";
 import { ARJUN, chats, ON_INSTAGRAM, threadOf, wrote, type Conversation, type ThreadItem } from "./fixtures/chats.ts";
 import { clientRoutes, FOUND, READ_RECORD } from "./clients-fixtures.ts";
@@ -284,10 +284,11 @@ test("tells a client’s accounts apart on their page, by name, or as an Instagr
 
 test("says a reply whose answer never came may not have gone, beneath it and as it is sent", async ({ page }) => {
   const unconfirmed = { kind: "out", author: "asha@maneman.test", delivery: "unconfirmed" } as const;
+  const sent = { ...wrote("2026-12-14T06:09:00.000Z", "Yes, you can."), ...unconfirmed };
+  const held = changedBy(threadOf(ON_INSTAGRAM, SAID), threadOf(ON_INSTAGRAM, [...SAID, sent]));
   await open(page, {
-    "POST /api/conversations/{id}/replies": json(
-      threadOf(ON_INSTAGRAM, [...SAID, { ...wrote("2026-12-14T06:09:00.000Z", "Yes, you can."), ...unconfirmed }]),
-    ),
+    "GET /api/conversations/{id}": held.read,
+    "POST /api/conversations/{id}/replies": held.write,
   });
   const thread = chat(page, "rahul.verma");
   await thread.getByRole("textbox", { name: copy.compose.label }).fill("Yes, you can.");

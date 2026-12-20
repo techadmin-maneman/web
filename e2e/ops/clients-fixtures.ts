@@ -23,6 +23,8 @@ export const RECORD_PATH = `/api/clients/${CLIENT.id}` as const;
 
 export const READ_RECORD = `GET ${RECORD_PATH}` as const satisfies Call;
 
+export const READ_TIMELINE = `GET ${RECORD_PATH}/timeline` as const satisfies Call;
+
 export const READ_PIECES = `GET ${RECORD_PATH}/pieces` as const satisfies Call;
 
 export const READ_PHOTOS = `GET ${RECORD_PATH}/photos` as const satisfies Call;
@@ -64,6 +66,7 @@ export const FOUND = {
   ...CLIENT,
   stage: "active" as const,
   not_a_client: false,
+  in_clients: true,
   next_visit: "2027-09-25T05:00:00.000Z",
   under_way: false,
   second_number: null,
@@ -74,7 +77,7 @@ export const FOUND = {
 /** The list of every client, empty: the API's own holds whoever other tests made, some by the name a test looks for. */
 export const NOBODY_LISTED = {
   clients: [],
-  counts: { all: 0, lead: 0, booked: 0, fitted: 0, nothing_booked: 0, needs: 0 },
+  counts: { all: 0, booked: 0, nothing_booked: 0, needs: 0 },
   next_cursor: null,
   cities: [],
   packages: [],
@@ -92,6 +95,7 @@ export const VIEW = {
 export async function clientRoutes(page: Page, over: Answers = {}): Promise<void> {
   await answer(page, {
     [READ_RECORD]: json(RECORD),
+    [READ_TIMELINE]: json({ lines: [] }),
     [READ_PIECES]: json(PIECES),
     [READ_PHOTOS]: json(PHOTOS),
     [VIEW_PHOTOS]: json(VIEW),

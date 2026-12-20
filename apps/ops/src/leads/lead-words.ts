@@ -41,7 +41,7 @@ function dayTold(day: string, today: string): string {
 }
 
 /** A moment to come, or one gone: "Today, 11 am", "Wed 16 Dec, 11 am". */
-export const momentTold = (instant: string, today: string): string =>
+const momentTold = (instant: string, today: string): string =>
   `${dayTold(indiaDate(instant), today)}, ${keptWhole(indiaClock(instant))}`;
 
 /** When they were last in touch: by the hour for today and yesterday, by the day before that. */

@@ -37,6 +37,7 @@ export const clientsApi = {
   /** Takes a second number off a client; the answer is those left. */
   removeSecondNumber: (id: string, mobile: string) =>
     client.post("/api/clients/{id}/second-number/release", { path: { id }, body: { mobile } }),
+  timeline: (id: string) => client.get("/api/clients/{id}/timeline", { path: { id } }),
   attribution: (id: string) => client.get("/api/clients/{id}/attribution", { path: { id } }),
   usage: (id: string) => client.get("/api/clients/{id}/usage", { path: { id } }),
   setHeardFrom: (id: string, body: HeardFromAnswer) =>
@@ -48,6 +49,9 @@ export const clientsApi = {
   setLost: (id: string, body: LeadLost) => client.post("/api/clients/{id}/lost", { path: { id }, body }),
   /** The city they are in, one of ours or elsewhere; null to go by their visits and pincodes. */
   setCity: (id: string, city: string | null) => client.post("/api/clients/{id}/city", { path: { id }, body: { city } }),
+  /** The year they were born; null to take it off. */
+  setBirthYear: (id: string, birth_year: number | null) =>
+    client.post("/api/clients/{id}/birth-year", { path: { id }, body: { birth_year } }),
   stopSharing: (id: string) => client.post("/api/clients/{id}/stop-sharing", { path: { id } }),
   leadFromCall: (body: CallLead) => client.post("/api/leads/call", { body }),
   customOrders: (id: string) => client.get("/api/clients/{id}/custom-orders", { path: { id } }),
@@ -118,6 +122,14 @@ export const clientsApi = {
     client.request<Blob>("GET", `/api/clients/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`, {
       file: true,
     }),
+  tryOnImage: (id: string, tryOnId: string, image: "photo" | "look") =>
+    client.request<Blob>(
+      "GET",
+      `/api/clients/${encodeURIComponent(id)}/try-ons/${encodeURIComponent(tryOnId)}/${image}`,
+      {
+        file: true,
+      },
+    ),
   clientConsents: (id: string) => client.get("/api/clients/{id}/consents", { path: { id } }),
   /** The client's pieces. */
   clientPieces: (id: string) => client.get("/api/clients/{id}/pieces", { path: { id } }),

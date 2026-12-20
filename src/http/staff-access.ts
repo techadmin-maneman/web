@@ -3,6 +3,7 @@
 // what would have been refused is logged under the call's request ID, which its audit entry shares. A client is
 // found by ID only within the caller's cities (clientInReach).
 
+import type { Rows } from "../lib/rows.ts";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { routePath } from "hono/route";
@@ -10,7 +11,7 @@ import { cityOf, type PlacedRecord } from "../domain/clients/places.ts";
 import { callerAccessOf } from "../domain/ops/staff.ts";
 import { reachesCity, type CallerAccess, type PlacesReached } from "../policy/access.ts";
 import { needOf, SIGNED_IN, type RouteNeed } from "../policy/console-routes.ts";
-import { meetsNeed, reached, seesClients } from "../policy/decide.ts";
+import { meetsNeed, reached } from "../policy/decide.ts";
 import { forALead } from "../policy/route-need.ts";
 import type { AppEnv } from "./context.ts";
 import { refuse } from "./errors.ts";
@@ -125,11 +126,6 @@ export async function withinRouteReach(c: Context<AppEnv>, kind: PlacedRecord, i
   return recordWithin(c, await routeReach(c), kind, id);
 }
 
-/** Whether the caller sees who this client is, by more than following up leads (src/policy/decide.ts). */
-export async function seesClient(c: Context<AppEnv>, id: string): Promise<boolean> {
-  return recordWithin(c, seesClients(await callerAccess(c)), "client", id);
-}
-
 /**
  * As `permits`, for a choice on one record, as waiving a no-show's charge is: the caller's roles must reach what it
  * asks in the record's city.
@@ -149,12 +145,12 @@ export interface PersonRow {
 }
 
 /** A client as they stand: when they first booked, and whether they were erased. */
-type AnyPerson = PersonRow & { client_since: string | null; erased_at: string | null };
+type AnyPerson = PersonRow & Pick<Rows["people"], "client_since" | "birth_year" | "erased_at">;
 
 /** The client by ID, erased or not; null when there is no such person or they are outside the caller's cities. */
 export async function anyClientInReach(c: Context<AppEnv>, id: string): Promise<AnyPerson | null> {
   const person = await c.env.DB.prepare(
-    "SELECT id, name, mobile_e164, created_at, client_since, erased_at FROM people WHERE id = ?1",
+    "SELECT id, name, mobile_e164, created_at, client_since, birth_year, erased_at FROM people WHERE id = ?1",
   )
     .bind(id)
     .first<AnyPerson>();

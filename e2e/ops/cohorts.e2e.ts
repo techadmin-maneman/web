@@ -13,11 +13,11 @@ import { clientRoutes, openClient } from "./clients-fixtures.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
-import { clients } from "../../apps/ops/src/content/clients.ts";
 import { leadStages } from "../../apps/ops/src/content/lead-stages.ts";
 import { CLOSE, DISMISS, review } from "../../packages/ui/words.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
 import { LEAD_GROUPS } from "../../src/policy/lead-groups.ts";
+import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
 
 const ASHA = "11111111-1111-4111-8111-111111111111";
 const SYNCED = "2026-09-21T05:41:00.000Z";
@@ -189,7 +189,7 @@ for (const size of [
     await expect(drawer.getByRole("row").filter({ hasText: "Ravi Kumar" })).toContainText(copy.members.reach.call);
     await expect(drawer.getByRole("row").filter({ hasText: "Meera Shah" })).toContainText(copy.members.reach.none);
     const asha = drawer.getByRole("link", { name: "Asha Rao" });
-    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/visits`);
+    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/timeline`);
     expect(await axeViolations(page)).toEqual([]);
 
     // Their city under their name, and still a way to narrow them.
@@ -275,7 +275,7 @@ for (const size of [
     const drawer = page.getByRole("dialog");
     await expect(drawer.getByRole("heading", { name: SAW_TIMES })).toBeVisible();
     const asha = drawer.getByRole("link", { name: "Asha Rao" });
-    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/visits`);
+    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/timeline`);
     await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(channelNamed("meta_ads"));
     // Someone who has given no name goes by their number.
     await expect(drawer.getByRole("link", { name: "+91 98100 00002" })).toBeVisible();
@@ -387,7 +387,7 @@ for (const size of [
             ((titled(words)?.compareDocumentPosition(last) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING) > 0,
         );
       },
-      [siteUse.title, [leadStages.title, clients.invite.title]] as const,
+      [siteUse.title, [leadStages.title, clientInvite.title]] as const,
     );
     expect(after).toEqual([true, true]);
     expect(await axeViolations(page)).toEqual([]);

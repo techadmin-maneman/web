@@ -135,6 +135,7 @@ const card = (id: string, date: string) =>
     discount_code: null,
     client_choice: null,
     profile: null,
+    birth_year: null,
     client_alerts: [],
     handoff: null,
     sent_back: [],

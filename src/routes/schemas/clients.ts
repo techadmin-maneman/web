@@ -24,6 +24,13 @@ export const CityOfClientSchema = z
   .strict()
   .openapi("CityOfClient");
 
+export const BirthYearSchema = z.union([z.number().int(), z.null()]).openapi({
+  description: "The year they were born, from 1940 to 18 years before this one; null until someone asks them.",
+});
+
+/** The two that whoever works a lead sets on their page. */
+export const CITY_AND_BIRTH_YEAR = { city: CityOfClientSchema, birth_year: BirthYearSchema };
+
 export const ClientAddressSchema = z
   .object({
     line1: z.string(),

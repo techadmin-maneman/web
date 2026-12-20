@@ -352,20 +352,15 @@ describe("the list", () => {
 describe("a lead's Follow-up tab", () => {
   const tab = () => createElement(LeadFollowUp, { clientId: KARAN.id, city: null });
 
-  it("lists what has passed beneath where they stand, and takes the keyboard nowhere", async () => {
+  it("says where they stand, and takes the keyboard nowhere", async () => {
     await show(tab());
-    const when = [...page.querySelectorAll("li")].map((line) => line.textContent.replaceAll("\u00a0", " "));
-    expect(when[0]).toContain(copy.page.toCome("Neha", null).replaceAll("\u00a0", " "));
-    expect(when[2]).toContain("Sat 12 Dec, 6 pm");
-    expect(when.at(-1)).toContain(copy.page.reached.form);
+    for (const words of ["Trying to reach", "Today, 11 am", "Neha"]) expect(shown()).toContain(words);
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("has one who wrote answered, not called, and says what they asked of us", async () => {
+  it("says one who wrote is to be answered, and what they asked of us", async () => {
     open = { ...ASKED_NOT, id: KARAN.id };
     await show(tab());
-    const first = page.querySelector("li")?.textContent.replaceAll("\u00a0", " ");
-    expect(first).toContain("Pooja to answer");
     expect(shown()).toContain(`Answer them · ${copy.neverContact}`);
     // Marked lost again, the form opens on what they asked before.
     await press(copy.lost.open);

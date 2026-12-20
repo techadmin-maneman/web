@@ -49,6 +49,7 @@ export type ClientInvite = NonNullable<ClientRecord["invite"]>;
 export type InviteAttachment = Sent<paths["/api/clients/{id}/referral"]["post"]>;
 export type PhotoVisit = Body<paths["/api/clients/{id}/photos"]["get"]>["visits"][number];
 export type Photo = PhotoVisit["photos"][number];
+export type ClientTryOn = Body<paths["/api/clients/{id}/photos"]["get"]>["try_ons"][number];
 export type PhotoView = Body<paths["/api/clients/{id}/photos/view"]["post"]>;
 export type Consent = Body<paths["/api/clients/{id}/consents"]["get"]>["consents"][number];
 /** Whether the client's use of the app is measured, and when they last changed it. */
@@ -320,8 +321,8 @@ export const api = {
    * never in a path or a query string, so a number stays out of logs and referrers. `beside` is a client whose other
    * record is looked for.
    */
-  findClients: (text: string, beside?: string) =>
-    client.post("/api/clients/find", { body: beside === undefined ? { text } : { text, beside }, looks: true }),
+  findClients: (text: string, asked: { beside?: string; clients_only?: true } = {}) =>
+    client.post("/api/clients/find", { body: { text, ...asked }, looks: true }),
   /** Every technician, active and switched off, for the search that goes to their page. */
   roster: () => client.get("/api/technicians"),
   client: (id: string) => client.get("/api/clients/{id}", { path: { id } }),

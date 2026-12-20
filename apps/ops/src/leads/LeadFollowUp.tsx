@@ -1,17 +1,15 @@
-// A lead's Follow-up, the first tab of their page (docs/decisions/0413-leads-for-growth.md): where they stand, where they
-// came from, their city, when they are contacted next and who has them; the way to log a contact, mark them lost or
-// reopen them; and beneath, what has passed between us, the newest first, with what is to come at its head.
+// A lead's Follow-up, a tab of their page (docs/decisions/0413-leads-for-growth.md): where they stand, where they
+// came from, their city, when they are contacted next and who has them; and the way to log a contact, mark them lost or
+// reopen them. What has passed between us is on their Timeline (../clients/Timeline.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
-import { EmptyState } from "@maneman/ui/EmptyState";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { Timeline, type TimelineItem, type TimelineTone } from "@maneman/ui/Timeline";
 import { Toast } from "@maneman/ui/Toast";
 import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -19,80 +17,18 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText } from "@maneman/web-kit/refusal";
-import { channelNamed } from "@rules/policy/channels.ts";
-import { IN_INSTAGRAM } from "@rules/policy/instagram.ts";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { leads as copy } from "../content/leads.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { staffName } from "../lib/who.ts";
-import { broughtBy, dayNear, momentTold, nextTold, STEP_TONES, stepWords, whyNext } from "./lead-words.ts";
-import { leadsApi, type Lead, type LeadLogItem, type LeadRecord } from "./leads-api.ts";
+import { broughtBy, dayNear, nextTold, STEP_TONES, stepWords, whyNext } from "./lead-words.ts";
+import { leadsApi, type Lead, type LeadRecord } from "./leads-api.ts";
 import { againTold, Reopen } from "./LeadRows.tsx";
 import { LogContact } from "./LogContact.tsx";
 import { MarkLost } from "./MarkLost.tsx";
-import styles from "./leads.module.css";
 
 const words = copy.page;
-
-const nameOf = (by: string | null): string => (by === null ? words.someone : staffName(by));
-
-/** Our words, with whose they were; one given in Instagram's own app names nobody. */
-const repliedWords = ({ by, text }: LeadLogItem): string => dotted(by === IN_INSTAGRAM ? null : nameOf(by), text);
-
-/** Who a line is headed by, what it says, and its dot: theirs ringed, ours filled, how they came in green. */
-function lineOf(item: LeadLogItem, lead: Lead): { who: string; text: ReactNode; tone: TimelineTone } {
-  switch (item.kind) {
-    case "contact": {
-      const what = item.outcome === null ? null : copy.log.outcomes[item.outcome];
-      const how = item.way === null ? null : copy.log.ways[item.way];
-      return { who: dotted(how, what), text: dotted(nameOf(item.by), item.text), tone: "ours" };
-    }
-    case "replied":
-      return { who: words.replied[item.wrote_on ?? "whatsapp"], text: repliedWords(item), tone: "ours" };
-    case "noted":
-      return { who: words.noted, text: dotted(nameOf(item.by), item.text), tone: "ours" };
-    case "wrote":
-      return { who: words.wrote[item.wrote_on ?? "whatsapp"], text: item.text, tone: "theirs" };
-    case "lost":
-      return {
-        who: words.lost(lead.lost?.label ?? ""),
-        text: dotted(item.text, lead.no_contact ? keptWhole(copy.neverContact) : null),
-        tone: "ours",
-      };
-    case "reached_us": {
-      const from = item.channel === null ? null : channelNamed(item.channel);
-      return { who: words.reached[item.source ?? "form"], text: dotted(from, item.campaign), tone: "done" };
-    }
-  }
-}
-
-/** What is to come, then each thing that has passed, the newest first. */
-function linesOf({ lead, log }: LeadRecord, today: string): readonly TimelineItem[] {
-  const toCome =
-    lead.next === null
-      ? []
-      : [
-          {
-            key: "next",
-            when: nextTold(lead.next, today),
-            who: whyNext(lead) ?? copy.columns.next,
-            text: words.toCome(nameOf(lead.owner), lead.next.why === "reply" ? "reply" : null),
-            tone: "waiting" as const,
-          },
-        ];
-  const passed = log.map((item) => {
-    const { who, text, tone } = lineOf(item, lead);
-    return {
-      key: `${item.kind} ${item.id}`,
-      when: momentTold(item.at, today),
-      who,
-      tone,
-      ...(text === "" || text === null ? {} : { text }),
-    };
-  });
-  return [...toCome, ...passed];
-}
 
 /** Who has them, changed by a Growth manager to another of the team. */
 function OwnerRow({ record }: { record: LeadRecord }) {
@@ -236,7 +172,6 @@ function FollowUp(props: { readonly record: LeadRecord; readonly city: ReactNode
     close();
     say(what);
   };
-  const lines = linesOf(record, todayInIndia(apiNow()));
   return (
     <>
       <Panel
@@ -264,16 +199,6 @@ function FollowUp(props: { readonly record: LeadRecord; readonly city: ReactNode
           <NextRows lead={lead} />
           <OwnerRow record={record} />
         </SettingPairs>
-      </Panel>
-      <Panel titleId="lead-log" title={words.contacts}>
-        {lines.length === 0 ? (
-          <EmptyState look="panel" line={words.nothing} />
-        ) : (
-          <div className={styles.log}>
-            <Timeline items={lines} />
-            {record.more && <p className={styles.earlier}>{words.more}</p>}
-          </div>
-        )}
       </Panel>
       <OpenForm open={open} record={record} onDone={done} onClose={close} />
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}

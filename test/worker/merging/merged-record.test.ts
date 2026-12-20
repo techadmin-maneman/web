@@ -387,8 +387,8 @@ describe("the line accepted on a patch of their own, on either record", () => {
   ])("is %s", async (_, kept, merged, stands) => {
     await aVisit({ id: "visit-kept", person_id: KEPT });
     await askOwnPatch(env.DB, { personId: KEPT, appointmentId: "visit-kept", eventId: "event-ask-01", now: NOW });
-    if (kept !== null) await acceptOwnPatch(env.DB, KEPT, kept);
-    if (merged !== null) await acceptOwnPatch(env.DB, MERGED, merged);
+    if (kept !== null) await acceptOwnPatch(env.DB, { personId: KEPT, wording: "2026-12-20", now: kept });
+    if (merged !== null) await acceptOwnPatch(env.DB, { personId: MERGED, wording: "2026-12-20", now: merged });
     await merge();
     expect(await acceptances()).toMatchObject([{ person_id: KEPT, accepted_at: stands.toISOString() }]);
   });

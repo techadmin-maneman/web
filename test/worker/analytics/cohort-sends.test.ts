@@ -457,7 +457,7 @@ describe("a cohort's message, once its turn comes", () => {
       });
     }
 
-    expect(sent).toEqual(["cohort_consultation_v1"]);
+    expect(sent).toEqual(["cohort_consultation_v2"]);
     const told = await env.DB.prepare(
       "SELECT event, subject_id, person_id, occurred_at, state FROM usage_events ORDER BY person_id",
     ).all();
