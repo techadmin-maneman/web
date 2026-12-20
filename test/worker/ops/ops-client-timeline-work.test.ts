@@ -34,11 +34,16 @@ const of = async (kind: string) =>
   );
 
 /** What staff did, as the audit log keeps it. */
-const did = (action: AuditAction, subject: { kind: string; id: string }, detail: Record<string, string | number>) =>
+const did = (
+  action: AuditAction,
+  subject: { kind: string; id: string },
+  detail: Record<string, string | number>,
+  { by = FARAH, at = "2026-09-12T05:00:00.000Z" } = {},
+) =>
   recordAudit(
     env.DB,
-    { surface: "ops", actor: { kind: "staff", id: FARAH }, action, subject, requestId: "r", detail },
-    new Date("2026-09-12T05:00:00.000Z"),
+    { surface: "ops", actor: { kind: "staff", id: by }, action, subject, requestId: "r", detail },
+    new Date(at),
   );
 
 const visitOf = async (row: RowOf<"appointments"> = {}) => {
@@ -55,6 +60,22 @@ const change = (appointment_id: string, row: RowOf<"visit_changes">) =>
 const outcome = (appointment_id: string, row: RowOf<"visit_outcomes">) =>
   write("visit_outcomes", { id: crypto.randomUUID(), appointment_id, outcome: "done", updated_at: FIRST, ...row });
 
+/** A custom order of theirs, from a supplier made with the first. */
+async function order(row: RowOf<"custom_orders">) {
+  const at = NOW.toISOString();
+  if ((await env.DB.prepare("SELECT 1 FROM suppliers WHERE id = 'sup'").first()) === null)
+    await write("suppliers", {
+      ...{ id: "sup", name: "A supplier", country: "CN", currency: "USD", payment_terms_days: 30, warranty_days: 90 },
+      ...{ created_at: at, updated_at: at },
+    });
+  await write("custom_orders", {
+    ...{ person_id: PERSON, product: "essential", base_width_in: 8, base_length_in: 10, colour: "natural black" },
+    ...{ grey_percent: 0, density_percent: 100, supplier_id: "sup", supplier_price: 100, amount: 3_540_000 },
+    ...{ raised_by: NEHA, raised_at: BOOKED_AT, updated_at: at },
+    ...row,
+  });
+}
+
 beforeEach(async () => {
   captureLogs();
   ops = appFor("local", fakeDependencies(), {}, "ops");
@@ -70,6 +91,19 @@ describe("a visit on the Timeline", () => {
     await did("visit.book", { kind: "person", id: PERSON }, { hold_id: hold.id ?? "" });
     expect(await of("visit")).toEqual([
       expect.objectContaining({ event: "booked", at: BOOKED_AT, start: FIRST, by: staff(FARAH) }),
+    ]);
+  });
+
+  it("names nobody for one of ours with no entry of who, as a fit booked at the door, and the client for theirs", async () => {
+    const book = async (booked_from: string, first_seen_at: string) => {
+      const visit = await visitOf({ first_seen_at });
+      await aHold({ person_id: PERSON, technician_id: imran, state: "booked", appointment_id: visit, booked_from });
+    };
+    await book("ops", "2026-09-02T05:00:00.000Z");
+    await book("app", "2026-09-01T05:00:00.000Z");
+    expect(await of("visit")).toEqual([
+      expect.objectContaining({ event: "booked", by: { side: "nobody", name: null } }),
+      expect.objectContaining({ event: "booked", by: CLIENT }),
     ]);
   });
 
@@ -159,19 +193,39 @@ describe("money on the Timeline", () => {
     });
   });
 
-  it("shows a custom order's payment and its refund once each, by the order's number", async () => {
-    const at = NOW.toISOString();
-    await write("suppliers", {
-      ...{ id: "sup", name: "A supplier", country: "CN", currency: "USD", payment_terms_days: 30, warranty_days: 90 },
-      ...{ created_at: at, updated_at: at },
+  it("tells two refunds of one amount apart, each by who gave it and why", async () => {
+    const paid = (await aPayment({ person_id: PERSON, status: "partially_refunded", captured_at: FIRST })).id ?? "";
+    for (const [by, reason, at] of [
+      [NEHA, "The technician came late", "2026-09-13T05:00:00.000Z"],
+      [FARAH, "The tape ran out", "2026-09-14T05:00:00.000Z"],
+    ] as const) {
+      await aRefund({ payment_id: paid, amount: 50_000, created_at: at });
+      await did(
+        "payment.refund",
+        { kind: "client", id: PERSON },
+        { payment: paid, amount: 50_000, reason },
+        { by, at },
+      );
+    }
+    expect((await of("payment")).slice(0, 2)).toEqual([
+      expect.objectContaining({ by: staff(FARAH), text: "The tape ran out" }),
+      expect.objectContaining({ by: staff(NEHA), text: "The technician came late" }),
+    ]);
+  });
+
+  it("gives a part of a custom order's payment back in the words typed on Payments", async () => {
+    await order({ id: "paid", number: 7, state: "paid", razorpay_payment_id: "pay_order", paid_at: FIRST });
+    const of7 = { person_id: PERSON, amount: 3_540_000, razorpay_payment_id: "pay_order", captured_at: FIRST };
+    const paid = (await aPayment({ ...of7, status: "partially_refunded" })).id ?? "";
+    await aRefund({ payment_id: paid, amount: 50_000, created_at: "2026-09-12T05:00:00.000Z" });
+    const why = { payment: paid, amount: 50_000, reason: "It came a week late" };
+    await did("payment.refund", { kind: "client", id: PERSON }, why);
+    expect((await of("payment"))[0]).toMatchObject({
+      ...{ event: "refunded", order: 7, order_refunded: null, text: "It came a week late", by: staff(FARAH) },
     });
-    const order = (row: RowOf<"custom_orders">) =>
-      write("custom_orders", {
-        ...{ person_id: PERSON, product: "essential", base_width_in: 8, base_length_in: 10, colour: "natural black" },
-        ...{ grey_percent: 0, density_percent: 100, supplier_id: "sup", supplier_price: 100, amount: 3_540_000 },
-        ...{ raised_by: NEHA, raised_at: BOOKED_AT, updated_at: at },
-        ...row,
-      });
+  });
+
+  it("shows a custom order's payment and its refund once each, by the order's number", async () => {
     await order({
       ...{ id: "paid", number: 7, state: "paid", razorpay_payment_id: "pay_order", paid_at: FIRST },
       ...{ refunded_at: SECOND, refund_reason: "late" },

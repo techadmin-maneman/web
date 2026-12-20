@@ -6,7 +6,17 @@ import type { VisitType } from "../../config/visit-types.ts";
 import { recordsOfSql } from "../../lib/second-numbers.ts";
 import { fitsSql } from "../clients/fitted.ts";
 import type { RefundReason } from "../money/custom-order-refunds.ts";
-import { CLIENT, newest, NO_STAGE, rowsOf, staff, technician, type TimelineLine } from "./lines.ts";
+import {
+  CLIENT,
+  newest,
+  NO_STAGE,
+  NOBODY,
+  rowsOf,
+  staff,
+  technician,
+  type TimelineBy,
+  type TimelineLine,
+} from "./lines.ts";
 
 /** When a visit was to start before it was first moved, by the client or by us; null for one never moved. */
 const FIRST_START = `(SELECT was_start FROM (
@@ -21,6 +31,7 @@ const VISITS = `SELECT a.id, a.type, a.status, a.window_start, COALESCE(a.first_
     (SELECT b.actor FROM audit_log b JOIN slot_holds h ON h.id = json_extract(b.detail, '$.hold_id')
       WHERE b.subject_kind = 'person' AND b.subject_id IN ${recordsOfSql("?1")} AND b.action = 'visit.book'
         AND h.appointment_id = a.id ORDER BY b.at LIMIT 1) AS booked_by,
+    (SELECT h.booked_from FROM slot_holds h WHERE h.appointment_id = a.id ORDER BY h.created_at LIMIT 1) AS booked_from,
     o.ended_at, o.outcome, o.closed_by, o.close_reason,
     (SELECT t.name FROM technicians t WHERE t.id = a.technician_id) AS technician,
     EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id AND n.closed_at IS NOT NULL) AS not_home,
@@ -37,6 +48,7 @@ interface VisitRow {
   readonly booked_at: string;
   readonly booked_for: string;
   readonly booked_by: string | null;
+  readonly booked_from: string | null;
   readonly ended_at: string | null;
   readonly outcome: string | null;
   /** Staff who closed it by hand, and why. */
@@ -54,13 +66,19 @@ function endOf(row: VisitRow): "done" | "partial" | "not_home" | "ended" | null 
   return row.not_home === 1 ? "not_home" : "ended";
 }
 
+/** Ours with no entry of who, as a fit a technician books at the door, is by nobody we can name. */
+function bookedBy({ booked_by: by, booked_from: from }: VisitRow): TimelineBy {
+  if (by !== null) return staff(by);
+  return from === "ops" ? NOBODY : CLIENT;
+}
+
 function linesOfVisit(row: VisitRow): TimelineLine[] {
   const visit = { kind: "visit" as const, visit_id: row.id, type: row.type, was_start: null, text: null };
   const booked: TimelineLine = {
     ...visit,
     id: `booked ${row.id}`,
     at: row.booked_at,
-    by: row.booked_by === null ? CLIENT : staff(row.booked_by),
+    by: bookedBy(row),
     event: "booked",
     start: row.booked_for,
   };
@@ -117,7 +135,7 @@ const ITS_ORDER = "custom_orders k ON k.person_id = p.person_id AND k.razorpay_p
 
 /**
  * Payments taken and refunds made, a custom order's among them; a refund ops asked for says who and why, from the entry
- * of its amount, or of its order.
+ * of its amount written nearest to it: in the words typed on Payments, or by its order's own reason.
  */
 const PAYMENTS = `SELECT p.id, COALESCE(p.captured_at, p.created_at) AS at, 'paid' AS event, p.amount, p.method, p.reference,
     p.kind = 'late_fee' AS late_fee, COALESCE(a.type, h.type) AS visit_type, NULL AS "by", NULL AS text,
@@ -127,13 +145,15 @@ const PAYMENTS = `SELECT p.id, COALESCE(p.captured_at, p.created_at) AS at, 'pai
   WHERE p.person_id = ?1 AND ${statusIn("p.status", PAYMENT_TAKEN)}
   UNION ALL
   SELECT r.id, r.created_at, 'refunded', r.amount, p.method, p.reference, 0, a.type,
-    asked.actor, iif(k.id IS NULL, json_extract(asked.detail, '$.reason'), NULL), k.number, k.refund_reason
+    asked.actor, iif(asked.action = 'payment.refund', json_extract(asked.detail, '$.reason'), NULL),
+    k.number, iif(asked.action = 'payment.refund', NULL, k.refund_reason)
   FROM refunds r JOIN payments p ON p.id = r.payment_id
     LEFT JOIN appointments a ON a.id = p.appointment_id AND a.deleted_at IS NULL LEFT JOIN ${ITS_ORDER}
     LEFT JOIN audit_log asked ON asked.id = (SELECT b.id FROM audit_log b WHERE b.subject_kind = 'client'
       AND b.subject_id IN ${recordsOfSql("?1")} AND json_extract(b.detail, '$.amount') = r.amount
       AND ((b.action = 'payment.refund' AND json_extract(b.detail, '$.payment') = p.id)
-        OR (b.action = 'custom_order.refund' AND json_extract(b.detail, '$.custom_order') = k.id)) ORDER BY b.at DESC LIMIT 1)
+        OR (b.action = 'custom_order.refund' AND json_extract(b.detail, '$.custom_order') = k.id))
+      ORDER BY abs(julianday(b.at) - julianday(r.created_at)) LIMIT 1)
   WHERE p.person_id = ?1 AND r.status <> 'failed' ${newest("2")}`;
 
 interface PaymentRow {
