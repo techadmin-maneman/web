@@ -20,7 +20,7 @@ import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
-import { afterSend, callsOf, leadGroups, member, sendAnswer, type SendAsked } from "./cohorts-fixtures.ts";
+import { afterSend, callsOf, leadGroups, member, sendAnswer, type SendAsked } from "../../e2e/ops/fixtures/cohorts.ts";
 
 // As once WhatsApp has approved every next version, when the send's words are no longer the template it is asked for by.
 vi.mock("../../src/config/template-versions.ts", async (original) => {

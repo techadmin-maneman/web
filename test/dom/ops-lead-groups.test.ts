@@ -17,7 +17,7 @@ import { forgetKept } from "../../packages/ui/useLoad.ts";
 import { DISMISS, review, states } from "../../packages/ui/words.ts";
 import { dotted, keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { COHORT_STATUSES, LEAD_GROUPS } from "../../src/policy/lead-groups.ts";
-import { afterSend, callsOf, lead, leadGroups, sendAnswer, standingOf, type SendAsked } from "./cohorts-fixtures.ts";
+import { afterSend, callsOf, lead, leadGroups, sendAnswer, standingOf, type SendAsked } from "../../e2e/ops/fixtures/cohorts.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { chooseDays } from "./pickers.ts";

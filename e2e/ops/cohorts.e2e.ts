@@ -1,15 +1,27 @@
-// Growth › Cohorts and a client's use of the site and the app (ADR 0366), at a desk and on a phone: the people who have
-// not booked yet, by how far they got (ADR 0391), and the PostHog cohorts beneath; a cohort's name opens its people
-// beside the list, each a way to their page and how they are reached, with a WhatsApp message to those who take one and
-// the list of those to call (ADR 0367); the client's page gives their cohorts and newest
-// actions, a recording and their PostHog page opening beside it; and Care's panel beside their chat gives them under its
-// own title.
+// Growth › Cohorts and a client's use of the site and the app (ADR 0366), at a desk and on a phone: the people who
+// reached us in the days chosen, by how far they got and where each stands (ADR 0391), and the PostHog cohorts beneath;
+// a cohort opened beside the list to its people, each a way to their page and how they are reached, with a WhatsApp
+// message to those of them chosen who take one and the list of those to call (ADR 0367); the client's page gives their
+// cohorts and newest actions, a recording and their PostHog page opening beside it; and Care's panel beside their chat
+// gives them under its own title.
 
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
+import {
+  afterSend,
+  callsOf,
+  lead,
+  leadGroups,
+  member,
+  sendAnswer,
+  standingOf,
+  type SendAsked,
+} from "./fixtures/cohorts.ts";
 import { allBut } from "./fixtures/whoami.ts";
-import { answer, CLIENT, fails, json, type Answer, type OpsReply } from "./fixtures.ts";
+import { answer, CLIENT, fails, json, type Answer, type Answers, type OpsReply } from "./fixtures.ts";
 import { clientRoutes, openClient } from "./clients-fixtures.ts";
+import { chooseDays } from "./period.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
 import { cohorts as copy } from "../../apps/ops/src/content/cohorts.ts";
 import { siteUse } from "../../apps/ops/src/content/site-use.ts";
@@ -19,107 +31,183 @@ import { channelNamed } from "../../src/policy/channels.ts";
 import { LEAD_GROUPS } from "../../src/policy/lead-groups.ts";
 import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
 
+/** Wednesday 20 January 2027, 11:30 am in India, so the last 30 days and the 30 before are both since steps were kept. */
+const NOW = "2027-01-20T06:00:00.000Z";
 const ASHA = "11111111-1111-4111-8111-111111111111";
-const SYNCED = "2026-09-21T05:41:00.000Z";
+const SYNCED = "2027-01-20T05:41:00.000Z";
 const RECORDING = "https://eu.posthog.com/project/384810/replay/0193a7f0-0000-7000-8000-000000000001";
 const PERSON = "https://eu.posthog.com/project/384810/person/0123456789abcdef0123456789abcdef";
 
-const COHORTS = {
-  cohorts: [
-    { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED, members: 2, joined_today: 1 },
-    { id: 42, name: "Paid, never fitted", posthog_count: 3, synced_at: null, members: 0, joined_today: 0 },
-  ],
-} satisfies OpsReply<"/api/cohorts">;
-
-/** The people who have not booked yet: three saw the times, and five live where we do not go. */
-const NOT_BOOKED = {
-  groups: [
-    { id: "times", leads: 3, joined_today: 1, newest_at: SYNCED },
-    { id: "pincode", leads: 0, joined_today: 0, newest_at: null },
-    { id: "code", leads: 0, joined_today: 0, newest_at: null },
-    { id: "outside", leads: 5, joined_today: 0, newest_at: "2026-09-18T05:41:00.000Z" },
-    { id: "look", leads: 0, joined_today: 0, newest_at: null },
-    { id: "wrote", leads: 0, joined_today: 0, newest_at: null },
-    { id: "met", leads: 0, joined_today: 0, newest_at: null },
-  ],
-} satisfies OpsReply<"/api/lead-groups">;
 const SAW_TIMES = "Saw the times, picked none";
+const PAID_LATER = "Booked, never paid";
 
-const LEADS = {
-  leads: [
-    {
-      id: ASHA,
-      name: "Asha Rao",
-      mobile: "+919810000001",
-      place: "Gurgaon",
-      channel: "meta_ads",
-      at: SYNCED,
-      reach: "whatsapp",
-    },
-    {
-      id: "22222222-2222-4222-8222-222222222222",
-      name: "",
-      mobile: "+919810000002",
-      place: "Gurgaon",
-      channel: "whatsapp",
-      at: "2026-09-18T05:41:00.000Z",
-      reach: "call",
-    },
-    {
-      id: "33333333-3333-4333-8333-333333333333",
-      name: "Meera Shah",
-      mobile: "+919810000003",
-      place: "Delhi",
-      channel: "organic_search",
-      at: "2026-09-17T05:41:00.000Z",
-      reach: "none",
-    },
-  ],
-} satisfies OpsReply<"/api/lead-groups/{id}">;
+/** Three saw the times and picked none, one who did has booked, and one lives where we do not go. */
+const LEADS = [
+  lead({
+    id: ASHA,
+    name: "Asha Rao",
+    mobile: "+919810000001",
+    place: "Gurgaon",
+    channel: "meta_ads",
+    campaign: "Republic Day, everyday looks",
+    joined_at: "2027-01-18T05:41:00.000Z",
+    reach: "whatsapp",
+  }),
+  lead({
+    id: "22222222-2222-4222-8222-222222222222",
+    mobile: "+919810000002",
+    status: "contacted",
+    step: "trying",
+    place: "Gurgaon",
+    channel: "whatsapp",
+    last: { kind: "contact", at: "2027-01-15T05:41:00.000Z", way: "call", outcome: "no_answer" },
+    joined_at: "2027-01-14T05:41:00.000Z",
+    reach: "call",
+  }),
+  lead({
+    id: "33333333-3333-4333-8333-333333333333",
+    name: "Meera Shah",
+    mobile: "+919810000003",
+    status: "dont_contact",
+    place: "Delhi",
+    channel: "organic_search",
+    joined_at: "2027-01-11T05:41:00.000Z",
+  }),
+  lead({
+    id: "44444444-4444-4444-8444-444444444444",
+    name: "Kabir Sethi",
+    mobile: "+919810000004",
+    status: "booked",
+    step: "booked",
+    visit_type: "consultation",
+    place: "Delhi",
+    joined_at: "2027-01-10T05:41:00.000Z",
+    reach: "whatsapp",
+  }),
+  lead({
+    id: "55555555-5555-4555-8555-555555555555",
+    name: "Dev Anand Pillai",
+    mobile: "+919810000005",
+    lead_group: "outside",
+    place: "400050",
+    joined_at: "2027-01-09T05:41:00.000Z",
+    reach: "call",
+  }),
+];
 
-const LEAD_CALLS = {
-  calls: [{ id: "22222222-2222-4222-8222-222222222222", name: "", city: "Gurgaon", mobile: "+919810000002" }],
-} satisfies OpsReply<"/api/lead-groups/{id}/calls">;
+const CLIENTS = [
+  member({
+    id: ASHA,
+    name: "Asha Rao",
+    mobile: "+919810000001",
+    city: "Gurgaon",
+    joined_at: "2027-01-18T05:41:00.000Z",
+    reach: "whatsapp",
+  }),
+  member({
+    id: "22222222-2222-4222-8222-222222222222",
+    name: "Ravi Kumar",
+    mobile: "+919810000002",
+    stage: "consulted",
+    joined_at: "2027-01-14T05:41:00.000Z",
+    reach: "call",
+  }),
+  member({
+    id: "33333333-3333-4333-8333-333333333333",
+    name: "Meera Shah",
+    mobile: "+919810000003",
+    status: "dont_contact",
+    city: "Pune",
+    joined_at: "2027-01-11T05:41:00.000Z",
+  }),
+];
 
-const BOTH = { "GET /api/lead-groups": json(NOT_BOOKED), "GET /api/cohorts": json(COHORTS) };
-
-const MEMBERS = {
-  cohort: { id: 41, name: "Booked, never paid", posthog_count: 14, synced_at: SYNCED },
-  members: [
-    { id: ASHA, name: "Asha Rao", city: "Gurgaon", stage: "lead", joined_at: SYNCED, reach: "whatsapp" },
-    {
-      id: "22222222-2222-4222-8222-222222222222",
-      name: "Ravi Kumar",
-      city: null,
-      stage: "consulted",
-      joined_at: "2026-09-18T05:41:00.000Z",
-      reach: "call",
-    },
-    {
-      id: "33333333-3333-4333-8333-333333333333",
-      name: "Meera Shah",
-      city: "Pune",
-      stage: "lead",
-      joined_at: "2026-09-17T05:41:00.000Z",
-      reach: "none",
-    },
-  ],
-} satisfies OpsReply<"/api/cohorts/{id}">;
-
-const CALLS = {
-  calls: [{ id: "22222222-2222-4222-8222-222222222222", name: "Ravi Kumar", city: null, mobile: "+919810000002" }],
-} satisfies OpsReply<"/api/cohorts/{id}/calls">;
-
-/** What a send would do, or did: Asha takes the consultation's message, and had the app's lately; Ravi is to call. */
-const sending: Answer = (route) => {
-  const asked = route.request().postDataJSON() as { template: string; confirm: boolean };
-  const app = asked.template === "cohort_app_v1";
-  return json({ members: 3, sending: app ? 0 : 1, to_call: 1, had_it: app ? 1 : 0, sent: asked.confirm })(route);
+const MARKED = { id: 41, name: PAID_LATER, posthog_count: 14, synced_at: SYNCED };
+const UNREAD = {
+  id: 42,
+  name: "Paid, never fitted",
+  posthog_count: 3,
+  our_count: 0,
+  synced_at: null,
+  members: 0,
+  not_contacted: 0,
+  been: 0,
+  booked_or_paid: 0,
 };
+
+/** The page's answers as its people stand: a message sent changes where they do, and what is read after it. */
+function standing({ leads = LEADS, clients = CLIENTS } = {}) {
+  let [came, members] = [leads, clients];
+  const inCohort = (id: string) =>
+    came.filter((each) => (id === "not_contacted" ? each.status === id : each.lead_group === id));
+  const idIn: (...given: Parameters<Answer>) => string = (route) =>
+    new URL(route.request().url()).pathname.split("/")[3] ?? "";
+  const askedOf: (...given: Parameters<Answer>) => SendAsked = (route) => route.request().postDataJSON() as SendAsked;
+  const routes = {
+    "GET /api/lead-groups": (route) =>
+      json(
+        leadGroups(
+          {
+            times: { ...standingOf(inCohort("times")), before: { came: 3, booked: 1 } },
+            outside: { ...standingOf(inCohort("outside")), before: { came: 0, booked: 0 } },
+          },
+          { from: "2026-11-22", to: "2026-12-21", stood_on: "2026-12-21", came: 3, booked: 1 },
+        ) satisfies OpsReply<"/api/lead-groups">,
+      )(route),
+    "GET /api/lead-groups/{id}": (route) => json({ leads: inCohort(idIn(route)) })(route),
+    "GET /api/lead-groups/{id}/calls": (route) => json(callsOf(inCohort(idIn(route)), ({ place }) => place))(route),
+    "POST /api/lead-groups/{id}/sends": (route) => {
+      const asked = askedOf(route);
+      const reply = sendAnswer(inCohort(idIn(route)), asked);
+      if (asked.confirm) came = afterSend(came, asked, NOW);
+      return json(reply)(route);
+    },
+    "GET /api/cohorts": (route) =>
+      json({
+        cohorts: [
+          {
+            ...MARKED,
+            our_count: members.length,
+            members: members.length,
+            not_contacted: standingOf(members).not_contacted,
+            been: 4,
+            booked_or_paid: 1,
+          },
+          UNREAD,
+        ],
+      } satisfies OpsReply<"/api/cohorts">)(route),
+    "GET /api/cohorts/{id}": (route) => json({ cohort: MARKED, members })(route),
+    "GET /api/cohorts/{id}/calls": (route) => json(callsOf(members, ({ city }) => city))(route),
+    // Asha takes the consultation's message, and had the app's lately; Ravi is to call.
+    "POST /api/cohorts/{id}/sends": (route) => {
+      const asked = askedOf(route);
+      const reply = sendAnswer(members, asked, asked.template === "cohort_app_v1" ? [ASHA] : []);
+      if (asked.confirm) members = afterSend(members, asked, NOW);
+      return json(reply)(route);
+    },
+  } satisfies Answers;
+  return routes;
+}
+
+/** The Cohorts page, its answers those above but for the ones given. */
+async function openPage(page: Page, given: Answers = {}, people?: Parameters<typeof standing>[0]) {
+  await page.clock.setFixedTime(NOW);
+  await answer(page, { ...standing(people), ...given });
+  await page.goto("/cohorts");
+  await expect(page.getByRole("region", { name: copy.leads.title })).toBeVisible();
+}
+
+const opens = (page: Page, name: string) => page.getByRole("button", { name: copy.open(name) });
+const person = (drawer: Locator, name: string) => drawer.getByRole("link", { name });
+const choice = (drawer: Locator, words: string) => drawer.getByRole("radio", { name: new RegExp(`^${words}`) });
+const way = (drawer: Locator, words: string) => drawer.getByRole("button", { name: words, exact: true });
+const sendsConfirmed = (page: Page) =>
+  page.waitForRequest((request) => request.url().endsWith("/sends") && (request.postDataJSON() as SendAsked).confirm);
+const DAYS = { joined_from: "2026-12-22", joined_to: "2027-01-20" };
 
 const USAGE = {
   measured: true,
-  cohorts: [{ id: 41, name: "Booked, never paid", joined_at: SYNCED }],
+  cohorts: [{ id: 41, name: PAID_LATER, joined_at: "2026-09-21T05:41:00.000Z" }],
   actions: [
     { name: "Entered a pincode", at: "2026-09-21T04:45:00.000Z", recording_url: RECORDING },
     { name: "Opened a city page", at: "2026-09-21T04:44:00.000Z", recording_url: null },
@@ -174,131 +262,110 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]) {
-  test(`opens a cohort from its name to its members, each a way to their page, at ${String(size.width)}`, async ({
+  const at = `at ${String(size.width)}`;
+  // A list is a table at a desk and rows on a phone.
+  const row = (drawer: Locator, name: string) =>
+    drawer.getByRole(size.width === 390 ? "listitem" : "row").filter({ hasText: name });
+
+  test(`counts the people who reached us by where they stand, and opens those a figure counts, ${at}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
-    await answer(page, { ...BOTH, "GET /api/cohorts/{id}": json(MEMBERS) });
-    await page.goto("/cohorts");
-    await expect(page.getByRole("row").filter({ hasText: "Booked, never paid" })).toContainText("14");
-
-    await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
-    const drawer = page.getByRole("dialog");
-    await expect(drawer.getByRole("heading", { name: "Booked, never paid" })).toBeVisible();
-    await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(copy.members.reach.whatsapp);
-    await expect(drawer.getByRole("row").filter({ hasText: "Ravi Kumar" })).toContainText(copy.members.reach.call);
-    await expect(drawer.getByRole("row").filter({ hasText: "Meera Shah" })).toContainText(copy.members.reach.none);
-    const asha = drawer.getByRole("link", { name: "Asha Rao" });
-    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/timeline`);
-    expect(await axeViolations(page)).toEqual([]);
-
-    // Their city under their name, and still a way to narrow them.
-    const name = await asha.boundingBox();
-    const city = await drawer.getByRole("row").getByText("Gurgaon").boundingBox();
-    if (name === null || city === null) throw new Error("the member is not drawn");
-    expect(city.x).toBeCloseTo(name.x, 0);
-    expect(city.y).toBeGreaterThan(name.y);
-    await drawer.getByRole("combobox", { name: copy.members.columns.city }).selectOption("Gurgaon");
-    await expect(drawer.getByRole("row").filter({ hasText: "Meera Shah" })).toHaveCount(0);
-    await expect(asha).toBeVisible();
-  });
-
-  test(`sends a cohort a WhatsApp message once its check is confirmed, and lists who to call, at ${String(size.width)}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(size);
-    await answer(page, {
-      ...BOTH,
-      "GET /api/cohorts/{id}": json(MEMBERS),
-      "POST /api/cohorts/{id}/sends": sending,
-      "GET /api/cohorts/{id}/calls": json(CALLS),
-    });
-    await page.goto("/cohorts");
-    await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
-    const drawer = page.getByRole("dialog");
-    const message = drawer.getByRole("button", { name: copy.send.open });
-    await message.click();
-
-    const check = drawer.getByRole("group", { name: copy.send.question });
-    await expect(check).toBeFocused();
-    await expect(check).toContainText(copy.send.reach(1, 3, 1));
-    await expect(check).toContainText("Hi {first name}, still thinking it over?");
-    expect(await axeViolations(page)).toEqual([]);
-
-    // Picking a template changes what it reaches, never where the choices stand: a second tap would pick the other.
-    const choice = check.getByRole("radio", { name: "Book a free demo" });
-    const stood = await choice.boundingBox();
-    await check.getByRole("radio", { name: "Back to the app" }).check();
-    await expect(check).toContainText(copy.send.reach(0, 3, 1));
-    await expect(check).toContainText(copy.send.hadIt(1));
-    expect(await choice.boundingBox()).toEqual(stood);
-    await expect(check.getByRole("button", { name: review.send })).toBeDisabled();
-
-    await choice.check();
-    const confirmed = page.waitForRequest((request) => request.method() === "POST");
-    await check.getByRole("button", { name: review.send }).click();
-    expect((await confirmed).postDataJSON()).toEqual({ template: "cohort_consultation_v1", confirm: true });
-    await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
-    await expect(message).toBeFocused();
-
-    const calls = drawer.getByRole("button", { name: copy.calls.open });
-    await calls.click();
-    await expect(drawer.getByRole("heading", { name: copy.calls.open })).toBeFocused();
-    await expect(drawer.getByText(copy.calls.rule)).toBeVisible();
-    await expect(drawer.getByRole("link", { name: "Call Ravi Kumar on +91 98100 00002" })).toHaveAttribute(
-      "href",
-      "tel:+919810000002",
-    );
-    expect(await axeViolations(page)).toEqual([]);
-    await drawer.getByRole("button", { name: DISMISS.back }).click();
-    await expect(calls).toBeFocused();
-  });
-
-  test(`lists the people who have not booked yet, and opens those who stopped at a step, at ${String(size.width)}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(size);
-    await answer(page, {
-      ...BOTH,
-      "GET /api/lead-groups/{id}": json(LEADS),
-      "POST /api/lead-groups/{id}/sends": sending,
-      "GET /api/lead-groups/{id}/calls": json(LEAD_CALLS),
-    });
-    await page.goto("/cohorts");
-    await expect(page.getByRole("main").getByText(copy.leads.count(8), { exact: true })).toBeVisible();
+    await openPage(page);
     const notBooked = page.getByRole("region", { name: copy.leads.title });
-    await expect(notBooked.getByRole("rowheader")).toHaveText(LEAD_GROUPS.map((group) => group.name));
-    await expect(page.getByRole("region", { name: copy.title })).toBeVisible();
+    await expect(notBooked.getByRole("rowheader")).toHaveText([
+      ...LEAD_GROUPS.map(({ name }) => name),
+      copy.leads.total,
+    ]);
+    const main = page.getByRole("main");
+    await expect(main.getByText(copy.leads.count(4))).toBeVisible();
+    await expect(notBooked.getByRole("row").filter({ hasText: SAW_TIMES })).toContainText(copy.leads.before(1, 3));
+    await expect(
+      notBooked.getByText(copy.leads.daysBefore(30, ["22 Nov", "21 Dec 2026"], "21 Dec 2026")),
+    ).toBeVisible();
+    const posthog = page.getByRole("region", { name: copy.title }).getByRole("row").filter({ hasText: PAID_LATER });
+    await expect(posthog).toContainText(copy.differs(14, 3));
+    await expect(posthog).toContainText(copy.since(1, 4));
     expect(await axeViolations(page)).toEqual([]);
 
-    await page.getByRole("button", { name: copy.open(SAW_TIMES) }).click();
+    const drawer = page.getByRole("dialog");
+    const figure = page.getByRole("button", { name: copy.openOn(copy.standing(1, "contacted"), SAW_TIMES) });
+    await figure.click();
+    await expect(choice(drawer, copy.statuses.contacted)).toBeChecked();
+    await expect(person(drawer, "+91 98100 00002")).toBeVisible();
+    await expect(person(drawer, "Asha Rao")).toHaveCount(0);
+    await drawer.getByRole("button", { name: CLOSE }).click();
+
+    await main.getByRole("button", { name: copy.standing(2, "not_contacted"), exact: true }).click();
+    await expect(row(drawer, "Asha Rao")).toContainText(SAW_TIMES);
+    await expect(row(drawer, "Dev Anand Pillai")).toContainText("Outside our area");
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test(`counts both tables, and all a cohort opens, by the days chosen, ${at}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openPage(page);
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const { pathname, search } = new URL(request.url());
+      if (/^\/api\/(?:lead-groups|cohorts)/.test(pathname)) asked.push(`${pathname}${search}`);
+    });
+    await chooseDays(page.getByRole("main"), { from: "14 Jan 2027" }, copy.joined);
+    const week = "?joined_from=2027-01-14&joined_to=2027-01-20";
+    await expect.poll(() => [...asked].sort()).toEqual([`/api/cohorts${week}`, `/api/lead-groups${week}`]);
+    await opens(page, SAW_TIMES).click();
+    await expect(page.getByRole("dialog")).toContainText(copy.sub(copy.leads.came(4), `${copy.joined} last 7 days`));
+    expect(asked.at(-1)).toBe(`/api/lead-groups/times${week}`);
+  });
+
+  test(`opens a cohort to its people, and messages and calls those its list shows, ${at}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openPage(page);
+    await opens(page, SAW_TIMES).click();
     const drawer = page.getByRole("dialog");
     await expect(drawer.getByRole("heading", { name: SAW_TIMES })).toBeVisible();
-    const asha = drawer.getByRole("link", { name: "Asha Rao" });
-    await expect(asha).toHaveAttribute("href", `/clients/${ASHA}/timeline`);
-    await expect(drawer.getByRole("row").filter({ hasText: "Asha Rao" })).toContainText(channelNamed("meta_ads"));
-    // Someone who has given no name goes by their number.
-    await expect(drawer.getByRole("link", { name: "+91 98100 00002" })).toBeVisible();
+    await expect(person(drawer, "Asha Rao")).toHaveAttribute("href", `/clients/${ASHA}/timeline`);
+    const asha = row(drawer, "Asha Rao");
+    await expect(asha).toContainText(copy.statuses.not_contacted);
+    await expect(asha).toContainText(channelNamed("meta_ads"));
+    await expect(asha).toContainText("Republic Day, everyday looks");
+    await expect(asha).toContainText(copy.people.reach.whatsapp);
+    // Someone who has given no name goes by their number; who has booked is under All.
+    await expect(row(drawer, "+91 98100 00002")).toContainText("Call, no answer");
+    await expect(person(drawer, "Kabir Sethi")).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
-    await drawer.getByRole("combobox", { name: copy.leads.people.source }).selectOption(channelNamed("whatsapp"));
-    await expect(asha).toHaveCount(0);
+    await choice(drawer, copy.people.all).click();
+    await expect(row(drawer, "Kabir Sethi")).toContainText("Demo booked");
+    await choice(drawer, copy.people.notBooked).click();
 
-    // One message, so nothing to choose; the people come back as they were narrowed.
-    const message = drawer.getByRole("button", { name: copy.send.open });
+    // Narrowed to one, the message and the call list are for that one; the people come back as they were narrowed.
+    await drawer.getByRole("combobox", { name: copy.people.source }).selectOption(channelNamed("meta_ads"));
+    await expect(person(drawer, "+91 98100 00002")).toHaveCount(0);
+    const message = way(drawer, copy.send.open);
     await message.click();
     const check = drawer.getByRole("group", { name: copy.send.question });
     await expect(check).toBeFocused();
+    await expect(drawer).toContainText(channelNamed("meta_ads"));
     await expect(check).toContainText("Hi {first name}, still thinking it over?");
-    await expect(check.getByRole("radio")).toHaveCount(0);
+    await expect(choice(check, copy.statuses.not_contacted)).toBeChecked();
+    await expect(choice(check, copy.statuses.contacted)).toBeDisabled();
     expect(await axeViolations(page)).toEqual([]);
-    const confirmed = page.waitForRequest((request) => request.method() === "POST");
+    const confirmed = sendsConfirmed(page);
     await check.getByRole("button", { name: review.send }).click();
-    expect((await confirmed).postDataJSON()).toEqual({ template: "cohort_consultation_v1", confirm: true });
+    expect((await confirmed).postDataJSON()).toEqual({
+      ...DAYS,
+      template: "cohort_consultation_v1",
+      whom: "not_contacted",
+      among: [ASHA],
+      confirm: true,
+    });
     await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
     await expect(message).toBeFocused();
-    await expect(asha).toHaveCount(0);
+    await expect(asha).toContainText(copy.statuses.contacted);
+    await expect(person(drawer, "+91 98100 00002")).toHaveCount(0);
+    await drawer.getByRole("combobox", { name: copy.people.source }).selectOption({ index: 0 });
 
-    const calls = drawer.getByRole("button", { name: copy.calls.open });
+    const calls = way(drawer, copy.calls.open);
     await calls.click();
     await expect(drawer.getByRole("heading", { name: copy.calls.open })).toBeFocused();
     await expect(drawer.getByRole("link", { name: copy.calls.call("+91 98100 00002") })).toHaveAttribute(
@@ -308,52 +375,126 @@ for (const size of [
     expect(await axeViolations(page)).toEqual([]);
     await drawer.getByRole("button", { name: DISMISS.back }).click();
     await expect(calls).toBeFocused();
+
+    // Once it is closed, the page counts her as contacted too.
+    await drawer.getByRole("button", { name: CLOSE }).click();
+    await expect(
+      page.getByRole("button", { name: copy.openOn(copy.standing(2, "contacted"), SAW_TIMES) }),
+    ).toBeVisible();
   });
 
-  test(`keeps a full cohort's message, its call list and the way back in view, at ${String(size.width)}`, async ({
+  test(`opens a PostHog cohort, and sends it the message chosen once its check is confirmed, ${at}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
-    const ids = Array.from({ length: 50 }, (_each, at) => `55555555-5555-4555-8555-${String(at).padStart(12, "0")}`);
-    const members = ids.map((id) => ({ ...MEMBERS.members[0], id }));
-    const calls = ids.map((id) => ({ ...CALLS.calls[0], id }));
-    await answer(page, {
-      ...BOTH,
-      "GET /api/cohorts/{id}": json({ ...MEMBERS, members }),
-      "GET /api/cohorts/{id}/calls": json({ calls }),
+    await openPage(page);
+    await opens(page, PAID_LATER).click();
+    const drawer = page.getByRole("dialog");
+    await expect(row(drawer, "Asha Rao")).toContainText("Gurgaon");
+    await expect(row(drawer, "Asha Rao")).toContainText(copy.people.reach.whatsapp);
+    await expect(row(drawer, "Ravi Kumar")).toContainText(copy.people.reach.call);
+    await expect(row(drawer, "Meera Shah")).toContainText(copy.statuses.dont_contact);
+    await expect(person(drawer, "Asha Rao")).toHaveAttribute("href", `/clients/${ASHA}/timeline`);
+    expect(await axeViolations(page)).toEqual([]);
+
+    const message = way(drawer, copy.send.open);
+    await message.click();
+    const check = drawer.getByRole("group", { name: copy.send.question });
+    await expect(check).toBeFocused();
+    await expect(check).toContainText(copy.send.reach(1, 2, 1));
+    await expect(check).toContainText("Hi {first name}, still thinking it over?");
+    expect(await axeViolations(page)).toEqual([]);
+
+    // Picking a template changes what it reaches, never where the choices stand: a second tap would pick the other.
+    const template = check.getByRole("radio", { name: "Book a free demo" });
+    const stood = await template.boundingBox();
+    await check.getByRole("radio", { name: "Back to the app" }).check();
+    await expect(check).toContainText(copy.send.reach(0, 2, 1));
+    await expect(check).toContainText(copy.send.hadIt(1));
+    expect(await template.boundingBox()).toEqual(stood);
+    await expect(check.getByRole("button", { name: review.send })).toBeDisabled();
+
+    await template.check();
+    const confirmed = sendsConfirmed(page);
+    await check.getByRole("button", { name: review.send }).click();
+    expect((await confirmed).postDataJSON()).toEqual({
+      ...DAYS,
+      template: "cohort_consultation_v1",
+      whom: "not_contacted",
+      confirm: true,
     });
-    await page.goto("/cohorts");
-    await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
+    await expect(drawer.getByRole("status")).toHaveText(copy.send.done(1));
+    await expect(message).toBeFocused();
+
+    await way(drawer, copy.calls.open).click();
+    await expect(drawer.getByText(copy.calls.rule)).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Call Ravi Kumar on +91 98100 00002" })).toHaveAttribute(
+      "href",
+      "tel:+919810000002",
+    );
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test(`opens a row's message at once, left for the page with the keyboard where it was, ${at}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openPage(page);
+    const message = page.getByRole("button", { name: copy.send.openFor(SAW_TIMES) });
+    await message.click();
+    const check = page.getByRole("dialog").getByRole("group", { name: copy.send.question });
+    await expect(check).toBeFocused();
+    // Choosing whom changes what it says beneath, never where the choices stand.
+    const both = choice(check, copy.whom.both);
+    const stood = await both.boundingBox();
+    await both.click();
+    await expect(check).toContainText(copy.send.reach(1, 2, 1));
+    expect(await both.boundingBox()).toEqual(stood);
+    await check.getByRole("button", { name: DISMISS.cancel }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(message).toBeFocused();
+  });
+
+  test(`keeps a full cohort's message, its call list and the way back in view, ${at}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const clients = Array.from({ length: 50 }, (_each, nth) =>
+      member({
+        id: `55555555-5555-4555-8555-${String(nth).padStart(12, "0")}`,
+        name: "Ravi Kumar",
+        mobile: "+919810000002",
+        reach: "call",
+      }),
+    );
+    await openPage(page, {}, { clients });
+    await opens(page, PAID_LATER).click();
     const drawer = page.getByRole("dialog");
     await expect(drawer.getByRole("link")).toHaveCount(50);
-    await expect(drawer.getByRole("button", { name: copy.send.open })).toBeInViewport({ ratio: 1 });
-    await drawer.getByRole("button", { name: copy.calls.open }).click();
+    await expect(way(drawer, copy.send.open)).toBeInViewport({ ratio: 1 });
+    await way(drawer, copy.calls.open).click();
     await expect(drawer.getByRole("link")).toHaveCount(100);
     await expect(drawer.getByRole("button", { name: DISMISS.back })).toBeInViewport({ ratio: 1 });
   });
 
   // The cross goes while a message is sent, and took its head's height with it: the check jumped up under the finger.
-  test(`holds a cohort's message still and open while it is sent, at ${String(size.width)}`, async ({ page }) => {
+  test(`holds a cohort's message still and open while it is sent, ${at}`, async ({ page }) => {
     await page.setViewportSize(size);
     const { promise: sent, resolve: letGo } = Promise.withResolvers<undefined>();
-    await answer(page, {
-      ...BOTH,
-      "GET /api/cohorts/{id}": json(MEMBERS),
+    const routes = standing();
+    await openPage(page, {
+      ...routes,
       "POST /api/cohorts/{id}/sends": async (route) => {
-        if ((route.request().postDataJSON() as { confirm: boolean }).confirm) await sent;
-        await sending(route);
+        if ((route.request().postDataJSON() as SendAsked).confirm) await sent;
+        await routes["POST /api/cohorts/{id}/sends"](route);
       },
     });
-    await page.goto("/cohorts");
-    await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
+    await opens(page, PAID_LATER).click();
     const drawer = page.getByRole("dialog");
-    await drawer.getByRole("button", { name: copy.send.open }).click();
+    await way(drawer, copy.send.open).click();
     const check = drawer.getByRole("group", { name: copy.send.question });
     await expect(check).toBeFocused();
     const before = await check.boundingBox();
 
     await check.getByRole("button", { name: review.send }).click();
     await expect(check.getByRole("button", { name: review.sending })).toBeDisabled();
+    await expect(choice(check, copy.whom.both)).toBeDisabled();
     await expect(drawer.getByRole("button", { name: CLOSE })).toHaveCount(0);
     expect(await check.boundingBox()).toEqual(before);
     await page.keyboard.press("Escape");
@@ -364,7 +505,7 @@ for (const size of [
     await expect(drawer.getByRole("button", { name: CLOSE })).toBeVisible();
   });
 
-  test(`gives a client's site and app use on How they found us, at ${String(size.width)}`, async ({ page }) => {
+  test(`gives a client's site and app use on How they found us, ${at}`, async ({ page }) => {
     await page.setViewportSize(size);
     await openClient(page, `/clients/${CLIENT.id}/referrals`, { "GET /api/clients/{id}/usage": json(USAGE) });
     await expect(page.getByRole("heading", { name: siteUse.title })).toBeVisible();
@@ -393,7 +534,7 @@ for (const size of [
     expect(await axeViolations(page)).toEqual([]);
   });
 
-  test(`gives a client's use beside their chat, its title on it as a field's label on its box, at ${String(size.width)}`, async ({
+  test(`gives a client's use beside their chat, its title on it as a field's label on its box, ${at}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -437,11 +578,10 @@ for (const size of [
 }
 
 test("draws no PostHog cohorts while none is marked for the console", async ({ page }) => {
-  await answer(page, { ...BOTH, "GET /api/cohorts": json({ cohorts: [] }) });
   const read = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/cohorts");
-  await page.goto("/cohorts");
+  await openPage(page, { "GET /api/cohorts": json({ cohorts: [] }) });
   await read;
-  await expect(page.getByRole("button", { name: copy.open(SAW_TIMES) })).toBeVisible();
+  await expect(opens(page, SAW_TIMES)).toBeVisible();
   await expect(page.getByRole("region", { name: copy.title })).toHaveCount(0);
 });
 
@@ -450,29 +590,45 @@ for (const [who, cohort, refused] of [
   ["the rest by someone who may only look", SAW_TIMES, "POST /api/lead-groups/{id}/sends"],
 ] as const) {
   test(`offers no message to ${who}, only the call list`, async ({ page }) => {
-    await answer(page, {
-      ...BOTH,
-      "GET /api/lead-groups/{id}": json(LEADS),
-      "GET /api/whoami": allBut((call) => call === refused),
-    });
-    await page.goto("/cohorts");
-    await page.getByRole("button", { name: copy.open(cohort) }).click();
+    await openPage(page, { "GET /api/whoami": allBut((call) => call === refused) });
+    await expect(page.getByRole("button", { name: copy.calls.openFor(cohort) })).toBeVisible();
+    await expect(page.getByRole("button", { name: copy.send.openFor(cohort) })).toHaveCount(0);
+    await opens(page, cohort).click();
     const drawer = page.getByRole("dialog");
-    await expect(drawer.getByRole("button", { name: copy.calls.open })).toBeVisible();
-    await expect(drawer.getByRole("button", { name: copy.send.open })).toHaveCount(0);
+    await expect(way(drawer, copy.calls.open)).toBeVisible();
+    await expect(way(drawer, copy.send.open)).toHaveCount(0);
   });
 }
 
 test("says a template WhatsApp has not approved cannot go yet", async ({ page }) => {
-  await answer(page, {
-    ...BOTH,
-    "GET /api/cohorts/{id}": json(MEMBERS),
-    "POST /api/cohorts/{id}/sends": fails(409, "template_awaiting"),
-  });
-  await page.goto("/cohorts");
-  await page.getByRole("button", { name: copy.open("Booked, never paid") }).click();
-  await page.getByRole("dialog").getByRole("button", { name: copy.send.open }).click();
+  await openPage(page, { "POST /api/cohorts/{id}/sends": fails(409, "template_awaiting") });
+  await opens(page, PAID_LATER).click();
+  await way(page.getByRole("dialog"), copy.send.open).click();
   const check = page.getByRole("group", { name: copy.send.question });
   await expect(check).toContainText(copy.send.errors.template_awaiting);
   await expect(check.getByRole("button", { name: review.send })).toBeDisabled();
+});
+
+test("keeps both tables and a cohort's list on the screen at every width", async ({ page }) => {
+  await openPage(page);
+  /** How far anything in it runs past its own side, a table's scroll included. */
+  const past = (of: Locator) =>
+    of.evaluate((whole) =>
+      Math.max(
+        ...[whole, ...whole.querySelectorAll("table")].map((each) => {
+          const box = each === whole ? each : (each.parentElement ?? each);
+          return box.scrollWidth - box.clientWidth;
+        }),
+      ),
+    );
+  for (const width of [1440, 1280, 1024, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await past(page.getByRole("main")), `the page at ${String(width)}`).toBeLessThanOrEqual(0);
+    await opens(page, SAW_TIMES).click();
+    const drawer = page.getByRole("dialog");
+    await expect(person(drawer, "Asha Rao")).toBeVisible();
+    expect(await past(drawer), `its list at ${String(width)}`).toBeLessThanOrEqual(0);
+    await drawer.getByRole("button", { name: CLOSE }).click();
+    await expect(drawer).toHaveCount(0);
+  }
 });

@@ -2,9 +2,14 @@
 // reached us, in the page's order, an empty one too; someone in a cohort of either kind; those of them to call; and what
 // a message to them would do, and does. Every name and number is made up.
 
-import type { CohortMember, CohortSendResult, Lead, LeadGroupList } from "../../apps/ops/src/cohorts/cohorts-api.ts";
-import { isOneOf } from "../../src/lib/one-of.ts";
-import { LEAD_GROUP_IDS, REACHED_STATUSES, type LeadGroupId } from "../../src/policy/lead-groups.ts";
+import type { OpsReply } from "../answer.ts";
+import { isOneOf } from "../../../src/lib/one-of.ts";
+import { LEAD_GROUP_IDS, REACHED_STATUSES, type LeadGroupId } from "../../../src/policy/lead-groups.ts";
+
+type LeadGroupList = OpsReply<"/api/lead-groups">;
+type Lead = OpsReply<"/api/lead-groups/{id}">["leads"][number];
+type CohortMember = OpsReply<"/api/cohorts/{id}">["members"][number];
+type CohortSendResult = OpsReply<"/api/cohorts/{id}/sends", "post">;
 
 const NOBODY = { booked: 0, contacted: 0, not_contacted: 0, dont_contact: 0, lost: 0 };
 
