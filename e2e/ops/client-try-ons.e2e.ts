@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { clients } from "../../apps/ops/src/content.ts";
-import { tryOns as copy } from "../../apps/ops/src/content/try-ons.ts";
+import { tryOnChosen, tryOns as copy } from "../../apps/ops/src/content/try-ons.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_PHOTOS, READ_RECORD, VIEW_PHOTOS } from "./clients-fixtures.ts";
@@ -35,7 +35,7 @@ test("shows each as a pair with what was chosen and when, and says which image i
   await openPhotos(page);
   await expect(pairs(page)).toHaveCount(3);
   const [first, second, third] = [pairs(page).nth(0), pairs(page).nth(1), pairs(page).nth(2)];
-  await expect(first).toContainText("Crown, black");
+  await expect(first).toContainText(String(tryOnChosen("crown", "black")));
   await expect(first).toContainText("1 Nov 2026");
   await expect(first.getByText(copy.names.photo, { exact: true })).toBeVisible();
   await expect(first.getByText(copy.names.look, { exact: true })).toBeVisible();
