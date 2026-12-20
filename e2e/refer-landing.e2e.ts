@@ -440,7 +440,7 @@ test("the page does not scroll sideways, whatever the pincode says", async ({ pa
   for (const pincode of [SERVED.pincode, UNSERVED.pincode]) {
     await page.getByLabel(referralCopy.referral.pincode.label).fill(pincode);
     await page.getByRole("button", { name: referralCopy.referral.pincode.check }).click();
-    await expect(page.getByRole("button", { name: /Book the consultation|Add me to the list/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Book the demo|Add me to the list/ })).toBeVisible();
     const width = page.viewportSize()?.width ?? 0;
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.getByRole("button", { name: referralCopy.referral.pincode.changeLabel }).click();

@@ -155,7 +155,7 @@ export async function bookBoardAt(page: Page, state: BookBoardState): Promise<vo
   if (state === "address") return;
   await board.locator("#flat").fill("B-1204");
   await board.locator("#bld").fill("Palm Grove Society");
-  await board.getByRole("button", { name: "Book the demo" }).click();
+  await board.getByRole("button", { name: "Book the consultation" }).click();
   await board.locator(".otp input").fill("123456");
   await board.getByRole("button", { name: "Confirm and book" }).click();
 }

@@ -56,7 +56,8 @@ test("Home with nothing booked offers the service of their own hair patch beneat
   await expect(page.getByRole("dialog", { name: WHEN_STEP }).locator(OPEN_TIMES).first()).toBeVisible();
   await continueToPayment(page);
   const review = page.getByRole("dialog", { name: appCopy.booking.pay.title });
-  await expect(review).toContainText("Service, your own hair patch");
+  // The service by the name ops gave it.
+  await expect(review).toContainText("Service, your own patch");
   await expect(review.getByRole("button", { name: appCopy.booking.pay.pay("Rs. 1,200") })).toBeVisible();
 });
 

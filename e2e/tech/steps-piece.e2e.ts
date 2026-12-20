@@ -825,7 +825,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     fake.type = "first_fit";
     fake.oneVisit = true;
     await page.goto(`/jobs/${JOB_ID}`);
-    await expect(page.getByText(/consultation and fit/)).toBeVisible();
+    await expect(page.getByText(/demo and fit/)).toBeVisible();
     await expect(page.getByText(techCopy.badges.at_visit)).toBeVisible();
   });
 });

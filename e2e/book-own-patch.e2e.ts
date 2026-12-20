@@ -91,7 +91,7 @@ test("says where their link is when they come back from Razorpay, while it can b
   expect(await axeViolations(page)).toEqual([]);
   // It is of their own patch alone.
   await plans(page)
-    .getByRole("radio", { name: /^Consultation and fit/ })
+    .getByRole("radio", { name: /^Demo and fit/ })
     .check();
   await expect(line).toHaveCount(0);
   await ownPatch(page).check();
