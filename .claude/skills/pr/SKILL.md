@@ -12,18 +12,19 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 
 1. `git fetch --no-auto-maintenance origin main`: worktrees share one git store, and git's own clean-up running during
    another session's fetch has dropped objects from it.
-2. Read row `<n>` and its section in `docs/planner/PLAN.md` on `origin/main` (`git show origin/main:<path>`), and the
-   tickets it links, not the main folder's copy. Stop if it has no such pull request (the plan's own pull request
-   must merge first: the worker moves its tickets), or if a pull request it needs first has not merged:
-   `gh pr list --state merged --head '<branch>' --json isCrossRepository`, with the branch as Needs first names it (a
-   plan drops merged rows, so never look it up in the table), a fork's pull request not counted, and a stop if `gh`
-   fails. If `../web-pr-<n>` or the branch is there already, stop and say so: `/pr` in that folder carries on the work.
+2. Read row `<n>` and its section in `docs/planner/PLAN.md`, and the tickets it links, on the last plan's branch: a
+   local one, found as `/planner` step 1.2 says (`git show '<plan branch>:<path>'`). Never the main folder's copy or the
+   one on `main`, which holds no plan. Stop if it has no such pull request, or if a pull request it needs first has not
+   merged: `gh pr list --state merged --head '<branch>' --json isCrossRepository`, with the branch as Needs first names
+   it (a plan drops merged rows, so never look it up in the table), a fork's pull request not counted, and a stop if
+   `gh` fails. If `../web-pr-<n>` or the branch is there already, stop and say so: `/pr` in that folder carries on the
+   work.
 3. `git -c maintenance.auto=false -c gc.auto=0 worktree add ../web-pr-<n> -b '<branch from PLAN.md>' origin/main`.
 4. In `../web-pr-<n>`: `npm ci > .handoff-logs/npm-ci.log 2>&1` (make the folder first) and read only the log's
    last lines.
-5. Write `../web-pr-<n>/HANDOFF.md` from the template below: the PLAN.md section and every linked ticket copied in
-   full, so the worker never needs the main folder. Give it a port slot: the lowest of 1 to 9 that no other
-   `../web-pr-*` worktree holds, read from each one's `HANDOFF.md` Ports line (`git worktree list`; slot =
+5. Write `../web-pr-<n>/HANDOFF.md` from the template below: the PLAN.md section and every linked ticket copied in full,
+   and the plan's branch named, so the worker never needs the main folder. Give it a port slot: the lowest of 1 to 9
+   that no other `../web-pr-*` worktree holds, read from each one's `HANDOFF.md` Ports line (`git worktree list`; slot =
    (MM_API_PORT − 8787) / 1000); if all nine are held, stop and tell the owner. Its Ports are the defaults plus
    `1000 × <slot>`. Worktrees run at the same time, and a browser test reuses whichever server already holds its port,
    so on shared ports it would test another worktree's code. Slots 1 to 9 stay clear of every other scheme: the
@@ -36,7 +37,8 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 
 1. Read `HANDOFF.md` whole, then only the files it names, in the ranges it names. Read nothing else until the
    progress log says what is next.
-2. Work from the progress log's Next line. Commit as you go, one thing per commit (`CONTRIBUTING.md`), staging the
+2. Work from the progress log's Next line. The first commit copies this pull request's tickets from the plan's branch, as
+   the Rules in `HANDOFF.md` say. Commit as you go, one thing per commit (`CONTRIBUTING.md`), staging the
    files by name: never `git add -A`, `git add .` or a folder.
 3. Keep context small: read files in ranges (`grep -n`, then `sed -n`), never a whole file past 300 lines; send any
    long output (tests, builds, installs, logs) to a file in `.handoff-logs/` and read it with `tail` or `grep`.
@@ -56,11 +58,12 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    on, then tell the owner: start a new Claude Code session in this folder and type `/pr`. In a `/master` run, when work
    is left and nothing is needed from the owner, set `Status: handover` instead and stop: the master starts the fresh
    session. A stop on `question`, `stuck` or `pr-open` keeps that word, or the owner is never told.
-7. When Done when is met, first move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv`
-   and commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
-   review is a new head and needs another). Leave `PLAN.md` alone: its links still name `tickets/`, which
-   `test/node/tooling/planner.test.ts` accepts for a ticket moved to `done/`, and two workers editing its rows would
-   clash. Open it ready, not as a draft, and only once the three reviewers have passed: it merges itself once CI passes, and
+7. When Done when is met, first move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv` and
+   commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
+   review is a new head and needs another). Never add `docs/planner/PLAN.md`: the plan stays on its own local branch.
+   Write the description to `.handoff-logs/pr-body.md` and pass it with `gh pr create --body-file`: what refuses a
+   worker the labels matches `--label` and ` -l` anywhere in the command, an inline `--body` included.
+   Open it ready, not as a draft, and only once the three reviewers have passed: it merges itself once CI passes, and
    goes to staging (`CONTRIBUTING.md`, "Mark it ready"). Never merge it yourself, add the `reviewed` label or take
    `hold-for-review` off: the labels are the owner's. Once the pull request is open, set
    `Status: pr-open <its address>`.
@@ -93,7 +96,7 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 
 Status: building
 
-Branch: <branch>. Worktree: ../web-pr-<n>. Started: <date>.
+Branch: <branch>. Worktree: ../web-pr-<n>. Plan branch: <plan-yyyy-mm-dd>. Started: <date>.
 
 ## Goal
 <the PLAN.md section's Change and Done when, as written>
@@ -113,6 +116,9 @@ MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT
 
 ## Rules
 - The tickets are the owner's confirmed meaning. Build nothing they do not call for; ask instead.
+- The plan and its tickets are on the local plan branch above, never on main. The first commit copies this pull
+  request's tickets from it: git checkout '<plan branch>' -- <each ticket's path>. At Done when, git mv them to
+  docs/planner/done/. Never add docs/planner/PLAN.md.
 - Read in ranges; long output to .handoff-logs/.
 - Every dev server, build and browser test runs with the Ports above set. Keep the Ports line as written: /pr start
   reads it to know this worktree's slot is held.
@@ -128,7 +134,7 @@ MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT
   Never force-push, reset, branch -D or clean.
 
 ## Progress
-- Next: <the first step>
+- Next: copy the tickets from the plan branch (Rules) and commit, then <the first step>
 
 ## Decisions
 

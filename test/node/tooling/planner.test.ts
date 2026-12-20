@@ -184,6 +184,18 @@ describe("the plan", () => {
     expect(master).not.toMatch(/gh run list[^`]*--branch/);
   });
 
+  // The owner, 20 December 2026: no pull request for a plan. main's PLAN.md is only the shape, so a skill that read it
+  // there would find no plan.
+  it("is read from its own local branch, never from main", () => {
+    const skill = (name: string) => readFileSync(join(".claude", "skills", name, "SKILL.md"), "utf8");
+    for (const name of ["planner", "pr", "master"]) {
+      expect(skill(name), name).toMatch(/git show '<(that|plan) branch>:(docs\/planner\/PLAN\.md|<path>)'/);
+      expect(skill(name), name).not.toMatch(/origin\/main:docs\/planner\/PLAN\.md|PLAN\.md` on `origin\/main`/);
+    }
+    expect(skill("planner")).toContain("Push nothing and open no pull request");
+    expect(skill("pr")).toContain("git checkout '<plan branch>' --");
+  });
+
   it("has the four skills that write, build and run it", () => {
     for (const skill of ["ask", "planner", "pr", "master"]) {
       const file = join(".claude", "skills", skill, "SKILL.md");

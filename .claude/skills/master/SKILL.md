@@ -16,9 +16,9 @@ short.
 
 ## 0. Where things stand
 
-Run `node scripts/dev/planner-workers.ts status` and read `docs/planner/PLAN.md` on `origin/main` (`git show`). If
-there is any worker, go to step 4 first, then come back for any new asks. `wait` tells of each thing
-once, so act on what `status` shows as well:
+Run `node scripts/dev/planner-workers.ts status` and read the plan: `PLAN.md` on the last plan's branch, found as
+`/planner` step 1.2 says (`git show '<that branch>:docs/planner/PLAN.md'`), never the one on `main`. If there is any worker, go to step 4 first, then come back for any new asks. `wait` tells of each thing once, so act on
+what `status` shows as well:
 
 - **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 8, the last: treat that as **stuck**.
 - **ended**, with `pr-open`: do step 4's **pr-open** line for it if it is still open, then "Pull requests on their way".
@@ -45,10 +45,8 @@ For each ask, one at a time:
 
 When the asks are done, follow `.claude/skills/planner/SKILL.md`. Its step 1.6 code reading goes to a subagent that
 returns which tickets touch the same files. Show the owner the plan and get their yes; on a no, change it and show it
-again. Leave out its closing line about `/pr start`: you run that too. Tell the owner the workers start once the plan's
-own pull request has merged. It merges once its checks pass; until then nothing can start, as `/pr start` reads the plan
-from `main`. Check with `gh pr view <its address> --json state` between waits (step 4), and tell the owner if it is still
-open after an hour.
+again. Leave out its closing line about `/pr start`: you run that too. The plan stays on its local branch, with no pull
+request of its own, so go straight on to step 3.
 
 ## 3. Start workers
 
