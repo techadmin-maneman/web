@@ -12,8 +12,8 @@ import {
 } from "./access.ts";
 import { AREAS, type Area } from "./areas.ts";
 import { routeNeed, ROUTES, SIGNED_IN, type RouteNeed } from "./console-routes.ts";
-import { rolesAllow, type HeldRole } from "./roles.ts";
-import { forALead } from "./route-need.ts";
+import { followsLeads, rolesAllow, type HeldRole } from "./roles.ts";
+import { forALead, inOwnPlaces } from "./route-need.ts";
 
 /** The areas a need is asked in; a need that names none is met by no role. */
 function areasOf(need: RouteNeed): readonly Area[] {
@@ -46,6 +46,15 @@ export function reached(access: CallerAccess, need: RouteNeed): PlacesReached {
     areasOf(need).some((area) => rolesAllow([role], { area, level: need.level, where: "anywhere", zoneOf })),
   );
   return { kind: "cities", cities: new Set(reaching.flatMap((role) => citiesIn(role.place, zoneOf))) };
+}
+
+/**
+ * Where a lead's page tells the caller which client the lead may be: by a role that views Clients & Care for more than
+ * following up leads (docs/decisions/0419-a-number-not-checked.md).
+ */
+export function seesClients(access: CallerAccess): PlacesReached {
+  const roles = access.roles.filter((role) => !followsLeads(role.levels));
+  return reached({ ...access, roles }, inOwnPlaces("clients_care", "view"));
 }
 
 /** Every place the caller reaches anything at View: the cities the console offers them to narrow to. */

@@ -371,6 +371,8 @@ describe("Book, in the form", () => {
       { type: "consultation", status: "scheduled", window_start: "2026-09-23T06:00:00.000Z" },
     ]);
     expect(await rows("SELECT booked_from FROM slot_holds")).toEqual([{ booked_from: "whatsapp" }]);
+    // No code was asked for, so none is said to have proved the number.
+    expect(await rows("SELECT number_proved_at FROM leads")).toEqual([{ number_proved_at: null }]);
     expect(await rows("SELECT kind FROM outbound_messages")).toEqual([{ kind: "consultation_confirmation" }]);
     expect(await rows("SELECT flat, line1, locality, city, pincode, landmark FROM addresses")).toEqual([
       {

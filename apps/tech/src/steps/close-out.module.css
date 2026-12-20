@@ -125,6 +125,11 @@
   color: var(--ui-text);
 }
 
+/* A line waiting for its first words takes no room. */
+.said:empty {
+  margin: 0;
+}
+
 .asks {
   display: flex;
   flex-wrap: wrap;

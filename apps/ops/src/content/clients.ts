@@ -154,6 +154,8 @@ export const clients = {
     sameAs: (name: string, number: string) =>
       keptWhole(`Possibly the same person as ${name}, ${number}: one digit apart.`),
     sameAsNumber: (number: string) => keptWhole(`Possibly the same person as ${number}: one digit apart.`),
+    /** For staff who see leads only, where the other record is a client: they are told of them, not who they are. */
+    sameAsAClient: "Possibly the same person as a client: one\u00a0digit\u00a0apart.",
     openSameAs: (name: string) => keptWhole(`Open ${name}`),
   },
   /** The four figures at the right of a client's page. */

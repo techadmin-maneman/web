@@ -220,6 +220,13 @@ describe("the Payment owed task", () => {
 });
 
 describe("POST /api/payment-links/:id/resend", () => {
+  const notSent = async () =>
+    (
+      await env.DB.prepare(
+        "SELECT surface, subject_kind, detail FROM audit_log WHERE action = 'payment.link_not_sent'",
+      ).all()
+    ).results;
+
   function resend(payments: PaymentsProvider = createStubPayments(), id = LINK) {
     const app = appFor("local", fakeDependencies({ payments }), {}, "ops");
     return request(app, `/api/payment-links/${id}/resend`, {
@@ -236,6 +243,17 @@ describe("POST /api/payment-links/:id/resend", () => {
     expect(answer.status).toBe(200);
     expect(await answer.json()).toEqual({ outcome: "resent" });
     expect(payments.made.resent).toEqual(["plink_made"]);
+    expect(await notSent()).toEqual([]);
+  });
+
+  it("logs that nothing was sent where the link has closed, in place of the call's own line", async () => {
+    await offerNatural();
+    await fittedWithLink();
+    await env.DB.prepare("UPDATE payment_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    const payments = createStubPayments();
+    expect(await (await resend(payments)).json()).toEqual({ outcome: "closed" });
+    expect(payments.made.resent).toEqual([]);
+    expect(await notSent()).toEqual([{ surface: "ops", subject_kind: "appointment", detail: '{"outcome":"closed"}' }]);
   });
 
   it("makes now a link the close could not have made, and keeps its address", async () => {

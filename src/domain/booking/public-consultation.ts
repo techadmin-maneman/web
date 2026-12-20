@@ -17,6 +17,7 @@ import { bookedByRequest, tooSoon } from "./site-today.ts";
 import { loadSlotSchedule } from "./slot-times.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
 import { type NotBookedFromSite, typedAddress } from "../../policy/site-booking.ts";
+import { keepNumberProved } from "../clients/number-checked.ts";
 import { type Address, currentAddress, firstAddressStatement } from "../clients/profile.ts";
 import { testRecordAtCreation } from "../../policy/staging-test-records.ts";
 import { pincodeOf, takesNewClientsOn, type Pincode } from "../clients/service-area.ts";
@@ -372,6 +373,21 @@ function consultationInvite(
   });
 }
 
+/** Whether a code proved the number: a form inside WhatsApp asks for none. */
+const enteredACode = (request: ConsultationRequest): boolean => request.numberCodeId !== null;
+
+/**
+ * Who holds the number, if anyone: kept as proved by the code, whatever they are then answered. Someone new has theirs
+ * kept with their lead.
+ */
+async function holderOf(form: FormRequest, request: ConsultationRequest, mobile: string): Promise<string | null> {
+  const [personId] = await Promise.all([
+    personWithMobile(form.db, mobile),
+    enteredACode(request) ? keepNumberProved(form.db, { mobile, now: form.now, log: form.log }) : null,
+  ]);
+  return personId;
+}
+
 /** The booking's lead, for the CRM: who asked, for which day, at which pincode, and how they came. */
 function consultationLead(
   form: FormRequest,
@@ -391,6 +407,7 @@ function consultationLead(
     date: request.date,
     attribution: request.attribution,
     served: true,
+    numberProved: enteredACode(request),
     now: form.now,
   });
 }
@@ -427,7 +444,7 @@ export async function bookConsultation(
   // otherwise booking goes through WhatsApp, and what the person asked for waits for ops.
   const visitAt = (where: string) =>
     form.selfServeBooking ? siteVisit(db, request.plan, request.date, where) : Promise.resolve(null);
-  const [knownId, visitTyped] = await Promise.all([personWithMobile(db, checked.mobile), visitAt(request.pincode)]);
+  const [knownId, visitTyped] = await Promise.all([holderOf(form, request, checked.mobile), visitAt(request.pincode)]);
   const { saved, savedPincode, outside } = await savedPlaceOf(db, knownId);
   let earlier: string | null = null;
   if (knownId !== null) {

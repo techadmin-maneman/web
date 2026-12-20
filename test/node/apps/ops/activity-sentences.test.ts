@@ -108,6 +108,7 @@ describe("the lists that narrow the log", () => {
     expect(doneByAction("discount_code.remove")).toBe("changed");
     expect(doneByAction("data.export")).toBeNull();
     expect(doneByAction("photo.view")).toBeNull();
+    expect(doneByAction("payment.link_not_sent")).toBeNull();
   });
 });
 
@@ -121,6 +122,21 @@ describe("an entry as a sentence", () => {
     );
     expect(sentenceText(said)).toBe("Ops Lead cancelled a visit for Neha Kapoor");
     expect(said.named?.opens).toEqual({ kind: "visit", id: "a-1" });
+  });
+
+  it("says nothing was sent where a payment link sent again went nowhere, by ops or from the technician's close", () => {
+    const notSent = {
+      action: "payment.link_not_sent",
+      subject: { kind: "appointment", id: "a-1", label: "Neha Kapoor" },
+      detail: { outcome: "closed" },
+    } as const;
+    expect(sentenceText(sentenceOf(entry(notSent)))).toBe(
+      "Ops Lead tried to send a payment link to Neha Kapoor again, but nothing was sent",
+    );
+    const technician = { kind: "technician", id: "t-1", name: "Sandeep Yadav" } as const;
+    expect(sentenceText(sentenceOf(entry({ ...notSent, surface: "tech", actor: technician })))).toBe(
+      "Sandeep Yadav tried to send a payment link to Neha Kapoor again, but nothing was sent",
+    );
   });
 
   it("names a technician's visit by its client, and the technician by their own page", () => {

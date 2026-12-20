@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Notice } from "@maneman/ui/Notice";
 import { apiNow } from "@maneman/web-kit/clock";
 import { fullDate, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { joinedEnds } from "@maneman/web-kit/kept-whole";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { hasNumber } from "@rules/lib/has-number.ts";
 import { useMemo, type ReactNode } from "react";
@@ -21,6 +22,7 @@ import { STAGE_TONES } from "../lib/client-states.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { clientPath } from "../route.ts";
 import type { Booking } from "./BookOne.tsx";
+import styles from "./client-screen.module.css";
 
 /**
  * The day they first booked, or, until they do, the day they became a lead: their record's first, where nothing else
@@ -60,14 +62,9 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
   };
 }
 
-/**
- * A link's words with its first two and its last two kept together ("Open Devansh Kohli" whole), so neither "Open" nor a
- * surname stands alone on a line, while a long name may still break between its middle words.
- */
-const joinedEnds = (words: string): string => words.replace(/ /, "\u00a0").replace(/ (?=\S+$)/, "\u00a0");
-
 /** Another record a mistyped number may have made of them, to open, where there is one (ADR 0419). */
 export function SameAs({ record }: { record: ClientRecord }) {
+  if (record.same_as_a_client) return <Notice tone="warning">{clients.head.sameAsAClient}</Notice>;
   const other = record.same_as;
   if (other === null) return null;
   // One with no name yet goes by their number, which the line then says once.
@@ -76,7 +73,10 @@ export function SameAs({ record }: { record: ClientRecord }) {
   return (
     <Notice tone="warning">
       {called === number ? clients.head.sameAsNumber(number) : clients.head.sameAs(called, number)}{" "}
-      <OpsLink to={clientPath(other.id, "follow-up")} className={textLinkLook({ inline: true })}>
+      <OpsLink
+        to={clientPath(other.id, "follow-up")}
+        className={textLinkLook({ inline: true, className: styles.sameAs })}
+      >
         {joinedEnds(clients.head.openSameAs(called))}
       </OpsLink>
     </Notice>

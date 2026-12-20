@@ -26,7 +26,7 @@ import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { failureReason, type Logger } from "../../log.ts";
-import { oneVisitLinkClosesAt } from "../../policy/one-visit.ts";
+import { linkClosed, oneVisitLinkClosesAt } from "../../policy/one-visit.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
@@ -348,6 +348,15 @@ export async function linkOfVisit(db: D1Database, appointmentId: string): Promis
   return row?.id ?? null;
 }
 
+/** The visit a payment link is for, by the link's own ID; null for no such link. */
+export async function visitOfOwnLink(db: D1Database, linkId: string): Promise<string | null> {
+  const row = await db
+    .prepare("SELECT appointment_id FROM payment_links WHERE id = ?1")
+    .bind(linkId)
+    .first<{ appointment_id: string }>();
+  return row?.appointment_id ?? null;
+}
+
 /**
  * Ops send a client's unpaid link again: Razorpay texts the link it made once more, or, for a visit booked in the app,
  * WhatsApp alone sends it; and a link the close could not have made is asked for now rather than at the cron's next run. A link already paid is not sent, nor one Razorpay
@@ -368,7 +377,7 @@ export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string,
   if (row.paid_at !== null) return "paid";
   if (row.refused_at !== null) return "refused";
   // Razorpay takes no payment on a link past its close, so sending it again sends nothing that could be paid.
-  if (row.closes_at !== null && row.closes_at <= now.toISOString()) return "closed";
+  if (linkClosed({ sentAt: row.sent_at, closesAt: row.closes_at }, now)) return "closed";
   if (row.razorpay_link_id === null) return askRazorpay({ db, deps, link: row, visit: fittedVisitOf(row), now });
   const client = await db.prepare("SELECT mobile_e164 FROM people WHERE id = ?1").bind(row.person_id).first<{
     mobile_e164: string;

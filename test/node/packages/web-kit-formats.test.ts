@@ -39,6 +39,7 @@ import {
   dotted,
   dottedWhole,
   formLine,
+  joinedEnds,
   keptWhole,
   messageWhole,
   plainSpaces,
@@ -415,6 +416,13 @@ describe("a line's values kept whole", () => {
       `बुकिंग है: सुबह${NB}11:30${NB}से दोपहर${NB}12। नहीं${NB}की।`,
     );
     expect(formLine("${data.heading}")).toBe("${data.heading}");
+  });
+
+  it("keeps a link's first two words together and its last two, and lets a long name break between", () => {
+    expect(joinedEnds("Open Devansh Kohli")).toBe(`Open${NB}Devansh${NB}Kohli`);
+    expect(joinedEnds("Open Venkata Subramanian Iyer")).toBe(`Open${NB}Venkata Subramanian${NB}Iyer`);
+    expect(joinedEnds("Open Devansh")).toBe(`Open${NB}Devansh`);
+    expect(joinedEnds("Open")).toBe("Open");
   });
 
   it("gives a drawn line back its plain spaces as it leaves the page", () => {

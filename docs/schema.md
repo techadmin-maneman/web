@@ -4696,7 +4696,7 @@ Triggers: `terms_acceptances_no_delete`, `terms_acceptances_no_update`.
 
 Everything that reached us carrying where it came from, a page of the site, a WhatsApp chat or a call, with its channel by the rule; a person's once their number names it (ADR 0288).
 
-Made by `0227_attribution.sql`; changed by `0285_instagram.sql`.
+Made by `0227_attribution.sql`; changed by `0285_instagram.sql`, `0287_touches_by_link_person.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4738,6 +4738,7 @@ Made by `0227_attribution.sql`; changed by `0285_instagram.sql`.
 Indexes:
 
 - `touches_by_link`: on (`link_id`), where `link_id IS NOT NULL`
+- `touches_by_link_person`: on (`link_id`, `person_id`)
 - `touches_by_person`: on (`person_id`, `at`), where `person_id IS NOT NULL`
 - `touches_by_visitor`: on (`visitor_id`, `at`), where `visitor_id IS NOT NULL`
 - `touches_one_per_landing`: unique on (`visitor_id`, `landing_key`), where `landing_key IS NOT NULL`

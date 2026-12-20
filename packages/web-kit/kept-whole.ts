@@ -28,6 +28,12 @@ export const areaWhole = (area: string): string => area.replace(/(\p{L}\.?) (?=\
 /** A line as WhatsApp draws it in a form: its values whole, and its last word kept with the one before, never alone. */
 export const formLine = (line: string): string => areaWhole(keptWhole(line)).replace(/ (?=\S+$)/, " ");
 
+/**
+ * A link's words with its first two and its last two kept together ("Open Devansh Kohli" whole), so neither "Open" nor a
+ * surname stands alone on a line, while a long name may still break between its middle words.
+ */
+export const joinedEnds = (words: string): string => words.replace(/ /, "\u00a0").replace(/ (?=\S+$)/, "\u00a0");
+
 /** A line of parts as drawn, "Lead · Gurgaon", each dot kept with the part before it: a wrapped line starts with a word. */
 export const dotsKept = (line: string): string => line.replaceAll(" · ", " · ");
 
