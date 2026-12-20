@@ -12,12 +12,9 @@ import { OWN_PATCH_TERMS } from "../../policy/own-patch.ts";
 
 const AcceptSchema = z
   .object({
-    wording: z
-      .enum(OWN_PATCH_TERMS)
-      .optional()
-      .openapi({
-        description: "The wording the app showed. An app that says none is one from when there was only the first",
-      }),
+    wording: z.enum(OWN_PATCH_TERMS).optional().openapi({
+      description: "The wording the app showed. An app that says none is one from when there was only the first",
+    }),
   })
   .strict()
   .openapi("OwnPatchAccept");
