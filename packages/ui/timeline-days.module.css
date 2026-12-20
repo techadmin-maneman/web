@@ -1,0 +1,159 @@
+/* A log newest first, a day at a time, and the filters above it (./TimelineDays.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* One line of filters, slid sideways where they run past its edge. */
+  .kinds {
+    display: flex;
+    gap: var(--sp-8);
+    overflow-x: auto;
+    padding: var(--sp-16) var(--sp-20);
+    border-bottom: var(--hairline) solid var(--ui-line);
+    scrollbar-width: none;
+  }
+
+  .kinds > * {
+    flex: none;
+  }
+
+  /* A mouse has no sideways swipe, so there it is given a bar to slide the line by. */
+  @media (hover: hover) and (pointer: fine) {
+    .kinds {
+      scrollbar-width: thin;
+    }
+  }
+
+  .days {
+    padding: var(--sp-4) var(--sp-20) var(--sp-20);
+  }
+
+  .foot {
+    margin-top: var(--sp-16);
+  }
+
+  .day {
+    margin: 0;
+    padding: var(--sp-20) 0 var(--sp-8);
+    font-size: var(--fs-13);
+    font-weight: var(--weight-semibold);
+    color: var(--ui-text-muted);
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .line {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--sp-28) minmax(0, 1fr) auto;
+    column-gap: var(--sp-12);
+    padding: var(--sp-8);
+    margin-inline: calc(var(--sp-8) * -1);
+    border-radius: var(--ui-radius-box);
+  }
+
+  /* The thread to the day's next mark. */
+  .line:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--sp-8) + var(--sp-28) + var(--sp-4));
+    bottom: calc(var(--sp-4) * -1);
+    left: calc(var(--sp-8) + var(--sp-28) / 2);
+    width: var(--hairline);
+    background: var(--ui-line);
+  }
+
+  .mark {
+    display: grid;
+    place-items: center;
+    width: var(--sp-28);
+    height: var(--sp-28);
+    border: var(--hairline) solid var(--ui-line-control);
+    border-radius: 50%;
+    background: var(--ui-raised);
+    color: var(--ui-text);
+  }
+
+  .ours {
+    border-color: var(--ui-strong);
+    background: var(--ui-strong);
+    color: var(--ui-raised);
+  }
+
+  .done {
+    border-color: var(--status-done);
+    background: var(--status-done);
+    color: var(--ui-raised);
+  }
+
+  .what {
+    margin: 0;
+    padding-top: var(--sp-4);
+    font-size: var(--fs-15);
+    font-weight: var(--weight-medium);
+    color: var(--ui-text);
+    overflow-wrap: anywhere;
+  }
+
+  .by {
+    font-size: var(--fs-14);
+    font-weight: var(--weight-regular);
+    color: var(--ui-text-muted);
+  }
+
+  .text {
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-15);
+    color: var(--ui-text);
+    overflow-wrap: anywhere;
+  }
+
+  .time {
+    padding-top: calc(var(--sp-4) + var(--sp-2));
+    font-size: var(--fs-13);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ui-text-muted);
+  }
+
+  .link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* The whole line opens the record its link names. */
+  .link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .line:has(.link):hover {
+    background: var(--ui-ground);
+  }
+
+  .line:hover .link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .link:focus-visible {
+    outline: none;
+  }
+
+  .line:has(.link:focus-visible) {
+    outline: var(--focus-width) solid var(--ui-strong);
+  }
+
+  @media (max-width: 600px) {
+    .kinds,
+    .days {
+      padding-inline: var(--sp-16);
+    }
+  }
+}

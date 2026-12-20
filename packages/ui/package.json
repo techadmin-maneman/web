@@ -83,6 +83,7 @@
     "./SelectionBar": "./SelectionBar.tsx",
     "./ChosenActions": "./ChosenActions.tsx",
     "./Timeline": "./Timeline.tsx",
+    "./TimelineDays": "./TimelineDays.tsx",
     "./PhotoPick": "./PhotoPick.tsx",
     "./Missing": "./Missing.tsx",
     "./StarRating": "./StarRating.tsx",

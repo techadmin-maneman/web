@@ -119,4 +119,24 @@ export const kit = {
   /** A row's own action, beside it on a desk. */
   act: "Assign",
   fold: "Fold",
+  log: "Timeline",
+  logShow: "Show",
+  logKinds: [
+    { kind: "all", name: "Everything", count: 3 },
+    { kind: "visit", name: "Visits", count: 2 },
+    { kind: "note", name: "Notes", count: 1 },
+  ] as const,
+  logDays: [
+    {
+      heading: "Today",
+      lines: [
+        { kind: "visit", what: "Service visit done", by: "Imran Qureshi", time: "10:34 am", tone: "done" },
+        { kind: "note", what: "Note", by: "Neha", text: "Prefers mornings.", time: "9:15 am", tone: "ours" },
+      ],
+    },
+    {
+      heading: "Yesterday",
+      lines: [{ kind: "visit", what: "Service visit booked", by: "Rohit", time: "5:10 pm", tone: "theirs" }],
+    },
+  ] as const,
 } as const;

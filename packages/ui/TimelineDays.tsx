@@ -1,0 +1,110 @@
+// A log newest first, a day at a time (docs/decisions/0242-client-record.md): each day a heading, each line what
+// happened under its kind's icon, with whose it was beside it and the time at its end. The mark is ringed for the
+// client's own line, filled in navy for ours and in green for what finished. Above it, TimelineKinds is the row of
+// filters, each with how many it shows, on one line that slides sideways. The log oldest first is ./Timeline.tsx.
+//
+//   <TimelineDays days={[{ key: "2026-11-14", heading: "Today", lines: [
+//     { key: "1", icon: ACTION_ICONS.calendar, what: "Visit done", to: path, by: "Imran", time: "10:34 am",
+//       tone: "done" }] }]} />
+
+import type { ReactNode } from "react";
+import { Icon } from "./Icon.tsx";
+import { Link } from "./router.tsx";
+import type { TimelineTone } from "./Timeline.tsx";
+import { ToggleButton } from "./ToggleButton.tsx";
+import styles from "./timeline-days.module.css";
+
+export interface TimelineLine {
+  readonly key: string;
+  /** Its kind's icon, one of ACTION_ICONS. */
+  readonly icon: string;
+  /** What happened. */
+  readonly what: string;
+  /** Its record's path, which the whole line opens. */
+  readonly to?: string | undefined;
+  readonly by?: string | undefined;
+  readonly text?: ReactNode;
+  readonly time: string;
+  readonly tone?: Exclude<TimelineTone, "waiting">;
+}
+
+export interface TimelineDay {
+  readonly key: string;
+  readonly heading: string;
+  readonly lines: readonly TimelineLine[];
+}
+
+const TONE = { theirs: undefined, ours: styles.ours, done: styles.done } as const;
+
+function Days({ days }: { readonly days: readonly TimelineDay[] }) {
+  return days.map((day) => (
+    <section key={day.key}>
+      <h3 className={styles.day}>{day.heading}</h3>
+      <ol className={styles.list}>
+        {day.lines.map((line) => (
+          <li key={line.key} className={styles.line}>
+            <span className={[styles.mark, TONE[line.tone ?? "theirs"]].filter(Boolean).join(" ")}>
+              <Icon d={line.icon} size="sm" />
+            </span>
+            <div>
+              <p className={styles.what}>
+                {line.to === undefined ? (
+                  line.what
+                ) : (
+                  <Link className={styles.link} to={line.to}>
+                    {line.what}
+                  </Link>
+                )}
+                {line.by !== undefined && <span className={styles.by}> · {line.by}</span>}
+              </p>
+              {line.text !== undefined && <p className={styles.text}>{line.text}</p>}
+            </div>
+            <span className={styles.time}>{line.time}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ));
+}
+
+/** The log, and beneath it `foot`, such as the button that shows what is earlier. */
+export function TimelineDays({ days, foot }: { readonly days: readonly TimelineDay[]; readonly foot?: ReactNode }) {
+  return (
+    <div className={styles.days}>
+      <Days days={days} />
+      {foot !== undefined && <div className={styles.foot}>{foot}</div>}
+    </div>
+  );
+}
+
+export interface TimelineKind<Kind extends string> {
+  readonly kind: Kind;
+  readonly name: string;
+  readonly count: number;
+}
+
+/** The filters above the log: one pressed at a time, the first of them everything. */
+export function TimelineKinds<Kind extends string>(props: {
+  readonly label: string;
+  readonly kinds: readonly TimelineKind<Kind>[];
+  readonly chosen: Kind;
+  readonly onChoose: (kind: Kind) => void;
+}) {
+  return (
+    <div className={styles.kinds} role="group" aria-label={props.label}>
+      {props.kinds.map(({ kind, name, count }) => (
+        <ToggleButton
+          key={kind}
+          filled
+          pressed={kind === props.chosen}
+          count={count}
+          onClick={() => {
+            props.onChoose(kind);
+          }}
+        >
+          {name}
+        </ToggleButton>
+      ))}
+    </div>
+  );
+}
