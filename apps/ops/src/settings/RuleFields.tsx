@@ -8,7 +8,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { NumberInput, Select, TextInput } from "@maneman/ui/Field";
-import { TimeInput } from "@maneman/ui/TimeInput";
+import { TimePicker } from "@maneman/ui/TimePicker";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState } from "react";
 import type { ChoiceRule, NumberRule, OpsSetting, SettingValue } from "../api.ts";
@@ -88,12 +88,11 @@ function FigureRow({ rule, figureKey, mayChange, onSaved }: RowProps & { readonl
         }}
       >
         {(control, typed, type) => (
-          <TimeInput
+          <TimePicker
             {...control}
+            label={single ? rule.title : keyLabel(rule, figureKey)}
             value={typed}
-            onChange={(event) => {
-              type(event.target.value);
-            }}
+            onTime={type}
           />
         )}
       </EditableRow>

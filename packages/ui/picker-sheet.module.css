@@ -1,0 +1,23 @@
+/* A picker's sheet (./PickerSheet.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  .sheet {
+    background: var(--ui-raised);
+    color: var(--ui-text);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--sp-12);
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--fs-20);
+    font-weight: var(--weight-semibold);
+  }
+}

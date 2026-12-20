@@ -1,6 +1,18 @@
 {
   "_note": "The technician app's own lines in Hindi, which the prototype's catalog (design/tech-redesign/strings-hi.json) does not word: states and refusals the prototype does not draw, and the words of the new parts. Read after the catalog, in the same way (apps/tech/src/lang/hindi.ts). Names, codes, product names, Rs. amounts and am/pm stay in English. Draft: have a native Hindi speaker review before launch.",
   "strings": {
+    "Dates": "तारीखें",
+    "Choose dates": "तारीखें चुनें",
+    "Yesterday": "कल",
+    "Last 7 days": "पिछले 7 दिन",
+    "This month": "इस महीने",
+    "Last month": "पिछले महीने",
+    "Custom": "अपनी तारीखें",
+    "Clear": "हटाएं",
+    "Previous month": "पिछला महीना",
+    "Next month": "अगला महीना",
+    "Type a day like 5 Nov.": "दिन ऐसे लिखें: 5 Nov.",
+    "Close panel": "बंद करें",
     "Close only if no one has answered.": "तभी बंद करें जब किसी ने जवाब न दिया हो।",
     "Next": "अगला",
     "Nothing to pay now.": "अभी कोई पेमेंट नहीं।",
@@ -573,6 +585,18 @@
   },
   "patterns": [
     {
+      "match": "^(.+) at the earliest\\.$",
+      "hi": "$1 या उसके बाद का दिन चुनें।"
+    },
+    {
+      "match": "^(\\d+) days$",
+      "hi": "$1 दिन"
+    },
+    {
+      "match": "^(.+) at the latest\\.$",
+      "hi": "$1 या उससे पहले का दिन चुनें।"
+    },
+    {
       "match": "^Received, of ([^·]+)$",
       "hi": "$1 में से मिले"
     },
@@ -909,7 +933,7 @@
       "hi": "कोड $1 पर भेजा गया"
     },
     {
-      "match": "^(\\d{1,2}(?: [A-Z][a-z]{2})?) to (\\d{1,2}(?: [A-Z][a-z]{2})?)$",
+      "match": "^((?:[A-Z][a-z]{2} )?\\d{1,2}(?: [A-Z][a-z]{2}(?: \\d{4})?)?) to ((?:[A-Z][a-z]{2} )?\\d{1,2}(?: [A-Z][a-z]{2}(?: \\d{4})?)?)$",
       "hi": "$1 से $2"
     },
     {

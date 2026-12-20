@@ -2,7 +2,7 @@
 
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
-import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
 import { placePhrasing } from "./settings-shell.ts";
 import { dispatch } from "./dispatch.ts";
 import { tasks } from "./tasks.ts";
@@ -564,8 +564,6 @@ export const settings = {
   /** No board draws the days no visit is offered. */
   blackouts: {
     title: "Closed days",
-    from: "From",
-    to: "To",
     /** A day closed in one city closes no other (docs/decisions/0119-blackouts-by-city-and-trained-fitters.md). */
     city: "City",
     everyCity: "Every city",
@@ -610,6 +608,7 @@ export const settings = {
     },
     errors: {
       not_permitted: NOT_PERMITTED,
+      days: WAITING_FOR.days,
       from: "The first day can’t be in the past.",
       to: "The last day must follow the first, within a month.",
       reason: "Up to 60 characters, starting with a letter or a digit.",

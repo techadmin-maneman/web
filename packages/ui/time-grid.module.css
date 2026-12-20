@@ -1,0 +1,180 @@
+/* The grid of hours a time's box opens (./TimeGrid.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* Over everything, where the script places it beside the box (./useBeside.ts). */
+  .popover {
+    --beside-x: 0;
+    --beside-y: 0;
+    --beside-room: 100dvh;
+
+    position: fixed;
+    inset: var(--beside-y) auto auto var(--beside-x);
+    z-index: var(--z-header);
+    max-width: calc(100% - 2 * var(--sp-8));
+    max-height: var(--beside-room);
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--ui-radius-box);
+    background: var(--ui-raised);
+    color: var(--ui-text);
+    font-size: var(--control-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grid {
+    display: flex;
+    gap: var(--sp-12);
+    padding: var(--sp-8);
+    outline: 0;
+  }
+
+  .column + .column {
+    padding-left: var(--sp-12);
+    border-left: var(--hairline) solid var(--ui-line);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: var(--sp-56) repeat(3, var(--tap));
+  }
+
+  .time {
+    display: grid;
+    place-items: center;
+    height: var(--sp-32);
+    border-radius: var(--ui-radius-box);
+    font-size: var(--fs-14);
+    color: var(--ui-text-muted);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .hour {
+    font-weight: var(--weight-medium);
+    color: var(--ui-text);
+  }
+
+  .between {
+    border-radius: 0;
+    background: var(--ui-shade);
+    color: var(--ui-text);
+  }
+
+  .over {
+    background: var(--ui-shade);
+    color: var(--ui-text);
+  }
+
+  .chosen {
+    background: var(--ui-strong);
+    font-weight: var(--weight-medium);
+    color: var(--ui-on-strong);
+  }
+
+  /* A typed minute's nearest quarter, ringed rather than filled, as it is not the time itself. */
+  .nearest {
+    box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
+    color: var(--ui-text);
+  }
+
+  .off {
+    opacity: var(--off-opacity);
+    font-weight: var(--weight-regular);
+    cursor: default;
+  }
+
+  .at {
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-12);
+    min-height: var(--tap);
+    padding: var(--sp-8) var(--sp-12);
+    border-top: var(--hairline) solid var(--ui-line);
+    white-space: nowrap;
+  }
+
+  .more {
+    margin-left: auto;
+  }
+
+  .quiet {
+    font-weight: var(--weight-regular);
+    color: var(--ui-text-muted);
+  }
+
+  .now {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    height: var(--sp-28);
+    padding: 0 var(--sp-12);
+    border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--toggle-radius, var(--ui-radius-box));
+    background: none;
+    color: var(--ui-text);
+    font: inherit;
+    font-size: var(--fs-14);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+
+  .now:hover {
+    background: var(--ui-shade);
+  }
+
+  /* On a phone the hours run wider than the sheet's other parts, so each quarter is a finger's width. */
+  .inSheet {
+    --box-date: 100%;
+
+    font-size: var(--control-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .inSheet .grid {
+    gap: var(--sp-4);
+    margin-inline: calc(-1 * var(--sp-12));
+    padding: var(--sp-24) 0 var(--sp-12);
+  }
+
+  /* One set of columns for all the rows, so a narrow phone's quarters still stand one beneath another. */
+  .inSheet .column {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(max-content, 1fr) repeat(3, minmax(0, var(--tap)));
+  }
+
+  .inSheet .column + .column {
+    padding-left: var(--sp-4);
+  }
+
+  .inSheet .row {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .inSheet .hour {
+    padding-inline: var(--sp-2);
+  }
+
+  .inSheet .time {
+    height: var(--tap);
+  }
+
+  .inSheet .foot {
+    padding: var(--sp-12) 0 0;
+  }
+
+  .inSheet .now {
+    height: var(--tap);
+  }
+}

@@ -7,6 +7,8 @@ import { listFilters } from "../../apps/ops/src/content/client-city.ts";
 import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
 import { leads as copy } from "../../apps/ops/src/content/leads.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
+import { daysButton } from "./period.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { answer, chooseCity, empty, fails, json, signedInLocally, type Answers } from "./fixtures.ts";
@@ -67,7 +69,7 @@ test("lists the next to contact first, narrowed by step and filter, the address 
   await expect(nameless).toContainText(copy.filters.patches.not_asked);
   await expect(page.getByText(copy.sub(6, 3))).toBeVisible();
   await expect(page.getByRole("search", { name: copy.find })).toBeVisible();
-  await expect(page.getByRole("group", { name: listFilters.joined })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByLabel(copy.filters.owner).selectOption({ label: "Pooja" });
@@ -91,6 +93,71 @@ test("lists the next to contact first, narrowed by step and filter, the address 
   await page.goBack();
   await expect(step(page, copy.steps.lost)).toBeChecked();
   await expect.poll(() => asked.at(-1)).toEqual({ step: "lost", owner: "pooja@maneman.test", city: "Delhi" });
+});
+
+// The filters' boxes have no room above them, their labels unseen; the calendar one opens shows its own.
+test("keeps the calendar's labels clear of its boxes, opened from the filters", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
+  const box = page.getByRole("group", { name: listFilters.joined }).getByLabel(DATES.from, { exact: true });
+  await expect(box).toHaveCSS("margin-top", "8px");
+});
+
+// A phone opens the calendar in a sheet, whose own entry in the history took the address with it as it went.
+test("keeps the days joined in a phone's address: a quick pick, and a day typed before Back closes the sheet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const asked = await open(page);
+  const filters = page.getByRole("dialog", { name: listFilters.open, exact: true });
+  const sheet = page.getByRole("dialog", { name: listFilters.joined, exact: true });
+  const openSheet = async () => {
+    await page.getByRole("button", { name: new RegExp(`^${listFilters.open}`) }).click();
+    await daysButton(filters, listFilters.joined).click();
+    await expect(sheet).toBeVisible();
+  };
+  const joined = (from: string, to: string) => ({ joined_from: from, joined_to: to });
+  const kept = async (days: Record<string, string>) => {
+    await expect(sheet).toHaveCount(0);
+    await expect.poll(() => Object.fromEntries(new URL(page.url()).searchParams)).toEqual(days);
+    await page.reload();
+    await expect.poll(() => asked.at(-1)).toEqual(days);
+  };
+  await openSheet();
+  await sheet.getByRole("button", { name: DATES.presets.last7 }).click();
+  await kept(joined("2026-12-08", "2026-12-14"));
+
+  await openSheet();
+  const from = sheet.getByLabel(DATES.from, { exact: true });
+  await from.fill("10 Dec 2026");
+  await from.press("Enter");
+  await page.goBack();
+  await kept(joined("2026-12-10", "2026-12-14"));
+});
+
+test("says the days joined on its filter, and takes them off by the filter's own cross", async ({ page }) => {
+  const asked = await open(page);
+  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
+  const panel = page.getByRole("group", { name: listFilters.joined });
+  await panel.getByRole("button", { name: DATES.presets.last7 }).click();
+  const joined = page.getByRole("button", { name: "Joined last 7 days", exact: true });
+  await expect(joined).toBeVisible();
+  await expect(page).toHaveURL(/joined_from=/);
+  expect(asked.at(-1)).toHaveProperty("joined_from");
+  await page.getByRole("button", { name: `${DATES.clear}: Joined last 7 days` }).click();
+  await expect(page.getByText(listFilters.anyJoined, { exact: true })).toBeFocused();
+  await expect(page).not.toHaveURL(/joined_from=/);
+});
+
+// The narrowest window that has two months, just past a phone's.
+test("draws both months whole, and Done, in a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: 601, height: 900 });
+  await open(page);
+  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
+  const panel = page.getByRole("group", { name: listFilters.joined });
+  await expect(panel.getByRole("grid")).toHaveCount(2);
+  for (const end of [panel.getByRole("grid").last(), panel.getByRole("button", { name: DATES.done })])
+    await expect(end).toBeInViewport({ ratio: 0.99 });
 });
 
 test("searches every page by name or number, the words never in the address", async ({ page }) => {
@@ -152,9 +219,7 @@ test("lists a phone's rows beneath the step chosen, the filters in a drawer that
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByRole("button", { name: listFilters.open, exact: true }).click();
-  // Which days the period is of is said, as it stands alone.
-  await expect(page.getByRole("dialog").getByText(listFilters.joined, { exact: true })).toBeVisible();
-  await expect(page.getByRole("group", { name: listFilters.joined })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(listFilters.anyJoined, { exact: true })).toBeVisible();
   await page.getByLabel(copy.filters.patch).selectOption("wears");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: listFilters.on(1), exact: true })).toBeFocused();

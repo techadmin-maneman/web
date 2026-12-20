@@ -39,6 +39,7 @@ import { kit as words } from "../content/kit.ts";
 import styles from "./kit.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
 import { ConsoleKit } from "./ConsoleKit.tsx";
+import { PickersKit } from "./PickersKit.tsx";
 import { CLOSE } from "../content.ts";
 
 const SIZES: readonly ButtonSize[] = ["action", "control", "small", "compact"];
@@ -372,6 +373,7 @@ export function KitScreen() {
       <Messages />
       <Labels />
       <Frames />
+      <PickersKit />
       <ConsoleKit />
     </main>
   );

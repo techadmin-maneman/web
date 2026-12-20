@@ -21,7 +21,7 @@ export type BookingScreen = (typeof BOOKING_SCREENS)[number];
 /** The form WhatsApp holds, by its ID; null until one is published, and Book opens the site's page instead. */
 export const BOOKING_FORMS: Readonly<Record<EnvironmentName, Readonly<Record<ChatLanguage, string>> | null>> = {
   local: null,
-  staging: { en: "1442005884588534", hi: "1167101839200780" },
+  staging: { en: "1540046521300316", hi: "29748465528083594" },
   production: { en: "1480023930864535", hi: "4921939078026255" },
 };
 

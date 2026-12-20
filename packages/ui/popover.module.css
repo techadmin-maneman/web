@@ -122,6 +122,10 @@
     translate: var(--panel-x) 0;
   }
 
+  .bare {
+    position: absolute;
+  }
+
   .above {
     top: auto;
     bottom: calc(100% + var(--sp-4));

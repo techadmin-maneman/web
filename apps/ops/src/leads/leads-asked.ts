@@ -1,6 +1,7 @@
 // What the Leads page is narrowed to, as its address has it, so a list narrowed one way can be bookmarked or sent to a
 // colleague: "/leads?step=lost&source=meta_ads". A name or a number searched for is never in it.
 
+import { keepAddress } from "@maneman/ui/page-address";
 import { isOneOf } from "@rules/lib/one-of.ts";
 import { CHANNEL_CODES } from "@rules/policy/channels.ts";
 import { LEAD_STEPS } from "@rules/policy/leads.ts";
@@ -42,5 +43,5 @@ export function keepLeadQuery(query: LeadQuery): void {
   const asked = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) asked.set(name, value);
   const search = asked.toString();
-  history.replaceState(history.state, "", search === "" ? location.pathname : `${location.pathname}?${search}`);
+  keepAddress(search === "" ? location.pathname : `${location.pathname}?${search}`);
 }

@@ -4,8 +4,10 @@
 // one keeps those days clear of visits. Asking needs signal, and says so without it.
 
 import { Button } from "@maneman/ui/Button";
+import type { DayRange } from "@maneman/ui/calendar-days";
+import { DateRangeField } from "@maneman/ui/DateRange";
 import { ErrorRef } from "@maneman/ui/ErrorRef";
-import { ChoiceGroup, DayInput, Field, Radio, TextInput } from "@maneman/ui/Field";
+import { ChoiceGroup, Field, Radio, TextInput } from "@maneman/ui/Field";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
@@ -25,46 +27,6 @@ import styles from "./leave.module.css";
 interface Problem {
   readonly words: string;
   readonly requestId: string | null;
-}
-
-/** The two days, side by side: the last no earlier than the first, and both from today on. */
-function Days(props: {
-  readonly today: string;
-  readonly from: string;
-  readonly to: string;
-  readonly onFrom: (day: string) => void;
-  readonly onTo: (day: string) => void;
-}) {
-  return (
-    <div className={styles.days}>
-      <Field label={copy.from}>
-        {(control) => (
-          <DayInput
-            {...control}
-            shown={sayNow(dayDate(props.from))}
-            min={props.today}
-            value={props.from}
-            onChange={(event) => {
-              props.onFrom(event.currentTarget.value);
-            }}
-          />
-        )}
-      </Field>
-      <Field label={copy.to}>
-        {(control) => (
-          <DayInput
-            {...control}
-            shown={sayNow(dayDate(props.to))}
-            min={props.from}
-            value={props.to}
-            onChange={(event) => {
-              props.onTo(event.currentTarget.value);
-            }}
-          />
-        )}
-      </Field>
-    </div>
-  );
 }
 
 const KINDS: readonly LeaveKind[] = ["casual", "sick", "privilege", "unpaid"];
@@ -106,8 +68,7 @@ function Ask(props: {
 }) {
   const { offline, onAsked } = props;
   const today = todayInIndia(apiNow());
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(today);
+  const [range, setRange] = useState<DayRange>({ from: today, to: today });
   const [kind, setKind] = useState<LeaveKind>("casual");
   const [note, setNote] = useState("");
   const [busy, once] = useOneAtATime();
@@ -116,7 +77,7 @@ function Ask(props: {
     once(async () => {
       setProblem(null);
       const why = note.trim();
-      const asked = { from, to, leave_type: kind };
+      const asked = { ...range, leave_type: kind };
       const answer = await api.askLeave(why === "" ? asked : { ...asked, note: why });
       if (answer.ok) {
         setNote("");
@@ -127,15 +88,16 @@ function Ask(props: {
     });
   return (
     <div className={styles.form}>
-      <Days
-        today={today}
-        from={from}
-        to={to}
-        onFrom={(day) => {
-          setFrom(day);
-          if (to < day) setTo(day);
-        }}
-        onTo={setTo}
+      <DateRangeField
+        sheet
+        whole
+        label={copy.dates}
+        min={today}
+        range={range}
+        cleared={{ from: today, to: today }}
+        shown={(day) => sayNow(dayDate(day))}
+        say={sayNow}
+        onRange={setRange}
       />
       <Kinds kind={kind} balances={props.balances} onKind={setKind} />
       <Field label={copy.note}>
@@ -156,13 +118,7 @@ function Ask(props: {
           {problem.requestId !== null && <ErrorRef requestId={problem.requestId} words={reference} />}
         </div>
       )}
-      <Button
-        variant="primary"
-        size="action"
-        busy={busy}
-        disabled={offline || from === "" || to === ""}
-        onClick={() => void ask()}
-      >
+      <Button variant="primary" size="action" busy={busy} disabled={offline} onClick={() => void ask()}>
         {offline ? copy.needsSignal : copy.ask}
       </Button>
     </div>

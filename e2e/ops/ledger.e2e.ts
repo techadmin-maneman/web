@@ -14,6 +14,7 @@ import { noShows } from "../../apps/ops/src/content/no-shows.ts";
 import { ledger as copy } from "../../apps/ops/src/content/ledger.ts";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
 import { firstShown, tables } from "../../packages/ui/words.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 
 const LEDGER = {
   from: "2026-08-23",
@@ -61,6 +62,16 @@ const LEDGER = {
   ],
   more_links: false,
 } satisfies OpsReply<"/api/payments/ledger">;
+
+// The filters' boxes have no room above them, their labels unseen; the sheet a phone opens from one shows its own.
+test("keeps the calendar's labels clear of its boxes on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
+  await page.goto("/ledger");
+  await page.getByRole("button", { name: new RegExp(`^${copy.between}: `) }).click();
+  const sheet = page.getByRole("dialog", { name: copy.between });
+  await expect(sheet.getByLabel(DATES.from, { exact: true })).toHaveCSS("margin-top", "8px");
+});
 
 // The redesign's figures above the ledger: the UPI payments to record say what makes one, and open their task.
 test("leads from the payments owed and the UPI to record to their tasks", async ({ page }) => {

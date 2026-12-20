@@ -11,7 +11,10 @@ import { classes } from "@maneman/ui/classes";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { NONE } from "@maneman/ui/calendar-days";
+import { DateRangeField } from "@maneman/ui/DateRange";
 import { ChoiceGroup, DateInput, Field, TextInput } from "@maneman/ui/Field";
+import { describedBy, Missing } from "@maneman/ui/Missing";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
 import { Button } from "@maneman/ui/Button";
 import { failedRequestId, useLoad } from "@maneman/ui/useLoad";
@@ -20,6 +23,7 @@ import { useCallback, useId, useState } from "react";
 import { type JobOnLeave, type StandingLeave, type TechnicianSummary } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { technicians } from "../content.ts";
+import { WAITING_FOR } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
 import { dispatchPath } from "../route.ts";
 import { CheckPanel } from "@maneman/ui/CheckPanel";
@@ -154,9 +158,9 @@ interface Entry {
 }
 
 /**
- * When the leave is: its first day, then whole days to a last day or part of that one day between two times, both ways
- * in view and the one not chosen quieter. A time typed chooses part of the day and lets go of a last day, which part of
- * one day cannot have; a last day typed chooses whole days.
+ * When the leave is: whole days, from one to another, or part of one day between two times, both ways in view and the one
+ * not chosen quieter. Part of a day keeps the first day chosen and lets go of the last, which it cannot have; days
+ * chosen again make it whole days.
  */
 function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (entry: Entry) => void }) {
   const name = useId();
@@ -164,76 +168,89 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
     setEntry({ ...entry, ...change, partDay: true, to: "" });
   };
   return (
+    <ChoiceGroup legend={copy.howLong} legendLook="hidden">
+      <RadioWithFields
+        name={name}
+        label={copy.wholeDays}
+        chosen={!entry.partDay}
+        onChoose={() => {
+          setEntry({ ...entry, partDay: false });
+        }}
+      >
+        <div className={form.fields}>
+          <DateRangeField
+            className={classes(form.field, styles.leaveDates)}
+            presets={false}
+            // The form opens where the button that asked for it stood, so the keyboard goes to its first field.
+            autoFocus
+            // Part of a day has no period: its day is in its own box.
+            range={entry.partDay ? NONE : { from: entry.from, to: entry.to }}
+            onRange={(days) => {
+              setEntry({ ...entry, ...days, partDay: false });
+            }}
+          />
+        </div>
+      </RadioWithFields>
+      <RadioWithFields
+        name={name}
+        label={copy.partDay}
+        chosen={entry.partDay}
+        onChoose={() => {
+          partOfDay({});
+        }}
+      >
+        <div className={form.fields}>
+          <Field className={form.field} label={copy.day}>
+            {(control) => (
+              <DateInput
+                {...control}
+                value={entry.from}
+                onChange={(event) => {
+                  partOfDay({ from: event.target.value });
+                }}
+              />
+            )}
+          </Field>
+          <TimeField
+            className={form.field}
+            label={copy.fromTime}
+            value={entry.fromTime}
+            onChange={(fromTime) => {
+              partOfDay({ fromTime });
+            }}
+          />
+          <TimeField
+            className={form.field}
+            label={copy.toTime}
+            value={entry.toTime}
+            start={entry.fromTime}
+            onChange={(toTime) => {
+              partOfDay({ toTime });
+            }}
+          />
+        </div>
+      </RadioWithFields>
+    </ChoiceGroup>
+  );
+}
+
+/** Record, which waits for the day or days still to choose and says so, and Cancel. */
+function LeaveActions(props: { sending: boolean; waitsFor: string | null; onCancel: () => void }) {
+  const { sending, waitsFor, onCancel } = props;
+  const waits = useId();
+  return (
     <>
-      <div className={form.fields}>
-        <Field className={form.field} label={copy.from}>
-          {(control) => (
-            <DateInput
-              {...control}
-              required
-              // The form opens where the button that asked for it stood, so the keyboard goes to its first field.
-              autoFocus
-              value={entry.from}
-              onChange={(event) => {
-                setEntry({ ...entry, from: event.target.value });
-              }}
-            />
-          )}
-        </Field>
+      <div className={shared.actions}>
+        <SubmitButton
+          className={shared.save}
+          disabled={sending || waitsFor !== null}
+          aria-describedby={describedBy(waits, waitsFor !== null)}
+        >
+          {sending ? copy.saving : copy.save}
+        </SubmitButton>
+        <CancelButton disabled={sending} onClick={onCancel} />
       </div>
-      <ChoiceGroup legend={copy.howLong} legendLook="hidden">
-        <RadioWithFields
-          name={name}
-          label={copy.wholeDays}
-          chosen={!entry.partDay}
-          onChoose={() => {
-            setEntry({ ...entry, partDay: false });
-          }}
-        >
-          <div className={form.fields}>
-            <Field className={form.field} label={copy.to}>
-              {(control) => (
-                <DateInput
-                  {...control}
-                  required={!entry.partDay}
-                  value={entry.to}
-                  onChange={(event) => {
-                    const to = event.target.value;
-                    setEntry({ ...entry, to, partDay: to === "" ? entry.partDay : false });
-                  }}
-                />
-              )}
-            </Field>
-          </div>
-        </RadioWithFields>
-        <RadioWithFields
-          name={name}
-          label={copy.partDay}
-          chosen={entry.partDay}
-          onChoose={() => {
-            partOfDay({});
-          }}
-        >
-          <div className={form.fields}>
-            <TimeField
-              className={form.field}
-              label={copy.fromTime}
-              value={entry.fromTime}
-              onChange={(fromTime) => {
-                partOfDay({ fromTime });
-              }}
-            />
-            <TimeField
-              className={form.field}
-              label={copy.toTime}
-              value={entry.toTime}
-              onChange={(toTime) => {
-                partOfDay({ toTime });
-              }}
-            />
-          </div>
-        </RadioWithFields>
-      </ChoiceGroup>
+      <Missing id={waits} what={waitsFor} />
     </>
   );
 }
@@ -258,6 +275,8 @@ function LeaveForm({
   });
   const [sending, once] = useOneAtATime();
   const [failed, setFailed] = useState<string | null>(null);
+  const noDays = entry.from === "" || (!entry.partDay && entry.to === "");
+  const missing = entry.partDay ? WAITING_FOR.day : WAITING_FOR.days;
 
   const send = () =>
     once(async () => {
@@ -307,12 +326,7 @@ function LeaveForm({
           )}
         </Field>
       </div>
-      <div className={shared.actions}>
-        <SubmitButton className={shared.save} disabled={sending}>
-          {sending ? copy.saving : copy.save}
-        </SubmitButton>
-        <CancelButton disabled={sending} onClick={onCancel} />
-      </div>
+      <LeaveActions sending={sending} waitsFor={noDays ? missing : null} onCancel={onCancel} />
       {failed !== null && <Refusal className={shared.error} said={failed} />}
     </form>
   );

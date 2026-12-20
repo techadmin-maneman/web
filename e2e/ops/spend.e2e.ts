@@ -117,7 +117,7 @@ test("adds up the entries that match, narrowed to a period, a month's own entry 
   await expect(entries(page)).toHaveCount(2);
   await expect(total(page)).toContainText("Rs. 15,000");
 
-  await bar(page).getByRole("button", { name: tables.clear }).click();
+  await bar(page).getByRole("button", { name: tables.clear, exact: true }).click();
   await expect(total(page)).toContainText("Rs. 40,000");
 });
 

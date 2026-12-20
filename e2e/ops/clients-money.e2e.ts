@@ -238,7 +238,7 @@ test("adds up what they paid, less what went back, and what a period comes to", 
   await between(paymentsBar(page), { from: "2027-10-01", to: "2027-10-31" });
   await expect(total).toHaveCount(0);
   await expect(paymentsPanel(page)).toContainText(tables.none);
-  await paymentsBar(page).getByRole("button", { name: tables.clear }).click();
+  await paymentsBar(page).getByRole("button", { name: tables.clear, exact: true }).click();
   await expect(total).toContainText("Rs. 4,360");
 });
 

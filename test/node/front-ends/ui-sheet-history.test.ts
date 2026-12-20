@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 type SheetHistory = typeof import("../../../packages/ui/sheetHistory.ts");
 type Router = typeof import("../../../packages/ui/router.tsx");
+type Address = typeof import("../../../packages/ui/page-address.ts");
 
 const ORIGIN = "https://app.test";
 
@@ -56,6 +57,8 @@ function standInWindow(path: string) {
     clearTimeout,
     /** Each entry's path, and the one shown. */
     paths: () => entries.slice(0, index + 1).map((entry) => new URL(entry.url).pathname),
+    /** The same with what each address asks for. */
+    asked: () => entries.slice(0, index + 1).map((entry) => entry.url.slice(ORIGIN.length)),
   });
 }
 
@@ -64,14 +67,15 @@ let tab: ReturnType<typeof standInWindow>;
 /** Long enough for the stand-in's Back to land. */
 const settled = () => new Promise((resolve) => setTimeout(resolve, 10));
 
-async function load(path = "/visits/1"): Promise<SheetHistory & Router> {
+async function load(path = "/visits/1"): Promise<SheetHistory & Router & Address> {
   vi.resetModules();
   tab = standInWindow(path);
   vi.stubGlobal("window", tab);
   vi.stubGlobal("PopStateEvent", class extends Event {});
   const router = await import("../../../packages/ui/router.tsx");
   const sheets = await import("../../../packages/ui/sheetHistory.ts");
-  return { ...router, ...sheets };
+  const address = await import("../../../packages/ui/page-address.ts");
+  return { ...router, ...sheets, ...address };
 }
 
 afterEach(() => {
@@ -150,6 +154,61 @@ describe("an open sheet in the history", () => {
     await settled();
     expect(tab.paths()).toEqual(["/visits/1", "/visits/1"]);
     expect(onBack).not.toHaveBeenCalled();
+  });
+});
+
+// A period chosen in a phone's sheet narrowed the list, and its address went with the sheet's entry.
+describe("an address the page is given from inside a sheet", () => {
+  it("is the page’s once the sheet has closed", async () => {
+    const { enterSheet, keepAddress } = await load("/leads");
+    const leave = enterSheet(() => undefined);
+    keepAddress("/leads?joined_from=2026-12-08");
+    leave();
+    await settled();
+    expect(tab.asked()).toEqual(["/leads?joined_from=2026-12-08"]);
+    expect(tab.history.state).toBeNull();
+  });
+
+  it("is the page’s once Back has closed the sheet, held the first time", async () => {
+    const { enterSheet, keepAddress } = await load("/leads");
+    const onBack = vi.fn();
+    let held = true;
+    enterSheet(onBack, () => held);
+    keepAddress("/leads?joined_from=2026-12-08");
+    tab.history.back();
+    await settled();
+    held = false;
+    tab.history.back();
+    await settled();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(tab.asked()).toEqual(["/leads?joined_from=2026-12-08"]);
+  });
+
+  it("goes down through a sheet beneath to the page, and Back still closes that one", async () => {
+    const { enterSheet, keepAddress } = await load("/leads");
+    const onBack = vi.fn();
+    enterSheet(onBack);
+    const leave = enterSheet(() => undefined);
+    keepAddress("/leads?joined_from=2026-12-08");
+    leave();
+    await settled();
+    expect(onBack).not.toHaveBeenCalled();
+    tab.history.back();
+    await settled();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(tab.asked()).toEqual(["/leads?joined_from=2026-12-08"]);
+  });
+
+  it("is never another page’s, opened from the sheet", async () => {
+    const { enterSheet, go, keepAddress } = await load("/leads");
+    const leave = enterSheet(() => undefined);
+    keepAddress("/leads?joined_from=2026-12-08");
+    go("/clients/7");
+    leave();
+    const leaveNext = enterSheet(() => undefined);
+    leaveNext();
+    await settled();
+    expect(tab.asked().at(-1)).toBe("/clients/7");
   });
 });
 

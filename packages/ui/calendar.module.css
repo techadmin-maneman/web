@@ -1,0 +1,130 @@
+/* One month or two of days to choose from (./Calendar.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* The months side by side between their two arrows, which stand on the line of the months' names. */
+  .calendar {
+    --day: var(--sp-36);
+    --month: calc(var(--day) * 7);
+
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: var(--sp-24);
+  }
+
+  /* One month, in a sheet: each day a finger's size, or a seventh of the sheet where larger text leaves less. */
+  .one {
+    --day: var(--tap);
+    --month: 100%;
+  }
+
+  .month {
+    border-collapse: collapse;
+    border-spacing: 0;
+    table-layout: fixed;
+    /* In a sheet, its whole width up to a finger's size a day: WebKit narrows no table given a length. */
+    width: var(--month);
+    max-width: calc(var(--day) * 7);
+  }
+
+  .name {
+    height: var(--tap);
+    font-size: var(--fs-14);
+    font-weight: var(--weight-medium);
+    line-height: var(--tap);
+    text-align: center;
+  }
+
+  .previous,
+  .next {
+    position: absolute;
+    top: 0;
+    z-index: var(--z-raised);
+  }
+
+  .previous {
+    left: 0;
+  }
+
+  .next {
+    right: 0;
+  }
+
+  .weekday {
+    height: var(--sp-28);
+    padding: 0;
+    font-size: var(--fs-13);
+    font-weight: var(--weight-regular);
+    color: var(--ui-text-muted);
+    text-align: center;
+  }
+
+  .cell {
+    height: var(--day);
+    padding: var(--sp-2) 0;
+  }
+
+  .day {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ui-radius-box);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--fs-14);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .day:disabled {
+    color: var(--ui-text-muted);
+    opacity: var(--busy-opacity);
+    cursor: default;
+  }
+
+  .day:focus-visible {
+    outline-offset: var(--focus-inset);
+  }
+
+  /* Today, ruled beneath its number. */
+  .today {
+    text-decoration: underline;
+    text-decoration-thickness: var(--rule-strong);
+    text-underline-offset: var(--sp-4);
+  }
+
+  /* The days between the period's two ends run together in one band, which each end joins on its own side. */
+  .between,
+  .joined {
+    background: var(--ui-shade);
+    background-clip: content-box;
+  }
+
+  .joined.first {
+    background-image: linear-gradient(to right, var(--ui-raised) 50%, transparent 50%);
+  }
+
+  .joined.last {
+    background-image: linear-gradient(to left, var(--ui-raised) 50%, transparent 50%);
+  }
+
+  .between .day {
+    border-radius: 0;
+  }
+
+  .end .day {
+    background: var(--ui-strong);
+    color: var(--ui-on-strong);
+  }
+
+  @media (hover: hover) {
+    .cell:not(.end) .day:enabled:hover {
+      background: var(--ui-shade);
+    }
+  }
+}

@@ -56,6 +56,8 @@ export const LEAVE_KINDS = {
 export const WAITING_FOR = {
   reason: "Write a reason.",
   note: "Write a note.",
+  day: "Choose the day.",
+  days: "Choose the days.",
   ticks: "Tick both boxes.",
   pincode: "Type a six-digit pincode and its area, and choose its city.",
   areaAndCity: "Type its area and choose its city.",

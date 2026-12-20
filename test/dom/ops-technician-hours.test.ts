@@ -10,6 +10,7 @@ import type { Technician } from "../../apps/ops/src/api.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { answered } from "./render-hook.ts";
+import { timesOffered } from "./pickers.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
@@ -128,6 +129,38 @@ describe("a technician's week", () => {
       },
     ]);
     expect(changed).toBe(1);
+  });
+
+  it("is sent with the start picked from the grid and the end typed, on the quarter hour", async () => {
+    show(IMRAN);
+    opened();
+    act(() => {
+      label("Sunday")?.click();
+    });
+    const starts = label(copy.starts)?.control;
+    const ends = label(copy.ends)?.control;
+    if (!(starts instanceof HTMLInputElement) || !(ends instanceof HTMLInputElement)) throw new Error("no times");
+    const offered = await timesOffered(starts);
+    const quarterPastTen = offered.find((each) => each.getAttribute("aria-label") === "10:15 am");
+    if (quarterPastTen === undefined) throw new Error("10:15 am is not offered");
+    act(() => {
+      quarterPastTen.click();
+    });
+    act(() => {
+      ends.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(ends, "6:40 pm");
+      ends.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => {
+      ends.blur();
+    });
+    await act(async () => {
+      button(EDITING.save)?.click();
+      await answered();
+    });
+    expect(sent.map((each) => each.body)).toEqual([
+      { days: [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, starts: "10:15", ends: "18:45" })) },
+    ]);
   });
 
   // Every day and time is in view from the start: a day changed is their own week, with no box to untick first.

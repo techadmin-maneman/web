@@ -115,7 +115,7 @@ test("asks for one code's uses, or some days', and keeps asking for them page to
     .toEqual({ code, from: "2026-11-01", to: "2026-11-30" });
 
   // Clear goes with what it took off, and the keyboard is left on the row's first box.
-  await filters.getByRole("button", { name: tables.clear }).press("Enter");
+  await filters.getByRole("button", { name: tables.clear, exact: true }).press("Enter");
   await expect(filters.getByRole("searchbox")).toBeFocused();
   await expect.poll(() => Object.fromEntries(asked.at(-1) ?? [])).toEqual({});
 });

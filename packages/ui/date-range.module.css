@@ -1,0 +1,193 @@
+/* A period's closed control (./DateRange.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* A filter's pill, as the filters beside it are drawn (./field.module.css), the cross a button of its own in it. */
+  .pill {
+    display: inline-flex;
+    align-items: stretch;
+    min-height: var(--control-height);
+    border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--toggle-radius, var(--ui-radius-box));
+    background: var(--ui-box);
+    color: var(--ui-text);
+    font-size: var(--control-text);
+  }
+
+  .opens {
+    align-items: stretch;
+  }
+
+  .opener,
+  .clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  /* As tall as the pill, its edge included. */
+  .opener {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-height: var(--control-height);
+    margin-block: calc(-1 * var(--hairline));
+    padding: 0 var(--sp-16) 0 var(--sp-12);
+    border-radius: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  /* The caret its neighbours have, where the cross does not stand in its place. */
+  .pill:not(.clears) .opener::after {
+    content: "";
+    border: var(--sp-4) solid transparent;
+    border-top-color: currentColor;
+    border-bottom: 0;
+  }
+
+  .clears .opener {
+    padding-right: var(--sp-4);
+  }
+
+  .clear {
+    display: grid;
+    place-items: center;
+    width: var(--sp-32);
+    margin-block: calc(-1 * var(--hairline));
+    border: var(--hairline) solid transparent;
+    border-left: 0;
+    border-radius: 0 var(--toggle-radius, var(--ui-radius-box)) var(--toggle-radius, var(--ui-radius-box)) 0;
+    background-clip: padding-box;
+    color: var(--ui-text-muted);
+  }
+
+  .on {
+    border-color: var(--ui-strong);
+  }
+
+  .on .opener {
+    font-weight: var(--weight-medium);
+  }
+
+  .opener:focus-visible {
+    outline: 0;
+  }
+
+  .pill:has(.opener:focus-visible) {
+    outline: var(--focus-width) solid var(--focus-colour);
+    outline-offset: var(--focus-inset);
+  }
+
+  .clear:focus-visible {
+    outline-offset: var(--focus-inset);
+  }
+
+  .pill:has([aria-expanded="true"]),
+  .line[aria-expanded="true"] {
+    border-color: var(--ui-strong);
+    box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
+  }
+
+  /* In a form the popover takes the cell its box fills. */
+  .whole {
+    display: flex;
+  }
+
+  /* One line high, and what has no room on it wraps out of sight: the count before the mark, the days never. */
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: center;
+    column-gap: var(--sp-8);
+    width: 100%;
+    height: var(--field-height);
+    margin-top: var(--sp-8);
+    padding: 0 var(--sp-8);
+    overflow: hidden;
+    border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--ui-radius-box);
+    background: var(--ui-box);
+    color: var(--ui-text);
+    font: inherit;
+    font-size: var(--field-text);
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .line > svg {
+    flex: none;
+    width: var(--sp-16);
+    height: 100%;
+  }
+
+  .said {
+    display: flex;
+    flex: 1 1 min-content;
+    flex-wrap: wrap;
+    column-gap: var(--sp-8);
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .words,
+  .count {
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+
+  .words {
+    flex: 1 0 auto;
+  }
+
+  .count,
+  .empty {
+    color: var(--ui-text-muted);
+  }
+
+  .line:disabled {
+    background: var(--ui-box-off);
+    color: var(--ui-text-muted);
+    cursor: default;
+  }
+
+  .line[aria-invalid="true"] {
+    border-color: var(--ui-error);
+  }
+
+  .line:focus-visible {
+    outline-offset: var(--focus-inset);
+  }
+
+  @media (hover: hover) {
+    .pill:has(.opener:hover),
+    .line:enabled:hover:not([aria-invalid="true"]) {
+      border-color: var(--ui-strong);
+    }
+
+    .pill:has(.opener:hover),
+    .clear:hover {
+      background-color: var(--ui-shade);
+    }
+
+    .clear:hover {
+      color: var(--ui-text);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .clear {
+      width: var(--tap);
+    }
+  }
+}

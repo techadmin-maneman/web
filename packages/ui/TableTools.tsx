@@ -4,7 +4,6 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { plainDate } from "@maneman/web-kit/plain-date";
 import { DateRange } from "./DateRange.tsx";
 import { EmptyState } from "./EmptyState.tsx";
 import { TextButton } from "./TextLink.tsx";
@@ -131,31 +130,18 @@ export function SortOnce<Row>({ view }: { view: TableView<Row> }) {
   return <SortChoice view={view} className={classes(styles.sortAlone, SORTS_ONCE[once])} />;
 }
 
-/** A period to narrow rows to, either end left open: "From to To" until a day is chosen. */
+/** A period to narrow rows to, either end left open: "Any date" until a day is chosen. */
 export function PeriodRange(props: {
   readonly period: Period;
   readonly onPeriod: (period: Period) => void;
-  /** Which of a row's days it is, read out, where the page has more than one: "Joined". */
+  /** Which of a row's days it is, said on the pill, where the page has more than one: "Joined". */
   readonly label?: string;
+  /** The pill's words while no day is chosen, where they name it: "Any join date". */
+  readonly any?: string;
 }) {
-  const { period, onPeriod } = props;
+  const { label, any, period, onPeriod } = props;
   return (
-    <DateRange
-      open
-      label={props.label ?? copy.period}
-      fromLabel={copy.from}
-      toLabel={copy.to}
-      from={period.from}
-      to={period.to}
-      shownFrom={period.from === "" ? copy.from : plainDate(period.from)}
-      shownTo={period.to === "" ? copy.to : plainDate(period.to)}
-      onFrom={(from) => {
-        onPeriod({ ...period, from });
-      }}
-      onTo={(to) => {
-        onPeriod({ ...period, to });
-      }}
-    />
+    <DateRange label={label ?? copy.period} named={label !== undefined} any={any} range={period} onRange={onPeriod} />
   );
 }
 
