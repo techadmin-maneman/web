@@ -86,6 +86,9 @@ test.describe("the blackout days", () => {
     const form = await closeDays(page);
     await daysButton(form).click();
     const calendar = page.getByRole("group", { name: DATES.dates, exact: true });
+    // Done is the console's square action, whatever height stands beside it.
+    const done = await calendar.getByRole("button", { name: DATES.done }).boundingBox();
+    expect(done?.height).toBe(done?.width);
     const to = calendar.getByLabel(DATES.to, { exact: true });
     await to.fill("31 Feb");
     await calendar.getByRole("button", { name: DATES.done }).click();
