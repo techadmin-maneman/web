@@ -8,6 +8,7 @@
 import { createRoute, z, type RouteHandler } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
+import { keepNumberProved } from "../../domain/clients/number-checked.ts";
 import { findEligiblePerson, openChallenge, replaceCode, verifyCode } from "../../domain/sign-in/login.ts";
 import { mobileHashOf } from "../../domain/clients/number-codes.ts";
 import { createChallenge, type Challenge } from "../../domain/sign-in/one-time-codes.ts";
@@ -261,6 +262,11 @@ export function registerClientAuth(app: App): void {
       now,
     });
     setClientCookie(c, token);
+    await keepNumberProved(db, verification.personId, now)
+      .run()
+      .catch((error: unknown) => {
+        log.warn("lead_not_marked", { person_id: verification.personId, error });
+      });
     log.info("client_logged_in", { person_id: verification.personId });
     return c.json({ verified: true as const, first_name: firstNameOf(name ?? "") }, 200);
   });

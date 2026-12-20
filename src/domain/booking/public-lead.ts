@@ -10,7 +10,8 @@
 //
 // Once a code has proved the number and the pincode is one we serve, the same lead takes the pincode's city, and only
 // then do the ads hear of it as a Lead (docs/decisions/0363-the-number-proved-and-the-area-first.md). Each step before
-// that marks the lead too, so Growth see where someone stopped (docs/decisions/0391-cohorts-before-a-booking.md).
+// that marks the lead too, so Growth see where someone stopped (docs/decisions/0391-cohorts-before-a-booking.md). That a
+// code proved the number is kept for everyone, booked or not (docs/decisions/0419-a-number-not-checked.md).
 
 import { CONSULTATION_NOTICES, type LANDING_LINE } from "../../config/notices.ts";
 import { askedNot } from "../../lib/asked-not.ts";
@@ -21,6 +22,7 @@ import { bookedSql } from "../leads/lead-groups.ts";
 import type { LeadAttribution } from "../leads/leads.ts";
 import { touchForLead } from "../attribution/lead-touch.ts";
 import { isLost } from "../attribution/lost-again.ts";
+import { keepNumberProved } from "../clients/number-checked.ts";
 import { contactableAgain } from "../clients/people.ts";
 import { latestYes, recordConsent } from "../privacy/consents.ts";
 import { hasAskedForAVisit } from "../referrals/referrals.ts";
@@ -64,7 +66,7 @@ async function leftOneToday(db: D1Database, personId: string, now: Date): Promis
 }
 
 /**
- * Marks the person's lead as a code proves their number. One who had asked us not to contact them and left their details
+ * Marks the person's lead as a code proves their number, and keeps the proof where there is none to mark. One who had asked us not to contact them and left their details
  * here in the last day asks it no more: not before this, as anyone can type a number.
  */
 export async function leadNumberProved(
@@ -72,11 +74,14 @@ export async function leadNumberProved(
   input: { readonly personId: string; readonly ipHash: string; readonly now: Date },
 ): Promise<void> {
   const { personId, ipHash, now } = input;
-  const marked = db.prepare(`UPDATE leads SET number_proved_at = ?2 ${MARKED}`).bind(personId, now.toISOString());
+  const proved = [
+    db.prepare(`UPDATE leads SET number_proved_at = ?2 ${MARKED}`).bind(personId, now.toISOString()),
+    keepNumberProved(db, personId, now),
+  ];
   const back = (await askedNot(db, personId)) && (await leftOneToday(db, personId, now));
   const agreed = back ? await latestYes(db, { personId, purpose: "whatsapp_visits", since: aDayBefore(now) }) : null;
   if (agreed === null) {
-    await marked.run();
+    await db.batch(proved);
     return;
   }
   // What was agreed to as the number was typed, which the ask stood over until now; given by whoever entered the code.
@@ -90,7 +95,7 @@ export async function leadNumberProved(
     ipHash,
     givenAt: now.toISOString(),
   });
-  await db.batch([marked, consent.statement, contactableAgain(db, personId)]);
+  await db.batch([...proved, consent.statement, contactableAgain(db, personId)]);
 }
 
 /** Keeps the pincode a proved person gave with their lead, the last they gave, and whether we took new clients there. */

@@ -5,9 +5,12 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { numberStanding } from "../../../src/domain/clients/number-checked.ts";
+import { createLogger } from "../../../src/log.ts";
+import { deleteExpiredRecords } from "../../../src/scheduled/sweeper.ts";
 import { aChat, aChatMessage, aHold, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { OPTIONS, sweepEnv } from "../jobs/sweeper-fixtures.ts";
 import { enforce, holdRole, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 import { insertJob } from "../tryon-fixtures.ts";
 
@@ -150,14 +153,8 @@ describe("possibly the same person", () => {
     await eachIsTheOther();
   });
 
-  it("is nobody where both proved their number, booked or not, or one record is erased", async () => {
+  it("is nobody where one record is erased", async () => {
     await typedThenWrote();
-    await aVisit({ person_id: TYPED });
-    await aLead(TYPED, { number_proved_at: TYPED_AT });
-    expect((await standing(TYPED)).same_as).toBeNull();
-    expect((await standing(WROTE)).same_as).toBeNull();
-    await env.DB.prepare("UPDATE leads SET number_proved_at = NULL").run();
-    await eachIsTheOther();
     await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(WROTE, NOW.toISOString()).run();
     expect((await standing(TYPED)).same_as).toBeNull();
   });
@@ -178,6 +175,62 @@ describe("possibly the same person", () => {
       number_checked: false,
       same_as: { id: WROTE, name: "Devansh Kohli", mobile: "+919810006537" },
     });
+  });
+});
+
+describe("a pair ops booked both of, once the person typed proves their number themselves", () => {
+  let clock = NOW;
+  const deps = fakeDependencies({ now: () => clock });
+  const codeAt = async (surface: "ops" | "client" | "site", path: string, body: object) => {
+    const app = surface === "site" ? appFor("local", deps) : appFor("local", deps, {}, surface);
+    const headers = { Origin: "https://maneman.test", "Content-Type": "application/json" };
+    const answer = await request(app, path, { method: "POST", headers, body: JSON.stringify(body) });
+    expect(answer.ok, path).toBe(true);
+    return answer.json<{ code_id: string; challenge_id: string; verified: boolean }>();
+  };
+  const asked = { mobile: "98100 06531", turnstile_token: "token" };
+  const received = () => deps.sentCodes.at(-1)?.code;
+
+  const entersACode = async () => {
+    const { code_id } = await codeAt("site", "/api/number-code", { ...asked, name: "devansh" });
+    const entered = { code_id, code: received(), mobile: asked.mobile };
+    expect(await codeAt("site", "/api/number-code/verify", entered)).toMatchObject({ verified: true });
+  };
+  const signsIn = async () => {
+    const { challenge_id } = await codeAt("client", "/api/auth/otp", asked);
+    const entered = { challenge_id, code: received() };
+    expect(await codeAt("client", "/api/auth/verify", entered)).toMatchObject({ verified: true });
+  };
+
+  beforeEach(async () => {
+    clock = NOW;
+    await typedThenWrote();
+    await aVisit({ person_id: WROTE });
+    await aVisit({ person_id: TYPED });
+    expect((await standing(TYPED)).same_as).toMatchObject({ id: WROTE });
+  });
+
+  it.each([
+    ["by a code on the site", "form", entersACode],
+    ["by a code on the site, their only lead a call's", "phone", entersACode],
+    ["by signing in to the app", "form", signsIn],
+    ["by signing in to the app, their only lead a call's", "phone", signsIn],
+  ] as const)("is a pair no more, %s, and not again once its session is swept", async (_case, source, proves) => {
+    await env.DB.prepare("UPDATE leads SET source = ?2 WHERE person_id = ?1").bind(TYPED, source).run();
+    await proves();
+    clock = new Date("2028-01-01T00:00:00.000Z");
+    await deleteExpiredRecords({ env: sweepEnv().bindings, deps, log: createLogger(), ...OPTIONS });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first("n")).toBe(0);
+    expect(await standing(TYPED)).toEqual({ number_checked: true, same_as: null });
+    expect((await standing(WROTE)).same_as).toBeNull();
+  });
+
+  it("is still a pair after a wrong code", async () => {
+    const { code_id } = await codeAt("site", "/api/number-code", { ...asked, name: "devansh" });
+    const wrong = received() === "000000" ? "111111" : "000000";
+    const entered = { code_id, code: wrong, mobile: asked.mobile };
+    expect(await codeAt("site", "/api/number-code/verify", entered)).toMatchObject({ verified: false });
+    expect((await standing(TYPED)).same_as).toMatchObject({ id: WROTE });
   });
 });
 
