@@ -71,7 +71,7 @@ const STEP = `CASE l.source WHEN 'waitlist' THEN 'outside' WHEN 'tryon' THEN 'lo
 const RANK = `CASE step WHEN 'times' THEN 0 WHEN 'outside' THEN 1 WHEN 'pincode' THEN 2 WHEN 'code' THEN 3
     WHEN 'look' THEN 4 WHEN 'wrote' THEN 5 ELSE 6 END`;
 
-/** The steps people had taken by then: one a lead, and one for having written to us. */
+/** The step each lead shows, and one for everyone who had written to us by then. */
 const LEAD_STEP = `SELECT l.person_id, ${STEP} AS step FROM leads l`;
 const WROTE = `SELECT c.person_id, 'wrote' AS step FROM conversations c
   WHERE c.person_id IS NOT NULL AND c.last_inbound_at IS NOT NULL
