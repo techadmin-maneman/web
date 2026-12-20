@@ -105,15 +105,21 @@ test("tells a late fee, an order given back, crores, and the visits that did not
   ]);
 });
 
-test("keeps a client's tabs to one line on a laptop 1280 wide, its scroll bar beside them", async ({ page }) => {
-  // The browser here draws no scroll bar, so the window is narrower by one.
-  await page.setViewportSize({ width: 1280 - 15, height: 800 });
-  await openStory(page);
-  const tabs = page.getByRole("navigation", { name: CLIENT.name }).getByRole("link");
-  await expect(tabs.first()).toBeVisible();
-  const tops = await tabs.evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
-});
+for (const { who, width, over } of [
+  { who: "client", width: 1280, over: {} },
+  { who: "lead", width: 1024, over: { [READ_RECORD]: json(NEW_RECORD) } },
+])
+  test(`keeps a ${who}'s tabs to one line in a window ${String(width)} wide, its scroll bar beside them`, async ({
+    page,
+  }) => {
+    // The browser here draws no scroll bar, so the window is narrower by one.
+    await page.setViewportSize({ width: width - 15, height: 800 });
+    await openStory(page, over);
+    const tabs = page.getByRole("navigation", { name: CLIENT.name }).getByRole("link");
+    await expect(tabs.first()).toBeVisible();
+    const tops = await tabs.evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+  });
 
 test("narrows to one kind, offering only the kinds there are, on one row", async ({ page }) => {
   await openStory(page);

@@ -69,10 +69,11 @@ function Days({ days }: { readonly days: readonly TimelineDay[] }) {
 
 /** The log, and beneath it `foot`, such as the button that shows what is earlier. */
 export function TimelineDays({ days, foot }: { readonly days: readonly TimelineDay[]; readonly foot?: ReactNode }) {
+  const hasFoot = foot !== undefined && foot !== null && foot !== false;
   return (
     <div className={styles.days}>
       <Days days={days} />
-      {foot !== undefined && <div className={styles.foot}>{foot}</div>}
+      {hasFoot && <div className={styles.foot}>{foot}</div>}
     </div>
   );
 }

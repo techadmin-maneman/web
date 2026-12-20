@@ -9,6 +9,7 @@ import { SiteUse } from "./SiteUse.tsx";
 import { PageTitle } from "@maneman/ui/PageHeader";
 import { NamedSteps } from "@maneman/ui/Progress";
 import { Stack } from "@maneman/ui/Layout";
+import { Panel } from "@maneman/ui/Panel";
 import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
 import { Toast } from "@maneman/ui/Toast";
 import { focusIfLost } from "@maneman/ui/arrival";
@@ -16,7 +17,7 @@ import { redirect } from "@maneman/ui/router";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { api, isErased, type ClientRecord } from "../api.ts";
 import { ClientChat } from "../care/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -52,6 +53,19 @@ import { STAGES } from "../lib/client-states.ts";
 
 const ClientTimeline = lazyScreen(() => import("./Timeline.tsx").then((module) => module.ClientTimeline));
 
+/** The Timeline in the panel it is drawn in, while its own code is on the way too. */
+const TimelineTab = (props: ComponentProps<typeof ClientTimeline>) => (
+  <Suspense
+    fallback={
+      <Panel titleId="client-timeline" title={clients.tabs[0].label}>
+        <PanelLoading />
+      </Panel>
+    }
+  >
+    <ClientTimeline {...props} />
+  </Suspense>
+);
+
 /** What a change answered makes of the record, until it is next read. */
 type Made = (was: ClientRecord) => ClientRecord;
 
@@ -72,12 +86,7 @@ interface TabProps {
 
 function Tab(props: TabProps) {
   const { clientId, tab, record, onMade } = props;
-  if (tab === "timeline")
-    return (
-      <Suspense fallback={<PanelLoading />}>
-        <ClientTimeline clientId={clientId} name={record.name} isLead={record.is_lead} />
-      </Suspense>
-    );
+  if (tab === "timeline") return <TimelineTab clientId={clientId} name={record.name} isLead={record.is_lead} />;
   if (tab === "follow-up")
     return (
       <LeadFollowUp

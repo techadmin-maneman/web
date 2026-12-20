@@ -32,7 +32,7 @@
   }
 }
 
-@container client-tabs (width < 43rem) {
+@container client-tabs (width < 45rem) {
   .tabs {
     column-gap: var(--sp-8);
   }
