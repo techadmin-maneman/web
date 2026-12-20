@@ -1,0 +1,12 @@
+/* What goes with a person's city (./CityRow.tsx): the line beneath it, and what choosing one does. */
+.beneath {
+  display: block;
+  margin-top: var(--sp-4);
+  color: var(--ui-text-muted);
+}
+
+.willDo {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--ui-text-muted);
+}

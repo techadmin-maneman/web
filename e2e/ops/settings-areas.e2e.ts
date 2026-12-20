@@ -382,6 +382,33 @@ test.describe("the service area", () => {
     await expect(page.getByRole("status").filter({ hasText: "3 WhatsApp messages sending." })).toBeVisible();
   });
 
+  // docs/decisions/0424-a-city-with-no-pincode.md: the first pincode in a city messages those who gave the city alone.
+  test("counts those who gave the city and no pincode among whom serving its first pincode messages", async ({
+    page,
+  }) => {
+    const before: OpsReply<"/api/service-area"> = {
+      ...SERVICE_AREA,
+      pincodes: [...SERVICE_AREA.pincodes, BANDRA],
+      cities_waiting: [{ city: "Mumbai", waiting: 4, to_alert: 3 }],
+    };
+    const after: OpsReply<"/api/service-area"> = {
+      ...before,
+      pincodes: [...SERVICE_AREA.pincodes, { ...BANDRA, served: true }],
+      cities_waiting: [{ city: "Mumbai", waiting: 1, to_alert: 0 }],
+    };
+    const area = changedBy(before, after, json({ changed: 1, served: 3, alerted: 3 }));
+    await open(page, "/settings/areas", { "GET /api/service-area": area.read, "POST /api/service-area": area.write });
+    await page.getByRole("button", { name: /^Mumbai · / }).click();
+    await change(page, "400050", { served: true });
+
+    const check = page.getByRole("region", { name: "Mark 400050 live" });
+    await expect(check).toContainText("Messages 3 people");
+    await expect(check.getByRole("listitem")).toHaveText([opsCopy.areas.launch.cityLine("Mumbai", 3)]);
+    await expect(check).toContainText(opsCopy.areas.launch.note(1));
+    await check.getByRole("button", { name: "Save and send to 3" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "3 WhatsApp messages sending." })).toBeVisible();
+  });
+
   test("says so when a change would leave nowhere served", async ({ page }) => {
     await open(page, "/settings/areas", {
       "POST /api/service-area": fails(400, "no_service_area"),

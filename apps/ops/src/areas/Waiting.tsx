@@ -1,4 +1,5 @@
-// The Waitlist: who waits in each pincode, longest first. Choosing one shows what launching it would send, and
+// The Waitlist: who waits in each pincode, longest first, and in each city with no pincode given, whose names open
+// beside it (docs/decisions/0424-a-city-with-no-pincode.md). Choosing a pincode shows what launching it would send, and
 // only the panel's press serves it and messages its waitlist (docs/decisions/0048-referrals.md). A pincode already live
 // can be chosen too, for a waitlist a launch from Settings left untold
 // (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
@@ -16,7 +17,8 @@ import { Panel } from "@maneman/ui/Panel";
 import { Split } from "@maneman/ui/Layout";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
 import { indiaDate, listDate, todayInIndia, yearInIndia } from "@maneman/web-kit/dates";
-import { useCallback, useState } from "react";
+import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { Suspense, useState } from "react";
 import { type Area, type Launch, type ServedPincode } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { areas, shell, waitlist } from "../content.ts";
@@ -37,9 +39,18 @@ import { NoValue } from "@maneman/ui/NoValue";
 
 const copy = areas.launch;
 
+const CityPeople = lazyScreen(() => import("./CityPeople.tsx").then((module) => module.CityPeople));
+
+/** A row of those waiting in one pincode; any other is of those who gave a city alone. */
+type InPincode = Area & { readonly pincode: string };
+const hasPincode = (area: Area): area is InPincode => area.pincode !== null;
+
+/** What tells a row from the others: its pincode, or its city where it has none. */
+const keyOf = (area: Area) => area.pincode ?? area.city;
+
 /** Which pincode is being launched, what the API says it would send, and how that is going. */
 type Launching = {
-  readonly area: Area;
+  readonly area: InPincode;
   readonly preview: Launch;
   readonly step: "asking" | "sending" | "done";
   readonly code?: string;
@@ -52,7 +63,7 @@ const areaName = (area: Area) => area.area ?? area.city ?? "";
 const isHeld = (area: Area) => area.city !== null;
 
 /** The pincode button's whole name: an add for one we do not hold, a launch, or a telling for one already live. */
-function chooseLabel(area: Area): string {
+function chooseLabel(area: InPincode): string {
   if (!isHeld(area)) return waitlist.add(area.pincode);
   if (area.served) return waitlist.tell(area.pincode, areaName(area));
   return waitlist.choose(area.pincode, areaName(area));
@@ -77,7 +88,7 @@ interface LaunchingProps {
   readonly onSend: () => void;
 }
 
-/** The launch panel for one pincode: its figures, where its name comes from, and the day it starts. */
+/** The launch panel for one pincode: its figures, those who gave only its city among them, where its name comes from, and the day it starts. */
 function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel, onSend }: LaunchingProps) {
   const { area, preview, step } = launching;
   const nothingToSend = area.served && preview.alerts === 0;
@@ -91,7 +102,7 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
       sending={step === "sending"}
       done={step === "done" ? copy.done(preview.alerts) : null}
       error={launching.code === undefined ? null : errorText(copy.errors, { code: launching.code })}
-      note={area.served ? null : copy.note(preview.waiting - preview.alerts)}
+      note={area.served ? null : copy.note(preview.waiting + preview.in_city - preview.alerts)}
       onSend={onSend}
       onCancel={onCancel}
     >
@@ -100,6 +111,12 @@ function LaunchOne({ launching, today, launchOn, mayRename, onLaunchOn, onCancel
           <dt>{copy.rows.waiting}</dt>
           <dd>{preview.waiting}</dd>
         </div>
+        {preview.in_city > 0 && (
+          <div className={shared.figureRow}>
+            <dt>{copy.rows.inCity(area.city ?? "")}</dt>
+            <dd>{preview.in_city}</dd>
+          </div>
+        )}
         <div className={shared.figureRow}>
           <dt>{copy.rows.alerts}</dt>
           <dd>{preview.alerts}</dd>
@@ -143,7 +160,7 @@ function AddPanel({
   onAdded,
   onCancel,
 }: {
-  area: Area;
+  area: InPincode;
   cities: readonly string[];
   onAdded: (added: ServedPincode) => void;
   onCancel: () => void;
@@ -159,28 +176,47 @@ function AddPanel({
   );
 }
 
+/** A row's pincode, the button that chooses it where one may; a dash where none was given. */
+function PincodeWords({ area, onChoose }: { area: Area; onChoose: (() => void) | null }) {
+  if (!hasPincode(area)) return <NoValue />;
+  if (onChoose === null) return area.pincode;
+  return (
+    <TextButton tone="muted" compact aria-label={chooseLabel(area)} onClick={onChoose}>
+      {area.pincode}
+    </TextButton>
+  );
+}
+
+/** A row's area: its name, that we do not hold it, or the button that opens who gave no pincode. */
+function AreaWords({ area, onChoose }: { area: Area; onChoose: (() => void) | null }) {
+  if (!hasPincode(area) && onChoose !== null) {
+    return (
+      <TextButton tone="muted" compact aria-label={waitlist.who(area.place ?? "")} onClick={onChoose}>
+        {waitlist.noPincode}
+      </TextButton>
+    );
+  }
+  return isHeld(area) ? areaName(area) : <span className={shared.notHeld}>{waitlist.notHeld}</span>;
+}
+
 /**
- * One pincode. The board draws six columns and no button, so the pincode is
+ * One pincode. The board draws no button, so the pincode is
  * the control: choosing it asks what a launch would send, or adds a pincode we
  * do not hold. A pincode we already come to says so beside its area. For a
- * person whose access does not reach a launch, it is only the pincode.
+ * person whose access does not reach a launch, it is only the pincode. Of those who gave a city and no pincode, the
+ * words that say so are the control, and open their names.
  */
 function AreaRow({ area, thisYear, onChoose }: { area: Area; thisYear: number; onChoose: (() => void) | null }) {
   return (
     <tr>
       <th scope="row" className={shared.pincode}>
-        {onChoose === null ? (
-          area.pincode
-        ) : (
-          <TextButton tone="muted" compact aria-label={chooseLabel(area)} onClick={onChoose}>
-            {area.pincode}
-          </TextButton>
-        )}
+        <PincodeWords area={area} onChoose={onChoose} />
       </th>
       <td className={shared.area}>
-        {isHeld(area) ? areaName(area) : <span className={shared.notHeld}>{waitlist.notHeld}</span>}
+        <AreaWords area={area} onChoose={onChoose} />
         {area.served && <span className={capsLook(shared.live)}>{waitlist.live}</span>}
       </td>
+      <td className={shared.area}>{area.place ?? <NoValue />}</td>
       <td className={shared.count}>{area.waiting}</td>
       <td className={shared.oldest}>
         {area.oldest === null ? <NoValue /> : listDate(indiaDate(area.oldest), thisYear)}
@@ -190,6 +226,10 @@ function AreaRow({ area, thisYear, onChoose }: { area: Area; thisYear: number; o
     </tr>
   );
 }
+
+/** The words a search looks through: what the row says of where they wait. */
+const searchedBy = (row: Area) =>
+  [row.pincode ?? waitlist.noPincode, row.area, row.place].filter((word) => word !== null).join(" ");
 
 /** The waitlist's table: who waits where, the longest waits first; a line when nobody waits at all. */
 function Pincodes({
@@ -201,19 +241,20 @@ function Pincodes({
   areas: readonly Area[];
   more: boolean;
   thisYear: number;
-  /** What choosing a pincode does, or null where their access reaches nothing to do with it. */
+  /** What choosing a row does, or null where their access reaches nothing to do with it. */
   chooserFor: (area: Area) => (() => void) | null;
 }) {
-  const [pin, name, waiting, oldest, referred, alerts] = waitlist.columns;
+  const [pin, name, city, waiting, oldest, referred, alerts] = waitlist.columns;
   const columns: readonly Column<Area>[] = [
-    { label: pin, sort: (row) => row.pincode, className: shared.pincode },
+    { label: pin, sort: (row) => row.pincode ?? "", className: shared.pincode },
     { label: name, sort: areaName, className: shared.area },
+    { label: city, sort: (row) => row.place ?? "", className: shared.area },
     { label: waiting, sort: (row) => row.waiting, className: shared.count },
     { label: oldest, sort: (row) => row.oldest ?? "", className: shared.oldest },
     { label: referred, sort: (row) => row.referred, className: shared.referred },
     { label: alerts, sort: (row) => row.alerts, className: shared.alerts },
   ];
-  const view = useTableView(listed, columns, { search: (row) => `${row.pincode} ${areaName(row)}` });
+  const view = useTableView(listed, columns, { search: searchedBy });
   if (listed.length === 0) return <EmptyState look="panel" line={waitlist.empty} />;
   return (
     <>
@@ -226,7 +267,7 @@ function Pincodes({
         </thead>
         <tbody>
           {view.shown.map((area) => (
-            <AreaRow key={area.pincode} area={area} thisYear={thisYear} onChoose={chooserFor(area)} />
+            <AreaRow key={keyOf(area)} area={area} thisYear={thisYear} onChoose={chooserFor(area)} />
           ))}
         </tbody>
       </Table>
@@ -245,58 +286,38 @@ function useWaitlist() {
   return [loaded, retry] as const;
 }
 
-export function Waiting() {
-  const [loaded, retry] = useWaitlist();
+/** Who waits in a city with no pincode given, beside the list once their row is pressed. */
+function useCityPeople() {
+  const [open, setOpen] = useState<Area | null>(null);
+  const drawer = open !== null && (
+    <Suspense fallback={null}>
+      <CityPeople
+        city={open.city ?? ""}
+        place={open.place ?? ""}
+        onClose={() => {
+          setOpen(null);
+        }}
+      />
+    </Suspense>
+  );
+  return [drawer, setOpen] as const;
+}
+
+/** The launch under way: what it would send, asked as a pincode is chosen, and the press that sends it. */
+function useLaunch(today: string, onLaunched: () => void) {
   const [launching, setLaunching] = useState<Launching | null>(null);
-  const [adding, setAdding] = useState<Area | null>(null);
   /** An error code from asking what a launch would send, before there is a panel to hold it. */
   const [refused, setRefused] = useState<string | null>(null);
-  const thisYear = yearInIndia(apiNow());
-  const today = todayInIndia(apiNow());
   const [launchOn, setLaunchOn] = useState(today);
-  const access = useAccess();
-  const mayLaunch = access.mayCall("POST /api/pincodes/{pin}/launch");
-  const mayAdd = mayLaunch && access.mayCall("POST /api/pincodes");
-  // A launch is kept to the caller's cities, while the service area is set nationally.
-  const mayRename = access.mayCall("POST /api/service-area");
 
-  const preview = useCallback(
-    async (area: Area) => {
-      setRefused(null);
-      setLaunchOn(openingLaunchDay(area, today));
-      const answer = await areasApi.launch(area.pincode, false);
-      if (answer.ok) setLaunching({ area, preview: answer.body, step: "asking" });
-      else setRefused(answer.code);
-    },
-    [today],
-  );
-
-  const chooserFor = (area: Area): (() => void) | null => {
-    if (isHeld(area) && mayLaunch) {
-      return () => {
-        setAdding(null);
-        setLaunching(null);
-        void preview(area);
-      };
-    }
-    if (!isHeld(area) && mayAdd) {
-      return () => {
-        setLaunching(null);
-        setRefused(null);
-        setAdding(area);
-      };
-    }
-    return null;
+  const preview = async (area: InPincode) => {
+    setRefused(null);
+    setLaunchOn(openingLaunchDay(area, today));
+    const answer = await areasApi.launch(area.pincode, false);
+    if (answer.ok) setLaunching({ area, preview: answer.body, step: "asking" });
+    else setRefused(answer.code);
   };
-
-  const added = (area: Area, held: ServedPincode) => {
-    setAdding(null);
-    // The table is read again, so the pincode shows the area and city it has now.
-    retry();
-    void preview({ ...area, area: held.area, city: held.city, served: held.served });
-  };
-
-  const send = useCallback(async () => {
+  const send = async () => {
     if (launching === null) return;
     setLaunching({ ...launching, step: "sending", code: undefined });
     // Today is left to the API, whose day it is; only a day ops chose is sent.
@@ -306,13 +327,68 @@ export function Waiting() {
       return;
     }
     setLaunching({ ...launching, preview: answer.body, step: "done" });
-    // The pincode is served now, so the table is read again and shows it live.
+    onLaunched();
+  };
+  return {
+    ...{ launching, refused, launchOn, setLaunchOn, preview, send },
+    close: () => {
+      setLaunching(null);
+    },
+    forget: () => {
+      setLaunching(null);
+      setRefused(null);
+    },
+  };
+}
+
+export function Waiting() {
+  const [loaded, retry] = useWaitlist();
+  const [adding, setAdding] = useState<InPincode | null>(null);
+  const [people, openPeople] = useCityPeople();
+  const thisYear = yearInIndia(apiNow());
+  const today = todayInIndia(apiNow());
+  // The pincode launched is served now, so the table is read again and shows it live.
+  const launch = useLaunch(today, retry);
+  const access = useAccess();
+  const mayLaunch = access.mayCall("POST /api/pincodes/{pin}/launch");
+  const mayAdd = mayLaunch && access.mayCall("POST /api/pincodes");
+  // A launch is kept to the caller's cities, while the service area is set nationally.
+  const mayRename = access.mayCall("POST /api/service-area");
+
+  const chooserFor = (area: Area): (() => void) | null => {
+    if (!hasPincode(area)) {
+      return () => {
+        openPeople(area);
+      };
+    }
+    if (isHeld(area) && mayLaunch) {
+      return () => {
+        setAdding(null);
+        launch.close();
+        void launch.preview(area);
+      };
+    }
+    if (!isHeld(area) && mayAdd) {
+      return () => {
+        launch.forget();
+        setAdding(area);
+      };
+    }
+    return null;
+  };
+
+  const added = (area: InPincode, held: ServedPincode) => {
+    setAdding(null);
+    // The table is read again, so the pincode shows the area and city it has now.
     retry();
-  }, [launching, launchOn, today, retry]);
+    void launch.preview({ ...area, area: held.area, city: held.city, served: held.served });
+  };
 
   return (
     <div className={shared.column}>
-      {refused !== null && <Refusal className={shared.error} said={errorText(copy.errors, { code: refused })} />}
+      {launch.refused !== null && (
+        <Refusal className={shared.error} said={errorText(copy.errors, { code: launch.refused })} />
+      )}
       <Panel titleId="waitlist" title={shell.sections.waitlist}>
         {whenLoaded(loaded, {
           loading: <PanelLoading />,
@@ -322,6 +398,7 @@ export function Waiting() {
           ),
         })}
       </Panel>
+      {people}
       {adding !== null && loaded.state === "loaded" && (
         <AddPanel
           key={adding.pincode}
@@ -335,18 +412,16 @@ export function Waiting() {
           }}
         />
       )}
-      {launching !== null && (
+      {launch.launching !== null && (
         <LaunchOne
-          key={launching.area.pincode}
-          launching={launching}
+          key={launch.launching.area.pincode}
+          launching={launch.launching}
           today={today}
-          launchOn={launchOn}
+          launchOn={launch.launchOn}
           mayRename={mayRename}
-          onLaunchOn={setLaunchOn}
-          onCancel={() => {
-            setLaunching(null);
-          }}
-          onSend={() => void send()}
+          onLaunchOn={launch.setLaunchOn}
+          onCancel={launch.close}
+          onSend={() => void launch.send()}
         />
       )}
     </div>

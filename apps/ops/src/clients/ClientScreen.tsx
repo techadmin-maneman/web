@@ -32,7 +32,6 @@ import { clientPath, type ClientTab } from "../route.ts";
 import shared from "./clients.module.css";
 import styles from "./client-screen.module.css";
 import { useBookVisit, type Booking } from "./BookOne.tsx";
-import { CityRow } from "./CityRow.tsx";
 import { ClientAside } from "./ClientAside.tsx";
 import { ClientHead, SameAs, WhatsApp } from "./ClientHead.tsx";
 import { ClientPackage } from "./ClientPackage.tsx";
@@ -87,21 +86,7 @@ interface TabProps {
 function Tab(props: TabProps) {
   const { clientId, tab, record, onMade } = props;
   if (tab === "timeline") return <TimelineTab clientId={clientId} name={record.name} isLead={record.is_lead} />;
-  if (tab === "follow-up")
-    return (
-      <LeadFollowUp
-        clientId={clientId}
-        city={
-          <CityRow
-            clientId={clientId}
-            city={record.city}
-            onSaved={(city) => {
-              onMade((was) => ({ ...was, city }));
-            }}
-          />
-        }
-      />
-    );
+  if (tab === "follow-up") return <LeadFollowUp clientId={clientId} />;
   if (tab === "visits")
     return (
       <Visits
@@ -235,13 +220,7 @@ function ClientPage({
         booking={booking}
         edit={
           <EditClient
-            client={{
-              ...{ id: clientId, name: read.name, mobile: read.mobile, secondNumbers: read.second_numbers },
-              city: read.city,
-            }}
-            onCity={(city) => {
-              onMade((was) => ({ ...was, city }));
-            }}
+            client={{ id: clientId, name: read.name, mobile: read.mobile, secondNumbers: read.second_numbers }}
             onNamed={(name) => {
               onMade((was) => ({ ...was, name }));
             }}

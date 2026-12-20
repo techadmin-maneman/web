@@ -1,5 +1,6 @@
-// The right of a client's page: the patch they wear until we have fitted them, five figures at a glance, the year
-// they were born, the address their visits go to, staff's notes, and their Care person. Below a desk's width it stands beneath the tabs.
+// The right of a client's page: the patch they wear until we have fitted them, five figures at a glance, their city and
+// the year they were born, the address their visits go to, staff's notes, and their Care person. Below a desk's width it
+// stands beneath the tabs.
 
 import { FigureGrid, type FigureTone } from "@maneman/ui/FigureGrid";
 import { quantity } from "@maneman/web-kit/figures";
@@ -58,8 +59,8 @@ function Glance({ record }: { record: ClientRecord }) {
 export function ClientAside(props: {
   readonly clientId: string;
   readonly record: ClientRecord;
-  /** What was saved here, for the record: their address, their birth year, or the patch they wear. */
-  readonly onSaved: (saved: Partial<Pick<ClientRecord, "address" | "birth_year" | "current_patch">>) => void;
+  /** What was saved here, for the record: their address, their city, their birth year, or the patch they wear. */
+  readonly onSaved: (saved: Partial<Pick<ClientRecord, "address" | "birth_year" | "city" | "current_patch">>) => void;
 }) {
   const { clientId, record, onSaved } = props;
   return (
@@ -74,13 +75,7 @@ export function ClientAside(props: {
         />
       )}
       <Glance record={record} />
-      <AboutThem
-        clientId={clientId}
-        birthYear={record.birth_year}
-        onSaved={(year) => {
-          onSaved({ birth_year: year });
-        }}
-      />
+      <AboutThem clientId={clientId} birthYear={record.birth_year} city={record.city} onSaved={onSaved} />
       <VisitAddress
         clientId={clientId}
         address={record.address}

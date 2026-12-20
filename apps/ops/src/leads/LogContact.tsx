@@ -3,7 +3,6 @@
 // and why they are lost, for one not interested, a wrong number, or one who has not answered as often as ops set.
 
 import { ChoiceGroup, DateInput, Checkbox, Field, Radio, TextArea } from "@maneman/ui/Field";
-import { SelectField } from "@maneman/ui/FieldRows";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { Note } from "@maneman/ui/Note";
 import { Refused } from "@maneman/ui/Refusal";
@@ -15,7 +14,7 @@ import form from "@maneman/ui/forms.module.css";
 import { apiNow } from "@maneman/web-kit/clock";
 import { addDays, indiaInstant, todayInIndia } from "@maneman/web-kit/dates";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { CONTACT_NOTE_MAX, CONTACT_OUTCOMES, CONTACT_WAYS, ELSEWHERE } from "@rules/policy/leads.ts";
+import { CONTACT_NOTE_MAX, CONTACT_OUTCOMES, CONTACT_WAYS } from "@rules/policy/leads.ts";
 import { useId, useState } from "react";
 import { PATCH_BOXES, PatchFields, usePatchAsked, type PatchAsked } from "../clients/index.ts";
 import { leads } from "../content/leads.ts";
@@ -35,7 +34,7 @@ const NEXT_DAY_AT = "11:00";
 const WRONG_NUMBER = "wrong_number";
 const NEVER_ANSWERED = "never_answered";
 /** The form's boxes, each by the last of its name as a refusal has it: "lost.try_on" is the try_on box's. */
-const BOXES = ["note", "follow_up_at", "day", "time", "city", ...PATCH_BOXES, "reason", "objection", "try_on"];
+const BOXES = ["note", "follow_up_at", "day", "time", ...PATCH_BOXES, "reason", "objection", "try_on"];
 
 /** What is missing of the patch they say they wear: its type, or the rest of a month. */
 const halfSaid = ({ said, parts }: PatchAsked): string[] => (said === null ? ["kind"] : parts);
@@ -49,7 +48,6 @@ function useContact(lead: Lead, choices: LeadChoices) {
   const [day, setDay] = useState(() => (lead.no_contact ? "" : addDays(todayInIndia(apiNow()), 1)));
   const [time, setTime] = useState(lead.no_contact ? "" : NEXT_DAY_AT);
   const [wears, setWears] = useState<boolean | null>(null);
-  const [city, setCity] = useState("");
   const [givenUp, setGivenUp] = useState(false);
   const patch = usePatchAsked(null, choices.months_worn);
   const lost = useLostAsked({ never: lead.no_contact });
@@ -62,7 +60,6 @@ function useContact(lead: Lead, choices: LeadChoices) {
   const whys: Partial<Record<Outcome, LostAsked>> = { wrong, no_answer: unanswered };
   const why = (outcome === null ? undefined : whys[outcome]) ?? lost;
   const asksPatch = spoke && lead.patch === null;
-  const asksCity = spoke && lead.city === null;
   const worn = asksPatch && wears === true ? patch.said : null;
   const noPatch =
     asksPatch && wears === false ? ({ kind: "none", fitted_month: null, ends_month: null } as const) : null;
@@ -76,13 +73,12 @@ function useContact(lead: Lead, choices: LeadChoices) {
       ...(written === "" ? {} : { note: written }),
       ...(isLost || day === "" || time === "" ? {} : { follow_up_at: indiaInstant(day, time).toISOString() }),
       ...(said === null ? {} : { patch: said }),
-      ...(asksCity && city !== "" ? { city } : {}),
       ...(isLost && why.said !== null ? { lost: why.said } : {}),
     };
   };
   return {
-    ...{ way, setWay, outcome, setOutcome, note, setNote, day, setDay, time, setTime, wears, setWears, city, setCity },
-    ...{ givenUp, setGivenUp, patch, why, mayGiveUp, isLost, asksPatch, asksCity, body },
+    ...{ way, setWay, outcome, setOutcome, note, setNote, day, setDay, time, setTime, wears, setWears },
+    ...{ givenUp, setGivenUp, patch, why, mayGiveUp, isLost, asksPatch, body },
     /** The boxes left half said: a patch with no type, a month part typed, a day with no time or a time with no day. */
     parts: [
       ...(asksPatch && wears === true ? halfSaid(patch) : []),
@@ -206,19 +202,6 @@ function AskedOf(props: {
         />
       )}
       {contact.asksPatch && <PatchAsk contact={contact} patch={contact.patch} busy={busy} refused={refused} />}
-      {contact.asksCity && (
-        <SelectField
-          label={copy.city}
-          error={refused("city")}
-          value={contact.city}
-          choices={[
-            ["", copy.choose],
-            ...choices.cities.map((name) => [name, name] as const),
-            [ELSEWHERE, copy.elsewhere],
-          ]}
-          onChange={contact.setCity}
-        />
-      )}
     </>
   );
 }

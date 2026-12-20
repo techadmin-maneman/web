@@ -3,10 +3,11 @@
 // asks about, waits on ops's yes (docs/decisions/0071-what-ops-see-before-a-setting-changes.md).
 
 import { useContext, useState } from "react";
-import type { AreaChange, ServedPincode } from "../api.ts";
+import type { AreaChange, CityWaiting, ServedPincode } from "../api.ts";
 import { afterSave, launchesIn } from "./served-draft.ts";
 import { areasApi } from "./areas-api.ts";
 import { areas } from "../content.ts";
+import { CitiesWaiting } from "./cities-waiting.ts";
 import { newlyServed, OffCities, servedIn, switchedOnBy } from "./off-cities.tsx";
 
 export type Saving =
@@ -18,6 +19,8 @@ export type Saving =
 export interface Asking {
   readonly changes: readonly AreaChange[];
   readonly launching: readonly ServedPincode[];
+  /** Those waiting in their cities with no pincode given, once a city. */
+  readonly inCities: readonly CityWaiting[];
   readonly question: string | null;
   /** The cities switched off that serving these switches on. */
   readonly switching: readonly string[];
@@ -37,9 +40,11 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
   const [saving, setSaving] = useState<Saving>({ step: "idle" });
   const [asking, setAsking] = useState<Asking | null>(null);
   const { off, switchedOn } = useContext(OffCities);
+  const { waiting, told } = useContext(CitiesWaiting);
 
   const send = async (changes: readonly AreaChange[], notReadyReason?: string) => {
     const switching = switchedOnBy(pincodes, changes, off);
+    const serving = servedIn(pincodes, changes);
     setSaving({ step: "saving" });
     const answer = await areasApi.setServiceArea(changes, notReadyReason);
     setAsking(null);
@@ -49,6 +54,7 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
     }
     setPincodes((held) => afterSave(held, changes));
     if (switching.length > 0) switchedOn(switching);
+    if (serving.length > 0) told(serving);
     setSaving({ step: "saved", changed: answer.body.changed, alerted: answer.body.alerted });
     onSaved();
   };
@@ -59,12 +65,14 @@ export function useAreaSaves(pincodes: readonly ServedPincode[], setPincodes: Ch
    */
   const commit = (changes: readonly AreaChange[], question: string | null = null) => {
     if (changes.length === 0) return;
-    const launching = launchesIn(pincodes, changes);
+    const launching = launchesIn(pincodes, changes, waiting);
+    const serving = servedIn(pincodes, changes);
+    const inCities = waiting.filter((each) => serving.includes(each.city) && each.waiting > 0);
     const switching = switchedOnBy(pincodes, changes, off);
-    if (launching.length > 0 || question !== null) setAsking({ changes, launching, question, switching });
+    if (launching.length > 0 || question !== null) setAsking({ changes, launching, inCities, question, switching });
     // A row or a file that would switch a city on asks as the bar does, naming what it serves.
     else if (switching.length > 0)
-      setAsking({ changes, launching, question: serveQuestion(pincodes, changes), switching });
+      setAsking({ changes, launching, inCities, question: serveQuestion(pincodes, changes), switching });
     else void send(changes);
   };
 

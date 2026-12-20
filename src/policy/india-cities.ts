@@ -72,7 +72,7 @@ const SAME_NAME: ReadonlySet<string> = new Set([
 const SMALL_WORDS: ReadonlySet<string> = new Set(["and"]);
 
 /** A name the directory spells in capitals, as a title: "JAMMU AND KASHMIR" → "Jammu and Kashmir". */
-export const titledPlace = (name: string): string =>
+const titledPlace = (name: string): string =>
   name
     .toLowerCase()
     .split(" ")

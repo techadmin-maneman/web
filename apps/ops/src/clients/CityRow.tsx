@@ -1,29 +1,44 @@
-// The city a client is in, set where it reads on a lead's page and in Edit client (docs/decisions/0413-leads-for-growth.md):
-// one of ours, or somewhere else. Their address, where we go, wins over it, so with one it only reads.
+// The city a person is in, set where it reads on their page (docs/decisions/0424-a-city-with-no-pincode.md): any in
+// India, found by its name, ours first. One we do not serve puts them on its waitlist, and the row says so before it is
+// saved and after. Their address, where we go, wins over it, so with one it only reads.
 
-import { ChoiceRow, ReadRow } from "@maneman/ui/RecordRows";
-import { SelectField } from "@maneman/ui/FieldRows";
+import { Badge } from "@maneman/ui/Badge";
+import { EditableRow } from "@maneman/ui/EditableRow";
+import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { NoValue } from "@maneman/ui/NoValue";
+import { PanelLoading } from "@maneman/ui/States";
 import { errorText } from "@maneman/web-kit/refusal";
 import { ELSEWHERE } from "@rules/policy/leads.ts";
+import { Suspense } from "react";
 import type { ClientRecord } from "../api.ts";
 import { clientCity as copy } from "../content/client-city.ts";
+import { EDITING } from "../content/common.ts";
 import { useAccess } from "../lib/access.ts";
+import styles from "./city-row.module.css";
 import { clientsApi } from "./clients-api.ts";
+import type { CityDraft } from "./FindCity.tsx";
 
-export type City = ClientRecord["city"];
+type City = ClientRecord["city"];
 
-/** What the choice holds: the one set, else the one we know, else nothing. */
-export const cityChosen = (city: City): string => city.set ?? city.name ?? "";
+const FindCity = lazyScreen(() => import("./FindCity.tsx").then((module) => module.FindCity));
 
-/** The cities that may be set, what is known first where it is none of them, and somewhere else last. */
-function cityChoices(city: City): readonly (readonly [string, string])[] {
-  const chosen = cityChosen(city);
-  const known = chosen === "" || chosen === ELSEWHERE || city.choices.includes(chosen) ? [] : [chosen];
-  return [
-    ...(chosen === "" ? [["", copy.notKnown] as const] : []),
-    ...[...known, ...city.choices].map((name) => [name, name] as const),
-    [ELSEWHERE, copy.elsewhere],
-  ];
+const NOT_CHOSEN: CityDraft = { text: "", chosen: null };
+
+/** Beneath the city: that their address gives it, or that they wait for it and whether they will hear. */
+function Beneath({ city }: { readonly city: City }) {
+  if (city.by_address) return <span className={styles.beneath}>{copy.byAddress}</span>;
+  if (!city.on_waitlist) return null;
+  return (
+    <span className={styles.beneath}>
+      {city.hears_of_launches ? (
+        copy.waitsAndHears
+      ) : (
+        <>
+          {copy.waits} <Badge tone="attention">{copy.noConsent}</Badge>
+        </>
+      )}
+    </span>
+  );
 }
 
 export function CityRow(props: {
@@ -33,42 +48,36 @@ export function CityRow(props: {
 }) {
   const { city } = props;
   const mayChange = useAccess().mayCall("POST /api/clients/{id}/city");
-  if (city.by_address || !mayChange) {
-    const elsewhere = city.set === ELSEWHERE ? copy.elsewhere : copy.notKnown;
-    return <ReadRow label={copy.label} value={city.name ?? elsewhere} />;
-  }
+  const name = city.name ?? (city.set === ELSEWHERE ? copy.elsewhere : <NoValue />);
   return (
-    <ChoiceRow
+    <EditableRow<CityDraft>
+      item
       label={copy.label}
-      mayChange
-      value={cityChosen(city)}
-      choices={cityChoices(city)}
-      save={async (chosen) => {
-        if (chosen === cityChosen(city)) return null;
-        const answer = await clientsApi.setCity(props.clientId, chosen);
+      words={EDITING}
+      mayChange={mayChange && !city.by_address}
+      now={name}
+      value={
+        <>
+          {name}
+          <Beneath city={city} />
+        </>
+      }
+      start={() => NOT_CHOSEN}
+      save={async ({ chosen }) => {
+        // A name typed and not chosen is none yet: it is asked for, never taken for the city they were in.
+        if (chosen === null) return copy.errors.city;
+        if (chosen.name === city.set) return null;
+        const answer = await clientsApi.setCity(props.clientId, chosen.name);
         if (!answer.ok) return errorText(copy.errors, answer);
         props.onSaved(answer.body);
         return null;
       }}
-    />
-  );
-}
-
-/** The same in a form; with an address, its city, which only reads. */
-export function CityField(props: {
-  readonly city: City;
-  readonly value: string;
-  readonly error: string | null;
-  readonly onChange: (city: string) => void;
-}) {
-  const { city } = props;
-  return (
-    <SelectField
-      label={copy.label}
-      error={props.error}
-      value={props.value}
-      choices={cityChoices(city)}
-      onChange={props.onChange}
-    />
+    >
+      {(_control, draft, setDraft) => (
+        <Suspense fallback={<PanelLoading />}>
+          <FindCity draft={draft} onDraft={setDraft} hears={city.hears_of_launches} />
+        </Suspense>
+      )}
+    </EditableRow>
   );
 }

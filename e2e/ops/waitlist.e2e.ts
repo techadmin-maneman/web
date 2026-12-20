@@ -3,10 +3,10 @@
 // the panel shows both counts so the gap between them is visible.
 
 import type { Page, Route } from "@playwright/test";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, states } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, AREAS, fails, json, LAUNCHED, PREVIEW, type Call } from "./fixtures.ts";
+import { answer, AREAS, fails, IN_MUMBAI, json, LAUNCHED, MUMBAI_PEOPLE, PREVIEW, type Call } from "./fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
 const LAUNCH = "/api/pincodes/400050/launch";
@@ -49,7 +49,7 @@ test("lists the pincodes with their counts, and marks the ones we already come t
 });
 
 // The area was packed into what the figure columns left, each drawn wider than it needs.
-test("gives the area the room the figures leave, and each figure its own width", async ({ page }) => {
+test("gives the area and the city the room the figures leave, and each figure its own width", async ({ page }) => {
   await open(page);
   const width = async (name: string) =>
     (await page.getByRole("columnheader", { name, exact: true }).boundingBox())?.width ?? 0;
@@ -58,7 +58,8 @@ test("gives the area the room the figures leave, and each figure its own width",
   for (const [name, wide] of Object.entries(figures)) expect(Math.round(await width(name)), name).toBe(wide);
   const table = (await page.getByRole("table").boundingBox())?.width ?? 0;
   const taken = Object.values(figures).reduce((sum, wide) => sum + wide, 0);
-  expect(Math.abs((await width("Area")) - (table - taken))).toBeLessThan(2);
+  expect(Math.abs((await width("Area")) + (await width("City")) - (table - taken))).toBeLessThan(2);
+  expect(Math.abs((await width("Area")) - (await width("City")))).toBeLessThan(2);
 });
 
 // The waitlist was read whole, however many pincodes had people waiting.
@@ -137,4 +138,83 @@ test("sorts the waitlist by a column, and narrows it by a search", async ({ page
   await page.getByLabel(opsCopy.tables.search).fill("bandra");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(1)).toContainText("400050");
+});
+
+// docs/decisions/0424-a-city-with-no-pincode.md
+test.describe("by city", () => {
+  const PUNE = { ...AREAS.areas[0], pincode: "411001", area: null, city: null, place: "Pune, Maharashtra" };
+  const UNLISTED = { ...PUNE, pincode: "899999", place: null };
+  const LIST = { ...AREAS, areas: [...AREAS.areas, PUNE, UNLISTED, IN_MUMBAI] };
+  const PEOPLE: Call = "GET /api/waitlist/people";
+  const { people } = opsCopy.waitlist;
+  const opener = (page: Page) => page.getByRole("button", { name: opsCopy.waitlist.who("Mumbai") });
+  const drawer = (page: Page) => page.getByRole("dialog", { name: "Mumbai" });
+
+  async function openList(page: Page, named: ReturnType<typeof json> = json(MUMBAI_PEOPLE)) {
+    await answer(page, { "GET /api/waitlist": json(LIST), [PEOPLE]: named });
+    await page.goto("/waitlist");
+    await expect(opener(page)).toBeVisible();
+  }
+
+  test("names every row's city, served or not, and sorts and searches by it", async ({ page }) => {
+    await openList(page);
+    const row = (text: string) => page.getByRole("row").filter({ hasText: text });
+    await expect(row("400050").getByRole("cell").nth(1)).toHaveText("Mumbai");
+    await expect(row("411001")).toContainText("Pune, Maharashtra");
+    await expect(row("411001")).toContainText(opsCopy.waitlist.notHeld);
+    await page.getByRole("button", { name: opsCopy.waitlist.columns[2], exact: true }).click();
+    await expect(page.getByRole("columnheader", { name: "City", exact: true })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+    await page.getByLabel(opsCopy.tables.search).fill("mumbai");
+    await expect(page.getByRole("table").getByRole("row")).toHaveCount(4);
+    await page.getByLabel(opsCopy.tables.search).fill("no pincode");
+    await expect(page.getByRole("table").getByRole("row")).toHaveCount(2);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test("opens who gave no pincode, with who will not be messaged, each going to their page", async ({ page }) => {
+    const asked = page.waitForRequest((request) => request.url().includes("/api/waitlist/people"));
+    await openList(page);
+    await opener(page).click();
+    expect(new URL((await asked).url()).searchParams.get("city")).toBe("Mumbai");
+    const rows = drawer(page).getByRole("listitem");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText("Aditya Rao");
+    await expect(rows.nth(0)).toContainText(people.added(true, "3 May 2027"));
+    await expect(rows.nth(0)).toContainText(people.optedIn);
+    await expect(rows.nth(1)).toContainText(people.added(false, "9 May 2027"));
+    await expect(rows.nth(1)).toContainText(people.noConsent);
+    // One who has given no name goes by their number.
+    await expect(rows.nth(2)).toContainText("98100");
+    expect(await axeViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(opener(page)).toBeFocused();
+    await opener(page).click();
+    await rows.nth(0).getByRole("link").click();
+    await expect(page).toHaveURL(/clients\/a1b2c3d4-0000-4000-8000-000000000001/);
+  });
+
+  test("offers to try again where the names did not come", async ({ page }) => {
+    let down = true;
+    await openList(page, (route) => (down ? fails(500, "internal_error") : json(MUMBAI_PEOPLE))(route));
+    await opener(page).click();
+    const again = drawer(page).getByRole("button", { name: states.retry });
+    await expect(again).toBeVisible();
+    down = false;
+    await again.click();
+    await expect(drawer(page).getByRole("listitem")).toHaveCount(3);
+  });
+
+  test("counts those who gave the city alone among whom a launch messages", async ({ page }) => {
+    const preview = { ...PREVIEW, in_city: 3, alerts: 85 };
+    await answer(page, { "GET /api/waitlist": json(LIST), [LAUNCH_IT]: json(preview) });
+    await page.goto("/waitlist");
+    await page.getByRole("button", { name: "Mark 400050 live, Bandra W" }).click();
+    const panel = page.getByRole("region", { name: "Mark 400050 live" });
+    await expect(panel.getByText("Messages 85 people")).toBeVisible();
+    await expect(panel.getByText(opsCopy.areas.launch.rows.inCity("Mumbai"))).toBeVisible();
+    await expect(panel).toContainText(opsCopy.areas.launch.note(117 + 3 - 85));
+  });
 });

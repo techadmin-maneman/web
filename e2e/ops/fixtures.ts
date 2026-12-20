@@ -76,4 +76,4 @@ export {
   TECHNICIANS,
   TECHNICIAN_WORK,
 } from "./fixtures/technicians.ts";
-export { ADDED, AREAS, LAUNCHED, PREVIEW, UNHELD } from "./fixtures/waitlist.ts";
+export { ADDED, AREAS, IN_MUMBAI, LAUNCHED, MUMBAI_PEOPLE, PREVIEW, UNHELD } from "./fixtures/waitlist.ts";
