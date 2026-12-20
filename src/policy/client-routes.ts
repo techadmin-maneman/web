@@ -34,6 +34,7 @@ export const CLIENT_ROUTES: Readonly<Record<string, RouteNeed>> = {
   "POST /api/clients/{id}/address/suggestions": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/address": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/city": orGrowthsLead("clients_care", "act"),
+  "POST /api/clients/{id}/birth-year": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/current-patch": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/erasure": inOwnPlaces("clients_care", "manage"),
 };

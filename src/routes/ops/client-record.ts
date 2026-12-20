@@ -32,7 +32,7 @@ import { json } from "../../http/openapi.ts";
 import { standingShown } from "../../http/standing-shown.ts";
 import { anyClientInReach } from "../../http/staff-access.ts";
 import { EntrySchema } from "../client/payments.ts";
-import { CityOfClientSchema, clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
+import { CITY_AND_BIRTH_YEAR, clientAddressOf, ClientAddressSchema, clientId } from "../schemas/clients.ts";
 import { HISTORY_FIGURES, VisitSummarySchema } from "../schemas/visits.ts";
 import { ClientInviteSchema } from "./client-referral.ts";
 import { currentPatchOf, patchForCare } from "../../domain/clients/current-patch.ts";
@@ -204,7 +204,7 @@ const ClientRecordSchema = z
       .openapi({ description: "Whether they only wrote to us, and Care marked them no client." }),
     ...NUMBER_STANDING,
     address: z.union([ClientAddressSchema, z.null()]).openapi({ description: "The address visits go to now." }),
-    city: CityOfClientSchema,
+    ...CITY_AND_BIRTH_YEAR,
     current_patch: z.union([CurrentPatchSchema, z.null()]).openapi({
       description:
         "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have " +
@@ -403,6 +403,7 @@ export function registerOpsClientRecord(app: App): void {
         ...number,
         address: address === null ? null : clientAddressOf(address),
         city,
+        birth_year: person.birth_year,
         current_patch: currentPatch,
         credits: credits.visits > 0 ? { visits: credits.visits, earliest_expiry: credits.earliestExpiry, from } : null,
         visits,

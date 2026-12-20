@@ -6480,6 +6480,8 @@ export interface components {
             } | null;
             /** @description The client's hair profile as it stands, for the piece card and for the profile step to start from. Null until the day before the visit, or before one is recorded. */
             profile: components["schemas"]["HairProfile"] | null;
+            /** @description The year the client was born, for a demo to start from. Null until someone asks them, at any other visit, and until the day before this one. */
+            birth_year: number | null;
             /** @description The client's alerts still on, newest first. */
             client_alerts: components["schemas"]["TechnicianClientAlert"][];
             /** @description The patch the client wears that we did not supply, as last recorded, for the close to start from (docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day before the visit. */
@@ -7015,6 +7017,8 @@ export interface components {
             history: components["schemas"]["HairHistory"] | null;
             /** @description The id of the version the form started from: the latest as it was read; null where there was none. */
             based_on: string | null;
+            /** @description At a demo, the year the client was born, where it is another than the card's: from 1940 to 18 years before this one, or null to take theirs off. Left out, theirs stays as it is. */
+            birth_year?: number | null;
         };
         /** @description Every field is sent, null where it was not taken; a null grey is kept as 0. */
         HairFitSpecWrite: {

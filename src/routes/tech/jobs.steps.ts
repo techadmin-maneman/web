@@ -12,16 +12,8 @@ import { offeredForJob, serviceOfJob } from "../../domain/inventory/expected-use
 import { keepShortfall } from "../../domain/field/consumable-shortfalls.ts";
 import { needsReason, shortfallOf, type Shortfall } from "../../policy/consumable-shortfall.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { profileLanded, recordAtVisit } from "../../domain/clients/hair-profiles.ts";
 import { ownPatchAwaited } from "../../domain/clients/own-patch.ts";
-import { fitSent } from "../schemas/hair-profile.ts";
-import {
-  answerBeforeLanding,
-  kindsLanded,
-  landInOrder,
-  jobChangesSince,
-  type EventInput,
-} from "../../domain/field/job-events.ts";
+import { answerBeforeLanding, kindsLanded, landInOrder, type EventInput } from "../../domain/field/job-events.ts";
 import { pieceLabelTaken, pieceStepOf } from "../../domain/inventory/pieces.ts";
 import { checklistOf, jobSheet, knownCodes } from "../../domain/field/job-sheet-settings.ts";
 import { hairSystemSpecs } from "../../domain/inventory/hair-systems.ts";
@@ -38,7 +30,6 @@ import { type WorkableJob } from "../../domain/field/workable-job.ts";
 import { refuse } from "../../http/errors.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { timeOfUuidV7 } from "../../lib/uuidv7.ts";
-import { takesProfile } from "../../policy/hair-profile.ts";
 import { noShowWaitEnds } from "../../policy/no-show.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { boundedPhoneTime } from "../../policy/phone-clock.ts";
@@ -53,31 +44,28 @@ import {
   checklistRoute,
   consumablesRoute,
   pieceRoute,
-  profileRoute,
   outcomeRoute,
   noShowRoute,
 } from "./jobs.routes.ts";
-import { EVENT_ID_HEADER, ProfileRecordedSchema, type AcceptedSchema } from "./jobs.schemas.ts";
+import { EVENT_ID_HEADER, type AcceptedSchema } from "./jobs.schemas.ts";
 import {
   type Ctx,
   namedJob,
   step,
   isReplay,
-  superseded,
   refusalOf,
   recordsOf,
   writeOf,
   refusedOf,
   resultOf,
   checkInReplayed,
-  hasClosed,
 } from "./jobs.record.ts";
 
 import { outcomeBody } from "./jobs.outcome.ts";
+import { registerTechJobProfile } from "./jobs.profile.ts";
 import { pieceBody, tellOfUndoneFit, undoesTheFit } from "./jobs.piece.ts";
 import { registerPhotographs } from "./jobs.photos.ts";
 import { takesStep } from "../../policy/in-job-steps.ts";
-import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { keepDoorEvidence } from "../../domain/no-shows/door-evidence.ts";
 import { keepCloseNotes } from "./jobs.close-notes.ts";
 
@@ -86,7 +74,8 @@ export function registerTechJobSteps(app: App): void {
   registerNoShow(app);
   registerPhotographs(app);
   registerSteps(app);
-  registerProfileAndOutcome(app);
+  registerTechJobProfile(app);
+  registerOutcome(app);
 }
 
 /** The technician's arrival, and the start. */
@@ -336,58 +325,8 @@ function registerSteps(app: App): void {
   });
 }
 
-/** The client's hair profile, and the outcome that closes the job. */
-function registerProfileAndOutcome(app: App): void {
-  // A new version of the client's profile, once however often the phone sends it. Like a step it is refused for a
-  // job that changed under the phone, before the start, and on a visit that takes none; unlike one it is no job event,
-  // and goes to no queue.
-  app.openapi(profileRoute, async (c) => {
-    const { technicianId } = technicianOf(c);
-    const { deps } = c.var;
-    const job = await namedJob(c, c.req.valid("param").id);
-    if (job === null) return refuse(c, "not_found");
-    const headers = c.req.valid("header");
-    const eventId = headers["x-client-event-id"];
-    const { personId } = job;
-    if (await profileLanded(c.env.DB, job.id, eventId)) {
-      return c.json(await profileRecorded(c, job, eventId, true), 202);
-    }
-
-    const heldStart = headers["x-job-starts-at"];
-    const superseding = await jobChangesSince(
-      c.env.DB,
-      job,
-      technicianId,
-      heldStart === undefined ? null : new Date(heldStart),
-    );
-    if (superseding.changed.length > 0) {
-      c.var.log.info("profile_superseded", { appointment_id: job.id, changed: superseding.changed });
-      return c.json(refusalOf(c, superseded(superseding)), 409);
-    }
-    if (await hasClosed(c, job.id)) return refuse(c, "already_closed");
-    if (!(await kindsLanded(c.env.DB, job.id)).has("start")) {
-      return refuse(c, "out_of_order", ["start"]);
-    }
-    if (!takesProfile(job.type, job.oneVisit !== null)) {
-      return refuse(c, "invalid_request", ["visit"]);
-    }
-
-    const { fit, history, based_on } = c.req.valid("json");
-    const written = await recordAtVisit(c.env.DB, {
-      personId,
-      appointmentId: job.id,
-      technicianId,
-      eventId,
-      fit: fitSent(fit),
-      history,
-      basedOn: based_on,
-      now: deps.now(),
-    });
-    if (written.kind === "invalid") return refuse(c, "invalid_request", written.fields);
-    if (written.fromOlder) await tellOfOlderBase(c, personId, written.versionId);
-    return c.json(await profileRecorded(c, job, eventId, written.replayed), 202);
-  });
-
+/** The outcome that closes the job. */
+function registerOutcome(app: App): void {
   // The reasons ops set, partial and lost alike; one they have taken off since the phone kept the job is still taken. A one visit closed as
   // done becomes a consultation or the product's visit, and asks Razorpay for its payment link once, however often
   // it lands: the close lands whatever Razorpay answers, and the cron asks again for a link it could not make.
@@ -414,18 +353,6 @@ function registerProfileAndOutcome(app: App): void {
 }
 
 /**
- * A profile the phone took from an older version than the latest, which it has now replaced: ops are told, by the
- * client's ID and the version's, to compare the two. Never a word of the profile.
- */
-async function tellOfOlderBase(c: Ctx, personId: string, versionId: string): Promise<void> {
-  await c.var.deps.alertOnce({
-    key: `hair_profile_from_older:${versionId}`,
-    message: ALERT_WORDS.hair_profile_from_older({ client: personId, version: versionId }),
-    link: `/clients/${personId}/pieces`,
-  });
-}
-
-/**
  * A consultation's consumables, from a phone that queued the step before a consultation took none
  * (docs/decisions/0240-consultation-rules-and-inches.md): answered as landed, and nothing recorded or taken from the
  * kit, so no phone is stuck on a refusal. Null for a job that takes the step, and for one ops have given another
@@ -443,17 +370,6 @@ async function stepNotTaken(c: Ctx): Promise<z.infer<typeof AcceptedSchema> | nu
     fsm_write_state: "written",
     progress: await progressOf(c.env.DB, job, noShowWaitMin),
   };
-}
-
-/** The profile step's answer: the event, whether it had landed before, and where the job stands. */
-async function profileRecorded(
-  c: Ctx,
-  job: WorkableJob,
-  eventId: string,
-  replayed: boolean,
-): Promise<z.infer<typeof ProfileRecordedSchema>> {
-  const { noShowWaitMin } = await opsInputs(c);
-  return { event_id: eventId, replayed, progress: await progressOf(c.env.DB, job, noShowWaitMin) };
 }
 
 /**

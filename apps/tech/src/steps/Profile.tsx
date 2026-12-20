@@ -1,7 +1,7 @@
 // The client's hair profile, which no board draws (docs/decisions/0106-a-clients-hair-profile.md): a consultation's
 // step, and a one visit's and a first fit's once the piece is chosen and fitted, just before the after photographs.
 //
-// Two pages under the one step: what the client is asked (the Norwood stage, the remedies they have tried and their
+// Two pages under the one step: what the client is asked (at a demo their birth year, then the Norwood stage, the remedies they have tried and their
 // skin, which need no consent of their own), then what the technician measures and matches (the base, the colour and
 // style the hair patch is made to, and how it is fixed). Each page starts from the client's profile as it stands, or
 // from what the API refused, and the step sends the profile whole: each version is the profile as it was then.
@@ -35,12 +35,15 @@ import {
   MEASUREMENTS,
   toggleRemedy,
   typedFigures,
+  wholeOf,
   yearOf,
   type Choices,
   type FitForm,
   type HistoryForm,
   type Measurement,
 } from "@maneman/web-kit/hair-profile";
+import { FIRST_BIRTH_YEAR, lastBirthYear } from "@rules/policy/birth-year.ts";
+import { asksBirthYear } from "@rules/policy/hair-profile.ts";
 import { Chips, Figure, type Option } from "./ProfileFields.tsx";
 import { useDraft, type Draft as DraftOf } from "./drafts.ts";
 import { StepFrame } from "./StepFrame.tsx";
@@ -67,9 +70,18 @@ function outOfRange(form: FitForm, keys: readonly (Measurement | "grey_percent")
 
 const yearNow = () => Number(todayInIndia().slice(0, 4));
 
-/** What holds Next back on the first page: the Norwood stage, which every profile needs, then a year out of its range. */
-function askUnfinished(form: FitForm, history: HistoryForm): string | null {
+/** The birth years taken this year, the first and the last. */
+const birthYears = () => ({ min: FIRST_BIRTH_YEAR, max: lastBirthYear(yearNow()) });
+
+/** The birth year's box as it reads: as typed, else as the card has it. */
+const birthYearShown = (typed: string | null, job: Job): string => typed ?? String(job.birth_year ?? "");
+
+/**
+ * What holds Next back on the first page: the Norwood stage, which every profile needs, then a year out of its range.
+ */
+function askUnfinished(form: FitForm, history: HistoryForm, birthYear: string): string | null {
   if (form.choices.norwood_stage === null) return copy.chooseStage;
+  if (wholeOf(birthYear, birthYears()) === "invalid") return copy.checkFigure(copy.birthYear);
   return yearOf(history, yearNow()) === "invalid" ? copy.checkFigure(copy.history.year) : null;
 }
 
@@ -100,11 +112,14 @@ function productOptions(job: Job, latest: HairProfile | null): Option<string>[] 
 function startingPoint(
   job: Job,
   refused: Queued | null,
-): { fit: FitSpec | null; history: History | null; basedOn: string | null } {
+): { fit: FitSpec | null; history: History | null; basedOn: string | null; birthYear: string | null } {
   const sent = (refused?.body ?? null) as ProfileRequest | null;
-  if (sent !== null) return { fit: sent.fit, history: sent.history, basedOn: sent.based_on };
+  if (sent !== null) {
+    const birthYear = sent.birth_year === undefined ? null : String(sent.birth_year ?? "");
+    return { fit: sent.fit, history: sent.history, basedOn: sent.based_on, birthYear };
+  }
   const latest = job.profile;
-  return { fit: latest?.fit ?? null, history: latest?.history ?? null, basedOn: latest?.id ?? null };
+  return { fit: latest?.fit ?? null, history: latest?.history ?? null, basedOn: latest?.id ?? null, birthYear: null };
 }
 
 /** A list's choice on the fit spec: what choosing one does, and whether one is the one chosen. */
@@ -129,19 +144,47 @@ function startedFrom({ profile }: Job): string {
   return copy.fromConsultation(dayMonth(profile.measured_at.slice(0, 10)));
 }
 
+/** The year they were born: what is wrong with it is said once it is four figures long, or left. */
+function BirthYear({ value, onChange }: { value: string; onChange: (year: string) => void }) {
+  const [left, setLeft] = useState(false);
+  const years = birthYears();
+  const said = left || value.trim().length >= 4;
+  return (
+    <div className={shared.field}>
+      <Figure
+        label={copy.birthYear}
+        value={value}
+        invalid={said && wholeOf(value, years) === "invalid"}
+        hint={copy.birthYearRange(years.min, years.max)}
+        onChange={(year) => {
+          setLeft(false);
+          onChange(year);
+        }}
+        onLeave={() => {
+          setLeft(true);
+        }}
+      />
+    </div>
+  );
+}
+
 /** The first page: what the client is asked, or asked to check where the profile holds it already. */
 function AskFields({
   job,
   fit,
   history,
+  birthYear,
   onFit,
   onHistory,
+  onBirthYear,
 }: {
   job: Job;
   fit: FitForm;
   history: HistoryForm;
+  birthYear: string;
   onFit: (form: FitForm) => void;
   onHistory: (form: HistoryForm) => void;
+  onBirthYear: (year: string) => void;
 }) {
   const { choose, chosen } = choosing(fit, onFit);
   const thisYear = yearNow();
@@ -153,6 +196,7 @@ function AskFields({
         title={job.profile === null ? copy.askHead : copy.checkHead}
         end={startedFrom(job)}
       />
+      {asksBirthYear(job.type, job.one_visit) && <BirthYear value={birthYear} onChange={onBirthYear} />}
       <Chips
         title={copy.sections.stage}
         options={optionsOf(copy.stages)}
@@ -292,11 +336,14 @@ function MatchFields({
  * What the step's pages hold: what was typed before the app closed, else the client's profile. A version read since it
  * was begun, as the client's own answers are when the phone had no signal, fills in what is still blank.
  */
-function useTyped(job: Job, kept: Draft | null, start: { fit: FitSpec | null; history: History | null }) {
+function useTyped(job: Job, kept: Draft | null, start: ReturnType<typeof startingPoint>) {
   const latest = job.profile?.id ?? null;
   const [fit, setFit] = useState<FitForm>(() => kept?.fit ?? fitFormOf(start.fit));
   const [history, setHistory] = useState<HistoryForm>(() => kept?.history ?? historyFormOf(start.history));
-  const [page, setPage] = useState<Page>(() => (askUnfinished(fit, history) === null ? pageOf(kept) : "ask"));
+  const [birthYear, setBirthYear] = useState<string | null>(() => kept?.birth_year ?? start.birthYear);
+  const [page, setPage] = useState<Page>(() =>
+    askUnfinished(fit, history, birthYearShown(birthYear, job)) === null ? pageOf(kept) : "ask",
+  );
   const [begunFrom, setBegunFrom] = useState(kept?.based_on === undefined ? latest : kept.based_on);
   if (begunFrom !== latest) {
     setBegunFrom(latest);
@@ -306,12 +353,18 @@ function useTyped(job: Job, kept: Draft | null, start: { fit: FitSpec | null; hi
 
   // Kept as typed: a full phone loses the draft, never the step.
   useEffect(() => {
-    put("device", { key: "profile_draft", job_id: job.id, page, fit, history, based_on: begunFrom }).catch(
-      () => undefined,
-    );
-  }, [job.id, page, fit, history, begunFrom]);
+    put("device", {
+      key: "profile_draft",
+      job_id: job.id,
+      page,
+      fit,
+      history,
+      based_on: begunFrom,
+      birth_year: birthYear ?? undefined,
+    }).catch(() => undefined);
+  }, [job.id, page, fit, history, begunFrom, birthYear]);
 
-  return { page, setPage, fit, setFit, history, setHistory };
+  return { page, setPage, fit, setFit, history, setHistory, birthYear, setBirthYear };
 }
 
 /** The step once the job is in hand: each page starts from the client's profile, so they are made with it. */
@@ -331,13 +384,15 @@ function ProfileForm({
 }) {
   const start = startingPoint(job, refused);
   const typed = useTyped(job, refused === null ? draft : null, start);
-  const { page, setPage, fit, setFit, history, setHistory } = typed;
+  const { page, setPage, fit, setFit, history, setHistory, birthYear, setBirthYear } = typed;
+  const yearShown = birthYearShown(birthYear, job);
+  const year = wholeOf(yearShown, birthYears());
   const spec = fitOf(fit);
   const said = historyOf(history, yearNow());
   const notice = stoppedOf(refused, stepsCopy.corrected.other);
 
   if (page === "ask") {
-    const holding = askUnfinished(fit, history);
+    const holding = askUnfinished(fit, history, yearShown);
     return (
       <StepFrame
         key="ask"
@@ -352,7 +407,15 @@ function ProfileForm({
           setPage("measure_and_match");
         }}
       >
-        <AskFields job={job} fit={fit} history={history} onFit={setFit} onHistory={setHistory} />
+        <AskFields
+          job={job}
+          fit={fit}
+          history={history}
+          birthYear={yearShown}
+          onFit={setFit}
+          onHistory={setHistory}
+          onBirthYear={setBirthYear}
+        />
       </StepFrame>
     );
   }
@@ -363,16 +426,17 @@ function ProfileForm({
       key="measure_and_match"
       job={job}
       title={copy.match.title}
-      ready={spec !== null && said !== null}
+      ready={spec !== null && said !== null && year !== "invalid"}
       unfinished={figure === null ? copy.checkFigures : copy.checkFigure(figure)}
       notice={notice}
       onBack={() => {
         setPage("ask");
       }}
       onAction={async () => {
-        if (spec === null || said === null) return;
+        if (spec === null || said === null || year === "invalid") return;
         remove("device", "profile_draft").catch(() => undefined);
-        await onFinish(bodyOf(spec, said, start.basedOn));
+        const body = bodyOf(spec, said, start.basedOn);
+        await onFinish(year === (job.birth_year ?? null) ? body : { ...body, birth_year: year });
       }}
     >
       <MatchFields form={fit} products={productOptions(job, job.profile)} onChange={setFit} />

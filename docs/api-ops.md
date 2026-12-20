@@ -34836,6 +34836,152 @@ Request body:
 }
 ```
 
+### POST /api/clients/{id}/birth-year
+
+Set the year a person was born, or take it off
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientBirthYear"
+}
+```
+
+**200**: Their birth year now
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "birth_year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
+    }
+  },
+  "required": [
+    "birth_year"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: fields names birth_year for one before 1940, or of somebody under 18
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or they were erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/second-number/release
 
 Take a second number off a client: whoever writes from it next is a new lead, and its chat closes
@@ -47419,6 +47565,17 @@ Request body:
     "city": {
       "$ref": "#/components/schemas/CityOfClient"
     },
+    "birth_year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
+    },
     "current_patch": {
       "anyOf": [
         {
@@ -47667,6 +47824,7 @@ Request body:
     "same_as_a_client",
     "address",
     "city",
+    "birth_year",
     "current_patch",
     "credits",
     "visits",
@@ -64615,6 +64773,7 @@ Request body:
         "lead.contact",
         "lead.owner",
         "client.city",
+        "client.birth_year",
         "client.heard_from",
         "client.named",
         "client.rename",
@@ -74347,6 +74506,31 @@ Request body:
   },
   "required": [
     "city"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientBirthYear
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "birth_year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
+    }
+  },
+  "required": [
+    "birth_year"
   ],
   "additionalProperties": false
 }

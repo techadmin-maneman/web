@@ -1294,6 +1294,7 @@ export interface Rows {
     readonly not_client_by: string | null;
     readonly merged_into: string | null;
     readonly said_city: string | null;
+    readonly birth_year: number | null;
   };
   readonly person_attribution: {
     readonly person_id: string;

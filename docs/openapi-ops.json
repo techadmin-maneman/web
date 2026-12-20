@@ -832,6 +832,17 @@
           "city": {
             "$ref": "#/components/schemas/CityOfClient"
           },
+          "birth_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
+          },
           "current_patch": {
             "anyOf": [
               {
@@ -1080,6 +1091,7 @@
           "same_as_a_client",
           "address",
           "city",
+          "birth_year",
           "current_patch",
           "credits",
           "visits",
@@ -16968,6 +16980,7 @@
               "lead.contact",
               "lead.owner",
               "client.city",
+              "client.birth_year",
               "client.heard_from",
               "client.named",
               "client.rename",
@@ -26100,6 +26113,26 @@
         },
         "required": [
           "city"
+        ],
+        "additionalProperties": false
+      },
+      "ClientBirthYear": {
+        "type": "object",
+        "properties": {
+          "birth_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
+          }
+        },
+        "required": [
+          "birth_year"
         ],
         "additionalProperties": false
       },
@@ -57349,6 +57382,7 @@
                 "lead.contact",
                 "lead.owner",
                 "client.city",
+                "client.birth_year",
                 "client.heard_from",
                 "client.named",
                 "client.rename",
@@ -75118,6 +75152,176 @@
           },
           "400": {
             "description": "invalid_request: fields names city for none of ours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such client within the caller's cities, or they were erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients/{id}/birth-year": {
+      "post": {
+        "summary": "Set the year a person was born, or take it off",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientBirthYear"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Their birth year now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "birth_year": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
+                    }
+                  },
+                  "required": [
+                    "birth_year"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: fields names birth_year for one before 1940, or of somebody under 18",
             "content": {
               "application/json": {
                 "schema": {

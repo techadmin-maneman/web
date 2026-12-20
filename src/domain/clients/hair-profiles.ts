@@ -172,17 +172,18 @@ export async function recordAtVisit(
     /** The version the phone's form started from; null where the client had none. */
     readonly basedOn: string | null;
     readonly now: Date;
+    /** What else the client told them on the step, written with it. */
+    readonly alongside: readonly D1PreparedStatement[];
   },
 ): Promise<VisitWrite> {
   const fields = await problemsOf(db, input.fit, input.history, input.now);
   if (fields.length > 0) return { kind: "invalid", fields };
 
-  const { personId, appointmentId, eventId, technicianId, fit, history, now } = input;
-  const latest = await latestIdOf(db, personId);
+  const latest = await latestIdOf(db, input.personId);
   const id = crypto.randomUUID();
-  const recordedBy = { appointmentId, eventId, technicianId };
-  const written = await insertVersion(db, { id, personId, recordedBy, fit, history, now }).run();
-  const replayed = written.meta.changes === 0;
+  const version = insertVersion(db, { ...input, id, recordedBy: input });
+  const [written] = await db.batch([version, ...input.alongside]);
+  const replayed = written?.meta.changes === 0;
   return { kind: "recorded", replayed, versionId: id, fromOlder: !replayed && latest !== input.basedOn };
 }
 

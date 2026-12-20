@@ -77,6 +77,8 @@ export const AUDIT_ACTIONS = [
   "lead.contact",
   "lead.owner",
   "client.city",
+  // The year a person was born, set on their page or at their demo (docs/decisions/0421-one-profile-one-timeline.md).
+  "client.birth_year",
   "client.heard_from",
   "client.named",
   // A client's name corrected, two records of one client made one, and a second number of theirs taken off

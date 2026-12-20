@@ -30,6 +30,7 @@ export function mergedPeopleStatements(db: D1Database, { kept, merged }: Pair, a
          name_unproved = iif(people.name = '', was.name_unproved, people.name_unproved),
          email = COALESCE(people.email, was.email), pincode = COALESCE(people.pincode, was.pincode),
          package = COALESCE(people.package, was.package), said_city = COALESCE(people.said_city, was.said_city),
+         birth_year = COALESCE(people.birth_year, was.birth_year),
          contactable = iif(${askedNotSql("?1")} OR ${askedNotSql("?2")}, 0, MAX(people.contactable, was.contactable)),
          not_client_at = iif(was.not_client_at IS NULL, NULL, people.not_client_at),
          not_client_by = iif(was.not_client_at IS NULL, NULL, people.not_client_by),
@@ -47,7 +48,7 @@ export function mergedPeopleStatements(db: D1Database, { kept, merged }: Pair, a
     db
       .prepare(
         `UPDATE people SET name = '', name_unproved = 0, email = NULL, pincode = NULL, package = NULL, said_city = NULL,
-           contactable = 0,
+           birth_year = NULL, contactable = 0,
            client_since = NULL, not_client_at = NULL, not_client_by = NULL, mobile_e164 = ${goneNumberSql("merged")},
            books_details_changed_at = NULL, erased_at = ?2, files_erased_at = ?2
          WHERE id = ?1`,

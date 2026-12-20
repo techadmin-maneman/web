@@ -32,6 +32,11 @@ them: a call is under Follow-up, the visit it led to under Visits, what they pai
 7. **A try-on's image is a photograph of theirs to staff** ([0031](0031-access-and-audit.md)): opened by the same press,
    which is logged before any image is served, and kept to the cities whoever asks may reach. There are no signed
    links: `GET /api/clients/{id}/try-ons/{try_on_id}/{image}` serves it through the session.
+8. **A person may have a birth year** (`people.birth_year`), the year alone, from 1940 to 18 years before this one. It is
+   optional. Whoever may set their city sets it on their page, which shows the age it makes them; the technician asks it
+   at a demo, a one visit's included, with the hair profile. The phone sends it only where it was changed, so a card
+   read before ops put it right does not undo that. The audit log says it was set, never the year. It is in the
+   person's export, an erasure blanks it, and it goes to no vendor.
 
 ## Consequences
 

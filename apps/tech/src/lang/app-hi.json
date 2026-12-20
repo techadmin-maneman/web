@@ -61,6 +61,7 @@
     "Base torn": "बेस फट गया",
     "Base trimmed and shaped": "बेस काटा और आकार दिया",
     "Base with old tape removed": "पुरानी टेप हटाकर बेस",
+    "Birth year": "जन्म का साल",
     "Blend at the sides": "साइड में ब्लेंड",
     "Bonding area, cleaned": "साफ़ बॉन्डिंग एरिया",
     "Booked as": "बुकिंग का प्रकार",
@@ -569,7 +570,8 @@
     "Refunded in full": "पूरा रिफ़ंड"
   },
   "templates": {
-    "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।"
+    "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।",
+    "Between {first} and {last}": "{first} से {last} के बीच"
   },
   "patterns": [
     {

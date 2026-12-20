@@ -67,6 +67,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "lead.contact": "Contact with a lead logged",
   "lead.owner": "Lead moved",
   "client.city": "City set",
+  "client.birth_year": "Birth year set",
   "client.heard_from": "How they heard of us recorded",
   "client.named": "Name recorded",
   "client.rename": "Name changed",

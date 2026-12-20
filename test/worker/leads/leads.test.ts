@@ -423,6 +423,7 @@ describe("a lead lost", () => {
 describe("what Growth may do", () => {
   const growthsCalls = (id: string): [string, object][] => [
     [`/api/clients/${id}/city`, { city: "Delhi" }],
+    [`/api/clients/${id}/birth-year`, { birth_year: 1984 }],
     [`/api/clients/${id}/lost`, { lost_reason: "price" }],
     [`/api/clients/${id}/heard-from`, { heard_from: HEARD_FROM_CODES[0] }],
     [`/api/clients/${id}/current-patch`, { kind: "silk", fitted_month: null, ends_month: null, calls_stopped: false }],

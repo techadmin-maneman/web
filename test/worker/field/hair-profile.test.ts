@@ -302,6 +302,75 @@ describe("the technician's profile step", () => {
   });
 });
 
+describe("the birth year asked with it", () => {
+  const withYear = (birth_year: unknown) => ({ ...fromPhone(FIT, null), birth_year });
+  const held = () => env.DB.prepare("SELECT birth_year FROM people WHERE id = ?1").bind(PERSON).first("birth_year");
+  const hold = (year: number) =>
+    env.DB.prepare("UPDATE people SET birth_year = ?2 WHERE id = ?1").bind(PERSON, year).run();
+  const entries = async () =>
+    (await env.DB.prepare("SELECT surface, actor, detail FROM audit_log WHERE action = 'client.birth_year'").all())
+      .results;
+
+  it("is theirs from the demo, once however often the phone sends it, audited without it", async () => {
+    const job = await consultation();
+    expect(await card(job)).toMatchObject({ birth_year: null });
+    expect((await job.post(PROFILE, withYear(1984), "event-profile-01")).status).toBe(202);
+    await hold(1985);
+    expect((await job.post(PROFILE, withYear(1984), "event-profile-01")).status).toBe(202);
+    expect(await held()).toBe(1985);
+    expect(await card(job)).toMatchObject({ birth_year: 1985 });
+    expect(await entries()).toEqual([{ surface: "tech", actor: IMRAN, detail: null }]);
+  });
+
+  it("stays as it is where the phone sends none, as one of the build before does, and goes where it sends null", async () => {
+    const job = await consultation();
+    await hold(1984);
+    await job.post(PROFILE, fromPhone(FIT, null), "event-profile-01");
+    expect(await held()).toBe(1984);
+    await job.post(PROFILE, withYear(null), "event-profile-02");
+    expect(await held()).toBeNull();
+  });
+
+  it("is refused outside 1940 to 18 years before this one, and the profile with it, to be put right", async () => {
+    const job = await consultation();
+    for (const year of [1939, 2009]) {
+      const refused = await job.post(PROFILE, withYear(year), "event-profile-01");
+      expect(refused.status, String(year)).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["birth_year"] } });
+    }
+    expect(await held()).toBeNull();
+    expect((await versions()).results).toEqual([]);
+    expect((await job.post(PROFILE, withYear(2008), "event-profile-01")).status).toBe(202);
+  });
+
+  it("is asked at a one visit too, and at no other fit", async () => {
+    const job = await working("first_fit");
+    await hold(1984);
+    expect(await card(job)).toMatchObject({ birth_year: null });
+    await job.workTo("piece");
+    expect((await job.post(PROFILE, withYear(1990), "event-profile-01")).status).toBe(400);
+    expect(await held()).toBe(1984);
+    await env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(JOB).run();
+    expect(await card(job)).toMatchObject({ birth_year: 1984 });
+  });
+
+  it("is withheld from a card still locked", async () => {
+    const job = await consultation();
+    await hold(1984);
+    await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-25T07:30:00.000Z' WHERE id = ?1")
+      .bind(JOB)
+      .run();
+    expect(await card(job)).toMatchObject({ birth_year: null });
+  });
+
+  it("is blanked by an erasure", async () => {
+    await consultation();
+    await hold(1984);
+    await eraseByMobile("+919810000001");
+    expect(await held()).toBeNull();
+  });
+});
+
 // Offline at 13:20 the phone holds version A; ops correct it to B at 13:40; the phone sends at 15:00. The phone's
 // write lands, since the technician measured the client in person, and ops are told; ops' own correction is refused
 // once another version has become the latest, so neither ever replaces a newer one silently.

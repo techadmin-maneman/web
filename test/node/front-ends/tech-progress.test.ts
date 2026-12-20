@@ -60,6 +60,7 @@ const job = (over: Partial<Job> = {}, progress: Partial<Job["progress"]> = {}): 
   last_visit: null,
   reminder: null,
   steps: ["before_photos", "checklist", "consumables", "after_photos", "outcome"],
+  birth_year: null,
   client_alerts: [],
   handoff: null,
   sent_back: [],

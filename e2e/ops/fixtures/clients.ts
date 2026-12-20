@@ -15,6 +15,7 @@ const VISIT_ID = "33000000-0000-4000-8000-000000000001";
 
 export const RECORD = {
   city: { name: "Gurgaon", set: null, by_address: true, choices: ["Gurgaon", "Delhi", "Noida"] },
+  birth_year: 1984,
   ...CLIENT,
   current_patch: null,
   stage: "active",
@@ -233,6 +234,7 @@ export const NEW_RECORD = {
   client_since: null,
   address: null,
   city: { name: null, set: null, by_address: false, choices: RECORD.city.choices },
+  birth_year: null,
   visits: { upcoming: [], past: [] },
   payments: [],
   payment_links: [],

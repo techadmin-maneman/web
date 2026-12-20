@@ -44,6 +44,9 @@ export const clientsApi = {
   setLost: (id: string, body: LeadLost) => client.post("/api/clients/{id}/lost", { path: { id }, body }),
   /** The city they are in, one of ours or elsewhere; null to go by their visits and pincodes. */
   setCity: (id: string, city: string | null) => client.post("/api/clients/{id}/city", { path: { id }, body: { city } }),
+  /** The year they were born; null to take it off. */
+  setBirthYear: (id: string, birth_year: number | null) =>
+    client.post("/api/clients/{id}/birth-year", { path: { id }, body: { birth_year } }),
   stopSharing: (id: string) => client.post("/api/clients/{id}/stop-sharing", { path: { id } }),
   leadFromCall: (body: CallLead) => client.post("/api/leads/call", { body }),
   customOrders: (id: string) => client.get("/api/clients/{id}/custom-orders", { path: { id } }),

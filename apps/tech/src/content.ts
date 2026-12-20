@@ -1288,6 +1288,8 @@ export const profile = localised({
   range: (min: number, max: number) => `${String(min)}–${String(max)} in`,
   greyRange: (min: number, max: number) => `${String(min)}–${String(max)}%`,
   yearRange: (first: number, last: number) => `${String(first)}–${String(last)}`,
+  /** A birth year outside what we take: the first and the last we do. */
+  birthYearRange: (first: number, last: number) => `Between ${String(first)} and ${String(last)}`,
   checkFigures: "Check the figures to continue",
   /** Next, held back until the Norwood stage is chosen. */
   chooseStage: "Choose the stage to continue",
@@ -1301,6 +1303,7 @@ export const profile = localised({
   newClient: "New client",
   fromConsultation: (date: string) => `From demo, ${date}`,
   fromClient: "From the client",
+  birthYear: "Birth year",
   history: {
     remedies: "Remedies tried",
     year: "The transplant’s year",
