@@ -2610,6 +2610,75 @@
    "added": "2026-12-20",
    "ref": "eslint.config.ts",
    "automate": "lint"
+  },
+  {
+   "id": "M292",
+   "class": "security",
+   "triggers": [
+    "query",
+    "data",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a new read that shows a record whose viewers a rule already narrows (a task's department, ADR 0302), reached by a page with a wider rule",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/ops-client-timeline.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M293",
+   "class": "person",
+   "triggers": [
+    "person",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a new read by a person's ID of rows that keep the ID they were written with once their record is merged (task spans, audit entries, number changes)",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/ops-client-timeline.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M294",
+   "class": "money",
+   "triggers": [
+    "money",
+    "query"
+   ],
+   "check": "automated",
+   "text": "one payment or refund kept in two tables (a payment and its custom order), drawn twice where a list reads both",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/ops-client-timeline-work.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M295",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a row that must keep to one line on a laptop, measured with no scroll bar beside it, which takes 15 px",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/client-timeline.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M296",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a picture that shows less than its list says: fullPage stops at the fold where the page scrolls inside itself, and larger text is drawn by zoom, not by the root's font size",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "why": "a picture's own fault: no test reads what a screenshot leaves out"
   }
  ]
 }
