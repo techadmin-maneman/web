@@ -10,9 +10,9 @@ interface Days {
   readonly to?: string;
 }
 
-/** The button of the period called `label`, which says the days it holds: "Dates: 12 Oct to 14 Oct". */
+/** The button of the period called `label`, which says the days it holds: "Between: 12 to 14 Oct", "Joined today". */
 export const daysButton = (within: Locator, label: string = DATES.dates): Locator =>
-  within.getByRole("button", { name: new RegExp(`^${label}: `) });
+  within.getByRole("button", { name: new RegExp(`^${label}:? `) });
 
 /** Types the days given into the period called `label`; an end left out keeps what it holds. */
 export async function chooseDays(within: Locator, days: Days, label: string = DATES.dates): Promise<void> {

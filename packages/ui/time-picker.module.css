@@ -1,13 +1,16 @@
-/* A time of day's box and the list it opens (./TimePicker.tsx). */
+/* A time of day's box (./TimePicker.tsx); the grid it opens is ./time-grid.module.css's. */
 
 @layer base, ui;
 
 @layer ui {
+  .whole {
+    width: var(--box-date);
+    max-width: 100%;
+  }
+
   /* As wide as a date's box beside it. */
   .box {
     position: relative;
-    width: var(--box-date);
-    max-width: 100%;
     margin-top: var(--sp-8);
   }
 
@@ -17,73 +20,39 @@
     padding-right: var(--sp-32);
   }
 
+  .input::placeholder {
+    color: var(--ui-text-muted);
+    opacity: 1;
+  }
+
+  .input[aria-expanded="true"] {
+    border-color: var(--ui-strong);
+    box-shadow: inset 0 0 0 var(--hairline) var(--ui-strong);
+  }
+
   /* In the box's own line, whatever is said beneath it. */
-  .icon {
+  .icon,
+  .long {
     position: absolute;
     top: calc(var(--field-height) / 2);
-    right: var(--sp-8);
+    right: calc(var(--sp-8) + var(--hairline));
     transform: translateY(-50%);
     pointer-events: none;
   }
 
-  .input:disabled + .icon {
+  .icon {
+    width: var(--sp-16);
+    height: var(--sp-16);
+  }
+
+  .long {
+    right: calc(var(--sp-32) + var(--hairline));
+    font-size: var(--field-text);
+    font-variant-numeric: tabular-nums;
     color: var(--ui-text-muted);
   }
 
-  /* Over everything, where the script places it beside the box (./useBeside.ts): seven times and a half, so it reads as
-     a list that goes on. */
-  .list {
-    --beside-x: 0;
-    --beside-y: 0;
-    --beside-room: 100dvh;
-
-    position: fixed;
-    inset: var(--beside-y) auto auto var(--beside-x);
-    z-index: var(--z-header);
-    width: max-content;
-    min-width: var(--skeleton-card);
-    max-height: min(var(--beside-room), calc(var(--control-height) * 7.5));
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--ui-radius-box);
-    background: var(--ui-raised);
-    color: var(--ui-text);
-    list-style: none;
-  }
-
-  .option {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-16);
-    min-height: var(--control-height);
-    padding: 0 var(--sp-12);
-    font-size: var(--control-text);
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-  }
-
-  .option[aria-selected="true"] {
-    background: var(--ui-strong);
-    color: var(--ui-on-strong);
-  }
-
-  .at {
-    outline: var(--focus-width) solid var(--focus-colour);
-    outline-offset: var(--focus-inset);
-  }
-
-  /* Now stays at the head of the list as the times scroll under it. */
-  .now {
-    position: sticky;
-    top: 0;
-    border-bottom: var(--hairline) solid var(--ui-line);
-    background: var(--ui-raised);
-  }
-
-  .detail {
+  .input:disabled ~ .icon {
     color: var(--ui-text-muted);
   }
 
@@ -94,8 +63,8 @@
   }
 
   @media (hover: hover) {
-    .option:not([aria-selected="true"]):hover {
-      background: var(--ui-shade);
+    .input:enabled:hover:not([aria-invalid="true"]) {
+      border-color: var(--ui-strong);
     }
   }
 }

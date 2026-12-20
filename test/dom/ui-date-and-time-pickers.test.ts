@@ -5,8 +5,9 @@
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import { addMonths, firstMonth, presetsWithin, weeksOf, type DayRange } from "../../packages/ui/calendar-days.ts";
-import { DateRange } from "../../packages/ui/DateRange.tsx";
+import { DateRange, DateRangeField } from "../../packages/ui/DateRange.tsx";
 import { TimePicker } from "../../packages/ui/TimePicker.tsx";
 import { chooseDays } from "./pickers.ts";
 
@@ -76,7 +77,37 @@ describe("a date range", () => {
     pressed(named("Last 7 days"));
     expect(taken).toEqual([{ from: "2026-12-14", to: "2026-12-20" }]);
     expect(page.querySelector("table")).toBeNull();
-    expect(named("Between: 14 Dec to 20 Dec")).toBeDefined();
+    expect(named("Between: Last 7 days")).toBeDefined();
+  });
+
+  it("says its days as its neighbours say theirs, and clears them by its own cross", () => {
+    const pill = () => page.querySelector("button");
+    const joined = { label: "Joined", named: true, any: "Any join date" };
+    draw({ from: "2026-12-14", to: "2026-12-20" }, joined);
+    expect(pill()?.textContent).toBe("Joined last 7 days");
+    pressed(named("Clear: Joined last 7 days"));
+    expect(taken).toEqual([{ from: "", to: "" }]);
+    expect(pill()?.textContent).toBe("Any join date");
+    expect(pill()?.getAttribute("aria-label")).toBe("Joined: Any join date");
+    expect(document.activeElement).toBe(pill());
+    expect(page.querySelectorAll("button")).toHaveLength(1);
+  });
+
+  it.each([
+    [{ from: "2026-12-03", to: "2026-12-09" }, "3 to 9 Dec"],
+    [{ from: "2026-12-07", to: "2026-12-07" }, "Mon, 7 Dec"],
+    [{ from: "2026-12-08", to: "" }, "From 8 Dec"],
+    [{ from: "", to: "2026-12-14" }, "Until 14 Dec"],
+    [{ from: "2025-12-28", to: "2026-01-03" }, "28 Dec 2025 to 3 Jan 2026"],
+    [{ from: "", to: "" }, "Any date"],
+  ])("says %o as “%s”", (range, words) => {
+    draw(range);
+    expect(page.querySelector("button")?.textContent).toBe(words);
+  });
+
+  it("has nothing to clear where its days are always chosen", () => {
+    draw({ from: "2026-11-21", to: "2026-12-20" }, { whole: true });
+    expect([...page.querySelectorAll("button")].map((each) => each.textContent)).toEqual(["Last 30 days"]);
   });
 
   it("takes two days tapped, the earlier first whichever is tapped first", async () => {
@@ -219,6 +250,7 @@ describe("a time picker", () => {
     const Held = () => {
       const [value, setValue] = useState(start);
       return createElement(TimePicker, {
+        label: "Started",
         value,
         onTime: (time: string) => {
           taken.push(time);
@@ -255,17 +287,74 @@ describe("a time picker", () => {
     });
     return event;
   };
-  const options = () => [...page.querySelectorAll('[role="option"]')];
+  /** Every time offered, once the grid's code has been fetched. */
+  const times = () => [...page.querySelectorAll('[role="gridcell"]')];
+  const time = (name: string) => times().find((each) => each.getAttribute("aria-label") === name);
+  const button = (name: string) => [...page.querySelectorAll("button")].find((each) => each.textContent === name);
+  const open = async () => {
+    pressed(box());
+    for (let wait = 0; times().length === 0 && wait < 50; wait++) {
+      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    }
+  };
+  const asPhone = () => {
+    vi.stubGlobal("matchMedia", (condition: string) => ({
+      matches: condition === MEDIA.phone,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-  it("offers every quarter hour, Now first, and takes the one tapped", () => {
+  it("shows the working day's quarter hours, takes the one tapped, and shows the whole day's when asked", async () => {
     draw("09:20", { now: true });
     expect(box().value).toBe("9:20 am");
-    pressed(box());
-    expect(options()).toHaveLength(97);
-    expect(options()[0]?.textContent).toBe("Now10 am");
-    pressed(options().find((each) => each.textContent === "5:45 pm"));
+    await open();
+    expect(times()).toHaveLength(56);
+    expect([times()[0]?.textContent, times().at(-1)?.getAttribute("aria-label")]).toEqual(["7 am", "8:45 pm"]);
+    pressed(button("Early and late"));
+    expect(times()).toHaveLength(96);
+    pressed(button("Working hours"));
+    expect(times()).toHaveLength(56);
+    pressed(time("5:45 pm"));
     expect(taken).toEqual(["17:45"]);
-    expect(options()).toHaveLength(0);
+    expect(times()).toHaveLength(0);
+  });
+
+  it("takes Now to the minute", async () => {
+    draw("", { now: true });
+    expect(box().placeholder).toBe("Choose a time");
+    await open();
+    pressed(button("Now 10\u00a0am"));
+    expect(taken).toEqual(["10:00"]);
+  });
+
+  it("opens on the whole day where its time is outside the working day's hours", async () => {
+    draw("06:30");
+    await open();
+    expect(times()).toHaveLength(96);
+    expect(time("6:30 am")?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("says how long an end is from its start, and offers only what comes after", async () => {
+    draw("13:00", { start: "11:30", now: true });
+    expect(page.textContent).toContain("1\u00a0h 30\u00a0min");
+    await open();
+    expect(button("Now 10\u00a0am")).toBeUndefined();
+    expect(page.textContent).toContain("11:30\u00a0am to 1\u00a0pm");
+    expect(time("11:30 am")?.getAttribute("aria-disabled")).toBe("true");
+    pressed(time("11:30 am"));
+    pressed(time("9 am"));
+    expect(taken).toEqual([]);
+    pressed(time("2:15 pm, 2 h 45 min"));
+    expect(taken).toEqual(["14:15"]);
+  });
+
+  it("says no length for an end that is not after its start", () => {
+    draw("11:00", { start: "11:30" });
+    expect(page.textContent).toBe("");
   });
 
   it("takes any minute typed, writes it as the app does once left, and says what it cannot read", () => {
@@ -281,11 +370,14 @@ describe("a time picker", () => {
     expect(box().getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("keeps a working day's hours on the quarter hour from 5 am, and never empty", () => {
+  it("keeps a working day's hours on the quarter hour from 5 am, and never empty", async () => {
     draw("09:00", { quarters: true, earliest: "05:00" });
-    pressed(box());
-    expect(options()).toHaveLength(76);
-    expect([options()[0]?.textContent, options().at(-1)?.textContent]).toEqual(["5 am", "11:45 pm"]);
+    await open();
+    pressed(button("Early and late"));
+    pressed(time("4:45 am"));
+    expect(taken).toEqual([]);
+    pressed(time("5 am"));
+    expect(taken).toEqual(["05:00"]);
     type("9:20 am");
     leave();
     expect([taken.at(-1), box().value]).toEqual(["09:15", "9:15 am"]);
@@ -313,19 +405,86 @@ describe("a time picker", () => {
     expect(key("Enter").defaultPrevented).toBe(false);
   });
 
-  it("moves by the arrow keys, takes on Enter, and keeps Escape to itself while its list is open", () => {
+  it("moves an hour down and a quarter across by the arrow keys, which are the box's own until one goes down", () => {
     draw("09:00");
-    key("ArrowDown");
-    key("ArrowDown");
+    expect(key("ArrowRight").defaultPrevented).toBe(false);
+    for (const each of ["ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight", "ArrowLeft"]) key(each);
     expect(key("Enter").defaultPrevented).toBe(true);
-    expect(taken).toEqual(["09:15"]);
+    expect(taken).toEqual(["10:15"]);
+  });
+
+  it("keeps Escape to itself while its grid is open", async () => {
+    draw("09:00");
     const outside = vi.fn();
     page.addEventListener("keydown", outside);
-    pressed(box());
+    await open();
     key("Escape");
     expect(outside).not.toHaveBeenCalled();
-    expect(options()).toHaveLength(0);
+    expect(times()).toHaveLength(0);
     key("Escape");
     expect(outside).toHaveBeenCalledOnce();
+  });
+
+  it("opens in a sheet on a phone, and a time tapped there outlasts one typed before it", async () => {
+    asPhone();
+    HTMLDialogElement.prototype.showModal = function show() {
+      this.open = true;
+    };
+    // As a browser does: the keyboard goes back to the box that opened the sheet before it is gone.
+    HTMLDialogElement.prototype.close = function close() {
+      this.open = false;
+      box().focus();
+      this.dispatchEvent(new Event("close"));
+    };
+    draw("09:00", { quarters: true });
+    await open();
+    const sheet = page.querySelector("dialog");
+    expect(sheet?.querySelector("h2")?.textContent).toBe("Started");
+    const typing = sheet?.querySelector("input");
+    act(() => {
+      typing?.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(typing, "11");
+      typing?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    pressed(time("2:30 pm"));
+    expect(taken).toEqual(["14:30"]);
+    expect(page.querySelector("dialog")).toBeNull();
+  });
+});
+
+describe("a form's period", () => {
+  const draw = (range: DayRange, extra: Partial<Parameters<typeof DateRangeField>[0]> = {}) => {
+    act(() => {
+      root.render(createElement(DateRangeField, { range, onRange: () => undefined, ...extra }));
+    });
+  };
+  const box = () => page.querySelector<HTMLButtonElement>("[data-period] button");
+
+  it.each([
+    [{ from: "", to: "" }, "Choose dates", "Dates: Choose dates"],
+    [{ from: "2026-12-21", to: "2026-12-23" }, "Mon 21 to Wed 23 Dec3 days", "Dates: Mon 21 to Wed 23 Dec, 3 days"],
+    [{ from: "2026-12-20", to: "2026-12-20" }, "Sun, 20 Dec", "Dates: Sun, 20 Dec"],
+    [
+      { from: "2026-12-28", to: "2027-01-13" },
+      "28 Dec 2026 to 13 Jan 202717 days",
+      "Dates: 28 Dec 2026 to 13 Jan 2027, 17 days",
+    ],
+  ])("says %o once, and how many days it is", (range, shown, name) => {
+    draw(range);
+    expect(box()?.textContent).toBe(shown);
+    expect(box()?.getAttribute("aria-label")).toBe(name);
+  });
+
+  it("says the first day tapped while the second is waited for, and offers no quick picks where it has none", async () => {
+    draw({ from: "", to: "" }, { presets: false });
+    pressed(box());
+    for (let wait = 0; page.querySelector("table") === null && wait < 50; wait++) {
+      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    }
+    expect([...page.querySelectorAll("button")].some((each) => each.textContent === "Today")).toBe(false);
+    pressed(page.querySelector("table button"));
+    expect(box()?.textContent).toMatch(/^From [A-Z][a-z]{2}, \d/);
+    pressed(box());
+    expect(box()?.textContent).toBe("Choose dates");
   });
 });

@@ -2,30 +2,24 @@
 // months or a sheet's one. How a period is chosen in it is ./useChoosingDays.ts's.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { ICONS } from "@maneman/brand/icons";
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { typedDay } from "@maneman/web-kit/typed";
-import { useId, useEffect, useRef, type MouseEvent, type RefObject } from "react";
+import { useEffect, useRef, type MouseEvent, type RefObject } from "react";
 import { Button } from "./Button.tsx";
 import { Calendar } from "./Calendar.tsx";
-import { presetsWithin, type DayRange, type Preset } from "./calendar-days.ts";
+import { NONE, presetsWithin, same, type DayRange, type Preset } from "./calendar-days.ts";
 import { classes } from "./classes.ts";
 import { DATES } from "./date-words.ts";
+import { realDays } from "./period-words.ts";
 import { Field, TextInput } from "./Field.tsx";
-import { IconButton } from "./IconButton.tsx";
-import { Sheet, SheetPanel } from "./Sheet.tsx";
+import { PickerSheet } from "./PickerSheet.tsx";
 import { TextButton } from "./TextLink.tsx";
 import { ToggleButton } from "./ToggleButton.tsx";
 import { useBeside } from "./useBeside.ts";
-import { NONE, same, useChoosingDays, type End, type RangeProps } from "./useChoosingDays.ts";
-import { CLOSE } from "./words.ts";
+import { useChoosingDays, type End, type RangeProps } from "./useChoosingDays.ts";
 import styles from "./date-range-panel.module.css";
-
-/** A day the calendar can draw: one that no month has, as an address may say, is not chosen. */
-const realDay = (day: string): string => (typedDay(day, 0) === day ? day : "");
 
 /** One of the period's days to type; what cannot be taken stays as typed, with why beneath. */
 function DayBox(props: {
@@ -100,7 +94,7 @@ function Presets(props: {
 
 /** What the popover and the sheet both hold: the presets, the two boxes, the calendar, Clear and Done. */
 function RangePanel({ months, close, ...given }: RangeProps & { months: 1 | 2; close: () => void }) {
-  const range = { from: realDay(given.range.from), to: realDay(given.range.to) };
+  const range = realDays(given.range);
   const props = { ...given, range };
   const { min, max, cleared = NONE, say = (text) => text } = props;
   const limits = { min, max };
@@ -108,7 +102,7 @@ function RangePanel({ months, close, ...given }: RangeProps & { months: 1 | 2; c
   const choosing = useChoosingDays(props, close);
   const { start, typed } = choosing;
   const boxes = { from: useRef<HTMLInputElement>(null), to: useRef<HTMLInputElement>(null) };
-  const offered = presetsWithin(today, limits);
+  const offered = given.presets === false ? [] : presetsWithin(today, limits);
   const dayBox = (end: End, day: string) => (
     <DayBox
       name={say(DATES[end])}
@@ -211,20 +205,9 @@ export function RangePopover({
 
 /** The panel in a sheet, one month at a time. */
 export function RangeSheet({ onClose, ...props }: RangeProps & { onClose: () => void }) {
-  const title = useId();
-  const sheet = useRef<HTMLDialogElement>(null);
-  const close = () => sheet.current?.close();
   return (
-    <Sheet ref={sheet} labelledBy={title} onClose={onClose}>
-      <SheetPanel className={styles.sheet}>
-        <div className={styles.head}>
-          <h2 id={title} className={styles.title}>
-            {props.label}
-          </h2>
-          <IconButton d={ICONS.cross} size="md" label={props.say?.(CLOSE) ?? CLOSE} onClick={close} />
-        </div>
-        <RangePanel {...props} months={1} close={close} />
-      </SheetPanel>
-    </Sheet>
+    <PickerSheet title={props.label} say={props.say} onClose={onClose}>
+      {(close) => <RangePanel {...props} months={1} close={close} />}
+    </PickerSheet>
   );
 }

@@ -87,7 +87,14 @@ function FigureRow({ rule, figureKey, mayChange, onSaved }: RowProps & { readonl
           return minute === null ? Promise.resolve(rangeWords(bounds)) : saveRule(rule, valueWith(minute), onSaved);
         }}
       >
-        {(control, typed, type) => <TimePicker {...control} value={typed} onTime={type} />}
+        {(control, typed, type) => (
+          <TimePicker
+            {...control}
+            label={single ? rule.title : keyLabel(rule, figureKey)}
+            value={typed}
+            onTime={type}
+          />
+        )}
       </EditableRow>
     );
   }

@@ -1,5 +1,5 @@
 // The date range and the time picker in their states: a filter's pill, a form's box, in a sheet as the phone apps open
-// it, refused and out of use; a time with Now, on the quarter hour, empty and refused.
+// it, refused and out of use; a time with Now, the end of one, on the quarter hour, empty and refused.
 
 import type { DayRange } from "@maneman/ui/calendar-days";
 import { DateRange, DateRangeField } from "@maneman/ui/DateRange";
@@ -20,8 +20,8 @@ function Ranges() {
   return (
     <>
       <div className={styles.row}>
-        <DateRange label={words.between} range={range} onRange={setRange} />
-        <DateRange label={words.betweenAny} range={open} onRange={setOpen} />
+        <DateRange named label={words.between} any={words.any} range={range} onRange={setRange} />
+        <DateRange named label={words.betweenAny} any={words.any} range={open} onRange={setOpen} />
         <DateRange sheet label={words.inSheet} range={range} onRange={setRange} />
       </div>
       <div className={form.fields}>
@@ -35,18 +35,27 @@ function Ranges() {
 
 function Times() {
   const [time, setTime] = useState("09:20");
+  const [end, setEnd] = useState("10:45");
+  const [none, setNone] = useState("");
   const [hour, setHour] = useState("09:00");
   return (
     <div className={form.fields}>
-      <Field label={words.time}>{(control) => <TimePicker {...control} now value={time} onTime={setTime} />}</Field>
+      <Field label={words.time}>
+        {(control) => <TimePicker {...control} label={words.time} now value={time} onTime={setTime} />}
+      </Field>
+      <Field label={words.timeEnd}>
+        {(control) => <TimePicker {...control} label={words.timeEnd} start={time} value={end} onTime={setEnd} />}
+      </Field>
       <Field label={words.timeQuarters}>
-        {(control) => <TimePicker {...control} quarters earliest="05:00" value={hour} onTime={setHour} />}
+        {(control) => (
+          <TimePicker {...control} label={words.timeQuarters} quarters earliest="05:00" value={hour} onTime={setHour} />
+        )}
       </Field>
       <Field label={words.timeRefused} error={words.error}>
-        {(control) => <TimePicker {...control} value="" onTime={setTime} />}
+        {(control) => <TimePicker {...control} label={words.timeRefused} value={none} onTime={setNone} />}
       </Field>
       <Field label={words.timeOff}>
-        {(control) => <TimePicker {...control} disabled value={time} onTime={setTime} />}
+        {(control) => <TimePicker {...control} label={words.timeOff} disabled value={time} onTime={setTime} />}
       </Field>
     </div>
   );

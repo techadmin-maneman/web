@@ -68,7 +68,7 @@ test("lists the next to contact first, narrowed by step and filter, the address 
   await expect(nameless).toContainText(copy.filters.patches.not_asked);
   await expect(page.getByText(copy.sub(6, 3))).toBeVisible();
   await expect(page.getByRole("search", { name: copy.find })).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(`^${listFilters.joined}: `) })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByLabel(copy.filters.owner).selectOption({ label: "Pooja" });
@@ -97,16 +97,30 @@ test("lists the next to contact first, narrowed by step and filter, the address 
 // The filters' boxes have no room above them, their labels unseen; the calendar one opens shows its own.
 test("keeps the calendar's labels clear of its boxes, opened from the filters", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}: `) }).click();
+  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
   const box = page.getByRole("group", { name: listFilters.joined }).getByLabel(DATES.from, { exact: true });
   await expect(box).toHaveCSS("margin-top", "8px");
+});
+
+test("says the days joined on its filter, and takes them off by the filter's own cross", async ({ page }) => {
+  const asked = await open(page);
+  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
+  const panel = page.getByRole("group", { name: listFilters.joined });
+  await panel.getByRole("button", { name: DATES.presets.last7 }).click();
+  const joined = page.getByRole("button", { name: "Joined last 7 days", exact: true });
+  await expect(joined).toBeVisible();
+  await expect(page).toHaveURL(/joined_from=/);
+  expect(asked.at(-1)).toHaveProperty("joined_from");
+  await page.getByRole("button", { name: `${DATES.clear}: Joined last 7 days` }).click();
+  await expect(page.getByText(listFilters.anyJoined, { exact: true })).toBeFocused();
+  await expect(page).not.toHaveURL(/joined_from=/);
 });
 
 // The narrowest window that has two months, just past a phone's.
 test("draws both months whole, and Done, in a narrow window", async ({ page }) => {
   await page.setViewportSize({ width: 601, height: 900 });
   await open(page);
-  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}: `) }).click();
+  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}:? `) }).click();
   const panel = page.getByRole("group", { name: listFilters.joined });
   await expect(panel.getByRole("grid")).toHaveCount(2);
   for (const end of [panel.getByRole("grid").last(), panel.getByRole("button", { name: DATES.done })])
@@ -172,9 +186,7 @@ test("lists a phone's rows beneath the step chosen, the filters in a drawer that
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByRole("button", { name: listFilters.open, exact: true }).click();
-  // Which days the period is of is said, as it stands alone.
-  await expect(page.getByRole("dialog").getByText(listFilters.joined, { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: new RegExp(`^${listFilters.joined}: `) })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(listFilters.anyJoined, { exact: true })).toBeVisible();
   await page.getByLabel(copy.filters.patch).selectOption("wears");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: listFilters.on(1), exact: true })).toBeFocused();

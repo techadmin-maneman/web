@@ -147,6 +147,63 @@ test("sends no task while its time cannot be read, and says so on Enter and on A
   expect(written).toHaveLength(1);
 });
 
+test("shows every working hour without a scroll, beside the box, and the whole day's when asked", async ({ page }) => {
+  await open(page, TASKS);
+  await page.getByRole("button", { name: copy.open }).click();
+  const time = page.getByRole("dialog", { name: copy.title }).getByLabel(copy.time, { exact: true });
+  await time.click();
+  const grid = page.getByRole("grid", { name: TIMES.times });
+  for (const end of ["7 am", "8:45 pm"])
+    await expect(grid.getByRole("gridcell", { name: end, exact: true })).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: TIMES.more }).click();
+  for (const end of ["12 am", "11:45 pm"])
+    await expect(grid.getByRole("gridcell", { name: end, exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: TIMES.fewer })).toBeInViewport({ ratio: 1 });
+  await expect(time).toBeFocused();
+  // Into what stands beneath the grid by Tab, and back to the box once Now is taken.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: new RegExp(`^${TIMES.now} `) })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(grid).toHaveCount(0);
+  await expect(time).toBeFocused();
+  await expect(time).toHaveValue(/ [ap]m$/);
+  // Past a time typed, Tab leaves the grid behind.
+  await time.fill("11:45");
+  await expect(grid).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(grid).toHaveCount(0);
+  await expect(time).toHaveValue("11:45 am");
+});
+
+test("opens the hours in a sheet on a phone, each quarter a finger's width and one beneath another", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, TASKS);
+  await page.getByRole("button", { name: copy.open }).click();
+  const time = page.getByRole("dialog", { name: copy.title }).getByLabel(copy.time, { exact: true });
+  const sheet = page.getByRole("dialog", { name: copy.time, exact: true });
+  const quarter = (name: string) => sheet.getByRole("gridcell", { name, exact: true });
+  await time.click();
+  const { width = 0, height = 0 } = (await quarter("10:15 am").boundingBox()) ?? {};
+  expect([width, height].map(Math.round)).toEqual([44, 44]);
+  // Larger text on a narrower phone: the columns still line up, and nothing runs past the edge.
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = "1.3";
+  });
+  const lefts = await Promise.all(
+    ["7:15 am", "12:15 pm", "1:15 pm"].map(async (each) => (await quarter(each).boundingBox())?.x),
+  );
+  expect(new Set(lefts).size).toBe(1);
+  const last = await quarter("2:45 pm").boundingBox();
+  expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(360);
+  await quarter("10:15 am").click();
+  await expect(sheet).toHaveCount(0);
+  await expect(time).toHaveValue("10:15 am");
+  await expect(time).toBeFocused();
+});
+
 test("lets no client be chosen, nor the panel be left, while the task is being added", async ({ page }) => {
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {

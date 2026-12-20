@@ -9,6 +9,10 @@ export interface DayRange {
   readonly to: string;
 }
 
+export const NONE: DayRange = { from: "", to: "" };
+
+export const same = (one: DayRange, other: DayRange): boolean => one.from === other.from && one.to === other.to;
+
 /** The first and last day that may be chosen; none is no limit. */
 export interface DayLimits {
   readonly min?: string | undefined;

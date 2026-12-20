@@ -18,18 +18,10 @@ export const filtersOn = ({ cursor: _, ...query }: Readonly<Record<string, unkno
       .map((name) => name.replace(/_(from|to)$/, "")),
   ).size;
 
-/** The days someone reached us, among a list's filters; named where it stands alone, in a phone's drawer. */
-export function JoinedPeriod(props: Omit<ComponentProps<typeof PeriodRange>, "label">) {
-  const phone = useIsPhone();
-  const range = <PeriodRange {...props} label={listFilters.joined} />;
-  if (!phone) return range;
-  return (
-    <div className={styles.named}>
-      <span aria-hidden="true">{listFilters.joined}</span>
-      {range}
-    </div>
-  );
-}
+/** The days someone reached us, among a list's filters. */
+export const JoinedPeriod = (props: Omit<ComponentProps<typeof PeriodRange>, "label" | "any">) => (
+  <PeriodRange {...props} label={listFilters.joined} any={listFilters.anyJoined} />
+);
 
 export function ListNarrowing(props: {
   readonly label: string;

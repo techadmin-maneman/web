@@ -11,6 +11,7 @@ import { classes } from "@maneman/ui/classes";
 import { Toast } from "@maneman/ui/Toast";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { NONE } from "@maneman/ui/calendar-days";
 import { DateRangeField } from "@maneman/ui/DateRange";
 import { ChoiceGroup, DateInput, Field, TextInput } from "@maneman/ui/Field";
 import { describedBy, Missing } from "@maneman/ui/Missing";
@@ -178,10 +179,12 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
       >
         <div className={form.fields}>
           <DateRangeField
-            className={form.field}
+            className={classes(form.field, styles.leaveDates)}
+            presets={false}
             // The form opens where the button that asked for it stood, so the keyboard goes to its first field.
             autoFocus
-            range={{ from: entry.from, to: entry.to }}
+            // Part of a day has no period: its day is in its own box.
+            range={entry.partDay ? NONE : { from: entry.from, to: entry.to }}
             onRange={(days) => {
               setEntry({ ...entry, ...days, partDay: false });
             }}
@@ -220,6 +223,7 @@ function LeaveWhen({ entry, onChange: setEntry }: { entry: Entry; onChange: (ent
             className={form.field}
             label={copy.toTime}
             value={entry.toTime}
+            start={entry.fromTime}
             onChange={(toTime) => {
               partOfDay({ toTime });
             }}

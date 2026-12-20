@@ -38,17 +38,24 @@ export function typedDay(typed: string, thisYear: number): string | null {
   return dayOf(yearOf(parts[3], thisYear), monthOf(parts[2] ?? ""), Number(parts[1]));
 }
 
-/** An hour as typed, by the clock it is on: "5" in the afternoon is 17; null where that clock has no such hour. */
-function hourOf(hour: number, half: string | undefined): number | null {
-  if (half === undefined) return hour <= 23 ? hour : null;
+/**
+ * An hour as typed, by the clock it is on: "5 pm" is 17, and so is "5" alone, an hour before the working day's first
+ * being the afternoon's unless it is written "05" or "5 am"; null where that clock has no such hour.
+ */
+function hourOf(typed: string, half: string | undefined): number | null {
+  const hour = Number(typed);
+  if (half === undefined) {
+    if (/^[1-6]$/.test(typed)) return hour + 12;
+    return hour <= 23 ? hour : null;
+  }
   if (hour < 1 || hour > 12) return null;
   return (hour % 12) + (half === "p" ? 12 : 0);
 }
 
-/** "9:30 am", "9.30", "930", "5pm" or "17:00" as HH:MM; with no am or pm, the 24-hour clock's. Null for anything else. */
+/** "9:30 am", "9.30", "930", "5pm" or "17:00" as HH:MM; with no am or pm, the 24-hour clock's, but "3" is 3 pm. Null for anything else. */
 export function typedTime(typed: string): string | null {
   const parts = /^(\d{1,2})(?:[:.\s]?([0-5]\d))?\s*(?:([ap])\.?m?\.?)?$/.exec(typed.trim().toLowerCase());
   if (parts === null) return null;
-  const hour = hourOf(Number(parts[1]), parts[3]);
+  const hour = hourOf(parts[1] ?? "", parts[3]);
   return hour === null ? null : `${two(hour)}:${parts[2] ?? "00"}`;
 }

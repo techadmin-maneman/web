@@ -89,7 +89,7 @@ test("picks the leave's days in a sheet, one month at a time, at 360 px in Hindi
   await page.evaluate(() => {
     document.documentElement.style.setProperty("zoom", "1.3");
   });
-  const days = page.locator("button[aria-haspopup=dialog][data-period]");
+  const days = page.locator("[data-period] button[aria-haspopup=dialog]");
   await days.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("grid")).toHaveCount(1);

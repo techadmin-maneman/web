@@ -77,6 +77,7 @@ function TimeBoxes({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft) =
           {(control) => (
             <TimePicker
               {...control}
+              label={startLabel(index)}
               value={start}
               onTime={(time) => {
                 onDraft({ ...draft, starts: draft.starts.map((each, at) => (at === index ? time : each)) });
@@ -89,6 +90,7 @@ function TimeBoxes({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft) =
         {(control) => (
           <TimePicker
             {...control}
+            label={copy.dayEnd}
             value={draft.end}
             onTime={(end) => {
               onDraft({ ...draft, end });

@@ -244,7 +244,7 @@ test("keeps a whole week of the leave calendar on the screen with the text at 13
   await page.evaluate(() => {
     document.documentElement.style.setProperty("zoom", "1.3");
   });
-  await page.locator("button[data-period]").click();
+  await page.locator("[data-period] button").click();
   const week = page.getByRole("dialog").getByRole("columnheader");
   await expect(week.first()).toBeInViewport({ ratio: 1 });
   await expect(week.last()).toBeInViewport({ ratio: 1 });

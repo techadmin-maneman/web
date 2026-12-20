@@ -141,7 +141,16 @@ function FollowUp(props: { contact: Contact; busy: boolean; refused: (box: strin
         )}
       </Field>
       <Field label={copy.time} error={refused("time")}>
-        {(control) => <TimePicker {...control} now value={contact.time} disabled={busy} onTime={contact.setTime} />}
+        {(control) => (
+          <TimePicker
+            {...control}
+            label={copy.time}
+            now
+            value={contact.time}
+            disabled={busy}
+            onTime={contact.setTime}
+          />
+        )}
       </Field>
     </>
   );

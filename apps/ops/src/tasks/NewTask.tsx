@@ -59,6 +59,7 @@ function DueChoice(props: { due: Due; busy: boolean; failure: Failure | null; on
         {(control) => (
           <TimePicker
             {...control}
+            label={copy.time}
             now
             required
             value={due.time}

@@ -99,12 +99,34 @@ test.describe("the blackout days", () => {
     await calendar.getByLabel(DATES.from, { exact: true }).fill("24 Dec 2027");
     await calendar.locator('[data-day="2027-12-27"]').click();
     await expect(calendar).toHaveCount(0);
-    await expect(daysButton(form)).toHaveAccessibleName(`${DATES.dates}: 24 Dec 2027 ${DATES.until} 27 Dec 2027`);
+    await expect(daysButton(form)).toHaveAccessibleName(
+      `${DATES.dates}: 24 ${DATES.until} 27 Dec 2027, ${DATES.days(4)}`,
+    );
     // Words still in a box as Clear is pressed go with the rest.
     await daysButton(form).click();
     await to.fill("30 Dec 2027");
     await calendar.getByRole("button", { name: DATES.clear }).click();
-    await expect(daysButton(form)).toHaveAccessibleName(`${DATES.dates}: ${DATES.from} ${DATES.until} ${DATES.to}`);
+    await expect(daysButton(form)).toHaveAccessibleName(`${DATES.dates}: ${DATES.choose}`);
+  });
+
+  test("keeps the days whole where their box is narrow: the count gives way first, then the mark", async ({ page }) => {
+    await open(page, "/settings/closed-days");
+    const form = await closeDays(page);
+    await chooseDays(form, { from: "28 Dec 2027", to: "13 Jan 2028" });
+    const box = daysButton(form);
+    /** Which of the days, the count and the mark show whole within the box at a width. */
+    const seen = (width: string) =>
+      box.evaluate((button, wide) => {
+        button.style.width = wide;
+        const edge = button.getBoundingClientRect();
+        return [...button.querySelectorAll("span > span, svg")].map((part) => {
+          const { right, bottom, top } = part.getBoundingClientRect();
+          return right <= edge.right && top >= edge.top && bottom <= edge.bottom;
+        });
+      }, width);
+    expect(await seen("100%")).toEqual([true, true, true]);
+    expect(await seen("250px")).toEqual([true, false, true]);
+    expect(await seen("212px")).toEqual([true, false, false]);
   });
 
   test("closes the days in one city alone, and names it", async ({ page }) => {

@@ -23,6 +23,7 @@ import { review, WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { pressTwice } from "./twice.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { chooseDays, daysButton } from "./period.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 
 const INK = "rgb(22, 35, 58)";
 
@@ -209,7 +210,7 @@ test("records part of one day, letting go of a last day typed before its times",
   await until.fill("4 pm");
   await until.press("Tab");
   await expect(main.getByRole("radio", { name: leave.partDay })).toBeChecked();
-  await expect(daysButton(main)).toHaveAccessibleName("Dates: 12 Oct to To");
+  await expect(daysButton(main)).toHaveAccessibleName(`${DATES.dates}: ${DATES.choose}`);
   await expect(main.getByLabel(leave.day, { exact: true })).toHaveValue("2027-10-12");
   const sent = page.waitForRequest((request) => request.url().endsWith(LEAVE) && request.method() === "POST");
   await main.getByRole("button", { name: leave.save }).click();

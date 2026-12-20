@@ -1,25 +1,48 @@
-// The one way to choose a period from one day to another, as a filter's pill or a form's box showing its two days: "23
-// Aug to 21 Sep". It opens presets, the two days to type and a calendar (./DateRangePanel.tsx): two months side by side
-// in a popover, or one month in a sheet on a phone and, with `sheet`, in the phone apps. What it opens is a part of its
+// The one way to choose a period from one day to another: a filter's pill, "Any join date" and then "Joined last 7
+// days" with a cross that clears it, or a form's box, "Choose dates" and then "Mon 25 to Wed 27 Oct" with how many days
+// that is. It opens quick picks, the two days to type and a calendar (./DateRangePanel.tsx): two months side by side in
+// a popover, or one month in a sheet on a phone and, with `sheet`, in the phone apps. What it opens is a part of its
 // own, fetched while the browser is idle, so a page with a table on it never waits for a calendar.
 
-import { plainDate } from "@maneman/web-kit/plain-date";
-import { Suspense, useContext, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from "react";
+import { GLYPHS, ICONS } from "@maneman/brand/icons";
+import {
+  Suspense,
+  useContext,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { NONE } from "./calendar-days.ts";
+import { classes } from "./classes.ts";
+import { DATES } from "./date-words.ts";
 import { Field, RefusedBoxes, type FieldControl } from "./Field.tsx";
+import { Icon } from "./Icon.tsx";
 import { lazyScreen } from "./lazyScreen.ts";
 import { useIsPhone } from "./media.ts";
+import { afterName, daysIn, filterWords, formWords, realDays } from "./period-words.ts";
 import { Popover } from "./Popover.tsx";
-import { DATES } from "./date-words.ts";
 import type { RangeProps } from "./useChoosingDays.ts";
 import styles from "./date-range.module.css";
 
-const RangePopover = lazyScreen(() => import("./DateRangePanel.tsx").then((module) => module.RangePopover));
-const RangeSheet = lazyScreen(() => import("./DateRangePanel.tsx").then((module) => module.RangeSheet));
+const RangePopover = lazyScreen(() => import("./picker-panels.ts").then((module) => module.RangePopover));
+const RangeSheet = lazyScreen(() => import("./picker-panels.ts").then((module) => module.RangeSheet));
+
+interface Opening extends RangeProps {
+  /** Always in a sheet, as the technician and client apps open every picker. */
+  readonly sheet?: boolean;
+}
+
+/** The button, its name read out, and what it shows. */
+interface Opener {
+  readonly button: ButtonHTMLAttributes<HTMLButtonElement>;
+  readonly name: string;
+  readonly words: ReactNode;
+}
 
 /** The button and, while open, the sheet it opens on a phone. */
-function InSheet(
-  props: RangeProps & { button: ButtonHTMLAttributes<HTMLButtonElement>; name: string; words: ReactNode },
-) {
+function InSheet(props: RangeProps & Opener) {
   const { button, name, words, ...rest } = props;
   const [open, setOpen] = useState(false);
   return (
@@ -29,6 +52,7 @@ function InSheet(
         type="button"
         aria-label={name}
         aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => {
           setOpen(true);
         }}
@@ -49,54 +73,104 @@ function InSheet(
   );
 }
 
-export function DateRange({
-  look = "pill",
-  sheet = false,
-  control,
-  disabled = false,
-  ...props
-}: RangeProps & {
-  /** A filter's pill, or a form's box, given what its Field gives a control. */
-  readonly look?: "pill" | "line";
-  /** Always in a sheet, as the technician and client apps open every picker. */
-  readonly sheet?: boolean;
-  readonly control?: Partial<FieldControl> & { readonly autoFocus?: boolean };
-  readonly disabled?: boolean;
-}) {
+/** The button and what it opens: a sheet on a phone, a popover beside it elsewhere. */
+function Opens({ sheet = false, ...props }: Opening & Opener & { readonly className?: string | undefined }) {
   const phone = useIsPhone();
-  const { range, shown = plainDate, say = (text: string) => text } = props;
-  const end = (day: string, name: string) =>
-    day === "" ? <span className={styles.empty}>{say(name)}</span> : <span>{shown(day)}</span>;
-  const words = (
-    <>
-      {end(range.from, DATES.from)}
-      <span className={styles.until}>{say(DATES.until)}</span>
-      {end(range.to, DATES.to)}
-    </>
-  );
-  const said = [
-    range.from === "" ? say(DATES.from) : shown(range.from),
-    range.to === "" ? say(DATES.to) : shown(range.to),
-  ];
-  const name = `${props.label}: ${said.join(` ${say(DATES.until)} `)}`;
-  // A form's grid gives its box one cell, as a date's has (./forms.module.css).
-  const box = look === "pill" ? { className: styles.pill } : { className: styles.line, "data-period": "" };
-  const button = { ...control, disabled, ...box };
-  if (phone || sheet) return <InSheet {...props} button={button} name={name} words={words} />;
+  const { button, name, words, className, ...range } = props;
+  if (phone || sheet) return <InSheet {...range} button={button} name={name} words={words} />;
   return (
-    <Popover
-      bare={button}
-      align="start"
-      label={name}
-      button={words}
-      className={look === "line" ? styles.whole : undefined}
-    >
+    <Popover bare={button} align="start" label={name} button={words} className={className}>
       {(close, beside) => (
         <Suspense fallback={null}>
-          <RangePopover {...props} beside={beside} close={close} />
+          <RangePopover {...range} beside={beside} close={close} />
         </Suspense>
       )}
     </Popover>
+  );
+}
+
+const asGiven = (text: string): string => text;
+
+/**
+ * A filter's period. With `named`, its pill says its name before its days, "Joined last 7 days", as a page with more
+ * than one day to a row needs; one whose days are always chosen (`whole`) has nothing to clear.
+ */
+export function DateRange({
+  any = DATES.any,
+  named = false,
+  ...props
+}: Opening & {
+  /** The pill's words while no day is chosen: "Any join date". */
+  readonly any?: string;
+  readonly named?: boolean;
+}) {
+  const { label, range, whole = false, cleared = NONE, say = asGiven } = props;
+  const pill = useRef<HTMLDivElement>(null);
+  const chosen = filterWords(realDays(range), props);
+  const days = named && chosen !== null ? `${label} ${afterName(chosen)}` : chosen;
+  const words = say(days ?? any);
+  const on = range.from !== "" || range.to !== "";
+  const clears = on && !whole;
+  return (
+    <div ref={pill} className={classes(styles.pill, on && styles.on, clears && styles.clears)}>
+      <Opens
+        {...props}
+        button={{ className: styles.opener }}
+        className={styles.opens}
+        name={words.startsWith(label) ? words : `${label}: ${words}`}
+        words={words}
+      />
+      {clears && (
+        <button
+          type="button"
+          className={styles.clear}
+          aria-label={`${say(DATES.clear)}: ${words}`}
+          onClick={() => {
+            props.onRange(cleared);
+            // The cross goes with the days, so the keyboard goes to the button beside it.
+            pill.current?.querySelector("button")?.focus();
+          }}
+        >
+          <Icon d={ICONS.cross} size="xs" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** A form's box: its days, how many they are, and a calendar's mark, the last two giving way where it is narrow. */
+function DaysBox({
+  control,
+  disabled,
+  ...props
+}: Opening & {
+  readonly control: FieldControl & { readonly autoFocus?: boolean | undefined };
+  readonly disabled: boolean;
+}) {
+  const { label, range, say = asGiven } = props;
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const shown = waiting === null ? realDays(range) : { from: waiting, to: "" };
+  const chosen = formWords(shown);
+  const words = say(chosen ?? DATES.choose);
+  const count = shown.from === "" || shown.to === "" ? 1 : daysIn(shown);
+  const days = count > 1 ? say(DATES.days(count)) : null;
+  return (
+    <Opens
+      {...props}
+      onWaiting={setWaiting}
+      button={{ ...control, disabled, className: styles.line }}
+      className={styles.whole}
+      name={`${label}: ${words}${days === null ? "" : `, ${days}`}`}
+      words={
+        <>
+          <span className={styles.said}>
+            <span className={classes(styles.words, chosen === null && styles.empty)}>{words}</span>
+            {days !== null && <span className={styles.count}>{days}</span>}
+          </span>
+          <Icon d={GLYPHS.calendar} size="sm" />
+        </>
+      }
+    />
   );
 }
 
@@ -106,21 +180,27 @@ export function DateRangeField({
   error = null,
   boxes = [],
   autoFocus,
+  disabled = false,
   className,
   ...range
-}: Omit<ComponentProps<typeof DateRange>, "label" | "look" | "control"> & {
+}: Omit<ComponentProps<typeof DaysBox>, "label" | "control" | "disabled" | "onWaiting"> & {
   readonly label?: string;
   readonly error?: string | null;
   /** The two days' names in a form that sets RefusedBoxes (./Field.tsx). */
   readonly boxes?: readonly string[];
   readonly autoFocus?: boolean;
+  readonly disabled?: boolean;
   readonly className?: string | undefined;
 }) {
   const refusedOf = useContext(RefusedBoxes);
   const refused = boxes.map(refusedOf).find((words) => words !== null);
   return (
     <Field label={label} error={error ?? refused ?? null} className={className}>
-      {(control) => <DateRange ahead {...range} look="line" label={label} control={{ ...control, autoFocus }} />}
+      {(control) => (
+        <div data-period>
+          <DaysBox ahead {...range} label={label} disabled={disabled} control={{ ...control, autoFocus }} />
+        </div>
+      )}
     </Field>
   );
 }

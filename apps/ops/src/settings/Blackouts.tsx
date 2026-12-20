@@ -111,6 +111,7 @@ function DraftBoxes(props: {
       <DateRangeField
         className={form.field}
         boxes={["from", "to"]}
+        presets={false}
         min={today}
         range={{ from: draft.from, to: draft.to }}
         onRange={onEdit}

@@ -437,8 +437,12 @@
 
   .unchosen .optionFields,
   .unchosen .optionFields .box,
-  .unchosen .optionFields [data-period] {
+  .unchosen .optionFields [data-period] [aria-expanded] {
     color: var(--ui-text-muted);
+  }
+
+  .unchosen .optionFields [data-period] [aria-expanded] {
+    background: var(--ui-box-off);
   }
 
   .unchosen .optionFields .tick:has(.tickInput:checked) {

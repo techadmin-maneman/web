@@ -140,6 +140,7 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
           <TimeField
             label={copy.ends}
             value={week.ends}
+            start={week.starts}
             onChange={(ends) => {
               own({ ends });
             }}
@@ -240,13 +241,23 @@ function ReachRow(props: {
 export function TimeField(props: {
   label: string;
   value: string;
+  /** For the end, the hour it starts. */
+  start?: string;
   onChange: (time: string) => void;
   className?: string | undefined;
 }) {
   return (
     <Field label={props.label} className={props.className}>
       {(control) => (
-        <TimePicker {...control} quarters earliest={EARLIEST} value={props.value} onTime={props.onChange} />
+        <TimePicker
+          {...control}
+          label={props.label}
+          quarters
+          earliest={EARLIEST}
+          start={props.start}
+          value={props.value}
+          onTime={props.onChange}
+        />
       )}
     </Field>
   );

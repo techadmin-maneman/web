@@ -131,7 +131,7 @@ describe("Clear", () => {
       clear()?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
     });
     expect(clear()).toBeUndefined();
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Between: From to To");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Between: Any date");
   });
 
   it("moves nothing for a finger, which would open a phone's own keyboard", async () => {

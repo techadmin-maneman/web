@@ -10,6 +10,7 @@ import type { Technician } from "../../apps/ops/src/api.ts";
 import { technicians } from "../../apps/ops/src/content/technicians.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { answered } from "./render-hook.ts";
+import { timesOffered } from "./pickers.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
@@ -130,7 +131,7 @@ describe("a technician's week", () => {
     expect(changed).toBe(1);
   });
 
-  it("is sent with the start picked from the list and the end typed, on the quarter hour", async () => {
+  it("is sent with the start picked from the grid and the end typed, on the quarter hour", async () => {
     show(IMRAN);
     opened();
     act(() => {
@@ -139,13 +140,9 @@ describe("a technician's week", () => {
     const starts = label(copy.starts)?.control;
     const ends = label(copy.ends)?.control;
     if (!(starts instanceof HTMLInputElement) || !(ends instanceof HTMLInputElement)) throw new Error("no times");
+    const offered = await timesOffered(starts);
     act(() => {
-      starts.click();
-    });
-    act(() => {
-      [...page.querySelectorAll<HTMLElement>('[role="option"]')]
-        .find((each) => each.textContent === "10:15 am")
-        ?.click();
+      offered.find((each) => each.getAttribute("aria-label") === "10:15 am")?.click();
     });
     act(() => {
       ends.focus();

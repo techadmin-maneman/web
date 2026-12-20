@@ -50,7 +50,11 @@ export function useBeside(
     window.addEventListener("scroll", again, { capture: true, passive: true });
     window.addEventListener("resize", again);
     view?.addEventListener("resize", again);
+    // One that grows, as a grid of hours shown whole does, is placed again for its new height.
+    const grown = typeof ResizeObserver === "function" ? new ResizeObserver(again) : null;
+    grown?.observe(shown);
     return () => {
+      grown?.disconnect();
       window.removeEventListener("scroll", again, { capture: true });
       window.removeEventListener("resize", again);
       view?.removeEventListener("resize", again);

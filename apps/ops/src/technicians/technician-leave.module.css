@@ -34,3 +34,9 @@
   font-size: var(--fs-13);
   color: var(--ui-text-muted);
 }
+
+/* The days and how many they are, on a box as wide as they need. */
+.leaveDates {
+  min-width: 0;
+  max-width: calc(var(--ops-field) * 1.7);
+}

@@ -7,8 +7,8 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { typedDay } from "@maneman/web-kit/typed";
-import { useRef, useState } from "react";
-import { nearestDay, within, type DayLimits, type DayRange } from "./calendar-days.ts";
+import { useEffect, useRef, useState } from "react";
+import { nearestDay, same, within, type DayLimits, type DayRange } from "./calendar-days.ts";
 import { DATES } from "./date-words.ts";
 
 export interface RangeProps extends DayLimits {
@@ -23,6 +23,10 @@ export interface RangeProps extends DayLimits {
   readonly cleared?: DayRange;
   /** Days still to come as likely as past ones, as leave's are: one typed with no year may be next year's. */
   readonly ahead?: boolean;
+  /** The quick picks, offered unless the form has no use for them. */
+  readonly presets?: boolean;
+  /** Told the day tapped while a second is waited for, and null once none is. */
+  readonly onWaiting?: (day: string | null) => void;
   /** A day as the app writes it. */
   readonly shown?: (day: string) => string;
   /** Each of its words as the app says it, where not in English. */
@@ -35,10 +39,6 @@ const ENDS: readonly End[] = ["from", "to"];
 /** Something said of each end, or null: the words in its box as typed, or why they cannot be taken. */
 type OfEach = Readonly<Record<End, string | null>>;
 const NOTHING: OfEach = { from: null, to: null };
-
-export const NONE: DayRange = { from: "", to: "" };
-
-export const same = (one: DayRange, other: DayRange): boolean => one.from === other.from && one.to === other.to;
 
 /** The two days as a period, whichever comes first. */
 const spanOf = (one: string, other: string): DayRange =>
@@ -64,6 +64,16 @@ function readDay(typed: string, props: RangeProps): { readonly day: string } | {
   return { why: say(min !== undefined && day < min ? DATES.earliest(shown(min)) : DATES.latest(shown(max ?? day))) };
 }
 
+/** Tells what the panel stands in which day waits for a second, and that none does once the panel is gone. */
+function useTelling(tell: RangeProps["onWaiting"], start: string | null): void {
+  const told = useRef(tell);
+  useEffect(() => {
+    const { current } = told;
+    current?.(start);
+    return () => current?.(null);
+  }, [start]);
+}
+
 export function useChoosingDays(props: RangeProps, close: () => void) {
   const { range, onRange, whole = false } = props;
   const [start, setStart] = useState<string | null>(null);
@@ -74,6 +84,7 @@ export function useChoosingDays(props: RangeProps, close: () => void) {
   const [taken, setTaken] = useState<readonly End[]>([]);
   // The period the calendar turns to as a day is typed, not as its box is left, when a press may be on its way to a day.
   const [looking, setLooking] = useState<DayRange | null>(null);
+  useTelling(props.onWaiting, start);
   // Chosen and closing: the box typed in is left as the keyboard goes back to the button, its words already dealt with.
   const closing = useRef(false);
 

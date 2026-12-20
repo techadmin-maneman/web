@@ -62,12 +62,24 @@ function WorkTime(props: {
   label: string;
   error: string | null;
   value: string;
+  /** For the end, when the work began. */
+  start?: string;
   busy: boolean;
   onTime: (time: string) => void;
 }) {
   return (
     <Field label={props.label} error={props.error}>
-      {(control) => <TimePicker {...control} now value={props.value} disabled={props.busy} onTime={props.onTime} />}
+      {(control) => (
+        <TimePicker
+          {...control}
+          label={props.label}
+          now
+          start={props.start}
+          value={props.value}
+          disabled={props.busy}
+          onTime={props.onTime}
+        />
+      )}
     </Field>
   );
 }
@@ -183,7 +195,13 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
               value={closing.started}
               onTime={closing.setStarted}
             />
-            <WorkTime {...timeOf("ended_at")} label={copy.ended} value={closing.ended} onTime={closing.setEnded} />
+            <WorkTime
+              {...timeOf("ended_at")}
+              label={copy.ended}
+              start={closing.started}
+              value={closing.ended}
+              onTime={closing.setEnded}
+            />
           </>
         )}
         <Field label={copy.reason} error={boxError(ERRORS, failure, "reason")}>
