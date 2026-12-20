@@ -16,6 +16,7 @@ import {
 } from "../../domain/analytics/marketing-sources.ts";
 import type { App } from "../../http/context.ts";
 import { json } from "../../http/openapi.ts";
+import { opsInputs } from "../../http/ops-inputs.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { reachOf } from "../../http/staff-access.ts";
 import { addDays, indiaDate, instantsOf } from "../../lib/india-time.ts";
@@ -127,6 +128,16 @@ const MarketingSchema = z
         })
         .strict(),
     ),
+    limits: z
+      .object({
+        budget_lost: count,
+        rank_lost: count,
+        seen_often: count,
+        weak_opening: count,
+        few_arrive: count,
+      })
+      .strict()
+      .openapi({ description: "When a campaign or an ad is marked held back, as set in Settings (per cent, times)." }),
   })
   .strict()
   .openapi("Marketing");
@@ -184,7 +195,7 @@ export function registerOpsMarketing(app: App): void {
     const before = query.from === undefined ? null : { from: addDays(from, -length), to: addDays(from, -1) };
     const beforeDays = before === null ? daysOf(BEGINNING, addDays(BEGINNING, -1)) : daysOf(before.from, before.to);
     const ga4SetUp = c.env.GA4_PROPERTY_ID !== "";
-    const [money, rows, spend, spendBefore, sources, shares, ads, places, reads, pictures] = await Promise.all([
+    const [money, rows, spend, spendBefore, sources, shares, ads, places, reads, inputs] = await Promise.all([
       reachOf(c, { area: "money", level: "view" }).then((reached) => reached.kind === "everywhere"),
       marketingRows(c.env.DB, days, beforeDays),
       spendByDay(c.env.DB, days),
@@ -194,12 +205,8 @@ export function registerOpsMarketing(app: App): void {
       metaAds(c.env.DB, days),
       metaPlaces(c.env.DB, days),
       sourceReads(c.env.DB),
-      c.env.DB.prepare("SELECT ad_id, picture FROM ads WHERE channel = 'meta_ads' AND picture IS NOT NULL").all<{
-        ad_id: string;
-        picture: string;
-      }>(),
+      opsInputs(c),
     ]);
-    const pictureOf = new Map(pictures.results.map((each) => [each.ad_id, each.picture]));
     return c.json(
       {
         days: { from: query.from ?? null, to },
@@ -214,15 +221,19 @@ export function registerOpsMarketing(app: App): void {
         })),
         spend_days: [...spend],
         spend_days_before: [...spendBefore],
-        sources: sources.map((each) => ({ ...each, channel: each.channel === "meta_ads" ? "meta_ads" : "google_ads" })),
+        sources: sources.map((each) => ({
+          ...each,
+          channel: each.channel === "meta_ads" ? ("meta_ads" as const) : ("google_ads" as const),
+        })),
         search_shares: [...shares],
-        meta_ads: ads.map((ad) => ({ ...ad, picture: pictureOf.get(ad.ad_id) ?? null })),
+        meta_ads: [...ads],
         meta_places: places.flatMap((place) =>
           place.place === "reels" || place.place === "feed" || place.place === "stories" || place.place === "other"
             ? [{ ...place, place: place.place }]
             : [],
         ),
         reads: reads.map((read) => ({ ...read, set_up: read.source !== "ga4" || ga4SetUp })),
+        limits: inputs.adLimits,
       },
       200,
     );

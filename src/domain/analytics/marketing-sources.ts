@@ -140,6 +140,8 @@ export interface MetaAd {
   readonly quality_ranking: string | null;
   readonly engagement_ranking: string | null;
   readonly conversion_ranking: string | null;
+  /** Our own copy of the ad's picture, a data: address, null until it is copied. */
+  readonly picture: string | null;
 }
 
 /** Each Meta ad that ran in the days: how it was seen, clicked and reached, and its week's figures to the last day. */
@@ -148,8 +150,9 @@ export async function metaAds(db: D1Database, days: Days): Promise<readonly Meta
     .prepare(
       `SELECT d.ad_id, SUM(d.impressions) AS impressions, SUM(d.link_clicks) AS link_clicks, SUM(d.arrived) AS arrived,
          SUM(d.views_3s) AS views_3s, SUM(d.views_to_end) AS views_to_end, SUM(d.chats) AS chats,
-         w.frequency, w.quality_ranking, w.engagement_ranking, w.conversion_ranking
+         w.frequency, w.quality_ranking, w.engagement_ranking, w.conversion_ranking, a.picture
        FROM ad_days d
+       LEFT JOIN ads a ON a.channel = 'meta_ads' AND a.ad_id = d.ad_id
        LEFT JOIN ad_weeks w ON w.ad_id = d.ad_id AND w.last_date = (
          SELECT MAX(x.last_date) FROM ad_weeks x WHERE x.ad_id = d.ad_id AND x.last_date < ?2)
        WHERE d.channel = 'meta_ads' AND d.spent_date >= ?1 AND d.spent_date < ?2

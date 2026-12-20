@@ -60,6 +60,7 @@ export const RULE_GROUPS = [
   { id: "referrals", rules: ["referral_reward", "referral_monthly_cap"] },
   { id: "tryon", rules: ["tryon_look_days"] },
   { id: "leads", rules: ["lead_follow_up"] },
+  { id: "marketing", rules: ["ad_limits"] },
   { id: "cohorts", rules: ["cohort_message_days"] },
   { id: "care", rules: ["care_times", "whatsapp_menu", "remedy_limit", "refused_messages"] },
   { id: "reports", rules: ["lost_after_days"] },

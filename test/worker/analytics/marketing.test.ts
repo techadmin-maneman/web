@@ -4,6 +4,7 @@
 // only for who sees money. Every name and figure is invented. NOW is Monday 21 September 2026; the days asked for are
 // 14 to 20 September, against 7 to 13 September.
 
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
@@ -206,6 +207,7 @@ interface Answer {
   spend_days: { day: string; google_ads: number; meta_ads: number }[];
   sources: { day: string; channel: string; clicks: number; sessions: number | null; visitors: number }[];
   reads: { source: string; set_up: boolean }[];
+  limits: Record<string, number>;
 }
 
 const marketing = async (app: App = appFor("local", fakeDependencies(), {}, "ops")) => {
@@ -280,5 +282,21 @@ describe("the Marketing page's figures", () => {
       visitors: 1,
     });
     expect(figures.reads.find((read) => read.source === "ga4")?.set_up).toBe(false);
+  });
+
+  it("sends the limits that mark an ad held back, as Settings hold them", async () => {
+    expect((await marketing()).limits).toEqual({
+      budget_lost: 20,
+      rank_lost: 50,
+      seen_often: 4,
+      weak_opening: 25,
+      few_arrive: 60,
+    });
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('ad_limits', ?1, 'ops@localhost', '2026-09-21T00:00:00.000Z')",
+    )
+      .bind(JSON.stringify({ budget_lost: 10, rank_lost: 40, seen_often: 3, weak_opening: 30, few_arrive: 70 }))
+      .run();
+    expect((await marketing()).limits.seen_often).toBe(3);
   });
 });

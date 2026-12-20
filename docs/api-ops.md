@@ -64269,6 +64269,35 @@ Request body:
         ],
         "additionalProperties": false
       }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "budget_lost": {
+          "type": "integer"
+        },
+        "rank_lost": {
+          "type": "integer"
+        },
+        "seen_often": {
+          "type": "integer"
+        },
+        "weak_opening": {
+          "type": "integer"
+        },
+        "few_arrive": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "budget_lost",
+        "rank_lost",
+        "seen_often",
+        "weak_opening",
+        "few_arrive"
+      ],
+      "additionalProperties": false,
+      "description": "When a campaign or an ad is marked held back, as set in Settings (per cent, times)."
     }
   },
   "required": [
@@ -64282,7 +64311,8 @@ Request body:
     "search_shares",
     "meta_ads",
     "meta_places",
-    "reads"
+    "reads",
+    "limits"
   ],
   "additionalProperties": false
 }
@@ -74781,6 +74811,7 @@ Request body:
         "tryon_look_days",
         "cohort_message_days",
         "lead_follow_up",
+        "ad_limits",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",
@@ -74993,6 +75024,7 @@ Request body:
         "tryon_look_days",
         "cohort_message_days",
         "lead_follow_up",
+        "ad_limits",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",

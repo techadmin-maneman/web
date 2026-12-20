@@ -1,6 +1,7 @@
 // The settings of payment links, a visit's messages and moves, free visits, referrals, the try-on and the WhatsApp menu,
 // in the Rules table of ./ops-settings.ts.
 
+import { AD_LIMIT_KEYS, AD_LIMITS } from "./ad-limits.ts";
 import { ARRIVAL_NOTICE_MIN } from "./check-in.ts";
 import { CREDIT_REMINDER_DAYS, CREDIT_REMINDER_KEYS, creditReminderConflicts } from "./credit-reminders.ts";
 import { PATCH_RULE, PATCH_RULE_KEYS } from "./current-patch.ts";
@@ -180,6 +181,24 @@ export const CLIENT_SETTINGS = [
       tries: { min: 1, max: 20, unit: "calls" },
     },
     fallback: LEAD_RULES,
+  },
+  {
+    // docs/decisions/0425-the-marketing-page.md.
+    name: "ad_limits",
+    title: "Ads held back",
+    note: "When the Marketing page marks a campaign or an ad as held back: searches missed for budget or for rank, how often each person saw an ad, a weak opening, and few who clicked arriving.",
+    unit: "per cent",
+    min: 0,
+    max: 100,
+    keys: AD_LIMIT_KEYS,
+    bounds: {
+      budget_lost: { min: 1, max: 100, unit: "per cent" },
+      rank_lost: { min: 1, max: 100, unit: "per cent" },
+      seen_often: { min: 1, max: 20, unit: "times" },
+      weak_opening: { min: 1, max: 100, unit: "per cent" },
+      few_arrive: { min: 1, max: 100, unit: "per cent" },
+    },
+    fallback: AD_LIMITS,
   },
   {
     // docs/decisions/0375-the-whatsapp-menu.md.
