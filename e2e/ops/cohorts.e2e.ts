@@ -656,6 +656,15 @@ test("keeps both tables and a cohort's list on the screen at every width", async
       range.selectNodeContents(words);
       return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
     });
+  /** In a table's every row, the room between what its last cell in view says and the row's end. */
+  const roomAfter = (table: Locator) =>
+    table.locator("tbody tr").evaluateAll((rows) =>
+      rows.map((row) => {
+        const words = document.createRange();
+        words.selectNodeContents([...row.children].findLast((cell) => cell.getClientRects().length > 0) ?? row);
+        return row.getBoundingClientRect().right - words.getBoundingClientRect().right;
+      }),
+    );
   for (const width of [1440, 1280, 1024, 768, 761, 720, 601, 600, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await past(page.getByRole("main")), `the page at ${String(width)}`).toBeLessThanOrEqual(0);
@@ -667,10 +676,23 @@ test("keeps both tables and a cohort's list on the screen at every width", async
     if (width > 600) expect(heads, `heads over figures at ${String(width)}`).toEqual(heads.map(() => "right"));
     const before = page.getByText(copy.leads.before(1, 3), { exact: true }).filter({ visible: true }).first();
     expect(await linesOf(before), `a share of before at ${String(width)}`).toBe(1);
+    if (width > 600) {
+      const [figure, words] = [copy.columns.notContacted, copy.columns.since].map((name) =>
+        page.getByRole("columnheader", { name, exact: true }).evaluate((head) => {
+          const said = document.createRange();
+          said.selectNodeContents(head);
+          return said.getBoundingClientRect();
+        }),
+      );
+      const apart = ((await words)?.left ?? 0) - ((await figure)?.right ?? 0);
+      expect(apart, `between a figure and the words after it at ${String(width)}`).toBeGreaterThanOrEqual(15);
+    }
     await opens(page, SAW_TIMES).click();
     const drawer = page.getByRole("dialog");
     await expect(person(drawer, "Asha Rao")).toBeVisible();
     expect(await past(drawer), `its list at ${String(width)}`).toBeLessThanOrEqual(0);
+    if (width > 600)
+      expect(Math.min(...(await roomAfter(drawer.getByRole("table")))), `at ${String(width)}`).toBeGreaterThan(18);
     const number = drawer.getByText("+91 98100 00002", { exact: true }).filter({ visible: true }).first();
     expect(await linesOf(number), `a number in place of a name at ${String(width)}`).toBe(1);
     await drawer.getByRole("button", { name: CLOSE }).click();
@@ -735,7 +757,9 @@ test.describe("under a finger on a tablet", () => {
     const name = person(drawer, LONG);
     const said = await name.boundingBox();
     const number = await drawer.getByText("+91 98100 00001", { exact: true }).boundingBox();
-    expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThanOrEqual((number?.y ?? 0) + 1);
+    const beneath = (number?.y ?? 0) - (said?.y ?? 0) - (said?.height ?? 0);
+    expect(beneath).toBeGreaterThanOrEqual(-1);
+    expect(beneath).toBeLessThanOrEqual(8);
     const reach = await person(drawer, "+91 98100 00002").evaluate((link) => {
       const { left, top, height } = link.getBoundingClientRect();
       return [-20, 20].map((off) => link.contains(document.elementFromPoint(left + 8, top + height / 2 + off)));
