@@ -79,12 +79,19 @@ export const presetsWithin = (today: string, limits: DayLimits): (readonly [Pres
     ([, { from, to }]) => within(from, limits) && within(to, limits),
   );
 
+/** A day kept inside the limits. */
+export function clamped(day: string, { min, max }: DayLimits): string {
+  if (min !== undefined && day < min) return min;
+  return max !== undefined && day > max ? max : day;
+}
+
 /**
- * The first of the months a calendar opens on: the one the period starts in; with two drawn and nothing yet to come to
+ * The first of the months a calendar opens on: the one the period starts in, or today's, or with no day to choose in
+ * that one the nearest that has some; with two drawn and nothing yet to come to
  * show beside it, the month before and the month the period ends in.
  */
 export function firstMonth(range: DayRange, today: string, months: 1 | 2, limits: DayLimits): string {
-  const start = monthOf(range.from || range.to || today);
+  const start = monthOf(clamped(range.from || range.to || today, limits));
   if (months === 1) return start;
   const pastOnly = limits.max !== undefined && addMonths(start, 1) > monthOf(limits.max);
   const nothingChosen = range.from === "" && range.to === "" && limits.min === undefined;

@@ -4,10 +4,11 @@
 import type { Page } from "@playwright/test";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 import { expect, test } from "../support.ts";
 import { BLACKOUTS, changedBy, fails, json } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
-import { chooseDays } from "./period.ts";
+import { chooseDays, daysButton } from "./period.ts";
 
 test.describe("the blackout days", () => {
   // In 2026, so the closed days of 2027 and 2028 carry their year, as a day of another year is written.
@@ -61,6 +62,23 @@ test.describe("the blackout days", () => {
     await expect(
       page.getByRole("listitem").filter({ hasText: "Fri 24 Dec 2027 · Every city · Christmas" }),
     ).toBeVisible();
+  });
+
+  test("gives the calendar its Escape, and the drawer it stands over the next", async ({ page }) => {
+    await open(page, "/settings/closed-days");
+    const form = await closeDays(page);
+    const closed = await daysButton(form).boundingBox();
+    await daysButton(form).click();
+    const calendar = page.getByRole("group", { name: DATES.dates, exact: true });
+    await expect(calendar).toBeVisible();
+    // The form beneath stands as it did: the calendar's own boxes are no part of it.
+    expect(await daysButton(form).boundingBox()).toEqual(closed);
+    await page.keyboard.press("Escape");
+    await expect(calendar).toHaveCount(0);
+    await expect(form).toBeVisible();
+    await expect(daysButton(form)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(form).toHaveCount(0);
   });
 
   test("closes the days in one city alone, and names it", async ({ page }) => {

@@ -57,6 +57,11 @@
     color: var(--ui-text-muted);
   }
 
+  /* A form's cell holds two days that each carry their year. */
+  .line .until {
+    margin-inline: var(--sp-4);
+  }
+
   /* A day not yet chosen reads as its name, quietly, not as a day picked. */
   .empty {
     color: var(--ui-text-muted);

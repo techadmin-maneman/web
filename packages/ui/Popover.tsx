@@ -74,6 +74,8 @@ function useDismissed(
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // The popover alone, not the drawer it may stand in, which the browser would close on the same key.
+      event.preventDefault();
       setOpen(false);
       trigger.current?.focus();
     };

@@ -7,6 +7,7 @@ import { listFilters } from "../../apps/ops/src/content/client-city.ts";
 import { currentPatch } from "../../apps/ops/src/content/current-patch.ts";
 import { leads as copy } from "../../apps/ops/src/content/leads.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
+import { DATES } from "../../packages/ui/date-words.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { answer, chooseCity, empty, fails, json, signedInLocally, type Answers } from "./fixtures.ts";
@@ -91,6 +92,14 @@ test("lists the next to contact first, narrowed by step and filter, the address 
   await page.goBack();
   await expect(step(page, copy.steps.lost)).toBeChecked();
   await expect.poll(() => asked.at(-1)).toEqual({ step: "lost", owner: "pooja@maneman.test", city: "Delhi" });
+});
+
+// The filters' boxes have no room above them, their labels unseen; the calendar one opens shows its own.
+test("keeps the calendar's labels clear of its boxes, opened from the filters", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: new RegExp(`^${listFilters.joined}: `) }).click();
+  const box = page.getByRole("group", { name: listFilters.joined }).getByLabel(DATES.from, { exact: true });
+  await expect(box).toHaveCSS("margin-top", "8px");
 });
 
 test("searches every page by name or number, the words never in the address", async ({ page }) => {

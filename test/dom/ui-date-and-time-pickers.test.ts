@@ -5,7 +5,7 @@
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addMonths, presetsWithin, weeksOf, type DayRange } from "../../packages/ui/calendar-days.ts";
+import { addMonths, firstMonth, presetsWithin, weeksOf, type DayRange } from "../../packages/ui/calendar-days.ts";
 import { DateRange } from "../../packages/ui/DateRange.tsx";
 import { TimePicker } from "../../packages/ui/TimePicker.tsx";
 import { chooseDays } from "./pickers.ts";
@@ -136,6 +136,14 @@ describe("the calendar's days", () => {
       expect(days[0]).toBe(`${month}-01`);
       expect(new Set(days).size).toBe(days.length);
     }
+  });
+
+  it("opens on months with a day to choose, where today's has none", () => {
+    const none = { from: "", to: "" };
+    expect(firstMonth(none, "2026-12-20", 1, { min: "2027-02-01" })).toBe("2027-02");
+    expect(firstMonth(none, "2026-12-20", 2, { min: "2027-02-01" })).toBe("2027-02");
+    expect(firstMonth(none, "2026-12-20", 1, { max: "2026-10-05" })).toBe("2026-10");
+    expect(firstMonth({ from: "2026-11-02", to: "" }, "2026-12-20", 1, {})).toBe("2026-11");
   });
 
   it("offers only the presets whose days may be chosen", () => {

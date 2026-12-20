@@ -7,6 +7,7 @@ import { addDays, fullMonth, shortWeekday, weekStart, weekdayDate } from "@manem
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   addMonths,
+  clamped,
   dayInMonth,
   firstMonth,
   monthOf,
@@ -45,12 +46,6 @@ function movedBy(key: string, day: string): string | null {
     default:
       return null;
   }
-}
-
-/** A day kept inside the limits. */
-function clamped(day: string, { min, max }: DayLimits): string {
-  if (min !== undefined && day < min) return min;
-  return max !== undefined && day > max ? max : day;
 }
 
 /** How a day stands to the period: one of its ends, between them, or neither. */

@@ -79,7 +79,9 @@ export function DateRange({
     range.to === "" ? say(DATES.to) : shown(range.to),
   ];
   const name = `${props.label}: ${said.join(` ${say(DATES.until)} `)}`;
-  const button = { ...control, disabled, className: look === "pill" ? styles.pill : styles.line };
+  // A form's grid gives its box one cell, as a date's has (./forms.module.css).
+  const box = look === "pill" ? { className: styles.pill } : { className: styles.line, "data-period": "" };
+  const button = { ...control, disabled, ...box };
   if (phone || sheet) return <InSheet {...props} button={button} name={name} words={words} />;
   return (
     <Popover

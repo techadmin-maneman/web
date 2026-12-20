@@ -241,25 +241,17 @@ function RangePanel({ months, close, ...props }: RangeProps & { months: 1 | 2; c
   );
 }
 
-/**
- * The panel's own ways out: a press outside it leaves the box typed in first, so what was typed is taken before the
- * panel goes, and Escape closes it alone, not the drawer it may stand over.
- */
-function usePanelLeft(panel: RefObject<HTMLElement | null>) {
+/** A press outside the panel leaves the box typed in first, so what was typed is taken before the panel goes. */
+function useTypedKept(panel: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const away = (event: PointerEvent) => {
       const { activeElement: box } = document;
       if (!(event.target instanceof Node) || panel.current?.contains(event.target) === true) return;
       if (box instanceof HTMLInputElement && panel.current?.contains(box) === true) box.blur();
     };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") event.preventDefault();
-    };
     document.addEventListener("pointerdown", away, { capture: true });
-    document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("pointerdown", away, { capture: true });
-      document.removeEventListener("keydown", escape);
     };
   }, [panel]);
 }
@@ -271,7 +263,7 @@ export function RangePopover({
 }: RangeProps & { beside: RefObject<HTMLElement | null>; close: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useBeside(true, beside, panel);
-  usePanelLeft(panel);
+  useTypedKept(panel);
   return (
     <div ref={panel} popover="manual" className={styles.popover}>
       <RangePanel {...props} months={2} />
