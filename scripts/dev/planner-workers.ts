@@ -182,7 +182,8 @@ function start(dir: string, runs: number): void {
     cwd: dir,
     detached: true,
     stdio: ["ignore", out, out],
-    env: { ...process.env, PLANNER_HEADLESS: "1" },
+    // A run that ends its turn to wait for its reviewers is closed on them past this ceiling: half an hour outlasts one.
+    env: { ...process.env, PLANNER_HEADLESS: "1", CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "1800000" },
     windowsHide: true,
   });
   child.unref();
