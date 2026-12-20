@@ -1,6 +1,7 @@
 // The box that finds a city by its name (./CityRow.tsx): the cities we come to and those of ours we do not yet, until
 // something is typed, then any in India whose name starts so. What choosing it does is said beneath, before Save.
 
+import type { FieldControl } from "@maneman/ui/Field";
 import { SearchMenu, type SearchGroup } from "@maneman/ui/SearchMenu";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -16,6 +17,8 @@ export interface CityDraft {
 }
 
 interface FindProps {
+  /** What the row gives its box, which marks it where Save was refused. */
+  readonly control: FieldControl;
   readonly draft: CityDraft;
   readonly onDraft: (next: CityDraft) => void;
   /** Whether we may message them as we launch somewhere. */
@@ -59,7 +62,7 @@ function groupsOf(cities: Cities, typed: string, choose: (name: string, waits: b
   ];
 }
 
-function Find({ cities, draft, onDraft, hears }: FindProps & { readonly cities: Cities }) {
+function Find({ cities, control, draft, onDraft, hears }: FindProps & { readonly cities: Cities }) {
   const box = useRef<HTMLInputElement>(null);
   // The row gives the keyboard to its box as it opens, and this one comes after it.
   useEffect(() => {
@@ -79,6 +82,7 @@ function Find({ cities, draft, onDraft, hears }: FindProps & { readonly cities: 
         })}
         none={copy.none}
         open={chosen === null}
+        refused={{ "aria-describedby": control["aria-describedby"], "aria-invalid": control["aria-invalid"] }}
         inputRef={box}
       />
       {chosen?.waits === true && (
@@ -93,6 +97,9 @@ function Find({ cities, draft, onDraft, hears }: FindProps & { readonly cities: 
 export function FindCity(props: FindProps) {
   const [loaded, retry] = useLoad(clientsApi.citiesToFind);
   if (loaded.state === "loaded") return <Find {...props} cities={loaded.value} />;
-  if (loaded.state === "loading") return <PanelLoading />;
-  return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  return (
+    <div className={styles.coming}>
+      {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+    </div>
+  );
 }

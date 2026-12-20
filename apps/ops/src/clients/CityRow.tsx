@@ -73,9 +73,15 @@ export function CityRow(props: {
         return null;
       }}
     >
-      {(_control, draft, setDraft) => (
-        <Suspense fallback={<PanelLoading />}>
-          <FindCity draft={draft} onDraft={setDraft} hears={city.hears_of_launches} />
+      {(control, draft, setDraft) => (
+        <Suspense
+          fallback={
+            <div className={styles.coming}>
+              <PanelLoading />
+            </div>
+          }
+        >
+          <FindCity control={control} draft={draft} onDraft={setDraft} hears={city.hears_of_launches} />
         </Suspense>
       )}
     </EditableRow>

@@ -174,6 +174,27 @@ test.describe("by city", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
+  // From 601 px it is a table, not a phone's cards, with two columns of names among its figures.
+  test("keeps each name inside its own column in a window little wider than a phone's", async ({ page }) => {
+    await openList(page);
+    for (const width of [601, 640, 680, 760, 761]) {
+      await page.setViewportSize({ width, height: 900 });
+      // The area and the city, whose longest word is never broken to fit either.
+      const past = await page
+        .getByRole("table")
+        .locator("tbody td:nth-child(-n + 3)")
+        .evaluateAll((cells) =>
+          cells
+            .filter((cell) => {
+              cell.style.overflowWrap = "normal";
+              return cell.scrollWidth > cell.clientWidth;
+            })
+            .map((cell) => cell.textContent),
+        );
+      expect(past, `at ${String(width)}`).toEqual([]);
+    }
+  });
+
   test("opens who gave no pincode, with who will not be messaged, each going to their page", async ({ page }) => {
     const asked = page.waitForRequest((request) => request.url().includes("/api/waitlist/people"));
     await openList(page);

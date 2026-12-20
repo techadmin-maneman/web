@@ -6,7 +6,14 @@
 }
 
 .willDo {
-  margin: 0;
+  margin: var(--sp-8) 0 0;
   font-size: var(--fs-14);
   color: var(--ui-text-muted);
+}
+
+/* The cities on their way, or not come, across the dialog and at its own edge. */
+.coming {
+  --state-inset: 0;
+
+  width: 100%;
 }

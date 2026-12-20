@@ -8,7 +8,7 @@
 import { GLYPHS } from "@maneman/brand/icons";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { classes } from "./classes.ts";
-import { Field, TextInput } from "./Field.tsx";
+import { Field, TextInput, type FieldControl } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import styles from "./search-menu.module.css";
 import boxStyles from "./search-input.module.css";
@@ -146,6 +146,7 @@ export function SearchMenu({
   none,
   keyHint,
   open: stands,
+  refused,
   inputRef,
   className,
 }: {
@@ -164,6 +165,8 @@ export function SearchMenu({
    * stays shut, as once a form's box holds the one chosen. Left out, it opens and closes over the page.
    */
   readonly open?: boolean;
+  /** Why what the box holds was refused, as its form names it: the box is marked, and read out with its message. */
+  readonly refused?: Pick<FieldControl, "aria-describedby" | "aria-invalid"> | undefined;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly className?: string | undefined;
 }) {
@@ -179,6 +182,7 @@ export function SearchMenu({
             <Icon className={boxStyles.icon} d={GLYPHS.search} size="xs" />
             <TextInput
               {...control}
+              {...refused}
               ref={inputRef}
               type="search"
               className={classes(boxStyles.input, keyHint !== undefined && styles.hinted)}

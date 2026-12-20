@@ -10,6 +10,7 @@ import { TextButton } from "@maneman/ui/TextLink";
 import { Field, DateInput } from "@maneman/ui/Field";
 import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText } from "@maneman/web-kit/refusal";
+import { classes } from "@maneman/ui/classes";
 import { capsLook } from "@maneman/ui/Caps";
 import { Table } from "@maneman/ui/Table";
 import { Note } from "@maneman/ui/Note";
@@ -259,7 +260,7 @@ function Pincodes({
   return (
     <>
       <Narrowing view={view} label={waitlist.narrow} />
-      <Table className={shared.table}>
+      <Table className={classes(shared.table, shared.waitlist)}>
         <thead>
           <tr>
             <SortHeads view={view} />
