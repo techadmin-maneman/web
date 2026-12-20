@@ -11,11 +11,16 @@ const NumberCheckedSchema = z.boolean().openapi({
 });
 
 const SameAsSchema = z
-  .union([z.object({ id: z.uuid(), name: z.string(), mobile: z.string() }).strict(), z.null()])
+  .union([
+    z.object({ id: z.uuid(), name: z.string(), mobile: z.string() }).strict(),
+    z.object({ is_client: z.literal(true) }).strict(),
+    z.null(),
+  ])
   .openapi({
     description:
       "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the " +
-      "two numbers checked and the other not, in the caller's cities; null for none.",
+      "two numbers checked and the other not, in the caller's cities; null for none. Only `is_client`, with no ID, name " +
+      "or number, for one fitted already where the caller's roles there only follow up leads, as Growth's do.",
   });
 
 /** Both, as a client's record gives them beside the rest. */

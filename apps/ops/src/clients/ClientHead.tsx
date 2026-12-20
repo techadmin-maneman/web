@@ -66,6 +66,7 @@ function headOf(record: ClientRecord, care: ReturnType<typeof useCarePerson>): R
 export function SameAs({ record }: { record: ClientRecord }) {
   const other = record.same_as;
   if (other === null) return null;
+  if ("is_client" in other) return <Notice tone="warning">{clients.head.sameAsAClient}</Notice>;
   // One with no name yet goes by their number, which the line then says once.
   const called = calledOf(other.name, other.mobile);
   const number = phoneWords(other.mobile);

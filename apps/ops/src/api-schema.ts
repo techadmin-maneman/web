@@ -34191,12 +34191,15 @@ export interface components {
             not_a_client: boolean;
             /** @description Whether their number is shown to be theirs: a WhatsApp code proved it, on a lead or a try-on's claim; they wrote to us from it or pressed a button in its chat; they hold an app session on it; or a visit was booked or held for them. True for a record with no number, which has nothing to check. */
             number_checked: boolean;
-            /** @description Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none. */
+            /** @description Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none. Only `is_client`, with no ID, name or number, for one fitted already where the caller's roles there only follow up leads, as Growth's do. */
             same_as: {
                 /** Format: uuid */
                 id: string;
                 name: string;
                 mobile: string;
+            } | {
+                /** @enum {boolean} */
+                is_client: true;
             } | null;
             /** @description The address visits go to now. */
             address: components["schemas"]["ClientAddress"] | null;

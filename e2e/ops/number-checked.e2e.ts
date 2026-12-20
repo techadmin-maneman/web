@@ -6,12 +6,13 @@ import { leads } from "../../apps/ops/src/content/leads.ts";
 import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD } from "./clients-fixtures.ts";
-import { answer, CLIENT, json, RECORD, signedInLocally } from "./fixtures.ts";
+import { answer, CLIENT, json, NEW_RECORD, RECORD, signedInLocally } from "./fixtures.ts";
 import { KARAN, LEADS_READ_AT, leadsFound, NEW_LEAD, OPEN_LEADS } from "./fixtures/leads.ts";
 
 const head = opsCopy.clients.head;
 const OTHER = { id: "22222222-2222-4222-8222-222222222222", name: "Devansh Kohli", mobile: "+919810006537" };
 const TYPED = { ...RECORD, name: "devansh", mobile: "+919810006531", number_checked: false, same_as: OTHER };
+const A_LEAD = { ...NEW_RECORD, name: TYPED.name, mobile: TYPED.mobile, number_checked: false };
 
 test("names the record a mistyped number may be, with a link to it, and says the number is not checked", async ({
   page,
@@ -31,6 +32,15 @@ test("names one with no name by their number, once", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json({ ...TYPED, same_as: nameless }) });
   await expect(page.getByText(head.sameAsNumber(phoneWords(OTHER.mobile)))).toBeVisible();
   await expect(page.getByRole("link", { name: head.openSameAs(phoneWords(OTHER.mobile)) })).toBeVisible();
+});
+
+test("says only that the other record is a client to staff who see leads only", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/visits`, {
+    [READ_RECORD]: json({ ...A_LEAD, same_as: { is_client: true } }),
+  });
+  const notice = page.getByText(head.sameAsAClient);
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole("link")).toHaveCount(0);
 });
 
 test("wraps a name longer than a phone's line inside the notice", async ({ page }) => {

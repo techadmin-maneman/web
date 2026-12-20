@@ -10,7 +10,7 @@ import { cityOf, type PlacedRecord } from "../domain/clients/places.ts";
 import { callerAccessOf } from "../domain/ops/staff.ts";
 import { reachesCity, type CallerAccess, type PlacesReached } from "../policy/access.ts";
 import { needOf, SIGNED_IN, type RouteNeed } from "../policy/console-routes.ts";
-import { meetsNeed, reached } from "../policy/decide.ts";
+import { meetsNeed, reached, seesClients } from "../policy/decide.ts";
 import { forALead } from "../policy/route-need.ts";
 import type { AppEnv } from "./context.ts";
 import { refuse } from "./errors.ts";
@@ -123,6 +123,11 @@ async function recordWithin(
 /** Whether a record is within this route's reach for the caller. */
 export async function withinRouteReach(c: Context<AppEnv>, kind: PlacedRecord, id: string): Promise<boolean> {
   return recordWithin(c, await routeReach(c), kind, id);
+}
+
+/** Whether the caller sees who this client is, by more than following up leads (src/policy/decide.ts). */
+export async function seesClient(c: Context<AppEnv>, id: string): Promise<boolean> {
+  return recordWithin(c, seesClients(await callerAccess(c)), "client", id);
 }
 
 /**

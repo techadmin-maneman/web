@@ -23,9 +23,12 @@ first number was never shown to be theirs, nor that the two were likely one pers
    check, and shows neither.
 2. **Possibly the same person** is another record, first on record within a day of theirs, whose number is one digit
    apart and checked where theirs is not, or the other way round. Both pages go on saying it once either is a client, as
-   long as one number is checked and the other is not. Neither erased (a record merged away is erased too). Each of the two pages says so in a
-   warning notice naming the other, with a link to it, and Leads tags both, to staff who reach the other record. A
-   WhatsApp lead is dated from its first message (ADR 0396), so a chat that came before the record was made still pairs.
+   long as one number is checked and the other is not. Neither erased (a record merged away is erased too). Each of the
+   two pages says so in a warning notice naming the other, with a link to it, and Leads tags both, to staff who reach the
+   other record. A WhatsApp lead is dated from its first message (ADR 0396), so a chat that came before the record was
+   made still pairs. Growth see leads only: once the other record has been fitted, a lead's page tells them "Possibly the
+   same person as a client", with no name, number or link, unless another role of theirs sees clients in that city
+   (`followsLeads`, `src/policy/roles.ts`). The API leaves them out, not the page.
 3. **Nothing is changed by it.** Care decide, and merge the two from Edit client (ADR 0397), then take the wrong number
    off as a second number. A number is never edited by hand: a typed one could point a client's account and messages at
    someone else's phone.

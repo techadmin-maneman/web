@@ -809,10 +809,25 @@
                 "additionalProperties": false
               },
               {
+                "type": "object",
+                "properties": {
+                  "is_client": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "is_client"
+                ],
+                "additionalProperties": false
+              },
+              {
                 "type": "null"
               }
             ],
-            "description": "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none."
+            "description": "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and the other not, in the caller's cities; null for none. Only `is_client`, with no ID, name or number, for one fitted already where the caller's roles there only follow up leads, as Growth's do."
           },
           "address": {
             "anyOf": [

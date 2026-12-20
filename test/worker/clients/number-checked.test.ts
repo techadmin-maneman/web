@@ -8,7 +8,7 @@ import { numberStanding } from "../../../src/domain/clients/number-checked.ts";
 import { aChat, aChatMessage, aHold, aLead, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
-import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
+import { enforce, holdRole, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 import { insertJob } from "../tryon-fixtures.ts";
 
 const TYPED = "11111111-1111-4111-8111-111111111111";
@@ -163,11 +163,51 @@ describe("possibly the same person", () => {
   });
 });
 
-describe("the tags on Leads", () => {
-  const staffAs = async (email: string, grants: readonly `${string}:${string}:${string}`[]) => {
-    await listStaff(email, grants);
-    return opsAs(person(email));
+const staffAs = async (email: string, grants: readonly `${string}:${string}:${string}`[]) => {
+  await listStaff(email, grants);
+  return opsAs(person(email));
+};
+
+describe("the other record on a lead's page, once it is a client's", () => {
+  const A_CLIENT = { is_client: true };
+  const NAMED = { id: WROTE, name: "Devansh Kohli", mobile: "+919810006537" };
+  const fitted = () => aVisit({ person_id: WROTE, type: "first_fit", status: "completed" });
+  const seenBy = async (email: string, ...roles: readonly (readonly [role: string, where?: string])[]) => {
+    await listStaff(email, []);
+    for (const [role, where] of roles) await holdRole(email, role, where);
+    const answer = await request(opsAs(person(email)), `/api/clients/${TYPED}`);
+    return (await answer.json<{ same_as: unknown }>()).same_as;
   };
+
+  beforeEach(async () => {
+    await typedThenWrote();
+    await enforce();
+  });
+
+  it("is said to Growth with no name, number or ID, and named to everyone else who reaches it", async () => {
+    await fitted();
+    expect(await seenBy("growth@maneman.in", ["growth"])).toEqual(A_CLIENT);
+    for (const role of ["care_agent", "viewer", "finance", "admin"]) {
+      expect(await seenBy(`${role}@maneman.in`, [role]), role).toEqual(NAMED);
+    }
+  });
+
+  it("is named to Growth while it is a lead too, a visit booked included", async () => {
+    expect(await seenBy("growth.one@maneman.in", ["growth"])).toEqual(NAMED);
+    await aVisit({ person_id: WROTE, type: "consultation" });
+    expect(await seenBy("growth.two@maneman.in", ["growth"])).toEqual(NAMED);
+  });
+
+  it("is named to someone in Growth whose other role sees clients in its city, and in no other", async () => {
+    await fitted();
+    await aLead(WROTE, { city: "Gurgaon" });
+    const dispatcherIn = (city: string) => ["dispatcher", `city:${city}`] as const;
+    expect(await seenBy("both.here@maneman.in", ["growth"], dispatcherIn("Gurgaon"))).toEqual(NAMED);
+    expect(await seenBy("both.there@maneman.in", ["growth"], dispatcherIn("Delhi"))).toEqual(A_CLIENT);
+  });
+});
+
+describe("the tags on Leads", () => {
   const tags = async (app: ReturnType<typeof opsAs>) => {
     const { leads } = await (
       await post(app, "/api/leads/find", {})
