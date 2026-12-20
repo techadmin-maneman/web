@@ -118,7 +118,7 @@ export const campaignLinks = {
   /** The people a figure counts, in the drawer it opens. */
   people: {
     ofReferrals: (count: number) => keptWhole(`${peopleOf(count)} from referrals`),
-    ofNeither: (count: number) => keptWhole(`${quantity(count)} other ${count === 1 ? "person" : "people"}`),
+    ofNeither: (count: number) => keptWhole(`${peopleOf(count)} with no link or referral`),
     name: "Name",
     stage: "Stage",
     firstTouch: "First touch",

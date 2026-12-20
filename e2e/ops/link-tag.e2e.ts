@@ -70,10 +70,10 @@ const FOUND: Found = {
 };
 const TAGGED: Found = {
   ...FOUND,
-  attributed_channel: "society",
   tag: {
     link_id: STALL,
     link_name: link.name,
+    channel: "society",
     by: "asha@maneman.test",
     at: "2026-09-21T06:30:00.000Z",
     reached_at: "2026-09-14T06:30:00.000Z",
@@ -126,6 +126,8 @@ for (const size of [
     await expect(page.getByText(foundUs.touch("Society activations", foundUs.link(link.name), "14 Sep"))).toBeVisible();
     await expect(page.getByText(copy.by("asha@maneman.test", "21 Sep"))).toBeVisible();
     await expect(page.getByText(copy.was(RECORDED))).toBeVisible();
+    // What the channel they came by tells of how they heard of us is as it was.
+    await expect(page.getByText(foundUs.byChannel("Google"))).toBeVisible();
     await expect(page.getByRole("button", { name: copy.again })).toBeFocused();
 
     await page.getByRole("button", { name: copy.again }).click();
@@ -167,6 +169,33 @@ test("says a link was deleted meanwhile, and keeps the drawer to choose another"
   await drawer(page).getByRole("radio", { name: "Old Mill" }).check();
   await expect(drawer(page).getByText(foundUs.errors.link_id)).toHaveCount(0);
   await expect(save(page)).toBeEnabled();
+});
+
+test("brings a refusal into view above the drawer's foot, however long the list of links", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const many = Array.from({ length: 14 }, (_, nth) => ({
+    ...link,
+    id: `33333333-3333-4333-8333-3333333334${String(nth).padStart(2, "0")}`,
+    name: `Stall ${String(nth + 1)}`,
+  }));
+  await openTab(page, {
+    "GET /api/clients/{id}/attribution": json(TAGGED),
+    "GET /api/clients/{id}/link-tag/links": json({ links: [...many, link] }),
+    "POST /api/clients/{id}/link-tag": fails(500, "internal_error"),
+  });
+  await page.getByRole("button", { name: copy.again }).click();
+  await drawer(page).getByRole("radio").first().check();
+  await save(page).click();
+  const said = drawer(page).getByRole("alert");
+  await expect(said).toBeInViewport({ ratio: 1 });
+  // The foot starts above its button by its own edge and padding.
+  const footTop = await save(page).evaluate((button) => {
+    let at: HTMLElement | null = button as HTMLElement;
+    while (at !== null && getComputedStyle(at).position !== "sticky") at = at.parentElement;
+    return at?.getBoundingClientRect().top ?? 0;
+  });
+  const line = await said.boundingBox();
+  expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual(footTop);
 });
 
 test("offers no tag to who may not make one", async ({ page }) => {

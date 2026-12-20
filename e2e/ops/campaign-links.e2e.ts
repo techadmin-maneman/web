@@ -273,7 +273,7 @@ test("places everyone under the links, and opens those referred and those neithe
 test("leaves the figures plain for who may not see clients by name", async ({ page }) => {
   await open(page, { width: 1440, height: 900 }, { "GET /api/whoami": json(GROWTH_ALONE) });
   await expect(page.getByRole("row").filter({ hasText: copy.foot.everyone })).toContainText("9");
-  await expect(page.getByRole("button", { name: /^\d+ (other )?(person|people)/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^\d+ (person|people)/ })).toHaveCount(0);
 });
 
 // A link the list does not offer, as an old address may name, goes by the filter's own name; "Any link" clears it.

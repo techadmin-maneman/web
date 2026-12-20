@@ -21,8 +21,9 @@
     margin: 0;
     padding: 0;
     overflow-y: auto;
-    /* What is brought into view stops clear of the head and the foot, which stay over it. */
-    scroll-padding-block: var(--sp-72);
+    /* What is brought into view stops clear of the head and the foot, which stay over it: the foot's room is a phone's,
+       taller by its buttons and the window's own edge. */
+    scroll-padding-block: var(--sp-72) calc(var(--sp-72) + var(--sp-16) + env(safe-area-inset-bottom));
     border: var(--hairline) solid var(--border-subtle);
     background: var(--surface);
     color: var(--on-surface);

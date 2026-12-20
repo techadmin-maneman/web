@@ -133,6 +133,12 @@
     color: var(--ui-text-muted);
   }
 
+  /* Over such rows, a sum that has moved beneath its neighbour's reads as the figures beneath it do. */
+  .table tfoot:has(.footRow) .openerMeta {
+    font-weight: var(--weight-medium);
+    color: var(--ui-text);
+  }
+
   /* A total of more than one sum, an amount in each currency, may stand one over the next; each keeps its line. */
   .table tfoot td.sum {
     white-space: normal;

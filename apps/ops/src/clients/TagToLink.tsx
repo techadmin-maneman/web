@@ -9,14 +9,14 @@ import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Fieldset } from "@maneman/ui/Field";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { Refusal } from "@maneman/ui/Refusal";
+import { Refused } from "@maneman/ui/Refusal";
 import { SearchInput } from "@maneman/ui/SearchInput";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { LIST_TOOLS } from "@maneman/ui/words";
-import { errorText } from "@maneman/web-kit/refusal";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useCallback, useId, useState } from "react";
 import { campaignLinks } from "../content/campaign-links.ts";
 import { foundUs } from "../content/found-us.ts";
@@ -95,7 +95,7 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
   const now = tag?.link_id ?? null;
   const [picked, setPicked] = useState(now);
   const [typed, setTyped] = useState("");
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   const chosen = links.find((link) => link.id === picked);
   return {
@@ -119,7 +119,7 @@ function useTagging({ clientId, tag, onDone }: Tagging, links: readonly TagLink[
         setRefused(null);
         const answer = await clientsApi.tagToLink(clientId, chosen.id);
         if (answer.ok) onDone(copy.tagged(chosen.name));
-        else setRefused(errorText(foundUs.errors, answer));
+        else setRefused(answer);
       }),
   };
 }
@@ -179,7 +179,7 @@ export function TagToLink(props: Tagging) {
             onPick={tagging.pick}
             busy={tagging.busy}
           />
-          {tagging.refused !== null && <Refusal said={tagging.refused} />}
+          <Refused failed={tagging.refused} errors={foundUs.errors} />
         </form>
       )}
     </FormDrawer>

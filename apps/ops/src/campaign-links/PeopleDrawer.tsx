@@ -65,7 +65,7 @@ const REFERRED: List<ReferredPerson> = {
   cell: (person) => (
     <>
       {referrerOf(person)}
-      <CellDetail>{copy.referrer[person.referrer]}</CellDetail>
+      {named(person) !== null && <CellDetail>{copy.referrer[person.referrer]}</CellDetail>}
     </>
   ),
   words: (person) => copy.by(named(person), person.referrer),
@@ -77,6 +77,10 @@ const NEITHER: List<OtherPerson> = {
   cell: channelOf,
   words: channelOf,
 };
+
+/** A phone's rows keep the order they come in, the latest to reach us first: its tools are the search and the choice. */
+const unsorted = <Row extends Person>(columns: readonly Column<Row>[]): readonly Column<Row>[] =>
+  columns.map(({ sort: _sort, ...column }) => column);
 
 function PhoneList<Row extends Person>({ view, list }: { view: TableView<Row>; list: List<Row> }) {
   if (view.total === 0) return <EmptyState look="panel" line={copy.none} />;
@@ -105,10 +109,11 @@ function PhoneList<Row extends Person>({ view, list }: { view: TableView<Row>; l
 
 function People<Row extends Person>(props: { list: List<Row>; people: readonly Row[]; titleId: string }) {
   const { list } = props;
-  const view = useTableView(props.people, list.columns, {
+  const phone = useIsPhone();
+  const view = useTableView(props.people, phone ? unsorted(list.columns) : list.columns, {
     search: (person) => foundBy(person.name, person.mobile),
   });
-  if (useIsPhone()) return <PhoneList view={view} list={list} />;
+  if (phone) return <PhoneList view={view} list={list} />;
   return (
     <PeopleTable
       view={view}
