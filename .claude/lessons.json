@@ -2473,6 +2473,143 @@
    "source": "PR 4 demo words, round 1 (20 Dec 2026)",
    "added": "2026-12-20",
    "why": "the name is a row in the database, which no guard over the source reads, and ops may have changed it"
+  },
+  {
+   "id": "M282",
+   "class": "logic",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a typed box whose half-typed words are values of their own, tested a letter at a time and deleted the same way, never set in one step",
+   "source": "PR 3 review round 1",
+   "added": "2026-12-20",
+   "ref": "test/dom/ui-date-and-time-pickers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M283",
+   "class": "logic",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a native control replaced: what the browser itself held back (a required box left unreadable), tried by Enter and by the button",
+   "source": "PR 3 review round 1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/tasks-written.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M284",
+   "class": "ui",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a press straight after typing: leaving the box redraws or moves what is pressed, or leaves it late as the panel closes; clicked once in a real browser",
+   "source": "PR 3 review round 1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/settings-closed-days.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M285",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "shared"
+   ],
+   "check": "automated",
+   "text": "a style exception written for a part's desktop panel, checked in the sheet a phone opens it in",
+   "source": "PR 3 review round 1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/ledger.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M286",
+   "class": "logic",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a day typed with no year, where days ahead are as likely, read near the year's end with no limits set",
+   "source": "PR 3 review round 1",
+   "added": "2026-12-20",
+   "ref": "test/dom/ui-date-and-time-pickers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M287",
+   "class": "logic",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a choice that writes the page's address, made from inside a phone's sheet: the address once the sheet has gone, by a pick and by Back, and after a reload (keepAddress)",
+   "source": "PR 3 review round 4",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/leads.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M288",
+   "class": "ui",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "two boxes merged into one, or a required control replaced, in a form sent with it empty: its own words beneath it, nothing sent, and gone once it is answered",
+   "source": "PR 3 review round 4",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/settings-closed-days.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M289",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "focus"
+   ],
+   "check": "automated",
+   "text": "a sheet or panel opened inside a form that listens for Escape itself: Escape in it at a phone's width leaves the form and its draft",
+   "source": "PR 3 review round 4",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/technicians-changes.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M290",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "shared",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a shared part that gains a button whose name begins as another's does: every lookup by that name, exact, and every screen that draws the part (a table with a day column draws the period's pill), not only the files that import it",
+   "source": "PR 3 review round 5",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/spend.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M291",
+   "class": "logic",
+   "triggers": [
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a dom test that opens a lazy part: it waits for the import (openPanel, vi.dynamicImportSettled), never counted timer turns, and throws when nothing opened",
+   "source": "PR 3 CI, unit tests 1, 2 and 4 of 4",
+   "added": "2026-12-20",
+   "ref": "eslint.config.ts",
+   "automate": "lint"
   }
  ]
 }

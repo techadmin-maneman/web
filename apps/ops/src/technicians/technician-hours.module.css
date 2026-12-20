@@ -29,3 +29,8 @@
   grid-template-columns: repeat(auto-fill, minmax(var(--ops-column-wide), 1fr));
   gap: var(--sp-4) var(--sp-12);
 }
+
+/* The times of the week while the city's hours are chosen, on the ground its ticks have. */
+.off [role="combobox"] {
+  background: var(--ui-box-off);
+}

@@ -9,6 +9,7 @@ import { Table } from "../../packages/ui/Table.tsx";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "../../packages/ui/TableTools.tsx";
 import { ANY_DAY, useTableView, type Column } from "../../packages/ui/useTableView.ts";
 import { renderHook } from "./render-hook.ts";
+import { chooseDays } from "./pickers.ts";
 
 interface Entry {
   readonly id: number;
@@ -85,14 +86,7 @@ afterEach(() => {
 
 const foot = () => [...page.querySelectorAll("tfoot :is(th, td)")].map((cell) => cell.textContent);
 const clear = () => [...page.querySelectorAll("button")].find((button) => button.textContent === "Clear");
-const choose = (label: string, day: string) => {
-  const box = page.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
-  if (box === null) throw new Error(`no box called ${label}`);
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, day);
-    box.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-};
+const choose = (from: string, to?: string) => chooseDays("Between", to === undefined ? { from } : { from, to }, page);
 
 describe("a table's total row", () => {
   it("adds up every row that matches, those past the page too", () => {
@@ -110,16 +104,16 @@ describe("a table's total row", () => {
     expect(named).toEqual(["Choose", "Day", "Amount", "Refunded"]);
   });
 
-  it("follows the period, and leaves out a row with no day", () => {
-    choose("From", "2026-12-02");
+  it("follows the period, and leaves out a row with no day", async () => {
+    await choose("2026-12-02");
     expect(foot()[2]).toBe("23Refunded: 0");
-    choose("To", "2026-12-05");
+    await choose("2026-12-02", "2026-12-05");
     expect(foot()[2]).toBe("20Refunded: 0");
     expect(page.textContent).toContain("1 of 4");
   });
 
-  it("goes where nothing matches, and Clear brings every row back", () => {
-    choose("From", "2027-01-01");
+  it("goes where nothing matches, and Clear brings every row back", async () => {
+    await choose("2027-01-01");
     expect(page.querySelector("tfoot")).toBeNull();
     act(() => {
       clear()?.click();
@@ -130,19 +124,20 @@ describe("a table's total row", () => {
 
 // Clear goes with what it took off: from the keyboard, the focus went to the page's top with it.
 describe("Clear", () => {
-  it("leaves the keyboard on the row's first box", () => {
-    choose("From", "2026-12-02");
+  it("leaves the keyboard on the row's first box", async () => {
+    await choose("2026-12-02");
     act(() => {
       clear()?.focus();
       clear()?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
     });
     expect(clear()).toBeUndefined();
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("From");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Between: Any date");
   });
 
-  it("moves nothing for a finger, which would open a phone's own keyboard", () => {
-    choose("From", "2026-12-02");
+  it("moves nothing for a finger, which would open a phone's own keyboard", async () => {
+    await choose("2026-12-02");
     act(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
       clear()?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     });
     expect(clear()).toBeUndefined();
@@ -230,9 +225,9 @@ describe("a period the API is asked for", () => {
     });
   };
 
-  it("counts nothing of rows that are all of the period, until a search leaves some out", () => {
+  it("counts nothing of rows that are all of the period, until a search leaves some out", async () => {
     answered(ROWS);
-    choose("From", "2026-12-01");
+    await choose("2026-12-01");
     answered(ROWS.slice(0, 3));
     expect(page.textContent).not.toContain("of 3");
     const search = page.querySelector<HTMLInputElement>('input[type="search"]');
@@ -245,10 +240,10 @@ describe("a period the API is asked for", () => {
     expect(page.textContent).toContain("1 of 3");
   });
 
-  it("says nothing matches where the period has none, not that there are none at all", () => {
+  it("says nothing matches where the period has none, not that there are none at all", async () => {
     answered([]);
     expect(page.textContent).toContain("No entries yet.");
-    choose("From", "2027-01-01");
+    await choose("2027-01-01");
     expect(page.textContent).not.toContain("No entries yet.");
     expect(page.textContent).toContain("Nothing matches");
   });

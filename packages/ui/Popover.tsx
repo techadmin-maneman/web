@@ -11,9 +11,21 @@
 //   <Popover look="field" icon={GLYPHS.pin} label={copy.city(chosen)} button={chosen}>
 //     {(close) => cities.map((city) => <PopoverChoice key={city} chosen={city === chosen} … />)}
 //   </Popover>
+//
+// One that holds more than a list, as a calendar, is `bare`: what it holds draws its own frame, over everything, beside
+// the button it is given, where a drawer's edge cannot cut it (./useBeside.ts).
 
 import { ICONS } from "@maneman/brand/icons";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import styles from "./popover.module.css";
@@ -48,6 +60,34 @@ function usePanelOnPage(open: boolean) {
   return panel;
 }
 
+/** A press outside the popover closes it, and so does Escape, which hands the keyboard back to its button. */
+function useDismissed(
+  open: boolean,
+  root: RefObject<HTMLElement | null>,
+  trigger: RefObject<HTMLElement | null>,
+  setOpen: (open: boolean) => void,
+): void {
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => {
+      if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // The popover alone, not the drawer it may stand in, which the browser would close on the same key.
+      event.preventDefault();
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open, root, trigger, setOpen]);
+}
+
 const TRIGGERS = { plain: styles.trigger, field: styles.field, box: styles.box, ink: styles.ink } as const;
 
 export function Popover({
@@ -59,6 +99,7 @@ export function Popover({
   icon,
   count,
   busy = false,
+  bare,
   className,
   children,
 }: {
@@ -85,8 +126,10 @@ export function Popover({
   readonly count?: number | undefined;
   /** Working on what was last chosen in it: drawn dimmed, said to a screen reader, and a press does nothing. */
   readonly busy?: boolean;
+  /** No frame of its own, as what it holds draws one; and its button's own look, with what a form's Field gives it. */
+  readonly bare?: ButtonHTMLAttributes<HTMLButtonElement>;
   readonly className?: string | undefined;
-  readonly children: (close: () => void) => ReactNode;
+  readonly children: (close: () => void, button: RefObject<HTMLButtonElement | null>) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -97,23 +140,7 @@ export function Popover({
     setOpen(false);
     trigger.current?.focus();
   };
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: PointerEvent) => {
-      if (event.target instanceof Node && root.current?.contains(event.target) !== true) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  useDismissed(open, root, trigger, setOpen);
   return (
     <div className={classes(styles.root, className)} ref={root}>
       <button
@@ -124,6 +151,7 @@ export function Popover({
         aria-expanded={open}
         aria-controls={id}
         aria-busy={busy ? true : undefined}
+        {...bare}
         onClick={() => {
           if (!busy) setOpen((now) => !now);
         }}
@@ -136,10 +164,14 @@ export function Popover({
       <div
         ref={panel}
         id={id}
-        className={classes(styles.panel, styles[align], side === "above" && styles.above)}
+        className={classes(
+          bare === undefined ? styles.panel : styles.bare,
+          styles[align],
+          side === "above" && styles.above,
+        )}
         hidden={!open}
       >
-        {open && children(close)}
+        {open && children(close, trigger)}
       </div>
     </div>
   );

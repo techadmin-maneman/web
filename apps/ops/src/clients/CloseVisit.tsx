@@ -10,7 +10,7 @@ import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { Drawer } from "@maneman/ui/Drawer";
 import { ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field";
-import { TimeInput } from "@maneman/ui/TimeInput";
+import { TimePicker } from "@maneman/ui/TimePicker";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useId, useState } from "react";
 import { type CloseAsks, type HandClose } from "../api.ts";
@@ -62,19 +62,22 @@ function WorkTime(props: {
   label: string;
   error: string | null;
   value: string;
+  /** For the end, when the work began. */
+  start?: string;
   busy: boolean;
   onTime: (time: string) => void;
 }) {
   return (
     <Field label={props.label} error={props.error}>
       {(control) => (
-        <TimeInput
+        <TimePicker
           {...control}
+          label={props.label}
+          now
+          start={props.start}
           value={props.value}
           disabled={props.busy}
-          onChange={(event) => {
-            props.onTime(event.target.value);
-          }}
+          onTime={props.onTime}
         />
       )}
     </Field>
@@ -192,7 +195,13 @@ function ClosingForm(props: ClosingProps & { asks: CloseAsks }) {
               value={closing.started}
               onTime={closing.setStarted}
             />
-            <WorkTime {...timeOf("ended_at")} label={copy.ended} value={closing.ended} onTime={closing.setEnded} />
+            <WorkTime
+              {...timeOf("ended_at")}
+              label={copy.ended}
+              start={closing.started}
+              value={closing.ended}
+              onTime={closing.setEnded}
+            />
           </>
         )}
         <Field label={copy.reason} error={boxError(ERRORS, failure, "reason")}>

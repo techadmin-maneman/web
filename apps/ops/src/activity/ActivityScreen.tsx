@@ -14,6 +14,7 @@ import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaDate, todayInIndia } from "@maneman/web-kit/dates";
+import { keepAddress } from "@maneman/ui/page-address";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { type ActivityEntry } from "../api.ts";
 import { activity } from "../content/activity.ts";
@@ -167,7 +168,7 @@ export function ActivityScreen() {
   const apply = (next: Filters, state: unknown = window.history.state) => {
     // The same filters again read nothing again.
     if (activityPath(next) === activityPath(filters)) return;
-    window.history.replaceState(state, "", activityPath(next));
+    keepAddress(activityPath(next), state);
     setFilters(next);
   };
   return (

@@ -10,6 +10,7 @@ import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { chooseDays } from "./pickers.ts";
 
 const WEDDINGS = {
   id: "ev-1",
@@ -156,8 +157,7 @@ describe("the forecast and the events calendar", () => {
       button(copy.events.add)?.click();
     });
     type(box(copy.events.name), "Diwali");
-    type(box(copy.events.startsOn), "2026-11-08");
-    type(box(copy.events.endsOn), "2026-11-12");
+    await chooseDays("Dates", { from: "2026-11-08", to: "2026-11-12" });
     type(box(copy.events.percent), "-10");
     next = { error: { code: "invalid_request", fields: ["ends_on"], request_id: "r-2" } };
     await act(async () => {

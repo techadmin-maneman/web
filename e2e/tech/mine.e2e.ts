@@ -5,6 +5,8 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { fakeTech } from "./fake-tech.ts";
 import * as techCopy from "../../apps/tech/src/content.ts";
+import hindi from "../../apps/tech/src/lang/app-hi.json" with { type: "json" };
+import { DATES } from "../../packages/ui/date-words.ts";
 import { tab } from "./tabs.ts";
 
 test("shows who they are, their quality and this month's incentives on Me", async ({ page }) => {
@@ -70,6 +72,41 @@ test("asks for leave from the phone, and shows the ask with ops", async ({ page 
   await expect(page.getByText(techCopy.leave.states.asked)).toBeVisible();
   expect(fake.writes.at(-1)?.body).toMatchObject({ note: "Sister's wedding", leave_type: "sick" });
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// The narrowest phone, in Hindi with large text: the sheet's calendar keeps to the screen, and two taps are the period.
+test("picks the leave's days in a sheet, one month at a time, at 360 px in Hindi with the text at 130%", async ({
+  page,
+}) => {
+  const fake = await fakeTech(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/me");
+  await page.getByRole("button", { name: new RegExp(`^${techCopy.me.language}`) }).click();
+  await page.getByRole("dialog").getByRole("radio", { name: techCopy.languageNames.hi }).click();
+  await page.goto("/leave");
+  // The app's policy refuses a style tag; the property set from script is drawn as zoom draws larger text.
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("zoom", "1.3");
+  });
+  const days = page.locator("[data-period] button[aria-haspopup=dialog]");
+  await days.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("grid")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(await sheet.evaluate((shown) => shown.scrollWidth - shown.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await axeViolations(page)).toEqual([]);
+
+  // Next month, so every day of it may be asked for.
+  await sheet.getByRole("button", { name: hindi.strings[DATES.nextMonth] }).click();
+  const [from, to] = [sheet.locator("[data-day$='-11']"), sheet.locator("[data-day$='-13']")];
+  const asked = { from: await from.getAttribute("data-day"), to: await to.getAttribute("data-day") };
+  await from.click();
+  await to.click();
+  await expect(sheet).toHaveCount(0);
+  await expect(days).toBeFocused();
+  // Ask, the form's last button, with nothing asked for yet beneath it.
+  await page.getByRole("main").getByRole("button").last().click();
+  await expect.poll(() => fake.writes.at(-1)?.body).toMatchObject(asked);
 });
 
 // The kinds came after the form and pushed Reason and Ask down under a thumb; the form now waits for the list whole.

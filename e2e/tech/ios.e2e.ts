@@ -234,3 +234,18 @@ withPhotographs("sends every photograph of a set and its thumbnail, and the set 
   expect(fake.thumbnails).toEqual(fake.photos);
   expect(fake.writes.map((write) => write.path)).toEqual([`/api/tech/jobs/${JOB_ID}/photos`]);
 });
+
+// WebKit keeps a table its whole width where Chromium narrows it, and Sunday was cut off.
+test("keeps a whole week of the leave calendar on the screen with the text at 130%", async ({ page }) => {
+  await fakeTech(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/leave");
+  // The app's policy refuses a style tag; the property set from script is drawn as zoom draws larger text.
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("zoom", "1.3");
+  });
+  await page.locator("[data-period] button").click();
+  const week = page.getByRole("dialog").getByRole("columnheader");
+  await expect(week.first()).toBeInViewport({ ratio: 1 });
+  await expect(week.last()).toBeInViewport({ ratio: 1 });
+});

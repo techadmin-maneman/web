@@ -413,55 +413,6 @@
     cursor: pointer;
   }
 
-  /* ---- A period in one pill (./DateRange.tsx) -------------------------------- */
-
-  /* From one day to another, as the redesign's range pill draws it: the two days written out on one pill, a dash
-     between, each a written-out day (.day) with its own unseen calendar beneath. */
-  .days {
-    display: inline-flex;
-    align-items: stretch;
-    min-height: var(--control-height);
-    margin-top: var(--sp-8);
-    border: var(--hairline) solid var(--ui-line-control);
-    border-radius: var(--toggle-radius, var(--ui-radius-box));
-    background: var(--ui-box);
-    font-size: var(--control-text);
-  }
-
-  /* Each day the pill's whole height, its share of the ends its tap: a finger finds it anywhere on its half. */
-  .days .day {
-    width: auto;
-    height: auto;
-    min-width: var(--tap);
-    min-height: 0;
-    margin-top: 0;
-    padding: 0 var(--sp-12);
-    border: 0;
-    border-radius: inherit;
-    background: none;
-    font-size: inherit;
-  }
-
-  /* Towards the word between them, part of the room is the word's, so the ring on a day stands clear of it. */
-  .days .day:first-child {
-    padding-right: var(--sp-8);
-  }
-
-  .days .day:last-child {
-    padding-left: var(--sp-8);
-  }
-
-  /* A day not yet chosen reads as its name, quietly, not as a day picked. */
-  .days .dayEmpty {
-    color: var(--ui-text-muted);
-  }
-
-  .daysDash {
-    align-self: center;
-    margin-inline: var(--sp-4);
-    color: var(--ui-text-muted);
-  }
-
   /* ---- A choice with boxes of its own ---------------------------------------- */
 
   /* Its boxes set in beneath its words (./Field.tsx, RadioWithFields), in view while another way is chosen, and
@@ -485,8 +436,13 @@
   }
 
   .unchosen .optionFields,
-  .unchosen .optionFields .box {
+  .unchosen .optionFields .box,
+  .unchosen .optionFields [data-period] [aria-expanded] {
     color: var(--ui-text-muted);
+  }
+
+  .unchosen .optionFields [data-period] [aria-expanded] {
+    background: var(--ui-box-off);
   }
 
   .unchosen .optionFields .tick:has(.tickInput:checked) {

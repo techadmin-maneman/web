@@ -6,6 +6,7 @@
 
 import type { VisitType } from "../config/visit-types.ts";
 import { exGst } from "../config/gst.ts";
+import { isOwnPatch } from "./own-patch.ts";
 
 /** A price as the book holds it, and with GST, the rate between (src/domain/money/price-lookup.ts). */
 interface Price {
@@ -20,6 +21,13 @@ export type PackageKind = (typeof PACKAGE_KINDS)[number];
 
 export const isPackageKind = (kind: VisitType): kind is PackageKind =>
   (PACKAGE_KINDS as readonly VisitType[]).includes(kind);
+
+/**
+ * Whether a service is changed with its package: every one of a package's kinds, but the service of a patch we did not
+ * supply, which no package holds (docs/decisions/0406-service-your-own-patch.md).
+ */
+export const isPackageService = (kind: VisitType, tier: string): boolean =>
+  isPackageKind(kind) && !isOwnPatch(kind, tier);
 
 /**
  * How often a package's service visit falls due, in days after the visit before: never further than clients may book

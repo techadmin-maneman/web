@@ -21,6 +21,7 @@ export const clientCity = {
 export const listFilters = {
   open: "Filters",
   joined: "Joined",
+  anyJoined: "Any join date",
   /** The button's name while any of them narrows the list. */
   on: (count: number) => `Filters, ${String(count)} on`,
 };

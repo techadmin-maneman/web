@@ -7,8 +7,9 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { AddressSearch } from "@maneman/ui/AddressSearch";
 import { EditableRow, OpenRow } from "@maneman/ui/EditableRow";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { Checkbox, ChoiceGroup, Field, NumberInput, Radio, Select } from "@maneman/ui/Field";
+import { Checkbox, ChoiceGroup, Field, NumberInput, Radio } from "@maneman/ui/Field";
 import { RadioWithFields } from "@maneman/ui/RadioWithFields";
+import { TimePicker } from "@maneman/ui/TimePicker";
 import { dayClock } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useId, useRef, useState } from "react";
@@ -30,11 +31,8 @@ type Day = Technician["hours"][number];
 /** The week as ops read it, Monday first. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
 
-/** Every quarter hour a working day may start or end on, 5 am to 11:45 pm. */
-const TIMES = Array.from({ length: 76 }, (_, index) => {
-  const minutes = 5 * 60 + index * 15;
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-});
+/** The earliest a working day may start. */
+const EARLIEST = "05:00";
 
 const nameOf = (weekday: number): string => copy.weekdays[weekday] ?? "";
 
@@ -115,6 +113,7 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
         name={name}
         label={copy.ownWeek}
         chosen={!week.city}
+        className={week.city ? styles.off : undefined}
         onChoose={() => {
           own({});
         }}
@@ -142,6 +141,7 @@ function WeekBoxes({ week, onWeek }: { week: Week; onWeek: (week: Week) => void 
           <TimeField
             label={copy.ends}
             value={week.ends}
+            start={week.starts}
             onChange={(ends) => {
               own({ ends });
             }}
@@ -238,29 +238,27 @@ function ReachRow(props: {
   );
 }
 
+/** One end of the hours worked, on the quarter hour as the API keeps them. */
 export function TimeField(props: {
   label: string;
   value: string;
+  /** For the end, the hour it starts. */
+  start?: string;
   onChange: (time: string) => void;
   className?: string | undefined;
 }) {
   return (
     <Field label={props.label} className={props.className}>
       {(control) => (
-        <Select
+        <TimePicker
           {...control}
-          width="choice"
+          label={props.label}
+          quarters
+          earliest={EARLIEST}
+          start={props.start}
           value={props.value}
-          onChange={(event) => {
-            props.onChange(event.target.value);
-          }}
-        >
-          {TIMES.map((time) => (
-            <option key={time} value={time}>
-              {dayClock(time)}
-            </option>
-          ))}
-        </Select>
+          onTime={props.onChange}
+        />
       )}
     </Field>
   );

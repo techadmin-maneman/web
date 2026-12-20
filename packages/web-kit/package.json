@@ -26,6 +26,7 @@
     "./script-origins": "./script-origins.ts",
     "./trusted-scripts": "./trusted-scripts.ts",
     "./turnstile": "./turnstile.ts",
+    "./typed": "./typed.ts",
     "./visit-length": "./visit-length.ts",
     "./kept-whole": "./kept-whole.ts",
     "./names": "./names.ts",

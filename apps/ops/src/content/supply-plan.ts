@@ -95,8 +95,6 @@ export const supplyPlan = {
     add: "Add an event",
     name: "Event",
     city: "City",
-    startsOn: "Starts",
-    endsOn: "Ends",
     percent: "Change in demand, %",
     save: "Add event",
     added: "Event added.",

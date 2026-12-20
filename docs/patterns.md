@@ -10,14 +10,28 @@ Take every control and every recurring piece from `packages/ui`; a screen's own 
 - **Colour** is a role where a part can stand on either ground: `--surface`, `--on-surface`, `--on-surface-muted`, `--border-subtle`, `--border-control`, `--status-*`. A screen on the ink says so with `data-ground="ink"` on its root, and every part beneath follows.
 - **Sizes** come from the scale and the spaces in `packages/brand`; a size only one app draws is in that app's `src/styles/tokens.css`.
 
+- **New parts first**: a part the kit lacks goes into `packages/ui` and `/_kit`, in the light and dark themes, before any screen uses it.
+- **A period** is a `DateRange` (`DateRangeField` in a form), never two date boxes; **a time of day** is a `TimePicker`. A single day is a `DateInput`, and the booking grid keeps `DateStrip` and `TimeChoice`.
+
+## Opening and changing
+
+- **A row opens its record**, a page or a drawer, as `packages/ui/Table.tsx` says. An action on a row or a page opens a `FormDrawer` from the right, titled for what it does; a list of people behind a figure opens in a `Drawer` from the right too.
+- **A value** reads as its name, its words and Change (`EditableRow`). On a page Change opens the small dialog; inside a drawer it opens in place ([ADR 0314](decisions/0314-change-everywhere-and-forms-in-a-grid.md)). No value is edited straight in a table cell.
+- **A button** in the console is its icon from `packages/brand/action-icons.ts`, one icon for each kind of action, its words read aloud and shown on hover ([ADR 0316](decisions/0316-every-console-action-an-icon.md)).
+- **In the technician and client apps** a bottom `Sheet` takes the drawer's place, and a step that cannot be undone asks in a `ConfirmSheet`.
+
 ## Sending a change
 
-There is one way, held by `test/node/apps/ops/ops-settings-writes.test.ts` (docs/decisions/0071):
+Every write but a deletion or an archive is checked before it goes ([ADR 0071](decisions/0071-what-ops-see-before-a-setting-changes.md)); `test/node/apps/ops/ops-settings-writes.test.ts` holds Settings to these ways:
 
-- **A change made in boxes** is a `SettingForm`: its first button is Review; the check, titled "Review the change", sets each change beside what it was, as "Field: was → now", with no full stop; Confirm sends it and Edit goes back to the boxes. A form that stays open after it says so with `said` ("Saved.").
-- **A one-press action** (pause, switch off, reopen, restore) is an `ActionCheck`: its button, then its question ("Reopen Fri 29 Oct?"), sent by Confirm; Cancel puts the button back. A row's own button opens it asking.
+- **A change made in boxes** ends in a `CheckPanel`: "Review the change" sets each change beside what it was, as "Field: was → now", with no full stop; Confirm sends it and Back goes to the boxes.
+- **A value on its own row** (`EditableRow`) shows what it is now beside its box, and is sent by Enter or Save.
+- **Something added** is an `AddForm`, sent by its own Add.
+- **A one-press action** (pause, switch off, reopen) asks in place: its button opens a `CheckPanel` with its question, as `apps/ops/src/cities/SwitchOff.tsx` does.
 - **A removal for good** is a `DeleteAction`, which asks once and names what goes.
-- **A refusal** shows beneath the form, in the form's own words for its code, with the check still open to send again or go back.
+- **Archive and Restore** copy `apps/ops/src/items/Retirement.tsx` (retiring asks for a day, restoring is one press) or `DeleteAction`'s archive, never `CheckPanel`.
+- **A drawer stays open** until its write is answered ([ADR 0405](decisions/0405-a-write-holds-its-drawer.md)).
+- **A refusal** shows beneath the form, in the form's own words for its code, with the form still open to send again or go back.
 
 ## Saying what happened
 
@@ -30,7 +44,7 @@ There is one way, held by `test/node/apps/ops/ops-settings-writes.test.ts` (docs
 
 - **A list page** is one `Panel` with its title and count, `TableTools` above a `Table` (search, filters, sorting by `SortButton`, Show more), and an `EmptyState` in the panel when nothing matches. Example: Referrals (`apps/ops/src/referrals/ReferralsScreen.tsx`).
 - **A detail page** is a head naming the record, `Tabs` for its parts, and a `Panel` a part; an action that changes the record opens in a `Drawer` from the right. Example: a client's page (`apps/ops/src/clients/ClientScreen.tsx`).
-- **A settings page** is a `Panel` per subject, each subject's rules in a `SettingForm` or a group of them under one Review. Example: Rules (`apps/ops/src/settings/Rules.tsx`).
+- **A settings page** is a `Panel` per subject, each rule an `EditableRow`. Example: Rules (`apps/ops/src/settings/Rules.tsx`).
 - **Sections of one job** are a group (`SECTION_GROUPS`, `apps/ops/src/route.ts`): Inventory, Care and Data requests each have one entry in the navigation, and each of their pages is headed by the group's sections as tabs. A new section of such a job joins its group.
 - **Ctrl K** (or ⌘K) opens Go to, from any page: the pages the person may open, by name, and clients by name or four digits of their number.
 - **Words** are in `apps/<app>/src/content/`: staff copy says the state and the action only.

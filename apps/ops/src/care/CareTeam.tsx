@@ -7,7 +7,8 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { Checkbox, DateInput, Field, Select } from "@maneman/ui/Field";
+import { DateRangeField } from "@maneman/ui/DateRange";
+import { Checkbox, Field, Select } from "@maneman/ui/Field";
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { Note } from "@maneman/ui/Note";
 import { TableScroll } from "@maneman/ui/Table";
@@ -94,35 +95,22 @@ function AddLeave({ member, onDone }: { member: CareMember; onDone: (added: bool
       title={copy.addLeaveLabel(member.email)}
       words={copy}
       errors={copy.errors}
-      boxes={["from", "to"]}
+      boxes={["days", "from", "to"]}
+      missing={from === "" || to === "" ? "days" : null}
       send={() => careApi.addLeave(member.email, from, to, kind)}
       onAdded={() => onDone(true)}
       onCancel={() => void onDone(false)}
     >
       <div className={form.fields}>
-        <Field label={copy.from} className={form.field} box="from">
-          {(control) => (
-            <DateInput
-              {...control}
-              value={from}
-              onChange={(event) => {
-                setFrom(event.target.value);
-                if (to === "") setTo(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-        <Field label={copy.to} className={form.field} box="to">
-          {(control) => (
-            <DateInput
-              {...control}
-              value={to}
-              onChange={(event) => {
-                setTo(event.target.value);
-              }}
-            />
-          )}
-        </Field>
+        <DateRangeField
+          className={form.field}
+          boxes={["days", "from", "to"]}
+          range={{ from, to }}
+          onRange={(days) => {
+            setFrom(days.from);
+            setTo(days.to === "" && to === "" ? days.from : days.to);
+          }}
+        />
         <LeaveKindField value={kind} onChange={setKind} className={form.field} />
       </div>
     </AddForm>

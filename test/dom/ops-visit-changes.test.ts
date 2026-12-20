@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelVisit } from "../../apps/ops/src/clients/CancelVisit.tsx";
 import { CloseVisit } from "../../apps/ops/src/clients/CloseVisit.tsx";
 import { answered, twoFrames } from "./render-hook.ts";
+import { timesOffered } from "./pickers.ts";
 import { contractChecked } from "./contract-fetch.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
@@ -316,11 +317,14 @@ describe("closing a visit by hand from the console", () => {
     expect(closedWith).toEqual([true]);
   });
 
-  it("asks when the work began and ended in boxes with a clock each, whatever the browser draws", async () => {
+  it("asks when the work began and ended in one picker each, Now offered", async () => {
     await show(closePanel());
-    const times = [...document.querySelectorAll<HTMLInputElement>('input[type="time"]')];
+    const times = [...document.querySelectorAll<HTMLInputElement>('input[role="combobox"]')];
     expect(times.map((box) => box.labels?.[0]?.textContent)).toEqual(["Started", "Finished"]);
-    for (const box of times) expect(box.nextElementSibling?.tagName.toLowerCase()).toBe("svg");
+    const [started] = times;
+    if (started === undefined) throw new Error("no times");
+    expect(await timesOffered(started)).toHaveLength(56);
+    expect([...document.querySelectorAll("button")].some((each) => each.textContent.startsWith("Now "))).toBe(true);
   });
 
   it("closes a visit as partly done, whose follow-up waits on Tasks", async () => {

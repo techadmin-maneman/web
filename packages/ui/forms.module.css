@@ -141,7 +141,7 @@
   /*
    * A form's fields as the redesign's forms stand them: the short ones, a line of words, a figure, a date or a choice,
    * two or three to a row where there is room (--field-cell, ./base.css), one to a line on a phone; a long one, a
-   * note, a file to choose, ticks or choices, a group, and the form's actions and what it says, the whole row. A box
+   * period, a note, a file to choose, ticks or choices, a group, and the form's actions and what it says, the whole row. A box
    * the form knows is long, as a note on one line, says so with `wide`. Every box fills its cell, whatever it holds,
    * so a column's boxes start and end together.
    */
@@ -165,6 +165,7 @@
   }
 
   .fields > :not(:has(input:not([type="checkbox"], [type="radio"], [type="file"]), select)),
+  .fields > :has([data-period]),
   .fields > .wide {
     grid-column: 1 / -1;
   }

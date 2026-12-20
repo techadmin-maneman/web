@@ -1,7 +1,8 @@
 // The services clients book, behind Access (docs/decisions/0085-services-ops-can-edit.md): each kind of visit's
 // services, with every price each has had, is to have, and has now, and the two late fees beside their kinds. A first
-// fit, a service visit and a replacement are each a package's, changed with it (./packages.ts); only a consultation
-// is added and changed here.
+// fit, a service visit and a replacement are each a package's, changed with it (./packages.ts), but for the service of
+// a patch we did not supply, which no package holds (docs/decisions/0406-service-your-own-patch.md): it is changed
+// here, as a consultation is. Only a consultation is added or put in order here.
 //
 // A kind is code, and so is what it decides: the technician's steps, the booking rules and the fees. Every change
 // here is audited in the same batch as the change itself (ADR 0031), and nothing already sold moves with it: a hold
@@ -33,7 +34,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { LATE_FEES } from "../../policy/moving-a-visit.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { DESCRIPTION_LENGTH, isOffered, PRICE_TIER } from "../../policy/services.ts";
-import { isPackageKind } from "../../policy/packages.ts";
+import { isPackageKind, isPackageService } from "../../policy/packages.ts";
 import { SERVICE_MINUTES } from "../../policy/visit-length.ts";
 import { PriceRowSchema } from "../schemas/prices.ts";
 
@@ -281,14 +282,18 @@ const isRefusal = (result: object): result is ServiceRefusal => "refused" in res
 const writeOf = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
 
 /** A package's service is changed with its package, so its names and figures stay together. */
-const packageOwned = (c: Context<AppEnv>, kind: VisitType) => (isPackageKind(kind) ? refuse(c, "in_use") : null);
+const packageOwned = (c: Context<AppEnv>, kind: VisitType, tier: string) =>
+  isPackageService(kind, tier) ? refuse(c, "in_use") : null;
+
+/** Adding to a package's kind, or putting it in order, is its packages' to do. */
+const packagesKind = (c: Context<AppEnv>, kind: VisitType) => (isPackageKind(kind) ? refuse(c, "in_use") : null);
 
 export function registerOpsServices(app: App): void {
   app.openapi(servicesRoute, async (c) => c.json(await servicesBody(c), 200));
 
   app.openapi(addRoute, async (c) => {
     const { kind, name, tier, minutes } = c.req.valid("json");
-    const owned = packageOwned(c, kind);
+    const owned = packagesKind(c, kind);
     if (owned !== null) return owned;
     const added = await addService(c.env.DB, { ...writeOf(c), kind, name, tier, minutes });
     if (isRefusal(added)) return refusalBody(c, added);
@@ -297,7 +302,7 @@ export function registerOpsServices(app: App): void {
 
   app.openapi(renameRoute, async (c) => {
     const { kind, tier } = c.req.valid("param");
-    const owned = packageOwned(c, kind);
+    const owned = packageOwned(c, kind, tier);
     if (owned !== null) return owned;
     const renamed = await renameService(c.env.DB, { ...writeOf(c), kind, tier, name: c.req.valid("json").name });
     if (isRefusal(renamed)) return refusalBody(c, renamed);
@@ -306,7 +311,7 @@ export function registerOpsServices(app: App): void {
 
   app.openapi(describeRoute, async (c) => {
     const { kind, tier } = c.req.valid("param");
-    const owned = packageOwned(c, kind);
+    const owned = packageOwned(c, kind, tier);
     if (owned !== null) return owned;
     const description = c.req.valid("json").description;
     const described = await describeService(c.env.DB, { ...writeOf(c), kind, tier, description });
@@ -316,7 +321,7 @@ export function registerOpsServices(app: App): void {
 
   app.openapi(lengthRoute, async (c) => {
     const { kind, tier } = c.req.valid("param");
-    const owned = packageOwned(c, kind);
+    const owned = packageOwned(c, kind, tier);
     if (owned !== null) return owned;
     const minutes = c.req.valid("json").minutes;
     const changed = await setServiceLength(c.env.DB, { ...writeOf(c), kind, tier, minutes });
@@ -326,7 +331,7 @@ export function registerOpsServices(app: App): void {
 
   app.openapi(orderRoute, async (c) => {
     const kind: VisitType = c.req.valid("param").kind;
-    const owned = packageOwned(c, kind);
+    const owned = packagesKind(c, kind);
     if (owned !== null) return owned;
     const ordered = await reorderServices(c.env.DB, { ...writeOf(c), kind, tiers: c.req.valid("json").tiers });
     if (isRefusal(ordered)) return refusalBody(c, ordered);
@@ -335,7 +340,7 @@ export function registerOpsServices(app: App): void {
 
   app.openapi(retireRoute, async (c) => {
     const { kind, tier } = c.req.valid("param");
-    const owned = packageOwned(c, kind);
+    const owned = packageOwned(c, kind, tier);
     if (owned !== null) return owned;
     const write = writeOf(c);
     const from = c.req.valid("json").from;
@@ -346,7 +351,7 @@ export function registerOpsServices(app: App): void {
 
   app.openapi(restoreRoute, async (c) => {
     const { kind, tier } = c.req.valid("param");
-    const owned = packageOwned(c, kind);
+    const owned = packageOwned(c, kind, tier);
     if (owned !== null) return owned;
     const restored = await restoreService(c.env.DB, { ...writeOf(c), kind, tier });
     if (isRefusal(restored)) return refusalBody(c, restored);

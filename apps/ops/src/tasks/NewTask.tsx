@@ -6,7 +6,7 @@ import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Drawer } from "@maneman/ui/Drawer";
 import { DateInput, Field, Select, TextInput } from "@maneman/ui/Field";
-import { TimeInput } from "@maneman/ui/TimeInput";
+import { TimePicker } from "@maneman/ui/TimePicker";
 import { Refused } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -57,13 +57,15 @@ function DueChoice(props: { due: Due; busy: boolean; failure: Failure | null; on
       </Field>
       <Field label={copy.time}>
         {(control) => (
-          <TimeInput
+          <TimePicker
             {...control}
+            label={copy.time}
+            now
             required
             value={due.time}
             disabled={busy}
-            onChange={(event) => {
-              props.onDue({ ...due, time: event.target.value });
+            onTime={(time) => {
+              props.onDue({ ...due, time });
             }}
           />
         )}

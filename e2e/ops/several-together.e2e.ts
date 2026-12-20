@@ -16,6 +16,7 @@ import { kits } from "../../apps/ops/src/content/kits.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { deleting, tables } from "../../packages/ui/words.ts";
+import { chooseDays } from "./period.ts";
 
 const box = (page: Page, name: string) => page.getByRole("checkbox", { name: tables.choose(name), exact: true });
 
@@ -309,8 +310,7 @@ test("keeps a day closed while others are being reopened", async ({ page }) => {
 
   await page.getByRole("button", { name: copy.formTitle }).click();
   const form = page.getByRole("dialog", { name: copy.formTitle });
-  await form.getByLabel(copy.from, { exact: true }).fill("2027-12-24");
-  await form.getByLabel(copy.to, { exact: true }).fill("2027-12-24");
+  await chooseDays(form, { from: "2027-12-24", to: "2027-12-24" });
   await form.getByLabel(copy.reason).fill("Christmas");
   await form.getByRole("button", { name: copy.add, exact: true }).click();
   await expect(runs.filter({ hasText: "Christmas" })).toBeVisible();

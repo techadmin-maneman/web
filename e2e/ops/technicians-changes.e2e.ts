@@ -6,6 +6,7 @@
 // the day the fixture's leave is read against.
 
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { TIMES } from "../../packages/ui/date-words.ts";
 import { DISMISS } from "../../packages/ui/words.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
@@ -410,4 +411,28 @@ test("says plainly when the person’s access does not reach a switch", async ({
   await main.getByRole("button", { name: opsCopy.technicians.switchOff.open }).click();
 
   await expect(main.getByRole("alert")).toHaveText(opsCopy.technicians.errors.not_permitted);
+});
+
+// The sheet stands inside the row's own form, whose Escape puts the whole change away.
+test("gives a phone's sheet of times its Escape, and the hours being changed the next", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openWith(page, {});
+  const { hours } = opsCopy.technicians;
+  await page.goto(`/technicians/${IMRAN}/hours`);
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: new RegExp(hours.title) })
+    .click();
+  const starts = page.getByRole("combobox", { name: hours.starts, exact: true });
+  await starts.click();
+  const times = page.getByRole("grid", { name: TIMES.times });
+  await times.getByRole("gridcell", { name: "10 am", exact: true }).click();
+  await expect(starts).toHaveValue("10 am");
+  await starts.click();
+  await expect(times).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(times).toHaveCount(0);
+  await expect(starts).toHaveValue("10 am");
+  await page.keyboard.press("Escape");
+  await expect(starts).toHaveCount(0);
 });

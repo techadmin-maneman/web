@@ -24,8 +24,7 @@
   gap: var(--sp-12);
 }
 
-.named {
-  display: grid;
-  gap: var(--sp-4);
-  font-size: var(--fs-14);
+/* As far beneath the last as a list is, whose box keeps its room above it. */
+.stacked > :not(:has(select)) {
+  margin-top: var(--sp-8);
 }

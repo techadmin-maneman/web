@@ -1,0 +1,87 @@
+/* What a period's button opens (./DateRangePanel.tsx). */
+
+@layer base, ui;
+
+@layer ui {
+  /* Over everything, where the script places it beside its button (./useBeside.ts). */
+  .popover {
+    --beside-x: 0;
+    --beside-y: 0;
+    --beside-room: 100dvh;
+
+    position: fixed;
+    inset: var(--beside-y) auto auto var(--beside-x);
+    z-index: var(--z-header);
+    max-width: calc(100% - 2 * var(--sp-8));
+    max-height: var(--beside-room);
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border: var(--hairline) solid var(--ui-line-control);
+    border-radius: var(--ui-radius-box);
+    background: var(--ui-raised);
+    color: var(--ui-text);
+  }
+
+  .choosing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-16);
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
+
+  .days {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-12);
+  }
+
+  .boxes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: var(--sp-12);
+  }
+
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-12);
+  }
+
+  /* In the popover: the presets down one side, a rule between them and the two months. */
+  .wide {
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .wide .presets {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding: var(--sp-12) var(--sp-16);
+    border-right: var(--hairline) solid var(--ui-line);
+  }
+
+  .wide .days {
+    padding: var(--sp-12) var(--sp-16);
+  }
+
+  /* A window too narrow for both side by side: the presets over the months, as the sheet has them. */
+  @media (max-width: 760px) {
+    .wide {
+      flex-direction: column;
+    }
+
+    .wide .presets {
+      flex-flow: row wrap;
+      border-right: 0;
+      border-bottom: var(--hairline) solid var(--ui-line);
+    }
+  }
+}
