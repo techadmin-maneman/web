@@ -2321,6 +2321,19 @@
    "added": "2026-12-19",
    "ref": "test/node/tooling/planner.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M271",
+   "class": "tests",
+   "triggers": [
+    "tests",
+    "mocks"
+   ],
+   "check": "manual",
+   "text": "a DOM or unit test whose fake answers a write: every read after it answers as that write left it, since useLoad reads the page again 250 ms after a write settles; proved once by waiting past 250 ms before the last assertion",
+   "source": "#1125 CI (20 Dec 2026): ops-custom-orders flake",
+   "added": "2026-12-20",
+   "why": "no guard can tell a fake's later reads from its first; the flake shows only when CI is slow"
   }
  ]
 }
