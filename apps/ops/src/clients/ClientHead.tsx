@@ -6,6 +6,7 @@ import { BRAND_MARKS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Notice } from "@maneman/ui/Notice";
 import { apiNow } from "@maneman/web-kit/clock";
+import { formLine } from "@maneman/web-kit/kept-whole";
 import { fullDate, indiaDate, todayInIndia } from "@maneman/web-kit/dates";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { hasNumber } from "@rules/lib/has-number.ts";
@@ -71,7 +72,7 @@ export function SameAs({ record }: { record: ClientRecord }) {
     <Notice tone="warning">
       {called === number ? clients.head.sameAsNumber(number) : clients.head.sameAs(called, number)}{" "}
       <OpsLink to={clientPath(other.id, "follow-up")} className={textLinkLook({ inline: true })}>
-        {clients.head.openSameAs(called)}
+        {formLine(clients.head.openSameAs(called))}
       </OpsLink>
     </Notice>
   );
