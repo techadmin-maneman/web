@@ -35,6 +35,12 @@ test("names one with no name by their number, once", async ({ page }) => {
   await expect(page.getByRole("link", { name: head.openSameAs(phoneWords(OTHER.mobile)) })).toBeVisible();
 });
 
+test("goes on naming the other once a visit booked on the mistyped record checks its number", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json({ ...TYPED, number_checked: true }) });
+  await expect(page.getByText(head.sameAs(OTHER.name, phoneWords(OTHER.mobile)))).toBeVisible();
+  await expect(page.getByText(head.numberUnchecked, { exact: true })).toHaveCount(0);
+});
+
 test("says only that the other record is a client to staff who see leads only", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`, {
     "GET /api/whoami": holding("growth"),
