@@ -6,6 +6,7 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { CompareLarge, ComparePair, type ComparePicture, type NoPicture } from "@maneman/ui/ComparePair";
 import { classes } from "@maneman/ui/classes";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { PanelLoading } from "@maneman/ui/States";
 import { fullDate } from "@maneman/web-kit/dates";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
@@ -43,16 +44,18 @@ interface Large {
   readonly after: ComparePicture;
 }
 
-/** `beneath`, under their visits' photographs, a rule between the two. */
-export function TryOns({ shown, beneath }: { readonly shown: readonly ShownTryOn[]; readonly beneath: boolean }) {
+/** `shown`: null until their images are here. `beneath`, under their visits' photographs, a rule between the two. */
+export function TryOns(props: { readonly shown: readonly ShownTryOn[] | null; readonly beneath: boolean }) {
+  const { shown, beneath } = props;
   const [large, setLarge] = useState<Large | null>(null);
   return (
     <section className={classes(styles.tryOns, beneath && styles.beneath)} aria-labelledby="photos-try-ons">
       <h4 className={styles.title} id="photos-try-ons">
         {copy.title}
       </h4>
+      {shown === null && <PanelLoading />}
       <div className={styles.pairs}>
-        {shown.map((each) => {
+        {shown?.map((each) => {
           const before = halfOf(each, "photo");
           const after = halfOf(each, "look");
           const date = fullDate(each.tryOn.made_on);

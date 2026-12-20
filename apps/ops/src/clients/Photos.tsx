@@ -47,7 +47,9 @@ type State =
       readonly view: PhotoView;
       readonly shown: readonly Visit[];
       readonly waiting: readonly PhotoVisit[];
-      readonly tryOns: readonly ShownTryOn[];
+      readonly tryOns: readonly ClientTryOn[];
+      /** Their images, which the visits' photographs do not wait for; null until they are here. */
+      readonly tried: readonly ShownTryOn[] | null;
       readonly fetching: boolean;
     };
 
@@ -111,34 +113,33 @@ export function usePhotos(clientId: string) {
     // Logged before a single image is asked for; a view that could not be logged shows nothing.
     const view = await clientsApi.openPhotos(clientId);
     if (!view.ok) return { step: "failed", code: view.code };
-    const [shown, tried] = await Promise.all([
-      Promise.all(visits.slice(0, VISITS_AT_ONCE).map(fetchVisit)),
-      Promise.all(tryOns.map(fetchTryOn)),
-    ]);
+    const shown = await Promise.all(visits.slice(0, VISITS_AT_ONCE).map(fetchVisit));
     const waiting = visits.slice(VISITS_AT_ONCE);
-    return { step: "open", view: view.body, shown, waiting, tryOns: tried, fetching: false };
-  }, [clientId, fetchVisit, fetchTryOn]);
+    return { step: "open", view: view.body, shown, waiting, tryOns, tried: null, fetching: false };
+  }, [clientId, fetchVisit]);
 
   const open = useCallback(async () => {
     opening.current += 1;
     const mine = opening.current;
     setState({ step: "opening" });
     const next = await opened();
-    if (mine === opening.current) setState(next);
-  }, [opened]);
+    if (mine !== opening.current) return;
+    setState(next);
+    if (next.step !== "open" || next.tryOns.length === 0) return;
+    const tried = await Promise.all(next.tryOns.map(fetchTryOn));
+    if (mine === opening.current) setState((was) => (was.step === "open" ? { ...was, tried } : was));
+  }, [opened, fetchTryOn]);
 
   const more = useCallback(async () => {
     if (state.step !== "open") return;
     const mine = opening.current;
-    setState({ ...state, fetching: true });
+    setState((was) => (was.step === "open" ? { ...was, fetching: true } : was));
     const next = await Promise.all(state.waiting.slice(0, VISITS_AT_ONCE).map(fetchVisit));
     if (mine !== opening.current) return;
-    setState({
-      ...state,
-      shown: [...state.shown, ...next],
-      waiting: state.waiting.slice(VISITS_AT_ONCE),
-      fetching: false,
-    });
+    const waiting = state.waiting.slice(VISITS_AT_ONCE);
+    setState((was) =>
+      was.step === "open" ? { ...was, shown: [...was.shown, ...next], waiting, fetching: false } : was,
+    );
   }, [state, fetchVisit]);
 
   return { state, open, more, lock } as const;
@@ -247,7 +248,7 @@ export function Photos({ photos, name }: { photos: ReturnType<typeof usePhotos>;
           <VisitPhotos key={each.visit.visit_id} visit={each.visit} shown={each.shown} />
         ))}
         <Earlier waiting={state.waiting.length} fetching={state.fetching} onMore={() => void more()} />
-        {state.tryOns.length > 0 && <TryOns shown={state.tryOns} beneath={state.shown.length > 0} />}
+        {state.tryOns.length > 0 && <TryOns shown={state.tried} beneath={state.shown.length > 0} />}
         <Before view={state.view} />
       </section>
     );

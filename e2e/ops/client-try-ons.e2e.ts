@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { clients } from "../../apps/ops/src/content.ts";
+import { clients, states } from "../../apps/ops/src/content.ts";
 import { tryOnChosen, tryOns as copy } from "../../apps/ops/src/content/try-ons.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
@@ -47,6 +47,22 @@ test("shows each as a pair with what was chosen and when, and says which image i
   await expect(part(page).getByRole("button")).toHaveCount(1);
   expect(asked.sort()).toEqual([`${BOTH.id}/look`, `${BOTH.id}/photo`, `${NO_LOOK.id}/photo`]);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("do not hold back the visits' photographs while their own images are on the way", async ({ page }) => {
+  const onTheWay = Promise.withResolvers<undefined>();
+  await openPhotos(page, {
+    [READ_IMAGE]: async (route) => {
+      await onTheWay.promise;
+      await jpeg(readFileSync("design/assets/ba-before.jpg"))(route);
+    },
+  });
+  await expect(page.getByText(clients.photos.phases.before, { exact: true }).first()).toBeVisible();
+  await expect(part(page).getByText(states.loading)).toBeAttached();
+  await expect(pairs(page)).toHaveCount(0);
+  onTheWay.resolve(undefined);
+  await expect(pairs(page)).toHaveCount(3);
+  await expect(part(page).getByText(states.loading)).toHaveCount(0);
 });
 
 test("opens a pair large under a slider the keyboard moves, and goes back to the pair", async ({ page }) => {
