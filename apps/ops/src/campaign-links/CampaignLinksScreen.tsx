@@ -165,7 +165,7 @@ function People({ link }: { link: CampaignLink }) {
   if (link.people === 0) return <>{quantity(link.people)}</>;
   return (
     <OpsLink
-      className={textLinkLook({ compact: true })}
+      className={textLinkLook({ compact: true, tight: true })}
       to={`/clients?link=${link.id}`}
       label={copy.peopleFrom(link.people, link.name)}
     >

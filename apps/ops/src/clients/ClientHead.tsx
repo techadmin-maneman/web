@@ -14,6 +14,7 @@ import type { ClientRecord } from "../api.ts";
 import { useCarePerson } from "../care/index.ts";
 import { clients } from "../content.ts";
 import { PageActions, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { OpsLink } from "../frame/Shell.tsx";
 import { calledOf, markOf } from "../lib/called.ts";
 import { STAGE_TONES } from "../lib/client-states.ts";
@@ -69,7 +70,9 @@ export function SameAs({ record }: { record: ClientRecord }) {
   return (
     <Notice tone="warning">
       {called === number ? clients.head.sameAsNumber(number) : clients.head.sameAs(called, number)}{" "}
-      <OpsLink to={clientPath(other.id, "follow-up")}>{clients.head.openSameAs(called)}</OpsLink>
+      <OpsLink to={clientPath(other.id, "follow-up")} className={textLinkLook({ inline: true })}>
+        {clients.head.openSameAs(called)}
+      </OpsLink>
     </Notice>
   );
 }
