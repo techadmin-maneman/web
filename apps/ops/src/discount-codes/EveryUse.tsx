@@ -28,7 +28,7 @@ import { useMayCall } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useLog } from "../lib/older-pages.ts";
 import { whoWords } from "../lib/who.ts";
-import { clientPath, mayFollow } from "../route.ts";
+import { personPath, mayFollow } from "../route.ts";
 import { discountCodesApi } from "./discount-codes-api.ts";
 import { FIND_AFTER_MS } from "./FindCode.tsx";
 import styles from "./discount-codes.module.css";
@@ -68,7 +68,7 @@ function UseRow({ use }: { use: Use }) {
         <CellDetail once={BY}>{appliedBy(use)}</CellDetail>
       </td>
       <th scope="row">
-        <OpsLink to={clientPath(use.person_id, "visits")}>{use.client ?? <NoValue />}</OpsLink>
+        <OpsLink to={personPath(use.person_id)}>{use.client ?? <NoValue />}</OpsLink>
         <CellDetail once={VISIT}>{visit}</CellDetail>
       </th>
       <td className={givesWay(VISIT)}>{visit}</td>
@@ -119,7 +119,7 @@ function UsesRows({ uses }: { uses: readonly Use[] }) {
       rows={uses}
       label={copy.title}
       row={(use) => {
-        const to = clientPath(use.person_id, "visits");
+        const to = personPath(use.person_id);
         const visit = visitOf(use);
         // A booking not yet made says so in its line; its price is not yet to come.
         const unpriced = visit === null ? undefined : copy.notPriced;

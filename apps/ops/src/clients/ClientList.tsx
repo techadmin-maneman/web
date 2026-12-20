@@ -1,7 +1,7 @@
-// Every client in the caller's cities, or the city chosen in the header (ADR 0225), beneath the search: the soonest
+// Everyone fitted in the caller's cities, or the city chosen in the header (ADR 0225), beneath the search: the soonest
 // next visit first, then those with none, newest first (GET /api/clients), each with what waits for them on Tasks.
 // Its view (docs/decisions/0307-the-people-rulings.md), its filters (./ClientFilters.tsx) and the page are kept in the
-// address, so a list narrowed one way can be kept as a bookmark and sent to a colleague: "/clients?view=fitted".
+// address, so a list narrowed one way can be kept as a bookmark and sent to a colleague: "/clients?view=booked".
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
@@ -29,14 +29,14 @@ import { clients, tasks } from "../content.ts";
 import { useCity } from "../lib/city.ts";
 import { calledOf } from "../lib/called.ts";
 import { phoneWords } from "../lib/phone.ts";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./client-list.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
 import { ClientFilters } from "./ClientFilters.tsx";
 import { clientsApi } from "./clients-api.ts";
 import { clientQueryOf, keepClientQuery } from "./clients-asked.ts";
-import { isFittedStage, STAGE_TONES } from "../lib/client-states.ts";
+import { STAGE_TONES } from "../lib/client-states.ts";
 import { filtersOn, ListNarrowing } from "../lib/ListNarrowing.tsx";
 import { ListPages, useListPages } from "../lib/list-pages.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -46,8 +46,8 @@ const copy = clients.list;
 
 /** How many the API lists a page (src/domain/clients/client-list.ts). */
 const CLIENTS_PER_PAGE = 50;
-/** Where clients stand; those still leads have a page of their own (../leads/LeadsScreen.tsx). */
-const VIEWS = ["booked", "fitted", "nothing_booked", "needs"] as const;
+/** What the list is narrowed to; those not fitted yet have a page of their own (../leads/LeadsScreen.tsx). */
+const VIEWS = ["booked", "nothing_booked", "needs"] as const;
 
 type Counts = NonNullable<Listed["counts"]>;
 
@@ -73,7 +73,7 @@ function Narrow({
           asRadio
           filled
           pressed={(query.view ?? "") === view}
-          count={counts?.[view === "" ? "all" : view] ?? undefined}
+          count={view === "" ? undefined : (counts?.[view] ?? undefined)}
           onClick={() => {
             choose(view === "" ? undefined : view);
           }}
@@ -143,10 +143,6 @@ function endToneOf(rule: RuleTone | undefined, need: Need | undefined): EndTone 
   return need === undefined ? "muted" : "attention";
 }
 
-/** Their page: a lead's opens on their follow-up, a client's on their visits. */
-const pageOf = ({ id, stage }: Listed["clients"][number]): string =>
-  clientPath(id, isFittedStage(stage) ? "visits" : "follow-up");
-
 /** On a phone, a row each: their name over where they stand and their city, and what waits for them or when next. */
 function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
   const now = new Date(apiNow());
@@ -168,7 +164,7 @@ function PhoneRows({ listed, needs }: { listed: Listed; needs: Needs }) {
             }
             endTone={endToneOf(rule, need)}
             rule={rule}
-            to={pageOf(client)}
+            to={personPath(client.id)}
           />
         );
       })}
@@ -218,7 +214,7 @@ function Rows({ listed, needs }: { listed: Listed; needs: Needs }) {
                   meta={hasName(client.name) ? phoneWords(client.mobile) : undefined}
                   mark={<Initials name={client.name} small />}
                 >
-                  <OpsLink className={textLinkLook({ compact: true })} to={pageOf(client)}>
+                  <OpsLink className={textLinkLook({ compact: true })} to={personPath(client.id)}>
                     {calledOf(client.name, client.mobile)}
                   </OpsLink>
                 </RowHead>
@@ -297,7 +293,7 @@ function CityList({ search, instead, city, paged }: ListProps & { city: string |
   const offered = useOffered(loaded.state === "loaded" ? loaded.value : null);
   const board = useTaskBoard(useAccess().mayCall("GET /api/tasks"));
   const needs = useMemo(() => needsOf(board), [board]);
-  useHeaderSub(counts === null ? undefined : copy.sub(counts.all, counts.fitted));
+  useHeaderSub(counts === null ? undefined : copy.sub(counts.all, counts.needs));
   return (
     <>
       <ListNarrowing

@@ -17,6 +17,8 @@ import {
 } from "./clients-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
+import { erasure } from "../../apps/ops/src/content/erasure.ts";
+import { clientInvite } from "../../apps/ops/src/content/client-invite.ts";
 
 /** A fact's value in a region of the page, by its name. */
 const factIn = (page: Page, region: string) => (label: string) =>
@@ -91,12 +93,20 @@ test("moves between the tabs without reading the record again, and keeps the pho
 
 // History stood alone on a second line of tabs.
 test("keeps a client's tabs on one line on a laptop", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await openClient(page, `/clients/${CLIENT.id}/visits`);
   const tabs = page.getByRole("navigation", { name: CLIENT.name }).getByRole("link");
-  await expect(tabs.first()).toBeVisible();
-  const tops = await tabs.evaluateAll((drawn) => drawn.map((tab) => Math.round(tab.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
+  // A lead has one more, Follow-up, which the narrowest laptop has no room for.
+  for (const [record, widths] of [
+    [RECORD, [1280, 1366, 1440]],
+    [NEW_RECORD, [1366, 1440]],
+  ] as const) {
+    await openClient(page, `/clients/${CLIENT.id}/visits`, { [READ_RECORD]: json(record) });
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(tabs.first()).toBeVisible();
+      const tops = await tabs.evaluateAll((drawn) => drawn.map((tab) => Math.round(tab.getBoundingClientRect().top)));
+      expect(new Set(tops).size, `${String(tops.length)} tabs at ${String(width)} px`).toBe(1);
+    }
+  }
 });
 
 test("says so when the client cannot be loaded, and loads them on Try again", async ({ page }) => {
@@ -112,7 +122,7 @@ test("says there is no client at a link that names nobody, with the way back to 
   await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: fails(404, "not_found") });
   await expect(page.getByRole("heading", { name: opsCopy.clients.missing })).toBeVisible();
   await expect(page.getByRole("button", { name: opsCopy.states.retry })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: opsCopy.clients.erasure.done.back })).toHaveAttribute("href", "/clients");
+  await expect(page.getByRole("link", { name: erasure.done.back })).toHaveAttribute("href", "/clients");
 });
 
 test("meets WCAG 2.2 AA finding a client, and on every tab, locked and open", async ({ page }) => {
@@ -140,7 +150,7 @@ test("meets WCAG 2.2 AA finding a client, and on every tab, locked and open", as
   await clean("payments");
 
   await clientTab(page, tabName("referrals")).click();
-  await expect(page.getByRole("region", { name: opsCopy.clients.invite.title })).toBeVisible();
+  await expect(page.getByRole("region", { name: clientInvite.title })).toBeVisible();
   await clean("referrals");
 
   await clientTab(page, "Messages").click();

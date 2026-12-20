@@ -3,7 +3,6 @@
 import { z } from "@hono/zod-openapi";
 import { PATCH_KINDS } from "../../config/patch-kinds.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
-import { LEAD_LOG_KINDS } from "../../domain/leads/lead-log.ts";
 import { NEXT_REASONS } from "../../domain/leads/next-contact.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS, LEAD_STEPS } from "../../policy/leads.ts";
@@ -124,26 +123,3 @@ export const LostSchema = z
     path: ["try_on"],
   })
   .openapi("LostLead");
-
-export const LeadLogItemSchema = z
-  .object({
-    id: z.string(),
-    at,
-    kind: z.enum(LEAD_LOG_KINDS),
-    by: words.openapi({ description: "The member of staff, by e-mail; null for the lead's own." }),
-    text: words.openapi({
-      description: "The contact's note, the message, the chat's note, or a lost lead's objection.",
-    }),
-    wrote_on: z.union([z.enum(["whatsapp", "instagram"]), z.null()]).openapi({
-      description: "Where a message or a reply was written; null for the rest.",
-    }),
-    way: z.union([z.enum(CONTACT_WAYS), z.null()]),
-    outcome: z.union([z.enum(CONTACT_OUTCOMES), z.null()]),
-    source: z
-      .union([z.enum(["form", "tryon", "waitlist", "whatsapp", "phone", "instagram"]), z.null()])
-      .openapi({ description: "How they reached us, for that alone." }),
-    channel: z.union([z.enum(CHANNEL_CODES), z.null()]),
-    campaign: words,
-  })
-  .strict()
-  .openapi("LeadLogItem");

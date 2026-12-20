@@ -229,6 +229,8 @@ export const home = {
   ownPatch: {
     title: "Your own hair patch",
     line: keptWhole("We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply."),
+    /** The line's own date, kept with each acceptance: a changed line takes a new one, in src/policy/own-patch.ts too. */
+    wording: "2026-12-20",
     agree: "I agree",
     failed: "That didn’t go through. Try again.",
   },

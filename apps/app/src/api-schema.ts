@@ -3273,7 +3273,10 @@ export interface paths {
         /** Accept the service of a patch we did not supply */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description The wording the app showed. An app that says none is one from when there was only the first */
+                    wording?: "2026-12-14" | "2026-12-20";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -3286,6 +3289,24 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
                 };
                 /** @description session_required */
                 401: {

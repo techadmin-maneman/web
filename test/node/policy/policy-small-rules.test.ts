@@ -1,9 +1,10 @@
 // The small policy modules each a route or a job reads one figure or one rule from: a launch's day, a piece step as
-// recorded, the first day a new price may start, how far back retention reaches, a supplier's codes, a target's
+// recorded, a birth year, the first day a new price may start, how far back retention reaches, a supplier's codes, a target's
 // ceiling, the limits on each counted use, and the stock settings' bounds and the referral holds' reasons.
 
 import { describe, expect, it } from "vitest";
 import type { Settings } from "../../../src/config/settings.ts";
+import { isBirthYear } from "../../../src/policy/birth-year.ts";
 import { CLIENT_NOTE_MAX_CHARS } from "../../../src/policy/client-notes.ts";
 import { FRAUD_SIGNALS, HOLD_REASONS, REFERRAL_MONTHLY_CAP } from "../../../src/policy/fraud-holds.ts";
 import { GRIEVANCE_MAX_CHARS, GRIEVANCES_PER_DAY, GRIEVANCES_SHOWN } from "../../../src/policy/grievances.ts";
@@ -21,6 +22,16 @@ import {
 } from "../../../src/policy/retention.ts";
 import { COUNTRY, CURRENCY, GSTIN } from "../../../src/policy/suppliers.ts";
 import { mostFor, TARGET_MEASURE_NAMES } from "../../../src/policy/targets.ts";
+
+describe("a birth year", () => {
+  it("is from 1940 to 18 years before this one, by the year in India", () => {
+    const lastEveningOf2026 = new Date("2026-12-31T18:29:00.000Z");
+    const firstMinuteOf2027 = new Date("2026-12-31T18:30:00.000Z");
+    const taken = (year: number, now = lastEveningOf2026) => isBirthYear(year, now);
+    expect([1939, 1940, 2008, 2009, 1984.5].map((year) => taken(year))).toEqual([false, true, true, false, false]);
+    expect(taken(2009, firstMinuteOf2027)).toBe(true);
+  });
+});
 
 describe("a city's launch", () => {
   it("is still to come only on a later day", () => {

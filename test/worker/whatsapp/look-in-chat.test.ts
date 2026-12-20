@@ -162,7 +162,7 @@ describe("the look, made", () => {
     await ready(job);
     expect((await goes()).message).toEqual({ state: "sent", provider_message_id: "wa-template" });
     expect(inChat).toEqual([]);
-    expect(templates).toMatchObject([{ template: "tryon_result_v1", language: "en", media: { type: "image/png" } }]);
+    expect(templates).toMatchObject([{ template: "tryon_result_v2", language: "en", media: { type: "image/png" } }]);
   });
 
   it("goes as a template to someone with no chat of theirs", async () => {
@@ -176,7 +176,7 @@ describe("the look, made", () => {
     await ready({ whatsapp_language: "hi" });
     await goes();
     expect(templates).toMatchObject([
-      { template: "tryon_result_v1", language: "hi", params: ["Arjun", expect.any(String)] },
+      { template: "tryon_result_v2", language: "hi", params: ["Arjun", expect.any(String)] },
     ]);
   });
 

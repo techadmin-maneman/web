@@ -136,6 +136,8 @@ function useEditing<Draft>(
   const keep = () =>
     once(async () => {
       if (draft === null) return;
+      // What was refused is put right, or is refused again.
+      setRefusal(null);
       const why = await save(draft);
       if (why === HANDED_ON) {
         close();

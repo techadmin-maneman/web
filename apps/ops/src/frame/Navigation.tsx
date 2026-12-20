@@ -44,6 +44,7 @@ export const NAV_ICONS: Readonly<Record<NavKey, string>> = {
   today: ACTION_ICONS.house,
   tasks: ACTION_ICONS.listChecks,
   dispatch: ACTION_ICONS.squareKanban,
+  leads: ACTION_ICONS.userSearch,
   clients: ACTION_ICONS.user,
   messages: ACTION_ICONS.messageCircle,
   technicians: ACTION_ICONS.users,

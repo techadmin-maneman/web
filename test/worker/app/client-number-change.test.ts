@@ -22,7 +22,7 @@ import {
   type TestDependencies,
 } from "../helpers.ts";
 import { ORIGIN, OLD, NEW, servedPincode, auditActions } from "./client-profile-fixtures.ts";
-import { aPerson, aVisit } from "../fixtures/index.ts";
+import { aLead, aPerson, aVisit } from "../fixtures/index.ts";
 
 let deps: TestDependencies;
 
@@ -182,6 +182,16 @@ describe("a number change", () => {
   });
 
   // A phone that went with the old number stayed signed in for 90 days.
+  it("keeps that the code to their own number proved it, and that the new one's did not", async () => {
+    await aLead("p1");
+    const proved = () => env.DB.prepare("SELECT number_proved_at AS at FROM leads WHERE person_id = 'p1'").first("at");
+    const { body } = await start();
+    await verify(body.request_id, "new", codeTo(NEW));
+    expect(await proved()).toBeNull();
+    await verify(body.request_id, "old", codeTo(OLD));
+    expect(await proved()).toBe(NOW.toISOString());
+  });
+
   it("signs out every other session of the client once confirmed, and keeps the one that asked", async () => {
     const oldPhone = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: "p1", deviceLabel: null, now: NOW })}`;
     const meWith = (session: string) =>

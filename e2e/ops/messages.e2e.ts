@@ -109,7 +109,7 @@ test("lists the chats waiting on us, and opens one with our automatic messages i
       .getByRole("region", { name: copy.thread.title("Arjun Mehta") })
       .getByRole("heading")
       .getByRole("link", { name: "Arjun Mehta" }),
-  ).toHaveAttribute("href", "/clients/11111111-1111-4111-8111-111111111111/visits");
+  ).toHaveAttribute("href", "/clients/11111111-1111-4111-8111-111111111111/timeline");
   expect(await axeViolations(page)).toEqual([]);
   const replies = page.getByRole("region", { name: copy.thread.title("Arjun Mehta") }).getByRole("listitem");
   await expect(replies.filter({ hasText: "Your visit is at 6 pm." })).toContainText(copy.thread.refused("131047"));

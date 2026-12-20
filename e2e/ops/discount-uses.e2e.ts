@@ -55,7 +55,7 @@ test("shows every use of every code, each client opening their page, older ones 
   const panel = page.getByRole("region", { name: copy.uses.title });
   await expect(panel.getByRole("link", { name: "Vihaan Sood" })).toHaveAttribute(
     "href",
-    "/clients/11111111-1111-4111-8111-111111116611/visits",
+    "/clients/11111111-1111-4111-8111-111111116611/timeline",
   );
   await expect(panel.getByRole("row").filter({ hasText: "Rahul Bedi" })).toContainText(copy.uses.notBooked);
   expect(await axeViolations(page)).toEqual([]);

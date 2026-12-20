@@ -36,7 +36,7 @@ async function atTheChecklist(accepted: boolean) {
     kind: "visit",
     amount: 120_000,
   });
-  if (accepted) await acceptOwnPatch(env.DB, PERSON, NOW);
+  if (accepted) await acceptOwnPatch(env.DB, { personId: PERSON, wording: "2026-12-20", now: NOW });
   await job.workTo("checklist");
   return { job, payments };
 }
@@ -69,7 +69,7 @@ describe("the line the client accepts first", () => {
     const alerts = env.DB.prepare("SELECT COUNT(*) AS n FROM client_app_alerts WHERE kind = 'own_patch_asked'");
     expect(await alerts.first("n")).toBe(1);
 
-    await acceptOwnPatch(env.DB, PERSON, NOW);
+    await acceptOwnPatch(env.DB, { personId: PERSON, wording: "2026-12-20", now: NOW });
     const accepted = { accepted_at: NOW.toISOString(), asked_at: NOW.toISOString(), asks: 1 };
     expect(await card()).toEqual(accepted);
     // An ask that was still on the phone as they accepted asks for nothing.

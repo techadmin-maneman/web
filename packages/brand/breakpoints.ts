@@ -42,8 +42,9 @@ export const CONTAINER = {
   chatWaiting: "(width < 30rem)",
   /** Under it the door camera's frame no longer clears its prompt: in the middle of the room above it, then. */
   doorView: "(height < 21rem)",
-  /** Under it a client's tabs stand closer together, to keep to one line beside the page's second column. */
-  clientTabs: "(width < 44rem)",
+  /** Under each, a client's tabs stand closer together again, to keep to one line beside the page's second column. */
+  clientTabs: "(width < 47rem)",
+  clientTabsClosest: "(width < 45rem)",
   /** From it four figures stand in one row, each with room for a long amount. */
   fourStats: "(width >= 64rem)",
   /** Under each, one more of a wide table's columns gives way, its value beneath another's (@maneman/ui/Table). */

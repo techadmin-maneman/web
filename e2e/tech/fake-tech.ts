@@ -180,6 +180,8 @@ export interface Fake {
   payslips: TechReply<"/api/tech/payslips">;
   /** The client's hair profile on the card, or none recorded. */
   profile: HairProfile | null;
+  /** Their birth year on the card; null until someone asks them. */
+  birthYear: number | null;
   /** The checklist on the card: three items unless a test gives a longer one. */
   checklist: Card["checklist"];
   /** Why a client may not go ahead, as ops set it; the committed list while null. */
@@ -239,6 +241,7 @@ const relockedOf = (card: Card): Card => ({
   pieces: null,
   last_visit: null,
   profile: null,
+  birth_year: null,
   client_alerts: [],
   handoff: null,
 });
@@ -331,6 +334,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
     },
     kitAfter: null,
     profile: null,
+    birthYear: null,
     checklist: CHECKLIST,
     lostReasons: null,
     address: {},
@@ -429,6 +433,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       address: fake.address,
       oneVisit: fake.oneVisit,
       profile: fake.profile,
+      birthYear: fake.birthYear,
       checklist: fake.checklist,
       lostReasons: fake.lostReasons ?? undefined,
       discountCode: fake.discountCode,

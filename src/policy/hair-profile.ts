@@ -93,6 +93,10 @@ export function takesProfile(type: VisitType, oneVisit: boolean): boolean {
   return oneVisit || type === "consultation" || type === "first_fit";
 }
 
+/** The visits their birth year is asked at, with the profile: a consultation, and one with the fit in the same visit. */
+export const asksBirthYear = (type: VisitType | null, oneVisit: boolean): boolean =>
+  oneVisit || type === "consultation";
+
 /** Which of the questions before a visit a client is still asked. */
 export interface HairQuestions {
   readonly stage: boolean;

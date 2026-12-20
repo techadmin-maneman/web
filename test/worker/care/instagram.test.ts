@@ -360,20 +360,15 @@ describe("the account of nobody we know", () => {
     });
   });
 
-  it("is in a lead’s log as written and answered on Instagram", async () => {
+  it("is on a lead’s Timeline as a day’s talk on Instagram, with the last thing said", async () => {
     await client({ name: "Rahul Verma", mobile: "9810000001" });
     const id = await env.DB.prepare("SELECT id FROM people").first<string>("id");
     const ours = message("m2", 3, { ours: true, text: "Yes, you can" });
     await take(instagram([[chatOf([message("m1", 5), ours])]]).provider);
-    const { log } = await (
-      await request(ops(), `/api/leads/${id ?? ""}`)
-    ).json<{
-      log: { kind: string; by: string | null; wrote_on: string | null; source: string | null }[];
-    }>();
-    expect(log.map(({ kind, by, wrote_on: on, source }) => [kind, by, on, source])).toEqual([
-      ["replied", "instagram", "instagram", null],
-      ["wrote", null, "instagram", null],
-      ["reached_us", null, null, "instagram"],
+    const answer = await request(ops(), `/api/clients/${id ?? ""}/timeline`);
+    expect((await answer.json<{ lines: object[] }>()).lines).toMatchObject([
+      { kind: "chat", on: "instagram", messages: 2, text: "Yes, you can", by: { side: "nobody", name: null } },
+      { kind: "stage", event: "reached_us", source: "instagram" },
     ]);
   });
 

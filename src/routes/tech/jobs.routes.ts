@@ -22,10 +22,10 @@ import {
   UploadUrlSchema,
   PhotosRequestSchema,
   NoShowSchema,
-  ProfileRequestSchema,
   ProfileRecordedSchema,
 } from "./jobs.schemas.ts";
 import { JobsSchema, PastWeekSchema } from "../schemas/tech-jobs.ts";
+import { ProfileRequestSchema } from "../schemas/hair-profile.ts";
 import { ClientHistorySchema } from "../schemas/client-record.ts";
 
 const RECORDED = { description: "Recorded", ...json(AcceptedSchema) };

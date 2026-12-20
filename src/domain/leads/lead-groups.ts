@@ -48,10 +48,10 @@ const RANK = `CASE step WHEN 'times' THEN 0 WHEN 'outside' THEN 1 WHEN 'pincode'
     WHEN 'look' THEN 4 WHEN 'wrote' THEN 5 ELSE 6 END`;
 
 /**
- * When a lead took its step. Only a form's goes by its code: on any other lead the proof is kept for the number alone
- * (../clients/number-checked.ts), and is no step of theirs.
+ * When a lead took its step. Only the one who got as far as the code goes by it: on any other lead it may be a later
+ * sign-in's (../clients/number-checked.ts), and is no step of theirs.
  */
-const STEP_AT = `COALESCE(l.pincode_at, CASE l.source WHEN 'form' THEN l.number_proved_at END, l.created_at)`;
+const STEP_AT = `CASE ${STEP} WHEN 'pincode' THEN l.number_proved_at ELSE COALESCE(l.pincode_at, l.created_at) END`;
 
 /** Each person's furthest step since ?2, and when they last took it. */
 const FURTHEST = `SELECT person_id, step, at FROM (

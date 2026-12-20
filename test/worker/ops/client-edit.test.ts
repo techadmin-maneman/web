@@ -139,6 +139,60 @@ const CLIENT = {
   after: { name: "Arjun Mehta", mobile: FIRST, second_numbers: [SECOND], visits: 3, paid: 2_950_000, address: null },
 };
 
+describe("POST /api/clients/{id}/birth-year", () => {
+  const setYear = (birth_year: unknown, id = ARJUN) => post(ops, `/api/clients/${id}/birth-year`, { birth_year });
+  const onRecord = async () =>
+    (await (await request(ops, `/api/clients/${ARJUN}`)).json<{ birth_year: number | null }>()).birth_year;
+
+  it("sets it, for their page to read, with an audit entry that does not say it", async () => {
+    expect(await onRecord()).toBeNull();
+    const response = await setYear(1984);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ birth_year: 1984 });
+    expect(await onRecord()).toBe(1984);
+    const [entry] = await audited("client.birth_year");
+    expect(entry).toMatchObject({ subject_kind: "person", subject_id: ARJUN });
+    expect(JSON.stringify(entry)).not.toContain("1984");
+  });
+
+  it("takes 1940 to 18 years before this one, and refuses any other by its name", async () => {
+    for (const year of [1940, 2008]) expect((await setYear(year)).status, String(year)).toBe(200);
+    for (const year of [1939, 2009, 84, -1984]) {
+      const refused = await setYear(year);
+      expect(refused.status, String(year)).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["birth_year"] } });
+    }
+    for (const year of [1984.5, "1984"]) expect((await setYear(year)).status, String(year)).toBe(400);
+    expect(await onRecord()).toBe(2008);
+  });
+
+  it("takes it off again, and writes nothing where it is the same", async () => {
+    await setYear(1984);
+    await setYear(1984);
+    expect(await audited("client.birth_year")).toHaveLength(1);
+    expect((await setYear(null)).status).toBe(200);
+    expect(await onRecord()).toBeNull();
+    expect(await audited("client.birth_year")).toHaveLength(2);
+  });
+
+  it("refuses someone erased or unknown", async () => {
+    expect(await refusal(await setYear(1984, NOBODY))).toEqual({ status: 404, code: "not_found" });
+    await env.DB.prepare("UPDATE people SET erased_at = ?2 WHERE id = ?1").bind(ARJUN, NOW.toISOString()).run();
+    expect(await refusal(await setYear(1984))).toEqual({ status: 404, code: "not_found" });
+    expect(await audited("client.birth_year")).toEqual([]);
+  });
+
+  it("is the other record's where only that one has it, once the two are merged", async () => {
+    await setYear(1984, ARJUNS_OTHER);
+    const merged = await post(ops, `/api/clients/${ARJUN}/merge`, { other: ARJUNS_OTHER, spoke_to_client: true });
+    expect(merged.status).toBe(200);
+    expect(await rows("SELECT id, birth_year FROM people ORDER BY id")).toEqual([
+      { id: ARJUN, birth_year: 1984 },
+      { id: ARJUNS_OTHER, birth_year: null },
+    ]);
+  });
+});
+
 describe("GET /api/clients/{id}/merge/{other}", () => {
   const preview = (id = ARJUN, other = ARJUNS_OTHER) => request(ops, `/api/clients/${id}/merge/${other}`);
 

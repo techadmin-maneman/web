@@ -13,7 +13,7 @@ import { tagToLink } from "../../../src/domain/attribution/link-tag.ts";
 import { leadsInGroup } from "../../../src/domain/leads/lead-groups.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { LEAD_GROUP_DAYS } from "../../../src/policy/lead-groups.ts";
-import { aPerson } from "../fixtures/index.ts";
+import { aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import { listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
@@ -88,11 +88,12 @@ describe("a tagged client's channel is the link's", () => {
     expect(await tag(STALL)).toBe("tagged");
   });
 
-  it("in Leads, with its campaign, and by its source there and in Clients", async () => {
+  it("in Leads, with its campaign, and by its source there, and in Clients once they are fitted", async () => {
     expect(await leadsFrom("society")).toMatchObject({
       leads: [{ id: KABIR, channel: "society", brought_by: "Palm Court" }],
     });
     expect(await leadsFrom("organic_search")).toMatchObject({ leads: [] });
+    await aVisit({ person_id: KABIR, type: "first_fit", status: "completed" });
     expect(await read("/api/clients?source=society")).toMatchObject({ clients: [{ id: KABIR }] });
     expect(await read("/api/clients?source=organic_search")).toMatchObject({ clients: [] });
   });

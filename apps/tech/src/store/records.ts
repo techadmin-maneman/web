@@ -106,6 +106,8 @@ export type DeviceRecord =
       readonly page: "ask" | "measure_and_match" | "measure" | "match" | "history" | "fit";
       readonly fit: FitForm;
       readonly history: HistoryForm;
+      /** Their birth year as typed at a demo; left out while its box is as the card had it. */
+      readonly birth_year?: string | undefined;
       /** The version it was begun from, null for none; left out by a build that did not keep it. */
       readonly based_on?: string | null;
     }

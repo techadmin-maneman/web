@@ -166,3 +166,25 @@ export const HairProfileVersionSchema = HairProfileSchema.extend({
     ])
     .openapi({ description: "The visit it was taken at; null for a correction, and for the client's answers." }),
 }).openapi("HairProfileVersion");
+
+/** The technician's profile step, as their phone sends it. */
+export const ProfileRequestSchema = z
+  .object({
+    fit: FitSpecWriteSchema,
+    history: z.union([HistorySchema, z.null()]),
+    based_on: BasedOnSchema,
+    birth_year: z
+      .union([z.number().int(), z.null()])
+      .optional()
+      .openapi({
+        description:
+          "At a demo, the year the client was born, where it is another than the card's: from 1940 to 18 years before " +
+          "this one, or null to take theirs off. Left out, theirs stays as it is.",
+      }),
+  })
+  .strict()
+  .openapi("TechnicianProfileRequest", {
+    description:
+      "The client's whole profile as it stands now: the card's latest, changed where the technician changed it. " +
+      "Each is a new version.",
+  });

@@ -25,14 +25,9 @@ export interface Lead {
   readonly lost: { readonly label: string; readonly try_on: string | null } | null;
   readonly was_lost: { readonly label: string; readonly objection: string | null } | null;
 }
-interface Record {
-  readonly lead: Lead;
-  readonly log: readonly { readonly kind: string; readonly text: string | null }[];
-}
 
-export const recordOf = async (id: string): Promise<Record> =>
-  (await request(neha(), `/api/leads/${id}`)).json<Record>();
-export const leadOf = async (id: string): Promise<Lead> => (await recordOf(id)).lead;
+export const leadOf = async (id: string): Promise<Lead> =>
+  (await (await request(neha(), `/api/leads/${id}`)).json<{ lead: Lead }>()).lead;
 export const contact = (id: string, body: object) =>
   post(neha(), `/api/leads/${id}/contacts`, { way: "call", outcome: "spoke", ...body });
 export const ownerOf = (id: string) =>

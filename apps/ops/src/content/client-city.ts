@@ -43,6 +43,5 @@ export const clientFilters = {
     within_30: "Last 30 days",
     within_90: "31 to 90 days ago",
     over_90: "Over 90 days ago",
-    none: "No visit yet",
   },
 };

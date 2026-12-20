@@ -107,14 +107,14 @@ test("finds clients by part of a name, and sends it in the body, never in the UR
 
   const request = await sent;
   expect(request.method()).toBe("POST");
-  expect(request.postDataJSON()).toEqual({ text: "malhotra" });
+  expect(request.postDataJSON()).toEqual({ text: "malhotra", clients_only: true });
   expect(new URL(request.url()).search).toBe("");
 
   const found = page.getByRole("region", { name: opsCopy.clients.find.found });
   await expect(found.getByRole("listitem")).toHaveText([`${CLIENT.name}${STANDING}${MOBILE}`]);
   await found.getByRole("link", NAME).click();
   await expect(page.getByRole("heading", NAME)).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe(`/clients/${CLIENT.id}/visits`);
+  expect(new URL(page.url()).pathname).toBe(`/clients/${CLIENT.id}/timeline`);
 });
 
 // Search lived on Clients alone, and a search's words went into the URL.
@@ -139,7 +139,7 @@ test("finds a client from any page through the header's search, and keeps the wo
   await page.getByRole("option", { name: `${FOUND.name} ${phoneWords(FOUND.mobile)}` }).click();
 
   await expect(page.getByRole("heading", NAME)).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe(`/clients/${CLIENT.id}/visits`);
+  expect(new URL(page.url()).pathname).toBe(`/clients/${CLIENT.id}/timeline`);
   expect(new URL(page.url()).search).toBe("");
   expect(asked).toEqual(["98100 0441"]);
 });
@@ -175,13 +175,13 @@ test("offers the clients opened this session, and forgets them on sign-out", asy
     [READ_PIECES]: json(PIECES),
     [READ_HAIR_PROFILE]: json(NO_HAIR_PROFILE),
   });
-  await page.goto(`/clients/${CLIENT.id}/visits`);
+  await page.goto(`/clients/${CLIENT.id}/timeline`);
   await expect(page.getByRole("heading", NAME)).toBeVisible();
   await page.goto("/clients");
   const recent = page.getByRole("region", { name: opsCopy.clients.find.recent });
   // A card each: their name, and their stage when opened.
   const card = recent.getByRole("link", { name: new RegExp(`^${CLIENT.name}`) });
-  await expect(card).toHaveAttribute("href", `/clients/${CLIENT.id}/visits`);
+  await expect(card).toHaveAttribute("href", `/clients/${CLIENT.id}/timeline`);
   await expect(card).toContainText(opsCopy.clients.stages[RECORD.stage]);
 
   await page.route("**/cdn-cgi/access/logout", (route) => route.fulfill({ contentType: "text/html", body: "" }));
@@ -275,7 +275,7 @@ test("says on How they found us who invited the client, a way to their page, and
   await expect(invitedBy(page)).toHaveText("Vikram Sethi (VSAB23)");
   await expect(invitedBy(page).getByRole("link", { name: "Vikram Sethi" })).toHaveAttribute(
     "href",
-    "/clients/22000000-0000-4000-8000-000000000009/visits",
+    "/clients/22000000-0000-4000-8000-000000000009/timeline",
   );
 });
 
@@ -344,19 +344,17 @@ test("says a fitted client's hair system was not recorded, rather than that none
   await expect(glanceFigure(page, opsCopy.clients.glance.hairSystem)).toHaveText(opsCopy.clients.pieceNotRecorded);
 });
 
-// The page opened on an empty Pieces tab, a click away from the visit; then on an overview, whose figures now stand
-// at the page's right; and Book a visit lived on the Visits tab alone.
-test("opens on Visits, first, with Book a visit on every tab and the invite on How they found us", async ({ page }) => {
+test("opens on the Timeline, first, with Book a visit on every tab", async ({ page }) => {
   await openClient(page, `/clients/${CLIENT.id}`);
   // Follow-up is a lead's alone.
   const tabs = opsCopy.clients.tabs.filter((each) => each.tab !== "follow-up").map((each) => each.label);
   // Visits says how many it lists after its name.
   const visits = RECORD.visits.upcoming.length + RECORD.visits.past.length;
   await expect(page.getByRole("navigation", { name: CLIENT.name }).getByRole("link")).toHaveText(
-    tabs.map((label, index) => (index === 0 ? `${label}${String(visits)}` : label)),
+    tabs.map((label) => (label === tabName("visits") ? `${label}${String(visits)}` : label)),
   );
-  expect(tabs[0]).toBe(tabName("visits"));
-  await expect(clientTab(page, tabName("visits"))).toHaveAttribute("aria-current", "page");
+  expect(tabs[0]).toBe(tabName("timeline"));
+  await expect(clientTab(page, tabName("timeline"))).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: opsCopy.clients.visits.book.open })).toBeVisible();
   await clientTab(page, tabName("payments")).click();
   await expect(page.getByRole("button", { name: opsCopy.clients.visits.book.open })).toBeVisible();

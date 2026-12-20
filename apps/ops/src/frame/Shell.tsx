@@ -203,6 +203,23 @@ function pageTitleOf(route: Route, record: string | undefined): string {
   return SECTION_NAMES[route.page];
 }
 
+/**
+ * The route the navigation marks and the trail starts from: a person's page stands under Leads while they are a lead,
+ * and under Clients after. Which, the page says once it has read them; until then it stands where it was opened from,
+ * so that a lead opened from Leads moves nothing.
+ */
+function useStandsUnder(route: Route, head: RecordHead | undefined): Route {
+  const mayCall = useMayCall();
+  const last = useRef(route.page);
+  const isPerson = route.page === "clients" && route.clientId !== null;
+  const under = head?.under ?? (last.current === "leads" ? "leads" : "clients");
+  const standing: Route = isPerson && under === "leads" && mayOpen(mayCall, "leads") ? { page: "leads" } : route;
+  useEffect(() => {
+    last.current = standing.page;
+  }, [standing.page]);
+  return standing;
+}
+
 /** What the open page has told its head (./PageHead.tsx): its figures, the day above it, its heading or record. */
 function useHeadTold() {
   const [sub, setSub] = useState<string | undefined>();
@@ -294,8 +311,9 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
   const menu = useMenu();
   const phone = useIsPhone();
   useFocusOnArrival(headingRef, main, round);
-  const crumbs = crumbsOf(route, record, useMayCall());
-  const title = pageTitleOf(route, record);
+  const standing = useStandsUnder(route, recordHead);
+  const crumbs = crumbsOf(standing, record, useMayCall());
+  const title = pageTitleOf(standing, record);
   return (
     <div className={styles.console}>
       <SkipLink
@@ -305,7 +323,7 @@ export function Shell({ route, flush = false, note = null, round = 0, children }
       >
         {shell.skip}
       </SkipLink>
-      <Navigation route={route} open={menu.open} className={styles.nav} />
+      <Navigation route={standing} open={menu.open} className={styles.nav} />
       <div className={styles.body}>
         <Bar menu={menu} crumbs={[...crumbs, { label: lastCrumbOf(route, title) }]} />
         {lapsed && <Lapsed />}

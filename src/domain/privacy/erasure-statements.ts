@@ -108,7 +108,7 @@ export async function personalDataStatements(
     db
       .prepare(
         `UPDATE people SET erased_at = ?2, name = 'Erased', email = NULL, mobile_e164 = ${goneNumberSql("erased")},
-           contactable = 0, pincode = NULL, said_city = NULL
+           contactable = 0, pincode = NULL, said_city = NULL, birth_year = NULL
          WHERE id = ?1`,
       )
       .bind(personId, at),

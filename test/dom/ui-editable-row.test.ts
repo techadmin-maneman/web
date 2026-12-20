@@ -165,6 +165,19 @@ describe("a value and its Change", () => {
     expect(page.querySelector('[role="alert"]')?.textContent).toBe("Between 30 minutes and the length of a day.");
   });
 
+  it("says no refusal while what put it right is being saved", async () => {
+    answer = "Between 30 minutes and the length of a day.";
+    show();
+    act(() => change()?.click());
+    type("20");
+    await submit();
+    held = new Promise(() => undefined);
+    type("75");
+    await submit();
+    expect(buttonNamed("Cancel")?.disabled).toBe(true);
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it("says a refusal under the box, marks the box, and keeps it open", async () => {
     answer = "Between 30 minutes and the length of a day.";
     show();

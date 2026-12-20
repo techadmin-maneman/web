@@ -7,6 +7,7 @@ import { focusIfLost } from "@maneman/ui/arrival";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
+import { home } from "../content.ts";
 import { useSession } from "../session.ts";
 
 export interface OwnPatchAsk {
@@ -30,7 +31,7 @@ export function useOwnPatchAsk(): OwnPatchAsk | null {
   if (accepted || me.own_patch?.accepted !== false) return null;
   const accept = () =>
     void once(async () => {
-      const answer = await api.acceptOwnPatch();
+      const answer = await api.acceptOwnPatch(home.ownPatch.wording);
       setFailed(!answer.ok);
       setAccepted(answer.ok);
       if (answer.ok) refresh();

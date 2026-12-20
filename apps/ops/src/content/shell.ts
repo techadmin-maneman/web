@@ -116,6 +116,7 @@ export const shell = {
     today: "Today",
     tasks: "Tasks",
     dispatch: "Dispatch",
+    leads: "Leads",
     clients: "Clients",
     messages: "Messages",
     technicians: "Technicians",
@@ -141,11 +142,14 @@ export const shell = {
   /** The key that takes the keyboard to the header's search, from anywhere but a box. */
   searchKey: "/",
   crumbs: "Breadcrumb",
-  /** What the header's search finds (../frame/Search.tsx): clients, technicians, then pages. */
+  /** What the header's search finds (../frame/Search.tsx): clients, leads, technicians, then pages. */
   palette: {
     label: "Page, technician or client",
     none: "Nothing matches.",
     clients: "Clients",
+    leads: "Leads",
+    /** Over whoever Care marked not a client, who is in neither list. */
+    neither: "Not a client",
     technicians: "Technicians",
     pages: "Pages",
     setting: (page: string) => keptWhole(`Settings · ${page}`),

@@ -53,7 +53,7 @@ export const areas = {
      * test/node/apps/ops/ops-content.test.ts holds the two together.
      */
     message: (area: string, bookingUrl: string) =>
-      `Hi {first name}, Mane Man now comes to ${area}. Book your free consultation: ${bookingUrl}`,
+      `Hi {first name}, Mane Man now comes to ${area}. Book your free demo: ${bookingUrl}`,
     /** The area a message about several pincodes names, each its own. */
     eachArea: "{area}",
     /** The board's "Send to 84"; with nobody to message, the press only marks the pincode live, and says so. */

@@ -68,3 +68,10 @@
 .picker {
   width: var(--ops-date);
 }
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ops-compare)), 1fr));
+  gap: var(--sp-20);
+  padding: var(--sp-20);
+}

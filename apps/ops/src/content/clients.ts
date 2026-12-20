@@ -51,7 +51,6 @@ export const clients = {
     /** The list's views, as the prototype writes them. */
     views: {
       booked: "Visit booked",
-      fitted: "Fitted",
       nothing_booked: "Nothing booked",
       needs: "Needs something",
     },
@@ -60,9 +59,13 @@ export const clients = {
     nextVisit: "Next visit",
     stage: "Stage",
     needs: "Needs",
-    /** Beside the title, as the prototype writes it: "4,603 clients · 312 fitted". Needs something counts the rest. */
-    sub: (all: number, fitted: number) =>
-      keptWhole(`${quantity(all)} ${all === 1 ? "client" : "clients"} · ${quantity(fitted)} fitted`),
+    /** Beside the title: "312 clients · 11 need something"; the first alone where those waited on are not counted. */
+    sub: (all: number, needs: number | null) => {
+      const everyone = keptWhole(`${quantity(all)} ${all === 1 ? "client" : "clients"}`);
+      return needs === null
+        ? everyone
+        : `${everyone} · ${keptWhole(`${quantity(needs)} ${needs === 1 ? "needs" : "need"} something`)}`;
+    },
     /** "51–100 of 4,603". */
     range: (first: number, last: number, total: number) =>
       keptWhole(`${quantity(first)}–${quantity(last)} of ${quantity(total)}`),
@@ -124,6 +127,7 @@ export const clients = {
   noneYet: "None yet",
   /** A client's page's tabs, in the design's order: their visits first, what was done on the record last. */
   tabs: [
+    { tab: "timeline", label: "Timeline" },
     // A lead's alone (docs/decisions/0413-leads-for-growth.md).
     { tab: "follow-up", label: "Follow-up" },
     { tab: "visits", label: "Visits" },
@@ -154,8 +158,6 @@ export const clients = {
     sameAs: (name: string, number: string) =>
       keptWhole(`Possibly the same person as ${name}, ${number}: one digit apart.`),
     sameAsNumber: (number: string) => keptWhole(`Possibly the same person as ${number}: one digit apart.`),
-    /** For staff who see leads only, where the other record is a client: they are told of them, not who they are. */
-    sameAsAClient: "Possibly the same person as a client: one\u00a0digit\u00a0apart.",
     openSameAs: (name: string) => keptWhole(`Open ${name}`),
   },
   /** The four figures at the right of a client's page. */
@@ -695,46 +697,6 @@ export const clients = {
    * Our words, all of them: the design draws a Referrals tab and nothing in it. Who sent the invite heads the page; the
    * tab says what it earns, or gives a way to attach one for a friend who booked away from its page.
    */
-  invite: {
-    title: "Invite",
-    erased: "Erased client",
-    grant: "Reward",
-    grants: {
-      pending: "Given once this client is fitted",
-      held: "Held for review",
-      approved: "Given",
-      granted: "Given",
-      rejected: "Rejected",
-      expired: "None: the invite lapsed",
-      clawed_back: "Reversed: first fit refunded",
-    },
-    since: "Since",
-    attachedBy: "Attached by",
-    why: "Reason",
-    none: "No invite.",
-    /** For a friend who booked away from the invite's page; it opens the form in a drawer. */
-    attach: "Attach an invite",
-    form: {
-      code: "Invite code",
-      reason: "Reason",
-      save: "Attach invite",
-      saving: "Attaching…",
-      errors: {
-        not_permitted: NOT_PERMITTED,
-        unknown_invite: "No invite with that code.",
-        own_invite: "That’s their own invite.",
-        invalid_request: "Enter the code and a reason.",
-        not_found: "This client no longer exists.",
-        offline: OFFLINE,
-        unconfirmed: UNCONFIRMED,
-        unknown: FAILED,
-      },
-    },
-    news: {
-      attached: "Invite attached.",
-      already_invited: "Already attached.",
-    },
-  },
   /** The package a client is on (docs/decisions/0211-packages.md). */
   package: {
     title: "Package",
@@ -955,55 +917,6 @@ export const clients = {
     deletion: {
       requested: (date: string) => keptWhole(`Deletion requested ${date}.`),
       rejected: (date: string) => keptWhole(`Deletion requested ${date}, rejected.`),
-    },
-  },
-  /**
-   * Our words, all of them: no board draws erasing a client from their page. It is for a request made outside the
-   * app, on WhatsApp or the phone; one made in the app is decided in Deletion requests, which tells the client.
-   */
-  erasure: {
-    title: "Erase client",
-    open: "Erase",
-    openLabel: (name: string) => keptWhole(`Erase ${name}`),
-    confirmLabel: (name: string) => keptWhole(`Erasing ${name}`),
-    warning: "This erases them now. It can’t be undone.",
-    /** The runbook's first step, "Check the request comes from the number's owner". */
-    checked: "I’ve confirmed this with them, on their own number.",
-    /** Erasure blanks the number, after which nobody can find the chat on the phone: ops tell them, then delete it. */
-    chatDeleted: "I’ve told them, and deleted their chat on the WhatsApp phone.",
-    confirm: (name: string) => keptWhole(`Erase ${name}`),
-    erasing: "Erasing…",
-    /** Why nothing was erased, and what ops may do about it. */
-    owed: {
-      visit_booked: "They have a visit booked. Cancel it on Visits, which refunds them, then erase.",
-      payment_held: "A refund is still owed. Erase once Payments shows it refunded.",
-      payment_owed: "A payment link is still unpaid.",
-    },
-    /** To erase today all the same, when what is owed cannot be settled first. */
-    settle: {
-      visit_booked: "Cancel it and refund them in full.",
-      payment_held: "I’ll make sure it’s refunded today.",
-      payment_owed: "Cancel the link and write off what’s owed.",
-    },
-    anyway: "Erase anyway",
-    done: {
-      title: "Client erased",
-      body: "Done. Zoho is finished from Tasks.",
-      back: "Find a client",
-    },
-    /** The page of a client erased since, which keeps only their visits and money. */
-    record: {
-      title: "Erased client",
-      /** Whose visit the panels that cancel or close one name. */
-      whose: "the erased client",
-      on: (date: string) => keptWhole(`Erased on ${date}.`),
-    },
-    errors: {
-      not_permitted: NOT_PERMITTED,
-      not_found: changed("Already erased."),
-      offline: OFFLINE,
-      unconfirmed: UNCONFIRMED,
-      unknown: FAILED,
     },
   },
   /*

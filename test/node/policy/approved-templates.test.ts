@@ -177,11 +177,11 @@ describe("a text's next version", () => {
 describe("the templates about a service of someone's own hair patch", () => {
   const OWN = (Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[]).filter((name) => name.startsWith("own_patch_"));
 
-  it("say no price and wait for approval, the two that ask for a booking as marketing with a link to make one", () => {
+  it("say no price and are approved, the two that ask for a booking as marketing with a link to make one", () => {
     expect(OWN).toHaveLength(5);
     for (const name of OWN) {
       expect(TEMPLATES[name], name).not.toMatch(/Rs\.|\{\{6\}\}/);
-      expect(AWAITING_APPROVAL.has(name), name).toBe(true);
+      expect(AWAITING_APPROVAL.has(name), name).toBe(false);
       const asks = name === "own_patch_welcome_v1" || name === "own_patch_nudge_v1";
       expect(approvedTemplate(name)?.category, name).toBe(asks ? "marketing" : "utility");
       const buttons = approvedTemplate(name)?.buttons.map((button) => button.kind);

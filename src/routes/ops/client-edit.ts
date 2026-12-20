@@ -1,6 +1,6 @@
 // "Edit client" on a client's page (docs/decisions/0397-merging-two-clients.md): their name corrected, a second number
 // taken off, and another record of theirs merged into this one, seen before it is done, by Care managers and admins
-// alone; and their city, by Care, and by Growth for a lead (docs/decisions/0413-leads-for-growth.md).
+// alone; and their city and birth year, by Care, and by Growth for a lead (docs/decisions/0413-leads-for-growth.md).
 
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
@@ -8,6 +8,7 @@ import { letMergedFilesGo } from "../../domain/merging/merged-files.ts";
 import { isMerged, mergeClients, recordsToMerge } from "../../domain/merging/merge.ts";
 import { removeSecondNumber } from "../../domain/merging/second-number.ts";
 import { renameClient } from "../../domain/clients/client-names.ts";
+import { birthYearStatements } from "../../domain/clients/birth-year.ts";
 import { cityOfClient, isCityToSay, saidCityStatements } from "../../domain/clients/said-city.ts";
 import { actorOf } from "../../http/audit.ts";
 import { queueContactSync } from "../../http/contact-sync.ts";
@@ -17,7 +18,14 @@ import { json, PersonNameSchema } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import { failureReason } from "../../log.ts";
-import { CityOfClientSchema, ClientAddressSchema, clientAddressOf, clientId } from "../schemas/clients.ts";
+import { isBirthYear } from "../../policy/birth-year.ts";
+import {
+  BirthYearSchema,
+  CityOfClientSchema,
+  ClientAddressSchema,
+  clientAddressOf,
+  clientId,
+} from "../schemas/clients.ts";
 
 const nameRoute = opsRoute({
   method: "post",
@@ -139,6 +147,21 @@ const mergeRoute = opsRoute({
   },
 });
 
+const birthYearRoute = opsRoute({
+  method: "post",
+  path: "/api/clients/{id}/birth-year",
+  summary: "Set the year a person was born, or take it off",
+  request: {
+    params: clientId,
+    body: { required: true, ...json(z.object({ birth_year: BirthYearSchema }).strict().openapi("ClientBirthYear")) },
+  },
+  responses: {
+    200: { description: "Their birth year now", ...json(z.object({ birth_year: BirthYearSchema }).strict()) },
+    400: errorResponse("invalid_request: fields names birth_year for one before 1940, or of somebody under 18"),
+    404: errorResponse("not_found: no such client within the caller's cities, or they were erased"),
+  },
+});
+
 // The number is the only name it has, and no number goes in an address, so it is given up by a POST and not a DELETE.
 const releaseNumberRoute = opsRoute({
   method: "post",
@@ -190,6 +213,15 @@ export function registerOpsClientEdit(app: App): void {
     if (city !== null && !(await isCityToSay(c.env.DB, city))) return refuse(c, "invalid_request", ["city"]);
     await c.env.DB.batch(saidCityStatements(c.env.DB, { ...changeOf(c, id), city }));
     return c.json(await cityOfClient(c.env.DB, id), 200);
+  });
+
+  app.openapi(birthYearRoute, async (c) => {
+    const change = changeOf(c, c.req.valid("param").id);
+    if ((await clientInReach(c, change.personId)) === null) return refuse(c, "not_found");
+    const { birth_year: year } = c.req.valid("json");
+    if (year !== null && !isBirthYear(year, change.now)) return refuse(c, "invalid_request", ["birth_year"]);
+    await c.env.DB.batch(birthYearStatements(c.env.DB, { ...change, surface: "ops", year }));
+    return c.json({ birth_year: year }, 200);
   });
 
   app.openapi(releaseNumberRoute, async (c) => {

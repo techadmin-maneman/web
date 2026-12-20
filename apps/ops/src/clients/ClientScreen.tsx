@@ -9,13 +9,15 @@ import { SiteUse } from "./SiteUse.tsx";
 import { PageTitle } from "@maneman/ui/PageHeader";
 import { NamedSteps } from "@maneman/ui/Progress";
 import { Stack } from "@maneman/ui/Layout";
+import { Panel } from "@maneman/ui/Panel";
 import { Tabs, TAB, TAB_COUNT } from "@maneman/ui/Tabs";
 import { Toast } from "@maneman/ui/Toast";
 import { focusIfLost } from "@maneman/ui/arrival";
 import { redirect } from "@maneman/ui/router";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { failedRequestId, useLoad, whenLoaded } from "@maneman/ui/useLoad";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazyScreen } from "@maneman/ui/lazyScreen";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { api, isErased, type ClientRecord } from "../api.ts";
 import { ClientChat } from "../care/index.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -49,6 +51,21 @@ import { withCode } from "./VisitCode.tsx";
 import { Visits } from "./Visits.tsx";
 import { STAGES } from "../lib/client-states.ts";
 
+const ClientTimeline = lazyScreen(() => import("./Timeline.tsx").then((module) => module.ClientTimeline));
+
+/** The Timeline in the panel it is drawn in, while its own code is on the way too. */
+const TimelineTab = (props: ComponentProps<typeof ClientTimeline>) => (
+  <Suspense
+    fallback={
+      <Panel titleId="client-timeline" title={clients.tabs[0].label}>
+        <PanelLoading />
+      </Panel>
+    }
+  >
+    <ClientTimeline {...props} />
+  </Suspense>
+);
+
 /** What a change answered makes of the record, until it is next read. */
 type Made = (was: ClientRecord) => ClientRecord;
 
@@ -69,6 +86,7 @@ interface TabProps {
 
 function Tab(props: TabProps) {
   const { clientId, tab, record, onMade } = props;
+  if (tab === "timeline") return <TimelineTab clientId={clientId} name={record.name} isLead={record.is_lead} />;
   if (tab === "follow-up")
     return (
       <LeadFollowUp
@@ -179,8 +197,11 @@ function useNamed(clientId: string, read: ClientRecord): ClientRecord {
   // Named by their number all over the page where they have given no name.
   const record = useMemo(() => ({ ...read, name: calledOf(read.name, read.mobile) }), [read]);
   useEffect(() => {
-    rememberClient({ id: clientId, name: record.name, stage: record.stage, notAClient: record.not_a_client });
-  }, [clientId, record.name, record.stage, record.not_a_client]);
+    rememberClient({
+      ...{ id: clientId, name: record.name, stage: record.stage, notAClient: record.not_a_client },
+      inClients: !record.is_lead && !record.not_a_client,
+    });
+  }, [clientId, record.name, record.stage, record.not_a_client, record.is_lead]);
   return record;
 }
 
@@ -351,7 +372,7 @@ export function ClientScreen({ clientId, tab }: { clientId: string; tab: ClientT
               <ClientPage
                 clientId={clientId}
                 // A client has no Follow-up, which a link kept since they were a lead still names.
-                tab={tab === "follow-up" && !record.is_lead ? "visits" : tab}
+                tab={tab === "follow-up" && !record.is_lead ? "timeline" : tab}
                 record={record}
                 onMade={(made) => {
                   setRecord((was) => (isErased(was) ? was : made(was)));

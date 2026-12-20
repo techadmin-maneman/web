@@ -198,7 +198,7 @@
     "tests"
    ],
    "check": "manual",
-   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app); they stand in test/dom and test/worker as well as test/node",
+   "text": "every guard that walks a whole folder the diff touches (a stylesheet, a component), found by what it reads, not by its name or place (the console's styles are checked by a test filed under the client app); they stand in test/dom and test/worker as well as test/node. Importing the changed file is not what finds them: list them with grep -lE 'readdirSync|globSync|ls-files|ROUTE_NEEDS|buildOpenApiDocument' -r test --include=*.test.ts and run those by name; and, for each route, field or list whose answer changed, every test and fake that asks for it by its path, as a hand-typed json<...>() passes the type check",
    "source": "migrated from global CLAUDE.md line 23 (reviewer FAILs before 2026-12-13)",
    "added": "2026-12-13"
   },
@@ -2652,6 +2652,89 @@
    "source": "PR 9 review round 1",
    "added": "2026-12-20",
    "ref": "test/node/architecture/client-channel-readers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M295",
+   "class": "security",
+   "triggers": [
+    "query",
+    "data",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a new read that shows a record whose viewers a rule already narrows (a task's department, ADR 0302), reached by a page with a wider rule",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/ops-client-timeline.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M296",
+   "class": "person",
+   "triggers": [
+    "person",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a new read by a person's ID of rows that keep the ID they were written with once their record is merged (task spans, audit entries, number changes)",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/ops-client-timeline.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M297",
+   "class": "money",
+   "triggers": [
+    "money",
+    "query"
+   ],
+   "check": "automated",
+   "text": "one payment or refund kept in two tables (a payment and its custom order), drawn twice where a list reads both",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/ops-client-timeline-work.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M298",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a row that must keep to one line on a laptop, measured with no scroll bar beside it, which takes 15 px",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "ref": "e2e/ops/client-timeline.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M299",
+   "class": "evidence",
+   "triggers": [
+    "ui"
+   ],
+   "check": "manual",
+   "text": "a picture that shows less than its list says: fullPage stops at the fold where the page scrolls inside itself, and larger text is drawn by zoom, not by the root's font size",
+   "source": "PR5-round1",
+   "added": "2026-12-20",
+   "why": "a picture's own fault: no test reads what a screenshot leaves out"
+  },
+  {
+   "id": "M300",
+   "class": "logic",
+   "triggers": [
+    "query",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a record matched to its audit entry by a value two can share (an amount), tried with two of the same value, and with each route that writes the entry",
+   "source": "PR5-round2",
+   "added": "2026-12-20",
+   "ref": "test/worker/ops/ops-client-timeline-work.test.ts",
    "automate": "test"
   }
  ]

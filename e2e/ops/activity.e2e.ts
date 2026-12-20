@@ -232,6 +232,7 @@ test("narrows to a member of staff by name, and to a client found by name", asyn
         {
           ...found,
           stage: "active",
+          in_clients: true,
           next_visit: null,
           under_way: false,
           not_a_client: false,
@@ -266,6 +267,7 @@ test("gives each client found their whole name, whatever the box's width", async
     ...{ id: `0d1e2f30-0000-4000-8000-00000000000${id}`, name, mobile: `+91981000000${id}` },
     ...{
       stage: "active" as const,
+      in_clients: true,
       next_visit: null,
       under_way: false,
       not_a_client: false,

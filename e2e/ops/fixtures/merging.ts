@@ -11,6 +11,7 @@ const FOUND_AS = {
   next_visit: null,
   under_way: false,
   not_a_client: false,
+  in_clients: false,
   second_number: null,
   city: null,
   same_address: false,
@@ -23,7 +24,7 @@ export const OTHERS = {
     {
       ...FOUND_AS,
       ...{ id: "22000000-0000-4000-8000-000000000022", name: "Rohit Malik", mobile: "+919810006622" },
-      ...{ stage: "fitted", city: "Delhi" },
+      ...{ stage: "fitted", in_clients: true, city: "Delhi" },
     },
     {
       ...FOUND_AS,

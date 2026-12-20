@@ -125,7 +125,7 @@ Request body:
 
 ### GET /api/clients
 
-Every client in the caller's cities, the soonest next visit first, then those with none, newest first
+Everyone in the caller's cities who has been fitted, the soonest next visit first, then those with none, newest first
 
 **200**: A page of the list
 
@@ -576,11 +576,132 @@ The client's record: who they are, their address, their visits, their money, the
 }
 ```
 
+### GET /api/clients/{id}/timeline
+
+Everything that has happened with the person, newest first; of the tasks, those the caller's roles see
+
+**200**: Their lines
+
+```json
+{
+  "$ref": "#/components/schemas/ClientTimeline"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, or the client has been erased or is outside the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/clients/{id}/photos
 
-Which photographs the client has, by visit, newest first. No image is served here
+Which photographs the client has, by visit, and their try-ons, newest first. No image is served here
 
-**200**: Visits that have photographs
+**200**: Visits that have photographs, and try-ons
 
 ```json
 {
@@ -970,6 +1091,157 @@ One of the client's photographs, within an opening logged in the last 30 minutes
 ```
 
 **503**: unavailable: the view could not be audited, so no photograph is served
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/clients/{id}/try-ons/{try_on_id}/{image}
+
+A try-on's photograph or look, within an opening logged in the last 30 minutes; asked for outside one, it logs one first
+
+**200**: The image
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such try-on of this person's, or the image is deleted
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: the view could not be audited, so no image is served
 
 ```json
 {
@@ -2220,7 +2492,7 @@ Request body:
 
 ### GET /api/leads/{id}
 
-One lead: where they stand, what has passed between us, and what logging a contact may pick
+One lead: where they stand, and what logging a contact may pick
 
 **200**: The lead
 
@@ -35106,6 +35378,152 @@ Request body:
 }
 ```
 
+### POST /api/clients/{id}/birth-year
+
+Set the year a person was born, or take it off
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientBirthYear"
+}
+```
+
+**200**: Their birth year now
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "birth_year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
+    }
+  },
+  "required": [
+    "birth_year"
+  ],
+  "additionalProperties": false
+}
+```
+
+**400**: invalid_request: fields names birth_year for one before 1940, or of somebody under 18
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or they were erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/second-number/release
 
 Take a second number off a client: whoever writes from it next is a new lead, and its chat closes
@@ -47275,15 +47693,7 @@ Request body:
               "type": "integer",
               "minimum": 0
             },
-            "lead": {
-              "type": "integer",
-              "minimum": 0
-            },
             "booked": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "fitted": {
               "type": "integer",
               "minimum": 0
             },
@@ -47306,9 +47716,7 @@ Request body:
           },
           "required": [
             "all",
-            "lead",
             "booked",
-            "fitted",
             "nothing_booked",
             "needs"
           ],
@@ -47452,6 +47860,10 @@ Request body:
             "type": "boolean",
             "description": "Whether Care marked them not a client."
           },
+          "in_clients": {
+            "type": "boolean",
+            "description": "Whether Clients lists them, having been fitted; Leads lists anyone else not marked not a client."
+          },
           "next_visit": {
             "anyOf": [
               {
@@ -47500,6 +47912,7 @@ Request body:
           "mobile",
           "stage",
           "not_a_client",
+          "in_clients",
           "next_visit",
           "under_way",
           "second_number",
@@ -47537,6 +47950,10 @@ Request body:
       "type": "string",
       "format": "uuid",
       "description": "A client whose other record is looked for: left out, and compared with."
+    },
+    "clients_only": {
+      "type": "boolean",
+      "description": "Only those who have been fitted, whom Clients lists; leads too, left out."
     }
   },
   "required": [
@@ -47669,11 +48086,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and not both proved by the people themselves, in the caller's cities; null for none, or for one not named to the caller (`same_as_a_client`)."
-    },
-    "same_as_a_client": {
-      "type": "boolean",
-      "description": "Whether the record they may be is a client's, fitted already, that the caller is not told more of: their roles there only follow up leads, as Growth's do."
+      "description": "Another record they may be, client or not: first on record within a day of them, one digit apart, one of the two numbers checked and not both proved by the people themselves, in the caller's cities; null for none."
     },
     "address": {
       "anyOf": [
@@ -47688,6 +48101,17 @@ Request body:
     },
     "city": {
       "$ref": "#/components/schemas/CityOfClient"
+    },
+    "birth_year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
     },
     "current_patch": {
       "anyOf": [
@@ -47934,9 +48358,9 @@ Request body:
     "not_a_client",
     "number_checked",
     "same_as",
-    "same_as_a_client",
     "address",
     "city",
+    "birth_year",
     "current_patch",
     "credits",
     "visits",
@@ -50714,6 +51138,1146 @@ Request body:
 }
 ```
 
+### ClientTimeline
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TimelineLine"
+      }
+    }
+  },
+  "required": [
+    "lines"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TimelineLine
+
+```json
+{
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "contact"
+          ]
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "call",
+            "whatsapp",
+            "met"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "spoke",
+            "later",
+            "no_answer",
+            "wrong",
+            "not_interested"
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "way",
+        "outcome",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "follow_up"
+          ]
+        },
+        "due": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When they are contacted next; null where the log kept only that one was set."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "due"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "stage"
+          ]
+        },
+        "event": {
+          "type": "string",
+          "enum": [
+            "reached_us",
+            "fitted",
+            "lost",
+            "reopened"
+          ]
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "form",
+                "tryon",
+                "waitlist",
+                "whatsapp",
+                "phone",
+                "instagram"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "google_ads",
+                "meta_ads",
+                "chatgpt_ads",
+                "reddit_ads",
+                "other_ads",
+                "referral",
+                "organic_search",
+                "business_profile",
+                "direct",
+                "partner",
+                "society",
+                "organic_social",
+                "referral_site",
+                "whatsapp",
+                "phone",
+                "email"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "campaign": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why they were lost, in the list's words."
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of the loss that stands, the objection in their words."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "event",
+        "source",
+        "channel",
+        "campaign",
+        "reason",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "chat"
+          ]
+        },
+        "on": {
+          "type": "string",
+          "enum": [
+            "whatsapp",
+            "instagram"
+          ]
+        },
+        "messages": {
+          "type": "integer"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The day's last message; null for one with no words, as a photo."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "on",
+        "messages",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "task"
+          ]
+        },
+        "event": {
+          "type": "string",
+          "enum": [
+            "opened",
+            "closed"
+          ]
+        },
+        "group": {
+          "type": "string",
+          "enum": [
+            "untold_move",
+            "move_unanswered",
+            "reschedule_request",
+            "visit_not_begun",
+            "visit_left_open",
+            "unassigned_visit",
+            "recall_call",
+            "unanswered_chat",
+            "message_undelivered",
+            "city_matter",
+            "remedy_approval",
+            "leave_conflict",
+            "leave_request",
+            "fit_details_missing",
+            "address_to_confirm",
+            "lead_to_contact",
+            "lead_follow_up",
+            "lead_chat",
+            "consultation_request",
+            "first_fit_to_book",
+            "patch_ending",
+            "heard_from_missing",
+            "replacement_order",
+            "made_to_order_ask",
+            "custom_order_to_send",
+            "custom_piece_to_fit",
+            "stock_at_risk",
+            "at_risk_client",
+            "partial_visit",
+            "consumables_short",
+            "fit_unsigned",
+            "fit_guarantee_claim",
+            "low_rating",
+            "erasure_follow_up",
+            "kit_request",
+            "items_missing",
+            "kit_to_issue",
+            "referral_review",
+            "no_show_decision",
+            "no_show_dispute",
+            "number_change",
+            "erasure_request",
+            "grievance",
+            "draft_invoice",
+            "payment_owed",
+            "upi_due",
+            "payment_to_refund",
+            "staff_task_operations",
+            "staff_task_customer_care",
+            "staff_task_finance",
+            "staff_task_growth",
+            "staff_task_admin"
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The words of a task written by hand."
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "event",
+        "group",
+        "text",
+        "opened_at"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "visit"
+          ]
+        },
+        "event": {
+          "type": "string",
+          "enum": [
+            "booked",
+            "moved",
+            "cancelled",
+            "done",
+            "partial",
+            "not_home",
+            "ended"
+          ]
+        },
+        "visit_id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement"
+          ]
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "was_start": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of one moved, when it was to start before."
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why staff cancelled it, or closed it by hand."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "event",
+        "visit_id",
+        "type",
+        "start",
+        "was_start",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "payment"
+          ]
+        },
+        "event": {
+          "type": "string",
+          "enum": [
+            "paid",
+            "refunded"
+          ]
+        },
+        "amount": {
+          "type": "integer",
+          "description": "In paise, GST included."
+        },
+        "method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "late_fee": {
+          "type": "boolean"
+        },
+        "visit_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "consultation",
+                "first_fit",
+                "service",
+                "replacement"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why staff gave it back."
+        },
+        "order": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of the custom order it was for; null for anything else."
+        },
+        "order_refunded": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "not_ordered",
+                "late",
+                "failed_check"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why a custom order was given back."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "event",
+        "amount",
+        "method",
+        "reference",
+        "late_fee",
+        "visit_type",
+        "text",
+        "order",
+        "order_refunded"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "order"
+          ]
+        },
+        "event": {
+          "type": "string",
+          "enum": [
+            "placed",
+            "cancelled"
+          ]
+        },
+        "number": {
+          "type": "integer"
+        },
+        "product": {
+          "type": "string"
+        },
+        "width_in": {
+          "type": "number"
+        },
+        "length_in": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "event",
+        "number",
+        "product",
+        "width_in",
+        "length_in"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "try_on"
+          ]
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "colour": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null on one made since the site stopped asking."
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "stage",
+        "colour"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "consent"
+          ]
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "photos_own_record",
+            "photos_referral_cards",
+            "photos_marketing",
+            "whatsapp_visits",
+            "whatsapp_launches"
+          ]
+        },
+        "granted": {
+          "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "site_booking",
+                "site_waitlist",
+                "referral_landing",
+                "whatsapp_booking",
+                "whatsapp_try_on",
+                "try_on",
+                "app_booking",
+                "app_profile",
+                "app_share_sheet",
+                "technician",
+                "erasure",
+                "message_link",
+                "whatsapp_stop",
+                "told_staff"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "purpose",
+        "granted",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "One line's alone, within its kind."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "object",
+          "properties": {
+            "side": {
+              "type": "string",
+              "enum": [
+                "client",
+                "staff",
+                "technician",
+                "nobody"
+              ]
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "side",
+            "name"
+          ],
+          "additionalProperties": false,
+          "description": "Whose it was: the client; a member of staff, by e-mail; a technician, by name; or nobody we can name."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "note"
+          ]
+        },
+        "in_chat": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "by",
+        "kind",
+        "in_chat",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
+```
+
 ### ClientPhotos
 
 ```json
@@ -50789,10 +52353,18 @@ Request body:
         ],
         "additionalProperties": false
       }
+    },
+    "try_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/ClientTryOn"
+      },
+      "description": "Their try-ons claimed with their proved number, once made, newest first."
     }
   },
   "required": [
-    "visits"
+    "visits",
+    "try_ons"
   ],
   "additionalProperties": false
 }
@@ -50858,6 +52430,65 @@ Request body:
     "width",
     "height",
     "taken_at"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientTryOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "For GET /api/clients/{id}/try-ons/{try_on_id}/{image}, which is audited."
+    },
+    "made_on": {
+      "type": "string",
+      "format": "date",
+      "description": "India's date the look was asked for."
+    },
+    "stage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How far their hair loss had gone, as they chose it."
+    },
+    "colour": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null on one made since the site stopped asking."
+    },
+    "photo": {
+      "type": "boolean",
+      "description": "Whether the photograph they uploaded is held; false once deleted."
+    },
+    "look": {
+      "type": "boolean",
+      "description": "Whether the look made from it is held; false once deleted."
+    }
+  },
+  "required": [
+    "id",
+    "made_on",
+    "stage",
+    "colour",
+    "photo",
+    "look"
   ],
   "additionalProperties": false
 }
@@ -52293,17 +53924,6 @@ Request body:
     "lead": {
       "$ref": "#/components/schemas/Lead"
     },
-    "log": {
-      "type": "array",
-      "items": {
-        "$ref": "#/components/schemas/LeadLogItem"
-      },
-      "description": "The newest first."
-    },
-    "more": {
-      "type": "boolean",
-      "description": "Whether more than these 100 have passed: the rest is in the chat."
-    },
     "choices": {
       "$ref": "#/components/schemas/LeadChoices"
     },
@@ -52317,178 +53937,8 @@ Request body:
   },
   "required": [
     "lead",
-    "log",
-    "more",
     "choices",
     "team"
-  ],
-  "additionalProperties": false
-}
-```
-
-### LeadLogItem
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "id": {
-      "type": "string"
-    },
-    "at": {
-      "type": "string",
-      "format": "date-time"
-    },
-    "kind": {
-      "type": "string",
-      "enum": [
-        "contact",
-        "wrote",
-        "replied",
-        "noted",
-        "reached_us",
-        "lost"
-      ]
-    },
-    "by": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The member of staff, by e-mail; null for the lead's own."
-    },
-    "text": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "The contact's note, the message, the chat's note, or a lost lead's objection."
-    },
-    "wrote_on": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "whatsapp",
-            "instagram"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Where a message or a reply was written; null for the rest."
-    },
-    "way": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "call",
-            "whatsapp",
-            "met"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "outcome": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "spoke",
-            "later",
-            "no_answer",
-            "wrong",
-            "not_interested"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "source": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "form",
-            "tryon",
-            "waitlist",
-            "whatsapp",
-            "phone",
-            "instagram"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "How they reached us, for that alone."
-    },
-    "channel": {
-      "anyOf": [
-        {
-          "type": "string",
-          "enum": [
-            "google_ads",
-            "meta_ads",
-            "chatgpt_ads",
-            "reddit_ads",
-            "other_ads",
-            "referral",
-            "organic_search",
-            "business_profile",
-            "direct",
-            "partner",
-            "society",
-            "organic_social",
-            "referral_site",
-            "whatsapp",
-            "phone",
-            "email"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "campaign": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    }
-  },
-  "required": [
-    "id",
-    "at",
-    "kind",
-    "by",
-    "text",
-    "wrote_on",
-    "way",
-    "outcome",
-    "source",
-    "channel",
-    "campaign"
   ],
   "additionalProperties": false
 }
@@ -64339,6 +65789,7 @@ Request body:
         "lead.contact",
         "lead.owner",
         "client.city",
+        "client.birth_year",
         "client.heard_from",
         "client.link_tag",
         "client.link_untag",
@@ -74073,6 +75524,31 @@ Request body:
   },
   "required": [
     "city"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientBirthYear
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "birth_year": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The year they were born, from 1940 to 18 years before this one; null until someone asks them."
+    }
+  },
+  "required": [
+    "birth_year"
   ],
   "additionalProperties": false
 }

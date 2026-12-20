@@ -5,7 +5,7 @@ import { apiNow } from "@maneman/web-kit/clock";
 import { dayClock, indiaTimeOf } from "@maneman/web-kit/dates";
 import { typedTime } from "@maneman/web-kit/typed";
 import { useRef, useState, type KeyboardEvent } from "react";
-import { earlyOrLate, minutesOf, QUARTER, quarterNear, timeAt } from "./times-of-day.ts";
+import { earlyOrLate, LAST_QUARTER, minutesOf, QUARTER, quarterNear, timeAt } from "./times-of-day.ts";
 
 export interface TimeProps {
   /** "09:30" on the 24-hour clock; "" for none. */
@@ -104,6 +104,8 @@ export function usePickingTime(props: TimeProps, phone: boolean) {
     move: (event: KeyboardEvent) => {
       const by = MOVES[event.key];
       if (by === undefined || (at === null && Math.abs(by) === QUARTER)) return;
+      // Nothing is offered after a start past the day's last quarter hour.
+      if (firstQuarter > LAST_QUARTER) return;
       event.preventDefault();
       const next = at === null ? near : quarterNear(at + by, firstQuarter);
       setOpen(true);

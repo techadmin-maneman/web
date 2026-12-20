@@ -4,7 +4,7 @@
 
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import type { VisitType } from "../../config/visit-types.ts";
-import { isOwnPatch, OWN_PATCH_TERMS, OWN_PATCH_TIER } from "../../policy/own-patch.ts";
+import { isOwnPatch, OWN_PATCH_TIER, type OwnPatchWording } from "../../policy/own-patch.ts";
 
 export interface OwnPatchAcceptance {
   readonly accepted_at: string | null;
@@ -70,13 +70,16 @@ export async function askOwnPatch(
 }
 
 /** The client's own acceptance, from their app: the first stands, with its wording and its time. */
-export async function acceptOwnPatch(db: D1Database, personId: string, now: Date): Promise<void> {
+export async function acceptOwnPatch(
+  db: D1Database,
+  accepted: { readonly personId: string; readonly wording: OwnPatchWording; readonly now: Date },
+): Promise<void> {
   await db
     .prepare(
       `INSERT INTO own_patch_acceptances (person_id, accepted_at, terms_version) VALUES (?1, ?2, ?3)
        ON CONFLICT (person_id) DO UPDATE SET accepted_at = excluded.accepted_at, terms_version = excluded.terms_version
        WHERE accepted_at IS NULL`,
     )
-    .bind(personId, now.toISOString(), OWN_PATCH_TERMS)
+    .bind(accepted.personId, accepted.now.toISOString(), accepted.wording)
     .run();
 }

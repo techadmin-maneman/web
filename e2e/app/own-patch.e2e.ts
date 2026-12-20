@@ -15,7 +15,7 @@ import { logIn, signIn } from "./signed-in.ts";
 import * as appCopy from "../../apps/app/src/content.ts";
 
 const line = appCopy.home.ownPatch;
-const ACCEPT = "**/api/me/own-patch/accept";
+const ACCEPT = "**/api/me/own-patch/accept*";
 
 /** Home with a service of their own patch booked; `accepted` answers each reading of it. */
 async function homeWith(page: Page, accepted: () => boolean | null): Promise<void> {
@@ -146,10 +146,10 @@ test("Home offers it beneath the first fit too, once the consultation is done", 
 
 test("Home asks for the line on their own patch once, beneath the visit it is for", async ({ page }) => {
   let accepted = false;
-  let sent = 0;
+  const sent: unknown[] = [];
   await homeWith(page, () => accepted);
   await page.route(ACCEPT, (route) => {
-    sent += 1;
+    sent.push(new URL(route.request().url()).searchParams.get("wording"));
     accepted = true;
     return route.fulfill({ status: 204 });
   });
@@ -163,7 +163,7 @@ test("Home asks for the line on their own patch once, beneath the visit it is fo
 
   await agree(page).dblclick();
   await expect(card(page)).toHaveCount(0);
-  expect(sent).toBe(1);
+  expect(sent).toEqual([line.wording]);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 

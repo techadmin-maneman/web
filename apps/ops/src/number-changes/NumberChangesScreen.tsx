@@ -26,7 +26,7 @@ import { numberChanges } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { Left } from "../lib/Left.tsx";
 import { phoneWords } from "../lib/phone.ts";
-import { clientPath } from "../route.ts";
+import { personPath } from "../route.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import styles from "./number-changes.module.css";
 import { Refusal } from "@maneman/ui/Refusal";
@@ -63,7 +63,7 @@ function ChangeFacts({ change, now }: { change: ChangeProps["change"]; now: Date
   return (
     <>
       <div className={styles.head}>
-        <OpsLink className={styles.name} to={clientPath(change.person_id, "visits")}>
+        <OpsLink className={styles.name} to={personPath(change.person_id)}>
           {change.name}
         </OpsLink>
         <Left due={change.due} now={now} />

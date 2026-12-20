@@ -20,6 +20,8 @@ export type HeldBooking = Schemas["MyHeldBookings"]["held"][number];
 export type Profile = Schemas["Profile"];
 export type Address = Schemas["Address"];
 type AddressSave = Schemas["AddressSave"];
+type AcceptOwnPatch = NonNullable<paths["/api/me/own-patch/accept"]["post"]["parameters"]["query"]>;
+type OwnPatchWording = NonNullable<AcceptOwnPatch["wording"]>;
 export type NumberChange = Schemas["NumberChange"];
 export type SignedIn = Schemas["SignedIn"];
 export type ConsentPurpose = Profile["consents"][number]["purpose"];
@@ -229,7 +231,7 @@ export const api = {
   signOff: (visitId: string, answer: Schemas["SignOffAnswer"]) =>
     client.post("/api/visits/{id}/sign-off", { path: { id: visitId }, body: answer }),
   /** The line on a patch we did not supply, accepted once (docs/decisions/0406-service-your-own-patch.md). */
-  acceptOwnPatch: () => client.post("/api/me/own-patch/accept"),
+  acceptOwnPatch: (wording: OwnPatchWording) => client.post("/api/me/own-patch/accept", { query: { wording } }),
   /**
    * The hair system the technician sent, approved and paid for before the fit starts: Checkout's order, or nothing to
    * pay (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
