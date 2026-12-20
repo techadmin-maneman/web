@@ -7,8 +7,9 @@ import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { SectionHead } from "@maneman/ui/SectionHead";
 import { ToggleButton } from "@maneman/ui/ToggleButton";
+import { focusIfLost } from "@maneman/ui/arrival";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { api, unreachable, type FinishAsk, type Job, type JobSummary } from "../api.ts";
 import { closeOut as copy, job as jobCopy } from "../content.ts";
 import { kindName } from "../lib/kind.ts";
@@ -41,6 +42,10 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       } else if (answer.code === "rate_limited") setSaid(copy.payment.failed.rate_limited);
       else setSaid(answer.code === "offline" ? copy.payment.failed.offline : copy.payment.failed.unknown);
     });
+  // Resend goes once the link is found closed, so the line saying so takes the keyboard it had.
+  const line = useCallback((here: HTMLParagraphElement | null) => {
+    focusIfLost(here, { preventScroll: true });
+  }, []);
   const unpaid = closed ? copy.payment.closed : copy.payment.notPaid;
   const state = link.paid ? copy.payment.paid : unpaid;
   return (
@@ -55,7 +60,7 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
         )}
       </div>
       {said !== null && (
-        <p className={styles.said} role="status">
+        <p className={styles.said} role="status" ref={line}>
           {said}
         </p>
       )}
