@@ -90,7 +90,7 @@ describe("a pull request touching money or personal data", () => {
     expect(mergeVerdict(reviewed, { ...FULL, headSha: "a" }).merge).toBe(false);
   });
 
-  it("counts a migration, a provider, a consent, an erasure and health data", () => {
+  it("counts a migration, a provider, a consent, an erasure, health data and whether a number is checked", () => {
     const files = [
       "migrations/0068_example.sql",
       "src/providers/payments/razorpay.ts",
@@ -101,6 +101,8 @@ describe("a pull request touching money or personal data", () => {
       "src/domain/money/discount-code-uses.ts",
       "src/domain/no-shows/no-show-disputes.ts",
       "src/routes/hooks/razorpay.ts",
+      "src/domain/clients/number-checked.ts",
+      "src/routes/schemas/number-checked.ts",
     ];
     expect(sensitiveFiles(files)).toEqual(files);
   });

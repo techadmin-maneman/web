@@ -92,6 +92,9 @@ export const SENSITIVE_PATHS = [
   "src/domain/care/",
   "src/domain/analytics/",
   "src/domain/clients/profile",
+  // Whether a person's number is shown to be theirs, and the record a mistyped one made of them (ADR 0419)
+  "src/domain/clients/number-checked",
+  "src/routes/schemas/number-checked",
   "src/policy/consents",
   "src/policy/account-deletion",
   "src/policy/personal-data",
