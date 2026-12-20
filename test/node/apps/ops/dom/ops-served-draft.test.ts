@@ -100,7 +100,7 @@ describe("the Served tab", () => {
     ];
     expect(launchesIn([quiet, KHAR], changes, waiting)).toEqual([quiet]);
     const told = afterTold(waiting, ["Mumbai"]);
-    expect(told).toEqual([{ city: "Mumbai", waiting: 1, to_alert: 0 }, waiting[1]]);
+    expect(told).toEqual([waiting[1]]);
     expect(launchesIn([quiet, KHAR], changes, told)).toEqual([]);
   });
 

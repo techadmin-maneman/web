@@ -12,8 +12,6 @@ interface Kept {
 
 export const CitiesWaiting = createContext<Kept>({ waiting: [], told: () => undefined });
 
-/** Those still to hear once these cities have been told: whoever had not agreed to it. */
+/** Those still waiting once these cities are served: there, the rest had not agreed to hear, and wait no more. */
 export const afterTold = (waiting: readonly CityWaiting[], cities: readonly string[]): CityWaiting[] =>
-  waiting.map((each) =>
-    cities.includes(each.city) ? { ...each, waiting: each.waiting - each.to_alert, to_alert: 0 } : each,
-  );
+  waiting.filter((each) => !cities.includes(each.city));

@@ -172,6 +172,21 @@ export function auditStatementCountingSends(
     .bind(...valuesOf(entry, now), JSON.stringify(sendIds));
 }
 
+/** A launch's entry, which counts the alerts its batch queued, of those with these IDs. */
+export const auditStatementCountingAlerts = (
+  db: D1Database,
+  entry: AuditEntry,
+  now: Date,
+  messageIds: readonly string[],
+): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO audit_log (${COLUMNS})
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, json_set(COALESCE(?9, '{}'), '$.alerts',
+         (SELECT COUNT(*) FROM outbound_messages WHERE id IN (SELECT value FROM json_each(?10))))`,
+    )
+    .bind(...valuesOf(entry, now), JSON.stringify(messageIds));
+
 /** A ruling made once, as this request made it: the row it ruled on, and the ruling ID it wrote there. */
 export interface RulingClaim {
   readonly table: "no_show_cases" | "no_show_disputes";

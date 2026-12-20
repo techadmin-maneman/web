@@ -11,11 +11,12 @@ import { launchDateAfter } from "../../policy/launch.ts";
 import { cityServedWith } from "../cities/cities.ts";
 import { namedArea } from "../clients/area-names.ts";
 import { placesNamed } from "../clients/india-cities.ts";
-import { auditStatement, type AuditEntry } from "../platform/audit.ts";
+import { auditStatementCountingAlerts, type AuditEntry } from "../platform/audit.ts";
 import { consentGiven, latestConsentSql } from "../privacy/consents.ts";
 import { joinPacedLine } from "../messages/paced-line.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { firstNameOf } from "../../lib/names.ts";
+import { hasName } from "../../lib/person-name.ts";
 import { hindiPlace } from "../../policy/hindi-messages.ts";
 import { cityOfDistrict } from "../../policy/india-cities.ts";
 import { hearsOfLaunches, launchConsentAtSql, stillWaitsSql } from "./city-waitlist.ts";
@@ -213,18 +214,22 @@ async function alertStatements(
   const newAlerts = waiting.map((entry) => ({ id: crypto.randomUUID(), entryId: entry.id, personId: entry.person_id }));
   const alerts = await joinPacedLine(db, input.now, newAlerts, input.before.length);
   if (alerts.length === 0) return { alerts: [], statements: [] };
-  // Each statement writes everyone, as D1 allows a request only so many.
+  // Each statement writes everyone, as D1 allows a request only so many, but whoever another launch has told since.
   const statements = [
     db
       .prepare(
         `INSERT INTO outbound_messages
            (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, due_at)
          SELECT json_each.value ->> '$.id', ?2, json_each.value ->> '$.personId', 'launch_alert', 'pincode', ?3, 'queued', ?2,
-           json_each.value ->> '$.dueAt' FROM json_each(?1)`,
+           json_each.value ->> '$.dueAt'
+         FROM json_each(?1) JOIN waitlist_entries w ON w.id = json_each.value ->> '$.entryId' AND w.alerted_at IS NULL`,
       )
       .bind(JSON.stringify(alerts), at, input.pincode),
     db
-      .prepare("UPDATE waitlist_entries SET alerted_at = ?2 WHERE id IN (SELECT value FROM json_each(?1))")
+      .prepare(
+        `UPDATE waitlist_entries SET alerted_at = ?2
+         WHERE alerted_at IS NULL AND id IN (SELECT value FROM json_each(?1))`,
+      )
       .bind(JSON.stringify(alerts.map((alert) => alert.entryId)), at),
   ];
   return { alerts: alerts.map(({ id, entryId, delaySeconds }) => ({ id, entryId, delaySeconds })), statements };
@@ -248,12 +253,28 @@ export async function launchStatements(
     .prepare("UPDATE serviceable_pincodes SET served = 1, launched_at = ?2 WHERE pincode = ?1")
     // Midnight in India on the day, as every other time in the database is an instant.
     .bind(pin, indiaInstant(launchOn, "00:00").toISOString());
-  const audited = auditStatement(db, { ...input.audit, detail: { alerts: queued.alerts.length } }, input.now);
+  const audited = auditStatementCountingAlerts(
+    db,
+    input.audit,
+    input.now,
+    queued.alerts.map((alert) => alert.id),
+  );
   return {
     launchOn,
     alerts: queued.alerts,
     statements: [serve, cityServedWith(db, pin), ...queued.statements, audited],
   };
+}
+
+/** Of the alerts a batch was to queue, those it did: another launch in the city at that moment may have told the rest. */
+export async function writtenAlerts(db: D1Database, alerts: readonly LaunchAlert[]): Promise<LaunchAlert[]> {
+  if (alerts.length === 0) return [];
+  const { results } = await db
+    .prepare("SELECT id FROM outbound_messages WHERE id IN (SELECT value FROM json_each(?1))")
+    .bind(JSON.stringify(alerts.map((alert) => alert.id)))
+    .all<{ id: string }>();
+  const written = new Set(results.map((row) => row.id));
+  return alerts.filter((alert) => written.has(alert.id));
 }
 
 /** Launches one pincode in one batch. Returns the alerts, each with the seconds to hold it back. */
@@ -263,7 +284,7 @@ export async function launchPincode(
 ): Promise<{ alerts: LaunchAlert[] }> {
   const { alerts, statements } = await launchStatements(db, { ...input, before: [] });
   await db.batch(statements);
-  return { alerts };
+  return { alerts: await writtenAlerts(db, alerts) };
 }
 
 /**
@@ -289,7 +310,12 @@ export async function composeLaunchAlert(
   if (row.served !== 1) return { skip: "the pincode is not served after all" };
   return {
     template: "launch_alert_v1",
-    params: [firstNameOf(row.name), row.area ?? row.city ?? pincode, `${PUBLIC_ORIGIN[environment]}/book`],
+    // WhatsApp refuses a template with an empty word in it.
+    params: [
+      hasName(row.name) ? firstNameOf(row.name) : "there",
+      row.area ?? row.city ?? pincode,
+      `${PUBLIC_ORIGIN[environment]}/book`,
+    ],
     hindi: { 2: hindiPlace(row.area ?? row.city, pincode) },
   };
 }
