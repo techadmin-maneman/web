@@ -225,6 +225,28 @@ describe("a pair ops booked both of, once the person typed proves their number t
     expect((await standing(WROTE)).same_as).toBeNull();
   });
 
+  it("keeps the proof once, on the last lead there was, and adds none to a later lead", async () => {
+    const kept = async () =>
+      (
+        await env.DB.prepare(
+          "SELECT source, number_proved_at AS at FROM leads WHERE person_id = ?1 ORDER BY created_at",
+        )
+          .bind(TYPED)
+          .all()
+      ).results;
+    await aLead(TYPED, { source: "phone", created_at: WROTE_AT });
+    await signsIn();
+    const proved = [
+      { source: "form", at: null },
+      { source: "phone", at: NOW.toISOString() },
+    ];
+    expect(await kept()).toEqual(proved);
+    clock = new Date(NOW.getTime() + 60 * 60_000);
+    await aLead(TYPED, { source: "tryon", created_at: clock.toISOString() });
+    await signsIn();
+    expect(await kept()).toEqual([...proved, { source: "tryon", at: null }]);
+  });
+
   it("is still a pair after a wrong code", async () => {
     const { code_id } = await codeAt("site", "/api/number-code", { ...asked, name: "devansh" });
     const wrong = received() === "000000" ? "111111" : "000000";
