@@ -124,8 +124,8 @@ export const booking = {
   },
   /**
    * The day and the time on it, on one screen (design/client-redesign, "Pick a time"): the earliest open time to take
-   * at a tap, the days in a row that scrolls, each with how many times are left, then the day's times under its
-   * parts.
+   * at a tap, and the due day's, the days in a row that scrolls from today with the due day marked, then the day's
+   * times under its parts.
    */
   when: {
     title: "Pick a time",
@@ -134,12 +134,12 @@ export const booking = {
     titleMove: "Move your visit",
     /** "Earliest: Tue 18 Nov, 9:30 am" */
     earliest: (day: string, time: string) => keptWhole(`Earliest: ${day}, ${time}`),
+    /** "Due: Fri 28 Nov, 10:00 am", the day the visit is due on, taken at a tap. */
+    dueOn: (day: string, time: string) => keptWhole(`Due: ${day}, ${time}`),
     tapToChoose: "Tap to choose it",
-    /** Beneath a day's figure: how many of its times are open. */
-    left: (count: number) => keptWhole(`${String(count)} left`),
     full: "Full",
-    /** Beside a part of the day: how many of its times are open. */
-    open: (count: number) => keptWhole(`${String(count)} open`),
+    /** Beneath the figure of the day the visit is due on. */
+    due: "Due",
     fullyBooked: "Fully booked",
     // Our words: the design marks no time; under the day's times that cost least.
     recommended: "Recommended",

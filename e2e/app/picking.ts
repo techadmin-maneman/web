@@ -27,8 +27,8 @@ export const HELD_FOR = new RegExp(`^${booking.pay.holding}\\d+:\\d\\d$`);
 export const CHOSEN_DAY = 'input[name="booking-date"]:checked';
 export const CHOSEN_TIME = 'input[name="booking-time"]:checked';
 
-/** A day's name, as the strip says it before how many of its times are left: "Thursday 22 October, 3 left". */
-export const dayNamed = (day: string): RegExp => new RegExp(`^${day}, `);
+/** A day's name, as the strip says it, alone or before its note: "Thursday 22 October, Due". */
+export const dayNamed = (day: string): RegExp => new RegExp(`^${day}(, |$)`);
 
 /** The day and time step's open days. */
 export const OPEN_DAYS = 'input[name="booking-date"]:enabled';

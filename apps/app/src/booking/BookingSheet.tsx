@@ -7,7 +7,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { classes } from "@maneman/ui/classes";
 import { Sheet, SheetPanel } from "@maneman/ui/Sheet";
 import { apiNow } from "@maneman/web-kit/clock";
-import { addDays, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   type Address,
@@ -53,9 +53,6 @@ export interface Offered {
   readonly window: BookingWindow | null;
 }
 
-/** How many days before the day offered the strip starts, so the week before it is there to scroll back to. */
-const OFFER_WEEK = 7;
-
 interface Props {
   /** The kind booked when there is nothing to pick: a move's own, or the one open to the client. */
   type: BookableType;
@@ -82,14 +79,14 @@ function whenTitle(type: BookableType, moving: MoveTerms | undefined): string {
 }
 
 /**
- * Why a replacement's days open later than its own first day, the later of tomorrow and the day it opens: its hair
+ * Why a replacement's days open later than its own first day, the later of today and the day it opens: its hair
  * system not in stock in the client's size, the days opening once one can be there (ADR 0253, decision 6).
  */
 export function stockNoteOf(availability: Availability, worn: Me["hair_system"]): string | null {
   // Without the hair system worn, its replacement's own first day is not known here, so nothing is said.
   if (availability.type !== "replacement" || worn === null) return null;
-  const tomorrow = addDays(todayInIndia(apiNow()), 1);
-  const opens = worn.replacement_opens_on < tomorrow ? tomorrow : worn.replacement_opens_on;
+  const today = todayInIndia(apiNow());
+  const opens = worn.replacement_opens_on < today ? today : worn.replacement_opens_on;
   if (availability.opens <= opens) return null;
   return booking.when.notInStock(shortDate(availability.opens));
 }
@@ -100,7 +97,7 @@ function DayAndTime(props: {
   before: number;
   moving: MoveTerms | undefined;
   wanted: Wanted | null;
-  offered: string | null;
+  offer: Offered | undefined;
   busy: boolean;
   problem: string | null;
   onBack: (() => void) | undefined;
@@ -127,7 +124,8 @@ function DayAndTime(props: {
       availability={availability}
       moveNotice={moving === undefined ? null : { line: moveLine(moving), charged: moving.cost !== "free" }}
       stockNote={moving === undefined ? stockNoteOf(availability, me.hair_system) : null}
-      offered={props.offered}
+      offered={props.offer?.date ?? null}
+      offeredWindow={props.offer?.window ?? null}
       date={days.date}
       chosenStart={days.chosenStart}
       later={later}
@@ -342,7 +340,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const movingId = moving?.visit_id;
   const offeredDate = offer?.date;
   const offeredWindow = offer?.window;
-  const firstDay = from ?? (offeredDate === undefined ? undefined : addDays(offeredDate, -OFFER_WEEK));
+  const firstDay = from;
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, dispatch] = useReducer(nextStep, { kind: "loading" });
   // A new visit with more than one service open to it is picked first; anything else books the one there is.
@@ -420,7 +418,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
             before={before}
             moving={moving}
             wanted={wanted}
-            offered={offeredDate ?? null}
+            offer={offer}
             busy={busy}
             problem={problem}
             onBack={picking ? stepBack : undefined}
