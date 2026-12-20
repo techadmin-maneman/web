@@ -46,6 +46,7 @@ export const words = {
     cells: "Cell",
     q: "Question",
     one_visit_booked_v4: "One visit booked, paid in the app",
+    one_visit_booked_v6: "One visit booked, paid in the app",
     a: "Answer",
     lead: "Opening line",
     titleOneVisit: "Title, demo and fit",

@@ -48,8 +48,8 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   address_not_served_v3: ["Rohit", "400050"],
   deletion_rejected_v1: ["Rohit", "a visit of yours is booked for tomorrow."],
   fit_aftercare_v4: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
-  consultation_soon_v1: withVisit({ 2: "consultation", 3: "today", 4: "4–4:30 pm" }),
-  visit_reminder_questions_v1: withVisit({ 2: "consultation" }),
+  consultation_soon_v1: withVisit({ 2: "demo", 3: "today", 4: "4–4:30 pm" }),
+  visit_reminder_questions_v1: withVisit({ 2: "demo" }),
   hair_questions_v1: ["Rohit"],
   fit_nudge_v1: ["Rohit"],
   fit_last_nudge_v1: ["Rohit"],
@@ -57,11 +57,17 @@ const SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   referral_nudge_v1: ["Rohit"],
   cohort_consultation_v1: ["Rohit", "https://maneman.in/book"],
   cohort_app_v1: ["Rohit"],
+  tryon_result_v2: ["Rohit", "https://maneman.in/book"],
+  launch_alert_v2: ["Rohit", "Bandra, Mumbai", "https://maneman.in/book"],
+  cohort_consultation_v2: ["Rohit", "https://maneman.in/book"],
+  own_patch_welcome_v1: ["Rohit", "https://maneman.in/book"],
+  own_patch_nudge_v1: ["Rohit", "https://maneman.in/book"],
+  own_patch_care_v1: ["Rohit", "https://maneman.in/guides/looking-after-a-hair-patch"],
 };
 
 /** A visit's params in Hindi, which says one up to the consultation alone. */
 const HINDI_VISIT = hindiParams({
-  params: withVisit({ 2: "consultation" }),
+  params: withVisit({ 2: "demo" }),
   hindi: hindiVisitParams({
     oneVisit: false,
     date: "2026-09-24",
@@ -75,7 +81,9 @@ const HINDI_SAMPLES: Partial<Record<TemplateName, readonly string[]>> = {
   waitlist_listed_v1: ["Rohit", "फ़रीदाबाद"],
   waitlist_listed_alert_v1: ["Rohit", "फ़रीदाबाद"],
   launch_alert_v1: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],
+  launch_alert_v2: ["Rohit", "फ़रीदाबाद", "https://maneman.in/book"],
   tryon_result_v1: SAMPLES.tryon_result_v1,
+  tryon_result_v2: SAMPLES.tryon_result_v2,
   address_not_served_v3: SAMPLES.address_not_served_v3,
 };
 

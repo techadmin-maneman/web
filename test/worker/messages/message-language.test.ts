@@ -3,6 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { AWAITING_APPROVAL } from "../../../src/config/approved-templates.ts";
 import { HINDI_APPROVED } from "../../../src/config/hindi-templates.ts";
 import type { TemplateName } from "../../../src/config/message-templates.ts";
 import { inTheirLanguage } from "../../../src/domain/messages/message-language.ts";
@@ -131,6 +132,18 @@ describe("a message to someone who chose Hindi", () => {
         params: ["Rohit", "डेमो", "गुरु 24 सितंबर", "दोपहर 12 से 12:30", "आपके टेक्नीशियन", "", "", ""],
       },
     ]);
+  });
+
+  it("goes as its next version once WhatsApp has approved that", async () => {
+    const [awaiting, hindi] = [AWAITING_APPROVAL as Set<TemplateName>, HINDI_APPROVED as Set<TemplateName>];
+    awaiting.delete("consultation_booked_v2");
+    hindi.add("consultation_booked_v2");
+    onTestFinished(() => {
+      awaiting.add("consultation_booked_v2");
+      hindi.delete("consultation_booked_v2");
+    });
+    const sent = await sentThrough({ authKey: "key", integratedNumber: "919800000000", webhookToken: null });
+    expect(sent).toMatchObject([{ template: "consultation_booked_v2", language: "hi" }]);
   });
 
   it("goes in English through the WhatsApp bridge, which has the English words alone", async () => {

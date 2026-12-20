@@ -6,7 +6,8 @@
 // written by scripts/build/generate-words.ts (`npm run words`, and `npm run gen`).
 
 import REVIEWED from "../../src/config/words-reviewed.json" with { type: "json" };
-import { TEMPLATES } from "../../src/config/message-templates.ts";
+import { AWAITING_APPROVAL, inForce } from "../../src/config/approved-templates.ts";
+import { isKnownTemplate, TEMPLATES } from "../../src/config/message-templates.ts";
 import * as guides from "../../site/src/content/guides.ts";
 import * as hairSystems from "../../site/src/content/hair-systems.ts";
 import * as referral from "../../site/src/content/referral.ts";
@@ -118,9 +119,13 @@ function siteLines(): WordLine[] {
 /** The login code's message stays locked: DLT fixes the SMS's text, and WhatsApp writes its own. */
 const LOCKED_MESSAGES: ReadonlySet<string> = new Set(["login_code_v1"]);
 
+/** Whether a message goes out in these words: not one WhatsApp has yet to approve, nor one its next version took over from. */
+const isSent = (name: string): boolean =>
+  isKnownTemplate(name) && !AWAITING_APPROVAL.has(name) && inForce(name) === name;
+
 function messageLines(): WordLine[] {
   return Object.entries(TEMPLATES)
-    .filter(([name]) => !LOCKED_MESSAGES.has(name))
+    .filter(([name]) => !LOCKED_MESSAGES.has(name) && isSent(name))
     .map(([name, text]) => {
       const key = `message:${name}`;
       return { key, surface: "message", group: "Messages", where: name, text, reviewed: isReviewed(key, text) };

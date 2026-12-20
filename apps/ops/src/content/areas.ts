@@ -47,8 +47,8 @@ export const areas = {
     line: (pincode: string, area: string, people: number) =>
       keptWhole(`${pincode}, ${area}: ${String(people)} opted in.`),
     /**
-     * What each of them gets. The words are launch_alert_v1's in
-     * src/config/message-templates.ts, which is what the queue actually sends;
+     * What each of them gets. The words are those of the launch alert the
+     * queue sends (`inForce`, src/config/approved-templates.ts);
      * the first name is theirs, so the preview shows the placeholder.
      * test/node/apps/ops/ops-content.test.ts holds the two together.
      */

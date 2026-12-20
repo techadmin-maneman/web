@@ -5,7 +5,8 @@ WhatsApp through MSG91 and approved by 3 December 2026; and the two a cohort is 
 ([ADR 0367](decisions/0367-messaging-a-cohort.md)), approved on 7 December 2026; and the questions before a visit
 ([ADR 0385](decisions/0385-the-questions-before-a-visit.md)), approved on 8 December 2026; and the reminder that asks
 those questions itself ([ADR 0395](decisions/0395-the-questions-once-booked.md)), approved in English and Hindi on
-13 December 2026. A template whose name is in `AWAITING_APPROVAL`
+13 December 2026. The batch of [ADR 0420](decisions/0420-the-demo-and-the-hair-patch.md) is written and not yet
+submitted ([below](#the-batch-of-adr-0420)). A template whose name is in `AWAITING_APPROVAL`
 (`src/config/approved-templates.ts`) goes to no one through MSG91. Every other template we send is approved already;
 `scripts/ops/whatsapp-templates.ts` prints them all.
 
@@ -41,6 +42,38 @@ https://maneman.in`. Each goes under its English template's name, as that templa
 3. **Send:** `--status --language hi` lists each one's state. Once one is `APPROVED`, a pull request adds it to
    `HINDI_APPROVED`; until then it goes in English.
 
+## The batch of ADR 0420
+
+Seventeen next versions, whose first versions go on being sent until each is approved, and five about the service of
+someone's own hair patch, which nothing sends yet. `node scripts/ops/whatsapp-templates.ts` prints each with its
+category, buttons and samples, and `--language hi` the seven that are in Hindi too.
+
+| Next version                                                                                                           | Takes over from             | In Hindi |
+| ---------------------------------------------------------------------------------------------------------------------- | --------------------------- | -------- |
+| `tryon_result_v2`                                                                                                      | `tryon_result_v1`           | yes      |
+| `consultation_booked_v2`                                                                                               | `consultation_booked_v1`    | yes      |
+| `one_visit_booked_v5`                                                                                                  | `one_visit_booked_v3`       |          |
+| `one_visit_booked_v6`                                                                                                  | `one_visit_booked_v4`       | yes      |
+| `launch_alert_v2`                                                                                                      | `launch_alert_v1`           | yes      |
+| `consultation_follow_up_v4`                                                                                            | `consultation_follow_up_v3` | yes      |
+| `cohort_consultation_v2`                                                                                               | `cohort_consultation_v1`    |          |
+| `no_show_missed_v3`                                                                                                    | `no_show_missed_v2`         | yes      |
+| `no_show_waived_v3`                                                                                                    | `no_show_waived_v2`         | yes      |
+| `no_show_charged_paid_v2`, `no_show_charged_fee_v2`, `no_show_charged_credit_v2`                                       | the same, `_v1`             |          |
+| `no_show_waived_paid_v2`, `no_show_waived_refund_v2`, `no_show_waived_credit_back_v2`, `no_show_waived_credit_gone_v2` | the same, `_v1`             |          |
+| `no_show_waived_credit_v3`                                                                                             | `no_show_waived_credit_v2`  |          |
+
+The five: `own_patch_welcome_v1` and `own_patch_nudge_v1` (marketing), `own_patch_booked_v1`, `own_patch_reminder_v1` and
+`own_patch_care_v1` (utility), in English alone.
+
+1. Submit them as above, the Hindi once someone who reads Hindi has read it. `tryon_result_v2`, whose header is a
+   picture, goes in through Meta's own API, as its first version's Hindi did.
+2. Once one is `APPROVED`, in Hindi too where it has Hindi, a pull request takes its name out of `AWAITING_APPROVAL`, adds
+   it to `HINDI_APPROVED` where it has Hindi, and runs `npm run words`. From then on it is sent in place of its first
+   version (`inForce`, `src/config/approved-templates.ts`).
+3. With `launch_alert_v2`, the same pull request changes the words the console shows before a launch
+   (`apps/ops/src/content/areas.ts`), which a test holds to the message sent.
+
 ## The English ones
 
 Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL button to
@@ -49,7 +82,7 @@ Each body's `{{n}}` is WhatsApp's own numbering. "Stop these messages" is a URL 
 withdraws that. The four nudges go only to clients who agreed to hear of our launches (the waitlist's "Tell me when you
 launch in my area"), and their stop button withdraws that alone, never a visit's messages.
 
-## `consultation_soon_v1`: two hours before a consultation
+## `consultation_soon_v1`: two hours before a demo
 
 - **Category:** Utility. It is about a visit the client booked.
 - **Body:**
@@ -59,8 +92,8 @@ launch in my area"), and their stop button withdraws that alone, never a visit's
   Your {{2}} with {{3}} is today, {{4}}, at home.
   ```
 
-- **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the visit, consultation (or "consultation and fit");
-  `{{3}}` the technician, Imran (or "our technician"); `{{4}}` the arrival window, 4–4:30 pm.
+- **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the visit, demo (or "demo and fit");
+  `{{3}}` "your technician"; `{{4}}` the arrival window, 4–4:30 pm.
 - **Buttons:** Stop these messages.
 
 ## `visit_reminder_questions_v1`: the evening before a visit the questions are asked before, where any is left
@@ -77,12 +110,11 @@ name back in `AWAITING_APPROVAL` brings those two back.
   Need to move it? Open the Mane Man app.
   ```
 
-- **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the visit, consultation (or "consultation and fit", "first
-  fit"); `{{3}}` its day, Thu 24 Sep; `{{4}}` the arrival window, 11:30 am–12 pm; `{{5}}` the technician, Imran (or "our
-  technician").
+- **Variables and samples:** `{{1}}` first name, Rohit; `{{2}}` the visit, demo (or "demo and fit", "first
+  fit"); `{{3}}` its day, Thu 24 Sep; `{{4}}` the arrival window, 11:30 am–12 pm; `{{5}}` "your technician".
 - **Buttons:** Answer here, a quick reply; Open the Mane Man app; Stop these messages.
 
-## `hair_questions_v1`: the evening before a consultation, a consultation and fit or a first fit
+## `hair_questions_v1`: the evening before a demo, a demo and fit or a first fit
 
 - **Category:** Utility. It prepares a visit the client booked.
 - **Body:**
@@ -95,7 +127,7 @@ name back in `AWAITING_APPROVAL` brings those two back.
 - **Variables and samples:** `{{1}}` first name, Rohit.
 - **Buttons:** Answer here, a quick reply; Open the Mane Man app.
 
-## `fit_nudge_v1`: two days after a consultation, no fit booked
+## `fit_nudge_v1`: two days after a demo, no fit booked
 
 - **Category:** Marketing. It asks the client to buy.
 - **Body:**
@@ -108,7 +140,7 @@ name back in `AWAITING_APPROVAL` brings those two back.
 - **Variables and samples:** `{{1}}` first name, Rohit.
 - **Buttons:** Open the Mane Man app; Stop these messages.
 
-## `fit_last_nudge_v1`: a week after a consultation, no fit booked
+## `fit_last_nudge_v1`: a week after a demo, no fit booked
 
 - **Category:** Marketing.
 - **Body:**
@@ -153,7 +185,7 @@ Growth sends one of these to a PostHog cohort's members who agreed to hear of ou
 people who have not booked yet and agreed to the same ([ADR 0391](decisions/0391-cohorts-before-a-booking.md)); their
 stop button withdraws that alone.
 
-### `cohort_consultation_v1`: to book a free consultation
+### `cohort_consultation_v1`: to book a free demo
 
 - **Category:** Marketing.
 - **Body:**

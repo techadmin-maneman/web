@@ -3,7 +3,7 @@
 // message ("{{5}} is at your door for your {{2}}"). So each is renumbered here, and a send maps our params onto it.
 // A link a text ends with becomes a button, since a template may not end on a variable.
 
-import { HINDI_BUTTONS, HINDI_TEXTS } from "./hindi-templates.ts";
+import { HINDI_BUTTONS, HINDI_LINKS, HINDI_TEXTS } from "./hindi-templates.ts";
 import { RESULT_TEMPLATE, sendsToApp, TEMPLATES, type TemplateName } from "./message-templates.ts";
 import { QUESTIONS_WORDS } from "./questions-form.ts";
 import type { ChatLanguage } from "./whatsapp-menu.ts";
@@ -60,6 +60,14 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
       text: "Hi {{1}}, Mane Man now comes to {{2}}. Book your free consultation below.",
       buttons: [{ kind: "link", label: "Book a consultation", param: 3 }, STOP],
     },
+    tryon_result_v2: {
+      text: "Hi {{1}}, here's your new look.\nIt's an illustration. See the real thing at a free demo.",
+      buttons: [{ kind: "link", label: "Book a demo", param: 2 }],
+    },
+    launch_alert_v2: {
+      text: "Hi {{1}}, Mane Man now comes to {{2}}. Book your free demo below.",
+      buttons: [{ kind: "link", label: "Book a demo", param: 3 }, STOP],
+    },
     visit_reminder_v1: { buttons: [STOP] },
     visit_reminder_questions_v1: { buttons: [ANSWER_HERE, APP, STOP] },
     next_visit_due_v1: { buttons: [STOP] },
@@ -80,7 +88,20 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
       text: "Hi {{1}}, still thinking it over?\nA free consultation at home answers every question. Book a time that suits you below.",
       buttons: [{ kind: "link", label: "Book a consultation", param: 2 }, STOP],
     },
+    cohort_consultation_v2: {
+      text: "Hi {{1}}, still thinking it over?\nA free demo at home answers every question. Book a time that suits you below.",
+      buttons: [{ kind: "link", label: "Book a demo", param: 2 }, STOP],
+    },
     cohort_app_v1: { buttons: [STOP] },
+    own_patch_welcome_v1: {
+      text: "Hi {{1}}, welcome to Mane Man.\nWe service the hair patch you already wear, at your home. Book a time that suits you below.",
+      buttons: [{ kind: "link", label: "Book a service", param: 2 }, STOP],
+    },
+    own_patch_nudge_v1: {
+      text: "Hi {{1}}, still thinking it over?\nWe can service your own hair patch at your home. Book a time that suits you below.",
+      buttons: [{ kind: "link", label: "Book a service", param: 2 }, STOP],
+    },
+    own_patch_reminder_v1: { buttons: [STOP] },
     payment_link_v1: {
       text: "Hi {{1}}, here's your payment link.\n{{2}} for your {{3}}. Pay by {{4}} with the button below.",
       buttons: [{ kind: "link", label: "Pay now", param: 5 }],
@@ -88,13 +109,55 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
   };
 
 /**
+ * The version of a text that takes over from it, with the same params: everything that writes a message names the first,
+ * and `inForce` gives the one to send (docs/decisions/0420-the-demo-and-the-hair-patch.md).
+ */
+export const NEXT_VERSION: Partial<Record<TemplateName, TemplateName>> = {
+  tryon_result_v1: "tryon_result_v2",
+  consultation_booked_v1: "consultation_booked_v2",
+  one_visit_booked_v3: "one_visit_booked_v5",
+  one_visit_booked_v4: "one_visit_booked_v6",
+  launch_alert_v1: "launch_alert_v2",
+  consultation_follow_up_v3: "consultation_follow_up_v4",
+  cohort_consultation_v1: "cohort_consultation_v2",
+  no_show_missed_v2: "no_show_missed_v3",
+  no_show_charged_paid_v1: "no_show_charged_paid_v2",
+  no_show_charged_fee_v1: "no_show_charged_fee_v2",
+  no_show_charged_credit_v1: "no_show_charged_credit_v2",
+  no_show_waived_v2: "no_show_waived_v3",
+  no_show_waived_paid_v1: "no_show_waived_paid_v2",
+  no_show_waived_credit_v2: "no_show_waived_credit_v3",
+  no_show_waived_refund_v1: "no_show_waived_refund_v2",
+  no_show_waived_credit_back_v1: "no_show_waived_credit_back_v2",
+  no_show_waived_credit_gone_v1: "no_show_waived_credit_gone_v2",
+};
+
+const OWN_PATCH = [
+  "own_patch_welcome_v1",
+  "own_patch_nudge_v1",
+  "own_patch_booked_v1",
+  "own_patch_reminder_v1",
+  "own_patch_care_v1",
+] as const satisfies readonly TemplateName[];
+
+/**
  * Submitted and not yet approved: MSG91 is not asked to send them, and their messages are skipped rather than failed
  * (docs/decisions/0300-payment-links-on-whatsapp.md); the reminder and the nudges of
  * docs/decisions/0359-reminder-and-nudges.md and the questions before a visit are not even written while theirs are
  * here, the evening's reminder goes without the questions (docs/decisions/0395-the-questions-once-booked.md), and a
- * cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A template leaves the list once WhatsApp approves it.
+ * cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A next version is never skipped for being here: the
+ * one before it goes. A template leaves the list once WhatsApp approves it, in Hindi too where it has a Hindi text.
  */
-export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>();
+export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
+  ...Object.values(NEXT_VERSION),
+  ...OWN_PATCH,
+]);
+
+/** The version of a text to send: the next one once WhatsApp has approved it, else the text itself. */
+export function inForce(name: TemplateName, awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL): TemplateName {
+  const next = NEXT_VERSION[name];
+  return next === undefined || awaiting.has(next) ? name : next;
+}
 
 /** The templates that ask the client to do more with us, which WhatsApp prices and polices as marketing. */
 const MARKETING: ReadonlySet<TemplateName> = new Set([
@@ -103,7 +166,10 @@ const MARKETING: ReadonlySet<TemplateName> = new Set([
   "review_request_v1",
   "referral_nudge_v1",
   "cohort_consultation_v1",
+  "cohort_consultation_v2",
   "cohort_app_v1",
+  "own_patch_welcome_v1",
+  "own_patch_nudge_v1",
 ]);
 
 /**
@@ -151,7 +217,7 @@ function approved(name: TemplateName): ApprovedTemplate {
     language: "en",
     category: MARKETING.has(name) ? "marketing" : "utility",
     ...renumbered(differs?.text ?? TEMPLATES[name]),
-    imageHeader: name === RESULT_TEMPLATE,
+    imageHeader: name === RESULT_TEMPLATE || name === NEXT_VERSION[RESULT_TEMPLATE],
     // A message that sends the client to the app has its button, after any of its own that do not place it themselves;
     // a nudge's comes first, as what it asks the client to do.
     buttons: MARKETING.has(name) ? [...toApp, ...own] : [...own, ...toApp],
@@ -167,9 +233,11 @@ export const APPROVED_TEMPLATES: readonly ApprovedTemplate[] = (Object.keys(TEMP
 function inHindi(template: ApprovedTemplate): ApprovedTemplate[] {
   const text = HINDI_TEXTS[template.name];
   if (text === undefined) return [];
-  const buttons = template.buttons.map((button) =>
-    button.kind === "copy_code" || button.kind === "review" ? button : { ...button, label: HINDI_BUTTONS[button.kind] },
-  );
+  const buttons = template.buttons.map((button) => {
+    if (button.kind === "copy_code" || button.kind === "review") return button;
+    const label = button.kind === "link" ? (HINDI_LINKS[button.label] ?? button.label) : HINDI_BUTTONS[button.kind];
+    return { ...button, label };
+  });
   return [{ ...template, language: "hi", ...renumbered(text), buttons }];
 }
 
