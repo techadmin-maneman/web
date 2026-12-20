@@ -25,13 +25,13 @@ import { nextVisitSql, stepSql } from "./lead-steps.ts";
 import { periodBefore, type PeriodBefore } from "./period-before.ts";
 
 /** How many came, and how many of them booked. */
-export interface CameAndBooked {
+interface CameAndBooked {
   readonly came: number;
   readonly booked: number;
 }
 
 /** A cohort as the page lists it: who came to it in the days chosen, by where they stand. */
-export type LeadGroupListed = Readonly<Record<CohortStatus, number>> & {
+type LeadGroupListed = Readonly<Record<CohortStatus, number>> & {
   readonly id: LeadGroupId;
   /** The same for the days before; null where those hold no step to tell it by. */
   readonly before: CameAndBooked | null;

@@ -11,7 +11,7 @@ import { COHORT_SEND_AMONG_MAX } from "../../policy/cohort-messages.ts";
 import { COHORT_STATUSES, REACHED_STATUSES, type CohortStatus } from "../../policy/lead-groups.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS } from "../../policy/leads.ts";
 
-export const ReachSchema = z.enum(["whatsapp", "call", "none"]).openapi({
+const ReachSchema = z.enum(["whatsapp", "call", "none"]).openapi({
   description:
     "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried " +
     "a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.",
@@ -23,7 +23,7 @@ export const JOINED_IN = {
   joined_to: z.iso.date().optional().openapi({ description: "India's day they first reached us, or before." }),
 };
 
-export const CohortStatusSchema = z.enum(COHORT_STATUSES).openapi({
+const CohortStatusSchema = z.enum(COHORT_STATUSES).openapi({
   description:
     "booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches " +
     "them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these.",

@@ -46,7 +46,7 @@ interface Told extends Column<Person> {
   readonly cell?: (person: Person) => ReactNode;
 }
 
-export const nameOf = (person: Pick<Person, "name" | "mobile">): string => calledOf(person.name, person.mobile);
+const nameOf = (person: Pick<Person, "name" | "mobile">): string => calledOf(person.name, person.mobile);
 
 /** Their number beneath their name, unless it stands in its place. */
 const numberOf = ({ name, mobile }: Person): string | null =>
