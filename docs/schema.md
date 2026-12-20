@@ -1292,7 +1292,7 @@ Made by `0068_cron_runs.sql`.
 
 The hair patch a person wears that we did not supply, a row each time Care or a technician records it, the last standing: its type, the month it was fitted and the month it ends, which Growth's call comes two weeks before, and that they asked not to be called (ADR 0407).
 
-Made by `0282_current_patch.sql`; changed by `0287_other_current_patch.sql`.
+Made by `0282_current_patch.sql`; changed by `0288_other_current_patch.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

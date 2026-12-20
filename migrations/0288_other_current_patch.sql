@@ -1,4 +1,4 @@
--- Migration number: 0287
+-- Migration number: 0288
 -- contract: docs/decisions/0420-the-demo-and-the-hair-patch.md
 -- current_patches made again, its type widened to 'other': nothing points at it, and the Worker already deployed reads
 -- and writes it as before.

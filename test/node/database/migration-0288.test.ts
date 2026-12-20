@@ -1,4 +1,4 @@
-// Migration 0287: current_patches widened to a type that is none of our range's
+// Migration 0288: current_patches widened to a type that is none of our range's
 // (docs/decisions/0420-the-demo-and-the-hair-patch.md), applied to a database that already holds some. Every name and
 // number is made up.
 

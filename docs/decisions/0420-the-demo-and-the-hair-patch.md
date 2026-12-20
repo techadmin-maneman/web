@@ -27,7 +27,7 @@ visit.
 3. **The types of hair patch someone wears that we did not supply** read None, Essential (`mono`), Active
    (`french_lace`), Natural (`silk`), Celebrity (`skin`), Others (`other`) and Not known. What is stored does not change,
    so a record reads by its new name. Others is worn six months until ops say otherwise, so its call comes up as the
-   rest's do (migration 0287).
+   rest's do (migration 0288).
 4. **Every WhatsApp message says "your technician"**, "आपके टेक्नीशियन" in Hindi, from the client's confirmation to a
    no-show's ruling. The app, the console and the technician app go on naming them.
 5. **The changed WhatsApp texts are new templates**, held in `AWAITING_APPROVAL` until WhatsApp approves them. Until
@@ -44,4 +44,4 @@ visit.
 - Ops rename the services they named themselves, such as "Service, your own patch", on the services page, which renames
   the item in Books.
 - Tests: `test/worker/messages/technician-unnamed.test.ts`, `test/node/architecture/client-glossary.test.ts`,
-  `test/node/policy/current-patch.test.ts`, `test/node/database/migration-0287.test.ts`.
+  `test/node/policy/current-patch.test.ts`, `test/node/database/migration-0288.test.ts`.
