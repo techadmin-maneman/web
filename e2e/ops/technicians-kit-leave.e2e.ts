@@ -19,7 +19,7 @@ import {
   backToRoster,
 } from "./technicians-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { review } from "../../apps/ops/src/content/common.ts";
+import { review, WAITING_FOR } from "../../apps/ops/src/content/common.ts";
 import { pressTwice } from "./twice.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { chooseDays, daysButton } from "./period.ts";
@@ -126,7 +126,7 @@ test("records leave, saying first that nobody can be booked on those days, and s
   // The form takes the keyboard as it opens, where the button stood.
   await expect(daysButton(main)).toBeFocused();
   const record = main.getByRole("button", { name: opsCopy.technicians.leave.save });
-  await expect(record).toHaveAccessibleDescription("Choose the days.");
+  await expect(record).toHaveAccessibleDescription(WAITING_FOR.days);
   await chooseDays(main, { from: "2027-10-12", to: "2027-10-14" });
   // A routine entry, drawn as every other save is, not as a danger.
   await expect(record).toHaveCSS("background-color", INK);
