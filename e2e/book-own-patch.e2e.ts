@@ -17,6 +17,7 @@ import {
 } from "./book-fixtures.ts";
 import * as referralCopy from "../site/src/content/referral.ts";
 import * as siteCopy from "../site/src/content/site.ts";
+import { linesOfLastTwo } from "./holds.ts";
 import { axeViolations } from "./a11y.ts";
 import { analyticsEvents, enterNumberCode, expect, NUMBER_CODE_ID, test } from "./support.ts";
 
@@ -41,6 +42,7 @@ async function atTheVisit(page: Page) {
 test("books a service of their own hair patch, and goes on to pay for it", async ({ page }) => {
   const requests = await atTheVisit(page);
   await expect(plans(page).getByRole("radio")).toHaveCount(3);
+  expect(await linesOfLastTwo(plans(page).getByText("Service my own hair patch"))).toBe(1);
   await ownPatch(page).check();
   await expect(page.getByText("60 minutes at home. Rs. 1,200, paid online when you book.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.booking.titleOwnPatch);

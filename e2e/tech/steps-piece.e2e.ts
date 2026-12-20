@@ -820,7 +820,7 @@ test.describe("the piece of a consultation and fit in one visit", () => {
     expect(await axeViolations(page)).toEqual([]);
   });
 
-  test("names the job a consultation and fit, paid for once fitted", async ({ page }) => {
+  test("names the job a demo and fit, paid for once fitted", async ({ page }) => {
     const fake = await fakeTech(page);
     fake.type = "first_fit";
     fake.oneVisit = true;

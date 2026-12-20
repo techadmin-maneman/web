@@ -15,7 +15,7 @@ import { dayOpen, startsIn, type OpenDays, type Slot } from "../../lib/open-wind
 import { TimeChoice } from "@maneman/ui/TimeChoice";
 import { hiddenOnPhoneLook } from "@maneman/ui/VisuallyHidden";
 import { dayClock } from "@maneman/web-kit/dates";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { keptLink } from "./history.ts";
 import { NONE_OPEN } from "./useOpenWindows.ts";
@@ -87,7 +87,7 @@ export function PlanChoice(props: {
               onPlanChange(option.id);
             }}
           >
-            <span class={shared.windowLabel}>{option.label}</span>
+            <span class={shared.windowLabel}>{formLine(option.label)}</span>
           </ChoiceCard>
         ))}
       </div>
