@@ -80,9 +80,11 @@ describe("GET /api/clients/{id}/timeline", () => {
     ]);
   });
 
-  it("answers an empty list for someone with nothing yet, and 404 for nobody of ours", async () => {
+  it("answers an empty list for someone with nothing yet, and 404 for nobody of ours and for someone erased", async () => {
     expect(await timeline()).toEqual([]);
     expect((await request(ops, `/api/clients/${UNKNOWN}/timeline`)).status).toBe(404);
+    await run("UPDATE people SET erased_at = ?2 WHERE id = ?1", PERSON, NOW.toISOString());
+    expect((await request(ops, `/api/clients/${PERSON}/timeline`)).status).toBe(404);
   });
 
   it("keeps every follow-up set, with when each was for, once a later one has taken its place", async () => {

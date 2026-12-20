@@ -197,6 +197,7 @@ describe("a grant of Customer Care in one city", () => {
 
   const CLIENT_READS: readonly [string, (client: Client) => string][] = [
     ["the record", (client) => `/api/clients/${client.id}`],
+    ["the Timeline", (client) => `/api/clients/${client.id}/timeline`],
     ["the photographs", (client) => `/api/clients/${client.id}/photos`],
     ["a photograph", (client) => `/api/clients/${client.id}/photos/${client.photo}`],
     ["a try-on's photograph", (client) => `/api/clients/${client.id}/try-ons/${client.tryOn}/photo`],
@@ -233,6 +234,15 @@ describe("a grant of Customer Care in one city", () => {
 
     const opened = await env.DB.prepare("SELECT subject_id FROM audit_log WHERE action = 'photo.view'").all();
     expect(opened.results).toEqual([{ subject_id: IN_DELHI.id }]);
+  });
+
+  it("sets a birth year only in its city", async () => {
+    const year = { birth_year: 1984 };
+    expect((await post(delhi, `/api/clients/${IN_DELHI.id}/birth-year`, year)).status).toBe(200);
+    expect((await post(delhi, `/api/clients/${IN_GURGAON.id}/birth-year`, year)).status).toBe(404);
+
+    const set = await env.DB.prepare("SELECT id FROM people WHERE birth_year IS NOT NULL").all();
+    expect(set.results).toEqual([{ id: IN_DELHI.id }]);
   });
 
   it("corrects a hair profile only in its city", async () => {
