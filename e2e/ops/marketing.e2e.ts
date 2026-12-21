@@ -187,9 +187,12 @@ test("never lets the last column showing go", async ({ page }) => {
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
   await expect(page.getByRole("checkbox", { checked: true })).toBeDisabled();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveAccessibleDescription(words.lastColumn);
-  // In the window as it stands, not below its foot.
+  // In the window as it stands, not below its foot, and beneath every box rather than over one.
   await expect(page.getByText(words.lastColumn)).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: words.reset })).toBeInViewport({ ratio: 1 });
+  const lastBox = await page.getByRole("checkbox", { checked: true }).boundingBox();
+  const why = await page.getByText(words.lastColumn).boundingBox();
+  expect((lastBox?.y ?? Infinity) + (lastBox?.height ?? 0)).toBeLessThanOrEqual(why?.y ?? -Infinity);
   await expect(heads(panel.getByRole("table"))).toHaveCount(2);
 });
 

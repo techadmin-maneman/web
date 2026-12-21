@@ -18,7 +18,7 @@ import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { tables as sorts } from "@maneman/ui/words";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { COLS, COUNTS, GROUPS, VIEW_COLS, VIEW_IDS, isTotal, type Col, type Level, type ViewId } from "./figures.ts";
@@ -77,6 +77,12 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
   const why = useId();
   // The one column left showing, whose box is off so it cannot go: the foot says why.
   const last = b.cols.length === 1 ? (b.cols[0]?.id ?? null) : null;
+  const shown = b.changed || last !== null;
+  // The foot comes as a box is ticked, below a window's edge when the chooser runs past it: the chooser is brought into
+  // view, as the kit brings a refusal (packages/ui/Refusal.tsx).
+  useEffect(() => {
+    if (shown) box.current?.scrollIntoView({ block: "nearest" });
+  }, [shown, last]);
   return (
     <div ref={box} className={s.chooser}>
       {then !== null && (
@@ -111,7 +117,7 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
           </Fieldset>
         ))}
       </div>
-      {(b.changed || last !== null) && (
+      {shown && (
         <div className={s.chooserFoot}>
           {last !== null && (
             <p className={s.lastColumn} id={why}>

@@ -203,14 +203,9 @@
 .group label {
   font-size: var(--fs-14);
 }
-/* Why the last box cannot go, and the way back: held at the window's foot while the chooser runs past it, as a
-   drawer's foot is (packages/ui/drawer.module.css). */
 .chooserFoot {
-  position: sticky;
-  bottom: 0;
-  padding: var(--sp-8) 0;
+  padding-top: var(--sp-8);
   border-top: var(--hairline) solid var(--ui-line);
-  background: var(--ui-raised);
 }
 .lastColumn {
   margin: 0 0 var(--sp-4);
