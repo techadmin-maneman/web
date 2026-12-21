@@ -18,20 +18,16 @@ interface StandingRow {
   added_from: "booking" | "visit";
   amount: number;
   removed_at: string | null;
-  link_id: string | null;
-  razorpay_payment_id: string | null;
 }
 
-/** The add-on on this technician's visit under way, standing or taken off, with its own link; null for none. */
+/** The add-on on this technician's visit under way, standing or taken off; null for none. */
 function addOnOnVisit(db: D1Database, asked: Asked & { readonly code: string }): Promise<StandingRow | null> {
   return db
     .prepare(
-      `SELECT a.person_id, o.name, d.added_from, d.amount, d.removed_at, l.id AS link_id,
-              CASE WHEN l.paid_at IS NOT NULL THEN l.razorpay_payment_id END AS razorpay_payment_id
+      `SELECT a.person_id, o.name, d.added_from, d.amount, d.removed_at
        FROM appointment_add_ons d
        JOIN appointments a ON a.id = d.appointment_id
        JOIN add_ons o ON o.code = d.add_on
-       LEFT JOIN payment_links l ON l.appointment_id = d.appointment_id AND l.add_on = d.add_on
        WHERE d.appointment_id = ?1 AND d.add_on = ?2 AND a.technician_id = ?3 AND ${VISIT_UNDER_WAY}`,
     )
     .bind(asked.jobId, asked.code, asked.technicianId)
@@ -55,15 +51,15 @@ function paidWithVisit(db: D1Database, appointmentId: string): Promise<Taken | n
 
 /**
  * An add-on's link paid after the add-on was taken off, as one Razorpay would not close, or paid as it closed: what was
- * paid goes back in full. Nothing for any other link.
+ * paid goes back in full. Nothing for any other link. True where the link was paid.
  */
 export async function refundIfTakenOff(
   db: D1Database,
   deps: ClosingDeps,
   linkId: string | null,
   now: Date,
-): Promise<void> {
-  if (linkId === null) return;
+): Promise<boolean> {
+  if (linkId === null) return false;
   const paid = await db
     .prepare(
       `SELECT l.appointment_id, l.razorpay_payment_id, a.person_id, o.name FROM payment_links l
@@ -74,10 +70,11 @@ export async function refundIfTakenOff(
     )
     .bind(linkId)
     .first<{ appointment_id: string; razorpay_payment_id: string; person_id: string; name: string }>();
-  if (paid === null) return;
+  if (paid === null) return false;
   const { appointment_id: appointmentId, person_id: personId } = paid;
   const what = `${paid.name.toLowerCase()} at visit ${appointmentId}`;
   await giveBackLink(db, deps, { razorpayPaymentId: paid.razorpay_payment_id, appointmentId, personId, what }, now);
+  return true;
 }
 
 /**
@@ -125,10 +122,12 @@ export async function takeOffAddOn(
   // One still being made is closed as it lands (keepLink, ./payment-links.ts).
   const razorpayLinkId = closed?.results[0]?.razorpay_link_id ?? null;
   if (razorpayLinkId !== null) await cancelAtRazorpay(db, deps, { appointmentId, personId, razorpayLinkId }, now);
-  if (row.razorpay_payment_id !== null) {
-    await giveBackLink(db, deps, { razorpayPaymentId: row.razorpay_payment_id, appointmentId, personId, what }, now);
-    return true;
-  }
+  // Its link read after the write: one paid since the first read goes back here, one paid later as its payment lands.
+  const linkId = await db
+    .prepare("SELECT id FROM payment_links WHERE appointment_id = ?1 AND add_on = ?2")
+    .bind(appointmentId, code)
+    .first<string>("id");
+  if (await refundIfTakenOff(db, deps, linkId, now)) return true;
   if (row.added_from !== "booking" || row.amount === 0) return true;
   const payment = await paidWithVisit(db, appointmentId);
   if (payment === null) return true;

@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { acceptOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { takeOffAddOn } from "../../../src/domain/money/add-on-taken-off.ts";
+import { createLogger } from "../../../src/log.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { aHold, aPayment } from "../fixtures/index.ts";
@@ -112,6 +113,25 @@ describe("an add-on taken off", () => {
     expect((await takeOff(DYE.code)).status).toBe(204);
     expect((await takeOff(DYE.code)).status).toBe(204);
     expect(payments.made.refunds).toEqual([{ paymentId: paid.razorpay_payment_id, amount: DYE.price.amount }]);
+    expect(payments.made.cancelledLinks).toEqual([]);
+  });
+
+  it("paid by its link after it is read and before it is written is refunded in full all the same", async () => {
+    await theVisit(DYE.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    let paidId = "";
+    const paidFirst = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          paidId = (await linkPaid(DYE.code, DYE.price.amount)).razorpay_payment_id;
+          return db.batch(statements);
+        };
+      },
+    });
+    const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: DYE.code };
+    expect(await takeOffAddOn(paidFirst, { ...fakeDependencies({ payments }), log: createLogger() }, asked)).toBe(true);
+    expect(payments.made.refunds).toEqual([{ paymentId: paidId, amount: DYE.price.amount }]);
     expect(payments.made.cancelledLinks).toEqual([]);
   });
 
@@ -222,7 +242,9 @@ describe("taking an add-on off is refused", () => {
       },
     });
     const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: DYE.code };
-    expect(await takeOffAddOn(closesFirst, fakeDependencies({ payments }), asked)).toBe(false);
+    expect(await takeOffAddOn(closesFirst, { ...fakeDependencies({ payments }), log: createLogger() }, asked)).toBe(
+      false,
+    );
     expect(await removedAt(DYE.code)).toBeNull();
     expect(payments.made.refunds).toEqual([]);
   });
