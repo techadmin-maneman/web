@@ -24,6 +24,7 @@ describe("the areas", () => {
     expect(own.sort()).toEqual(
       [
         "GET /api/tasks",
+        "GET /api/tasks/done",
         "PUT /api/tasks/{group}/{id}/owner",
         "POST /api/tasks",
         "POST /api/tasks/staff/{id}/done",

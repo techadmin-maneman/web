@@ -1,0 +1,188 @@
+// Tasks' Done view (docs/decisions/0432-task-exits.md): the tasks that left over some days, newest first, how and who
+// cleared each; one that left before exits were written by its time alone; narrowed by group, how and who; and a city
+// login sees only its own city's. NOW is Monday 21 September 2026, 12 noon in India. Every name and number is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { exitStatement, type TaskExitAct } from "../../../src/domain/ops/task-exits.ts";
+import type { Task } from "../../../src/domain/ops/tasks.ts";
+import type { App } from "../../../src/http/context.ts";
+import { DEPARTMENTS } from "../../../src/policy/access.ts";
+import type { TaskGroup } from "../../../src/policy/tasks.ts";
+import { aPerson, anAddress, aTechnician } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
+import { appFor, captureLogs, fakeDependencies, markDatabase, request } from "../helpers.ts";
+import { enforce, listStaff, opsAs, person } from "./staff-fixtures.ts";
+
+const ROHIT = "11111111-1111-4111-8111-111111115501";
+const ZOYA = "11111111-1111-4111-8111-111111115502";
+const GONE = "11111111-1111-4111-8111-111111115503";
+const TECHNICIAN = "33333333-3333-4333-8333-333333335501";
+const PRIYA = "priya.sharma@maneman.in";
+const NEHA = "neha.kapoor@maneman.in";
+
+const task = (group: TaskGroup, id: string, who: { id: string; name: string } | null): Task => ({
+  id,
+  group,
+  person: who === null ? null : { ...who, mobile: null },
+  visit: null,
+  facts: { group } as Task["facts"],
+  detail: who === null ? "Count the Gurgaon stockroom" : null,
+  since: "2026-09-18T05:00:00.000Z",
+  due: "2026-09-19T05:00:00.000Z",
+  episode: "",
+  owner: null,
+});
+
+const left = (one: Task, act: Omit<TaskExitAct, "at"> & { at: string }) =>
+  exitStatement(env.DB, [one], { ...act, at: new Date(act.at) }).run();
+
+interface Done {
+  readonly tasks: readonly {
+    readonly group: string;
+    readonly person: { readonly id: string; readonly name: string } | null;
+    readonly erased: boolean;
+    readonly detail: string | null;
+    readonly how: string | null;
+    readonly reason: string | null;
+    readonly by: unknown;
+    readonly closed_at: string;
+  }[];
+  readonly truncated: boolean;
+  readonly staff: readonly string[];
+}
+
+const doneFor = async (app: App, query: string): Promise<Done> => {
+  const answer = await request(app, `/api/tasks/done?${query}`);
+  expect(answer.status).toBe(200);
+  return answer.json();
+};
+const WEEK = "from=2026-09-15&to=2026-09-21";
+const everyone = () => appFor("local", fakeDependencies(), {}, "ops");
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  for (const [pincode, area, city] of [
+    ["110017", "Saket", "Delhi"],
+    ["122018", "Sector 65", "Gurgaon"],
+  ] as const) {
+    await writeRow("serviceable_pincodes", { pincode, area, city, served: 1 }, {});
+  }
+  await aPerson({ id: ROHIT, mobile_e164: "+919810005501", name: "Rohit Malhotra" });
+  await anAddress(ROHIT, { pincode: "122018" });
+  await aPerson({ id: ZOYA, mobile_e164: "+919810005502", name: "Zoya Kapadia" });
+  await anAddress(ZOYA, { pincode: "110017" });
+  await aPerson({ id: GONE, mobile_e164: "+919810005503", name: "Karan Mehta" });
+  await anAddress(GONE, { pincode: "122018" });
+  await aTechnician({ id: TECHNICIAN, name: "Imran Qureshi", initials: "IQ", city: "Gurgaon" });
+
+  const rohit = { id: ROHIT, name: "Rohit Malhotra" };
+  await left(task("lead_to_contact", "a1", rohit), { how: "call_logged", by: PRIYA, at: "2026-09-21T05:00:00Z" });
+  await left(task("lead_chat", "a2", { id: ZOYA, name: "Zoya Kapadia" }), {
+    how: "chat_replied",
+    by: NEHA,
+    at: "2026-09-21T04:00:00Z",
+  });
+  await left(task("upi_due", "a3", rohit), { how: "payment_recorded", by: "client", at: "2026-09-20T09:00:00Z" });
+  await left(task("address_to_confirm", "a4", rohit), {
+    how: "visit_done",
+    by: `technician:${TECHNICIAN}`,
+    at: "2026-09-19T09:00:00Z",
+  });
+  await left(task("at_risk_client", "a5", rohit), {
+    how: "closed",
+    reason: "Moved abroad",
+    by: PRIYA,
+    at: "2026-09-18T09:00:00Z",
+  });
+  await left(task("lead_follow_up", "a6", rohit), { how: "lapsed", by: null, at: "2026-09-17T09:00:00Z" });
+  // Erased by the very action that cleared it: the exit keeps no words of theirs.
+  await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind("2026-09-16T08:00:00Z", GONE).run();
+  await left(task("lead_to_contact", "a7", { id: GONE, name: "Karan Mehta" }), {
+    how: "erased",
+    by: PRIYA,
+    at: "2026-09-16T09:00:00Z",
+  });
+  // Before the week asked about.
+  await left(task("lead_to_contact", "a8", rohit), { how: "call_logged", by: PRIYA, at: "2026-09-10T09:00:00Z" });
+  // Before exits were written: its span says only when.
+  await writeRow(
+    "task_spans",
+    {
+      id: "s1",
+      task_group: "kit_request",
+      subject_id: "k1",
+      episode: "",
+      city: "Gurgaon",
+      opened_at: "2026-09-14T09:00:00Z",
+      closed_at: "2026-09-15T09:00:00Z",
+    },
+    {},
+  );
+  // A span its exit closed is listed once, as the exit.
+  await writeRow(
+    "task_spans",
+    {
+      id: "s2",
+      task_group: "lead_to_contact",
+      subject_id: "a1",
+      episode: "",
+      city: "Gurgaon",
+      person_id: ROHIT,
+      opened_at: "2026-09-18T05:00:00Z",
+      closed_at: "2026-09-21T05:00:00Z",
+    },
+    {},
+  );
+});
+
+describe("the tasks done", () => {
+  it("lists each that left in the days asked, the newest first, how and who cleared it", async () => {
+    const done = await doneFor(everyone(), WEEK);
+
+    expect(done.tasks.map(({ group, how, by }) => ({ group, how, by }))).toEqual([
+      { group: "lead_to_contact", how: "call_logged", by: { kind: "staff", email: PRIYA } },
+      { group: "lead_chat", how: "chat_replied", by: { kind: "staff", email: NEHA } },
+      { group: "upi_due", how: "payment_recorded", by: { kind: "client" } },
+      { group: "address_to_confirm", how: "visit_done", by: { kind: "technician", name: "Imran Qureshi" } },
+      { group: "at_risk_client", how: "closed", by: { kind: "staff", email: PRIYA } },
+      { group: "lead_follow_up", how: "lapsed", by: { kind: "system" } },
+      { group: "lead_to_contact", how: "erased", by: { kind: "staff", email: PRIYA } },
+      { group: "kit_request", how: null, by: null },
+    ]);
+    expect(done.tasks[0]?.person).toEqual({ id: ROHIT, name: "Rohit Malhotra" });
+    expect(done.tasks[4]?.reason).toBe("Moved abroad");
+    expect(done.tasks[6]).toMatchObject({ person: null, erased: true });
+    expect(done.truncated).toBe(false);
+    expect(done.staff).toEqual([NEHA, PRIYA]);
+  });
+
+  it("narrows to one group, one way out, one person or the system, and one city", async () => {
+    const app = everyone();
+    const hows = async (query: string) => (await doneFor(app, `${WEEK}&${query}`)).tasks.map((each) => each.how);
+
+    expect(await hows("group=lead_to_contact")).toEqual(["call_logged", "erased"]);
+    expect(await hows("how=closed")).toEqual(["closed"]);
+    expect(await hows(`by=${NEHA}`)).toEqual(["chat_replied"]);
+    expect(await hows("by=system")).toEqual(["lapsed"]);
+    // A span says no how, so a way out asked for leaves it out.
+    expect(await hows("group=kit_request&how=other")).toEqual([]);
+    expect(await hows("group=kit_request")).toEqual([null]);
+    // The page's own city, as the board is read in it.
+    expect(await hows("city=Delhi")).toEqual(["chat_replied"]);
+  });
+
+  it("keeps a city's login to its own city's tasks", async () => {
+    await enforce();
+    await listStaff(
+      "delhi-lead@maneman.in",
+      DEPARTMENTS.map((department) => `${department}:manage:city:Delhi` as const),
+    );
+
+    const done = await doneFor(opsAs(person("delhi-lead@maneman.in")), WEEK);
+
+    expect(done.tasks.map((each) => each.person?.name)).toEqual(["Zoya Kapadia"]);
+    expect(done.staff).toEqual([NEHA]);
+  });
+});

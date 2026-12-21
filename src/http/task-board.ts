@@ -88,6 +88,23 @@ export async function groupsSeenBy(c: Context<AppEnv>): Promise<TaskGroup[]> {
   return TASK_GROUPS.filter((group) => meetsNeed(access, taskNeed(group, "view")));
 }
 
+/**
+ * The groups the caller sees, each with the cities their roles in its department reach at View, or the one city asked,
+ * as the board reads them; null for everywhere.
+ */
+export async function doneReachOf(
+  c: Context<AppEnv>,
+  city?: string,
+): Promise<Partial<Record<TaskGroup, string[] | null>>> {
+  const [access, seen] = await Promise.all([callerAccess(c), groupsSeenBy(c)]);
+  return Object.fromEntries(
+    seen.map((group) => {
+      const reach = narrowedTo(reached(access, taskNeed(group, "view")), city);
+      return [group, reach.kind === "everywhere" ? null : [...reach.cities]];
+    }),
+  );
+}
+
 /** The groups the caller sees one person's tasks of, as the board would: their own departments', in the person's city. */
 export async function groupsSeenOf(c: Context<AppEnv>, personId: string): Promise<TaskGroup[]> {
   const [access, city] = await Promise.all([callerAccess(c), cityOf(c.env.DB, "client", personId)]);
