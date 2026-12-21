@@ -3378,7 +3378,7 @@ Made by `0016_booking.sql`; changed by `0220_prices_with_gst.sql`.
 
 Each purchase order to a supplier: its state from drafted to closed or cancelled, who approved, sent or cancelled it, and when (ADR 0166).
 
-Made by `0141_purchase_orders.sql`; changed by `0232_made_to_order_task_indexes.sql`, `0304_supplier_figures_and_delivery_place.sql`.
+Made by `0141_purchase_orders.sql`; changed by `0232_made_to_order_task_indexes.sql`, `0305_supplier_figures_and_delivery_place.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4419,7 +4419,7 @@ Triggers: `stock_movements_balance`, `stock_movements_no_update`, `stock_movemen
 
 Where stock is kept, as a tree: the national warehouse, zone hubs, city stockrooms and a kit for each technician, which a trigger adds with them (ADR 0155).
 
-Made by `0133_stock_places.sql`; changed by `0304_supplier_figures_and_delivery_place.sql`.
+Made by `0133_stock_places.sql`; changed by `0305_supplier_figures_and_delivery_place.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4624,7 +4624,7 @@ Indexes:
 
 What each supplier supplies of a stock code: their code, price of one SKU in their currency and its GST, pack, minimum order and lead time (ADR 0165, ADR 0372).
 
-Made by `0140_suppliers.sql`; changed by `0263_skus_and_supplier_gst.sql`, `0304_supplier_figures_and_delivery_place.sql`.
+Made by `0140_suppliers.sql`; changed by `0263_skus_and_supplier_gst.sql`, `0305_supplier_figures_and_delivery_place.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

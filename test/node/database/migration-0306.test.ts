@@ -1,4 +1,4 @@
-// Migration 0305: the number proofs app sessions show, kept on the lead before the sweeper deletes the sessions
+// Migration 0306: the number proofs app sessions show, kept on the lead before the sweeper deletes the sessions
 // (docs/decisions/0419-a-number-not-checked.md). Every name and number is made up.
 
 import { expect, it } from "vitest";

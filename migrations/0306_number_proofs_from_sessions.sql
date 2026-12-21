@@ -1,4 +1,4 @@
--- Migration number: 0305
+-- Migration number: 0306
 -- contract: docs/decisions/0419-a-number-not-checked.md
 -- Sign-ins before a code was kept on the lead go there from the sessions still held: the earliest client session since
 -- the number last changed, on the last lead, where none says so already; erased records and given-up numbers left out.
