@@ -3629,6 +3629,79 @@
    "added": "2026-12-21",
    "ref": "test/worker/jobs/cron-reads.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M364",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a column added to a client's table in a fix round, the branch's own migration included: its personal-data entry (leftOut with why, or the export) in the same commit, and personal-data.test.ts run by name",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (security)",
+   "added": "2026-12-21",
+   "ref": "test/node/database/personal-data.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M365",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a credit a hold is being paid net of: every path that gives it back (a cancel's refund, a cron's retry, ops' refund) skips it while that hold may still be paid, and the retry gives it back once the hold lets go",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (logic)",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M366",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a live status line saying what the line beside it already shows: heard, not shown twice (VisuallyHidden); check the e2e asserts the words are out of sight",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (UI)",
+   "added": "2026-12-21",
+   "ref": "e2e/tech/closed.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M367",
+   "class": "person",
+   "triggers": [
+    "person",
+    "api",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a new field on a technician's job card that names something from the client's profile waits behind the same unlock as the profile",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (security should)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/advance-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M368",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a drawer refused on send the way it could have been refused on opening: it then looks as it would have opened, figures that no longer hold gone and the action disabled",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (UI should)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/clients-money.e2e.ts",
+   "automate": "test"
   }
  ]
 }
