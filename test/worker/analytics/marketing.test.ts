@@ -7,6 +7,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { sourcesByDay } from "../../../src/domain/analytics/marketing-sources.ts";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { aPerson } from "../fixtures/index.ts";
@@ -318,6 +319,35 @@ describe("the Marketing page's figures", () => {
       visitors: 1,
     });
     expect(figures.reads.find((read) => read.source === "ga4")?.set_up).toBe(false);
+  });
+
+  it("gives GA4 no count, not a count of none, for the days before its first day kept", async () => {
+    await writeRow(
+      "site_session_days",
+      { read_at: READ },
+      {
+        session_date: "2026-09-16",
+        source: "google",
+        medium: "cpc",
+        campaign: "delhi",
+        sessions: 7,
+        engaged_sessions: 3,
+      },
+    );
+    const days = {
+      since: "2026-09-13T18:30:00.000Z",
+      until: "2026-09-20T18:30:00.000Z",
+      fromDate: "2026-09-14",
+      toDate: "2026-09-21",
+    };
+    const sources = await sourcesByDay(env.DB, days, true);
+    expect(sources.map((day) => [day.day, day.channel, day.sessions])).toEqual([
+      ["2026-09-18", "google_ads", 0],
+      ["2026-09-17", "meta_ads", 0],
+      ["2026-09-16", "google_ads", 7],
+      ["2026-09-16", "meta_ads", 0],
+      ["2026-09-15", "google_ads", null],
+    ]);
   });
 
   it.each([

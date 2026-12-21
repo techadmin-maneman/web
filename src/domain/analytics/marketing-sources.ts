@@ -55,7 +55,7 @@ export interface SourcesDay {
 
 /** Per paid channel and day, the three counts of people who came. */
 export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean): Promise<readonly SourcesDay[]> {
-  const [clicks, sessions, visitors] = await Promise.all([
+  const [clicks, sessions, visitors, ga4First] = await Promise.all([
     db
       .prepare(
         `SELECT spent_date AS day, channel, SUM(clicks) AS n FROM ad_days
@@ -77,7 +77,11 @@ export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean)
       )
       .bind(days.since, days.until)
       .all<{ day: string; channel: string; n: number }>(),
+    db.prepare("SELECT MIN(session_date) AS day FROM site_session_days").first<{ day: string | null }>(),
   ]);
+  // Before GA4's first day kept, there is no count to give, not a count of none.
+  const first = ga4First?.day ?? null;
+  const counted = (day: string) => ga4Read && first !== null && day >= first;
   const found = new Map<string, { clicks: number; sessions: number; visitors: number }>();
   const add = (day: string, channel: MarketingChannel, field: "clicks" | "sessions" | "visitors", n: number) => {
     if (!PAID.includes(channel)) return;
@@ -92,7 +96,7 @@ export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean)
   return [...found.entries()]
     .map(([key, each]) => {
       const [day = "", channel = "direct"] = key.split("|");
-      return { day, channel: channelOf(channel), ...each, sessions: ga4Read ? each.sessions : null };
+      return { day, channel: channelOf(channel), ...each, sessions: counted(day) ? each.sessions : null };
     })
     .sort((a, b) => b.day.localeCompare(a.day) || PAID.indexOf(a.channel) - PAID.indexOf(b.channel));
 }
