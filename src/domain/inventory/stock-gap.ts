@@ -51,7 +51,7 @@ export async function stockFitsFrom(
            OR EXISTS (SELECT 1 FROM stock_transfers INDEXED BY stock_transfers_in_transit
                        WHERE state = 'in_transit' AND consumable_code = ?1) AS held,
          (SELECT MIN(i.lead_time_days) FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id
-           WHERE i.consumable_code = ?1 AND s.retired_at IS NULL) AS lead`,
+           WHERE i.consumable_code = ?1 AND i.unit_price IS NOT NULL AND s.retired_at IS NULL) AS lead`,
     )
     .bind(code)
     .first<{ held: number; lead: number | null }>();
@@ -87,7 +87,7 @@ export async function tellOfStockGap(
          (SELECT COALESCE(SUM(x.quantity), 0) FROM stock_transfers x INDEXED BY stock_transfers_in_transit
           WHERE x.state = 'in_transit' AND x.consumable_code = ?1 AND x.to_place IN ${IN_REACH}) AS moving,
          (SELECT MIN(i.lead_time_days) FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id
-          WHERE i.consumable_code = ?1 AND s.retired_at IS NULL) AS lead,
+          WHERE i.consumable_code = ?1 AND i.unit_price IS NOT NULL AND s.retired_at IS NULL) AS lead,
          (SELECT name FROM consumables WHERE code = ?1) AS name,
          (SELECT city FROM technicians WHERE id = ?2) AS city`,
     )
