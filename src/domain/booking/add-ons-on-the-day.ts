@@ -4,7 +4,8 @@
 // pays for its add-ons too; a discount code that takes a share off the visit takes the same share off each, and one of
 // a fixed amount, already used, takes nothing more.
 
-import { indiaDate } from "../../lib/india-time.ts";
+import { statusIn, VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
+import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { ADD_ON_VISITS } from "../../policy/add-ons.ts";
 import { addOnPriceOnVisit } from "../money/discount-code-uses.ts";
 import { addOnGrowsVisitStatement } from "../visits/add-on-grows-visit.ts";
@@ -51,6 +52,8 @@ export interface AddOnOffer extends AddOn {
   readonly inKit: number | null;
   /** Whether it would run past the end of the day or into the drive to the next visit; it may be added all the same. */
   readonly late: boolean;
+  /** When the technician's next visit today starts, where it would run into it; null otherwise. */
+  readonly nextAt: string | null;
 }
 
 /** An add-on on the visit, booked with it or added at it, and where its payment stands. */
@@ -167,13 +170,33 @@ export async function addOnsOnTheDay(db: D1Database, asked: Asked): Promise<AddO
   const usesOf = new Map(consumables.results.map((row) => [row.code, row.consumable]));
   const kit = await kitCounts(db, asked.technicianId, [...new Set(usesOf.values())]);
   const left = minutesLeft(visit, asked.now);
+  const next = await nextVisitToday(db, visit, asked);
   return Promise.all(
     offered.map(async (addOn) => {
       const uses = usesOf.get(addOn.code);
-      const room = await roomFromNow(db, visit, asked, left + addOn.minutes);
-      return { ...addOn, inKit: uses === undefined ? null : (kit.get(uses) ?? 0), late: !room };
+      const late = !(await roomFromNow(db, visit, asked, left + addOn.minutes));
+      return { ...addOn, inKit: uses === undefined ? null : (kit.get(uses) ?? 0), late, nextAt: late ? next : null };
     }),
   );
+}
+
+/** When the technician's next visit after this one starts today, as the Tasks board finds it (../dispatch/late-for-next.ts). */
+async function nextVisitToday(
+  db: D1Database,
+  visit: VisitRow & { readonly id: string },
+  asked: Asked,
+): Promise<string | null> {
+  const tomorrow = indiaInstant(addDays(indiaDate(asked.now), 1), "00:00").toISOString();
+  return db
+    .prepare(
+      `SELECT x.window_start FROM appointments x
+       WHERE x.technician_id = ?1 AND x.id <> ?2 AND x.deleted_at IS NULL
+         AND ${statusIn("x.status", VISIT_LIVE)} AND ${statusIn("x.status", VISIT_NOT_BEGUN)}
+         AND x.window_start >= ?3 AND x.window_start < ?4
+       ORDER BY x.window_start LIMIT 1`,
+    )
+    .bind(asked.technicianId, visit.id, visit.window_start, tomorrow)
+    .first<string>("window_start");
 }
 
 /** Why an add-on may not be added: not this technician's visit under way, or not offered with it, or on it already. */

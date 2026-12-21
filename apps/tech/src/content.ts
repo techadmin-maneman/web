@@ -954,8 +954,10 @@ export const steps = localised({
         .join(" · "),
     /** "Rs. 800 incl. GST · paid" */
     addedLine: (price: string, state: string) => `${price} · ${state}`,
-    late: "You may be late for your next visit",
-    lateLine: "Ops will be told.",
+    /** "Your next visit is at 11:30 am"; past the day's end with none after it, that they may be late. */
+    late: (next: string | null) =>
+      next === null ? "You may be late for your next visit" : `Your next visit is at ${next}`,
+    lateLine: (next: string | null) => (next === null ? "Ops will be told." : "Ops will be told you may be late."),
     accepts: "The client accepts the price in their app before you start it.",
     waiting: "waiting for the client to accept",
     agreed: "the client agreed",

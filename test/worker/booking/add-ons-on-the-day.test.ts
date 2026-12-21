@@ -17,7 +17,7 @@ const path = `/api/tech/jobs/${JOB}/add-ons`;
 let job: Working;
 
 interface Listed {
-  offered: { code: string; price: number; in_kit: number | null; late: boolean }[];
+  offered: { code: string; price: number; in_kit: number | null; late: boolean; next_at: string | null }[];
   added: { code: string; price: number; from: string; agreed: boolean; link: unknown }[];
 }
 const listed = async () => (await job.get(path)).json<Listed>();
@@ -43,8 +43,19 @@ describe("what is offered", () => {
     await theVisit();
     expect(await listed()).toEqual({
       offered: [
-        { code: DYE.code, name: DYE.name, minutes: 30, price: DYE.price.amount, in_kit: null, late: false },
-        { code: SCALP.code, name: SCALP.name, minutes: 20, price: SCALP.price.amount, in_kit: null, late: false },
+        {
+          code: DYE.code,
+          name: DYE.name,
+          minutes: 30,
+          price: DYE.price.amount,
+          in_kit: null,
+          late: false,
+          next_at: null,
+        },
+        {
+          ...{ code: SCALP.code, name: SCALP.name, minutes: 20, price: SCALP.price.amount },
+          ...{ in_kit: null, late: false, next_at: null },
+        },
       ],
       added: [],
     });
@@ -84,8 +95,12 @@ describe("what is offered", () => {
       ...{ window_start: "2026-09-21T09:40:00.000Z", window_end: "2026-09-21T10:40:00.000Z" },
     });
     expect((await listed()).offered.map((each) => each.late)).toEqual([true, true]);
+    // Each names when the next visit starts, for the technician to see.
+    const nextAt = "2026-09-21T09:40:00.000Z";
+    expect((await listed()).offered.map((each) => each.next_at)).toEqual([nextAt, nextAt]);
     await next("2026-09-21T11:30:00.000Z", "2026-09-21T12:30:00.000Z");
     expect((await listed()).offered.map((each) => each.late)).toEqual([false, false]);
+    expect((await listed()).offered.map((each) => each.next_at)).toEqual([null, null]);
     await next("2026-09-21T09:40:00.000Z", "2026-09-21T10:40:00.000Z");
     expect((await add(DYE.code)).status).toBe(201);
   });

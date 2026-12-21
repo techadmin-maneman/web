@@ -14351,6 +14351,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "late": {
       "type": "boolean",
       "description": "It would run past the end of the day or into the drive to the next visit; it may be added all the same."
+    },
+    "next_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When the technician's next visit today starts, where it would run into it; null otherwise."
     }
   },
   "required": [
@@ -14359,7 +14370,8 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "minutes",
     "price",
     "in_kit",
-    "late"
+    "late",
+    "next_at"
   ],
   "additionalProperties": false
 }

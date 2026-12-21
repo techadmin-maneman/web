@@ -29,6 +29,9 @@ const AddOnOfferSchema = z
       description:
         "It would run past the end of the day or into the drive to the next visit; it may be added all the same.",
     }),
+    next_at: z.union([z.string(), z.null()]).openapi({
+      description: "When the technician's next visit today starts, where it would run into it; null otherwise.",
+    }),
   })
   .strict()
   .openapi("TechnicianAddOnOffer");
@@ -102,9 +105,9 @@ const takeOffRoute = techRoute({
   },
 });
 
-const offerOf = ({ code, name, minutes, price, inKit, late }: AddOnOffer) => ({
+const offerOf = ({ code, name, minutes, price, inKit, late, nextAt }: AddOnOffer) => ({
   ...{ code, name, minutes },
-  ...{ price: price.amount, in_kit: inKit, late },
+  ...{ price: price.amount, in_kit: inKit, late, next_at: nextAt },
 });
 
 export function registerTechAddOns(app: App): void {

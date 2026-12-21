@@ -13,7 +13,10 @@ export type Added = Read["added"][number];
 
 const PATH = `/api/tech/jobs/${JOB_ID}/add-ons`;
 
-export const DYE: Offered = { code: "dye", name: "Dye", minutes: 30, price: 80_000, in_kit: 2, late: false };
+export const DYE: Offered = {
+  ...{ code: "dye", name: "Dye", minutes: 30, price: 80_000 },
+  ...{ in_kit: 2, late: false, next_at: null },
+};
 export const SCALP: Offered = {
   code: "scalp_treatment",
   name: "Scalp treatment",
@@ -21,6 +24,7 @@ export const SCALP: Offered = {
   price: 50_000,
   in_kit: 3,
   late: false,
+  next_at: null,
 };
 
 /** What the visit may take and has taken, and what a write is refused with; a test sets either as it goes. */

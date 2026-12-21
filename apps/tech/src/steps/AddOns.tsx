@@ -43,6 +43,17 @@ const failedOf = (answer: { readonly status: number; readonly code: string }): F
 const priceOf = (price: number): string => (price === 0 ? copy.free : facts.inclGst(rupees(price)));
 
 /** Where one on the visit stands: waiting for the client's yes, booked, agreed, or its link paid or not. */
+/** The row's line with where its payment stands kept on one line: "sent · not paid" broken after "not" reads as paid. */
+function StateKept({ line, state }: { readonly line: string; readonly state: string }) {
+  if (!line.endsWith(state)) return line;
+  return (
+    <>
+      {line.slice(0, line.length - state.length)}
+      <span className={own.state}>{state}</span>
+    </>
+  );
+}
+
 function stateOf(addOn: AddedAddOn): string {
   if (!addOn.agreed) return copy.waiting;
   if (addOn.from === "booking") return copy.booked;
@@ -113,7 +124,11 @@ function AddSheet(props: {
             />
           )}
         </dl>
-        {offer.late && <ProblemCard title={copy.late}>{copy.lateLine}</ProblemCard>}
+        {offer.late && (
+          <ProblemCard title={copy.late(offer.next_at === null ? null : clock(offer.next_at))}>
+            {copy.lateLine(offer.next_at === null ? null : clock(offer.next_at))}
+          </ProblemCard>
+        )}
         <p className={classes(styles.body, styles.accepts)}>{copy.accepts}</p>
         {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
         <Button variant="primary" size="action" busy={busy} onClick={props.onAdd}>
@@ -176,7 +191,7 @@ function AddedRow(props: {
     <ListRow
       icon={ICONS.tick}
       title={addOn.name}
-      meta={copy.addedLine(priceOf(addOn.price), stateOf(addOn))}
+      meta={<StateKept line={copy.addedLine(priceOf(addOn.price), stateOf(addOn))} state={stateOf(addOn)} />}
       end={
         <span className={own.ends}>
           {mayResend(addOn) && (

@@ -58,6 +58,7 @@
     "It can’t be added again. Its payment link closes.": "इसे दोबारा नहीं जोड़ा जा सकता। इसका पेमेंट लिंक बंद हो जाएगा।",
     "Keep it": "रहने दें",
     "Ops will be told.": "ऑप्स को बताया जाएगा।",
+    "Ops will be told you may be late.": "ऑप्स को बताया जाएगा कि आपको देर हो सकती है।",
     "Remove": "हटाएँ",
     "Removing…": "हटा रहे हैं…",
     "Take it off": "हटा दें",
@@ -1055,6 +1056,10 @@
     {
       "match": "^Under ([^·]+) min$",
       "hi": "$1 मिनट से कम"
+    },
+    {
+      "match": "^Your next visit is at (.+)$",
+      "hi": "आपकी अगली विज़िट: $1"
     },
     {
       "match": "^(\\d[\\d:]* ?(?:am|pm)) today$",

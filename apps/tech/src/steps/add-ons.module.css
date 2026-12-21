@@ -7,6 +7,11 @@
   gap: var(--sp-16);
 }
 
+/* Where an add-on's payment stands, on one line: "sent · not paid" broken after "not" reads as paid. */
+.state {
+  white-space: nowrap;
+}
+
 .none {
   color: var(--ui-error);
 }
