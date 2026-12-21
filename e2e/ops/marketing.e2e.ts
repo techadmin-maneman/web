@@ -263,6 +263,17 @@ test("opens a campaign link's people by name, the person it tagged among them", 
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("counts in the people's title only those it lists, never someone since erased", async ({ page }) => {
+  const [kept] = STALL_PEOPLE.people;
+  await open(page, READ, { "GET /api/growth/marketing/people": json({ people: [kept] }) });
+  const table = brought(page).getByRole("table");
+  await table.getByRole("button", { name: channelNamed("society") }).click();
+  await rowOf(table, STALL).getByRole("button", { name: "2", exact: true }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByRole("rowheader")).toHaveText([/Rohan Mehra/]);
+  await expect(drawer).toHaveAccessibleName(copy.people.title(1, "leads", STALL));
+});
+
 test("says the people are on their way, that they did not come with another go, and when there are none", async ({
   page,
 }) => {
