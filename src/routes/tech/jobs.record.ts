@@ -21,9 +21,11 @@ import { type PieceField } from "../../domain/inventory/pieces.ts";
 import { progressOf } from "../../domain/field/job-card.ts";
 import { workableJob, type WorkableJob } from "../../domain/field/workable-job.ts";
 import { errorBody, type ErrorResponse, refuse } from "../../http/errors.ts";
+import { tasksBefore } from "../../http/task-board.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { timeOfUuidV7 } from "../../lib/uuidv7.ts";
 import { type JobEventKind } from "../../policy/in-job-steps.ts";
+import { type TaskExitHow } from "../../policy/tasks.ts";
 import { noShowWaitEnds } from "../../policy/no-show.ts";
 import { boundedPhoneTime } from "../../policy/phone-clock.ts";
 import { inputsIn } from "../../domain/cities/city-rules.ts";
@@ -54,10 +56,14 @@ export type StepBody =
   | { labelTaken: PieceField }
   | { refused: "not_paid" | "own_patch_not_accepted" };
 
+/** The steps that clear tasks of the client's, and how each exit says it went. */
+const CLEARS_TASKS: Partial<Record<JobEventKind, TaskExitHow>> = { outcome: "visit_done" };
+
 /**
  * One in-job step: check it, land it once, and record what it does with the event.
  * What a step keeps of its own, `afterRecorded` does once it has landed, first time
  * or replayed, told which; called again, it changes nothing it kept the first time.
+ * A step that closes the visit records each of the client's tasks it cleared, by this technician.
  */
 export async function step(
   c: Ctx,
@@ -77,9 +83,14 @@ export async function step(
   if ("refused" in built && (built.refused === "not_paid" || built.refused === "own_patch_not_accepted")) {
     return refuse(c, built.refused);
   }
+  const by = `technician:${technicianOf(c).technicianId}`;
+  const clears = CLEARS_TASKS[kind];
+  const cleared = clears === undefined ? null : { person: job.personId, how: clears, by };
+  const recordExits = cleared === null ? () => Promise.resolve() : await tasksBefore(c, cleared);
   const landing = await recordStep(c, job, kind, built);
   if (!landing.ok) return c.json(refusalOf(c, landing), 409);
   if (afterRecorded !== undefined) await afterRecorded(job, landing.accepted);
+  await recordExits();
   return c.json(landing.accepted, 202);
 }
 

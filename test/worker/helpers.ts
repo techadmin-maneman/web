@@ -389,9 +389,13 @@ export async function request(
   return response;
 }
 
+/** Whether a batch changed anything: a batch of reads alone, as the board's, is not the change it waits for. */
+export const wroteSomething = (results: readonly D1Result[]): boolean =>
+  results.some((result) => result.meta.changes > 0);
+
 /**
- * The database, failing every statement prepared after its first batch has committed, as a connection D1 loses
- * between two calls does: what a route does once its change is written can be seen to fail loudly, or not at all.
+ * The database, failing every statement prepared after its first batch that writes has committed, as a connection D1
+ * loses between two calls does: what a route does once its change is written can be seen to fail loudly, or not at all.
  */
 export function failingAfterTheFirstBatch(db: D1Database): D1Database {
   let committed = false;
@@ -402,7 +406,7 @@ export function failingAfterTheFirstBatch(db: D1Database): D1Database {
     },
     batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
       const results = await db.batch<T>(statements);
-      committed = true;
+      if (wroteSomething(results)) committed = true;
       return results;
     },
   };

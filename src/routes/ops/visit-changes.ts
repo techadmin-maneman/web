@@ -10,7 +10,7 @@ import type { Context } from "hono";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import type { AuditEntry } from "../../domain/platform/audit.ts";
 import { waiveCheckIn } from "../../domain/visits/check-ins.ts";
-import { closeByHand, fitAskedOf } from "../../domain/visits/hand-close.ts";
+import { closeByHand, fitAskedOf, personOfVisit } from "../../domain/visits/hand-close.ts";
 import {
   changeableVisitFor,
   changeTerms,
@@ -26,6 +26,7 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { json } from "../../http/openapi.ts";
 import { linkDepsOf, queueMessage } from "../../http/queue-message.ts";
 import { withinRouteReach } from "../../http/staff-access.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 import { REASON_MAX_CHARS } from "../../policy/decision-reasons.ts";
 
 const visitParams = z.object({ id: z.uuid().openapi({ description: "The visit's ID." }) });
@@ -354,7 +355,11 @@ async function closeForTechnician(c: Context<AppEnv>, visitId: string, asked: z.
     waits: (await opsInputs(c)).noShowWaitMin,
     clientSignOff: c.var.config.settings.clientSignOff,
   };
-  const closed = await closeByHand(c.env.DB, linkDepsOf(c), close, deps.now());
+  const cleared = {
+    person: await personOfVisit(c.env.DB, visitId),
+    how: asked.outcome === "no_show" ? "other" : "visit_done",
+  } as const;
+  const closed = await clearingTasks(c, cleared, () => closeByHand(c.env.DB, linkDepsOf(c), close, deps.now()));
   if (closed.kind === "closed") {
     log.info("visit_closed_by_hand", { appointment_id: visitId, outcome: asked.outcome });
     return c.json({ visit_id: visitId, status: closed.status, duration_minutes: closed.durationMinutes }, 200);

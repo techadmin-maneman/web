@@ -161,6 +161,19 @@ describe("a technician's steps", () => {
     expect(await statusOf(TODAY_JOB)).toBe("completed");
   });
 
+  it("take a visit left open off the board as done, by the technician who closed it", async () => {
+    // Worked from 13:02 with no signal, and sent the next day, once the visit was left open on the board.
+    const sentAt = minutesAfterStart(24 * 60 + 90);
+    await work(sentAt, TODAY_JOB, UP_TO_THE_OUTCOME);
+    const closed = await postAt(sentAt, `/api/tech/jobs/${TODAY_JOB}/outcome`, { outcome: "done" }, uuidv7At(80));
+    expect(closed.status).toBe(202);
+
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "visit_left_open", subject_id: TODAY_JOB, how: "visit_done", closed_by: `technician:${IMRAN}` },
+    ]);
+  });
+
   it("close a partial job as terminated, with the technician's reason", async () => {
     const sentAt = minutesAfterStart(90);
     await work(sentAt, TODAY_JOB, UP_TO_THE_OUTCOME);

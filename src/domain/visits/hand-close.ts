@@ -187,6 +187,15 @@ async function settleOneVisit(db: D1Database, deps: LinkDeps, job: ClosingJob, n
   }
 }
 
+/** Whose visit it is; null for one not found. */
+export async function personOfVisit(db: D1Database, visitId: string): Promise<string | null> {
+  const visit = await db
+    .prepare("SELECT person_id FROM appointments WHERE id = ?1")
+    .bind(visitId)
+    .first<{ person_id: string }>();
+  return visit?.person_id ?? null;
+}
+
 /** Closes the visit as ops say it went, once: refused for a visit already closed, still to come, or not ours. */
 export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClose, now: Date): Promise<HandClosed> {
   const visit = await db

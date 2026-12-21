@@ -46,34 +46,52 @@ function figuresOf(c: Context<AppEnv>, inputs: OpsInputs) {
   };
 }
 
+/** Who cleared one client's tasks, and how: what each exit a clearing action writes says. */
+interface Clearing {
+  readonly person: string | null;
+  readonly how: TaskExitHow;
+  readonly by?: string | null;
+  readonly reason?: string | null;
+}
+
 /**
  * Does an action that may clear some of one client's tasks, and writes an exit for each it cleared, how it says and by
  * whoever did it (docs/decisions/0432-task-exits.md): their whole board, every group and place, read before and after.
  * One about nobody known clears nothing of anyone's.
  */
-export async function clearingTasks<T>(
-  c: Context<AppEnv>,
-  cleared: {
-    readonly person: string | null;
-    readonly how: TaskExitHow;
-    readonly by?: string | null;
-    readonly reason?: string | null;
-  },
-  work: () => Promise<T>,
-): Promise<T> {
+export async function clearingTasks<T>(c: Context<AppEnv>, cleared: Clearing, work: () => Promise<T>): Promise<T> {
+  const recordExits = await tasksBefore(c, cleared);
+  const done = await work();
+  await recordExits();
+  return done;
+}
+
+/**
+ * Reads one client's board before an action that runs in steps, and gives what writes an exit for each task gone once
+ * it is done, as clearingTasks does. An action that stops short records nothing.
+ */
+export async function tasksBefore(c: Context<AppEnv>, cleared: Clearing): Promise<() => Promise<void>> {
   const { person } = cleared;
-  if (person === null) return work();
+  if (person === null) return () => Promise.resolve();
   const inputs = await opsInputs(c);
   const read = () =>
     outstandingTasks(c.env.DB, c.var.deps.now(), inputs.taskSlaHours, { ...figuresOf(c, inputs), person });
   const before = await read();
-  const done = await work();
-  const after = await read();
-  const now = c.var.deps.now();
-  const gone = tasksGone(before.tasks, after.tasks, { now, lapseDays: inputs.taskLapseDays });
   const by = cleared.by === undefined ? exitActorOf(actorOf(c)) : cleared.by;
-  await recordTaskExits(c.env.DB, gone, { how: cleared.how, by, at: now, reason: cleared.reason ?? null });
-  return done;
+  // The action is done by then: exits not written fail nothing of it, and the night's look writes them, by System.
+  return async () => {
+    try {
+      const after = await read();
+      const now = c.var.deps.now();
+      const gone = tasksGone(before.tasks, after.tasks, { now, lapseDays: inputs.taskLapseDays });
+      await recordTaskExits(c.env.DB, gone, { how: cleared.how, by, at: now, reason: cleared.reason ?? null });
+    } catch (error) {
+      c.var.log.warn("task_exits_not_written", {
+        how: cleared.how,
+        error: error instanceof Error ? error.name : "unknown",
+      });
+    }
+  };
 }
 
 /** The groups of the caller's own departments; every group while the Staff list is not enforced. */

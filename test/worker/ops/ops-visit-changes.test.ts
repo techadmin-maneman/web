@@ -411,6 +411,22 @@ describe("POST /api/visits/:id/close", () => {
     expect(waiting).toMatchObject([{ id: VISIT, detail: `service ${reason}` }]);
   });
 
+  it("takes a visit left open off the board as done, by whoever closed it", async () => {
+    const yesterday = (time: string) => new Date(`2026-09-20T${time}:00+05:30`).toISOString();
+    await visit("service", yesterday("09:00"));
+
+    const answer = await close(
+      {},
+      { outcome: "done", started_at: yesterday("09:20"), ended_at: yesterday("10:50"), reason: "Phone lost" },
+    );
+    expect(answer.status).toBe(200);
+
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "visit_left_open", subject_id: VISIT, how: "visit_done", closed_by: "ops@localhost" },
+    ]);
+  });
+
   it("closes a one visit as done on the product chosen at its piece step, and sends its payment link", async () => {
     await visit("first_fit", THIS_MORNING, "in_progress");
     const piece = { ...PIECE, product: "natural" };
