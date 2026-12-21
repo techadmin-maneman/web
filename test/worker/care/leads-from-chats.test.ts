@@ -141,7 +141,7 @@ describe("a first message", () => {
           return typeof value === "function" ? (value.bind(db) as unknown) : value;
         }
         return (sql: string) => {
-          if (sql.includes("FROM conversations wc JOIN people p")) throw new Error("D1 is away");
+          if (sql.includes("SELECT wc.person_id FROM conversations wc")) throw new Error("D1 is away");
           return db.prepare(sql);
         };
       },

@@ -7,6 +7,7 @@ import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { REACHED_THEM } from "../../policy/leads.ts";
 import { AUTO_REPLY } from "../care/after-hours.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
+import { personOfNumberSql } from "../../lib/second-numbers.ts";
 import { leadSql } from "../clients/leads.ts";
 import { latestConsentSql } from "../privacy/consents.ts";
 
@@ -44,14 +45,15 @@ const WROTE_FIRST = (person: string): string => `(EXISTS (SELECT 1 FROM leads w 
   AND NOT EXISTS (SELECT 1 FROM leads s WHERE s.person_id = ${person} AND s.source IN ('form', 'tryon')))`;
 
 /**
- * The lead who wrote to us first from the number `mobileE164`, by their chat; null for anyone else, whose message clears
- * none of their tasks.
+ * The lead who wrote to us first from the number `mobileE164`, by their chat there, or by the number where it has none
+ * yet, as their message will be filed; null for anyone else, whose message clears none of their tasks.
  */
 export async function leadWhoWroteFirst(db: D1Database, mobileE164: string): Promise<string | null> {
   return db
     .prepare(
-      `SELECT p.id FROM conversations wc JOIN people p ON p.id = wc.person_id
-        WHERE wc.mobile_e164 = ?1 AND ${leadSql("p")} AND ${WROTE_FIRST("p.id")}`,
+      `SELECT p.id FROM people p
+        WHERE p.id = COALESCE((SELECT wc.person_id FROM conversations wc WHERE wc.mobile_e164 = ?1), ${personOfNumberSql("?1")})
+          AND ${leadSql("p")} AND ${WROTE_FIRST("p.id")}`,
     )
     .bind(mobileE164)
     .first<string>("id");
