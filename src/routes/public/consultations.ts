@@ -52,7 +52,7 @@ import { addressOf } from "../schemas/address.ts";
 import { AddressSaveSchema, RequiredFlatSchema } from "../schemas/address.ts";
 import { AttributionSchema } from "../schemas/attribution.ts";
 import { bookedOnSite, bookFromForm, joinWaitlistFromForm } from "./forms.ts";
-import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
+import { AddOnCodesSchema, FormStartSchema, startOnDate } from "../schemas/booking.ts";
 import { BookedQuestionsSchema } from "../schemas/hair-questions.ts";
 import { PersonKeySchema } from "../schemas/usage.ts";
 import { PincodeSchema } from "../schemas/service-area.ts";
@@ -156,6 +156,11 @@ const ConsultationRequestSchema = z
     address: TypedAddressSchema,
     one_visit: OneVisitRequestSchema,
     own_patch: OwnPatchRequestSchema,
+    add_ons: AddOnCodesSchema.optional().openapi({
+      description:
+        "The add-ons with the service of their own patch, by code (docs/decisions/0431-add-ons.md), their minutes " +
+        "and prices added. Only with own_patch; refused, not_bookable, where one is not offered.",
+    }),
     number_code_id: NumberCodeSchema,
     discount_code: z
       .string()
@@ -178,6 +183,10 @@ const ConsultationRequestSchema = z
   .refine((body) => body.own_patch !== true || (body.one_visit !== true && body.discount_code === undefined), {
     message: "a service of their own patch is neither one visit nor takes a code",
     path: ["own_patch"],
+  })
+  .refine((body) => (body.add_ons ?? []).length === 0 || body.own_patch === true, {
+    message: "add-ons go only with a service of their own patch",
+    path: ["add_ons"],
   });
 
 const WaitlistRequestSchema = z
@@ -380,6 +389,7 @@ export function registerConsultations(app: App): void {
         source: "site_booking",
         notice: body.notice ?? null,
         plan: body.own_patch === true ? "own_patch" : planOf(body.one_visit),
+        addOns: body.add_ons ?? [],
         discountCode: body.discount_code ?? null,
         numberCodeId: body.number_code_id ?? null,
       }),

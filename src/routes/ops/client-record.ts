@@ -40,8 +40,9 @@ import { ourPatchOf } from "../../domain/clients/worn-patches.ts";
 import { cityOfClient } from "../../domain/clients/said-city.ts";
 import { AdvanceOfferSchema, advanceOfferOf } from "../schemas/advance-link.ts";
 import { ClientInvoiceSchema, ClientPaymentLinkSchema } from "../schemas/client-billing.ts";
+import { serviceIntervalOf } from "../../domain/clients/service-interval.ts";
 import { AutoRefundSchema, autoRefundOf } from "../schemas/auto-refunds.ts";
-import { CurrentPatchSchema, OurPatchSchema } from "../schemas/current-patch.ts";
+import { PATCH_CARD } from "../schemas/current-patch.ts";
 import { CreditOriginsSchema } from "../schemas/credits.ts";
 import { nextVisitFacts, type NextOffer } from "../../domain/visits/next-visit.ts";
 import { opsInputs, stageDays } from "../../http/ops-inputs.ts";
@@ -167,14 +168,7 @@ const ClientRecordSchema = z
     ...NUMBER_STANDING,
     address: z.union([ClientAddressSchema, z.null()]).openapi({ description: "The address visits go to now." }),
     ...CITY_AND_BIRTH_YEAR,
-    current_patch: z.union([CurrentPatchSchema, z.null()]).openapi({
-      description:
-        "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have " +
-        "fitted them, as they wear ours.",
-    }),
-    our_patch: z
-      .union([OurPatchSchema, z.null()])
-      .openapi({ description: "Ours, which they wear; null until we fit them." }),
+    ...PATCH_CARD,
     credits: z
       .union([
         z
@@ -218,7 +212,7 @@ const ClientRecordSchema = z
       .openapi({ description: "The packages they may be put on: those sold today, and their own." }),
     advance: z.union([AdvanceOfferSchema, z.null()]).openapi({
       description:
-        "What an advance link sent now would be; null while one of theirs is open, or paid and kept (ADR 0429).",
+        "What an advance link sent now would be; null while one of theirs is open, or paid and kept (ADR 0432).",
     }),
     auto_refunds: z
       .array(AutoRefundSchema)
@@ -329,7 +323,8 @@ export function registerOpsClientRecord(app: App): void {
     }
 
     const sheet = jobSheet(db);
-    const next = opsInputs(c).then((inputs) => nextVisitFacts(db, id, now, inputs.nextVisitDays));
+    const inputs = opsInputs(c);
+    const next = inputs.then((set) => nextVisitFacts(db, id, now, set.nextVisitDays));
     const onPackage = packageOfRecord(db, id, indiaDate(now));
     const extras = Promise.all([
       creditOrigins(db, id, now),
@@ -338,12 +333,13 @@ export function registerOpsClientRecord(app: App): void {
       leadSince(db, id),
       isNotAClient(db, id),
       numbersBeside(db, id),
-      Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
+      Promise.all([currentPatchOf(db, id), inputs]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
       cityOfClient(db, id),
       isLead(db, id),
       routeReach(c).then((reach) => numberStanding(db, id, reach)),
     ]);
     const advance = advanceQuoteOf(db, id, now).then(advanceOfferOf);
+    const everyAsked = inputs.then((set) => serviceIntervalOf(db, id, set.nextVisitDays.horizon));
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
       creditBalance(db, id, now),
@@ -375,6 +371,7 @@ export function registerOpsClientRecord(app: App): void {
         city,
         birth_year: person.birth_year,
         ...{ current_patch: currentPatch, our_patch: ourPatch },
+        service_every: await everyAsked,
         credits: credits.visits > 0 ? { visits: credits.visits, earliest_expiry: credits.earliestExpiry, from } : null,
         visits,
         payments,

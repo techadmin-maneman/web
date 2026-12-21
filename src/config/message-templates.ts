@@ -41,7 +41,7 @@ export const TEMPLATES = {
   // A payment link ops made (docs/decisions/0300-payment-links-on-whatsapp.md): {{2}} the amount, {{3}} what it pays
   // for, {{4}} until when, {{5}} our address for it, which the approved template draws as its button.
   payment_link_v1: "Hi {{1}}, here's your payment link.\n{{2}} for your {{3}}. Pay by {{4}}: {{5}}",
-  // An advance link (docs/decisions/0429-an-advance-on-the-fit.md), as a payment link's: {{3}} the fit it goes towards.
+  // An advance link (docs/decisions/0432-an-advance-on-the-fit.md), as a payment link's: {{3}} the fit it goes towards.
   advance_link_v1:
     "Hi {{1}}, here's your advance link.\n{{2}} towards your {{3}}, refundable in full until the fit. Pay by {{4}}: {{5}}",
   // The receipt for a one visit paid by its link once the client is fitted: {{2}} the hair system.

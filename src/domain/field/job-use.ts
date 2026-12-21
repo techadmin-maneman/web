@@ -8,7 +8,7 @@
 import type { VisitType } from "../../config/visit-types.ts";
 import { useStillToRecord } from "../../policy/stock.ts";
 import { allConsumables, type Consumable } from "../inventory/consumables.ts";
-import { serviceOfJob } from "../inventory/expected-use.ts";
+import { addOnUse, serviceOfJob } from "../inventory/expected-use.ts";
 import { hairSystemSpecs } from "../inventory/hair-systems.ts";
 import { givenBackToLots, lotMoves, soonestFirst, type LotTake } from "../inventory/stock-lots.ts";
 import { usedLinesOf, type UsedLine } from "./job-event-bodies.ts";
@@ -43,15 +43,20 @@ function usedIn(body: unknown, consumables: readonly Consumable[]): Used[] {
   return [...used.values()];
 }
 
-/** What the job's service is expected to use, by consumable. */
+/** What the job's service and its add-ons are expected to use, by consumable. */
 async function expectedOf(
   db: D1Database,
   job: { readonly id: string; readonly type: VisitType },
 ): Promise<Map<string, number>> {
   const service = await serviceOfJob(db, job);
   const { results } = await db
-    .prepare("SELECT consumable_code, quantity FROM consumable_usage WHERE visit_type = ?1 AND tier = ?2")
-    .bind(service.visitType, service.tier)
+    .prepare(
+      `SELECT code AS consumable_code, SUM(quantity) AS quantity FROM (
+         SELECT consumable_code AS code, quantity FROM consumable_usage WHERE visit_type = ?1 AND tier = ?2
+         UNION ALL ${addOnUse("?3")})
+       GROUP BY code`,
+    )
+    .bind(service.visitType, service.tier, job.id)
     .all<{ consumable_code: string; quantity: number }>();
   return new Map(results.map((row) => [row.consumable_code, row.quantity]));
 }

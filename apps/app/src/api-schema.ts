@@ -3276,8 +3276,8 @@ export interface paths {
                 query?: {
                     /** @description The wording the app showed. An app that says none is one from when there was only the first */
                     wording?: "2026-12-14" | "2026-12-20";
-                    /** @description The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent. One that is not the visit's price agrees to the line alone */
-                    price?: number;
+                    /** @description The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent, or none where it is 0. One that is not what the visit costs them agrees to the line alone */
+                    price?: number | null;
                 };
                 header?: never;
                 path?: never;
@@ -3320,6 +3320,100 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "session_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/add-ons/{appointment}/{code}/agree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree to an add-on added at the visit */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description The price the app showed, in paise, GST included; 0 where a credit or code covers it. */
+                    price?: number | null;
+                };
+                header?: never;
+                path: {
+                    appointment: string;
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Agreed, now or before; its payment link sent where there is anything to pay */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: not waiting for them at that price, or the visit closed */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -5328,6 +5422,8 @@ export interface paths {
                     moving?: string;
                     /** @description A consultation and fit in one visit, asked as a first fit by a client who may book a consultation: held for both, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
                     one_visit?: "true" | "false";
+                    /** @description The add-ons asked with the visit, by code, comma-separated: each start has room for them too. */
+                    add_ons?: string;
                 };
                 header?: never;
                 path?: never;
@@ -5469,6 +5565,8 @@ export interface paths {
                         moving?: string;
                         /** @description A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
                         one_visit?: boolean;
+                        /** @description The add-ons with the visit, by code (docs/decisions/0431-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move. */
+                        add_ons?: string[];
                     };
                 };
             };
@@ -5536,7 +5634,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_bookable: this kind of visit, this service, or that day, is not open to the client; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to */
+                /** @description not_bookable: this kind of visit, this service, or that day, is not open to the client, or an add-on is asked for where it is not offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -7336,6 +7434,8 @@ export interface components {
             next_visit: components["schemas"]["VisitSummary"] | null;
             /** @description While a service of a patch we did not supply is booked or under way: whether they have accepted that we cannot guarantee it, as Home asks. Null for anyone with none. */
             own_patch: components["schemas"]["OwnPatchAsked"] | null;
+            /** @description The add-ons the technician added at their visit under way, none taken off: each to agree to, then to pay for. Empty for none. */
+            add_ons_asked: components["schemas"]["AddOnAsked"][];
             /** @description Which of the questions before a visit to ask: from the booking of a consultation, a first fit or a service of their own hair patch until it starts, each only where we do not have the answer. Null for none. */
             questions: {
                 /** @description Their hair loss stage. */
@@ -7454,6 +7554,12 @@ export interface components {
                 one_visit: {
                     /** @description How long it is held: both visits'. */
                     minutes: number;
+                    /** @description The add-ons offered with it (docs/decisions/0431-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit. */
+                    add_ons: {
+                        code: string;
+                        name: string;
+                        minutes: number;
+                    }[];
                 } | null;
                 /** @description What the app offers next, with nothing booked, for the booking sheet to open with: the first fit once the consultation is done, from the lead time and in the consultation's window; or the next service on its due day, in the last visit's window, or the replacement where the piece falls due first, on the earlier of its own due day and the service's (ADR 0086). */
                 next: {
@@ -7589,6 +7695,8 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
+            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md). */
+            add_ons: string[];
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
             /** @description Paid for ahead, or covered by a visit credit: the visit's Prepaid. */
@@ -7713,9 +7821,15 @@ export interface components {
             list_price: components["schemas"]["FitPrice"] | null;
             /** @description The price in its parts: the hair system, the code taken off it, and the package's service visit. */
             parts: components["schemas"]["PriceParts"] | null;
+            /** @description The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md). */
+            add_ons: {
+                code: string;
+                name: string;
+                price: components["schemas"]["FitPrice"];
+            }[];
             /** @description The discount code on the visit; null for none. */
             code: string | null;
-            /** @description In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0429-an-advance-on-the-fit.md); null for none. */
+            /** @description In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0432-an-advance-on-the-fit.md); null for none. */
             advance: number | null;
         };
         FitPrice: {
@@ -7741,18 +7855,32 @@ export interface components {
         OwnPatchAsked: {
             accepted: boolean;
             changed: {
-                /** @description In paise, GST included. */
+                /** @description In paise, GST included; 0 where a free service visit or a code covers it. */
                 price: number;
                 /** @description How long the service takes. */
                 minutes: number;
                 /**
-                 * @description Its payment link: to_pay, no_link until Razorpay has made one, or paid.
+                 * @description Its payment link: to_pay, no_link until Razorpay has made one, paid, or free where there was nothing to pay.
                  * @enum {string}
                  */
-                payment: "to_pay" | "no_link" | "paid";
+                payment: "to_pay" | "no_link" | "paid" | "free";
                 /** @description The link, while it takes payment. */
                 url: string | null;
             } | null;
+        };
+        AddOnAsked: {
+            appointment_id: string;
+            code: string;
+            name: string;
+            /** @description How much longer the visit takes for it. */
+            minutes: number;
+            /** @description In paise, GST included; 0 where a credit or code covers it. */
+            price: number;
+            agreed: boolean;
+            /** @description Null until they agree; then to_pay, no_link until Razorpay has made one, paid, or free. */
+            payment: ("to_pay" | "no_link" | "paid" | "free") | null;
+            /** @description The link, while it takes payment. */
+            url: string | null;
         };
         /** @description A consultation done: its day, who came, and the hair system recommended there. */
         Consulted: {
@@ -7813,6 +7941,8 @@ export interface components {
             price: components["schemas"]["Price"];
             /** @description A first fit's and a replacement's price in its parts; null for any other visit. */
             parts: components["schemas"]["PriceParts"] | null;
+            /** @description The add-ons on offer with it, at their prices tomorrow (docs/decisions/0431-add-ons.md); none for a demo, or while none has a price and minutes. */
+            add_ons: components["schemas"]["AddOn"][];
         };
         /** @description Its price tomorrow, the first day it can be booked. */
         Price: {
@@ -7821,6 +7951,12 @@ export interface components {
             /** @description In paise, GST included: what the client pays. */
             amount: number;
             gst_percent: number;
+        };
+        AddOn: {
+            code: string;
+            name: string;
+            minutes: number;
+            price: components["schemas"]["Price"];
         };
         TheirPatchNow: {
             /** @description Null while nobody has said. */
@@ -8119,6 +8255,8 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
+            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md). */
+            add_ons: string[];
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
             /** @description Paid for ahead, or covered by a visit credit: the visit's Prepaid. */
@@ -8783,6 +8921,8 @@ export interface components {
             type: "consultation" | "first_fit" | "service" | "replacement";
             service: components["schemas"]["VisitService"];
             price: components["schemas"]["Price"] & unknown;
+            /** @description The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0431-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked. */
+            add_ons: components["schemas"]["AddOn"][];
             /** @description The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it. */
             change_notice_hours: number;
             /**
@@ -8913,6 +9053,8 @@ export interface components {
                 /** @description The price before the code; price is what is left, with GST on it. */
                 list_price: components["schemas"]["Price"] | null;
             } | null;
+            /** @description The add-ons held with it (docs/decisions/0431-add-ons.md), each its part of service.minutes and price, which are the whole. */
+            add_ons: components["schemas"]["AddOn"][];
         };
         Booking: {
             /** Format: uuid */

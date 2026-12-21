@@ -24,7 +24,7 @@ export const stageSql = (alias: string, grace: string, today: string): string =>
       CASE WHEN EXISTS (SELECT 1 FROM appointments c
         WHERE c.person_id = ${alias}.id AND c.deleted_at IS NULL AND c.status = 'completed' AND c.type = 'consultation'
           AND c.window_start IS NOT NULL AND c.window_end IS NOT NULL) THEN 'consulted' ELSE 'lead' END
-    WHEN date(last.fitted, '+330 minutes', '+' || (${everyDaysSql(`${alias}.package`)} + ${grace} + 1) || ' days')
+    WHEN date(last.fitted, '+330 minutes', '+' || (${everyDaysSql(`${alias}.package`, `${alias}.service_every_days`)} + ${grace} + 1) || ' days')
       > ${today} THEN 'active'
     ELSE 'fitted' END
   FROM (SELECT MAX(a.window_start) AS fitted FROM appointments a

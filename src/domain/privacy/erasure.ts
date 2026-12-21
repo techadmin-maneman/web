@@ -101,7 +101,8 @@ export async function stillToErase(db: D1Database, personId: string): Promise<bo
 }
 
 /** A visit's payment link not yet paid, of the person `?1`. */
-const UNPAID_VISIT_LINKS = `FROM payment_links l JOIN appointments a ON a.id = l.appointment_id
+const UNPAID_VISIT_LINKS = `FROM payment_links l JOIN appointments a
+  ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
   WHERE a.person_id = ?1 AND l.paid_at IS NULL`;
 
 /** A booking of the person `?1` that ops sent a payment link for, not yet paid, and still open at `?2`. */

@@ -17,7 +17,7 @@ export const PAYMENT_LINK_KEYS = [
  * knows of the visit in time; how long a custom order's link takes payment once it is made; and how many days after
  * the day it is sent a one visit's link stays open, none to begin with, as the one visit is paid the same day
  * (src/policy/one-visit.ts); the share of the recommended hair system's fit price an advance asks for, and how long its
- * link takes payment (docs/decisions/0429-an-advance-on-the-fit.md). Ops set them in Settings.
+ * link takes payment (docs/decisions/0432-an-advance-on-the-fit.md). Ops set them in Settings.
  */
 export type PaymentLinks = Readonly<Record<(typeof PAYMENT_LINK_KEYS)[number], number>>;
 

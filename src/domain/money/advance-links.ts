@@ -1,4 +1,4 @@
-// An advance on the fit (docs/decisions/0429-an-advance-on-the-fit.md): a share of the recommended hair system's fit
+// An advance on the fit (docs/decisions/0432-an-advance-on-the-fit.md): a share of the recommended hair system's fit
 // price, asked of Razorpay by a link texted to the client, one at a time; once Razorpay says it is paid, the payment
 // recorded as the client's, of kind 'advance', which the fit's price is then net of.
 
@@ -170,11 +170,11 @@ function advanceOffVisit(
 export const advanceBackFrom = (db: D1Database, appointmentId: string, at: string) =>
   db.prepare("UPDATE advance_links SET fit_id = NULL, updated_at = ?2 WHERE fit_id = ?1").bind(appointmentId, at);
 
-/** A hold's price less the advance, and the advance it names. */
-export const heldNetOf = (price: Price, advance: AdvanceOff | null) => ({
-  price: lessAdvance(price, advance),
-  advanceLinkId: advance?.id ?? null,
-});
+/** A hold's price less the client's kept advance where the hold is a new first fit's, and the advance it names. */
+export async function heldNetOf(db: D1Database, personId: string, price: Price, firstFit: boolean) {
+  const advance = firstFit ? await unusedAdvanceOf(db, personId) : null;
+  return { price: lessAdvance(price, advance), advanceLinkId: advance?.id ?? null };
+}
 
 /**
  * An advance link for the client's recommended hair system, priced on the day in their city, asked of Razorpay and

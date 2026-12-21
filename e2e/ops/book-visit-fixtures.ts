@@ -40,6 +40,7 @@ export const WINDOWS = {
   pays: "link",
   advance: null,
   credits: 0,
+  add_ons: [],
   owed: [],
   days: [
     {

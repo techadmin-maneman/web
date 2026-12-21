@@ -45,7 +45,7 @@ import { lateFeeOn, type Price } from "../money/price-book.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
 import { bookedMinutes } from "../booking/occupancy.ts";
 import { visitBegun } from "./visit-begun.ts";
-import { PAYMENT_HELD, statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, VISIT_NOT_BEGUN, visitOwnPayment } from "../../config/statuses.ts";
 import { cityOfVisit } from "../cities/cities.ts";
 
 export interface ChangeableVisit {
@@ -132,7 +132,7 @@ export async function visitPayment(db: D1Database, visitId: string): Promise<Vis
   const row = await db
     .prepare(
       `SELECT id, razorpay_payment_id, amount - refunded_amount AS paid, method FROM payments
-       WHERE appointment_id = ?1 AND kind = 'visit' AND ${statusIn("status", PAYMENT_HELD)} ORDER BY captured_at LIMIT 1`,
+       WHERE appointment_id = ?1 AND ${visitOwnPayment("payments")} AND ${statusIn("status", PAYMENT_HELD)} ORDER BY captured_at LIMIT 1`,
     )
     .bind(visitId)
     .first<{ id: string; razorpay_payment_id: string; paid: number; method: string | null }>();

@@ -26,6 +26,7 @@ import { recordBookingConsents } from "../privacy/booking-consents.ts";
 import { customOrderPaid } from "./custom-order-links.ts";
 import { linkPaid } from "./payment-links-paid.ts";
 import { refundIfUnserviced } from "./visit-given-back.ts";
+import { refundIfTakenOff } from "./add-on-taken-off.ts";
 import { recordPayment } from "./payments.ts";
 import { catchUpSettlements, readSettlementFees } from "./razorpay-settlements.ts";
 import { ASKS } from "./refunds.ts";
@@ -232,8 +233,9 @@ async function holdsToAsk(db: D1Database, now: Date): Promise<HoldToAsk[]> {
 async function linksToAsk(db: D1Database, now: Date): Promise<LinkToAsk[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.id, l.appointment_id, a.person_id, l.razorpay_link_id
-       FROM payment_links l JOIN appointments a ON a.id = l.appointment_id
+      `SELECT l.id, coalesce(l.appointment_id, l.add_on_appointment_id) AS appointment_id, a.person_id,
+         l.razorpay_link_id
+       FROM payment_links l JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
        WHERE l.paid_at IS NULL AND l.created_at > ?1 AND l.razorpay_link_id IS NOT NULL AND l.sent_at <= ?2
          AND (l.payment_checked_at IS NULL OR l.payment_checked_at <= ?3)
        ORDER BY l.payment_checked_at IS NOT NULL, l.payment_checked_at, l.created_at
@@ -415,6 +417,7 @@ async function askAboutLink(db: D1Database, deps: CatchUpDeps, link: LinkToAsk, 
   if (paid === null) return false;
   const heard = await heardCaptured(db, paid.payment.id);
   await linkPaid(db, { link: paid.link, payment: paid.payment }, deps.hashSalt, now);
+  await refundIfTakenOff(db, deps, link.id, now);
   await refundIfUnserviced(db, deps, link.appointment_id, now);
   if (!heard) {
     const paidFor = `visit ${link.appointment_id}`;

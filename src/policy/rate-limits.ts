@@ -103,7 +103,7 @@ export const RATE_LIMITS = {
   // A one visit's payment link texted again from the technician's phone, so a tap cannot flood the client
   // (docs/decisions/0246-closed-and-sent-back.md).
   "payment_link_resend:visit": { per: "day", limit: 3 },
-  // An advance's link texted again from a demo's close, the same (docs/decisions/0429-an-advance-on-the-fit.md).
+  // An advance's link texted again from a demo's close, the same (docs/decisions/0432-an-advance-on-the-fit.md).
   "advance_link_resend:visit": { per: "day", limit: 3 },
   // A discount code checked, right or wrong, so none can be found by guessing (docs/decisions/0108-discount-codes.md).
   "discount_code:ip": { per: "hour", limit: CODE_CHECKS.perAddressHourly },

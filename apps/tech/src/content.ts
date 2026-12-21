@@ -472,6 +472,9 @@ function opensAt(unlocksAt: string, now: Date = apiDate()): string {
   return `Open since ${timeAndDay(unlocksAt, now)}. Go back and open the job again.`;
 }
 
+/** A name ops typed, inside a sentence: its first capital lowered where the word goes on in small letters ("UV" kept). */
+const inLine = (name: string) => (/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name);
+
 /** A length as the board writes it, the visit's booked length and the time a job took alike: "45 min", "3 h", "1 h 30 min". */
 function lengthOf(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -908,6 +911,8 @@ export const steps = localised({
     doneBy: (minutes: number, time: string) => `${minutes === 60 ? "1 hour" : lengthOf(minutes)}, done by ${time}`,
     price: "Price",
     inclGst: (price: string) => `${price} incl. GST`,
+    /** Priced at nothing: a free service visit they hold covers it. */
+    free: "Free, with their free visit",
     payment: "Payment",
     byLink: "By link, when they agree",
     accepts: "The client accepts our care line and the price in their app before you start.",
@@ -917,6 +922,7 @@ export const steps = localised({
     sure: {
       title: "Change this demo to a service?",
       body: (price: string) => `It can’t be changed back. The client gets a payment link for ${price} when they agree.`,
+      free: "It can’t be changed back. The client agrees in their app, with nothing to pay.",
       no: "Keep the demo",
     },
     failed: {
@@ -926,6 +932,59 @@ export const steps = localised({
       unsent: "Part of this visit hasn’t been sent yet. Try again once it has.",
       no_room: "Your day has no room for it now. Ops can book it for another day.",
       not_offered: "This demo can’t be changed now. Ops can help.",
+    },
+  },
+  /**
+   * Add-ons added on the day (docs/decisions/0431-add-ons.md), as a demo is changed into a service: added here, agreed
+   * to by the client in their app, then paid by a link of its own. Names as ops typed them.
+   */
+  addOns: {
+    label: "Add-ons",
+    add: "Add to the visit",
+    /** "Add scalp treatment" */
+    addOne: (name: string) => `Add ${inLine(name)}`,
+    adding: "Adding…",
+    free: "Free, with their free visit",
+    inKit: "In your kit",
+    noneInKit: "None",
+    /** "Rs. 800 incl. GST · 30 min · 2 in your kit", the kit's count only for one that uses something from it. */
+    offerLine: (price: string, minutes: number, inKit: number | null) =>
+      [price, lengthOf(minutes), inKit === null ? null : `${inKit <= 0 ? "None" : String(inKit)} in your kit`]
+        .filter((part) => part !== null)
+        .join(" · "),
+    /** "Rs. 800 incl. GST · paid" */
+    addedLine: (price: string, state: string) => `${price} · ${state}`,
+    /** "Your next visit is at 11:30 am"; past the day's end with none after it, that they may be late. */
+    late: (next: string | null) =>
+      next === null ? "You may be late for your next visit" : `Your next visit is at ${next}`,
+    lateLine: (next: string | null) => (next === null ? "Ops will be told." : "Ops will be told you may be late."),
+    accepts: "The client accepts the price in their app before you start it.",
+    waiting: "waiting for the client to accept",
+    agreed: "the client agreed",
+    booked: "booked with the visit",
+    paid: "paid",
+    notPaid: "sent · not paid",
+    remove: "Remove",
+    removing: "Removing…",
+    removeOne: (name: string) => `Remove ${inLine(name)}`,
+    /** Said once it has gone: "Dye is off the visit." */
+    takenOff: (name: string) => `${name} is off the visit.`,
+    resend: "Resend",
+    resendOne: (name: string) => `Resend the link for ${inLine(name)}`,
+    sure: {
+      title: (name: string) => `Take ${inLine(name)} off the visit?`,
+      /** What taking it off does to the money: "Rs. 800 goes back to the client." */
+      paid: (price: string) => `It can’t be added again. ${price} goes back to the client.`,
+      unpaid: "It can’t be added again. Its payment link closes.",
+      none: "It can’t be added again.",
+      yes: "Take it off",
+      no: "Keep it",
+    },
+    dismiss: "Cancel",
+    failed: {
+      offline: "No signal. Try again once there is.",
+      unknown: "That didn’t go through. Try again.",
+      not_offered: "This can’t be added now. Ops can help.",
     },
   },
   piece: {
@@ -1010,6 +1069,22 @@ export const steps = localised({
     nextNoteWhere: "Shown on this client’s next job.",
     alert: "Alert for every visit",
     notePlaceholder: "What should the next technician know?",
+    // At a service visit, the client's own days to their next one (docs/decisions/0429-a-clients-own-service-interval.md).
+    nextService: "Next service",
+    daysFromNow: "Days from now",
+    /** "Mon 4 Jan. Their package’s usual." */
+    packageUsual: (day: string) => `${shortDate(day)}. Their package’s usual.`,
+    /** "Mon 4 Jan. Was 30 days." */
+    wasDays: (day: string, days: number) => `${shortDate(day)}. Was ${String(days)} days.`,
+    /** "Mon 4 Jan. Their package’s is 30 days.": their own days, not changed. */
+    packageIs: (day: string, days: number) => `${shortDate(day)}. Their package’s is ${String(days)} days.`,
+    /** "7 to 45 days.": as far as clients may book ahead, 90 at most. */
+    daysBetween: (least: number, most: number) => `${String(least)} to ${String(most)} days.`,
+    dayFewer: "One day fewer",
+    dayMore: "One day more",
+    typeDays: "Type the days",
+    /** For a screen reader, as the count changes. */
+    daysNow: (days: number) => `${String(days)} days from now`,
     result: "Result",
     summary: "Summary",
     client: "Client",
@@ -1040,6 +1115,7 @@ export const steps = localised({
     /** Not yet said whether they wear one, then which type it is. */
     sayPatch: "Say if they wear a hair patch",
     pickPatch: "Pick its type",
+    fixDays: "Set the days to the next service",
   },
   /** The patch a client wears that we did not supply (docs/decisions/0407-the-patch-they-wear.md). */
   currentPatch: {
@@ -1625,6 +1701,8 @@ export const ownPatch = localised({
   line: "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.",
   /** Under it, where a demo was changed into the service. */
   price: (price: string) => `${price} incl. GST. The payment link goes when they agree.`,
+  /** The same, and where its link would stand, with nothing to pay: a free service visit or a code covers it. */
+  free: "Nothing to pay.",
   /** Over the first task once they have agreed to the price, and where its link stands. */
   agreed: "The client agreed",
   linkSent: "Payment link sent",

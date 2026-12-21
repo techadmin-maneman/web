@@ -158,7 +158,7 @@ export interface NewBooksCustomer {
   } | null;
 }
 
-/** An invoice we raise for a visit: one line, on the visit's Books item. Amounts in paise. */
+/** An invoice we raise for a visit: its line on the visit's Books item, then its add-ons'. Amounts in paise. */
 export interface NewBooksInvoice {
   readonly customerId: string;
   /** The appointment's ID: what finds the invoice again. */
@@ -180,6 +180,19 @@ export interface NewBooksInvoice {
     /** The GST in the rate; null while GST is off in Books, which then refuses a tax. */
     readonly tax: BooksGst | null;
   };
+  /** Each add-on the client kept on the visit, a line of its own after the visit's; none where it had none. */
+  readonly addOns?: readonly BooksAddOnLine[];
+}
+
+/** An add-on's line on a visit's invoice: on no Books item, named and coded itself. Its rate in paise, GST included. */
+export interface BooksAddOnLine {
+  readonly name: string;
+  readonly description: string;
+  readonly rate: number;
+  /** The SAC it is taxed under. */
+  readonly gstCode: string;
+  /** The GST in the rate; null while GST is off in Books. */
+  readonly tax: BooksGst | null;
 }
 
 /** An item in Books, which an invoice's line is on. */

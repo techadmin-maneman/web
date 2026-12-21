@@ -3,12 +3,12 @@
 // window is held before the client has given the visit's address, and with `moving` a hold moves one of their visits.
 // The windows open are ./availability.ts; holding one, and booking it, are here.
 
-import { heldNetOf, unusedAdvanceOf } from "../../domain/money/advance-links.ts";
-import type { Price } from "../../domain/money/price-book.ts";
+import { heldNetOf } from "../../domain/money/advance-links.ts";
 import { z } from "@hono/zod-openapi";
 import { BOOKING_WINDOWS, type BookingWindow } from "../../config/scheduling.ts";
 import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { holdSlot } from "../../domain/booking/hold-slot.ts";
+import { heldWithAddOns } from "../../domain/booking/add-ons.ts";
 import { clientHold, holdAtCheckout, releaseHold, takeBackAtCheckout } from "../../domain/booking/holds.ts";
 import { currentAddress } from "../../domain/clients/profile.ts";
 import { isServed, takesNewClients } from "../../domain/clients/service-area.ts";
@@ -42,7 +42,7 @@ import { GIVEN_BY_BOOKING, isFullAddress } from "../../policy/booking.ts";
 import { takesCredit } from "../../policy/referral-reward.ts";
 import { HOLDS_PER_HOUR } from "../../policy/rate-limits.ts";
 import { takeOne } from "../../domain/sign-in/rate-limit.ts";
-import { BookingSchema, HoldSchema, Tier } from "../schemas/booking.ts";
+import { AddOnCodesSchema, BookingSchema, HoldSchema, Tier } from "../schemas/booking.ts";
 import { TermsSchema } from "../schemas/terms.ts";
 import { driveCheckOf } from "../../http/drive-check.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
@@ -116,6 +116,11 @@ const holdRoute = selfServeRoute({
                     "consultation, with nothing paid until they are fitted " +
                     "(docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).",
                 }),
+              add_ons: AddOnCodesSchema.optional().openapi({
+                description:
+                  "The add-ons with the visit, by code (docs/decisions/0431-add-ons.md): their minutes join the time " +
+                  "held and their prices the amount, at the prices they have on `date`. Never with a move.",
+              }),
             })
             .strict()
             .refine((asked) => (asked.window === undefined) !== (asked.starts_at === undefined), {
@@ -125,6 +130,10 @@ const holdRoute = selfServeRoute({
             .refine((asked) => asked.one_visit !== true || (asked.type === "first_fit" && asked.moving === undefined), {
               message: "a one visit is a first fit, and never a move",
               path: ["one_visit"],
+            })
+            .refine((asked) => (asked.add_ons ?? []).length === 0 || asked.moving === undefined, {
+              message: "add-ons are chosen with a new visit, never a move",
+              path: ["add_ons"],
             }),
         },
       },
@@ -143,7 +152,8 @@ const holdRoute = selfServeRoute({
     ),
     429: errorResponse(`rate_limited: ${String(HOLDS_PER_HOUR)} holds an hour`),
     422: errorResponse(
-      "not_bookable: this kind of visit, this service, or that day, is not open to the client; no_product: a first " +
+      "not_bookable: this kind of visit, this service, or that day, is not open to the client, or an add-on is asked " +
+        "for where it is not offered; no_product: a first " +
         "fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is " +
         "made to the client's size, which ops order and book; not_served: the client's address is in a pincode we " +
         "do not come to",
@@ -210,16 +220,8 @@ const releaseRoute = selfServeRoute({
   },
 });
 
-/** A new first fit's hold priced net of the client's kept advance (docs/decisions/0429-an-advance-on-the-fit.md). */
-async function netOfAdvance(
-  db: D1Database,
-  personId: string,
-  price: Price,
-  asked: { readonly move: unknown; readonly type: VisitType; readonly oneVisit: boolean },
-): Promise<{ readonly price: Price; readonly advanceLinkId: string | null }> {
-  const firstFit = asked.move === null && asked.type === "first_fit" && !asked.oneVisit;
-  return heldNetOf(price, firstFit ? await unusedAdvanceOf(db, personId) : null);
-}
+/** Whether the hold is a new first fit's, whose price is net of the client's kept advance. */
+const isNewFit = (type: VisitType, move: unknown) => move === null && type === "first_fit";
 
 /** Whether a credit pays for the hold: one the kind of visit and move can take, while the client has one to spend. */
 async function creditPays(
@@ -229,6 +231,23 @@ async function creditPays(
 ): Promise<boolean> {
   if (!takesCredit(hold.type, hold.moveKind)) return false;
   return (await spendableCredits(db, hold.personId, now)).visits > 0;
+}
+
+/** The discount code a hold is made with, written once it has an ID: a late move's carried, or a one visit's. */
+function codesOnHold(
+  db: D1Database,
+  codes: {
+    readonly carried: Awaited<ReturnType<typeof codeToCarry>>;
+    readonly oneVisitCode: string | null;
+    readonly personId: string;
+  },
+  now: Date,
+) {
+  const { carried, oneVisitCode, personId } = codes;
+  return (holdId: string) => [
+    ...(carried === null ? [] : [carried.useOn(holdId)]),
+    ...(oneVisitCode === null ? [] : [useOnNewHold(db, { codeId: oneVisitCode, personId, holdId }, now)]),
+  ];
 }
 
 /** What a hold moves: the visit in place, or a new visit replacing it where moving it is charged. */
@@ -296,7 +315,7 @@ export function registerClientBooking(app: App): void {
   app.openapi(holdRoute, async (c) => {
     const personId = clientOf(c).subjectId;
     const body = c.req.valid("json");
-    const { type, date, moving: movingId, one_visit: oneVisit = false } = body;
+    const { type, date, moving: movingId, one_visit: oneVisit = false, add_ons: addOns = [] } = body;
     if (!servesItself(c, type, oneVisit)) return refuse(c, "ops_assisted");
     const now = c.var.deps.now();
     const [allowed, time, move, offered, range, address, inputs] = await holdReads(c, personId, body, now);
@@ -308,7 +327,7 @@ export function registerClientBooking(app: App): void {
     const moves = movesOf(move);
     const moveKind = moves?.kind ?? null;
     const [service, sold, useCredit, served, atCheckout] = await Promise.all([
-      move === null ? offered : movedService(c, move.terms.visit),
+      move === null ? offered : movedService(c, move.terms),
       soldAs(c, { type, date, move: move?.terms ?? null, kind: moveKind, personId, oneVisit }, inputs),
       // A one visit takes no credit, and is booked where a consultation is: an address that takes new clients.
       !oneVisit && creditPays(c.env.DB, { personId, type, moveKind }, now),
@@ -316,7 +335,7 @@ export function registerClientBooking(app: App): void {
       // A client back from Checkout without paying who picks the same window again gets their hold back, whose order a
       // payment may still land on, with its countdown started again, rather than a second technician's time.
       move === null && offered !== null && !oneVisit
-        ? holdAtCheckout(c.env.DB, { personId, type, tier: offered.tier, date, window, startsAt, address, now })
+        ? holdAtCheckout(c.env.DB, { personId, type, tier: offered.tier, date, window, startsAt, address, addOns, now })
         : null,
     ]);
     const price = move === null ? (offered?.price ?? null) : move.terms.move.price;
@@ -327,6 +346,8 @@ export function registerClientBooking(app: App): void {
     }
     if (!isFullAddress(address)) return refuse(c, "address_required");
     if (!served) return refuse(c, "not_served");
+    const asHeld = await heldWithAddOns(c.env.DB, { personId, type, date, addOns, oneVisit }, { ...service, price });
+    if (asHeld === null) return refuse(c, "not_bookable");
     const resumed =
       atCheckout === null ? null : await resumeAtCheckout(c.env.DB, atCheckout, { personId, now, inputs });
     if (resumed !== null) return c.json(resumed, 201);
@@ -339,11 +360,12 @@ export function registerClientBooking(app: App): void {
       db: c.env.DB,
       input: {
         personId,
-        service: { type, tier: service.tier, minutes: service.minutes },
+        service: { type, tier: service.tier, minutes: asHeld.minutes },
         date,
         window,
         ...(startsAt === undefined ? {} : { startsAt }),
-        ...(await netOfAdvance(c.env.DB, personId, carried?.price ?? price, { move, type, oneVisit })),
+        ...(await heldNetOf(c.env.DB, personId, carried?.price ?? asHeld.price, !oneVisit && isNewFit(type, move))),
+        addOns: asHeld.addOns,
         lateFee: sold.lateFee,
         terms: sold.terms,
         pincode: address.pincode,
@@ -351,10 +373,7 @@ export function registerClientBooking(app: App): void {
         oneVisit,
         from: "app",
         ...(moves === undefined ? {} : { moves }),
-        afterHold: (holdId) => [
-          ...(carried === null ? [] : [carried.useOn(holdId)]),
-          ...(oneVisitCode === null ? [] : [useOnNewHold(c.env.DB, { codeId: oneVisitCode, personId, holdId }, now)]),
-        ],
+        afterHold: codesOnHold(c.env.DB, { carried, oneVisitCode, personId }, now),
       },
       now,
       holdSeconds: inputs.paymentHold.countdown * 60,

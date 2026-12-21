@@ -13,7 +13,8 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { VISIT_BLOCKS } from "../../config/scheduling.ts";
-import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
+import { STANDARD_TIER, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
+import { addOnSettings, kitItems } from "../../domain/booking/add-on-settings.ts";
 import {
   addService,
   allServices,
@@ -32,11 +33,13 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { LATE_FEES } from "../../policy/moving-a-visit.ts";
+import { ADD_ON_MINUTES_BOUNDS, addOnItem } from "../../policy/add-ons.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { DESCRIPTION_LENGTH, isOffered, PRICE_TIER } from "../../policy/services.ts";
 import { isPackageKind, isPackageService } from "../../policy/packages.ts";
 import { SERVICE_MINUTES } from "../../policy/visit-length.ts";
 import { PriceRowSchema } from "../schemas/prices.ts";
+import { AddOnSettingSchema } from "../schemas/add-ons.ts";
 
 const Kind = z.enum(VISIT_TYPES);
 const Tier = z.string().regex(PRICE_TIER);
@@ -84,6 +87,12 @@ const ServicesSchema = z
       .openapi({
         description: "The two late fees, each one figure for its kind of visit, with every price it has had.",
       }),
+    add_ons: z.array(AddOnSettingSchema).openapi({ description: "Every add-on, in the order ops added them." }),
+    kit: z.array(z.object({ code: z.string(), name: z.string() }).strict()).openapi({
+      description: "The consumables an add-on may take one of from the kit: those still offered, by name.",
+    }),
+    min_add_on_minutes: z.number().int(),
+    max_add_on_minutes: z.number().int(),
     min_minutes: z.number().int(),
     max_minutes: z.number().int(),
     max_description: z.number().int().openapi({ description: "The most characters a description may have." }),
@@ -93,7 +102,7 @@ const ServicesSchema = z
   .strict()
   .openapi("OpsServices");
 
-const answered = { description: "Every service as it now stands", ...json(ServicesSchema) };
+export const answered = { description: "Every service as it now stands", ...json(ServicesSchema) };
 const refused = {
   400: errorResponse("invalid_request: fields names the box refused"),
   404: errorResponse("not_found: no service of that kind has that code"),
@@ -104,7 +113,7 @@ const refused = {
   ),
 };
 
-const Path = z.object({ kind: Kind, tier: Tier });
+export const Path = z.object({ kind: Kind, tier: Tier });
 
 const servicesRoute = opsRoute({
   method: "get",
@@ -239,9 +248,14 @@ const LATE_FEE_KINDS = VISIT_TYPES.flatMap((kind) => {
 });
 
 /** Every service with its prices, and the late fees with theirs, as they stand today in India. */
-async function servicesBody(c: Context<AppEnv>) {
+export async function servicesBody(c: Context<AppEnv>) {
   const today = indiaDate(c.var.deps.now());
-  const [services, book] = await Promise.all([allServices(c.env.DB), priceBook(c.env.DB, today)]);
+  const [services, book, addOns, kit] = await Promise.all([
+    allServices(c.env.DB),
+    priceBook(c.env.DB, today),
+    addOnSettings(c.env.DB),
+    kitItems(c.env.DB, today),
+  ]);
   const pricesOf = (item: string, tier: string): PriceRow[] =>
     book.filter((row) => row.item === item && row.tier === tier);
   return {
@@ -253,6 +267,22 @@ async function servicesBody(c: Context<AppEnv>) {
       prices: pricesOf(service.kind, service.tier),
     })),
     late_fees: LATE_FEE_KINDS.map(({ kind, item }) => ({ kind, item, prices: pricesOf(item, "standard") })),
+    add_ons: addOns.map(({ own_minutes: own, ...addOn }) => ({
+      ...addOn,
+      goes_with: [...addOn.goes_with],
+      prices: pricesOf(addOnItem(addOn.code), STANDARD_TIER),
+      visits: services.flatMap(({ kind, tier }) => {
+        const minutes = own.get(`${kind}/${tier}`) ?? null;
+        const goes = addOn.goes_with.find((each) => each === kind);
+        const prices = goes === undefined ? [] : pricesOf(addOnItem(addOn.code, goes), tier);
+        return goes !== undefined && (minutes !== null || prices.length > 0)
+          ? [{ kind: goes, tier, minutes, prices }]
+          : [];
+      }),
+    })),
+    kit,
+    min_add_on_minutes: ADD_ON_MINUTES_BOUNDS.min,
+    max_add_on_minutes: ADD_ON_MINUTES_BOUNDS.max,
     min_minutes: SERVICE_MINUTES.min,
     max_minutes: SERVICE_MINUTES.max,
     max_description: DESCRIPTION_LENGTH,
@@ -279,7 +309,11 @@ function refusalBody(c: Context<AppEnv>, refusal: ServiceRefusal) {
 /** A write's answer that is a refusal rather than the service, or services, it wrote. */
 const isRefusal = (result: object): result is ServiceRefusal => "refused" in result;
 
-const writeOf = (c: Context<AppEnv>) => ({ actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() });
+export const writeOf = (c: Context<AppEnv>) => ({
+  actor: actorOf(c),
+  requestId: c.var.requestId,
+  now: c.var.deps.now(),
+});
 
 /** A package's service is changed with its package, so its names and figures stay together. */
 const packageOwned = (c: Context<AppEnv>, kind: VisitType, tier: string) =>

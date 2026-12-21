@@ -35,9 +35,9 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
 | Two records of one client merged | `second_numbers`, `people` | A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing | The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand |
-| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to; an advance link sent since has no row, so a payment on it is not netted off the fit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
+| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
-| Bookings and moves | `appointments`, `slot_holds`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
+| Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
 | The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `instagram_reads`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
@@ -46,7 +46,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Stock | `stock_movements`, `stock_places`, `stock_lots`, `stock_lot_moves`, `kit_deliveries`, `stock_transfers`, `stock_units`, `stock_unit_events`, `piece_returns` | A delivery, transfer, count or loss recorded since, or a job's use, is lost, so what each place holds is wrong; a hub or stockroom added or changed since goes back, and each piece is where it was | Adding the rows since `<T>`, and setting each unit where its latest line of history puts it |
 | Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions`, `retarget_signals`, `audience_members` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion or a look shared since is never sent, and a client fitted since joins no list of our clients | Adding the touches, conversions, looks shared and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links`, `ad_days`, `ads`, `ad_weeks`, `ad_places`, `search_share_days`, `site_session_days` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears; an ad's or the site's figures for a day come back at the next read | The rows since `<T>`. `credit_ledger` is only ever added to |
-| Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
+| Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `add_ons`, `add_on_visits`, `add_on_minutes`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
 | Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a role taken back, is let in again | Setting it again on the Staff page, before anything else |
 | Tasks | `task_owners`, `task_closures`, `task_spans`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
 | The audit log | `audit_log` | Who did what since `<T>` | Adding the rows since `<T>`: they are only ever added |
@@ -71,10 +71,14 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [ad_days](#ad_days): Each ad's cost, views and clicks by the day, read from Google's and Meta's ad accounts, and for Meta who reached our page, watched or started a chat (ADR 0400).
 - [ad_places](#ad_places): Where Meta showed each ad by the day, in Reels, Feed, Stories or elsewhere, and what it cost there (ADR 0400).
 - [ad_weeks](#ad_weeks): Meta's figures for an ad over seven days that single days do not add up to: how often each saw it, and its ratings (ADR 0400).
+- [add_on_minutes](#add_on_minutes): An add-on's minutes on one service, where they differ from its usual (ADR 0431).
+- [add_on_visits](#add_on_visits): The kinds of visit each add-on goes with (ADR 0431).
+- [add_ons](#add_ons): Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0431).
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 - [ads](#ads): Each ad's name, ad group and campaign as an ad account last gave them, with our copy of Meta's picture of it (ADR 0400).
-- [advance_links](#advance_links): Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0429).
+- [advance_links](#advance_links): Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0432).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
+- [appointment_add_ons](#appointment_add_ons): An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
@@ -82,7 +86,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [campaign_links](#campaign_links): Growth's campaign links: a society activation's or an offer's short link, its tags, code and discount for the first fit, and when it was retired (ADR 0288).
 - [care_leave](#care_leave): Leave for a Care team member, from one date to another; their chats are covered meanwhile (ADR 0134).
 - [care_names](#care_names): The first name each Care team member is known by to clients, as their Support card shows it (ADR 0136).
-- [care_owners](#care_owners): Each client's named Care person, given at their first chat and moved by a Customer Care manager (ADR 0131).
+- [care_owners](#care_owners): Each client's named Care person, given at first chat and moved by a Customer Care manager (ADR 0131).
 - [care_weekly_off](#care_weekly_off): Each Care team member's weekly days off, as a Customer Care manager sets them (ADR 0134).
 - [changed_demos](#changed_demos): A demo made a service of the client's own hair patch: its price, once agreed (ADR 0425).
 - [channel_attributions](#channel_attributions): A person who came through a partner's code, and what the friend and the partner earned once fitted (ADR 0123).
@@ -137,7 +141,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [forecast_runs](#forecast_runs): Each demand forecast run, once a planning period: its period, horizon and the rates it learned (ADR 0179).
 - [fsm_items](#fsm_items): FSM's catalogue, to read each appointment's visit type from its service item and to compare FSM's prices with the price book (ADR 0032, ADR 0073).
 - [grievances](#grievances): A client's grievance, and the answer ops recorded (ADR 0049, ADR 0078).
-- [gst_registrations](#gst_registrations): A state's own GST registration, which supplies the visits in it, and its Books branch (ADR 0198).
+- [gst_registrations](#gst_registrations): A state's own GST registration, supplying the visits in it, and its Books branch (ADR 0198).
 - [hair_profiles](#hair_profiles): Every version of a client's hair profile, the fit spec and the history: the technician's at a visit, once for each of the phone's events, ops' corrections, and the client's own answers before a visit (ADR 0385). Never changed, only blanked (ADR 0106).
 - [hair_systems](#hair_systems): Each hair system kept in stock: its product, base size, colour, grey and density, matched exactly to a client's profile; its stock code is a row of `consumables`, counted in pieces (ADR 0156).
 - [handoff_notes](#handoff_notes): The note a technician leaves at a visit's close for whoever takes the client's next job, one a visit, shown as Handoff on that job (ADR 0242).
@@ -156,7 +160,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [kit_templates](#kit_templates): What fills a technician's kit in one go, by name, such as one for each clipper (ADR 0378).
 - [last_visits](#last_visits): Each client's last first fit, service or replacement done, and last consultation done, kept from the view `last_visits_now` by each write that changes their visits (src/domain/visits/visit-upkeep.ts); the Tasks board's At-risk client and First fit to book read it (ADR 0086), the second along `last_visits_unfitted`, the clients not fitted since their consultation.
 - [lead_alert_pushes](#lead_alert_pushes): No longer written or read: each lead's wait once pushed to Care on shift, until a later release drops it (ADR 0388).
-- [lead_contacts](#lead_contacts): Each contact with a lead as staff logged it: how, what came of it, their note, who and when (ADR 0413).
+- [lead_contacts](#lead_contacts): Each contact with a lead staff logged: how, what came of it, their note, who and when (ADR 0413).
 - [lead_follow_ups](#lead_follow_ups): When a lead is contacted next, one row a person: set with a contact, or the day one lost is tried again (ADR 0413).
 - [lead_owners](#lead_owners): Each lead's owner in Growth, given as they reach us and moved by a Growth manager; none while they wait for one (ADR 0413).
 - [leads](#leads): Each booking, waitlist sign-up and try-on claim as the CRM receives it, and whether it has reached the CRM and FSM (ADR 0011, ADR 0012).
@@ -218,12 +222,13 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [roles](#roles): The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).
 - [search_share_days](#search_share_days): How much of the searches it could have shown in each Google search campaign was shown in, by the day, and the shares lost to budget and to rank (ADR 0400).
 - [second_numbers](#second_numbers): The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
-- [serviceable_pincodes](#serviceable_pincodes): Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).
+- [serviceable_pincodes](#serviceable_pincodes): Each NCR pincode, its area and city, whether and since when we serve it (ADR 0048, ADR 0061).
 - [services](#services): What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).
 - [sessions](#sessions): The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).
 - [site_session_days](#site_session_days): The site's visits as GA4 counts them, by the day and the visit's source, medium and campaign (ADR 0426).
 - [site_word_publishes](#site_word_publishes): Each publish of the site's words from the Words page: the changed lines as they stood, which each build of the site lays over its copy (ADR 0127).
 - [slot_claims](#slot_claims): What a hold or a visit takes of a technician's day, a row per half-slot and window, so no time is taken twice (ADR 0034, ADR 0069).
+- [slot_hold_add_ons](#slot_hold_add_ons): Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0431).
 - [slot_holds](#slot_holds): A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).
 - [slot_times](#slot_times): Each change of the day's half-slot times ops set, from the day it applies; never changed (ADR 0102).
 - [sos_alerts](#sos_alerts): A technician's SOS, kept until ops mark it handled: whose, the visit, when, said safe, and where they were while it is open (ADR 0248).
@@ -251,7 +256,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [stored_objects](#stored_objects): Each object client-photos and referral-cards hold, and its size, written as it is stored and deleted as it is, so the storage meter never counts one twice (ADR 0093).
 - [supplier_claims](#supplier_claims): Each claim on a supplier: what arrived damaged or failed its check, or a returned piece in warranty, and whether it was sent, credited, replaced, rejected or withdrawn (ADR 0169).
 - [supplier_items](#supplier_items): What each supplier supplies of a stock code: their code, price of one SKU in their currency and its GST, pack, minimum order and lead time (ADR 0165, ADR 0372).
-- [suppliers](#suppliers): Each supplier we buy stock from: its terms, currency and warranty, retired rather than deleted (ADR 0165).
+- [suppliers](#suppliers): Each supplier we buy stock from: its terms, currency and warranty, retired, never deleted (ADR 0165).
 - [targets](#targets): Each month's target for a city, by measure, as set on the console's Targets page; set again, it is replaced (ADR 0154).
 - [task_closures](#task_closures): A task on the Tasks board ops closed without doing its thing, a visit left partly done alone, with why, who and when, by the task's group and its row's id (ADR 0092).
 - [task_owners](#task_owners): The member of staff a task on the Tasks board is theirs, by Access e-mail, by the task's group, its row's id and, where that row can be a new task again, its episode; a task with no row for it is nobody's (ADR 0092).
@@ -345,6 +350,49 @@ Made by `0297_ad_level.sql`.
 | `conversion_ranking` | TEXT | yes |  |  |  |
 | `read_at` | TEXT | no |  |  |  |
 
+## add_on_minutes
+
+An add-on's minutes on one service, where they differ from its usual (ADR 0431).
+
+Made by `0302_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `add_on` | TEXT | no |  | primary key; → `add_ons.code` |  |
+| `kind` | TEXT | no |  | primary key; → `services.kind` |  |
+| `tier` | TEXT | no |  | primary key; → `services.tier` |  |
+| `minutes` | INTEGER | no |  |  |  |
+| `updated_by` | TEXT | no |  |  |  |
+| `updated_at` | TEXT | no |  |  |  |
+
+## add_on_visits
+
+The kinds of visit each add-on goes with (ADR 0431).
+
+Made by `0302_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `add_on` | TEXT | no |  | primary key; → `add_ons.code` |  |
+| `kind` | TEXT | no |  | primary key |  |
+
+## add_ons
+
+Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0431).
+
+Made by `0302_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `code` | TEXT | no |  | primary key | Made from the name when the add-on is added and never changed, so a visit booked with it keeps meaning it. |
+| `name` | TEXT | no |  |  |  |
+| `minutes` | INTEGER | yes |  |  | How long it usually adds to a visit; null until ops set it. It is offered nowhere until it has minutes and a price. |
+| `consumable` | TEXT | yes |  | → `consumables.code` | The consumable one of which each takes from the technician's kit; null for none. |
+| `offered` | INTEGER | no | `1` |  | 0 once switched off: offered no more, never deleted, and visits booked with it keep it. |
+| `created_at` | TEXT | no |  |  |  |
+| `updated_by` | TEXT | no |  |  | The Access identity that last changed it, and when; the audit log holds each change. |
+| `updated_at` | TEXT | no |  |  |  |
+
 ## addresses
 
 Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
@@ -400,9 +448,9 @@ Made by `0297_ad_level.sql`.
 
 ## advance_links
 
-Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0429).
+Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0432).
 
-Made by `0301_advance_links.sql`.
+Made by `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -457,6 +505,30 @@ Indexes:
 - `alerts_open_by_key`: unique on (`key`), where `resolved_at IS NULL`
 - `alerts_open_told`: on (`told_at`), where `resolved_at IS NULL AND told_at IS NOT NULL`
 - `alerts_resolved`: on (`resolved_at`), where `resolved_at IS NOT NULL`
+
+## appointment_add_ons
+
+An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).
+
+Made by `0302_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `appointment_id` | TEXT | no |  | primary key; → `appointments.id` |  |
+| `add_on` | TEXT | no |  | primary key; → `add_ons.code` |  |
+| `added_at` | TEXT | no |  |  |  |
+| `added_from` | TEXT | no |  |  | 'booking' when it came with the slot, 'visit' when the technician added it there. |
+| `minutes` | INTEGER | no |  |  | How long it adds, from then. |
+| `amount` | INTEGER | no |  |  | In paise: the price with GST, and its parts, as they stood then; 0 on a visit a credit or free visit covers. |
+| `amount_ex_gst` | INTEGER | no |  |  |  |
+| `gst_percent` | INTEGER | no |  |  |  |
+| `agreed_at` | TEXT | yes |  |  | When the client agreed to it; at booking, when the slot was booked. Null until they have. |
+| `removed_at` | TEXT | yes |  |  | When the technician took it off; null while it stands. |
+| `late` | INTEGER | no | `0` |  | 1 where the technician added it on the day told it may run into their next visit: ops are told on Tasks. |
+
+Indexes:
+
+- `appointment_add_ons_late`: on (`appointment_id`), where `late = 1 AND removed_at IS NULL`
 
 ## appointments
 
@@ -655,7 +727,7 @@ Made by `0119_care_names.sql`.
 
 ## care_owners
 
-Each client's named Care person, given at their first chat and moved by a Customer Care manager (ADR 0131).
+Each client's named Care person, given at first chat and moved by a Customer Care manager (ADR 0131).
 
 Made by `0116_care_owners.sql`.
 
@@ -1900,7 +1972,7 @@ Indexes:
 
 ## gst_registrations
 
-A state's own GST registration, which supplies the visits in it, and its Books branch (ADR 0198).
+A state's own GST registration, supplying the visits in it, and its Books branch (ADR 0198).
 
 Made by `0167_cities_as_data.sql`.
 
@@ -2272,7 +2344,7 @@ Indexes:
 
 ## lead_contacts
 
-Each contact with a lead as staff logged it: how, what came of it, their note, who and when (ADR 0413).
+Each contact with a lead staff logged: how, what came of it, their note, who and when (ADR 0413).
 
 Made by `0284_leads_for_growth.sql`.
 
@@ -2691,7 +2763,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0301_advance_links.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2815,7 +2887,7 @@ Indexes:
 
 Each payment link sent on WhatsApp, under the random token maneman.in/pay/<token> sends on to Razorpay by while it is open: the link, its amount, what it pays for and until when (ADR 0300).
 
-Made by `0233_pay_links.sql`; changed by `0301_advance_links.sql`.
+Made by `0233_pay_links.sql`; changed by `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2838,13 +2910,15 @@ Indexes:
 
 The Razorpay payment link a consultation and fit in one visit is paid by once the client is fitted: one a visit, the product and its price, when Razorpay made and texted it, and the payment that paid it (ADR 0105).
 
-Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`.
+Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`, `0303_add_on_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
-| `appointment_id` | TEXT | no |  | → `appointments.id` |  |
-| `tier` | TEXT | no |  |  | The first fit's service the client chose, by its tier. |
+| `appointment_id` | TEXT | yes |  | → `appointments.id` | The visit whose own link this is; null on an add-on's link. |
+| `add_on` | TEXT | yes |  | → `add_ons.code` | The add-on the technician added at the visit, which this link asks for alone; null for the visit's own link. |
+| `add_on_appointment_id` | TEXT | yes |  | → `appointments.id` | The visit the add-on was added at; null on the visit's own link. |
+| `tier` | TEXT | no |  |  | The visit's service, by its tier. |
 | `amount` | INTEGER | no |  |  | In paise: the price with GST, and its parts, as the price book gave them. |
 | `amount_ex_gst` | INTEGER | no |  |  |  |
 | `gst_percent` | INTEGER | no |  |  |  |
@@ -2856,12 +2930,12 @@ Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `00
 | `paid_at` | TEXT | yes |  |  |  |
 | `created_at` | TEXT | no |  |  |  |
 | `updated_at` | TEXT | no |  |  |  |
-| `reference` | TEXT | yes |  |  |  |
+| `reference` | TEXT | yes |  |  | The reference its payment will have, "MM-2026-0841"; null on a link written before references. |
 | `reference_year` | INTEGER | yes |  |  |  |
 | `reference_number` | INTEGER | yes |  |  |  |
-| `payment_checked_at` | TEXT | yes |  |  |  |
-| `closes_at` | TEXT | yes |  |  |  |
-| `cancelled_at` | TEXT | yes |  |  | When a link was closed unpaid with its visit, as one that couldn't be serviced; null on any other. |
+| `payment_checked_at` | TEXT | yes |  |  | When the cron last asked Razorpay whether it was paid. |
+| `closes_at` | TEXT | yes |  |  | When it stops taking a payment, ops' days after it was sent. |
+| `cancelled_at` | TEXT | yes |  |  | When it was closed unpaid, with its visit or its add-on; null on any other. |
 | `razorpay_cancelled_at` | TEXT | yes |  |  | When Razorpay said it closed such a link to payment; null while it may still take one. |
 
 Indexes:
@@ -2872,12 +2946,13 @@ Indexes:
 - `payment_links_unsent`: on (`created_at`), where `sent_at IS NULL AND refused_at IS NULL`
 - A `UNIQUE` constraint: unique on (`appointment_id`)
 - A `UNIQUE` constraint: unique on (`razorpay_link_id`)
+- A `UNIQUE` constraint: unique on (`add_on_appointment_id`, `add_on`)
 
 ## payments
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0301_advance_links.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2930,7 +3005,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2967,6 +3042,7 @@ Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sq
 | `merged_into` | TEXT | yes |  | → `people.id` | The client this record was merged into; null for everyone else. A merged record is erased_at from that moment. |
 | `said_city` | TEXT | yes |  |  | The city staff set: one of ours, by its name, or "elsewhere" for one that is not. The address we visit wins over it. |
 | `birth_year` | INTEGER | yes |  |  | The year they were born, as they told us: the year alone, never the day. Null until someone asks. |
+| `service_every_days` | INTEGER | yes |  |  | A client's own days from one service visit to the next (docs/decisions/0429-a-clients-own-service-interval.md), set by ops on their page or by the technician at a service visit's close; null to follow their package. |
 
 Indexes:
 
@@ -2980,6 +3056,7 @@ Indexes:
 - `people_fsm_erasure_due`: on (`erased_at`), where `erased_at IS NOT NULL AND fsm_contact_id IS NOT NULL AND fsm_erased_at IS NULL`
 - `people_merged`: on (`merged_into`), where `merged_into IS NOT NULL`
 - `people_never_clients`: on (`created_at`), where `erased_at IS NULL AND client_since IS NULL`
+- `people_own_service_days`: on (`service_every_days`), where `service_every_days IS NOT NULL`
 - A `UNIQUE` constraint: unique on (`mobile_e164`)
 
 Triggers: `conversations_linked_to_new_number`, `conversations_linked_to_new_person`, `people_made_with_no_second_number`, `people_merged_once`, `people_take_no_second_number`, `usage_keys_forget_when_erased`.
@@ -3767,7 +3844,7 @@ Indexes:
 
 ## serviceable_pincodes
 
-Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).
+Each NCR pincode, its area and city, whether and since when we serve it (ADR 0048, ADR 0061).
 
 Made by `0021_referrals.sql`; changed by `0043_area_names.sql`, `0167_cities_as_data.sql`, `0187_technician_days.sql`, `0197_pincode_launches.sql`, `0247_pincode_neighbourhoods.sql`.
 
@@ -3892,11 +3969,26 @@ Indexes:
 - `slot_claims_by_hold`: on (`hold_id`)
 - `slot_claims_by_move`: on (`move_id`), where `move_id IS NOT NULL`
 
+## slot_hold_add_ons
+
+Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0431).
+
+Made by `0302_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `hold_id` | TEXT | no |  | primary key; → `slot_holds.id` |  |
+| `add_on` | TEXT | no |  | primary key; → `add_ons.code` |  |
+| `minutes` | INTEGER | no |  |  |  |
+| `amount` | INTEGER | no |  |  | In paise: its price with GST, and its parts. |
+| `amount_ex_gst` | INTEGER | no |  |  |  |
+| `gst_percent` | INTEGER | no |  |  |  |
+
 ## slot_holds
 
 A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).
 
-Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`, `0301_advance_links.sql`.
+Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`, `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4548,7 +4640,7 @@ Indexes:
 
 ## suppliers
 
-Each supplier we buy stock from: its terms, currency and warranty, retired rather than deleted (ADR 0165).
+Each supplier we buy stock from: its terms, currency and warranty, retired, never deleted (ADR 0165).
 
 Made by `0140_suppliers.sql`; changed by `0143_books_bills.sql`.
 

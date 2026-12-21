@@ -41,6 +41,10 @@ export type JobSummary = Schema["TechnicianDayJob"];
 export type FitTodayOffer = NonNullable<Schema["TechnicianFitToday"]["offer"]>;
 /** A demo changed into a service of the client's own hair patch: how long it takes, when it would be done, its price. */
 export type ServiceInsteadOffer = NonNullable<Schema["TechnicianServiceInstead"]["offer"]>;
+/** An add-on the visit under way may take (docs/decisions/0431-add-ons.md): its price, length, kit count, and lateness. */
+export type AddOnOffer = Schema["TechnicianAddOnOffer"];
+/** An add-on on the visit: whether the client has agreed to it, and where its payment link stands. */
+export type AddedAddOn = Schema["TechnicianAddedAddOn"];
 /** A job of a past week on Schedule: its time, length, kind, drive and how it closed, and nothing of its client. */
 export type PastJob = Schema["TechnicianPastJob"];
 /** A job's card. One an earlier build kept on the phone carries no check-in radius. */
@@ -235,6 +239,21 @@ export const api = {
   /** Changes it, for good; the same again where it was changed already. Asked straight, with signal. */
   changeToService: (jobId: string) =>
     client.post("/api/tech/jobs/{id}/service-instead", { path: { id: jobId }, patience: PATIENCE_MS.write }),
+  /** The add-ons the visit under way may take, and those on it. Asked with signal. */
+  addOns: (jobId: string) =>
+    client.get("/api/tech/jobs/{id}/add-ons", { path: { id: jobId }, patience: PATIENCE_MS.read }),
+  /** Adds one, for the client to agree to in their app; the same again where it is on already. Asked straight. */
+  addAddOn: (jobId: string, code: string) =>
+    client.post("/api/tech/jobs/{id}/add-ons", { path: { id: jobId }, body: { code }, patience: PATIENCE_MS.write }),
+  /** Takes one off: its unpaid link closes, and what was paid for it goes back. Asked straight, with signal. */
+  removeAddOn: (jobId: string, code: string) =>
+    client.delete("/api/tech/jobs/{id}/add-ons/{code}", { path: { id: jobId, code }, patience: PATIENCE_MS.write }),
+  /** An add-on's payment link texted to the client again. Asked straight, with signal. */
+  resendAddOnLink: (jobId: string, code: string) =>
+    client.post("/api/tech/jobs/{id}/add-ons/{code}/payment-link/resend", {
+      path: { id: jobId, code },
+      patience: PATIENCE_MS.write,
+    }),
   /**
    * Whether the client has paid for the hair system sent to them, asked of Razorpay where its word has not come
    * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). Asked straight, with signal.

@@ -26,18 +26,7 @@
     color: var(--time-name-colour);
   }
 
-  /* The name, with what is open beside it at the far side. */
-  .counted {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--sp-8);
-  }
-
-  .count {
-    font-weight: var(--weight-regular);
-    color: var(--pick-muted);
-  }
-
+  /* Beneath the name, where nothing in the part of the day is open: Fully booked. */
   .full {
     margin: 0;
     font-size: var(--fs-14);

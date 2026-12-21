@@ -244,6 +244,7 @@ describe("POST /api/holds", () => {
           window: "afternoon",
           startsAt: startsAt === undefined ? undefined : new Date(startsAt),
           address: { pincode },
+          addOns: [],
           now: new Date(NOW.getTime() + 5 * 60_000),
         });
       const pincode = held?.pincode ?? "";
@@ -358,7 +359,7 @@ describe("POST /api/holds", () => {
     });
   });
 
-  // docs/decisions/0429-an-advance-on-the-fit.md: the hold names the advance its price is net of.
+  // docs/decisions/0432-an-advance-on-the-fit.md: the hold names the advance its price is net of.
   it("holds a first fit for its price less the client's kept advance", async () => {
     const lead = await client(true);
     await essential();

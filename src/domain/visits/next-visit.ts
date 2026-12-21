@@ -105,7 +105,7 @@ const FACTS = `SELECT
   (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
      AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
   ${theirsDueOnSql("?1")} AS theirs_due,
-  ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)")} AS every`;
+  ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)", "(SELECT service_every_days FROM people WHERE id = ?1)")} AS every`;
 
 interface FactsRow {
   last_start: string | null;
@@ -210,13 +210,14 @@ async function firstFitOpensFor(
     )
     .bind(personId)
     .first<{ consulted: string | null; theirs_due: string | null }>();
-  if (typeof row?.consulted !== "string") return replacementOpens(row?.theirs_due ?? null, tomorrow, days) ?? tomorrow;
+  if (typeof row?.consulted !== "string")
+    return offeredDay(replacementOpens(row?.theirs_due ?? null, tomorrow, days) ?? tomorrow, tomorrow);
   return firstFitOpens(indiaDate(new Date(row.consulted)), tomorrow, days);
 }
 
 /**
  * The first day the client may book their replacement on: the first day of the month their hair system falls due
- * (replacementOpens). Tomorrow where none falls due in reach, which bookableTypes then refuses anyway.
+ * (replacementOpens). Today where none falls due in reach, which bookableTypes then refuses anyway.
  */
 async function replacementOpensFor(
   db: D1Database,
@@ -225,20 +226,21 @@ async function replacementOpensFor(
   days: NextVisitDays,
 ): Promise<string> {
   const row = await db.prepare(`SELECT (${WORN_DUE_ON}) AS due_on`).bind(personId).first<{ due_on: string | null }>();
-  return replacementOpens(row?.due_on ?? null, tomorrow, days) ?? tomorrow;
+  return replacementOpens(row?.due_on ?? null, tomorrow, days) ?? addDays(tomorrow, -1);
 }
 
 /** The first day a visit of this type may be booked on, by its kind's rule. */
 function opensFor(db: D1Database, personId: string, type: VisitType, at: { tomorrow: string; days: NextVisitDays }) {
   if (type === "first_fit") return firstFitOpensFor(db, personId, at.tomorrow, at.days);
   if (type === "replacement") return replacementOpensFor(db, personId, at.tomorrow, at.days);
-  return Promise.resolve(at.tomorrow);
+  return Promise.resolve(addDays(at.tomorrow, -1));
 }
 
 /**
- * The days a visit of this type may be booked on in the app, for this client: from tomorrow, for a first fit from
- * the lead time ops set after the consultation, or for a replacement from the month its hair system falls due, to the
- * horizon ops set.
+ * The days a visit of this type may be booked on in the app, for this client: from today, a first fit from tomorrow
+ * or the lead time ops set after the consultation, and a replacement from the month its hair system falls due, to the
+ * horizon ops set (docs/decisions/0430-book-from-today.md). Today's starts are those Booking for today allows, from
+ * the lead time (src/domain/booking/start-offers.ts).
  */
 export async function bookableDays({
   db,
@@ -292,7 +294,7 @@ export async function queueNextServiceReminders(
     .prepare(
       `SELECT a.id, a.person_id FROM appointments a JOIN people p ON p.id = a.person_id
        WHERE ${DONE} AND a.window_start >= ?1 AND a.window_start < ?2 AND p.erased_at IS NULL AND NOT ${bookedSince("?6")}
-         AND date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.package")} || ' days') BETWEEN ?4 AND ?5
+         AND date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.package", "p.service_every_days")} || ' days') BETWEEN ?4 AND ?5
          AND NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = a.id AND m.kind = 'next_service_reminder')
          AND ${came.sql}
        ORDER BY a.window_start LIMIT ?3`,
@@ -345,7 +347,7 @@ export async function composeNextServiceReminder(
       `SELECT a.window_start, p.name,
          (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
             AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
-         ${theirsDueOnSql("?1")} AS theirs_due, ${bookedSince("?3")} AS booked, ${everyDaysSql("p.package")} AS every
+         ${theirsDueOnSql("?1")} AS theirs_due, ${bookedSince("?3")} AS booked, ${everyDaysSql("p.package", "p.service_every_days")} AS every
        FROM appointments a JOIN people p ON p.id = a.person_id
        WHERE a.id = ?2 AND a.person_id = ?1 AND ${DONE}`,
     )

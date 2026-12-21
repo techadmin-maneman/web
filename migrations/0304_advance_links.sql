@@ -1,5 +1,5 @@
--- Migration number: 0301
--- contract: docs/decisions/0429-an-advance-on-the-fit.md
+-- Migration number: 0304
+-- contract: docs/decisions/0432-an-advance-on-the-fit.md
 -- An advance link, a share of the fit price sent before the fit; payments.kind and pay_links.subject_kind gain
 -- 'advance', swapped in place as 0265 did, their indexes made again; the triggers of 0294 leave its message out.
 -- backfill: under 2,000 payments and pay links on either database, one write each.

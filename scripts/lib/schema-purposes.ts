@@ -5,7 +5,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   addresses:
     "Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).",
   advance_links:
-    "Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0429).",
+    "Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0432).",
   alerts: "One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).",
   appointments:
     "Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).",
@@ -79,8 +79,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "Each fit booked ahead found with no hair system in its city, or no profile to match one by, and when it was no longer at risk (ADR 0178).",
   supplier_claims:
     "Each claim on a supplier: what arrived damaged or failed its check, or a returned piece in warranty, and whether it was sent, credited, replaced, rejected or withdrawn (ADR 0169).",
-  suppliers:
-    "Each supplier we buy stock from: its terms, currency and warranty, retired rather than deleted (ADR 0165).",
+  suppliers: "Each supplier we buy stock from: its terms, currency and warranty, retired, never deleted (ADR 0165).",
   supplier_items:
     "What each supplier supplies of a stock code: their code, price of one SKU in their currency and its GST, pack, minimum order and lead time (ADR 0165, ADR 0372).",
   consumables:
@@ -127,12 +126,10 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   quick_replies: "Saved answers Customer Care pick in a chat, kept by a Customer Care manager (ADR 0141).",
   city_matters:
     "A matter Customer Care sent from a chat to the client's city, on that city's Tasks until it is closed (ADR 0135).",
-  care_owners:
-    "Each client's named Care person, given at their first chat and moved by a Customer Care manager (ADR 0131).",
+  care_owners: "Each client's named Care person, given at first chat and moved by a Customer Care manager (ADR 0131).",
   lead_owners:
     "Each lead's owner in Growth, given as they reach us and moved by a Growth manager; none while they wait for one (ADR 0413).",
-  lead_contacts:
-    "Each contact with a lead as staff logged it: how, what came of it, their note, who and when (ADR 0413).",
+  lead_contacts: "Each contact with a lead staff logged: how, what came of it, their note, who and when (ADR 0413).",
   lead_follow_ups:
     "When a lead is contacted next, one row a person: set with a contact, or the day one lost is tried again (ADR 0413).",
   crm_contact_updates:
@@ -183,6 +180,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   own_patch_acceptances:
     "That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).",
   changed_demos: "A demo made a service of the client's own hair patch: its price, once agreed (ADR 0425).",
+  appointment_add_ons: "An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).",
   fit_sign_offs:
     "The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).",
   kit_requests:
@@ -254,16 +252,19 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   referral_codes: "A client's invite code, the version of their card, and how often the invite was opened (ADR 0048).",
   razorpay_settlements: "Each payout Razorpay made to the bank, its fee, and its transfer and fee in Books (ADR 0261).",
   refunds: "The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).",
-  serviceable_pincodes:
-    "Every NCR pincode, its area and city, and whether and since when we serve it (ADR 0048, ADR 0061).",
+  serviceable_pincodes: "Each NCR pincode, its area and city, whether and since when we serve it (ADR 0048, ADR 0061).",
   services:
     "What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).",
+  add_ons: "Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0431).",
+  add_on_visits: "The kinds of visit each add-on goes with (ADR 0431).",
+  add_on_minutes: "An add-on's minutes on one service, where they differ from its usual (ADR 0431).",
   packages:
     "Each package a client chooses and stays on: how often its service visit falls due and how many months its hair system is worn; its first fit, service visit and replacement are rows of `services` under its code, which its hair systems name as their product (ADR 0211).",
   sessions:
     "The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).",
   slot_claims:
     "What a hold or a visit takes of a technician's day, a row per half-slot and window, so no time is taken twice (ADR 0034, ADR 0069).",
+  slot_hold_add_ons: "Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0431).",
   slot_holds:
     "A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).",
   slot_times: "Each change of the day's half-slot times ops set, from the day it applies; never changed (ADR 0102).",
@@ -379,8 +380,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   city_settings: "A rule a city sets apart from the national one: its check-in radius or reminder hour (ADR 0198).",
   visit_positions:
     "Where a technician is on a visit, the latest reading alone, from check-in to the close; deleted then, or by the sweep after 12 hours (ADR 0248).",
-  gst_registrations:
-    "A state's own GST registration, which supplies the visits in it, and its Books branch (ADR 0198).",
+  gst_registrations: "A state's own GST registration, supplying the visits in it, and its Books branch (ADR 0198).",
   visit_changes:
     "Each move or cancel a client made, and each cancel ops made, with its notice and what it cost (ADR 0046).",
   visit_outcomes:

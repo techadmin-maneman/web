@@ -36,6 +36,19 @@ export const statusIn = (column: string, statuses: readonly string[]): string =>
 export const statusNotIn = (column: string, statuses: readonly string[]): string =>
   `${column} NOT IN (${listed(statuses)})`;
 
+/**
+ * A payment `alias` for the visit itself: not a late fee, nor an add-on's own link paid at the visit, which is recorded
+ * against the visit too (docs/decisions/0431-add-ons.md). No query reads `kind = 'visit'` but through this or
+ * `paidAtVisit` (test/node/architecture/visit-payments.test.ts).
+ */
+export const visitOwnPayment = (alias: string): string =>
+  `${alias}.kind = 'visit' AND NOT EXISTS (SELECT 1 FROM payment_links add_on_link
+    WHERE add_on_link.add_on_appointment_id = ${alias}.appointment_id
+      AND add_on_link.razorpay_payment_id = ${alias}.razorpay_payment_id)`;
+
+/** A payment `alias` the visit brought in: for the visit itself or an add-on's own link at it. Not a late fee. */
+export const paidAtVisit = (alias: string): string => `${alias}.kind = 'visit'`;
+
 /** A visit `alias` booked ahead: not begun, not deleted, and starting from `?1` and before `?2`. */
 export const bookedAhead = (alias: string): string =>
   `${alias}.window_start >= ?1 AND ${alias}.window_start < ?2 AND ${statusIn(`${alias}.status`, VISIT_NOT_BEGUN)}

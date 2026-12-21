@@ -5,7 +5,7 @@ import { z } from "@hono/zod-openapi";
 import { BOOKING_WINDOWS } from "../../config/scheduling.ts";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { PAYS } from "../../domain/booking/visit-booking.ts";
-import { ServiceSchema } from "../schemas/booking.ts";
+import { AddOnsQuery, ServiceSchema } from "../schemas/booking.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
 
 /** What the console asks the fortnight of windows for. */
@@ -21,6 +21,7 @@ export const AvailabilityQuerySchema = z.object({
     .enum(["true", "false"])
     .optional()
     .openapi({ description: "A first fit booked as a consultation and fit in one visit: held for both." }),
+  add_ons: AddOnsQuery,
 });
 export type AvailabilityQuery = z.infer<typeof AvailabilityQuerySchema>;
 
@@ -33,6 +34,12 @@ const PriceSchema = z
   })
   .strict()
   .openapi("VisitPrice");
+
+/** An add-on offered with the visit: its code and name, the minutes it adds, and its price. */
+const AddOnOfferSchema = z
+  .object({ code: z.string(), name: z.string(), minutes: z.number().int(), price: PriceSchema })
+  .strict()
+  .openapi("AddOnOffer");
 
 const TechnicianSchema = z.object({ id: z.string(), name: z.string() }).strict().openapi("FreeTechnician");
 
@@ -92,9 +99,14 @@ export const OpsAvailabilitySchema = z
       .openapi({
         description:
           "In paise, with GST: the client's paid advance a first fit booked now is net of " +
-          "(docs/decisions/0429-an-advance-on-the-fit.md). Null for none, a one visit and every other kind.",
+          "(docs/decisions/0432-an-advance-on-the-fit.md). Null for none, a one visit and every other kind.",
       }),
     credits: z.number().int().openapi({ description: "The service-visit credits the client has to spend." }),
+    add_ons: z.array(AddOnOfferSchema).openapi({
+      description:
+        "The add-ons offered with the service on the first day (docs/decisions/0431-add-ons.md): their minutes and " +
+        "prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes.",
+    }),
     owed: z.array(OwedSchema).openapi({
       description:
         "What a visit of this kind may make good for the client, free and with no late fee, oldest first " +

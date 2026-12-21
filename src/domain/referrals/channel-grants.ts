@@ -4,6 +4,7 @@
 // runs: a partner has no address or payment of ours to compare a friend's with. A first fit refunded under the
 // guarantee takes the visits back, and the commission with them.
 
+import { visitOwnPayment } from "../../config/statuses.ts";
 import { inviteLapsed } from "../../policy/invites.ts";
 import { creditExpiry } from "../../policy/referral-reward.ts";
 import { clawBack, grantCreditsIf } from "../money/credits.ts";
@@ -131,7 +132,7 @@ export async function clawBackPartnerRefunded(db: D1Database, now: Date): Promis
       // From the refunded payments, which are few, to the friend each belongs to; never along every friend fitted.
       `SELECT r.id FROM payments p
        CROSS JOIN channel_attributions r ON r.first_fit_appointment_id = p.appointment_id
-       WHERE p.kind = 'visit' AND p.status = 'refunded' AND r.grant_state = 'granted' LIMIT ?1`,
+       WHERE ${visitOwnPayment("p")} AND p.status = 'refunded' AND r.grant_state = 'granted' LIMIT ?1`,
     )
     .bind(PER_PASS)
     .all<{ id: string }>();

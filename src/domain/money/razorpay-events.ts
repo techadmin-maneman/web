@@ -25,6 +25,7 @@ import { recordBookingConsents } from "../privacy/booking-consents.ts";
 import { advanceOfLink, advancePaid } from "./advance-links.ts";
 import { customOrderOfLink, customOrderPaid } from "./custom-order-links.ts";
 import { fitOfNotes, fitOfOrder, fitPaid } from "./fit-approvals.ts";
+import { refundIfTakenOff } from "./add-on-taken-off.ts";
 import { cancelLinkPaidElsewhere, linkPaid } from "./payment-links-paid.ts";
 import {
   keptRefund,
@@ -140,6 +141,7 @@ async function linkEvent(basis: EventBasis, link: RazorpayPaymentLink, payment: 
   log.info("razorpay_hook_link_paid", { ours: visit !== null });
   if (visit === null) return;
   await cancelLinkPaidElsewhere(basis, { visit, razorpayLinkId: link.id }, now);
+  await refundIfTakenOff(db, basis, visit.addOn === null ? null : visit.linkId, now);
   await refundIfUnserviced(db, basis, visit.appointmentId, now);
 }
 

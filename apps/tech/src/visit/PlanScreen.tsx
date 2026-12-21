@@ -24,7 +24,7 @@ import { useState } from "react";
 import { apiDate, clock } from "../lib/when.ts";
 import { go, stepPath } from "../route.ts";
 import { putRightOn, type Queued } from "../store/outbox.ts";
-import { ChangedLink, ServiceInstead } from "../steps/index.ts";
+import { AddOns, ChangedLink, ServiceInstead } from "../steps/index.ts";
 import { screensOf, type Screen } from "./engine.ts";
 import styles from "./plan.module.css";
 
@@ -147,6 +147,7 @@ function Plan({ job, queued, readAgain }: { job: Job; queued: readonly Queued[];
         })}
       </ListRows>
       <ChangedLink job={job} />
+      {started !== null && underWay !== undefined && <AddOns job={job} />}
       {job.may_be_service && started !== null && underWay !== undefined && (
         <ServiceInstead job={job} readAgain={readAgain} />
       )}

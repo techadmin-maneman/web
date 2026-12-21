@@ -1,4 +1,4 @@
-// The fit an advance is taken off (docs/decisions/0429-an-advance-on-the-fit.md), set as the fit is booked.
+// The fit an advance is taken off (docs/decisions/0432-an-advance-on-the-fit.md), set as the fit is booked.
 
 /**
  * For the batch that books a hold as the visit `visitId`, once its row is written: the advance the hold's price was

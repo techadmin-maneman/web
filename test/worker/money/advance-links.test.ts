@@ -1,4 +1,4 @@
-// An advance on the fit (src/domain/money/advance-links.ts, docs/decisions/0429-an-advance-on-the-fit.md): a share of
+// An advance on the fit (src/domain/money/advance-links.ts, docs/decisions/0432-an-advance-on-the-fit.md): a share of
 // the recommended hair system's fit price, worked out on the server, sent by ops from the console or by a technician
 // from their own visit, one at a time, and recorded once Razorpay says it is paid.
 

@@ -1,7 +1,7 @@
 // The booking sheet's days (./BookingSheet.tsx): the strip the API answered, the day and start chosen on it, and the
-// later days added on asking (ADR 0086). The first open day is chosen as the sheet opens, as the design does; opened
-// on a visit the app offers, the first open day on or after the day offered, and the first open start in the window
-// offered that day.
+// later days added on asking (ADR 0086). The first open day is chosen as the sheet opens, as the design does, from
+// today (docs/decisions/0430-book-from-today.md); on the day a visit the app offers is offered on, the first open start
+// in the window offered.
 
 import { useState, type Dispatch } from "react";
 import { api, type Availability, type BookingWindow, type Wanted } from "../api.ts";
@@ -35,24 +35,24 @@ export function useDays(asked: DaysAsked) {
   const showDays = (days: Availability) => {
     setAvailability(days);
     setLaterAsk("idle");
-    const chosen = firstOpenFrom(days.days, offeredDate ?? "");
+    const chosen = firstOpenFrom(days.days, "");
     setDate(chosen);
     setChosenStart(
       firstOpenIn(
         days.days.find((each) => each.date === chosen),
-        offeredWindow,
+        chosen === offeredDate ? offeredWindow : null,
       ),
     );
     dispatch({ kind: "answered", picking: false, addressMissing: asked.addressMissing.current });
   };
 
-  /** A day the client chose: the first open start in the window offered, where it has one. */
+  /** A day the client chose: on the day offered, the first open start in the window offered, where it has one. */
   const chooseDate = (chosen: string) => {
     setDate(chosen);
     setChosenStart(
       firstOpenIn(
         availability?.days.find((each) => each.date === chosen),
-        offeredWindow,
+        chosen === offeredDate ? offeredWindow : null,
       ),
     );
   };

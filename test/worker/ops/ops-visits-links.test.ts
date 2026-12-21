@@ -521,7 +521,7 @@ describe("a payment link for a visit ops booked, paid", () => {
     expect(await holdOf(sent.holdId)).toMatchObject({ confirmed_at: paidAt.toISOString() });
   });
 
-  // docs/decisions/0429-an-advance-on-the-fit.md: the fit's balance is its price less the kept advance, which booking
+  // docs/decisions/0432-an-advance-on-the-fit.md: the fit's balance is its price less the kept advance, which booking
   // the fit then takes off it, so cancelling it refunds the advance.
   it("offers and asks a first fit's balance after a kept advance, and books the advance against that fit", async () => {
     await rohit("consulted");

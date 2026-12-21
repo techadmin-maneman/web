@@ -266,7 +266,7 @@ async function checkScreen(
   const [place, inputs, visit] = await Promise.all([
     pincodeOf(db, asked.pincode),
     readOpsInputs(db, now),
-    asked.plan === "own_patch" ? siteVisit(db, asked.plan, asked.date, asked.pincode) : null,
+    asked.plan === "own_patch" ? siteVisit(db, asked) : null,
   ]);
   return {
     screen: "CHECK",

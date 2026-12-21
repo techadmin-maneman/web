@@ -14,6 +14,7 @@ import { AboutThem } from "./AboutThem.tsx";
 import { StaffNotes } from "./StaffNotes.tsx";
 import { ClientAlerts } from "./ClientAlerts.tsx";
 import { CurrentPatch, OurPatch } from "./CurrentPatch.tsx";
+import { ServiceEveryRow } from "./ServiceEveryRow.tsx";
 import { VisitAddress } from "./VisitAddress.tsx";
 
 const copy = clients.glance;
@@ -36,22 +37,37 @@ function Glance({ record }: { record: ClientRecord }) {
 export function ClientAside(props: {
   readonly clientId: string;
   readonly record: ClientRecord;
-  /** What was saved here, for the record: their address, their city, their birth year, or the patch they wear. */
-  readonly onSaved: (saved: Partial<Pick<ClientRecord, "address" | "birth_year" | "city" | "current_patch">>) => void;
+  /**
+   * What was saved here, for the record: their address, their city, their birth year, the patch they wear, or how often
+   * they are serviced.
+   */
+  readonly onSaved: (
+    saved: Partial<Pick<ClientRecord, "address" | "birth_year" | "city" | "current_patch" | "service_every">>,
+  ) => void;
 }) {
   const { clientId, record, onSaved } = props;
+  const every = (
+    <ServiceEveryRow
+      clientId={clientId}
+      every={record.service_every}
+      onSaved={(saved) => {
+        onSaved({ service_every: saved });
+      }}
+    />
+  );
   return (
     <aside className={styles.aside} aria-label={record.name}>
       {record.current_patch !== null && (
         <CurrentPatch
           clientId={clientId}
           current={record.current_patch}
+          every={every}
           onSaved={(saved) => {
             onSaved({ current_patch: saved });
           }}
         />
       )}
-      {record.our_patch !== null && <OurPatch patch={record.our_patch} />}
+      {record.our_patch !== null && <OurPatch patch={record.our_patch} every={every} />}
       <Glance record={record} />
       <AboutThem clientId={clientId} birthYear={record.birth_year} city={record.city} onSaved={onSaved} />
       <VisitAddress

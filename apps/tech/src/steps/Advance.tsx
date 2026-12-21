@@ -1,4 +1,4 @@
-// A demo's advance on the client's fit, at its close (docs/decisions/0429-an-advance-on-the-fit.md): a section after Fit
+// A demo's advance on the client's fit, at its close (docs/decisions/0432-an-advance-on-the-fit.md): a section after Fit
 // today that reads as the Payment link's does (./ClosedParts.tsx), and a light sheet with the figures, then one
 // question, as Change to a service asks (./ServiceInstead.tsx). The amount is the server's; nothing is sent with the ask.
 

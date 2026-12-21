@@ -144,10 +144,15 @@ const HANDLED: Readonly<Record<string, string>> = {
     "src/domain/dispatch/technician-roster.ts deletes only a kit, and a plan line moves stock only between stockrooms and the warehouse",
   "hair_profiles.technician_id -> technicians":
     "src/domain/dispatch/technician-roster.ts: the key itself refuses the batch, and nothing is deleted",
+  // A package added by mistake goes with its services, and with an add-on's own minutes on them.
+  "add_on_minutes.kind -> services": "src/domain/booking/packages-console.ts deletes an add-on's minutes on them first",
+  "add_on_minutes.tier -> services": "src/domain/booking/packages-console.ts deletes an add-on's minutes on them first",
   // A consumable added by mistake goes with what services were set to use of it, and never once its stock has moved.
   "consumable_usage.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts deletes each service's use of it first",
   "hair_systems.code -> consumables": "src/domain/inventory/consumables.ts deletes a hair system's spec first",
+  "add_ons.consumable -> consumables":
+    "src/domain/inventory/consumables.ts: the key itself refuses the batch, answered as in use, and nothing is deleted",
   "stock_movements.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts refuses to delete one it names",
   "stock_balances.consumable_code -> consumables": "src/domain/inventory/consumables.ts refuses to delete one it names",

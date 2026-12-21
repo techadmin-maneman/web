@@ -527,7 +527,7 @@ describe("a visit that fitted nothing", () => {
   });
 });
 
-// docs/decisions/0429-an-advance-on-the-fit.md
+// docs/decisions/0432-an-advance-on-the-fit.md
 describe("a client who paid an advance", () => {
   const fitOfAdvance = (id: string | undefined) =>
     env.DB.prepare("SELECT fit_id FROM advance_links WHERE id = ?1")

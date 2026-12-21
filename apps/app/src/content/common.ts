@@ -9,6 +9,7 @@ import { WHATSAPP_NUMBER } from "@maneman/web-kit/whatsapp";
 import { timeRange, UNBROKEN } from "@rules/lib/time-range.ts";
 import { notYetOpenLines } from "./refer.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { named } from "@maneman/ui/words";
 
 export const app = {
   /** Last in the browser's title, after the screen's own name: "Visits · Mane Man". */
@@ -141,6 +142,15 @@ export const ONE_VISIT = "Demo and fit";
 
 /** How long a visit takes, or took, word for word as the site says it: "90 minutes", "3 hours". */
 export const visitLength = lengthWords;
+
+/** A name ops typed, inside a sentence: its first capital lowered where the word goes on in small letters ("UV" kept). */
+const inLine = (name: string) => (/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name);
+
+/** Add-ons by name inside a sentence: "dye and scalp care". */
+export const addOnNames = (names: readonly string[]) => named(names.map(inLine));
+
+/** A visit's name, then its add-ons': "Service visit, dye and scalp care". */
+export const visitAndAddOns = (visit: string, names: readonly string[]) => named([visit, ...names.map(inLine)]);
 
 /** A price in a sentence, GST in it, as the pay step's late fee says it: "costs Rs. 1,180 including GST". */
 export const withGst = (amount: string) => keptWhole(`${amount} including GST`);

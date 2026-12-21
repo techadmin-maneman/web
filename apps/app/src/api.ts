@@ -53,6 +53,7 @@ export type BookableType = Me["booking"]["types"][number];
 export type OfferedService = Me["booking"]["services"][number];
 export type Issue = Schemas["Issue"];
 export type ClientAlert = Schemas["ClientAlert"];
+export type AddOnAsked = Schemas["AddOnAsked"];
 export type ProblemAbout = Schemas["ProblemReport"]["about"];
 export type BookingWindow = Hold["window"];
 
@@ -65,6 +66,8 @@ export interface Wanted {
   readonly type: BookableType;
   readonly tier?: string;
   readonly oneVisit?: true;
+  /** Add-ons with the visit, by code: their minutes join the starts' room and the time held, their prices the amount. */
+  readonly addOns?: readonly string[];
 }
 
 /** A service's code, where one is named, and the visit moved, where there is one, as a query or a body takes them. */
@@ -179,6 +182,7 @@ export const api = {
         ...serviceOf(wanted, moving),
         ...(from === undefined ? {} : { from }),
         ...(wanted.oneVisit === true ? { one_visit: "true" as const } : {}),
+        ...(wanted.addOns === undefined || wanted.addOns.length === 0 ? {} : { add_ons: wanted.addOns.join(",") }),
       },
     }),
   /** The start the client chose, on `date` (docs/decisions/0210-booking-by-start-time.md). */
@@ -189,6 +193,7 @@ export const api = {
         date,
         starts_at: startsAt,
         ...(wanted.oneVisit === true ? { one_visit: true } : {}),
+        ...(wanted.addOns === undefined || wanted.addOns.length === 0 ? {} : { add_ons: [...wanted.addOns] }),
       },
     }),
   holdById: (id: string) => client.get("/api/holds/{id}", { path: { id } }),
@@ -236,6 +241,12 @@ export const api = {
    */
   acceptOwnPatch: (wording: OwnPatchWording, price: number | null) =>
     client.post("/api/me/own-patch/accept", { query: { wording, ...(price !== null && { price }) } }),
+  /**
+   * An add-on the technician added at the visit under way, agreed to at the price shown: its payment link goes on
+   * WhatsApp, and none where it is free (docs/decisions/0431-add-ons.md).
+   */
+  agreeToAddOn: (appointment: string, code: string, price: number) =>
+    client.post("/api/me/add-ons/{appointment}/{code}/agree", { path: { appointment, code }, query: { price } }),
   /**
    * The hair system the technician sent, approved and paid for before the fit starts: Checkout's order, or nothing to
    * pay (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).

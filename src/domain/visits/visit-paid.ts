@@ -1,6 +1,6 @@
 // What a client paid for one of their visits, which the visit's own page says beside its receipt.
 
-import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 
 export interface VisitPaid {
   /** In paise, GST included. */
@@ -14,7 +14,7 @@ export async function paidFor(db: D1Database, visitId: string): Promise<VisitPai
   const row = await db
     .prepare(
       `SELECT p.id, p.amount, p.books_payment_id FROM payments p
-       WHERE p.appointment_id = ?1 AND p.kind = 'visit' AND ${statusIn("p.status", PAYMENT_HELD)}
+       WHERE p.appointment_id = ?1 AND ${visitOwnPayment("p")} AND ${statusIn("p.status", PAYMENT_HELD)}
        ORDER BY p.captured_at LIMIT 1`,
     )
     .bind(visitId)

@@ -3,6 +3,7 @@
 // rows Razorpay's webhook and the console's own UPI record already write (docs/decisions/0044-payments-mirror.md):
 // nothing here is totalled or kept.
 
+import { visitOwnPayment } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
@@ -11,7 +12,7 @@ import { reachBinding, withinReach } from "../clients/places.ts";
  * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, a custom order's
  * recorded with nothing set against it, no customer in Books to record it under, refused by Books, refunded in part
  * with nothing kept and so left for ops to settle by hand, simply the next hourly sync's to do, or an advance on a fit,
- * which the sync leaves alone (docs/decisions/0429-an-advance-on-the-fit.md); or nothing for Books, as it was never
+ * which the sync leaves alone (docs/decisions/0432-an-advance-on-the-fit.md); or nothing for Books, as it was never
  * taken.
  */
 type InBooks =
@@ -87,7 +88,7 @@ const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (
     p.kind = 'late_fee'
     OR EXISTS (SELECT 1 FROM visit_changes c WHERE c.payment_id = p.id AND c.kind IN ('cancelled', 'replaced')
       AND c.kept_amount > 0)
-    OR EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = p.appointment_id AND p.kind = 'visit'
+    OR EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")}
       AND n.decision = 'charged' AND n.kept_amount > 0
       AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded'))))`;
 
@@ -167,7 +168,8 @@ export async function unpaidLinks(db: D1Database, reached: PlacesReached, cap: n
     .prepare(
       `SELECT l.id, l.reference, a.person_id, pe.name AS person_name, pe.erased_at IS NOT NULL AS erased, l.amount,
          l.created_at, l.sent_at, l.refused_at, l.closes_at
-       FROM payment_links l JOIN appointments a ON a.id = l.appointment_id LEFT JOIN people pe ON pe.id = a.person_id
+       FROM payment_links l JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
+         LEFT JOIN people pe ON pe.id = a.person_id
        WHERE l.paid_at IS NULL AND l.cancelled_at IS NULL AND ${withinReach("payment_link", "l", "?1")}
        ORDER BY l.created_at, l.rowid LIMIT ?2`,
     )

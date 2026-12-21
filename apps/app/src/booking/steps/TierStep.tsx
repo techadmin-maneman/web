@@ -21,6 +21,7 @@ import { useSession } from "../../session.ts";
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
+import { AddOnChoice, type AddOnsTicked } from "./AddOnChoice.tsx";
 
 const copy = booking.tier;
 
@@ -184,6 +185,8 @@ export function TierStep(props: {
   services: readonly OfferedService[];
   chosen: OfferedService | null;
   onChoose: (service: OfferedService) => void;
+  /** Add-ons ticked onto the replacement chosen, where it is offered with some. */
+  addOns: AddOnsTicked;
   onNext: () => void;
   onClose: () => void;
 }) {
@@ -220,6 +223,7 @@ export function TierStep(props: {
         today={todayInIndia(apiNow())}
         onChoose={props.onChoose}
       />
+      <AddOnChoice chosen={props.chosen} {...props.addOns} />
     </Frame>
   );
 }

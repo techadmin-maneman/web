@@ -100,6 +100,12 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   // The visit and its start, and whose job.
   visit_not_begun: (facts) =>
     copy.visit_not_begun(`${dispatch.typeNames[facts.kind]} ${indiaClock(facts.starts_at)}`, facts.technician),
+  late_for_next_visit: (facts) =>
+    copy.late_for_next_visit(
+      `${dispatch.typeNames[facts.kind]} ${indiaClock(facts.starts_at)}`,
+      facts.technician,
+      facts.minutes,
+    ),
   visit_left_open: (facts) =>
     copy.visit_left_open(shortDate(indiaDate(facts.starts_at)), facts.status === "in_progress"),
   leave_conflict: (facts) => copy.leave_conflict(dayAndTime(facts.starts_at), facts.technician),

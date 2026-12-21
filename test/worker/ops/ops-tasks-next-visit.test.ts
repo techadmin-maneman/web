@@ -138,6 +138,13 @@ describe("GET /api/tasks, the next visit", () => {
     expect(groupNames(await tasks())).toEqual(["at_risk_client"]);
   });
 
+  it("lists a client at risk a week past their own days, before their package's would", async () => {
+    await visitOf(VISIT, "service", "2026-08-30T04:30:00.000Z", "completed"); // 15 days on: at risk from 21 September
+    expect(groupNames(await tasks())).toEqual([]);
+    await env.DB.prepare("UPDATE people SET service_every_days = 15 WHERE id = ?1").bind(PERSON).run();
+    expect(groupNames(await tasks())).toEqual(["at_risk_client"]);
+  });
+
   it("drops an At-risk client as soon as a visit is booked, or paid for and on its way to FSM", async () => {
     await visitOf(VISIT, "service", "2026-08-01T04:30:00.000Z", "completed");
     await visitOf("later-visit", "service", "2026-09-25T04:30:00.000Z", "scheduled");

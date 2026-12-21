@@ -12,7 +12,7 @@ import { MATCHED_FIELDS } from "../inventory/stock-match.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { resolveAlertStatement } from "../platform/alerts.ts";
-import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 
 /** Where an order stands, as ops and the client read it: its own state, and its purchase order's once paid. */
 type CustomOrderStatus = "awaiting_payment" | "paid" | "ordered" | "arrived" | "refunded" | "cancelled";
@@ -177,14 +177,15 @@ export async function specReady(db: D1Database, personId: string): Promise<boole
 /**
  * When the client's first fit was paid, or null where they have no paid first fit: a first-fit visit not cancelled
  * whose visit payment is held, or a one visit whose fit they paid for in the app
- * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A fit waived by a code is not paid.
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A fit waived by a code is not paid, nor is one whose
+ * only payment paid an add-on's own link (docs/decisions/0431-add-ons.md).
  */
 export async function paidFirstFit(db: D1Database, personId: string): Promise<string | null> {
   return db
     .prepare(
       `SELECT MIN(at) AS at FROM (
          SELECT COALESCE(y.captured_at, y.created_at) AS at FROM appointments a
-         JOIN payments y ON y.appointment_id = a.id AND y.kind = 'visit' AND ${statusIn("y.status", PAYMENT_HELD)}
+         JOIN payments y ON y.appointment_id = a.id AND ${visitOwnPayment("y")} AND ${statusIn("y.status", PAYMENT_HELD)}
          WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled' AND a.type = 'first_fit'
          UNION ALL
          SELECT COALESCE(f.paid_at, f.updated_at) FROM appointments a

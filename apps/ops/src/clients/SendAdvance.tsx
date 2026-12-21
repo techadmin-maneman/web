@@ -1,6 +1,6 @@
 // Sending a client an advance link from their Payments tab: the hair system recommended for them, its fit price today,
 // the share in Settings and what is left, read only, as the server will work them out; nothing is typed
-// (docs/decisions/0429-an-advance-on-the-fit.md). The drawer copies Raise a custom order's buttons.
+// (docs/decisions/0432-an-advance-on-the-fit.md). The drawer copies Raise a custom order's buttons.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";

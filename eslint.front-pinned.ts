@@ -3,7 +3,7 @@
 // once it is within SIZE; a new file starts within SIZE.
 
 export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; readonly fn?: number }>> = {
-  "apps/app/src/booking/BookingSheet.tsx": { fn: 106 },
+  "apps/app/src/booking/BookingSheet.tsx": { fn: 105 },
   "apps/app/src/booking/ChangeSheet.tsx": { fn: 133 },
   "apps/app/src/booking/DisputeSheet.tsx": { fn: 86 },
   "apps/app/src/booking/NoteSheet.tsx": { fn: 94 },
@@ -14,7 +14,7 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "apps/app/src/profile/NumberChangeCard.tsx": { fn: 86 },
   "apps/app/src/refer/share-flow.ts": { fn: 98 },
   "apps/ops/src/areas/Served.tsx": { fn: 81 },
-  "apps/ops/src/clients/BookVisit.tsx": { fn: 87 },
+  "apps/ops/src/clients/BookVisit.tsx": { fn: 83 },
   "apps/ops/src/clients/GivenAddress.tsx": { fn: 89 },
   "apps/ops/src/dispatch/DispatchScreen.tsx": { fn: 108 },
   "apps/ops/src/stock/StockForm.tsx": { fn: 81 },
@@ -23,7 +23,7 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "apps/tech/src/camera/CaptureScreen.tsx": { fn: 96 },
   "apps/tech/src/login/SignIn.tsx": { fn: 121 },
   "scripts/lib/wrangler-config-check.ts": { lines: 419 },
-  "site/src/islands/invite/Consultation.tsx": { fn: 138 },
+  "site/src/islands/invite/Consultation.tsx": { fn: 127 },
   "site/src/islands/invite/Waitlist.tsx": { fn: 95 },
   "site/src/islands/tryon/TryOn.tsx": { fn: 118 },
   "site/src/islands/tryon/useGate.ts": { fn: 136 },

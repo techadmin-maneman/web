@@ -415,6 +415,8 @@ export interface CardOptions {
   readonly ownPatch?: Card["own_patch"];
   readonly mayBeService?: boolean;
   readonly currentPatch?: Card["current_patch"];
+  /** At a service visit, the client's own days and their package's; none where left out. */
+  readonly serviceEvery?: Card["service_every"];
   /** How the visit is paid, where not as the first job's is. */
   readonly badge?: Card["badge"] | null;
   readonly payBeforeFit?: boolean;
@@ -497,6 +499,7 @@ export function card(date: string, progress: Progress, options: CardOptions = {}
     may_be_service: options.mayBeService ?? false,
     advance: options.advance ?? null,
     current_patch: options.currentPatch ?? null,
+    service_every: options.serviceEvery ?? null,
     client_visits: options.clientVisits ?? { count: 0, first: null },
     booked_via: options.bookedVia ?? null,
   };
@@ -543,6 +546,7 @@ export function lockedCard(date: string): Card {
     may_be_service: false,
     advance: null,
     current_patch: null,
+    service_every: null,
     client_visits: null,
     booked_via: null,
   };
@@ -561,3 +565,19 @@ export function tomorrowCard(today: string): Card {
   } = tomorrowsJob(today);
   return { ...card(today, NOTHING_DONE), ...job, progress: NOTHING_DONE };
 }
+
+/** A card as the API answers it once the visit has locked again, the day after: nothing of the client's. */
+export const relockedOf = (card: Card): Card => ({
+  ...card,
+  day: "past",
+  unlocked: false,
+  address: null,
+  access_notes: null,
+  client: null,
+  pieces: null,
+  last_visit: null,
+  profile: null,
+  birth_year: null,
+  client_alerts: [],
+  handoff: null,
+});

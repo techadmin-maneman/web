@@ -9,7 +9,8 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { cardStepsFor, SIGN_OFF_STEP, type CardStep, type JobEventKind } from "../../policy/in-job-steps.ts";
 import { signOffOf, type SignOff } from "./sign-offs.ts";
 import { fitApprovalOf, type FitApproval } from "../money/fit-approvals.ts";
-import { ownPatchOf, type OwnPatchAcceptance } from "../clients/own-patch.ts";
+import type { OwnPatchAcceptance } from "../clients/own-patch.ts";
+import { ownPatchOf } from "../money/changed-demos.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { noShowWaitEnds, type Waits } from "../../policy/no-show.ts";
 import { unlocked } from "../../policy/job-visibility.ts";
@@ -23,6 +24,7 @@ import { paymentLinkOf, type JobPaymentLink } from "./job-payment-link.ts";
 import { jobAdvanceOf, type JobAdvance } from "./job-advance.ts";
 import { alertsForTechnician, type TechnicianAlert } from "../clients/client-alerts.ts";
 import { birthYearOf } from "../clients/birth-year.ts";
+import { serviceIntervalOf, type ServiceIntervalOf } from "../clients/service-interval.ts";
 import { currentPatchOf, patchSeen, type PatchSeen } from "../clients/current-patch.ts";
 import { handoffFor, type Handoff } from "../clients/handoff-notes.ts";
 import { sentBackOf, type SentBack } from "./step-send-backs.ts";
@@ -125,6 +127,8 @@ interface JobDetail extends JobSummary {
   readonly client_alerts: TechnicianAlert[];
   /** The patch they wear that is not ours, as last recorded; null until it is, once we have fitted them, or while locked. */
   readonly current_patch: PatchSeen | null;
+  /** At a service visit, the client's own days between service visits and their package's; null at any other, or while locked. */
+  readonly service_every: ServiceIntervalOf | null;
   /** The note the last technician left for this visit's; null while the job is locked, or where none was left. */
   readonly handoff: (Handoff & { readonly photos: HistoryPhoto[] }) | null;
   /** How many of the client's visits closed before this one, and when the first was; null while the job is locked. */
@@ -206,7 +210,7 @@ async function ownPatchPartOf(
   now: Date,
 ): Promise<{ own_patch: OwnPatchAcceptance | null; payment_link?: JobPaymentLink | null }> {
   if (!isOwnPatch(row.type, row.tier)) return { own_patch: null };
-  const standing = await ownPatchOf(db, { personId: row.person_id, appointmentId: row.id });
+  const standing = await ownPatchOf(db, { personId: row.person_id, appointmentId: row.id, now });
   if (standing.price === null) return { own_patch: standing };
   return { own_patch: standing, payment_link: await paymentLinkOf(db, row.id, now) };
 }
@@ -232,6 +236,8 @@ export async function jobDetail(
     payBeforeFit: boolean;
     /** Whether clients pay online, as a demo changed into a service is paid for. */
     paysOnline: boolean;
+    /** How far ahead clients may book, which a client's own service days never pass. */
+    horizon: number;
   },
 ): Promise<JobDetail | null> {
   const [row, schedule] = await Promise.all([
@@ -251,7 +257,7 @@ export async function jobDetail(
     ownPatchPartOf(db, row, options.now),
     demo && options.paysOnline ? isFitted(db, row.person_id) : true,
     sentBackOf(db, row.id),
-    unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row) : null,
+    unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row, options.horizon) : null,
     demo ? jobAdvanceOf(db, row.person_id, options.now) : null,
   ]);
   const summary = listingOf({
@@ -315,7 +321,7 @@ async function bookedViaOf(db: D1Database, visitId: string): Promise<BookedVia |
 
 /**
  * What only an unlocked card carries beyond the job's own row: the client's pieces, profile and alerts, their last
- * visit, the note left for this one, and where it was booked.
+ * visit, the note left for this one, where it was booked, and at a service visit how often they are serviced.
  */
 type UnlockedParts = Pick<
   JobDetail,
@@ -329,6 +335,7 @@ type UnlockedParts = Pick<
   | "client_visits"
   | "booked_via"
   | "current_patch"
+  | "service_every"
 >;
 
 /** The same, of a card still locked: nothing said. */
@@ -343,23 +350,26 @@ const WITHHELD: UnlockedParts = {
   client_visits: null,
   booked_via: null,
   current_patch: null,
+  service_every: null,
 };
 
-async function unlockedPartsOf(db: D1Database, row: JobRow): Promise<UnlockedParts> {
+async function unlockedPartsOf(db: D1Database, row: JobRow, horizon: number): Promise<UnlockedParts> {
   const job = { personId: row.person_id, id: row.id, startsAt: row.window_start };
   const asked = asksBirthYear(row.type, row.one_visit !== null);
-  const [pieces, lastVisit, reminder, profile, alerts, handoff, visits, bookedVia, current, year] = await Promise.all([
-    piecesOf(db, row.person_id),
-    lastVisitOf(db, row),
-    reminderOf(db, row.id),
-    latestProfile(db, row.person_id),
-    alertsForTechnician(db, row.person_id),
-    handoffFor(db, job),
-    historyCountOf(db, job),
-    bookedViaOf(db, row.id),
-    currentPatchOf(db, row.person_id),
-    asked ? birthYearOf(db, row.person_id) : null,
-  ]);
+  const [pieces, lastVisit, reminder, profile, alerts, handoff, visits, bookedVia, current, year, every] =
+    await Promise.all([
+      piecesOf(db, row.person_id),
+      lastVisitOf(db, row),
+      reminderOf(db, row.id),
+      latestProfile(db, row.person_id),
+      alertsForTechnician(db, row.person_id),
+      handoffFor(db, job),
+      historyCountOf(db, job),
+      bookedViaOf(db, row.id),
+      currentPatchOf(db, row.person_id),
+      asked ? birthYearOf(db, row.person_id) : null,
+      row.type === "service" ? serviceIntervalOf(db, row.person_id, horizon) : null,
+    ]);
   return {
     pieces: pieces.map(cardPiece),
     last_visit: lastVisit,
@@ -371,6 +381,7 @@ async function unlockedPartsOf(db: D1Database, row: JobRow): Promise<UnlockedPar
     client_visits: visits,
     booked_via: bookedVia,
     current_patch: patchSeen(current),
+    service_every: every,
   };
 }
 

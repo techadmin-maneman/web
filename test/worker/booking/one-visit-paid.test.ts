@@ -266,7 +266,7 @@ describe("Razorpay's word that a one visit's link is paid", () => {
   });
 });
 
-// docs/decisions/0429-an-advance-on-the-fit.md
+// docs/decisions/0432-an-advance-on-the-fit.md
 describe("the link of a one visit after an advance", () => {
   const fitted = async (paid: Parameters<typeof anAdvance>[1] = {}) => {
     const job = await oneVisit({ payments: createStubPayments() });

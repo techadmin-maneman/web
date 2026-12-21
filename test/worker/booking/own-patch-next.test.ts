@@ -131,6 +131,21 @@ describe("their own hair patch due to be replaced", () => {
     expect(await held.json()).toMatchObject({ service: { name: "First fit", tier: "standard" } });
   });
 
+  it("is priced as they book it, its parts beneath, though no consultation was done", async () => {
+    await wears("2026-09");
+    await serviced("2026-08-29T06:30:00.000Z");
+    const me = await (
+      await ask("/api/me")
+    ).json<{
+      booking: {
+        services: { type: string; price: { amount: number }; parts: { hair_system: { amount: number } } | null }[];
+      };
+    }>();
+    const fit = me.booking.services.find(({ type }) => type === "first_fit");
+    expect(fit?.price.amount).toBeGreaterThan(0);
+    expect(fit?.parts?.hair_system.amount).toBeGreaterThan(0);
+  });
+
   it("may be booked from the month it falls due, once that is in reach, and not before", async () => {
     await wears("2026-10");
     await serviced("2026-09-18T06:30:00.000Z");

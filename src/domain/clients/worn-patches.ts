@@ -25,7 +25,7 @@ const visitDay = (which: string): string =>
 
 /** Of the client ?1 in ours: our last service, the last visit that fitted or serviced it, and the days to the next. */
 export const OUR_SERVICE_DAYS = `${visitDay(`${fitsSql("a")} AND a.type = 'service'`)} AS serviced_on,
-  ${visitDay(fitsSql("a"))} AS served_on, ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)")} AS every`;
+  ${visitDay(fitsSql("a"))} AS served_on, ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)", "(SELECT service_every_days FROM people WHERE id = ?1)")} AS every`;
 
 export interface OurServiceDays {
   readonly serviced_on: string | null;

@@ -97,6 +97,7 @@ export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   untold_move: "dispatch",
   move_unanswered: "dispatch",
   visit_not_begun: "dispatch",
+  late_for_next_visit: "dispatch",
   visit_left_open: "dispatch",
   unassigned_visit: "dispatch",
   leave_request: "dispatch",

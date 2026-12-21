@@ -1,4 +1,4 @@
-// An advance on the fit as a demo's technician sees it on the visit's close (docs/decisions/0429-an-advance-on-the-fit.md):
+// An advance on the fit as a demo's technician sees it on the visit's close (docs/decisions/0432-an-advance-on-the-fit.md):
 // what one sent now would ask for, or where the client's newest stands, and texting an open one to the client again.
 
 import { advanceQuoteOf } from "../money/advance-links.ts";

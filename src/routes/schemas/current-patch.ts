@@ -3,7 +3,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { PATCH_KINDS } from "../../config/patch-kinds.ts";
-import { MonthSchema, PATCH_SAID, WORN_OR_NOTHING } from "../../domain/field/job-event-bodies.ts";
+import { MonthSchema, PATCH_SAID, PatchSeenSchema, WORN_OR_NOTHING } from "../../domain/field/job-event-bodies.ts";
 
 /** A patch as staff say it, its end worked out from its type and the month it was fitted. */
 export const PatchSaidSchema = z
@@ -30,7 +30,7 @@ export const MonthsWornSchema = z
 const day = (description: string) => z.union([z.iso.date(), z.null()]).openapi({ description });
 
 /** The one of ours a client wears, in the same facts as theirs (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md). */
-export const OurPatchSchema = z
+const OurPatchSchema = z
   .object({
     base: z
       .union([z.string(), z.null()])
@@ -107,3 +107,46 @@ export const ListedOwnPatchSchema = z
   })
   .strict()
   .openapi("ListedOwnPatch");
+
+/** A client's own days from one service visit to the next (docs/decisions/0429-a-clients-own-service-interval.md). */
+export const ServiceEveryDaysSchema = z.union([z.number().int(), z.null()]).openapi({
+  description: "Their own days between service visits, 7 to most; null to follow their package.",
+});
+
+export const ServiceEverySchema = z
+  .object({
+    own: ServiceEveryDaysSchema,
+    package: z.number().int().openapi({ description: "Their package's days, which they follow while own is null." }),
+    most: z
+      .number()
+      .int()
+      .openapi({ description: "The most their own may be: 90, or how far ahead clients may book." }),
+  })
+  .strict()
+  .openapi("ServiceEvery");
+
+/** The hair patch card of a client's page: theirs or ours, and how often they are serviced. */
+export const PATCH_CARD = {
+  current_patch: z.union([CurrentPatchSchema, z.null()]).openapi({
+    description:
+      "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have " +
+      "fitted them, as they wear ours.",
+  }),
+  our_patch: z
+    .union([OurPatchSchema, z.null()])
+    .openapi({ description: "Ours, which they wear; null until we fit them." }),
+  service_every: ServiceEverySchema,
+};
+
+/** The hair patch on a technician's job: theirs as last recorded, and how often they are serviced. */
+export const JOB_PATCH = {
+  current_patch: z.union([PatchSeenSchema, z.null()]).openapi({
+    description:
+      "The patch the client wears that we did not supply, as last recorded, for the close to start from " +
+      "(docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day " +
+      "before the visit.",
+  }),
+  service_every: z.union([ServiceEverySchema, z.null()]).openapi({
+    description: "At a service visit, for the close to start from (ADR 0429); null at any other, and while locked.",
+  }),
+};

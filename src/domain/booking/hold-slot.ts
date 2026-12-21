@@ -18,6 +18,7 @@ import { loadSlotSchedule } from "./slot-times.ts";
 import { pinOfVisit, planRulesOf, startOffers } from "./start-offers.ts";
 import { drivesFit, type DriveCheck } from "./drive-check.ts";
 import type { Price } from "../money/price-book.ts";
+import { heldAddOns, type AddOn } from "./add-ons.ts";
 import { fittingOf, type Moving, type Technician } from "./occupancy.ts";
 import { heldMinutes } from "../visits/visit-times.ts";
 import { insertRow, type SqlValue } from "../../lib/sql.ts";
@@ -94,6 +95,8 @@ export interface HoldInput {
   pincode?: string | null;
   /** Paid for with a service-visit credit instead of money (ADR 0033). */
   useCredit?: boolean;
+  /** Add-ons booked with it (./add-ons.ts): each its part of the service's minutes and of the price, which hold the whole. */
+  addOns?: readonly AddOn[];
   /** A consultation and fit in one visit, booked from the site or the app with nothing paid (ADR 0105). */
   oneVisit?: boolean;
   /** A move in place, which keeps the visit's technician; or a new visit replacing it. */
@@ -111,7 +114,7 @@ export interface HoldInput {
   payByLink?: boolean;
   /** Paid by UPI at the visit, nothing taken now: ops booked it while online payment is off. */
   payAtVisit?: boolean;
-  /** The kept advance the price is net of, a first fit's (docs/decisions/0429-an-advance-on-the-fit.md). */
+  /** The kept advance the price is net of, a first fit's (docs/decisions/0432-an-advance-on-the-fit.md). */
   advanceLinkId?: string | null;
   /** The technician at the door, where they book it there: today from now, with them (./start-offers.ts). */
   atTheDoor?: string;
@@ -383,6 +386,7 @@ export async function holdSlot({
             .bind(technician.id, date, claim, id),
         ),
         ...(making === null ? [] : [making.after(id)]),
+        ...heldAddOns(db, id, input.addOns ?? []),
         ...(input.afterHold?.(id) ?? []),
       ]);
       return { id, service, date, window: held.window, technician, startUnit: start, startsAt, price, expiresAt };

@@ -28,12 +28,18 @@ import { FAILURES_BEFORE_ALERT, PER_PASS, RECHECK_AFTER_MS, tellFailure as tellP
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { supplyFor } from "../cities/gst-registrations.ts";
 import { customerFor, paidCustomerOf } from "./books-customers.ts";
-import { codeOnVisit, priceAfterCode } from "../money/discount-code-uses.ts";
 import type { Price } from "../money/price-book.ts";
-import { visitPriceOf } from "../booking/client-prices.ts";
-import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
-import { creditSpentOn } from "../visits/visit-facts.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import {
+  addOnLines,
+  addOnsToInvoice,
+  codeOff,
+  listPrice,
+  soldVisit,
+  soldWithVisit,
+  withAddOnsSold,
+} from "./books-sold.ts";
+import type { PricedVisit } from "./books-sold.ts";
 
 /**
  * Outside calls one visit may cost: the invoice kept on it, the look for one under our reference, the client's
@@ -55,18 +61,6 @@ interface BooksInvoiceDeps {
 export interface BooksInvoiceOptions {
   readonly labelAsTest: boolean;
   readonly gst: GstRegistration;
-}
-
-/** A visit as its figures are worked out: what it was, of which service, and when. */
-interface PricedVisit {
-  readonly id: string;
-  readonly person_id: string;
-  readonly type: VisitType | null;
-  /** Its service's tier; null where none is known, which is the standard tier's. */
-  readonly tier: string | null;
-  readonly window_start: string | null;
-  /** Where it was, whose own price comes before the book's. */
-  readonly service_city: string | null;
 }
 
 interface Visit extends PricedVisit {
@@ -221,11 +215,13 @@ async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | nu
   const listed = discounted(price, code?.off ?? 0);
   // A visit paid for before its price changed was sold at what was paid, so that is its line; one a credit paid for,
   // for nothing.
-  const { soldFor, paidWithCredit } = await soldVisit(db, visit, code?.off ?? 0);
+  const addOns = await addOnsToInvoice(db, visit);
+  const { soldFor, paidWithCredit } = await soldVisit(db, visit, code?.off ?? 0, soldWithVisit(addOns));
   const line = invoiceLine({ price, listed, soldFor, paidWithCredit, gst, off: code?.off ?? 0 });
   const day = indiaDate(new Date(visit.window_start));
   const product = await productOf(db, visit);
   const supply = (await supplyFor(db, options.gst))(visit.service_city);
+  const description = options.labelAsTest ? STAGING_TEST : "";
   const invoice: NewBooksInvoice = {
     customerId,
     reference: visit.id,
@@ -235,10 +231,11 @@ async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | nu
     line: {
       itemId: item.itemId,
       name: lineName({ type: visit.type, service: item.name, product, complimentary: paidWithCredit }),
-      description: options.labelAsTest ? STAGING_TEST : "",
+      description,
       ...line,
       tax: gst === null ? null : { percent: gst, intraState: supply.intraState },
     },
+    ...addOnLines(addOns, { on: gst !== null, intraState: supply.intraState }, description),
   };
   const raised = await deps.books.createInvoice(invoice);
   // Kept before it is sent: a later pass then reads this one rather than looking for it.
@@ -305,7 +302,8 @@ async function sendIfSold(pass: Pass, visit: Visit, invoice: BooksInvoice): Prom
   const { db, deps } = pass;
   // Checked before it is sent: an issued invoice is undone only by a credit note.
   const code = await codeOff(db, visit.id, await listPrice(db, visit));
-  const sold = await soldVisit(db, visit, code?.off ?? 0);
+  const addOns = await addOnsToInvoice(db, visit);
+  const sold = withAddOnsSold(await soldVisit(db, visit, code?.off ?? 0, soldWithVisit(addOns)), addOns);
   const hold = invoiceHold(invoice.total, sold);
   if (hold !== null) {
     pass.log.warn("invoice_held", { appointment_id: visit.id, hold });
@@ -339,66 +337,6 @@ async function keepInvoice(pass: Pass, appointmentId: string, invoiceId: string)
     .prepare("UPDATE appointments SET fsm_invoice_id = ?1, books_invoice_id = ?1 WHERE id = ?2")
     .bind(invoiceId, appointmentId)
     .run();
-}
-
-// ---------------------------------------------------------------------------
-// What the visit was sold for
-// ---------------------------------------------------------------------------
-
-/**
- * What the visit's discount code takes off before GST, fixed now where it was not yet; null for a visit with no code,
- * or one whose price the book does not have, which the check then holds.
- */
-async function codeOff(
-  db: D1Database,
-  visitId: string,
-  price: Price | null,
-): Promise<{ code: string; off: number } | null> {
-  const code = await codeOnVisit(db, visitId);
-  if (code === null) return null;
-  if (code.amountOff !== null) return { code: code.code, off: code.amountOff };
-  if (price === null) return null;
-  const after = await priceAfterCode(db, visitId, price);
-  await db.batch(after.fix);
-  return { code: code.code, off: after.off };
-}
-
-/**
- * What the client was sold the visit for: what they paid for it, or, for a visit no payment names, the price book's
- * price on the day it happened, less the discount code entered on it. And whether a referral credit paid for it, by
- * the ledger, or the hold that booked it asked for one and the client had none left.
- */
-async function soldVisit(db: D1Database, visit: PricedVisit, off: number): Promise<SoldVisit> {
-  const row = await db
-    .prepare(
-      `SELECT
-         (SELECT SUM(amount) FROM payments
-           WHERE appointment_id = ?1 AND kind = 'visit' AND ${statusIn("status", PAYMENT_HELD)}) AS paid,
-         ${creditSpentOn("?1")} AS with_credit,
-         EXISTS (SELECT 1 FROM slot_holds WHERE appointment_id = ?1 AND use_credit = 1) AS on_credit`,
-    )
-    .bind(visit.id)
-    .first<{ paid: number | null; with_credit: number; on_credit: number }>();
-  const paidWithCredit = row?.with_credit === 1;
-  const creditMissing = row?.on_credit === 1 && !paidWithCredit;
-  // A credit paid for it: it was sold for nothing.
-  if (paidWithCredit) return { soldFor: 0, paidWithCredit, creditMissing };
-  const paid = row?.paid ?? null;
-  if (paid !== null) return { soldFor: paid, paidWithCredit, creditMissing };
-  const price = await listPrice(db, visit);
-  return { soldFor: price === null ? null : discounted(price, off).amount, paidWithCredit, creditMissing };
-}
-
-/** The price book's price for the visit as it is sold, on the day it happened in India; null where there is none. */
-function listPrice(db: D1Database, visit: PricedVisit): Promise<Price | null> {
-  if (visit.type === null || visit.window_start === null) return Promise.resolve(null);
-  return visitPriceOf(db, {
-    type: visit.type,
-    tier: visit.tier ?? STANDARD_TIER,
-    on: indiaDate(new Date(visit.window_start)),
-    city: visit.service_city,
-    personId: visit.person_id,
-  });
 }
 
 // ---------------------------------------------------------------------------

@@ -8,6 +8,8 @@ import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { classes } from "@maneman/ui/classes";
 import { DateStrip } from "@maneman/ui/DateStrip";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
+import { rupees } from "@maneman/web-kit/money";
 import { TimeChoice, type TimePeriod } from "@maneman/ui/TimeChoice";
 import { typeLook } from "@maneman/ui/type";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -69,7 +71,40 @@ function Step({ id, number, name }: { id: string; number: number; name: string }
   );
 }
 
-/** What is booked: the kind of visit, a card each; the service or hair system; a word where it is not recommended. */
+/** Where add-ons are offered with the visit: those ticked, by code, whether the visit is free, and ticking one. */
+interface AddOnTicks {
+  readonly ticked: readonly string[];
+  /** A free remake, whose add-ons are free too, as a credit's are. */
+  readonly free: boolean;
+  readonly onTicked: (ticked: readonly string[]) => void;
+}
+
+/** A tick an add-on, in the kit's list of ticks: "Add dye: Rs. 800 · 30 min more", or free where the visit is. */
+function AddOnBoxes({ ticks, offered, busy }: { ticks: AddOnTicks; offered: VisitAvailability; busy: boolean }) {
+  const free = ticks.free || offered.pays === "credit" || offered.pays === "nothing";
+  return (
+    <div className={styles.field}>
+      <ChoiceGroup legend={copy.addOns} legendLook="hidden" disabled={busy}>
+        {offered.add_ons.map((addOn) => (
+          <Checkbox
+            key={addOn.code}
+            checked={ticks.ticked.includes(addOn.code)}
+            label={copy.addOn(addOn.name, free ? null : rupees(addOn.price.amount), addOn.minutes)}
+            onChange={(event) => {
+              const others = ticks.ticked.filter((code) => code !== addOn.code);
+              ticks.onTicked(event.target.checked ? [...others, addOn.code] : others);
+            }}
+          />
+        ))}
+      </ChoiceGroup>
+    </div>
+  );
+}
+
+/**
+ * What is booked: the kind of visit, a card each; add-ons, where offered; the service or hair system; a word where it is
+ * not recommended.
+ */
 export function WhatIsBooked(props: {
   choice: Choice;
   offered: VisitAvailability;
@@ -79,6 +114,8 @@ export function WhatIsBooked(props: {
    * they are, but none can be chosen, dimming once the read is seen to take a while.
    */
   reading: Reading;
+  /** Null where no add-on is offered with the visit. */
+  addOns: AddOnTicks | null;
   onChoice: (choice: Choice) => void;
   onTier: (tier: string) => void;
 }) {
@@ -102,6 +139,7 @@ export function WhatIsBooked(props: {
           </ChoiceCard>
         ))}
       </div>
+      {props.addOns !== null && !otherKind && <AddOnBoxes ticks={props.addOns} offered={offered} busy={busy} />}
       {offered.services.length > 1 && (
         <div inert={otherKind} className={otherKind && reading.slow ? styles.finding : undefined}>
           <Choose

@@ -78,6 +78,7 @@ describe("the session", () => {
       },
       next_visit: null,
       own_patch: null,
+      add_ons_asked: [],
       // No consultation is done yet.
       consulted: null,
       // Nothing paid for or booked in the app is waiting for FSM (docs/decisions/0095-a-booking-fsm-refuses-is-held.md).
@@ -110,10 +111,11 @@ describe("the session", () => {
             minutes: 60,
             price: { amount_ex_gst: 0, amount: 0, gst_percent: 0 },
             parts: null,
+            add_ons: [],
           },
         ],
         // The consultation and fit in one visit beside it, held for its own two hours.
-        one_visit: { minutes: 120 },
+        one_visit: { minutes: 120, add_ons: [] },
         next: null,
         pay_before_fit: false,
       },

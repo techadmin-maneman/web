@@ -1,7 +1,7 @@
 // The client app's Home (GET /api/me, src/routes/client/me.ts): who the client is, their visits, what Home offers and
 // prompts, and what they may book. Kept apart from the route so the route reads as what it does.
 
-import { OwnPatchAskedSchema } from "./own-patch.ts";
+import { AddOnAskedSchema, OwnPatchAskedSchema } from "./own-patch.ts";
 import { z } from "@hono/zod-openapi";
 import { PersonKeySchema } from "./usage.ts";
 import { WINDOW_LABELS } from "../../config/booking.ts";
@@ -68,6 +68,11 @@ export const MeSchema = z
       description:
         "While a service of a patch we did not supply is booked or under way: whether they have accepted that we " +
         "cannot guarantee it, as Home asks. Null for anyone with none.",
+    }),
+    add_ons_asked: z.array(AddOnAskedSchema).openapi({
+      description:
+        "The add-ons the technician added at their visit under way, none taken off: each to agree to, then to pay " +
+        "for. Empty for none.",
     }),
     questions: z.union([z.object({ ...questionsShape, ...patchQuestionsShape }).strict(), z.null()]).openapi({
       description:

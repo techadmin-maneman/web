@@ -1,6 +1,7 @@
 // A payment link paid (./payment-links.ts): the visit it pays for, found by the link or by its reference, the link
 // marked paid with its receipt, a link cancelled once the visit was paid another way, and the receipt's text.
 
+import { visitOwnPayment } from "../../config/statuses.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { firstNameOf } from "../../lib/names.ts";
 import { failureReason } from "../../log.ts";
@@ -23,6 +24,8 @@ interface PaidLink {
 /** The visit a paid link was for, its client, and its row, where the close made one; null for a link not ours. */
 interface PaidVisit {
   readonly linkId: string | null;
+  /** The add-on the link paid for; null for the visit's own link, or one made by hand. */
+  readonly addOn: string | null;
   readonly appointmentId: string;
   readonly personId: string;
   /** The link the close made, by Razorpay's ID for it, and when Razorpay made it; null where none was made. */
@@ -35,26 +38,30 @@ interface PaidVisit {
 
 /**
  * The visit a link was for: the one whose row the link is, by Razorpay's ID for it or by its reference, else the one
- * its reference names, as a link ops made by hand in Razorpay's dashboard does. Null for a link that names no visit
- * of ours.
+ * its reference names, as a link ops made by hand in Razorpay's dashboard does, which pays the visit's own link. Null
+ * for a link that names no visit of ours.
  */
 async function visitOfLink(db: D1Database, link: PaidLink): Promise<PaidVisit | null> {
   const made = await db
-    .prepare("SELECT appointment_id FROM payment_links WHERE razorpay_link_id = ?1 OR reference = ?2")
+    .prepare(
+      `SELECT id, coalesce(appointment_id, add_on_appointment_id) AS appointment_id, add_on FROM payment_links
+       WHERE razorpay_link_id = ?1 OR reference = ?2`,
+    )
     .bind(link.razorpayLinkId, link.reference)
-    .first<{ appointment_id: string }>();
+    .first<{ id: string; appointment_id: string; add_on: string | null }>();
   const appointmentId = made?.appointment_id ?? link.reference;
   if (appointmentId === null) return null;
   const visit = await db
     .prepare(
       `SELECT a.id, a.person_id, l.id AS link_id, l.razorpay_link_id, l.sent_at, l.closes_at FROM appointments a
-       LEFT JOIN payment_links l ON l.appointment_id = a.id
+       LEFT JOIN payment_links l ON l.appointment_id = a.id AND l.add_on IS NULL
        WHERE a.id = ?1`,
     )
     .bind(appointmentId)
     .first<VisitOfLinkRow>();
   if (visit === null) return null;
-  return { linkId: visit.link_id, appointmentId: visit.id, personId: visit.person_id, ownLink: ownLinkOf(visit) };
+  const paidLink = { linkId: made?.id ?? visit.link_id, addOn: made?.add_on ?? null };
+  return { ...paidLink, appointmentId: visit.id, personId: visit.person_id, ownLink: ownLinkOf(visit) };
 }
 
 interface VisitOfLinkRow {
@@ -82,6 +89,8 @@ export async function cancelLinkPaidElsewhere(
   now: Date,
 ): Promise<void> {
   const { visit } = paid;
+  // An add-on's link pays for the add-on alone: the visit's own link still stands.
+  if (visit.addOn !== null) return;
   const own = visit.ownLink;
   if (own === null || own.razorpayLinkId === paid.razorpayLinkId) return;
   if (linkClosed(own, now)) return;
@@ -150,14 +159,17 @@ export async function linkPaid(
   return ours;
 }
 
-/** The client's receipt for the link's visit, written unless one already is. */
+/**
+ * The client's receipt for the link's visit, written unless one already is. An add-on's link has none of its own: the
+ * receipt's words are for a hair patch, and Razorpay sends its own.
+ */
 function linkReceipt(db: D1Database, linkId: string, now: Date): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
        SELECT ?2, ?3, a.person_id, 'link_paid', 'appointment', a.id, 'queued', ?3
        FROM payment_links l JOIN appointments a ON a.id = l.appointment_id
-       WHERE l.id = ?1
+       WHERE l.id = ?1 AND l.add_on IS NULL
          AND NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = a.id AND m.kind = 'link_paid')`,
     )
     .bind(linkId, crypto.randomUUID(), now.toISOString());
@@ -173,7 +185,7 @@ export async function composeLinkPaid(db: D1Database, appointmentId: string, per
       `SELECT pay.amount, pay.reference, l.tier, p.name FROM payment_links l
        JOIN payments pay ON pay.razorpay_payment_id = l.razorpay_payment_id
        JOIN people p ON p.id = pay.person_id
-       WHERE l.appointment_id = ?1 AND pay.person_id = ?2 AND pay.status = 'captured'
+       WHERE l.appointment_id = ?1 AND l.add_on IS NULL AND pay.person_id = ?2 AND pay.status = 'captured'
        UNION ALL
        SELECT pay.amount, pay.reference, f.tier, p.name FROM fit_approvals f
        JOIN payments pay ON pay.razorpay_payment_id = f.razorpay_payment_id
@@ -211,7 +223,7 @@ export async function composeFitRefunded(db: D1Database, appointmentId: string, 
        LEFT JOIN fit_approvals f
          ON f.appointment_id = pay.appointment_id AND f.razorpay_payment_id = pay.razorpay_payment_id
        JOIN people p ON p.id = pay.person_id
-       WHERE pay.appointment_id = ?1 AND pay.person_id = ?2 AND pay.kind = 'visit' AND pay.razorpay_payment_id IS NOT NULL
+       WHERE pay.appointment_id = ?1 AND pay.person_id = ?2 AND ${visitOwnPayment("pay")} AND pay.razorpay_payment_id IS NOT NULL
        ORDER BY f.appointment_id IS NULL, pay.created_at LIMIT 1`,
     )
     .bind(appointmentId, personId)

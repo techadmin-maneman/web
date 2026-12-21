@@ -1,4 +1,4 @@
-# 0429. An advance on the fit
+# 0432. An advance on the fit
 
 - Status: accepted, on the owner's approval of the drawn screens, 21 December 2026
 - Date: 2026-12-21
@@ -23,7 +23,7 @@ approved the plan on 20 December 2026 and the drawings on 21 December 2026.
    link past its close takes no payment, so sending again makes a new link, as a visit's closed link is not sent again.
 3. **The technician sends only for their own visit.** The technician's route serves a job assigned to them, as the
    close's other routes do.
-4. **Each advance is a row of `advance_links`** (migration 0301), and its payment is of kind `advance`, naming the link
+4. **Each advance is a row of `advance_links`** (migration 0304), and its payment is of kind `advance`, naming the link
    it paid. The link's message is a new template, held in `AWAITING_APPROVAL` until MSG91 approves it.
 5. **The balance is paid before the fit starts.** Wherever a first fit is charged, a paid advance not refunded is taken
    off its price on the fit's day, and counts against whichever hair system the client then picks.

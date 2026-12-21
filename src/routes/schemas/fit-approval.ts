@@ -65,6 +65,11 @@ export const ClientFitApprovalSchema = z
     parts: z.union([PricePartsSchema, z.null()]).openapi({
       description: "The price in its parts: the hair system, the code taken off it, and the package's service visit.",
     }),
+    add_ons: z.array(z.object({ code: z.string(), name: z.string(), price: FitPriceSchema }).strict()).openapi({
+      description:
+        "The add-ons booked with the visit, each at its own price, which `price` holds " +
+        "(docs/decisions/0431-add-ons.md).",
+    }),
     code: z.union([z.string(), z.null()]).openapi({ description: "The discount code on the visit; null for none." }),
     advance: z
       .number()
@@ -73,7 +78,7 @@ export const ClientFitApprovalSchema = z
       .openapi({
         description:
           "In paise, with GST: the client's paid advance Approve and pay takes off `price` " +
-          "(docs/decisions/0429-an-advance-on-the-fit.md); null for none.",
+          "(docs/decisions/0432-an-advance-on-the-fit.md); null for none.",
       }),
   })
   .strict()

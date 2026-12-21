@@ -8,6 +8,7 @@ import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { jobDetail } from "../../../src/domain/field/job-card.ts";
 import { createLogger } from "../../../src/log.ts";
+import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { NO_SHOW_WAIT_MIN } from "../../../src/policy/no-show.ts";
 import { PHONE_CLOCK } from "../../../src/policy/phone-clock.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
@@ -75,6 +76,7 @@ describe("POST /api/appointments/:id/note", () => {
         clientSignOff: true,
         payBeforeFit: true,
         paysOnline: true,
+        horizon: NEXT_VISIT_DAYS.horizon,
       });
 
     expect((await card(NOW))?.client).toBeNull();

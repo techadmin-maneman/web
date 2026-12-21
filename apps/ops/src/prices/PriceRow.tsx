@@ -29,7 +29,7 @@ const errors = packagesCopy.errors;
 export const priceText = (price: { readonly amount: number; readonly gst_percent: number }): string =>
   copy.gstOf(rupees(price.amount), price.gst_percent);
 
-interface Typed {
+export interface Typed {
   readonly rupees: string;
   readonly gst: string;
   readonly from: string;
@@ -132,16 +132,17 @@ function PriceEditor(props: PriceRowProps & { readonly className?: string | unde
 }
 
 /** The boxes a price is refused by, as the API names them. */
-const BOXES = ["amount", "gst_percent", "valid_from"] as const;
-type Box = (typeof BOXES)[number];
+export const BOXES = ["amount", "gst_percent", "valid_from"] as const;
+export type Box = (typeof BOXES)[number];
 
 /**
  * A new price's three boxes, each named over it: the figure, which the row's own name labels, its GST and its day. What was
- * refused is said once, beneath them all, and `wrong` is the box it was of, until the next save.
+ * refused is said once, beneath them all, and `wrong` is the box it was of, until the next save: null where it was of a
+ * box beside them.
  */
-function PriceBoxes(props: {
+export function PriceBoxes(props: {
   readonly control: FieldControl;
-  readonly wrong: Box;
+  readonly wrong: Box | null;
   readonly typed: Typed;
   readonly type: (next: Typed) => void;
   readonly firstDay: string;
@@ -197,7 +198,7 @@ function PriceBoxes(props: {
 }
 
 /** Each price still to come, a way to withdraw it beside it, for a person who may change prices. */
-function PricesToCome(props: {
+export function PricesToCome(props: {
   readonly prices: readonly Price[];
   readonly today: string;
   readonly item: Price["item"];
