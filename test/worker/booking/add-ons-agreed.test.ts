@@ -12,6 +12,8 @@ import { owedPayments } from "../../../src/domain/money/one-visit-money.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { paidFor } from "../../../src/domain/visits/visit-paid.ts";
 import { sendUnsentLinks } from "../../../src/domain/money/payment-links.ts";
+import { unpaidLinks } from "../../../src/domain/money/payment-ledger.ts";
+import { erasureBlockers } from "../../../src/domain/privacy/erasure.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
@@ -313,5 +315,19 @@ describe("its link unpaid", () => {
     expect(await owedInTheApp()).toEqual([own, DYE.name]);
     expect(await owedTasks()).toEqual(expect.arrayContaining([DYE.name]));
     expect(await owedTasks()).toHaveLength(2);
+  });
+
+  it("holds up the client's erasure, and is on ops' unpaid list in the visit's city alone", async () => {
+    await theVisit(DYE.code);
+    await (await theirApp()).agree(DYE.code, DYE.price.amount);
+    const dye = await env.DB.prepare("SELECT id FROM payment_links WHERE add_on = ?1")
+      .bind(DYE.code)
+      .first<string>("id");
+
+    expect((await erasureBlockers(env.DB, PERSON, NOW)).links.map((link) => link.id)).toEqual([dye]);
+    const listed = async (city: string) =>
+      (await unpaidLinks(env.DB, { kind: "cities", cities: new Set([city]) }, 10)).map((link) => link.id);
+    expect(await listed("Gurgaon")).toEqual([dye]);
+    expect(await listed("Mumbai")).toEqual([]);
   });
 });

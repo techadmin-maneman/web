@@ -345,6 +345,35 @@ describe("a one visit's payment link, paid without its webhook", () => {
   const linkRow = () =>
     env.DB.prepare("SELECT razorpay_payment_id, paid_at FROM payment_links WHERE id = 'link-1'").first();
 
+  it("is found for an add-on's own link too, its payment recorded under that link's reference (docs/decisions/0430-add-ons.md)", async () => {
+    await linkSent();
+    await env.DB.prepare(
+      `INSERT INTO payment_links (id, add_on_appointment_id, add_on, tier, amount, amount_ex_gst, gst_percent,
+         razorpay_link_id, short_url, sent_at, reference_year, reference_number, reference, created_at, updated_at)
+       VALUES ('link-dye', ?1, 'dye', 'natural', 80000, 76190, 5, 'plink_dye', 'https://rzp.io/i/dye', ?2, 2026, 8,
+         'MM-2026-0008', ?2, ?2)`,
+    )
+      .bind(VISIT, NOW.toISOString())
+      .run();
+    payments.linksNow.set("plink_dye", {
+      id: "plink_dye",
+      status: "paid",
+      reference_id: "MM-2026-0008",
+      order_id: "order_dye",
+    });
+    payments.paymentsOn.set("order_dye", [captured("pay_dye", "order_dye", 10 * MINUTE, 80_000)]);
+
+    await runAt(dependencies(HOUR));
+
+    expect(await paymentRow("pay_dye")).toMatchObject({
+      appointment_id: VISIT,
+      amount: 80_000,
+      reference: "MM-2026-0008",
+    });
+    const dye = await env.DB.prepare("SELECT razorpay_payment_id FROM payment_links WHERE id = 'link-dye'").first();
+    expect(dye).toEqual({ razorpay_payment_id: "pay_dye" });
+  });
+
   it("is recorded as the visit's payment under the link's reference, the link marked paid, and ops told once", async () => {
     await linkSent();
 
