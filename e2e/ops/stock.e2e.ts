@@ -491,6 +491,18 @@ test("keeps a stockroom's address while an order is still to arrive there", asyn
   await expect(record).toContainText(stockPlaces.change.awaited);
 });
 
+test("keeps a stockroom open while an order is still to arrive there", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(addressed),
+    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["active"]),
+  });
+  const record = await roomRecord(page);
+  await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
+  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
+  await expect(record).toContainText(stockPlaces.closing.awaited);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 const SENT = {
   consumable_code: "solvent",
   from: "central",

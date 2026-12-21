@@ -37,6 +37,8 @@ export const stockPlaces = {
     warning: (name: string) => keptWhole(`Close ${name}? Nothing can be sent to it until it opens again.`),
     confirm: "Close",
     sending: "Closing…",
+    /** Closing a place an order is still to arrive at. */
+    awaited: "An order is still to arrive here. Keep it open until it does.",
   },
   errors: {
     name: "Another place has that name.",
