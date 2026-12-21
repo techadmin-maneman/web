@@ -402,14 +402,21 @@ export async function approveOrder(
 
 /**
  * An order delivered somewhere else: while drafted, or, by one who may approve it (`afterApproval`), while approved or
- * sent, before anything of it arrives. Refused as `delivery_place_id` for a place it may not be delivered to.
+ * sent, before anything of it arrives. Refused as `delivery_place_id` for a place it may not be delivered to, and for
+ * an order carrying a client's custom order, which stays at the warehouse: its client is shown only to national reach.
  */
 export async function moveDelivery(
   db: D1Database,
   move: { readonly id: string; readonly placeId: Place; readonly afterApproval: boolean },
   written: Written,
 ): Promise<Changed | Refusal<"invalid_request">> {
-  if (!(await deliverable(db, move.placeId))) return refusal("invalid_request", ["delivery_place_id"]);
+  const carries = await db
+    .prepare("SELECT 1 FROM po_lines WHERE po_id = ?1 AND custom_order_id IS NOT NULL LIMIT 1")
+    .bind(move.id)
+    .first();
+  if (carries !== null || !(await deliverable(db, move.placeId))) {
+    return refusal("invalid_request", ["delivery_place_id"]);
+  }
   const states = move.afterApproval ? ["drafted", "approved", "sent"] : ["drafted"];
   const update = {
     sql: `UPDATE purchase_orders SET change_id = ?1, delivery_place_id = ?3, updated_at = ?4

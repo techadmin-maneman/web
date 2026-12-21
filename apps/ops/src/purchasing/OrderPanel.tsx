@@ -230,7 +230,8 @@ const actsAt = (orders: Orders, order: Order): boolean =>
 
 /**
  * Where the order is delivered and received, changed where it reads until something of it arrives: while drafted by
- * whoever may draft, once approved only by whoever may approve, and only by one who acts where it is delivered.
+ * whoever may draft, once approved only by whoever may approve, and only by one who acts where it is delivered. One
+ * carrying a client's custom order stays at the warehouse.
  */
 function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Orders) => void }) {
   const { order, orders } = props;
@@ -239,6 +240,7 @@ function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Ord
   const open = drafted || order.state === "approved" || order.state === "sent";
   const mayChange =
     open &&
+    order.custom_order === null &&
     access.mayCall("POST /api/purchase-orders/{id}/place") &&
     actsAt(orders, order) &&
     (drafted || access.mayCall("POST /api/purchase-orders/{id}/approve"));
