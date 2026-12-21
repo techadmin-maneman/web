@@ -37,7 +37,6 @@ export async function keepAdFigures(
   const at = read.now.toISOString();
   const { from, to } = read.range;
   const days = JSON.stringify(read.found.days.map((day) => ({ ...day, amount: Math.round(day.amount) })));
-  const places = JSON.stringify(read.found.places.map((place) => ({ ...place, amount: Math.round(place.amount) })));
   const ads = JSON.stringify(
     read.found.ads.map((ad) => ({
       ...ad,
@@ -83,9 +82,24 @@ export async function keepAdFigures(
          ON CONFLICT (ad_id, last_date) DO NOTHING`,
       )
       .bind(to, at, JSON.stringify(read.found.weeks)),
+    ...placeStatements(db, { found: read.found, to, ofThisAccount }, at),
+    ...searchShareStatements(db, read, at),
+  ]);
+}
+
+/** Where each ad was shown, written again from the first day read; held as they are where the places were not read. */
+function placeStatements(
+  db: D1Database,
+  read: { readonly found: AdsFound; readonly to: string; readonly ofThisAccount: string },
+  at: string,
+): D1PreparedStatement[] {
+  const { places } = read.found;
+  if ("error" in places) return [];
+  const rows = JSON.stringify(places.rows.map((place) => ({ ...place, amount: Math.round(place.amount) })));
+  return [
     db
-      .prepare(`DELETE FROM ad_places WHERE spent_date BETWEEN ?1 AND ?2 AND ad_id IN (${ofThisAccount})`)
-      .bind(from, to),
+      .prepare(`DELETE FROM ad_places WHERE spent_date BETWEEN ?1 AND ?2 AND ad_id IN (${read.ofThisAccount})`)
+      .bind(places.from, read.to),
     db
       .prepare(
         `INSERT INTO ad_places (spent_date, ad_id, place, amount, impressions, clicks, read_at)
@@ -94,9 +108,8 @@ export async function keepAdFigures(
          FROM json_each(?2) WHERE true
          ON CONFLICT (spent_date, ad_id, place) DO NOTHING`,
       )
-      .bind(at, places),
-    ...searchShareStatements(db, read, at),
-  ]);
+      .bind(at, rows),
+  ];
 }
 
 /** Google's search shares for the range, written again; Meta has none. */

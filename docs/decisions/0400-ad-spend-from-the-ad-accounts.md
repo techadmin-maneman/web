@@ -43,10 +43,11 @@ new client read as nothing while three campaigns ran. The owner asked that it be
 
 ADR [0426](0426-the-marketing-page.md). The same hourly read also reads each ad by the day, beside the campaign's entry,
 which stays as it was: its cost, views and clicks; for Meta its link clicks, those who reached our page, plays past 3
-seconds and to the end, chats started and where it was shown, and over seven days how often each person saw it and its
-three ratings; for Google each search campaign's share of the searches it could have shown in, and the shares lost to
+seconds and to the end, chats started, where it was shown over the last seven days (older days keep what their own
+week's reads gave), and over seven days how often each person saw it and its three ratings; for Google each search campaign's share of the searches it could have shown in, and the shares lost to
 budget and to rank. A Google ad is named by its first headline under its ad group. The ads' figures follow the
-campaigns': a bad answer changes nothing, and every read writes the range again. Spend typed or imported stays at
+campaigns': a bad answer changes nothing, and every read writes the range again. Each of Meta's lists has its own pages;
+places running past theirs leave the places as they were and the rest is kept. Spend typed or imported stays at
 campaign level.
 
 ## Consequences

@@ -273,7 +273,7 @@ describe("each ad's figures", () => {
       ],
       ads: [{ adId: "71", campaignId: "1", name: "Hair that stays", adGroup: "Hair systems", pictureUrl: null }],
       weeks: [],
-      places: [],
+      places: { from: RANGE.from, rows: [] },
       shares: [{ day: "2026-09-20", campaignId: "1", impressions: 900, shown: 0.42, budgetLost: 0.31, rankLost: 0.27 }],
     });
     expect(calls.map((call) => call.body)).toEqual([
@@ -377,16 +377,59 @@ describe("each ad's figures", () => {
         { adId: "9001", frequency: 4.2, quality: "below_average_20", engagement: "average", conversion: null },
         { adId: "9002", frequency: null, quality: null, engagement: null, conversion: null },
       ],
-      places: [
-        { adId: "9001", place: "reels", amount: 10_000, impressions: 800, clicks: 18 },
-        { adId: "9001", place: "other", amount: 2_050, impressions: 200, clicks: 12 },
-      ],
+      places: {
+        from: "2026-09-15",
+        rows: [
+          { adId: "9001", place: "reels", amount: 10_000, impressions: 800, clicks: 18 },
+          { adId: "9001", place: "other", amount: 2_050, impressions: 200, clicks: 12 },
+        ],
+      },
     });
     const asked = calls.map((call) => new URL(call.url).searchParams);
     expect(asked.map((each) => each.get("level"))).toEqual(["ad", "ad", "ad", null]);
     expect(asked[1]?.get("time_range")).toBe(JSON.stringify({ since: "2026-09-15", until: "2026-09-21" }));
     expect(asked[2]?.get("breakdowns")).toBe("publisher_platform,platform_position");
+    expect(asked[2]?.get("time_range")).toBe(JSON.stringify({ since: "2026-09-15", until: "2026-09-21" }));
     expect(calls.every((call) => call.headers.get("Authorization") === "Bearer meta-token")).toBe(true);
+  });
+
+  it("are read from Meta each list to its own pages, the rest kept where the places run past theirs", async () => {
+    const more = { paging: { cursors: { after: "next-page" }, next: "https://graph.facebook.com/next" } };
+    const day = {
+      ad_id: "9001",
+      ad_name: "a",
+      campaign_id: "1202",
+      spend: "10",
+      account_currency: "INR",
+      date_start: "2026-09-20",
+    };
+    const place = { ad_id: "9001", spend: "5", platform_position: "feed", date_start: "2026-09-20" };
+    const ad = { id: "9001", name: "Before and after", campaign_id: "1202" };
+    const metaReads = async (placePages: number) => {
+      // Meta is asked only as many pages of places as their allowance: two.
+      const places = Array.from({ length: Math.min(placePages, 2) }, (_, n) =>
+        n === placePages - 1 ? { data: [place] } : { data: [place], ...more },
+      );
+      const answers = [{ data: [day], ...more }, { data: [day] }, { data: [] }, ...places, { data: [ad] }];
+      let page = 0;
+      const { fetch, calls } = fakeFetch({ "https://graph.facebook.com/": () => json(answers[page++]) });
+      const found = await createMetaAdAccount({ accountId: "555", token: "t" }, { fetch, log }).readAds(RANGE);
+      return { found, calls };
+    };
+
+    const two = await metaReads(2);
+    expect(two.found).toMatchObject({
+      days: [{ adId: "9001" }, { adId: "9001" }],
+      places: { rows: [{ amount: 1_000 }] },
+    });
+    expect(two.calls).toHaveLength(6);
+
+    const three = await metaReads(3);
+    expect(three.found).toMatchObject({
+      days: [{ adId: "9001" }, { adId: "9001" }],
+      ads: [{ name: "Before and after" }],
+      places: { error: "more pages of ads than one read may take" },
+    });
   });
 
   it("are none from Meta where an answer is in another currency", async () => {

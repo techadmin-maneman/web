@@ -1,9 +1,10 @@
 // Meta's ads by the day (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): the ad account's insights a row an ad a
-// day, over the last seven days for what single days do not add up to, by the place shown, and each ad's name and
-// picture, under the same token as its campaigns' cost.
+// day, over the last seven days for what single days do not add up to, by the place shown over the last seven days,
+// and each ad's name and picture, under the same token as its campaigns' cost. Each list has its own pages, and the
+// places running past theirs leave the rest to keep.
 
 import { z } from "zod";
-import { ADS_CALLS_PER_ACCOUNT, type AdSpendSettings } from "../../config/ad-spend.ts";
+import { META_PAGES, type AdSpendSettings } from "../../config/ad-spend.ts";
 import { addDays } from "../../lib/india-time.ts";
 import { GRAPH_VERSION, refusalOf } from "../conversions/meta.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
@@ -82,16 +83,18 @@ export function placeOf(position: string): AdPlaceName {
 const ratingOf = (rating: string | undefined): string | null =>
   rating === undefined || rating === "UNKNOWN" || rating === "" ? null : rating.toLowerCase();
 
-/** Every page of one list, or why there is none: each page a call of the budget. */
+/** The days back the places are read: older days keep what the reads of their own week gave. */
+const PLACES_DAYS = 7;
+
 interface Reader {
   readonly account: MetaAccount;
   readonly deps: VendorFetchDependencies;
-  /** Calls the read has left. */
-  calls: number;
 }
 
+/** Every page of one list, or why there is none: each page a call of the budget, `pages` at most. */
 async function all<T>(
   reader: Reader,
+  pages: number,
   path: string,
   params: Record<string, string>,
   row: z.ZodType<T>,
@@ -99,8 +102,7 @@ async function all<T>(
   const rows: T[] = [];
   let after: string | null = null;
   const { account, deps } = reader;
-  while (reader.calls > 0) {
-    reader.calls -= 1;
+  for (let page = 0; page < pages; page += 1) {
     const query = new URLSearchParams({ ...params, limit: String(PAGE_ROWS), ...(after === null ? {} : { after }) });
     const answer = await vendorFetch(
       deps,
@@ -127,11 +129,12 @@ export async function readMetaAds(
   deps: VendorFetchDependencies,
   { from, to }: DayRange,
 ): Promise<AdsRead> {
-  const reader: Reader = { account, deps, calls: ADS_CALLS_PER_ACCOUNT };
+  const reader: Reader = { account, deps };
   const range = JSON.stringify({ since: from, until: to });
   const byDay = { level: "ad", time_increment: "1", time_range: range, filtering: ANY_STATUS_FILTER };
   const days = await all(
     reader,
+    META_PAGES.days,
     "insights",
     {
       ...byDay,
@@ -146,6 +149,7 @@ export async function readMetaAds(
   const week = JSON.stringify({ since: addDays(to, -6), until: to });
   const weeks = await all(
     reader,
+    META_PAGES.weeks,
     "insights",
     {
       level: "ad",
@@ -156,19 +160,27 @@ export async function readMetaAds(
     AdWeekSchema,
   );
   if ("error" in weeks) return weeks;
+  const weekBack = addDays(to, -(PLACES_DAYS - 1));
+  const placesFrom = weekBack > from ? weekBack : from;
   const places = await all(
     reader,
+    META_PAGES.places,
     "insights",
-    { ...byDay, breakdowns: "publisher_platform,platform_position", fields: "ad_id,spend,impressions,clicks" },
+    {
+      ...byDay,
+      time_range: JSON.stringify({ since: placesFrom, until: to }),
+      breakdowns: "publisher_platform,platform_position",
+      fields: "ad_id,spend,impressions,clicks",
+    },
     AdPlaceSchema,
   );
-  if ("error" in places) return places;
   const seen = [...new Set(days.map((row) => row.ad_id))];
   const ads =
     seen.length === 0
       ? []
       : await all(
           reader,
+          META_PAGES.ads,
           "ads",
           {
             fields: "id,name,campaign_id,adset{name},creative{thumbnail_url}",
@@ -177,14 +189,15 @@ export async function readMetaAds(
           AdSchema,
         );
   if ("error" in ads) return ads;
-  return foundOf(days, weeks, places, ads);
+  return foundOf(days, weeks, "error" in places ? places : { from: placesFrom, rows: places }, ads);
 }
 
 /** The account's answers as the ads' figures. */
 function foundOf(
   days: readonly z.infer<typeof AdDaySchema>[],
   weeks: readonly z.infer<typeof AdWeekSchema>[],
-  places: readonly z.infer<typeof AdPlaceSchema>[],
+  places:
+    { readonly from: string; readonly rows: readonly z.infer<typeof AdPlaceSchema>[] } | { readonly error: string },
   ads: readonly z.infer<typeof AdSchema>[],
 ): AdsRead {
   return {
@@ -209,7 +222,7 @@ function foundOf(
       engagement: ratingOf(row.engagement_rate_ranking),
       conversion: ratingOf(row.conversion_rate_ranking),
     })),
-    places: placesOf(places),
+    places: "error" in places ? places : { from: places.from, rows: placesOf(places.rows) },
     shares: [],
   };
 }

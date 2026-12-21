@@ -120,7 +120,7 @@ function costsOf(body: unknown): CostsRead {
 const nameOf = (ad: z.infer<typeof AdsAnswerSchema>["results"][number]["adGroupAd"]["ad"]): string =>
   [ad.name, ad.responsiveSearchAd?.headlines[0]?.text].map((each) => each?.trim() ?? "").find(Boolean) ?? `Ad ${ad.id}`;
 
-function adsOf(adsBody: unknown, sharesBody: unknown): AdsRead {
+function adsOf(adsBody: unknown, sharesBody: unknown, range: DayRange): AdsRead {
   const ads = AdsAnswerSchema.safeParse(adsBody);
   const shares = SharesAnswerSchema.safeParse(sharesBody);
   if (!ads.success || !shares.success) return { error: "an answer we cannot read" };
@@ -158,7 +158,7 @@ function adsOf(adsBody: unknown, sharesBody: unknown): AdsRead {
     budgetLost: row.metrics.searchBudgetLostImpressionShare ?? null,
     rankLost: row.metrics.searchRankLostImpressionShare ?? null,
   }));
-  return { days, ads: [...names.values()], weeks: [], places: [], shares: searchShares };
+  return { days, ads: [...names.values()], weeks: [], places: { from: range.from, rows: [] }, shares: searchShares };
 }
 
 export function createGoogleAdAccount(
@@ -200,7 +200,7 @@ export function createGoogleAdAccount(
       const ads = await search(adsQueryFor(range), "daily_ads");
       if ("error" in ads) return ads;
       const shares = await search(sharesQueryFor(range), "search_share");
-      return "error" in shares ? shares : adsOf(ads.body, shares.body);
+      return "error" in shares ? shares : adsOf(ads.body, shares.body, range);
     },
   };
 }

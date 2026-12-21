@@ -11,9 +11,11 @@ import type { ProvidersRead } from "./settings-sections.ts";
 /** Calls an account's read may take: a sign-in and a page for Google, two pages for Meta. */
 export const CALLS_PER_ACCOUNT = 2;
 
-/** Calls an account's read of its ads may take: two searches for Google; for Meta the days, the seven days, the places
- * and the ads' names, a page each, and two to spare. */
-export const ADS_CALLS_PER_ACCOUNT = 6;
+/** Pages each of Meta's lists may take: the days, the seven days, the places and the ads' names. */
+export const META_PAGES = { days: 2, weeks: 1, places: 2, ads: 1 } as const;
+
+/** Calls an account's read of its ads may take: two searches for Google; Meta's pages. */
+export const ADS_CALLS_PER_ACCOUNT = Object.values(META_PAGES).reduce((sum, pages) => sum + pages, 0);
 
 /** Calls GA4's read may take: a sign-in and one report. */
 export const SESSIONS_CALLS = 2;

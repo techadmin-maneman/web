@@ -38,7 +38,8 @@ async function hour(google: CostsRead | null, meta: CostsRead | null = null, now
             asked.push(range);
             return Promise.resolve(answer);
           },
-          readAds: () => Promise.resolve({ days: [], ads: [], weeks: [], places: [], shares: [] }),
+          readAds: () =>
+            Promise.resolve({ days: [], ads: [], weeks: [], places: { from: "2026-09-01", rows: [] }, shares: [] }),
         };
   await readAdSpend(
     env.DB,

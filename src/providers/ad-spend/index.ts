@@ -90,7 +90,8 @@ export interface AdsFound {
   readonly days: readonly AdDay[];
   readonly ads: readonly AdName[];
   readonly weeks: readonly AdWeek[];
-  readonly places: readonly AdPlace[];
+  /** Where each ad was shown, by the day from `from`; or why not, the rest still to keep. */
+  readonly places: { readonly from: string; readonly rows: readonly AdPlace[] } | { readonly error: string };
   readonly shares: readonly SearchShareDay[];
 }
 

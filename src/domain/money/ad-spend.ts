@@ -181,6 +181,7 @@ async function readAds(
     });
     return;
   }
+  if ("error" in answer.places) deps.log.warn("ad_places_unread", { platform, error: answer.places.error });
   await keepAdFigures(db, { platform, range, found: answer, now: read.now });
   await copyAdPictures(db, { platform, found: answer, copy: deps.accounts.copyPicture, budget });
   await deps.resolveAlert(key);

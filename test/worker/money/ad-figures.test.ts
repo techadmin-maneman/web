@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { readAdSpend } from "../../../src/domain/money/ad-spend.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
-import type { AdDay, AdsFound, AdsRead, CostsRead } from "../../../src/providers/ad-spend/index.ts";
+import type { AdDay, AdPlace, AdsFound, AdsRead, CostsRead } from "../../../src/providers/ad-spend/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const COSTS: CostsRead = { rows: [{ day: "2026-09-20", campaignId: "1", campaign: "gurgaon-search", amount: 9_000 }] };
@@ -26,6 +26,15 @@ const adDay = (adId: string, amount: number, day = "2026-09-20"): AdDay => ({
   chats: null,
 });
 
+const place = (day: string, where: AdPlace["place"]): AdPlace => ({
+  day,
+  adId: "71",
+  place: where,
+  amount: 1_000,
+  impressions: 50,
+  clicks: 2,
+});
+
 const FOUND: AdsFound = {
   days: [adDay("71", 6_000), adDay("72", 3_000), adDay("71", 2_000, "2026-09-19")],
   ads: [
@@ -39,7 +48,7 @@ const FOUND: AdsFound = {
     },
   ],
   weeks: [],
-  places: [],
+  places: { from: "2026-08-22", rows: [] },
   shares: [{ day: "2026-09-20", campaignId: "1", impressions: 200, shown: 0.5, budgetLost: 0.3, rankLost: 0.2 }],
 };
 
@@ -125,6 +134,25 @@ describe("each ad's figures", () => {
       { spent_date: "2026-09-20", ad_id: "72", amount: 3_000 },
     ]);
     expect(copied).toEqual(["https://pictures.test/72"]);
+  });
+
+  it("write the places again from the first day read, and keep them as they were where the places were not read", async () => {
+    const places = async () =>
+      (await env.DB.prepare("SELECT spent_date, place FROM ad_places ORDER BY spent_date, place").all()).results;
+    await hour({
+      ...FOUND,
+      places: { from: "2026-09-18", rows: [place("2026-09-18", "reels"), place("2026-09-20", "reels")] },
+    });
+    await hour({ ...FOUND, places: { from: "2026-09-20", rows: [place("2026-09-20", "feed")] } });
+    expect(await places()).toEqual([
+      { spent_date: "2026-09-18", place: "reels" },
+      { spent_date: "2026-09-20", place: "feed" },
+    ]);
+
+    await hour({ ...FOUND, days: [adDay("71", 6_500), adDay("72", 3_000)], places: { error: "more pages" } });
+    expect(await places()).toHaveLength(2);
+    expect(await days()).toHaveLength(2);
+    expect(told).toEqual([]);
   });
 
   it("stay as they were when the read fails, or answers nothing after some, and ops are told", async () => {
