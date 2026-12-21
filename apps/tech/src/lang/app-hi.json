@@ -645,7 +645,8 @@
     "They get it on WhatsApp now.": "उन्हें यह अभी WhatsApp पर मिलेगा।",
     "One is open or paid already.": "एक लिंक पहले से खुला है या उसका पेमेंट हो चुका है।",
     "This link has closed. Send a new one.": "यह लिंक बंद हो गया है। नया भेजें।",
-    "Razorpay didn’t make the link. Try again in a minute.": "Razorpay ने लिंक नहीं बनाया। एक मिनट में फिर से कोशिश करें।"
+    "Razorpay didn’t make the link. Try again in a minute.": "Razorpay ने लिंक नहीं बनाया। एक मिनट में फिर से कोशिश करें।",
+    "Sent as often as today allows. Try again tomorrow.": "आज जितनी बार भेज सकते थे, भेज दिया। कल फिर से कोशिश करें।"
   },
   "templates": {
     "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।",
