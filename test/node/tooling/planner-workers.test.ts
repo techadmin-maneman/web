@@ -7,7 +7,14 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { decide, plannerWorktrees, readStatus, reportKey, withStatus } from "../../../scripts/lib/planner-workers.ts";
+import {
+  decide,
+  plannerWorktrees,
+  readStatus,
+  reportKey,
+  runBudget,
+  withStatus,
+} from "../../../scripts/lib/planner-workers.ts";
 
 describe("a worker's Status line", () => {
   it("reads its word and the rest of the line, and unknown when there is none or the word is not ours", () => {
@@ -47,6 +54,14 @@ describe("the planner's worktrees", () => {
   });
 });
 
+describe("a run's context budget", () => {
+  it("grows by half after ten runs, doubles after twenty and again after thirty", () => {
+    expect([1, 10, 11, 20, 21, 30, 31, 44].map(runBudget)).toEqual([
+      110_000, 110_000, 165_000, 165_000, 330_000, 330_000, 660_000, 660_000,
+    ]);
+  });
+});
+
 describe("what a worker needs", () => {
   const worker = {
     alive: false,
@@ -54,6 +69,7 @@ describe("what a worker needs", () => {
     detail: "",
     runs: 1,
     maxRuns: 3,
+    idleRuns: 0,
     minutesSinceHandoff: 0,
     quietMinutes: 60,
   };
@@ -64,6 +80,15 @@ describe("what a worker needs", () => {
       kind: "report",
       what: "stuck",
       detail: "handed over 3 times without finishing",
+    });
+  });
+
+  it("stops one that hands over twice running with nothing committed, as going in circles", () => {
+    expect(decide({ ...worker, idleRuns: 1 })).toEqual({ kind: "relaunch" });
+    expect(decide({ ...worker, idleRuns: 2 })).toEqual({
+      kind: "report",
+      what: "stuck",
+      detail: "2 runs in a row handed over with nothing committed",
     });
   });
 
@@ -116,7 +141,15 @@ describe("the workers script", () => {
     execFileSync(process.execPath, [script, ...args], {
       cwd: main,
       encoding: "utf8",
-      env: { ...process.env, PLANNER_CLAUDE: command, PLANNER_POLL_MS: "200" },
+      // What the script sets for its runs is cleared first: a worker running these tests has them already.
+      env: {
+        ...process.env,
+        PLANNER_BUDGET: undefined,
+        ENABLE_CLAUDEAI_MCP_SERVERS: undefined,
+        PLANNER_HEADLESS: undefined,
+        PLANNER_CLAUDE: command,
+        PLANNER_POLL_MS: "200",
+      },
     });
 
   const standIn = (lines: string[]) => {
@@ -152,6 +185,8 @@ describe("the workers script", () => {
         'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, status));',
         'console.log("run", runs, process.argv.at(-1));',
         'console.log("waits", process.env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS);',
+        'console.log("budget", process.env.PLANNER_BUDGET, "connectors", process.env.ENABLE_CLAUDEAI_MCP_SERVERS);',
+        'console.log("strict", process.argv.includes("--strict-mcp-config"));',
         'if (process.env.PLANNER_HEADLESS !== "1" || process.argv[2] !== "-p") process.exit(1);',
       ]);
 
@@ -179,7 +214,15 @@ describe("the workers script", () => {
       expect(log).toContain("waits 1800000");
       for (const command of ["git push *:main", "git push *refs/heads/main*", ...api])
         expect(log).toContain(`,Bash(${command}),PowerShell(${command}),`);
-      expect(readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8")).toContain("run 2");
+      // Each run, the first and the one `wait` starts again, gets its budget and no MCP server.
+      const second = readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8");
+      expect(second).toContain("run 2");
+      for (const each of [log, second]) {
+        expect(each).toContain("budget 110000 connectors false");
+        expect(each).toContain("strict true");
+      }
+      expect(log).toContain(",Bash(claude *),PowerShell(claude *),");
+      expect(log).toContain(",RemoteTrigger");
     },
     LIMIT,
   );
@@ -247,6 +290,61 @@ describe("the workers script", () => {
       writeFileSync(record, JSON.stringify({ ...mine, began: 0 }));
       expect(run("status")).toContain("PR 1: running, run 1");
       expect(() => run("stop", tree)).toThrow("may not be the worker");
+    },
+    LIMIT,
+  );
+
+  // Each run's record before the sweep looks at it: ended, handed over, from the branch's commit (or none known).
+  const handedOver = (runs: number, head: string) => {
+    const handoff = join(tree, "HANDOFF.md");
+    writeFileSync(handoff, withStatus(readFileSync(handoff, "utf8"), "handover"));
+    writeFileSync(record, JSON.stringify({ pid: 0, began: 0, runs, reported: "", stopped: false, head, idle: 0 }));
+  };
+  const headOfTree = () => execFileSync("git", ["rev-parse", "HEAD"], { cwd: tree, encoding: "utf8" }).trim();
+
+  it(
+    "stops a worker whose runs hand over twice running with nothing committed",
+    () => {
+      standIn([
+        'import { readFileSync, writeFileSync } from "node:fs";',
+        'writeFileSync("HANDOFF.md", readFileSync("HANDOFF.md", "utf8").replace(/^Status: .*$/m, "Status: handover"));',
+      ]);
+      handedOver(1, headOfTree());
+      const waited = JSON.parse(run("wait", "--minutes", "0.5")) as { events: { action: unknown }[] };
+      expect(waited.events.map(({ action }) => action)).toEqual([
+        { kind: "report", what: "stuck", detail: "2 runs in a row handed over with nothing committed" },
+      ]);
+      // The first idle run was started again once (run 2); the second was not.
+      expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ runs: 2, idle: 1 });
+      expect(run("status")).toContain("PR 1: stuck, run 2, Status handover");
+      // It stays stuck when a later look would count it otherwise: a git read that fails, or a commit made meanwhile.
+      const kept = JSON.parse(readFileSync(record, "utf8")) as Record<string, unknown>;
+      writeFileSync(record, JSON.stringify({ ...kept, head: "" }));
+      expect(JSON.parse(run("wait", "--minutes", "0.01"))).toEqual({ events: [], running: 0 });
+      expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ runs: 2 });
+      // It holds no place, so the next pull request can start; a launch by hand starts it afresh.
+      expect(JSON.parse(run("launch", other, "--max", "1"))).toEqual({ launched: other });
+      run("stop", other);
+      run("launch", tree);
+      expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ runs: 3, idle: 0 });
+      run("stop", tree);
+    },
+    LIMIT,
+  );
+
+  it(
+    "gives run 11 the larger budget when the sweep starts it",
+    () => {
+      standIn([
+        'import { readFileSync, writeFileSync } from "node:fs";',
+        'console.log("budget", process.env.PLANNER_BUDGET);',
+        'const text = readFileSync("HANDOFF.md", "utf8");',
+        'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, "Status: pr-open https://example.invalid/pull/11"));',
+      ]);
+      handedOver(10, "");
+      const waited = JSON.parse(run("wait", "--minutes", "0.5")) as { events: { action: { what: string } }[] };
+      expect(waited.events.map(({ action }) => action.what)).toEqual(["pr-open"]);
+      expect(readFileSync(join(tree, ".handoff-logs", "worker-11.log"), "utf8")).toContain("budget 165000");
     },
     LIMIT,
   );

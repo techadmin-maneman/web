@@ -20,6 +20,7 @@ import {
   plannerWorktrees,
   readStatus,
   reportKey,
+  runBudget,
   withStatus,
   type WorkerAction,
 } from "../lib/planner-workers.ts";
@@ -33,9 +34,14 @@ interface Run {
   reported: string;
   /** Ended by `stop`: nothing is reported or started until it is launched again. */
   stopped: boolean;
+  /** The branch's commit when the run began, "" when git could not say; absent in a record from before it was kept. */
+  head?: string;
+  /** Runs in a row before this one that handed over with nothing committed. */
+  idle?: number;
 }
 
-const MAX_RUNS = 8;
+/** Runs a worker may take before the master hands it to a person: the budgets grow to 660k from run 31 (`runBudget`). */
+const MAX_RUNS = 40;
 const QUIET_MINUTES = 60;
 /**
  * What an unattended run is refused outright, whatever the machine's own settings allow: merging, pushing to main, the
@@ -72,14 +78,25 @@ const REFUSED = [
     "* restore*",
     "*--remote*",
   ].flatMap((rest) => [`npx wrangler ${rest}`, `wrangler ${rest}`]),
+  // A Claude Code started from the shell would load the MCP servers this run is kept from (`WORKER_ARGS`). This
+  // catches the usual spelling only: a full path, npx or another shell still gets through.
+  "claude *",
 ].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]);
 
-/** Opus 5.5 at its standard context, so a worker hands over well before a 1M window would let it grow. */
+/**
+ * Opus 5.5 (a 1M window): a worker hands over when it has added its run's budget (`runBudget`, passed as
+ * PLANNER_BUDGET), measured by `~/.claude/scripts/context-used.mjs`. The run loads no MCP server: none from settings
+ * (`--strict-mcp-config`), none of claude.ai's connectors (ENABLE_CLAUDEAI_MCP_SERVERS in `start`), and it is
+ * refused a cloud task (RemoteTrigger) and `claude` typed in the shell, the usual ways to start a session that
+ * would (`REFUSED` says what that does not catch). A worker needs none;
+ * each adds to every run's start, and some reach production (Razorpay, Books).
+ */
 const WORKER_ARGS = [
   "-p",
   "/pr",
   "--model",
   "claude-opus-5-5",
+  "--strict-mcp-config",
   "--permission-mode",
   "auto",
   "--permission-prompts",
@@ -87,7 +104,7 @@ const WORKER_ARGS = [
   "--output-format",
   "text",
   "--disallowedTools",
-  REFUSED.join(","),
+  [...REFUSED, "RemoteTrigger"].join(","),
 ];
 
 const CLAUDE = process.env.PLANNER_CLAUDE ?? "claude";
@@ -98,6 +115,13 @@ const { values, positionals } = parseArgs({
 });
 
 const runFile = (dir: string) => join(dir, ".handoff-logs", "worker.json");
+
+/**
+ * A hand-over already reported stuck waits for a person: it is never started again by the sweep, nor holds a place,
+ * until `launch` gives it a fresh record. Kept in the record, so a later look (a git read that fails, a commit made
+ * while someone looks into it) cannot undo it.
+ */
+const heldStuck = (run: Run, status: string) => status === "handover" && run.reported.startsWith("stuck:");
 
 function readRun(dir: string): Run | undefined {
   return existsSync(runFile(dir)) ? (JSON.parse(readFileSync(runFile(dir), "utf8")) as Run) : undefined;
@@ -150,13 +174,18 @@ function worktrees(): { dir: string; n: number }[] {
   return plannerWorktrees(execFileSync("git", ["worktree", "list", "--porcelain"], { encoding: "utf8" }));
 }
 
-/** The worktrees that hold one of the worker places: a run going, or one that handed over and is about to go again. */
+/**
+ * The worktrees that hold one of the worker places: a run going, or one that handed over and is about to go again.
+ * A run that has just ended on its second idle hand-over holds its place until the next `wait` reports it stuck.
+ */
 function busy(): string[] {
   return worktrees()
     .filter(({ dir }) => {
       const run = readRun(dir);
       if (run === undefined) return false;
-      return alive(run) || (!run.stopped && run.runs < MAX_RUNS && statusOf(dir).status === "handover");
+      if (alive(run)) return true;
+      const { status } = statusOf(dir);
+      return !run.stopped && run.runs < MAX_RUNS && status === "handover" && !heldStuck(run, status);
     })
     .map(({ dir }) => resolve(dir));
 }
@@ -170,7 +199,13 @@ function writeRun(dir: string, run: Run): void {
   writeFileSync(runFile(dir), `${JSON.stringify(run)}\n`);
 }
 
-function start(dir: string, runs: number): void {
+/** The worktree's commit, or "" when git cannot say (Windows refuses a process now and then). */
+function headOf(dir: string): string {
+  const { stdout, status } = spawnSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8", windowsHide: true });
+  return status === 0 ? stdout.trim() : "";
+}
+
+function start(dir: string, runs: number, idle = 0): void {
   const logs = join(dir, ".handoff-logs");
   mkdirSync(logs, { recursive: true });
   const out = openSync(join(logs, `worker-${String(runs)}.log`), "a");
@@ -183,12 +218,18 @@ function start(dir: string, runs: number): void {
     detached: true,
     stdio: ["ignore", out, out],
     // A run that ends its turn to wait for its reviewers is closed on them past this ceiling: half an hour outlasts one.
-    env: { ...process.env, PLANNER_HEADLESS: "1", CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "1800000" },
+    env: {
+      ...process.env,
+      PLANNER_HEADLESS: "1",
+      PLANNER_BUDGET: String(runBudget(runs)),
+      ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+      CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "1800000",
+    },
     windowsHide: true,
   });
   child.unref();
   const pid = child.pid ?? 0;
-  const run: Run = { pid, began: 0, runs, reported: "", stopped: false };
+  const run: Run = { pid, began: 0, runs, reported: "", stopped: false, head: headOf(dir), idle };
   // Recorded at once, as reading the start time takes a moment in which a `stop` or a `launch` may look.
   writeRun(dir, run);
   const began = beganAt(pid);
@@ -224,12 +265,18 @@ function sweep(): { dir: string; n: number; action: WorkerAction }[] {
     const { status, detail } = readStatus(text);
     const going = alive(run);
     const moved = statSync(handoff).mtimeMs;
+    if (!going && heldStuck(run, status)) return [];
+    // A run counts as idle only when both ends of it are known and the branch has not moved.
+    const handedOver = !going && status === "handover";
+    const now = handedOver ? headOf(dir) : "";
+    const idleRuns = handedOver && run.head && now && now === run.head ? (run.idle ?? 0) + 1 : 0;
     const action = decide({
       alive: going,
       status,
       detail,
       runs: run.runs,
       maxRuns: MAX_RUNS,
+      idleRuns,
       minutesSinceHandoff: Math.floor((Date.now() - moved) / 60_000),
       quietMinutes: QUIET_MINUTES,
     });
@@ -237,7 +284,7 @@ function sweep(): { dir: string; n: number; action: WorkerAction }[] {
     if (action.kind === "none" || readRun(dir)?.stopped) return [];
     if (action.kind === "relaunch") {
       writeFileSync(handoff, withStatus(text, "building"));
-      start(dir, run.runs + 1);
+      start(dir, run.runs + 1, idleRuns);
       return [];
     }
     const key = reportKey(action, moved);
@@ -266,7 +313,8 @@ function status(): void {
     const { status: word, detail } = statusOf(dir);
     let state = "never started";
     if (run !== undefined && alive(run)) state = "running";
-    else if (run !== undefined) state = run.stopped ? "stopped" : "ended";
+    else if (run?.stopped === true) state = "stopped";
+    else if (run !== undefined) state = heldStuck(run, word) ? "stuck" : "ended";
     console.log(`PR ${String(n)}: ${state}, run ${String(run?.runs ?? 0)}, Status ${word} ${detail}`.trim());
   }
 }
