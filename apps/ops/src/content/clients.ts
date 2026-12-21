@@ -347,7 +347,7 @@ export const clients = {
         /** A first fit after a paid advance: its price, the advance, then the balance. */
         withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
         advancePaid: (amount: string) => keptWhole(`Advance paid ${amount}`),
-        balance: (amount: string) => keptWhole(`Balance ${amount}, by link before the fit`),
+        balance: (amount: string) => keptWhole(`Balance ${amount}, by link before the\u00a0fit`),
         balanceAtVisit: (amount: string) =>
           keptWhole(`Balance ${amount}, by UPI at the visit. Record it when it arrives.`),
       },
