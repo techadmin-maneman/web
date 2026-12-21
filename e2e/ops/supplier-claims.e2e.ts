@@ -244,6 +244,16 @@ test("says Books refused a claim's vendor credit, in Books' own words", async ({
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(row.getByText(`${copy.claims.columns[5]}:`).filter({ visible: true })).toBeVisible();
   await expect(badge.filter({ visible: true })).toHaveCSS("background-color", tone);
+  const { past, lines } = await badge.filter({ visible: true }).evaluate((drawn) => {
+    const cell = drawn.closest("td");
+    const box = drawn.getBoundingClientRect();
+    return {
+      past: cell === null ? Infinity : box.right - cell.getBoundingClientRect().right,
+      lines: box.height > parseFloat(getComputedStyle(drawn).minHeight) + 1 ? 2 : 1,
+    };
+  });
+  expect(past, "px the badge runs past its cell").toBeLessThanOrEqual(0);
+  expect(lines, "lines the badge takes").toBe(1);
   await expect(row.getByText("“The bill this credit is applied to is void.”").filter({ visible: true })).toBeVisible();
   await expectTableFits(page, claims.getByRole("table"));
 });

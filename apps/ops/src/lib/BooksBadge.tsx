@@ -28,11 +28,7 @@ export function BooksBadge(props: {
   readonly named?: string;
 }) {
   if (props.books === "none") return <NoValue />;
-  const badge = (
-    <Badge tone={TONES[props.books]} className={styles.wraps}>
-      {booksStatus[props.books]}
-    </Badge>
-  );
+  const badge = <Badge tone={TONES[props.books]}>{booksStatus[props.books]}</Badge>;
   return (
     <>
       {props.named === undefined ? (

@@ -102,7 +102,7 @@ const PAYMENTS_GIVE_WAY: Readonly<Partial<Record<number, GivesWay>>> = {
   3: "second",
   4: "first",
   6: "first",
-  8: "second",
+  8: "early",
 };
 
 /** Of those, the columns named where they stand: their values alone would not say what they are. */

@@ -11,9 +11,16 @@ td .said {
   max-inline-size: calc(var(--measure-line) / 2);
 }
 
-/* Where a table has no room to spare, the badge's words take two lines rather than push the table past its room; and
-   beneath another column's value, the badge goes to the line after its column's name where it does not fit beside it. */
-.wraps,
+/* Beneath another column's value, the badge, on one line, goes to the line after its column's name where it does not
+   fit beside it. */
 .named {
   white-space: normal;
+}
+
+/* Where every column that can has given way, a value beneath another wraps (packages/ui/table.module.css), the badge's
+   words with it. */
+@container table (width < 40rem) {
+  .named > * {
+    white-space: normal;
+  }
 }

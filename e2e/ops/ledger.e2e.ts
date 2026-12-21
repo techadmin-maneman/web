@@ -224,14 +224,23 @@ test("keeps each Books badge beneath the status inside its cell on a narrow lapt
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/ledger");
   const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
-  for (const words of [booksStatus.invoice, booksStatus.not_applied]) {
-    const badge = payments.getByText(words, { exact: true }).filter({ visible: true });
-    await expect(badge).toBeVisible();
-    const past = await badge.evaluate((drawn) => {
-      const cell = drawn.closest("td");
-      return cell === null ? Infinity : drawn.getBoundingClientRect().right - cell.getBoundingClientRect().right;
-    });
-    expect(past, `px "${words}" runs past its cell`).toBeLessThanOrEqual(0);
+  // On a narrow laptop, beneath the status: on one line, as drawn, and inside its cell.
+  for (const width of [1024, 1180, 1280]) {
+    await page.setViewportSize({ width, height: 768 });
+    for (const words of [booksStatus.invoice, booksStatus.not_applied]) {
+      const badge = payments.getByText(words, { exact: true }).filter({ visible: true });
+      await expect(badge).toBeVisible();
+      const { past, lines } = await badge.evaluate((drawn) => {
+        const cell = drawn.closest("td");
+        const box = drawn.getBoundingClientRect();
+        return {
+          past: cell === null ? Infinity : box.right - cell.getBoundingClientRect().right,
+          lines: box.height > parseFloat(getComputedStyle(drawn).minHeight) + 1 ? 2 : 1,
+        };
+      });
+      expect(past, `px "${words}" runs past its cell at ${String(width)}`).toBeLessThanOrEqual(0);
+      expect(lines, `lines "${words}" takes at ${String(width)}`).toBe(1);
+    }
   }
   // A fifteen-letter surname alone still takes a phone-wide laptop window past its room.
   await expectTableFits(page, payments.getByRole("table"), { to: 768 });
