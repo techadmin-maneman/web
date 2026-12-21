@@ -35,7 +35,10 @@ export const NEXT_VERSION: Partial<Record<TemplateName, TemplateName>> = {
  * cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A next version is never skipped for being here: the
  * one before it goes. A template leaves the list once WhatsApp approves it, in Hindi too where it has a Hindi text.
  */
-export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>();
+export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
+  "custom_order_paid_v1",
+  "custom_order_refunded_v1",
+]);
 
 /** The version of a text to send: the next one once WhatsApp has approved it, else the text itself. */
 export function inForce(name: TemplateName, awaiting: ReadonlySet<TemplateName> = AWAITING_APPROVAL): TemplateName {

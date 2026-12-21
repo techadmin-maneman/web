@@ -31,6 +31,7 @@ import { registerOpsConversations } from "./conversations.ts";
 import { registerOpsCountTasks } from "./count-tasks.ts";
 import { registerOpsCredits } from "./credits.ts";
 import { registerOpsCustomOrders } from "./custom-orders.ts";
+import { registerOpsCustomOrdersByHand } from "./custom-orders-by-hand.ts";
 import { registerOpsDemandEvents } from "./demand-events.ts";
 import { registerOpsDiscountCodes } from "./discount-codes.ts";
 import { registerOpsDiscountCodeUses } from "./discount-code-uses.ts";
@@ -166,6 +167,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsHeldBookings,
   // Custom orders, paid in full before they are ordered (docs/decisions/0174-custom-orders.md).
   registerOpsCustomOrders,
+  registerOpsCustomOrdersByHand,
   // The demand forecast (docs/decisions/0179-demand-forecast.md).
   registerOpsForecast,
   // The supply plan drafted from it (docs/decisions/0180-supply-plan.md).

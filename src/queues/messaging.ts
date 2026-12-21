@@ -69,6 +69,8 @@ import { composeNudge } from "../domain/visits/nudges.ts";
 import { composeOwnPatchMessage } from "../domain/visits/own-patch-messages.ts";
 import { hasNumber } from "../lib/has-number.ts";
 import { composeUpiReceived } from "../domain/money/upi-payments.ts";
+import { composeCustomOrderPaid } from "../domain/money/custom-order-payments.ts";
+import { composeCustomOrderRefunded } from "../domain/money/custom-order-refunds.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
 import { AWAITING_APPROVAL, inForce } from "../config/approved-templates.ts";
 
@@ -237,6 +239,10 @@ async function contentOf(
       return composeFitRefunded(db, row.subject_id, row.person_id);
     case "upi_received":
       return composeUpiReceived(db, row.subject_id, row.person_id);
+    case "custom_order_paid":
+      return composeCustomOrderPaid(db, row.subject_id, row.person_id);
+    case "custom_order_refunded":
+      return composeCustomOrderRefunded(db, row.subject_id, row.person_id);
     case "payment_link":
       return composePaymentLink(db, { token: row.subject_id, personId: row.person_id, origin }, now);
     case "friend_fitted":

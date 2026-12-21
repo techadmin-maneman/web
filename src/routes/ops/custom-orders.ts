@@ -1,7 +1,8 @@
 // Custom orders, on the client's page in the console (docs/decisions/0174-custom-orders.md).
 //
 // Within the reader's places, as the client's page is: reading with Customer care VIEW, refunding with MANAGE, the rest
-// with ACT. Each write answers the client's whole list.
+// with ACT. Each write answers the client's whole list. Recording a payment or a refund made outside Razorpay is
+// ./custom-orders-by-hand.ts.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -68,7 +69,7 @@ const OrderSchema = z.object({
   raised_at: z.string(),
 });
 
-const ORDERS = {
+export const ORDERS = {
   description: "The client's custom orders, and the suppliers one may be raised with",
   ...json(
     z
@@ -86,9 +87,9 @@ const ORDERS = {
   ),
 };
 const clientPath = { params: z.object({ id: z.uuid() }) };
-const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
-const ACCESS = errorResponse("access_required");
-const MISSING = errorResponse("not_found: no such client, or custom order, within the reader's places");
+export const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
+export const ACCESS = errorResponse("access_required");
+export const MISSING = errorResponse("not_found: no such client, or custom order, within the reader's places");
 
 const listRoute = opsRoute({
   method: "get",
@@ -188,7 +189,7 @@ const orderOut = (order: CustomOrder) => ({
   raised_at: order.raisedAt,
 });
 
-async function ordersAnswer(c: Context<AppEnv>, personId: string) {
+export async function ordersAnswer(c: Context<AppEnv>, personId: string) {
   const [orders, suppliers, profileReady, free] = await Promise.all([
     customOrdersOf(c.env.DB, personId),
     c.env.DB.prepare(
@@ -206,14 +207,14 @@ async function ordersAnswer(c: Context<AppEnv>, personId: string) {
 }
 
 /** The order named, where its client is within the reader's places. */
-async function reachedOrder(c: Context<AppEnv>, id: string): Promise<CustomOrder | null> {
+export async function reachedOrder(c: Context<AppEnv>, id: string): Promise<CustomOrder | null> {
   const order = await customOrder(c.env.DB, id);
   if (order === null || (await clientInReach(c, order.personId)) === null) return null;
   return order;
 }
 
-/** A free order's purchase order drafted at once, or ops told where it could not be. */
-async function orderFree(c: Context<AppEnv>, orderId: string, personId: string): Promise<void> {
+/** A paid order's purchase order drafted at once, or ops told where it could not be. */
+export async function draftPo(c: Context<AppEnv>, orderId: string, personId: string): Promise<void> {
   if (await draftCustomOrderPo(c.env.DB, orderId, written(c))) return;
   const order = await customOrder(c.env.DB, orderId);
   await c.var.deps.alertOnce({
@@ -221,6 +222,22 @@ async function orderFree(c: Context<AppEnv>, orderId: string, personId: string):
     message: ALERT_WORDS.custom_order_po_not_drafted({ order: `CU-${String(order?.number ?? 0).padStart(4, "0")}` }),
     link: `/clients/${personId}/pieces`,
   });
+}
+
+/** The order's Razorpay link cancelled, where it has one, or ops told it is still open. */
+export async function cancelLink(c: Context<AppEnv>, order: CustomOrder, linkId: string | null): Promise<void> {
+  if (linkId === null) return;
+  try {
+    await c.var.deps.payments.cancelPaymentLink(linkId);
+  } catch (error) {
+    c.var.log.warn("custom_order_link_not_cancelled", { custom_order_id: order.id, error });
+    // Still open, the link can take a payment for an order no longer to be made, or paid already.
+    await c.var.deps.alertOnce({
+      key: `custom_order_link_not_cancelled:${order.id}`,
+      message: ALERT_WORDS.custom_order_link_not_cancelled({ order: order.id, link: linkId }),
+      link: paymentsTab(order.personId),
+    });
+  }
 }
 
 const refundRoute = opsRoute({
@@ -243,7 +260,9 @@ const refundRoute = opsRoute({
     200: ORDERS,
     403: ACCESS,
     404: MISSING,
-    409: errorResponse("refund_not_due: the reason given does not hold, or the order is refunded already"),
+    409: errorResponse(
+      "refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already",
+    ),
     503: errorResponse("unavailable: Razorpay did not make the refund; ops are told to make it by hand"),
   },
 });
@@ -289,7 +308,7 @@ export function registerOpsCustomOrders(app: App): void {
     );
     if (!raised.ok) return refuse(c, "invalid_request", raised.fields);
     if (!raised.free) await sendCustomOrderLink(c.env.DB, linkDepsOf(c), raised.id, c.var.deps.now());
-    else await orderFree(c, raised.id, id);
+    else await draftPo(c, raised.id, id);
     return c.json(await ordersAnswer(c, id), 200);
   });
 
@@ -311,19 +330,7 @@ export function registerOpsCustomOrders(app: App): void {
     const linkId = await c.env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
       .bind(order.id)
       .first<string | null>("razorpay_link_id");
-    if (linkId !== null) {
-      try {
-        await c.var.deps.payments.cancelPaymentLink(linkId);
-      } catch (error) {
-        c.var.log.warn("custom_order_link_not_cancelled", { custom_order_id: order.id, error });
-        // Still open, the link can take a payment for an order no longer to be made.
-        await c.var.deps.alertOnce({
-          key: `custom_order_link_not_cancelled:${order.id}`,
-          message: ALERT_WORDS.custom_order_link_not_cancelled({ order: order.id, link: linkId }),
-          link: paymentsTab(order.personId),
-        });
-      }
-    }
+    await cancelLink(c, order, linkId);
     return c.json(await ordersAnswer(c, order.personId), 200);
   });
 }

@@ -27,8 +27,9 @@ drawings on 21 December 2026.
 3. **Money manage records a payment taken outside Razorpay** (`POST /api/custom-orders/{id}/payment`): the order's whole
    price, how it came (UPI, bank transfer or cash), its reference and the day. It is written as a captured payment whose
    Razorpay ID is the reference marked `manual:` (`src/policy/upi.ts`), with the next receipt reference; the client is
-   sent their receipt, Books records it as any payment, and the purchase order is drafted. A reference used already is
-   refused.
+   sent their receipt (`custom_order_paid_v1`, in English and Hindi, waiting in `AWAITING_APPROVAL` too), Books records
+   it as any payment, the order's Razorpay link is cancelled, and the purchase order is drafted. Any other amount, a day
+   ahead, and a reference used already, by hand or for UPI at a visit, are refused.
 4. **Money manage records a refund paid back from the bank** (`POST /api/custom-orders/{id}/refund-by-hand`), for an
    order paid by hand, for one of ADR 0176's reasons: the whole price, its reference and the day. It is written as a
    processed refund whose Razorpay ID is the reference marked `manual:`, the payment reads refunded, the order and its
@@ -40,4 +41,4 @@ drawings on 21 December 2026.
 ## Consequences
 
 - A payment by hand can never be asked of Razorpay, read back or refunded through it.
-- Tests: `test/worker/purchasing/custom-orders.test.ts`, `test/node/policy/console-routes.test.ts`.
+- Tests: `test/worker/purchasing/custom-orders-by-hand.test.ts`, `test/node/policy/console-routes.test.ts`.

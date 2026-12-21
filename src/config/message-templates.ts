@@ -31,6 +31,13 @@ export const TEMPLATES = {
   // The receipt once ops have recorded a UPI payment: {{6}} for the visit {{2}}, under reference {{7}}.
   upi_received_v1:
     "Hi {{1}}, thank you: payment received.\n{{6}} by UPI for your {{2}} (ref {{7}}). It's in the Mane Man app.",
+  // A custom order ops recorded paid by hand (docs/decisions/0427-free-and-hand-recorded-custom-orders.md): {{6}} for the
+  // order numbered {{2}}, under reference {{7}}.
+  custom_order_paid_v1:
+    "Hi {{1}}, thank you: payment received.\n{{6}} for your custom hair patch, order {{2}} (ref {{7}}).",
+  // A custom order refunded in full, through Razorpay or by hand: {{6}} for the order numbered {{2}}, to {{8}}.
+  custom_order_refunded_v1:
+    "Hi {{1}}, your refund is on its way.\nWe've refunded {{6}} for your custom hair patch, order {{2}}, to your {{8}}.",
   // A payment link ops made (docs/decisions/0300-payment-links-on-whatsapp.md): {{2}} the amount, {{3}} what it pays
   // for, {{4}} until when, {{5}} our address for it, which the approved template draws as its button.
   payment_link_v1: "Hi {{1}}, here's your payment link.\n{{2}} for your {{3}}. Pay by {{4}}: {{5}}",
@@ -388,6 +395,8 @@ export const MESSAGE_CLASSES: Readonly<Record<MessageKind, MessageClass>> = {
   link_paid: "answering", // the client's own payment
   fit_refunded: "automatic", // the technician's close of a visit that fitted nothing
   upi_received: "automatic", // ops recorded the client's UPI payment, in the console
+  custom_order_paid: "automatic", // ops recorded the client's payment, in the console
+  custom_order_refunded: "automatic", // ops refunded the order, in the console
   payment_link: "automatic", // a link ops made, in the console or at the visit's close
   reschedule_confirmation: "answering", // the client's own move
   cancel_confirmation: "answering", // the client's own cancel

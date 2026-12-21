@@ -146,6 +146,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/custom-orders/{id}/send-link": inOwnPlaces("clients_care", "act"),
   "POST /api/custom-orders/{id}/cancel": inOwnPlaces("clients_care", "act"),
   "POST /api/custom-orders/{id}/refund": inOwnPlaces("money", "manage"),
+  "POST /api/custom-orders/{id}/payment": inOwnPlaces("money", "manage"),
+  "POST /api/custom-orders/{id}/refund-by-hand": inOwnPlaces("money", "manage"),
   "GET /api/grievances": inOwnPlaces("clients_care", "view"),
   "POST /api/grievances/{id}/resolve": inOwnPlaces("clients_care", "act"),
   "GET /api/number-changes": inOwnPlaces("clients_care", "view"),
