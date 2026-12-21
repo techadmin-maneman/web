@@ -5328,8 +5328,8 @@ export interface paths {
                     moving?: string;
                     /** @description A consultation and fit in one visit, asked as a first fit by a client who may book a consultation: held for both, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
                     one_visit?: "true" | "false";
-                    /** @description With dye: each start has room for the visit grown by dye's minutes. */
-                    dye?: "true" | "false";
+                    /** @description The add-ons asked with the visit, by code, comma-separated: each start has room for them too. */
+                    add_ons?: string;
                 };
                 header?: never;
                 path?: never;
@@ -5471,8 +5471,8 @@ export interface paths {
                         moving?: string;
                         /** @description A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
                         one_visit?: boolean;
-                        /** @description Dye with the visit (docs/decisions/0428-dye.md): its minutes join the time held and its price the amount, at the price it has on `date`. Never with a move. */
-                        dye?: boolean;
+                        /** @description The add-ons with the visit, by code (docs/decisions/0428-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move. */
+                        add_ons?: string[];
                     };
                 };
             };
@@ -5540,7 +5540,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_bookable: this kind of visit, this service, or that day, is not open to the client, or dye is asked for where none is offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to */
+                /** @description not_bookable: this kind of visit, this service, or that day, is not open to the client, or an add-on is asked for where it is not offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -7458,8 +7458,12 @@ export interface components {
                 one_visit: {
                     /** @description How long it is held: both visits'. */
                     minutes: number;
-                    /** @description Dye's minutes, where dye is offered with it (docs/decisions/0428-dye.md): no price before the consultation, as its price is paid with the fit; null where it is not. */
-                    dye_minutes: number | null;
+                    /** @description The add-ons offered with it (docs/decisions/0428-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit. */
+                    add_ons: {
+                        code: string;
+                        name: string;
+                        minutes: number;
+                    }[];
                 } | null;
                 /** @description What the app offers next, with nothing booked, for the booking sheet to open with: the first fit once the consultation is done, from the lead time and in the consultation's window; or the next service on its due day, in the last visit's window, or the replacement where the piece falls due first, on the earlier of its own due day and the service's (ADR 0086). */
                 next: {
@@ -7595,8 +7599,8 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
-            /** @description Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md). */
-            dye: boolean;
+            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md). */
+            add_ons: string[];
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
             /** @description Paid for ahead, or covered by a visit credit: the visit's Prepaid. */
@@ -7721,8 +7725,12 @@ export interface components {
             list_price: components["schemas"]["FitPrice"] | null;
             /** @description The price in its parts: the hair system, the code taken off it, and the package's service visit. */
             parts: components["schemas"]["PriceParts"] | null;
-            /** @description Dye booked with the visit, at its own price, which `price` holds (docs/decisions/0428-dye.md); null for none. */
-            dye: components["schemas"]["FitPrice"] | null;
+            /** @description The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0428-add-ons.md). */
+            add_ons: {
+                code: string;
+                name: string;
+                price: components["schemas"]["FitPrice"];
+            }[];
             /** @description The discount code on the visit; null for none. */
             code: string | null;
         };
@@ -7816,8 +7824,8 @@ export interface components {
             price: components["schemas"]["Price"];
             /** @description A first fit's and a replacement's price in its parts; null for any other visit. */
             parts: components["schemas"]["PriceParts"] | null;
-            /** @description Dye on offer with it, at its price tomorrow (docs/decisions/0428-dye.md); null for a demo, or while dye has no price or length. */
-            dye: components["schemas"]["Dye"] | null;
+            /** @description The add-ons on offer with it, at their prices tomorrow (docs/decisions/0428-add-ons.md); none for a demo, or while none has a price and minutes. */
+            add_ons: components["schemas"]["AddOn"][];
         };
         /** @description Its price tomorrow, the first day it can be booked. */
         Price: {
@@ -7827,7 +7835,9 @@ export interface components {
             amount: number;
             gst_percent: number;
         };
-        Dye: {
+        AddOn: {
+            code: string;
+            name: string;
             minutes: number;
             price: components["schemas"]["Price"];
         };
@@ -8128,8 +8138,8 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
-            /** @description Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md). */
-            dye: boolean;
+            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md). */
+            add_ons: string[];
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
             /** @description Paid for ahead, or covered by a visit credit: the visit's Prepaid. */
@@ -8790,8 +8800,8 @@ export interface components {
             type: "consultation" | "first_fit" | "service" | "replacement";
             service: components["schemas"]["VisitService"];
             price: components["schemas"]["Price"] & unknown;
-            /** @description Dye on offer with this visit, at its price on the first day asked (docs/decisions/0428-dye.md); null for a demo, a move, or while dye has no price or length. With dye=true, the starts are for the visit with it. */
-            dye: components["schemas"]["Dye"] | null;
+            /** @description The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0428-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked. */
+            add_ons: components["schemas"]["AddOn"][];
             /** @description The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it. */
             change_notice_hours: number;
             /**
@@ -8922,8 +8932,8 @@ export interface components {
                 /** @description The price before the code; price is what is left, with GST on it. */
                 list_price: components["schemas"]["Price"] | null;
             } | null;
-            /** @description Dye held with it (docs/decisions/0428-dye.md): its part of service.minutes and price, which are the whole; null where none was. */
-            dye: components["schemas"]["Dye"] | null;
+            /** @description The add-ons held with it (docs/decisions/0428-add-ons.md), each its part of service.minutes and price, which are the whole. */
+            add_ons: components["schemas"]["AddOn"][];
         };
         Booking: {
             /** Format: uuid */

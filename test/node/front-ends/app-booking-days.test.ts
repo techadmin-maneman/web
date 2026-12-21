@@ -43,7 +43,7 @@ const availability = (days: Day[], last: string): Availability => ({
   type: "service",
   service: { tier: "standard", name: "Service visit", minutes: 90 },
   price: PRICE,
-  dye: null,
+  add_ons: [],
   change_notice_hours: 24,
   opens: days[0]?.date ?? last,
   last,

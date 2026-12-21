@@ -109,8 +109,11 @@ export interface ConsultationRequest {
    * their own patch, paid for by link before it is booked.
    */
   readonly plan: Plan;
-  /** A service of their own patch with dye (docs/decisions/0428-dye.md): a longer visit, its price on the link. */
-  readonly dye?: boolean;
+  /**
+   * The add-ons asked with a service of their own patch, by code (docs/decisions/0428-add-ons.md): a longer visit, their
+   * prices on the link.
+   */
+  readonly addOns?: readonly string[];
   /**
    * A discount code for the one visit, as typed on /book; null for none. It comes off the product's price at the
    * payment link.
@@ -328,7 +331,7 @@ async function holdOrRequest(
       ...(request.startsAt === null ? {} : { startsAt: request.startsAt }),
       price: visit.price,
       terms: visit.terms,
-      ...(visit.dye === undefined ? {} : { dye: visit.dye }),
+      ...(visit.addOns === undefined ? {} : { addOns: visit.addOns }),
       oneVisit,
       payByLink: onLink !== null,
       pincode: pincode.pincode,

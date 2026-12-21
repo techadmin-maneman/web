@@ -89,9 +89,11 @@ export const VisitSummarySchema = z
     }),
     status: z.enum(APPOINTMENT_STATUSES).openapi({ description: STATUS_MEANINGS }),
     not_home: z.boolean().openapi({ description: "Closed because nobody was home: a no-show." }),
-    dye: z
-      .boolean()
-      .openapi({ description: "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)." }),
+    add_ons: z.array(z.string()).openapi({
+      description:
+        "The names of the add-ons agreed with the visit and not taken off, in the order ops added them " +
+        "(docs/decisions/0428-add-ons.md).",
+    }),
     stage: z.union([z.enum(["booked", "arrived", "in_progress", "done", "closing", "missed"]), z.null()]).openapi({
       description:
         "For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done " +

@@ -651,12 +651,14 @@ Request body:
       ],
       "description": "true: a service of the visitor's own patch, paid for by the link the answer gives before it is booked (docs/decisions/0406-service-your-own-patch.md). Never with one_visit or a discount code."
     },
-    "dye": {
-      "type": "boolean",
-      "enum": [
-        true
-      ],
-      "description": "true: dye with the service of their own patch (docs/decisions/0428-dye.md), its minutes and price added. Only with own_patch; refused, not_bookable, while dye is not offered."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "maxItems": 20,
+      "description": "The add-ons with the service of their own patch, by code (docs/decisions/0428-add-ons.md), their minutes and prices added. Only with own_patch; refused, not_bookable, where one is not offered."
     },
     "number_code_id": {
       "type": "string",
@@ -6638,16 +6640,12 @@ Frappe HR's webhook: employees and leave
       "type": "boolean",
       "description": "Whether the hold asked about still waits to be paid by its link; false with none asked about."
     },
-    "dye": {
-      "anyOf": [
-        {
-          "$ref": "#/components/schemas/Dye"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Dye on offer with a service of the visitor's own patch, at its price on the first day offered (docs/decisions/0428-dye.md); null for the other plans, or while dye has no price or length. With dye=true, each day's starts and price are for the service with it."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOn"
+      },
+      "description": "The add-ons on offer with a service of the visitor's own patch, at their prices on the first day offered (docs/decisions/0428-add-ons.md); none for the other plans. With add_ons, each day's starts and price are for the service with those asked."
     }
   },
   "required": [
@@ -6655,7 +6653,7 @@ Frappe HR's webhook: employees and leave
     "days",
     "pays_in_app",
     "link_waits",
-    "dye"
+    "add_ons"
   ],
   "additionalProperties": false
 }
@@ -6713,12 +6711,18 @@ Frappe HR's webhook: employees and leave
 }
 ```
 
-### Dye
+### AddOn
 
 ```json
 {
   "type": "object",
   "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
     "minutes": {
       "type": "integer"
     },
@@ -6727,6 +6731,8 @@ Frappe HR's webhook: employees and leave
     }
   },
   "required": [
+    "code",
+    "name",
     "minutes",
     "price"
   ],

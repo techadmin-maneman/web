@@ -14,6 +14,7 @@ import { letEarlierGo, ownPatchOnLink, sameAgain, type WaitingOnLink } from "./o
 import { type FormRequest, queueMessage, type Refusal } from "./public-booking.ts";
 import type { Booked, ConsultationRequest, NotBooked } from "./public-consultation.ts";
 import { siteNotice, type SiteNoticeKind } from "./site-notices.ts";
+import { addOnsKey } from "./add-ons.ts";
 
 /** A client we know by the number proved. */
 interface Known {
@@ -129,9 +130,9 @@ export async function answerKnownNumber(
   if (!standing.ok) return standing;
   let { held } = standing;
   if (held !== null && request.startsAt?.getTime() === held.startsAt.getTime()) {
-    if (held.dyed === (request.dye === true)) return askedAgain(form, request, known, held);
-    // Dye added or taken off at the same time: its link is for another price, and the time it holds is the one asked
-    // for, so it is let go first (docs/decisions/0428-dye.md).
+    if (held.addOns === addOnsKey(request.addOns ?? [])) return askedAgain(form, request, known, held);
+    // An add-on added or taken off at the same time: its link is for another price, and the time it holds is the one
+    // asked for, so it is let go first (docs/decisions/0428-add-ons.md).
     const stands = await letEarlierGo(form, held.id);
     if (stands !== null) return stands;
     held = null;

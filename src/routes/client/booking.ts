@@ -7,7 +7,7 @@ import { z } from "@hono/zod-openapi";
 import { BOOKING_WINDOWS, type BookingWindow } from "../../config/scheduling.ts";
 import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { holdSlot } from "../../domain/booking/hold-slot.ts";
-import { heldWithDye } from "../../domain/booking/dye.ts";
+import { heldWithAddOns } from "../../domain/booking/add-ons.ts";
 import { clientHold, holdAtCheckout, releaseHold, takeBackAtCheckout } from "../../domain/booking/holds.ts";
 import { currentAddress } from "../../domain/clients/profile.ts";
 import { isServed, takesNewClients } from "../../domain/clients/service-area.ts";
@@ -41,7 +41,7 @@ import { GIVEN_BY_BOOKING, isFullAddress } from "../../policy/booking.ts";
 import { takesCredit } from "../../policy/referral-reward.ts";
 import { HOLDS_PER_HOUR } from "../../policy/rate-limits.ts";
 import { takeOne } from "../../domain/sign-in/rate-limit.ts";
-import { BookingSchema, HoldSchema, Tier } from "../schemas/booking.ts";
+import { AddOnCodesSchema, BookingSchema, HoldSchema, Tier } from "../schemas/booking.ts";
 import { TermsSchema } from "../schemas/terms.ts";
 import { driveCheckOf } from "../../http/drive-check.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
@@ -115,14 +115,11 @@ const holdRoute = selfServeRoute({
                     "consultation, with nothing paid until they are fitted " +
                     "(docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).",
                 }),
-              dye: z
-                .boolean()
-                .optional()
-                .openapi({
-                  description:
-                    "Dye with the visit (docs/decisions/0428-dye.md): its minutes join the time held and its price the " +
-                    "amount, at the price it has on `date`. Never with a move.",
-                }),
+              add_ons: AddOnCodesSchema.optional().openapi({
+                description:
+                  "The add-ons with the visit, by code (docs/decisions/0428-add-ons.md): their minutes join the time " +
+                  "held and their prices the amount, at the prices they have on `date`. Never with a move.",
+              }),
             })
             .strict()
             .refine((asked) => (asked.window === undefined) !== (asked.starts_at === undefined), {
@@ -133,9 +130,9 @@ const holdRoute = selfServeRoute({
               message: "a one visit is a first fit, and never a move",
               path: ["one_visit"],
             })
-            .refine((asked) => asked.dye !== true || asked.moving === undefined, {
-              message: "dye is chosen with a new visit, never a move",
-              path: ["dye"],
+            .refine((asked) => (asked.add_ons ?? []).length === 0 || asked.moving === undefined, {
+              message: "add-ons are chosen with a new visit, never a move",
+              path: ["add_ons"],
             }),
         },
       },
@@ -154,8 +151,8 @@ const holdRoute = selfServeRoute({
     ),
     429: errorResponse(`rate_limited: ${String(HOLDS_PER_HOUR)} holds an hour`),
     422: errorResponse(
-      "not_bookable: this kind of visit, this service, or that day, is not open to the client, or dye is asked for " +
-        "where none is offered; no_product: a first " +
+      "not_bookable: this kind of visit, this service, or that day, is not open to the client, or an add-on is asked " +
+        "for where it is not offered; no_product: a first " +
         "fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is " +
         "made to the client's size, which ops order and book; not_served: the client's address is in a pincode we " +
         "do not come to",
@@ -314,7 +311,7 @@ export function registerClientBooking(app: App): void {
   app.openapi(holdRoute, async (c) => {
     const personId = clientOf(c).subjectId;
     const body = c.req.valid("json");
-    const { type, date, moving: movingId, one_visit: oneVisit = false, dye = false } = body;
+    const { type, date, moving: movingId, one_visit: oneVisit = false, add_ons: addOns = [] } = body;
     if (!servesItself(c, type, oneVisit)) return refuse(c, "ops_assisted");
     const now = c.var.deps.now();
     const [allowed, time, move, offered, range, address, inputs] = await holdReads(c, personId, body, now);
@@ -334,7 +331,7 @@ export function registerClientBooking(app: App): void {
       // A client back from Checkout without paying who picks the same window again gets their hold back, whose order a
       // payment may still land on, with its countdown started again, rather than a second technician's time.
       move === null && offered !== null && !oneVisit
-        ? holdAtCheckout(c.env.DB, { personId, type, tier: offered.tier, date, window, startsAt, address, dye, now })
+        ? holdAtCheckout(c.env.DB, { personId, type, tier: offered.tier, date, window, startsAt, address, addOns, now })
         : null,
     ]);
     const price = move === null ? (offered?.price ?? null) : move.terms.move.price;
@@ -345,7 +342,7 @@ export function registerClientBooking(app: App): void {
     }
     if (!isFullAddress(address)) return refuse(c, "address_required");
     if (!served) return refuse(c, "not_served");
-    const asHeld = await heldWithDye(c.env.DB, { personId, type, date, dye, oneVisit }, { ...service, price });
+    const asHeld = await heldWithAddOns(c.env.DB, { personId, type, date, addOns, oneVisit }, { ...service, price });
     if (asHeld === null) return refuse(c, "not_bookable");
     const resumed =
       atCheckout === null ? null : await resumeAtCheckout(c.env.DB, atCheckout, { personId, now, inputs });
@@ -364,7 +361,7 @@ export function registerClientBooking(app: App): void {
         window,
         ...(startsAt === undefined ? {} : { startsAt }),
         price: carried?.price ?? asHeld.price,
-        ...(asHeld.dye === undefined ? {} : { dye: asHeld.dye }),
+        addOns: asHeld.addOns,
         lateFee: sold.lateFee,
         terms: sold.terms,
         pincode: address.pincode,

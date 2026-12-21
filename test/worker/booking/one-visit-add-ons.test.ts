@@ -1,7 +1,8 @@
-// Dye booked with a consultation and fit in one visit (docs/decisions/0428-dye.md): it grows the time held, nothing is
-// paid at booking, and its price joins the fit's, at the hair system's own dye price, on the client's approval and on
-// the link; a visit that fits nothing lets it fall away. NOW is Monday 21 September 2026, 12 noon in India; the visit is
-// today. Every name, number and price is made up.
+// Add-ons booked with a consultation and fit in one visit (docs/decisions/0428-add-ons.md): they grow the time held,
+// nothing is paid at booking, and their prices join the fit's, at the hair system's own add-on price where it has one, on
+// the client's approval and on the link; a visit that fits nothing lets them fall away. Dye and a second add-on
+// throughout. NOW is Monday 21 September 2026, 12 noon in India; the visit is today. Every name, number and price is made
+// up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -13,40 +14,34 @@ import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request, save
 import { JOB, PERSON } from "../job-fixtures.ts";
 import { A_PIECE, closeAsDone, linkRow, NATURAL, oneVisit, toThePiece } from "./one-visit-fixtures.ts";
 import { IMRAN, technician, theFirstFit } from "./client-booking-fixtures.ts";
+import { addOnsSet } from "./add-on-fixtures.ts";
 
-/** Dye at Rs. 800 with 5% GST in it, and 30 minutes, from before today. */
-async function dyeSet(): Promise<void> {
-  await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from)
-       VALUES ('dye', 'standard', 76190, 5, '2026-01-01')`,
-    ),
-    env.DB.prepare(
-      "INSERT INTO dye_minutes (id, minutes, updated_by, updated_at) VALUES (1, 30, 'ops@localhost', ?1)",
-    ).bind(NOW.toISOString()),
-  ]);
-}
+const dyeSet = () => addOnsSet(NOW);
 
-/** The visit booked with dye, as booking it writes it: agreed at booking, its price as it stood then. */
+/** The visit booked with dye and Scalp care, as booking it writes them: agreed at booking, priced as they stood then. */
 const bookedWithDye = () =>
   env.DB.prepare(
-    `INSERT INTO appointment_dyes (appointment_id, added_at, added_from, minutes, amount, amount_ex_gst, gst_percent,
-       agreed_at)
-     VALUES (?1, ?2, 'booking', 30, 80000, 76190, 5, ?2)`,
+    `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+       gst_percent, agreed_at)
+     VALUES (?1, 'dye', ?2, 'booking', 30, 80000, 76190, 5, ?2), (?1, 'scalp_care', ?2, 'booking', 20, 50000, 47619, 5, ?2)`,
   )
     .bind(JOB, NOW.toISOString())
     .run();
 
-const dyeRemoved = () =>
-  env.DB.prepare("SELECT removed_at FROM appointment_dyes WHERE appointment_id = ?1").bind(JOB).first("removed_at");
+const removedAt = async () =>
+  (
+    await env.DB.prepare("SELECT removed_at FROM appointment_add_ons WHERE appointment_id = ?1 ORDER BY add_on")
+      .bind(JOB)
+      .all<{ removed_at: string | null }>()
+  ).results.map((row) => row.removed_at);
 
 beforeEach(async () => {
   captureLogs();
   await markDatabase();
 });
 
-describe("dye booked in the app with a consultation and fit", () => {
-  it("is offered by its minutes alone, holds the visit for them, and asks nothing at booking", async () => {
+describe("add-ons booked in the app with a consultation and fit", () => {
+  it("are offered by their minutes alone, hold the visit for them, and ask nothing at booking", async () => {
     const app = appFor("local", fakeDependencies(), {}, "client");
     await technician(IMRAN, "Imran Qureshi", "IQ");
     await theFirstFit();
@@ -58,9 +53,15 @@ describe("dye booked in the app with a consultation and fit", () => {
     const headers = { Cookie: `mm_app=${session}`, "Content-Type": "application/json", Origin: "https://maneman.test" };
 
     const me = await (await request(app, "/api/me", { headers })).json<{ booking: { one_visit: unknown } }>();
-    expect(me.booking.one_visit).toEqual({ minutes: 120, dye_minutes: 30 });
+    expect(me.booking.one_visit).toEqual({
+      minutes: 120,
+      add_ons: [
+        { code: "dye", name: "Dye", minutes: 30 },
+        { code: "scalp_care", name: "Scalp care", minutes: 20 },
+      ],
+    });
     const offered = await (
-      await request(app, "/api/availability?type=first_fit&one_visit=true&dye=true", { headers })
+      await request(app, "/api/availability?type=first_fit&one_visit=true&add_ons=dye,scalp_care", { headers })
     ).json<{ days: { date: string; starts: { starts_at: string; open: boolean }[] }[] }>();
     const day = offered.days.find((each) => each.starts.some((start) => start.open));
     const start = day?.starts.find((each) => each.open);
@@ -74,48 +75,55 @@ describe("dye booked in the app with a consultation and fit", () => {
         one_visit: true,
         date: day.date,
         starts_at: start.starts_at,
-        dye: true,
+        add_ons: ["dye", "scalp_care"],
       }),
     });
     expect(held.status).toBe(201);
-    const row = await env.DB.prepare(
-      "SELECT one_visit, minutes, amount, dye_minutes, dye_amount FROM slot_holds WHERE person_id = ?1",
-    )
+    const row = await env.DB.prepare("SELECT id, one_visit, minutes, amount FROM slot_holds WHERE person_id = ?1")
       .bind(id)
-      .first();
-    expect(row).toEqual({ one_visit: 1, minutes: 150, amount: 0, dye_minutes: 30, dye_amount: 80_000 });
+      .first<{ id: string; one_visit: number; minutes: number; amount: number }>();
+    expect(row).toMatchObject({ one_visit: 1, minutes: 170, amount: 0 });
+    const { results: parts } = await env.DB.prepare(
+      "SELECT add_on, minutes, amount FROM slot_hold_add_ons WHERE hold_id = ?1 ORDER BY add_on",
+    )
+      .bind(row?.id)
+      .all();
+    expect(parts).toEqual([
+      { add_on: "dye", minutes: 30, amount: 80_000 },
+      { add_on: "scalp_care", minutes: 20, amount: 50_000 },
+    ]);
   });
 });
 
-describe("dye on a consultation and fit, at the visit", () => {
-  it("joins the fit's link at its price, and the link is for both", async () => {
+describe("add-ons on a consultation and fit, at the visit", () => {
+  it("join the fit's link at their prices, and the link is for all", async () => {
     const payments = createStubPayments();
     const job = await oneVisit({ payments });
     await dyeSet();
     await bookedWithDye();
     await toThePiece(job, { ...A_PIECE, product: NATURAL.tier });
     expect((await closeAsDone(job)).status).toBe(202);
-    expect(await linkRow()).toMatchObject({ tier: NATURAL.tier, amount: NATURAL.amount + 80_000 });
-    expect(payments.made.links[0]?.amount).toBe(NATURAL.amount + 80_000);
+    expect(await linkRow()).toMatchObject({ tier: NATURAL.tier, amount: NATURAL.amount + 130_000 });
+    expect(payments.made.links[0]?.amount).toBe(NATURAL.amount + 130_000);
   });
 
-  it("is priced as the hair system fitted has it, where ops set its own", async () => {
+  it("are priced as the hair system fitted has them, where ops set its own", async () => {
     const payments = createStubPayments();
     const job = await oneVisit({ payments });
     await dyeSet();
     await env.DB.prepare(
       `INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from)
-       VALUES ('dye_first_fit', ?1, 114286, 5, '2026-01-01')`,
+       VALUES ('add_on:dye:first_fit', ?1, 114286, 5, '2026-01-01')`,
     )
       .bind(NATURAL.tier)
       .run();
     await bookedWithDye();
     await toThePiece(job, { ...A_PIECE, product: NATURAL.tier });
     await closeAsDone(job);
-    expect(await linkRow()).toMatchObject({ amount: NATURAL.amount + 120_000 });
+    expect(await linkRow()).toMatchObject({ amount: NATURAL.amount + 120_000 + 50_000 });
   });
 
-  it("falls away with a visit that fits nothing, and nothing is owed", async () => {
+  it("fall away with a visit that fits nothing, and nothing is owed", async () => {
     const payments = createStubPayments();
     const job = await oneVisit({ payments });
     await dyeSet();
@@ -124,10 +132,10 @@ describe("dye on a consultation and fit, at the visit", () => {
     await closeAsDone(job);
     expect(payments.made.links).toEqual([]);
     expect(await linkRow()).toBeNull();
-    expect(await dyeRemoved()).toBe(NOW.toISOString());
+    expect(await removedAt()).toEqual([NOW.toISOString(), NOW.toISOString()]);
   });
 
-  it("shows on the client's approval on its own line, inside the price they pay", async () => {
+  it("show on the client's approval each on its own line, inside the price they pay", async () => {
     const payments = createStubPayments();
     const job = await oneVisit({ payments }, { payBeforeFit: true });
     await dyeSet();
@@ -139,8 +147,11 @@ describe("dye on a consultation and fit, at the visit", () => {
       await request(app, "/api/visits", { headers: { Cookie: await signedIn(PERSON) } })
     ).json<{ upcoming: { fit_approval: unknown }[] }>();
     expect(visits.upcoming[0]?.fit_approval).toMatchObject({
-      price: { amount: NATURAL.amount + 80_000 },
-      dye: { amount: 80_000, gst_percent: 5 },
+      price: { amount: NATURAL.amount + 130_000 },
+      add_ons: [
+        { code: "dye", name: "Dye", price: { amount: 80_000, gst_percent: 5 } },
+        { code: "scalp_care", name: "Scalp care", price: { amount: 50_000, gst_percent: 5 } },
+      ],
     });
   });
 });

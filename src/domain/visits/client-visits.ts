@@ -62,8 +62,8 @@ interface VisitSummary {
   readonly status: AppointmentStatus;
   /** Closed because nobody was home: a no-show. */
   readonly not_home: boolean;
-  /** Dye agreed with it and not taken off (docs/decisions/0428-dye.md). */
-  readonly dye: boolean;
+  /** The names of the add-ons agreed with it and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md). */
+  readonly add_ons: string[];
   /** Null for a closed visit. */
   readonly stage: VisitStage | null;
   /** Paid for ahead, or covered by a credit: the visit's "Prepaid". */
@@ -119,7 +119,8 @@ interface AppointmentRow {
   sign_off_pending: number;
   client_note: string | null;
   not_home: number;
-  dye: number;
+  /** As a JSON array of names. */
+  add_ons: string;
   /** The open move proposal, as openProposalJson writes it; null for none. */
   proposal: string | null;
 }
@@ -139,8 +140,9 @@ const APPOINTMENT_COLUMNS = `a.id, a.type, a.tier, a.one_visit, a.status, a.wind
   ${visitBegun("a")} AS begun, ${begunPastArrival("a")} AS started, ${landedOutcome("a")} AS landed_outcome, a.client_note,
   ${SIGN_OFF_PENDING} AS sign_off_pending,
   EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id AND n.closed_at IS NOT NULL) AS not_home,
-  EXISTS (SELECT 1 FROM appointment_dyes d WHERE d.appointment_id = a.id AND d.agreed_at IS NOT NULL
-            AND d.removed_at IS NULL) AS dye,
+  (SELECT json_group_array(x.name) FROM (SELECT o.name FROM appointment_add_ons d JOIN add_ons o ON o.code = d.add_on
+     WHERE d.appointment_id = a.id AND d.agreed_at IS NOT NULL AND d.removed_at IS NULL
+     ORDER BY o.created_at, o.code) x) AS add_ons,
   ${openProposalJson("a")} AS proposal,
   (SELECT h.amount FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked'
      AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND p.kind = 'visit'
@@ -202,7 +204,7 @@ async function visitSummaryOf(
     service: namesMoreThanItsKind(row.tier, row.one_visit) ? row.service_name : null,
     status: row.status,
     not_home: row.not_home === 1,
-    dye: row.dye === 1,
+    add_ons: JSON.parse(row.add_ons) as string[],
     stage: stageOf(row, now),
     prepaid: row.prepaid === 1,
     technician:

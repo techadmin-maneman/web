@@ -110,11 +110,11 @@ describe("the session", () => {
             minutes: 60,
             price: { amount_ex_gst: 0, amount: 0, gst_percent: 0 },
             parts: null,
-            dye: null,
+            add_ons: [],
           },
         ],
         // The consultation and fit in one visit beside it, held for its own two hours.
-        one_visit: { minutes: 120, dye_minutes: null },
+        one_visit: { minutes: 120, add_ons: [] },
         next: null,
         pay_before_fit: false,
       },

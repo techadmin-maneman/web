@@ -68,11 +68,11 @@ export interface SiteBooking {
   readonly paysOnline: boolean;
 }
 
-/** What the form asks the days of: the plan, at a pincode; `dye`, a service of their own patch with dye. */
+/** What the form asks the days of: the plan, at a pincode; `addOns`, those asked with a service of their own patch. */
 interface OpenAsked {
   readonly plan: Plan;
   readonly pincode: string;
-  readonly dye?: boolean;
+  readonly addOns?: readonly string[];
 }
 
 /**
@@ -81,12 +81,12 @@ interface OpenAsked {
  */
 async function dayBooking(
   db: D1Database,
-  { plan, pincode, dye }: OpenAsked,
+  { plan, pincode, addOns }: OpenAsked,
   date: string,
   site: SiteBooking,
 ): Promise<DayBooking> {
   // A city may price a service of its own, and what is paid to book is said beside the day.
-  const visit = await siteVisit(db, { plan, date, pincode: plan === "own_patch" ? pincode : null, dye });
+  const visit = await siteVisit(db, { plan, date, pincode: plan === "own_patch" ? pincode : null, addOns });
   if (plan === "own_patch") {
     if (visit === null || !site.selfServe || !site.paysOnline) return { by: "nothing" };
   }
@@ -204,8 +204,8 @@ function startsOfDay(day: {
 }
 
 /**
- * The days the form offers at a pincode (siteDays), each window open where booking it would be taken; with dye, for
- * the visit grown by it and at its price with it.
+ * The days the form offers at a pincode (siteDays), each window open where booking it would be taken; with add-ons,
+ * for the visit grown by them and at its price with them.
  */
 export async function openDays(db: D1Database, asked: OpenAsked, site: SiteBooking, now: Date): Promise<OpenDay[]> {
   const { plan, pincode } = asked;

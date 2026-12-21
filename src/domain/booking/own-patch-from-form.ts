@@ -58,8 +58,8 @@ export interface WaitingOnLink {
   readonly date: string;
   readonly window: BookingWindow;
   readonly startsAt: Date;
-  /** Held with dye (docs/decisions/0428-dye.md). */
-  readonly dyed: boolean;
+  /** The add-ons held with it, as `addOnsKey` writes them (docs/decisions/0428-add-ons.md): "" for none. */
+  readonly addOns: string;
 }
 
 /**
@@ -70,7 +70,9 @@ export async function ownPatchOnLink(db: D1Database, personId: string, now: Date
   const held = await db
     .prepare(
       `SELECT id, CASE WHEN expires_at > ?3 THEN payment_link_url END AS url, date, window_label AS window, starts_at,
-         payment_link_url IS NULL AND created_at > ?4 AS being_made, dye_minutes IS NOT NULL AS dyed
+         payment_link_url IS NULL AND created_at > ?4 AS being_made,
+         COALESCE((SELECT group_concat(add_on) FROM (SELECT add_on FROM slot_hold_add_ons
+                   WHERE hold_id = slot_holds.id ORDER BY add_on)), '') AS add_ons
        FROM slot_holds
        WHERE person_id = ?1 AND tier = ?2 AND confirmed_at IS NULL AND starts_at IS NOT NULL
          AND ${heldOnLink("slot_holds", "?3")}
@@ -78,15 +80,15 @@ export async function ownPatchOnLink(db: D1Database, personId: string, now: Date
     )
     .bind(personId, OWN_PATCH_TIER, now.toISOString(), new Date(now.getTime() - LINK_MADE_WITHIN_MS).toISOString())
     .first<
-      Omit<WaitingOnLink, "startsAt" | "beingMade" | "dyed"> & {
+      Omit<WaitingOnLink, "startsAt" | "beingMade" | "addOns"> & {
         readonly starts_at: string;
         readonly being_made: number;
-        readonly dyed: number;
+        readonly add_ons: string;
       }
     >();
   if (held === null) return null;
-  const { starts_at, being_made, dyed, ...rest } = held;
-  return { ...rest, startsAt: new Date(starts_at), beingMade: being_made === 1, dyed: dyed === 1 };
+  const { starts_at, being_made, add_ons, ...rest } = held;
+  return { ...rest, startsAt: new Date(starts_at), beingMade: being_made === 1, addOns: add_ons };
 }
 
 /** Whether the service a hold keeps still waits to be paid for by its link: neither paid, nor closed, nor let go. */

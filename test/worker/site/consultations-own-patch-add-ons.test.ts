@@ -1,6 +1,7 @@
-// Dye with a service of the visitor's own patch, booked from /book (docs/decisions/0428-dye.md): offered only once it has
-// a price and minutes, it grows the visit and its price on the payment link, and is the visit's once the link is paid.
-// NOW is Monday 21 September 2026, noon in India. Every name and number here is made up.
+// Add-ons with a service of the visitor's own patch, booked from /book (docs/decisions/0428-add-ons.md): offered only
+// once each has a price and minutes, they grow the visit and its price on the payment link, and are the visit's once the
+// link is paid. Dye and a second add-on throughout. NOW is Monday 21 September 2026, noon in India. Every name and number
+// here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -16,6 +17,7 @@ import {
   request,
 } from "../helpers.ts";
 import { ADDRESS, pincode, post, site, VISITOR } from "./consultations-fixtures.ts";
+import { addOnsSet, DYE, SCALP } from "../booking/add-on-fixtures.ts";
 
 const MORNING = "2026-09-23T04:00:00.000Z";
 let proved = "";
@@ -31,21 +33,11 @@ beforeEach(async () => {
   payments = createStubPayments();
 });
 
-/** Dye at Rs. 800 with 5% GST in it, and 30 minutes, from before today. */
-async function dyeSet(): Promise<void> {
-  await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from)
-       VALUES ('dye', 'standard', 76190, 5, '2026-01-01')`,
-    ),
-    env.DB.prepare(
-      "INSERT INTO dye_minutes (id, minutes, updated_by, updated_at) VALUES (1, 30, 'ops@localhost', ?1)",
-    ).bind(NOW.toISOString()),
-  ]);
-}
+const dyeSet = () => addOnsSet(NOW);
+const BOTH = ["dye", "scalp_care"];
 
 interface Days {
-  readonly dye: { readonly minutes: number; readonly price: { readonly amount: number } } | null;
+  readonly add_ons: readonly { readonly code: string }[];
   readonly days: readonly { readonly date: string; readonly price: number | null }[];
 }
 const days = async (query: string) =>
@@ -99,48 +91,66 @@ async function linkPaid(amount: number): Promise<void> {
   expect((await deliverRazorpay(event, { deps: fakeDependencies({ payments }), bindings })).status).toBe(200);
 }
 
-describe("dye with a service of their own hair patch from the site", () => {
-  it("is offered nowhere until it has a price and minutes, and is refused when asked for", async () => {
-    expect((await days("plan=own_patch")).dye).toBeNull();
-    expect((await ask({ dye: true })).status).toBe(422);
+describe("add-ons with a service of their own hair patch from the site", () => {
+  it("are offered nowhere until they have a price and minutes, and are refused when asked for", async () => {
+    expect((await days("plan=own_patch")).add_ons).toEqual([]);
+    expect((await ask({ add_ons: ["dye"] })).status).toBe(422);
     expect(await rows("SELECT id FROM slot_holds")).toEqual([]);
   });
 
-  it("is offered with their own patch's service alone, and priced into each day with dye=true", async () => {
+  it("are offered with their own patch's service alone, and priced into each day with those asked", async () => {
     await dyeSet();
     const plain = await days("plan=own_patch");
-    expect(plain.dye).toMatchObject({ minutes: 30, price: { amount: 80_000 } });
+    expect(plain.add_ons).toEqual([DYE, SCALP]);
     expect(plain.days.find((day) => day.date === "2026-09-23")?.price).toBe(120_000);
-    const dyed = await days("plan=own_patch&dye=true");
+    const dyed = await days("plan=own_patch&add_ons=dye");
     expect(dyed.days.find((day) => day.date === "2026-09-23")?.price).toBe(200_000);
-    expect((await days("plan=consultation")).dye).toBeNull();
+    const both = await days("plan=own_patch&add_ons=dye,scalp_care");
+    expect(both.days.find((day) => day.date === "2026-09-23")?.price).toBe(250_000);
+    expect((await days("plan=consultation")).add_ons).toEqual([]);
   });
 
-  it("is refused with any plan but their own patch's service", async () => {
+  it("are refused with any plan but their own patch's service", async () => {
     await dyeSet();
-    const answer = await ask({ own_patch: undefined, dye: true });
+    const answer = await ask({ own_patch: undefined, add_ons: ["dye"] });
     expect(answer.status).toBe(400);
   });
 
-  it("holds the longer visit, puts its price on the link, and is the visit's once paid", async () => {
+  it("hold the longer visit, put their prices on the link, and are the visit's once paid", async () => {
     await dyeSet();
     const plain = await ask();
     expect(plain.status).toBe(201);
     const [without] = await rows<{ minutes: number }>("SELECT minutes FROM slot_holds");
-    // The same time again with dye is another price: a new link, the first let go.
-    expect((await ask({ dye: true })).status).toBe(201);
-    expect(await rows("SELECT minutes, amount, dye_minutes, dye_amount FROM slot_holds WHERE state = 'held'")).toEqual([
-      { minutes: (without?.minutes ?? 0) + 30, amount: 200_000, dye_minutes: 30, dye_amount: 80_000 },
+    // The same time again with add-ons is another price: a new link, the first let go.
+    expect((await ask({ add_ons: BOTH })).status).toBe(201);
+    expect(await rows("SELECT minutes, amount FROM slot_holds WHERE state = 'held'")).toEqual([
+      { minutes: (without?.minutes ?? 0) + 50, amount: 250_000 },
     ]);
-    expect(payments.made.links.at(-1)).toMatchObject({ amount: 200_000 });
-    expect(payments.made.cancelledLinks).toHaveLength(1);
-
-    await linkPaid(200_000);
     expect(
       await rows(
-        `SELECT d.added_from, d.minutes, d.amount, d.agreed_at IS NOT NULL AS agreed
-         FROM appointment_dyes d JOIN appointments a ON a.id = d.appointment_id WHERE a.tier = 'own_patch'`,
+        `SELECT x.add_on, x.minutes, x.amount FROM slot_hold_add_ons x JOIN slot_holds h ON h.id = x.hold_id
+         WHERE h.state = 'held' ORDER BY x.add_on`,
       ),
-    ).toEqual([{ added_from: "booking", minutes: 30, amount: 80_000, agreed: 1 }]);
+    ).toEqual([
+      { add_on: "dye", minutes: 30, amount: 80_000 },
+      { add_on: "scalp_care", minutes: 20, amount: 50_000 },
+    ]);
+    expect(payments.made.links.at(-1)).toMatchObject({ amount: 250_000 });
+    expect(payments.made.cancelledLinks).toHaveLength(1);
+    // Asked again the same, in another order: the same link, nothing let go.
+    expect((await ask({ add_ons: ["scalp_care", "dye"] })).status).toBe(201);
+    expect(payments.made.cancelledLinks).toHaveLength(1);
+
+    await linkPaid(250_000);
+    expect(
+      await rows(
+        `SELECT d.add_on, d.added_from, d.minutes, d.amount, d.agreed_at IS NOT NULL AS agreed
+         FROM appointment_add_ons d JOIN appointments a ON a.id = d.appointment_id WHERE a.tier = 'own_patch'
+         ORDER BY d.add_on`,
+      ),
+    ).toEqual([
+      { add_on: "dye", added_from: "booking", minutes: 30, amount: 80_000, agreed: 1 },
+      { add_on: "scalp_care", added_from: "booking", minutes: 20, amount: 50_000, agreed: 1 },
+    ]);
   });
 });

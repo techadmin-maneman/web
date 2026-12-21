@@ -86,6 +86,9 @@ export function chosenAddOns(offered: readonly AddOn[], asked: readonly string[]
   return chosen.length === wanted.size ? chosen : null;
 }
 
+/** The add-ons asked for as one key, each once, in code order: "" for none. Two holds with the same key hold the same. */
+export const addOnsKey = (codes: readonly string[]): string => [...new Set(codes)].sort().join(",");
+
 /**
  * A service held with add-ons: its minutes and price grown by theirs, the whole that the hold keeps, and each add-on's
  * own part beside them for the visit's invoice and a refund of it alone.

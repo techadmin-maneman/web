@@ -26,6 +26,7 @@ import { cityOfPincode } from "../cities/cities.ts";
 import { bookedAsDraft, reminderHoursAt } from "./allotment-lock.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
+import { addOnsKey, type AddOn } from "./add-ons.ts";
 
 interface HoldRow {
   id: string;
@@ -43,11 +44,8 @@ interface HoldRow {
   amount: number;
   amount_ex_gst: number;
   gst_percent: number;
-  /** Dye held with it: its part of the minutes and amount, which hold the whole; null where none was. */
-  dye_minutes: number | null;
-  dye_amount: number | null;
-  dye_amount_ex_gst: number | null;
-  dye_gst_percent: number | null;
+  /** The add-ons held with it, as a JSON array in the order offered: each its part of the minutes and amount. */
+  add_ons: string;
   state: HoldState;
   expires_at: string;
   /** The grace it was made with; null for a hold made before holds kept one. */
@@ -75,8 +73,15 @@ interface HoldRow {
   paid: number;
 }
 
+/** A hold's add-ons, as a JSON array of each one's code, name, minutes and price, in the order ops added them. */
+const HELD_ADD_ONS = `(SELECT json_group_array(json_object('code', x.add_on, 'name', x.name, 'minutes', x.minutes,
+      'price', json_object('amount', x.amount, 'amount_ex_gst', x.amount_ex_gst, 'gst_percent', x.gst_percent)))
+    FROM (SELECT y.add_on, o.name, y.minutes, y.amount, y.amount_ex_gst, y.gst_percent
+          FROM slot_hold_add_ons y JOIN add_ons o ON o.code = y.add_on
+          WHERE y.hold_id = h.id ORDER BY o.created_at, o.code) x)`;
+
 const HOLD_QUERY = `SELECT h.id, h.type, h.tier, h.minutes, s.name AS service_name, h.date, h.window_label, h.start_unit, h.starts_at,
-    h.amount, h.amount_ex_gst, h.gst_percent, h.dye_minutes, h.dye_amount, h.dye_amount_ex_gst, h.dye_gst_percent, h.state, h.expires_at, h.grace_seconds, h.confirmed_at, h.late_fee_ex_gst,
+    h.amount, h.amount_ex_gst, h.gst_percent, ${HELD_ADD_ONS} AS add_ons, h.state, h.expires_at, h.grace_seconds, h.confirmed_at, h.late_fee_ex_gst,
     h.late_fee_gst_percent, h.change_notice_hours, h.late_change_charge, t.name AS technician_name, t.initials AS technician_initials, h.appointment_id,
     h.moves_appointment_id, h.use_credit, h.person_id, h.pincode, h.one_visit, h.technician_chosen,
     (SELECT a.technician_draft FROM appointments a WHERE a.id = h.appointment_id) AS visit_draft,
@@ -161,15 +166,8 @@ async function asTheAppShows(db: D1Database, row: HoldRow, now: Date) {
     moves_visit_id: row.moves_appointment_id,
     credit,
     discount,
-    dye: dyeOf(row),
+    add_ons: JSON.parse(row.add_ons) as AddOn[],
   };
-}
-
-/** The dye held with it, its part of the whole; null where none was. */
-function dyeOf(row: HoldRow) {
-  const { dye_minutes: minutes, dye_amount: amount, dye_amount_ex_gst: exGst, dye_gst_percent: gst } = row;
-  if (minutes === null || amount === null || exGst === null || gst === null) return null;
-  return { minutes, price: { amount, amount_ex_gst: exGst, gst_percent: gst } };
 }
 
 /**
@@ -207,8 +205,8 @@ export async function holdAtCheckout(
     startsAt: Date | undefined;
     /** Where the visit is now: a hold made at another pincode is for somewhere else. */
     address: { readonly pincode: string } | null;
-    /** Whether dye is asked for with it: a hold with dye is another visit from one without. */
-    dye: boolean;
+    /** The add-ons asked for with it: a hold with others, or none, is another visit. */
+    addOns: readonly string[];
     now: Date;
   },
 ): Promise<string | null> {
@@ -217,7 +215,8 @@ export async function holdAtCheckout(
       `SELECT id FROM slot_holds
        WHERE ${ownAtCheckout("slot_holds", { person: "?1", type: "?2", tier: "?3", now: "?6" })}
          AND date = ?4 AND window_label = ?5 AND (?7 IS NULL OR starts_at = ?7) AND pincode IS ?8
-         AND (dye_minutes IS NOT NULL) = ?9
+         AND (SELECT group_concat(add_on) FROM (SELECT add_on FROM slot_hold_add_ons
+              WHERE hold_id = slot_holds.id ORDER BY add_on)) IS ?9
        ORDER BY expires_at DESC LIMIT 1`,
     )
     .bind(
@@ -229,7 +228,7 @@ export async function holdAtCheckout(
       asked.now.toISOString(),
       asked.startsAt?.toISOString() ?? null,
       asked.address?.pincode ?? null,
-      asked.dye ? 1 : 0,
+      addOnsKey(asked.addOns) || null,
     )
     .first<{ id: string }>();
   return row?.id ?? null;

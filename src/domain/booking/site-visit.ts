@@ -8,7 +8,7 @@ import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import type { Price } from "../money/price-book.ts";
 import type { HeldService } from "./hold-slot.ts";
 import { bookableService } from "./bookable-service.ts";
-import { type Dye, dyeFor, withDye } from "./dye.ts";
+import { type AddOn, addOnsFor, chosenAddOns, withAddOns } from "./add-ons.ts";
 import { type PricedService, offeredProducts, offeredServices } from "./services.ts";
 import { cityOfPincode } from "../cities/cities.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
@@ -23,8 +23,8 @@ export interface SiteVisit {
   readonly price: Price;
   /** Left out for a consultation, which is sold under the committed terms. */
   readonly terms: SoldTerms | undefined;
-  /** Dye booked with it: its part of the service's minutes and of the price, which hold the whole. */
-  readonly dye?: Dye;
+  /** Add-ons booked with it: each its part of the service's minutes and of the price, which hold the whole. */
+  readonly addOns?: readonly AddOn[];
 }
 
 /** A fit as a consultation and fit in one visit holds it for as long as ops book a one visit for (`one_visit_minutes`). */
@@ -57,29 +57,32 @@ export async function oneVisitOn(
 
 /**
  * A service of the client's own patch on a day in a city (docs/decisions/0406-service-your-own-patch.md), at its price
- * and under a service visit's terms, grown by dye's minutes and price where `dye` asks for it
- * (docs/decisions/0428-dye.md). Null while ops offer none or charge nothing for it, and where dye is asked for and none
- * is offered. Whether the number's own client may book it is ./known-number.ts's.
+ * and under a service visit's terms, grown by the minutes and prices of the add-ons `addOns` asks for
+ * (docs/decisions/0428-add-ons.md). Null while ops offer none or charge nothing for it, and where an add-on asked for is
+ * not offered. Whether the number's own client may book it is ./known-number.ts's.
  */
 async function ownPatchVisit(
   db: D1Database,
-  on: { readonly date: string; readonly city: string | null; readonly dye: boolean },
+  on: { readonly date: string; readonly city: string | null; readonly addOns: readonly string[] },
 ): Promise<SiteVisit | null> {
   const offered = await offeredServices(db, on.date, ["service"], on.city);
   const service = offered.find(({ tier }) => tier === OWN_PATCH_TIER);
   if (service === undefined || service.price.amount === 0) return null;
-  const [inputs, dye] = await Promise.all([
+  const [inputs, offeredAddOns] = await Promise.all([
     readOpsInputs(db, indiaInstant(on.date, "00:00")),
-    on.dye ? dyeFor(db, { kind: "service", tier: service.tier, on: on.date, city: on.city }) : null,
+    on.addOns.length === 0
+      ? []
+      : addOnsFor(db, { kind: "service", tier: service.tier }, { on: on.date, city: on.city }),
   ]);
-  if (on.dye && dye === null) return null;
-  const held = dye === null ? { minutes: service.minutes, price: service.price } : withDye(service, dye);
+  const chosen = chosenAddOns(offeredAddOns, on.addOns);
+  if (chosen === null) return null;
+  const held = withAddOns(service, chosen);
   return {
     service: { type: "service", tier: service.tier, minutes: held.minutes },
     name: service.name,
     price: held.price,
     terms: termsInForce(inputs, "service"),
-    ...(dye === null ? {} : { dye }),
+    ...(chosen.length === 0 ? {} : { addOns: chosen }),
   };
 }
 
@@ -87,7 +90,7 @@ async function ownPatchVisit(
  * What the site books on a day: the consultation its kind offers, the standard one while it is
  * (docs/decisions/0085-services-ops-can-edit.md), and only while it is free, since a form with no payment cannot
  * book one the price book charges for; a consultation and fit in one visit (`oneVisitOn`); or a service of the
- * client's own patch, at its price, with dye where `dye` asks for it (`ownPatchVisit`). Null when the day offers none:
+ * client's own patch, at its price, with the add-ons `addOns` asks for (`ownPatchVisit`). Null when the day offers none:
  * a consultation asked for then waits for ops.
  */
 export async function siteVisit(
@@ -96,17 +99,17 @@ export async function siteVisit(
     plan,
     date,
     pincode = null,
-    dye = false,
+    addOns = [],
   }: {
     readonly plan: Plan;
     readonly date: string;
     readonly pincode?: string | null;
-    readonly dye?: boolean | undefined;
+    readonly addOns?: readonly string[] | undefined;
   },
 ): Promise<SiteVisit | null> {
   // The day's prices in the pincode's city, where it sets its own.
   const city = await cityOfPincode(db, pincode);
-  if (plan === "own_patch") return ownPatchVisit(db, { date, city, dye });
+  if (plan === "own_patch") return ownPatchVisit(db, { date, city, addOns });
   if (plan === "one_visit") {
     const fit = await oneVisitOn(db, { date, city });
     if (fit === null) return null;
@@ -126,11 +129,11 @@ export async function siteVisit(
 }
 
 /**
- * Dye on offer with what the site books on a day at a pincode, at its price there that day: only with a service of the
- * client's own patch, and null while dye is not offered with it.
+ * The add-ons on offer with what the site books on a day at a pincode, at their prices there that day: only with a
+ * service of the client's own patch, and none while none is offered with it.
  */
-export async function siteDye(db: D1Database, plan: Plan, date: string, pincode: string): Promise<Dye | null> {
-  if (plan !== "own_patch") return null;
+export async function siteAddOns(db: D1Database, plan: Plan, date: string, pincode: string): Promise<AddOn[]> {
+  if (plan !== "own_patch") return [];
   const city = await cityOfPincode(db, pincode);
-  return dyeFor(db, { kind: "service", tier: OWN_PATCH_TIER, on: date, city });
+  return addOnsFor(db, { kind: "service", tier: OWN_PATCH_TIER }, { on: date, city });
 }

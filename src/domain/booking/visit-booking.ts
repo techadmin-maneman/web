@@ -40,7 +40,7 @@ import { REMAKE_TERMS, remakeBookedStatement, remakesOwed, type Remake } from ".
 import { packageWanted } from "../clients/client-package.ts";
 import { pricedFor } from "./client-prices.ts";
 import { asOneVisit } from "./site-visit.ts";
-import { dyeFor, withDye, type Dye } from "./dye.ts";
+import { addOnsFor, chosenAddOns, withAddOns, type AddOn } from "./add-ons.ts";
 import { cityOfPerson } from "../cities/cities.ts";
 import type { DriveCheck } from "./drive-check.ts";
 
@@ -61,8 +61,8 @@ export interface VisitAsked {
   readonly code: string | undefined;
   /** What the visit makes good, free: a visit left partly done, or a piece recalled or failed (./remakes.ts). */
   readonly covers: string | undefined;
-  /** Dye with the visit (docs/decisions/0428-dye.md): its minutes and price join the visit's. Never on a one visit. */
-  readonly dye?: boolean;
+  /** The add-ons with the visit, by code (docs/decisions/0428-add-ons.md): their minutes and prices join the visit's. */
+  readonly addOns?: readonly string[];
 }
 
 export const PAYS = ["nothing", "credit", "link", "at_visit"] as const;
@@ -87,8 +87,8 @@ export interface Sale {
   readonly pays: Pays;
   readonly code: AppliedCode | null;
   readonly covers: Remake | null;
-  /** The dye sold with it, whose minutes and price `service` and `price` already hold; null for none. */
-  readonly dye: Dye | null;
+  /** The add-ons sold with it, whose minutes and prices `service` and `price` already hold. */
+  readonly addOns: readonly AddOn[];
 }
 
 /** Why a booking was refused, as the route answers it. */
@@ -202,7 +202,7 @@ async function remakeAsked(db: D1Database, asked: VisitAsked): Promise<Remake | 
 }
 
 /** A remake: nothing to pay, no late fee, and free to move. */
-const remakeSale = (service: PricedService, covers: Remake, dye: Dye | null): Sale => ({
+const remakeSale = (service: PricedService, covers: Remake, addOns: readonly AddOn[]): Sale => ({
   service,
   price: nothingPaid(service.price),
   lateFee: null,
@@ -210,21 +210,22 @@ const remakeSale = (service: PricedService, covers: Remake, dye: Dye | null): Sa
   pays: "nothing",
   code: null,
   covers,
-  dye,
+  addOns,
 });
 
-/** The service with dye's minutes and price added, and the dye; false where dye is asked for and none is offered. */
-async function withDyeAsked(
+/** The service with the add-ons' minutes and prices added, and the add-ons; false where one asked is not offered. */
+async function withAddOnsAsked(
   db: D1Database,
   asked: VisitAsked,
   service: PricedService,
   city: string | null,
-): Promise<{ service: PricedService; dye: Dye | null } | false> {
-  if (asked.dye !== true) return { service, dye: null };
-  const dye = await dyeFor(db, { kind: asked.kind, tier: service.tier, on: asked.date, city });
-  if (dye === null) return false;
-  const { minutes, price } = withDye(service, dye);
-  return { service: { ...service, minutes, price }, dye };
+): Promise<{ service: PricedService; addOns: readonly AddOn[] } | false> {
+  if (asked.addOns === undefined || asked.addOns.length === 0) return { service, addOns: [] };
+  const offered = await addOnsFor(db, { kind: asked.kind, tier: service.tier }, { on: asked.date, city });
+  const chosen = chosenAddOns(offered, asked.addOns);
+  if (chosen === null) return false;
+  const { minutes, price } = withAddOns(service, chosen);
+  return { service: { ...service, minutes, price }, addOns: chosen };
 }
 
 /** How it is paid: nothing for a one visit or a free one, a credit where one pays, else a link, or UPI offline. */
@@ -270,13 +271,18 @@ export async function saleFor(
     return refused({ code: "already_booked" });
   }
   const priced = (await pricedFor(db, [offered], { personId: asked.personId, on: asked.date, city }))[0] ?? offered;
-  const dyed = await withDyeAsked(db, asked, asked.oneVisit ? await asOneVisit(db, priced, asked.date) : priced, city);
-  if (dyed === false) return refused({ code: "not_bookable" });
-  const { service, dye } = dyed;
+  const grown = await withAddOnsAsked(
+    db,
+    asked,
+    asked.oneVisit ? await asOneVisit(db, priced, asked.date) : priced,
+    city,
+  );
+  if (grown === false) return refused({ code: "not_bookable" });
+  const { service, addOns } = grown;
   if (asked.covers !== undefined) {
     const covers = await remakeAsked(db, asked);
     if (covers === false) return refused({ code: "invalid_request", fields: ["covers"] });
-    return { ok: true, sale: remakeSale(service, covers, dye) };
+    return { ok: true, sale: remakeSale(service, covers, addOns) };
   }
   const onCredit = !asked.oneVisit && (await paysByCredit(db, asked.personId, asked.kind, now));
   const code = await codeFor(db, asked, { onCredit, priceExGst: service.price.amount_ex_gst }, now);
@@ -287,7 +293,7 @@ export async function saleFor(
   const lateFee = lateFeeItem === undefined ? null : await lateFeeOn(db, lateFeeItem, asked.date, city);
   const terms = asked.oneVisit ? ONE_VISIT_TERMS : termsInForce(inputs, asked.kind);
   const pays = paysFor(asked.oneVisit, onCredit, price);
-  return { ok: true, sale: { service, price, lateFee, terms, pays, code, covers: null, dye } };
+  return { ok: true, sale: { service, price, lateFee, terms, pays, code, covers: null, addOns } };
 }
 
 /** When the window starts on its day, by the times in force then: the earliest the visit can start. */
@@ -332,7 +338,7 @@ function bookingAudit(db: D1Database, booked: Booked, now: Date): D1PreparedStat
     pays: sale.pays,
   };
   if (asked.code !== undefined) detail.code = asked.code.toUpperCase();
-  if (sale.dye !== null) detail.dye = String(sale.dye.minutes);
+  if (sale.addOns.length > 0) detail.add_ons = sale.addOns.map((addOn) => addOn.code).join(",");
   if (sale.covers !== null) {
     detail.covers = sale.covers.id;
     detail.covers_why = sale.covers.why;
@@ -414,8 +420,8 @@ export async function holdForSale({
       window: asked.window,
       ...(asked.startsAt === null ? {} : { startsAt: asked.startsAt }),
       price: sale.price,
-      // A one visit pays nothing now, and its dye with the fit: the dye keeps its price for that.
-      ...(sale.dye === null ? {} : { dye: asked.oneVisit ? sale.dye : soldDye(sale.dye, sale.price) }),
+      // A one visit pays nothing now, and its add-ons with the fit: they keep their prices for that.
+      addOns: asked.oneVisit ? sale.addOns : soldAddOns(sale.addOns, sale.price),
       lateFee: sale.lateFee,
       terms: sale.terms,
       pincode: address?.pincode ?? null,
@@ -438,8 +444,9 @@ export async function holdForSale({
   });
 }
 
-/** The dye as the hold keeps its part: nothing of it paid where nothing of the visit is, as a remake or a whole code. */
-const soldDye = (dye: Dye, price: Price): Dye => (price.amount === 0 ? { ...dye, price: nothingPaid(dye.price) } : dye);
+/** The add-ons as the hold keeps their parts: nothing of them paid where nothing of the visit is, as a remake or a whole code. */
+const soldAddOns = (addOns: readonly AddOn[], price: Price): readonly AddOn[] =>
+  price.amount === 0 ? addOns.map((addOn) => ({ ...addOn, price: nothingPaid(addOn.price) })) : addOns;
 
 function remakeClosing(db: D1Database, sale: Sale, by: BookedBy, now: Date): D1PreparedStatement[] {
   const closing = sale.covers === null ? null : remakeBookedStatement(db, sale.covers, { actor: by.actor.id, now });

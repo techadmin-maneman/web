@@ -7291,9 +7291,14 @@ Request body:
       "type": "boolean",
       "description": "A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md)."
     },
-    "dye": {
-      "type": "boolean",
-      "description": "Dye with the visit (docs/decisions/0428-dye.md): its minutes join the time held and its price the amount, at the price it has on `date`. Never with a move."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "maxItems": 20,
+      "description": "The add-ons with the visit, by code (docs/decisions/0428-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move."
     }
   },
   "required": [
@@ -7423,7 +7428,7 @@ Request body:
 }
 ```
 
-**422**: not_bookable: this kind of visit, this service, or that day, is not open to the client, or dye is asked for where none is offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to
+**422**: not_bookable: this kind of visit, this service, or that day, is not open to the client, or an add-on is asked for where it is not offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to
 
 ```json
 {
@@ -10812,21 +10817,34 @@ Request body:
                   "type": "integer",
                   "description": "How long it is held: both visits'."
                 },
-                "dye_minutes": {
-                  "anyOf": [
-                    {
-                      "type": "integer"
+                "add_ons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "minutes": {
+                        "type": "integer"
+                      }
                     },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "Dye's minutes, where dye is offered with it (docs/decisions/0428-dye.md): no price before the consultation, as its price is paid with the fit; null where it is not."
+                    "required": [
+                      "code",
+                      "name",
+                      "minutes"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "The add-ons offered with it (docs/decisions/0428-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit."
                 }
               },
               "required": [
                 "minutes",
-                "dye_minutes"
+                "add_ons"
               ],
               "additionalProperties": false
             },
@@ -11270,9 +11288,12 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
-    "dye": {
-      "type": "boolean",
-      "description": "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -11491,7 +11512,7 @@ Request body:
     "service",
     "status",
     "not_home",
-    "dye",
+    "add_ons",
     "stage",
     "prepaid",
     "technician",
@@ -11809,16 +11830,29 @@ Request body:
       ],
       "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
     },
-    "dye": {
-      "anyOf": [
-        {
-          "$ref": "#/components/schemas/FitPrice"
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/FitPrice"
+          }
         },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Dye booked with the visit, at its own price, which `price` holds (docs/decisions/0428-dye.md); null for none."
+        "required": [
+          "code",
+          "name",
+          "price"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0428-add-ons.md)."
     },
     "code": {
       "anyOf": [
@@ -11844,7 +11878,7 @@ Request body:
     "price",
     "list_price",
     "parts",
-    "dye",
+    "add_ons",
     "code"
   ],
   "additionalProperties": false
@@ -12195,16 +12229,12 @@ Request body:
       ],
       "description": "A first fit's and a replacement's price in its parts; null for any other visit."
     },
-    "dye": {
-      "anyOf": [
-        {
-          "$ref": "#/components/schemas/Dye"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Dye on offer with it, at its price tomorrow (docs/decisions/0428-dye.md); null for a demo, or while dye has no price or length."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOn"
+      },
+      "description": "The add-ons on offer with it, at their prices tomorrow (docs/decisions/0428-add-ons.md); none for a demo, or while none has a price and minutes."
     }
   },
   "required": [
@@ -12215,7 +12245,7 @@ Request body:
     "minutes",
     "price",
     "parts",
-    "dye"
+    "add_ons"
   ],
   "additionalProperties": false
 }
@@ -12249,12 +12279,18 @@ Request body:
 }
 ```
 
-### Dye
+### AddOn
 
 ```json
 {
   "type": "object",
   "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
     "minutes": {
       "type": "integer"
     },
@@ -12263,6 +12299,8 @@ Request body:
     }
   },
   "required": [
+    "code",
+    "name",
     "minutes",
     "price"
   ],
@@ -13552,9 +13590,12 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
-    "dye": {
-      "type": "boolean",
-      "description": "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -13920,7 +13961,7 @@ Request body:
     "service",
     "status",
     "not_home",
-    "dye",
+    "add_ons",
     "stage",
     "prepaid",
     "technician",
@@ -16487,16 +16528,12 @@ Request body:
         }
       ]
     },
-    "dye": {
-      "anyOf": [
-        {
-          "$ref": "#/components/schemas/Dye"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Dye on offer with this visit, at its price on the first day asked (docs/decisions/0428-dye.md); null for a demo, a move, or while dye has no price or length. With dye=true, the starts are for the visit with it."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOn"
+      },
+      "description": "The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0428-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked."
     },
     "change_notice_hours": {
       "type": "integer",
@@ -16593,7 +16630,7 @@ Request body:
     "type",
     "service",
     "price",
-    "dye",
+    "add_ons",
     "change_notice_hours",
     "opens",
     "last",
@@ -16904,16 +16941,12 @@ Request body:
       ],
       "description": "The discount code entered on it (docs/decisions/0108-discount-codes.md); else null."
     },
-    "dye": {
-      "anyOf": [
-        {
-          "$ref": "#/components/schemas/Dye"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Dye held with it (docs/decisions/0428-dye.md): its part of service.minutes and price, which are the whole; null where none was."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOn"
+      },
+      "description": "The add-ons held with it (docs/decisions/0428-add-ons.md), each its part of service.minutes and price, which are the whole."
     }
   },
   "required": [
@@ -16941,7 +16974,7 @@ Request body:
     "moves_visit_id",
     "credit",
     "discount",
-    "dye"
+    "add_ons"
   ],
   "additionalProperties": false
 }

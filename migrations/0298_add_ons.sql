@@ -69,7 +69,8 @@ CREATE TABLE appointment_add_ons (
   PRIMARY KEY (appointment_id, add_on)
 );
 
--- Dye, the first add-on: no minutes and no price, so it stays hidden until ops set both.
+-- Dye, the first add-on: no minutes and no price, so it stays hidden until ops set both. Dated at the year's start, so it
+-- comes before any add-on ops add, whatever day a test's clock says.
 INSERT INTO add_ons (code, name, created_at, updated_by, updated_at)
-VALUES ('dye', 'Dye', '2026-12-21T00:00:00.000Z', 'migration', '2026-12-21T00:00:00.000Z');
+VALUES ('dye', 'Dye', '2026-01-01T00:00:00.000Z', 'migration', '2026-01-01T00:00:00.000Z');
 INSERT INTO add_on_visits (add_on, kind) VALUES ('dye', 'first_fit'), ('dye', 'service'), ('dye', 'replacement');

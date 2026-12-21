@@ -63,7 +63,7 @@ import { clientPackage } from "../../domain/clients/client-package.ts";
 import { wornHairSystem } from "../../domain/clients/worn-hair-system.ts";
 import { theirPatchNow } from "../../domain/clients/worn-patches.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
-import { dyeFor, dyesFor } from "../../domain/booking/dye.ts";
+import { addOnsFor, addOnsForEach } from "../../domain/booking/add-ons.ts";
 import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { partsOf } from "../../policy/packages.ts";
@@ -213,9 +213,9 @@ async function offeredServices(
   // Every replacement they may choose: those still sold, and their own package's once it is not.
   const services = offeredTo(onSale, retiredPackagesOn(of.sold.services, of.tomorrow), of.onPackage);
   const at = { on: of.tomorrow, city: of.sold.city };
-  const [priced, dyes] = await Promise.all([
+  const [priced, addOns] = await Promise.all([
     pricedFor(db, services, { personId: of.personId, ...at }),
-    dyesFor(db, services, at),
+    addOnsForEach(db, services, at),
   ]);
   // A first fit's and a replacement's parts: the hair system, and its package's service visit.
   const visitOf = (tier: string) =>
@@ -228,7 +228,7 @@ async function offeredServices(
     minutes: service.minutes,
     price: service.price,
     parts: isAFitting(service.kind) ? partsOf(service.price, visitOf(service.tier)) : null,
-    dye: dyes[index] ?? null,
+    add_ons: addOns[index] ?? [],
   }));
 }
 
@@ -241,8 +241,8 @@ async function oneVisitOffered(
   if (!types.includes("consultation") || !servesItself(c, "first_fit", true)) return null;
   const visit = await oneVisitOn(c.env.DB, on);
   if (visit === null) return null;
-  const dye = await dyeFor(c.env.DB, { kind: "first_fit", tier: visit.tier, on: on.date, city: on.city });
-  return { minutes: visit.minutes, dye_minutes: dye?.minutes ?? null };
+  const addOns = await addOnsFor(c.env.DB, { kind: "first_fit", tier: visit.tier }, { on: on.date, city: on.city });
+  return { minutes: visit.minutes, add_ons: addOns.map(({ code, name, minutes }) => ({ code, name, minutes })) };
 }
 
 /** Whether the client's use of the app is measured, and the key PostHog measures them under while it is. */

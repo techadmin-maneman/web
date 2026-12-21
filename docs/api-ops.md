@@ -3431,7 +3431,7 @@ Request body:
 }
 ```
 
-**422**: not_bookable: the day, the kind or the service cannot be booked, or dye asked where none is offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking
+**422**: not_bookable: the day, the kind or the service cannot be booked, or an add-on asked where it is not offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking
 
 ```json
 {
@@ -34341,15 +34341,15 @@ Offer a retired service again, or take back a retirement still to come
 }
 ```
 
-### POST /api/dye/minutes
+### POST /api/add-ons
 
-How long dye usually adds to a visit, from now on. A visit held or booked before keeps its own
+A new add-on, offered, with its first price from today
 
 Request body:
 
 ```json
 {
-  "$ref": "#/components/schemas/DyeMinutes"
+  "$ref": "#/components/schemas/NewAddOn"
 }
 ```
 
@@ -34361,7 +34361,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: minutes is outside the bounds dye may take
+**400**: invalid_request: fields names the box refused
 
 ```json
 {
@@ -34434,7 +34434,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no service of that kind has that code, or its kind never takes dye
+**404**: not_found: no add-on has that code, or it does not go with that service
 
 ```json
 {
@@ -34470,15 +34470,15 @@ Request body:
 }
 ```
 
-### POST /api/services/{kind}/{tier}/dye-minutes
+### PATCH /api/add-ons/{code}
 
-How long dye adds to one service, from now on; null to take the usual again
+An add-on changed, from now on. A visit held or booked before keeps what it was booked with
 
 Request body:
 
 ```json
 {
-  "$ref": "#/components/schemas/ServiceDyeMinutes"
+  "$ref": "#/components/schemas/AddOnChange"
 }
 ```
 
@@ -34490,7 +34490,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: minutes is outside the bounds dye may take
+**400**: invalid_request: fields names the box refused
 
 ```json
 {
@@ -34563,7 +34563,136 @@ Request body:
 }
 ```
 
-**404**: not_found: no service of that kind has that code, or its kind never takes dye
+**404**: not_found: no add-on has that code, or it does not go with that service
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/add-ons/{code}/services/{kind}/{tier}/minutes
+
+How long an add-on adds to one service, from now on; null to take the add-on's own again
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/AddOnServiceMinutes"
+}
+```
+
+**200**: Every service as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/OpsServices"
+}
+```
+
+**400**: invalid_request: fields names the box refused
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no add-on has that code, or it does not go with that service
 
 ```json
 {
@@ -49908,9 +50037,12 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
-    "dye": {
-      "type": "boolean",
-      "description": "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -50302,7 +50434,7 @@ Request body:
     "service",
     "status",
     "not_home",
-    "dye",
+    "add_ons",
     "stage",
     "prepaid",
     "technician",
@@ -50685,16 +50817,29 @@ Request body:
       ],
       "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
     },
-    "dye": {
-      "anyOf": [
-        {
-          "$ref": "#/components/schemas/FitPrice"
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/FitPrice"
+          }
         },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Dye booked with the visit, at its own price, which `price` holds (docs/decisions/0428-dye.md); null for none."
+        "required": [
+          "code",
+          "name",
+          "price"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0428-add-ons.md)."
     },
     "code": {
       "anyOf": [
@@ -50720,7 +50865,7 @@ Request body:
     "price",
     "list_price",
     "parts",
-    "dye",
+    "add_ons",
     "code"
   ],
   "additionalProperties": false
@@ -50888,9 +51033,12 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
-    "dye": {
-      "type": "boolean",
-      "description": "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -51109,7 +51257,7 @@ Request body:
     "service",
     "status",
     "not_home",
-    "dye",
+    "add_ons",
     "stage",
     "prepaid",
     "technician",
@@ -55799,16 +55947,12 @@ Request body:
       "type": "integer",
       "description": "The service-visit credits the client has to spend."
     },
-    "dye": {
-      "anyOf": [
-        {
-          "$ref": "#/components/schemas/DyeOffer"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Dye offered with the service on the first day (docs/decisions/0428-dye.md): its minutes and price, which a one visit pays with its fit; null for a demo, or while dye's price or minutes are not set."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOnOffer"
+      },
+      "description": "The add-ons offered with the service on the first day (docs/decisions/0428-add-ons.md): their minutes and prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes."
     },
     "owed": {
       "type": "array",
@@ -55888,7 +56032,7 @@ Request body:
     "recommended",
     "pays",
     "credits",
-    "dye",
+    "add_ons",
     "owed",
     "days"
   ],
@@ -55980,12 +56124,18 @@ Request body:
 }
 ```
 
-### DyeOffer
+### AddOnOffer
 
 ```json
 {
   "type": "object",
   "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
     "minutes": {
       "type": "integer"
     },
@@ -55994,6 +56144,8 @@ Request body:
     }
   },
   "required": [
+    "code",
+    "name",
     "minutes",
     "price"
   ],
@@ -56306,9 +56458,14 @@ Request body:
       "maxLength": 40,
       "description": "A discount code the client gave."
     },
-    "dye": {
-      "type": "boolean",
-      "description": "Dye with the visit: availability's `dye`, its minutes and price added; a one visit's price is paid with its fit."
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "maxItems": 20,
+      "description": "The add-ons with the visit, by code, from availability's `add_ons`: their minutes and prices added; a one visit's are paid with its fit."
     },
     "name": {
       "type": "string",
@@ -67510,8 +67667,9 @@ Request body:
         "service.reorder",
         "service.retire",
         "service.restore",
-        "dye.minutes",
-        "service.dye_minutes",
+        "add_on.add",
+        "add_on.change",
+        "add_on.visit_minutes",
         "package.add",
         "package.change",
         "package.reorder",
@@ -75113,20 +75271,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement",
-        "dye",
-        "dye_first_fit",
-        "dye_service",
-        "dye_replacement"
-      ]
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string"
@@ -75171,21 +75334,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement",
-        "dye",
-        "dye_first_fit",
-        "dye_service",
-        "dye_replacement"
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
       ],
-      "description": "A kind of visit, a hair system, or one of the two late fees."
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string",
@@ -75226,21 +75393,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement",
-        "dye",
-        "dye_first_fit",
-        "dye_service",
-        "dye_replacement"
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
       ],
-      "description": "A kind of visit, a hair system, or one of the two late fees."
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string",
@@ -75287,20 +75458,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement",
-        "dye",
-        "dye_first_fit",
-        "dye_service",
-        "dye_replacement"
-      ]
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string",
@@ -75740,20 +75916,25 @@ Request body:
       "type": "string"
     },
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement",
-        "dye",
-        "dye_first_fit",
-        "dye_service",
-        "dye_replacement"
-      ]
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string"
@@ -75875,20 +76056,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement",
-        "dye",
-        "dye_first_fit",
-        "dye_service",
-        "dye_replacement"
-      ]
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string",
@@ -76574,8 +76760,18 @@ Request body:
       },
       "description": "The two late fees, each one figure for its kind of visit, with every price it has had."
     },
-    "dye": {
-      "$ref": "#/components/schemas/OpsDye"
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/OpsAddOn"
+      },
+      "description": "Every add-on, in the order ops added them."
+    },
+    "min_add_on_minutes": {
+      "type": "integer"
+    },
+    "max_add_on_minutes": {
+      "type": "integer"
     },
     "min_minutes": {
       "type": "integer"
@@ -76599,7 +76795,9 @@ Request body:
     "kinds",
     "services",
     "late_fees",
-    "dye",
+    "add_ons",
+    "min_add_on_minutes",
+    "max_add_on_minutes",
     "min_minutes",
     "max_minutes",
     "max_description",
@@ -76679,42 +76877,6 @@ Request body:
         "$ref": "#/components/schemas/Price"
       },
       "description": "Every price it has had and is to have, newest first."
-    },
-    "dye": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "minutes": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "How long dye adds to it, where that differs from the usual; null to take the usual."
-            },
-            "prices": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/Price"
-              },
-              "description": "Its own dye prices (dye_<kind>, under its tier), where they differ; newest first."
-            }
-          },
-          "required": [
-            "minutes",
-            "prices"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Dye on it (docs/decisions/0428-dye.md); null for a kind dye is never added to."
     }
   },
   "required": [
@@ -76728,19 +76890,25 @@ Request body:
     "offered",
     "updated_by",
     "updated_at",
-    "prices",
-    "dye"
+    "prices"
   ],
   "additionalProperties": false
 }
 ```
 
-### OpsDye
+### OpsAddOn
 
 ```json
 {
   "type": "object",
   "properties": {
+    "code": {
+      "type": "string",
+      "description": "Made from its name when it was added; never changed."
+    },
+    "name": {
+      "type": "string"
+    },
     "minutes": {
       "anyOf": [
         {
@@ -76750,27 +76918,110 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "How long dye usually adds to a visit; null until ops set it, and dye is offered nowhere till then."
+      "description": "How long it usually adds to a visit; null until ops set it, and it is offered nowhere till then."
+    },
+    "goes_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "first_fit",
+          "service",
+          "replacement"
+        ]
+      },
+      "description": "The kinds of visit it may be added to, in their order."
+    },
+    "consumable": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What each takes one of from the technician's kit; null for nothing."
+    },
+    "offered": {
+      "type": "boolean",
+      "description": "False once switched off: offered no more, never deleted."
     },
     "prices": {
       "type": "array",
       "items": {
         "$ref": "#/components/schemas/Price"
       },
-      "description": "Dye's usual prices (item dye, standard tier)."
+      "description": "Its usual prices (add_on:<code>, standard tier), newest first."
     },
-    "min_minutes": {
-      "type": "integer"
-    },
-    "max_minutes": {
-      "type": "integer"
+    "visits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "first_fit",
+              "service",
+              "replacement"
+            ]
+          },
+          "tier": {
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How long it adds to this service, where that differs from its own; null to take its own."
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Price"
+            },
+            "description": "This service's own prices for it (add_on:<code>:<kind>, under its tier); newest first."
+          }
+        },
+        "required": [
+          "kind",
+          "tier",
+          "minutes",
+          "prices"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Each service it goes with whose minutes or price differ from its own."
     }
   },
   "required": [
+    "code",
+    "name",
     "minutes",
+    "goes_with",
+    "consumable",
+    "offered",
     "prices",
-    "min_minutes",
-    "max_minutes"
+    "visits"
   ],
   "additionalProperties": false
 }
@@ -76909,7 +77160,62 @@ Request body:
 }
 ```
 
-### DyeMinutes
+### NewAddOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "amount": {
+      "type": "integer",
+      "description": "In paise, GST included."
+    },
+    "gst_percent": {
+      "type": "integer"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "goes_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "first_fit",
+          "service",
+          "replacement"
+        ]
+      }
+    },
+    "consumable": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A consumable's code; null for none."
+    }
+  },
+  "required": [
+    "name",
+    "amount",
+    "gst_percent",
+    "minutes",
+    "goes_with",
+    "consumable"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AddOnChange
 
 ```json
 {
@@ -76917,16 +77223,37 @@ Request body:
   "properties": {
     "minutes": {
       "type": "integer"
+    },
+    "goes_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "first_fit",
+          "service",
+          "replacement"
+        ]
+      }
+    },
+    "consumable": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "offered": {
+      "type": "boolean"
     }
   },
-  "required": [
-    "minutes"
-  ],
   "additionalProperties": false
 }
 ```
 
-### ServiceDyeMinutes
+### AddOnServiceMinutes
 
 ```json
 {

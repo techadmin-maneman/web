@@ -34,7 +34,7 @@ import { tellOfStockGap } from "../inventory/stock-gap.ts";
 import { isAFitting } from "../../config/visit-types.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
-import { bookedDye } from "./dye.ts";
+import { bookedAddOns } from "./add-ons.ts";
 
 type Started = { readonly kind: "free" } | { readonly kind: "pay"; readonly orderId: string };
 
@@ -368,7 +368,7 @@ async function writeNewBooking({
          WHERE id = ?3 AND state = 'held'`,
       )
       .bind(visit.id, at, hold.id),
-    bookedDye(db, { holdId: hold.id, at }),
+    bookedAddOns(db, { holdId: hold.id, at }),
     db.prepare("DELETE FROM slot_claims WHERE hold_id = ?1").bind(hold.id),
     db
       .prepare(

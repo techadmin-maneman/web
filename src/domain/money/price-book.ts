@@ -297,9 +297,9 @@ function takingBack(db: D1Database, row: PriceRowKey, held: HeldPrice, write: Pr
 
 /**
  * Setting a price: its audit entry, from what the item costs today, then the row. A second write for the same day
- * corrects that day's figure rather than adding a row beside it.
+ * corrects that day's figure rather than adding a row beside it. Exported for a batch that does more: an add-on added
+ * with its first price.
  */
-/** A price's writes from its date, with its audit entry, for a batch that does more: an add-on added with its price. */
 export async function setting(db: D1Database, price: PriceChange, write: PriceWrite): Promise<D1PreparedStatement[]> {
   const was = await priceOf(db, price.item, { on: indiaDate(write.now), tier: price.tier });
   const entry: AuditEntry = {
