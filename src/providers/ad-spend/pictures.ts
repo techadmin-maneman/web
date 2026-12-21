@@ -22,7 +22,7 @@ function isMetas(url: string): boolean {
 export const copyPictureWith =
   (deps: VendorFetchDependencies): CopyPicture =>
   async (url) => {
-    if (!url.startsWith("https://")) return null;
+    if (!isMetas(url)) return null;
     let address = url;
     for (let redirects = 0; ; redirects++) {
       const call = { vendor: "meta-ads", step: "ad_picture", timeoutMs: TIMEOUT_MS } as const;
