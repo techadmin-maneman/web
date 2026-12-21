@@ -163,7 +163,10 @@ const goesWithRows = (db: D1Database, code: string, kinds: readonly AddOnVisit[]
     db.prepare("INSERT INTO add_on_visits (add_on, kind) VALUES (?1, ?2)").bind(code, kind),
   );
 
-/** What may be changed on an add-on once added, each from now on; a visit already booked keeps what it was booked with. */
+/**
+ * What may be changed on an add-on once added, each from now on: a visit already booked keeps the minutes and price it
+ * was booked with, and expects the consumable set now, as its service's own use is read.
+ */
 export interface AddOnChange {
   readonly minutes?: number;
   readonly goes_with?: readonly AddOnVisit[];
