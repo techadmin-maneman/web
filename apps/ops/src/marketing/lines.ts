@@ -116,7 +116,8 @@ export function linesOf(rows: Rows, asked: Asked) {
   const down = asked.by?.down === true ? 1 : -1;
   const sorted = [...lines].sort((x, y) => {
     const [m, n] = [at(x), at(y)];
-    if (m === null) return 1;
+    // Two lines with no figure are equal, so each keeps its listed place.
+    if (m === null) return n === null ? 0 : 1;
     return n === null ? -1 : (n - m) * down;
   });
   return { top: sorted, rest: [], flat: true, subtotal: null, total };
