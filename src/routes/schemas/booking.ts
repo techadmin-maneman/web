@@ -52,22 +52,28 @@ export const AddOnSchema = z
   .strict()
   .openapi("AddOn");
 
-/** The add-ons asked for in a query, by code, comma-separated: "dye,scalp_care". */
+/** The most add-ons one visit may be asked with. */
+const MOST_ADD_ONS = 20;
+
+/** The add-ons asked for with a visit, by code, each once. */
+export const AddOnCodesSchema = z
+  .array(z.string().regex(/^[a-z][a-z0-9_]*$/))
+  .max(MOST_ADD_ONS)
+  .refine((codes) => new Set(codes).size === codes.length, { message: "each add-on once" });
+
+/** The add-ons asked for in a query, by code, comma-separated: "dye,scalp_care"; as many as a hold takes, each once. */
 export const AddOnsQuery = z
   .string()
+  // Codes are made up to 40 letters long (src/domain/booking/add-on-settings.ts), each with its comma.
+  .max(MOST_ADD_ONS * 41)
   .regex(/^[a-z][a-z0-9_]*(,[a-z][a-z0-9_]*)*$/)
   .transform((codes) => codes.split(","))
+  .pipe(AddOnCodesSchema)
   .optional()
   .openapi({
     type: "string",
     description: "The add-ons asked with the visit, by code, comma-separated: each start has room for them too.",
   });
-
-/** The add-ons asked for with a visit, by code, each once. */
-export const AddOnCodesSchema = z
-  .array(z.string().regex(/^[a-z][a-z0-9_]*$/))
-  .max(20)
-  .refine((codes) => new Set(codes).size === codes.length, { message: "each add-on once" });
 
 /** A service as a booking names it: its code within its kind, its name, and how long it takes. */
 export const ServiceSchema = z

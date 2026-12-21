@@ -110,6 +110,13 @@ describe("add-ons with a service of their own hair patch from the site", () => {
     expect((await days("plan=consultation")).add_ons).toEqual([]);
   });
 
+  it("are asked for in the days as a hold takes them: twenty at most, each once", async () => {
+    const asked = (codes: string) =>
+      request(site(), `/api/availability/public?pincode=122018&plan=own_patch&add_ons=${codes}`);
+    const many = Array.from({ length: 21 }, (_, at) => `a${String(at)}`).join(",");
+    for (const codes of [many, "dye,dye", `a${"x".repeat(900)}`]) expect((await asked(codes)).status).toBe(400);
+  });
+
   it("are refused with any plan but their own patch's service", async () => {
     await dyeSet();
     const answer = await ask({ own_patch: undefined, add_ons: ["dye"] });
