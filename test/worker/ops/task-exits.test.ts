@@ -3,11 +3,15 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { COMMITTED } from "../../../src/domain/platform/ops-settings.ts";
+import { tasksBeforeClearing } from "../../../src/domain/ops/task-clearing.ts";
 import { recordTaskExits, tasksGone } from "../../../src/domain/ops/task-exits.ts";
 import { recordTaskSpans } from "../../../src/domain/ops/task-spans.ts";
 import type { Task } from "../../../src/domain/ops/tasks.ts";
+import { createLogger } from "../../../src/log.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
 import { client } from "../clients.ts";
+import { captureLogs } from "../helpers.ts";
 
 const task = (group: TaskGroup, id: string, person: string | null, since = "2026-09-18T05:00:00.000Z"): Task => ({
   id,
@@ -133,5 +137,45 @@ describe("an exit written by the look", () => {
     expect(await recordTaskSpans(env.DB, board([old]), look(LOOKED))).toEqual({ opened: 0, closed: 0, lapsed: 0 });
     expect(await recordTaskSpans(env.DB, board([]), look(LOOKED))).toEqual({ opened: 0, closed: 1, lapsed: 0 });
     expect(await exits()).toHaveLength(1);
+  });
+});
+
+describe("a board read that fails around a clearing action", () => {
+  let lost = false;
+  const db = {
+    prepare: (sql: string) => {
+      if (lost) throw new Error("D1_ERROR: Network connection lost.");
+      return env.DB.prepare(sql);
+    },
+    batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+  } as D1Database;
+  const basis = { db, now: () => CLEARED, inputs: COMMITTED, fitsSelfBooked: false, log: createLogger() };
+  const cleared = { person: "p-rohit", how: "call_logged", by: "growth@maneman.in" } as const;
+
+  beforeEach(() => {
+    lost = false;
+  });
+
+  it("before the action fails nothing of it, and writes no exit", async () => {
+    const logs = captureLogs();
+    lost = true;
+
+    const record = await tasksBeforeClearing(basis, cleared);
+    lost = false;
+    await record();
+
+    expect(await exits()).toEqual([]);
+    expect(logs.lines()).toEqual([expect.objectContaining({ event: "task_exits_not_written", how: "call_logged" })]);
+  });
+
+  it("after the action fails nothing of it, and writes no exit", async () => {
+    const logs = captureLogs();
+    const record = await tasksBeforeClearing(basis, cleared);
+    lost = true;
+
+    await record();
+
+    expect(await exits()).toEqual([]);
+    expect(logs.lines()).toEqual([expect.objectContaining({ event: "task_exits_not_written", how: "call_logged" })]);
   });
 });
