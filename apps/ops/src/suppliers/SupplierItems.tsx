@@ -1,27 +1,37 @@
-// What a supplier supplies (docs/decisions/0165-suppliers.md), in its record: for each stock code their code, the price
-// of one SKU in their currency and the GST on it, the pack it comes in, the least they take, and the lead time they
-// promise (docs/decisions/0372-skus-and-supplier-gst.md). A line opens its values, each changed where it reads, and
-// removing it takes it off their list once asked.
+// What a supplier supplies, as its page's Items tab: a table, each blank figure a badge. A row opens that item in a
+// right drawer, each figure changed where it reads (docs/decisions/0212-editing-in-place.md). Add items picks many at
+// once from a table of the items it does not list, as Tasks chooses rows; their price and lead time are left to fill
+// in (docs/decisions/0165-suppliers.md).
 
-import { pluralOf, sizedName, type Sku } from "@maneman/web-kit/figures";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { pluralOf, sizedName, skuName } from "@maneman/web-kit/figures";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
+import { Badge } from "@maneman/ui/Badge";
 import { Button } from "@maneman/ui/Button";
-import { ChoiceOptions, Field, Select, TextInput } from "@maneman/ui/Field";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { Checkbox } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { FormActions } from "@maneman/ui/FormActions";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { ListTools } from "@maneman/ui/ListTools";
 import { Note } from "@maneman/ui/Note";
-import { TextButton } from "@maneman/ui/TextLink";
+import { Panel } from "@maneman/ui/Panel";
+import { FormRefusal } from "@maneman/ui/Refusal";
+import { CHOOSE, ChooseAll, RowOpener, Table } from "@maneman/ui/Table";
+import { Toast } from "@maneman/ui/Toast";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { useRowSelection } from "@maneman/ui/useRowSelection";
+import { tables } from "@maneman/ui/words";
 import { chargesGst } from "@rules/policy/suppliers.ts";
 import { inCurrency, paiseFromRupees } from "@maneman/web-kit/money";
-import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
-import { AddForm } from "@maneman/ui/AddForm";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { useEffect, useMemo, useState } from "react";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { ChoiceRow, figureOrNone, FigureRow, TextRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { suppliersApi, type Supplier, type SupplierItem, type Suppliers } from "./suppliers-api.ts";
 import styles from "./suppliers.module.css";
 
@@ -30,6 +40,7 @@ const words = copy.item;
 const AMOUNT = /^\d{1,9}(?:\.\d{1,2})?$/;
 
 type Item = Supplier["items"][number];
+type Consumable = Suppliers["consumables"][number];
 
 interface Props {
   readonly suppliers: Suppliers;
@@ -37,31 +48,14 @@ interface Props {
   readonly onSaved: (suppliers: Suppliers) => void;
 }
 
-/** The GST most of what we buy carries, which a new item starts at. */
-const USUAL_GST = "18";
-
 const rateChoices = (suppliers: Suppliers) =>
   suppliers.gst_rates.map((rate) => [String(rate), words.gstRate(rate)] as const);
 
-/** "Solvent (250 ml) · Rs. 650 per bottle + 18% GST · Minimum order 24 bottles · 21 days" */
-const itemLine = (name: string, sku: string, item: Item, supplier: Supplier) =>
-  [
-    name,
-    words.perSku(inCurrency(item.unit_price, supplier.currency), sku) +
-      (chargesGst(supplier) ? words.plusGst(item.gst_percent) : ""),
-    ...(item.pack_size > 1 ? [words.packOf(words.amount(item.pack_size, sku))] : []),
-    `${words.minimum} ${words.amount(item.minimum_order, sku)}`,
-    words.days(item.lead_time_days),
-  ].join(" · ");
+/** A figure not yet filled in, said where the figure would read. */
+const Blank = ({ children }: { children: string }) => <Badge tone="warning">{children}</Badge>;
 
-interface ItemProps extends Props {
-  readonly item: Item;
-  readonly name: string;
-  readonly sku: string;
-}
-
-/** One stock code's values, each changed where it reads, and its removal. */
-function ItemRecord(props: ItemProps) {
+/** One item's figures, each with its Change, a blank one reading "Not set"; Remove, asked first, at the foot. */
+function ItemRecord(props: Props & { readonly item: Item; readonly name: string; readonly sku: string }) {
   const { suppliers, supplier, item, name, sku, onSaved } = props;
   const mayChange = useAccess().mayCall("POST /api/suppliers/{id}/items");
   const save = async (change: Partial<SupplierItem>) => {
@@ -77,7 +71,7 @@ function ItemRecord(props: ItemProps) {
       : save({ [field]: figure });
   };
   return (
-    <div className={styles.item} role="group" aria-label={name}>
+    <div className={form.record} role="group" aria-label={name}>
       <TextRow
         label={words.rows.theirCode}
         value={item.their_code ?? ""}
@@ -88,8 +82,8 @@ function ItemRecord(props: ItemProps) {
       />
       <FigureRow
         label={words.rows.price(sku, chargesGst(supplier))}
-        value={item.unit_price / 100}
-        shown={inCurrency(item.unit_price, supplier.currency)}
+        value={item.unit_price === null ? null : item.unit_price / 100}
+        shown={item.unit_price === null ? words.notSet : inCurrency(item.unit_price, supplier.currency)}
         unit={supplier.currency}
         mayChange={mayChange}
         save={(typed) =>
@@ -126,221 +120,266 @@ function ItemRecord(props: ItemProps) {
       <FigureRow
         label={words.rows.lead}
         value={item.lead_time_days}
-        shown={words.days(item.lead_time_days)}
+        shown={item.lead_time_days === null ? words.notSet : words.days(item.lead_time_days)}
         unit={copy.rows.days}
         mayChange={mayChange}
         save={whole("lead_time_days", 0)}
       />
-      <RemoveItem {...props} />
+      {mayChange && <RemoveItem supplier={supplier} code={item.consumable_code} name={name} onSaved={onSaved} />}
     </div>
   );
 }
 
-/** A stock code's removal from the supplier's list, once asked. */
-function RemoveItem({ supplier, item, name, onSaved }: ItemProps) {
-  if (!useAccess().mayCall("POST /api/suppliers/{id}/items/{code}/remove")) return null;
+/** The item taken off the supplier's list, asked first. */
+function RemoveItem(props: Omit<Props, "suppliers"> & { readonly code: string; readonly name: string }) {
+  const { supplier, code, name, onSaved } = props;
   return (
     <div className={form.recordFoot}>
       <DeleteAction
         name={name}
         tone="danger"
-        words={{ ...words.removing, warning: (item: string) => words.removeQuestion(item, supplier.name) }}
-        send={() => suppliersApi.removeSupplierItem(supplier.id, item.consumable_code)}
-        refusal={(code) => errorText(copy.errors, { code })}
+        words={{ ...words.removing, warning: (each: string) => words.removeQuestion(each, supplier.name) }}
+        send={() => suppliersApi.removeSupplierItem(supplier.id, code)}
+        refusal={(refused) => errorText(copy.errors, { code: refused })}
         onDeleted={onSaved}
       />
     </div>
   );
 }
 
-interface Draft {
-  readonly code: string;
-  readonly theirCode: string;
-  readonly price: string;
-  readonly gst: string;
-  readonly pack: string;
-  readonly minimum: string;
-  readonly lead: string;
-}
-
-/** A new item's boxes: the stock code, then its figures in its SKU. */
-function ItemFields(props: {
-  readonly suppliers: Suppliers;
-  readonly supplier: Supplier;
-  readonly unlisted: Suppliers["consumables"];
-  readonly draft: Draft;
-  readonly onDraft: (draft: Draft) => void;
+/** The items it does not list, a box a row, as Tasks chooses its rows; `onChosen` hears each change of choice. */
+function PickTable(props: {
+  readonly shown: readonly Consumable[];
+  readonly busy: boolean;
+  readonly onChosen: (codes: readonly string[]) => void;
 }) {
-  const { suppliers, supplier, unlisted, draft, onDraft } = props;
-  const sku = unlisted.find((each) => each.code === draft.code)?.sku ?? "";
-  const gst = chargesGst(supplier);
-  const box = (field: "theirCode" | "price" | "pack" | "minimum" | "lead", label: string, name: string) => (
-    <Field label={label} className={form.field} box={name}>
-      {(control) => (
-        <TextInput
-          {...control}
-          width="figure"
-          maxLength={12}
-          value={draft[field]}
-          onChange={(event) => {
-            onDraft({ ...draft, [field]: event.target.value });
-          }}
-        />
-      )}
-    </Field>
-  );
+  const { shown, busy, onChosen } = props;
+  // Keyed by the codes shown, not the list itself, which ListTools draws afresh each time.
+  const shownCodes = shown.map((each) => each.code).join("\n");
+  const keys = useMemo(() => (shownCodes === "" ? [] : shownCodes.split("\n")), [shownCodes]);
+  const selection = useRowSelection(keys);
+  const chosenCodes = [...selection.selected].join("\n");
+  useEffect(() => {
+    onChosen(chosenCodes === "" ? [] : chosenCodes.split("\n"));
+  }, [chosenCodes, onChosen]);
   return (
-    <div className={form.fields}>
-      <Field label={words.consumable} className={classes(form.field, form.wide)} box="consumable_code">
-        {(control) => (
-          <Select
-            {...control}
-            width="choice"
-            value={draft.code}
-            onChange={(event) => {
-              onDraft({ ...draft, code: event.target.value });
-            }}
-          >
-            {unlisted.map((each) => (
-              <option key={each.code} value={each.code}>
-                {sizedName(each.name, each)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Field>
-      {box("theirCode", words.theirCode, "their_code")}
-      {box("price", words.price(supplier.currency, sku, gst), "unit_price")}
-      {gst && (
-        <Field label={words.gst} className={form.field} box="gst_percent">
-          {(control) => (
-            <Select
-              {...control}
-              width="figure"
-              value={draft.gst}
-              onChange={(event) => {
-                onDraft({ ...draft, gst: event.target.value });
-              }}
-            >
-              <ChoiceOptions choices={rateChoices(suppliers)} />
-            </Select>
-          )}
-        </Field>
-      )}
-      {box("pack", words.pack(sku), "pack_size")}
-      {box("minimum", words.minimumOf(sku), "minimum_order")}
-      {box("lead", words.lead, "lead_time_days")}
-    </div>
+    <Table fixed controls>
+      <thead>
+        <tr>
+          <th scope="col" className={CHOOSE}>
+            <ChooseAll
+              label={tables.chooseAll}
+              checked={selection.all}
+              some={selection.selected.size > 0 && !selection.all}
+              onChange={selection.toggleAll}
+              disabled={busy}
+            />
+          </th>
+          <th scope="col">{words.consumable}</th>
+          <th scope="col" className={styles.sku}>
+            {settings.consumables.skuColumn}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {shown.map((each) => (
+          <tr key={each.code} className={classes(selection.selected.has(each.code) && styles.chosen)}>
+            <td className={CHOOSE}>
+              <Checkbox
+                aria-label={tables.choose(sizedName(each.name, each))}
+                checked={selection.selected.has(each.code)}
+                disabled={busy}
+                onChange={(event) => {
+                  selection.toggle(each.code, (event.nativeEvent as { shiftKey?: boolean }).shiftKey === true);
+                }}
+              />
+            </td>
+            <th scope="row">{sizedName(each.name, each)}</th>
+            <td>{skuName(each)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 
-/** A stock code the supplier does not list yet, with its figures. */
-function AddItem(props: Props & { readonly onDone: () => void }) {
-  const { suppliers, supplier } = props;
-  const unlisted = suppliers.consumables.filter(
-    (each) => !supplier.items.some((item) => item.consumable_code === each.code),
-  );
-  const [draft, setDraft] = useState<Draft>({
-    code: unlisted[0]?.code ?? "",
-    theirCode: "",
-    price: "",
-    gst: USUAL_GST,
-    pack: "1",
-    minimum: "1",
-    lead: "",
-  });
-  if (unlisted.length === 0) return <Note>{words.allListed}</Note>;
-  return (
-    <AddForm
-      title={words.addOne}
-      words={copy.form}
-      errors={copy.errors}
-      boxes={[
-        "consumable_code",
-        "their_code",
-        "unit_price",
-        "gst_percent",
-        "pack_size",
-        "minimum_order",
-        "lead_time_days",
-      ]}
-      send={() =>
-        suppliersApi.setSupplierItem(supplier.id, {
-          consumable_code: draft.code,
-          their_code: draft.theirCode.trim() === "" ? null : draft.theirCode.trim(),
-          unit_price: paiseFromRupees(draft.price),
-          gst_percent: chargesGst(supplier) ? Number(draft.gst) : 0,
-          pack_size: Number(draft.pack),
-          minimum_order: Number(draft.minimum),
-          lead_time_days: Number(draft.lead),
-        })
+/** Many items put on its list at once, their price and lead time left blank to fill in. */
+function AddItems(props: {
+  readonly supplier: Supplier;
+  readonly unlisted: readonly Consumable[];
+  readonly onAdded: (suppliers: Suppliers, count: number) => void;
+  readonly onClose: () => void;
+}) {
+  const { supplier, unlisted, onAdded, onClose } = props;
+  const [chosen, setChosen] = useState<readonly string[]>([]);
+  const [busy, once] = useOneAtATime();
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const add = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await suppliersApi.addSupplierItems(supplier.id, chosen);
+      if (!answer.ok) {
+        setFailure({ code: answer.code, fields: answer.fields });
+        return;
       }
-      onAdded={(next) => {
-        props.onSaved(next);
-        props.onDone();
-      }}
-      onCancel={props.onDone}
+      onAdded(answer.body, chosen.length);
+    });
+  return (
+    <FormDrawer
+      title={words.addItemsTo(supplier.name)}
+      onClose={onClose}
+      busy={busy}
+      foot={
+        <>
+          <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={[]} />
+          <FormActions>
+            <Button
+              icon={ACTION_ICONS.plus}
+              variant="primary"
+              size="small"
+              busy={busy}
+              disabled={chosen.length === 0}
+              onClick={() => void add()}
+            >
+              {words.addCount(chosen.length)}
+            </Button>
+            <CancelButton onClick={onClose} />
+            {chosen.length > 0 && <Note>{tables.chosen(chosen.length)}</Note>}
+          </FormActions>
+        </>
+      }
     >
-      <ItemFields suppliers={suppliers} supplier={supplier} unlisted={unlisted} draft={draft} onDraft={setDraft} />
-    </AddForm>
+      <ListTools rows={unlisted} textOf={(each) => sizedName(each.name, each)} label={words.find}>
+        {(shown) => <PickTable shown={shown} busy={busy} onChosen={setChosen} />}
+      </ListTools>
+    </FormDrawer>
+  );
+}
+
+/** Its items, a row each, each blank figure a badge; a row's name opens the item. */
+function ItemTable(props: {
+  readonly supplier: Supplier;
+  readonly nameOf: (code: string) => string;
+  readonly skuOf: (code: string) => string;
+  readonly onOpen: (code: string) => void;
+}) {
+  const { supplier, nameOf, skuOf, onOpen } = props;
+  return (
+    <Table>
+      <thead>
+        <tr>
+          <th scope="col">{words.consumable}</th>
+          <th scope="col">{words.columns[2]}</th>
+          <th scope="col">{words.columns[4]}</th>
+          <th scope="col">{words.columns[5]}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {supplier.items.map((item) => {
+          const sku = skuOf(item.consumable_code);
+          return (
+            <tr key={item.consumable_code}>
+              <th scope="row">
+                <RowOpener
+                  onOpen={() => {
+                    onOpen(item.consumable_code);
+                  }}
+                >
+                  {nameOf(item.consumable_code)}
+                </RowOpener>
+              </th>
+              <td>
+                {item.unit_price === null ? (
+                  <Blank>{words.noPrice}</Blank>
+                ) : (
+                  words.perSku(inCurrency(item.unit_price, supplier.currency), sku)
+                )}
+              </td>
+              <td>{words.amount(item.minimum_order, sku)}</td>
+              <td>{item.lead_time_days === null ? <Blank>{words.noLead}</Blank> : words.days(item.lead_time_days)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }
 
 export function SupplierItems(props: Props) {
-  const { suppliers, supplier } = props;
+  const { suppliers, supplier, onSaved } = props;
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const mayAdd = useAccess().mayCall("POST /api/suppliers/{id}/items");
-  const listed = (code: string): (Sku & { readonly name: string }) | undefined =>
-    suppliers.consumables.find((each) => each.code === code);
+  const [said, say] = useSaid();
+  const mayAdd = useAccess().mayCall("POST /api/suppliers/{id}/items/add");
+  const stockedAs = (code: string) => suppliers.consumables.find((each) => each.code === code);
+  const nameOf = (code: string) => {
+    const stocked = stockedAs(code);
+    return stocked === undefined ? code : sizedName(stocked.name, stocked);
+  };
+  const skuOf = (code: string) => stockedAs(code)?.sku ?? "";
+  const unlisted = suppliers.consumables.filter(
+    (each) => !supplier.items.some((item) => item.consumable_code === each.code),
+  );
+  const opened = supplier.items.find((item) => item.consumable_code === open);
   return (
-    <section className={styles.items} aria-labelledby="supplier-items">
-      <h3 id="supplier-items" className={styles.itemsTitle}>
-        {words.title(supplier.name)}
-      </h3>
-      {supplier.items.length === 0 && <EmptyState look="panel" line={words.none} />}
-      <ul className={styles.itemList}>
-        {supplier.items.map((item) => {
-          const stocked = listed(item.consumable_code);
-          const name = stocked === undefined ? item.consumable_code : sizedName(stocked.name, stocked);
-          const sku = stocked?.sku ?? "";
-          const isOpen = open === item.consumable_code;
-          return (
-            <li key={item.consumable_code}>
-              <TextButton
-                compact
-                aria-expanded={isOpen}
-                onClick={() => {
-                  setOpen(isOpen ? null : item.consumable_code);
-                }}
-              >
-                {keptWhole(itemLine(name, sku, item, supplier))}
-              </TextButton>
-              {isOpen && <ItemRecord {...props} item={item} name={name} sku={sku} />}
-            </li>
-          );
-        })}
-      </ul>
-      {mayAdd &&
-        (adding ? (
-          <AddItem
-            {...props}
-            onDone={() => {
-              setAdding(false);
-            }}
-          />
-        ) : (
+    <Panel
+      titleId="supplier-items"
+      title={copy.tabs.items}
+      actions={
+        mayAdd &&
+        unlisted.length > 0 && (
           <Button
             icon={ACTION_ICONS.plus}
             variant="outline"
             size="small"
+            aria-expanded={adding}
             onClick={() => {
               setAdding(true);
+              say(null);
             }}
           >
-            {words.addOne}
+            {words.addItems}
           </Button>
-        ))}
-    </section>
+        )
+      }
+    >
+      {supplier.items.length === 0 ? (
+        <EmptyState look="panel" line={words.none} />
+      ) : (
+        <ItemTable supplier={supplier} nameOf={nameOf} skuOf={skuOf} onOpen={setOpen} />
+      )}
+      {mayAdd && unlisted.length === 0 && <Note>{words.allListed}</Note>}
+      {opened !== undefined && (
+        <FormDrawer
+          title={nameOf(opened.consumable_code)}
+          sub={supplier.name}
+          onClose={() => {
+            setOpen(null);
+          }}
+        >
+          <ItemRecord
+            {...props}
+            item={opened}
+            name={nameOf(opened.consumable_code)}
+            sku={skuOf(opened.consumable_code)}
+          />
+        </FormDrawer>
+      )}
+      {adding && (
+        <AddItems
+          supplier={supplier}
+          unlisted={unlisted}
+          onClose={() => {
+            setAdding(false);
+          }}
+          onAdded={(next, count) => {
+            onSaved(next);
+            setAdding(false);
+            say(words.added(count));
+          }}
+        />
+      )}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
+    </Panel>
   );
 }

@@ -5,6 +5,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
 import { placePhrasing } from "./settings-shell.ts";
 import { dispatch } from "./dispatch.ts";
+import { supplierTabNames } from "./shell.ts";
 import { tasks } from "./tasks.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
@@ -728,8 +729,6 @@ export const settings = {
     warranty: (days: number) => keptWhole(days === 0 ? "None" : `${String(days)} days`),
     active: "Active",
     retired: "Retired",
-    /** A row's name, read as what pressing it does. */
-    open: (name: string) => keptWhole(`Open ${name}`),
     /** Its record's values, a line each. */
     rows: {
       name: "Name",
@@ -745,6 +744,11 @@ export const settings = {
       days: "days",
       none: "None",
     },
+    /** Its page's tabs (../route.ts), and the panel of its record's rows beside them. */
+    tabs: supplierTabNames,
+    details: "Details",
+    /** The page head's fact of its terms: "Payment terms 30 days". */
+    termsFact: (terms: string) => keptWhole(`Payment terms ${terms}`),
     restore: "Restore",
     restoreLabel: (name: string) => keptWhole(`Restore ${name}`),
     retiring: {
@@ -769,28 +773,26 @@ export const settings = {
       add: "Add",
     },
     item: {
-      title: (name: string) => keptWhole(`What ${name} supplies`),
-      addOne: "Add an item",
       columns: ["Item", "Their code", "Price", "Pack", "Minimum", "Lead time"],
       none: "Nothing listed yet.",
       allListed: "Every item is listed.",
+      addItems: "Add items",
+      addItemsTo: (name: string) => keptWhole(`Add items to ${name}`),
+      addCount: (count: number) => (count === 1 ? "Add 1 item" : `Add ${String(count)} items`),
+      added: (count: number) => (count === 1 ? "1 item added" : `${String(count)} items added`),
+      find: "Find an item",
+      /** A figure not filled in yet: a badge in the items table, and the row's value in the item's own drawer. */
+      noPrice: "No price",
+      noLead: "No lead time",
+      notSet: "Not set",
       consumable: "Item",
-      theirCode: "Their code (optional)",
-      /** "Price per bottle before GST, INR": the price of one SKU, never of a pack. */
-      price: (currency: string, sku: string, gst: boolean) => keptWhole(`${perSkuPrice(sku, gst)}, ${currency}`),
       gst: "GST",
       gstRate: (percent: number) => keptWhole(`${String(percent)}%`),
-      pack: (sku: string) => keptWhole(`Pack size, ${pluralOf(sku)}`),
       /** "INR 650 per bottle" */
       perSku: (price: string, sku: string) => keptWhole(`${price} per ${sku}`),
-      plusGst: (percent: number) => keptWhole(` + ${String(percent)}% GST`),
       /** "12 bottles" */
       amount: (figure: number, sku: string) => amountOf(figure, sku),
-      /** "Pack 12 bottles", as an item's line reads it. */
-      packOf: (amount: string) => keptWhole(`Pack ${amount}`),
       minimum: "Minimum order",
-      minimumOf: (sku: string) => keptWhole(`Minimum order, ${pluralOf(sku)}`),
-      lead: "Lead time, days",
       days: (days: number) => keptWhole(`${String(days)} days`),
       /** An item's values, a line each. */
       rows: {
@@ -823,6 +825,7 @@ export const settings = {
       minimum_order: "A whole number, 1 or more.",
       lead_time_days: "Whole days, up to 365.",
       consumable_code: changed("That item is no longer listed."),
+      consumable_codes: changed("That item is no longer listed."),
       id: changed("That supplier is gone."),
       not_found: changed("That supplier is gone."),
       invalid_request: "Check the name, the GSTIN (15 characters) and the phone (10 digits).",

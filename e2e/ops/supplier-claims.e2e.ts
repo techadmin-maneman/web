@@ -18,6 +18,9 @@ const ORDERS = {
   consumables: [],
   second_approval_above_rupees: 0,
   more: false,
+  delivery_places: [
+    { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
+  ],
   receipt_checks: [],
   letterhead: null,
 } satisfies OpsReply<"/api/purchase-orders">;
@@ -115,6 +118,18 @@ test("lists each claim with its reason and value, and marks a drafted one sent",
   expect((await request).postDataJSON()).toEqual({ note: "Photos emailed.", photo_id: null });
   await expect(row).toContainText(copy.claims.states.sent);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("opens the claim a link names, as a supplier's page links each of its claims", async ({ page }) => {
+  await answer(page, {
+    "GET /api/purchase-orders": json(ORDERS),
+    "GET /api/supplier-claims": json(CLAIMS),
+    "GET /api/supplier-scorecard": json(SCORES),
+  });
+  await page.goto("/purchasing#claim-cl-1");
+  const claims = page.getByRole("region", { name: copy.claims.title });
+  await expect(claims).toContainText(copy.claims.from("PO-0003"));
+  await expect(claims.getByLabel(copy.claims.note)).toBeVisible();
 });
 
 test("narrows the claims to the days they were drafted on, and the pieces to the days they came back", async ({

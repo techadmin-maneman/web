@@ -80,6 +80,9 @@ const KitTemplatesScreen = lazyScreen(() =>
 const SuppliersScreen = lazyScreen(() =>
   import("./suppliers/SuppliersScreen.tsx").then((module) => module.SuppliersScreen),
 );
+const SupplierScreen = lazyScreen(() =>
+  import("./suppliers/SupplierScreen.tsx").then((module) => module.SupplierScreen),
+);
 const StockScreen = lazyScreen(() => import("./stock/StockScreen.tsx").then((module) => module.StockScreen));
 const PurchasingScreen = lazyScreen(() =>
   import("./purchasing/PurchasingScreen.tsx").then((module) => module.PurchasingScreen),
@@ -123,7 +126,6 @@ const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   usage: UsageScreen,
   items: ItemsScreen,
   "kit-templates": KitTemplatesScreen,
-  suppliers: SuppliersScreen,
   grievances: GrievancesScreen,
   "number-changes": NumberChangesScreen,
   "deletion-requests": DeletionsScreen,
@@ -163,6 +165,10 @@ function Page({ route }: { route: Route }) {
     return <TechnicianScreen technicianId={route.technicianId} tab={route.tab} />;
   }
   if (route.page === "stock") return <StockScreen view={route.view} />;
+  if (route.page === "suppliers") {
+    if (route.supplierId === null) return <SuppliersScreen />;
+    return <SupplierScreen supplierId={route.supplierId} tab={route.tab} />;
+  }
   const Screen = SCREENS[route.page];
   return <Screen />;
 }

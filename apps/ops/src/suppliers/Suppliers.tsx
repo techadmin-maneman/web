@@ -1,6 +1,5 @@
-// Settings, Suppliers (docs/decisions/0165-suppliers.md): who we buy stock from, on what terms, each retired rather
-// than deleted. A row opens its record beside the list, with what the supplier supplies, where each value changes
-// where it reads (docs/decisions/0212-editing-in-place.md).
+// Inventory, Suppliers (docs/decisions/0165-suppliers.md): who we buy stock from, on what terms, each retired rather
+// than deleted. A row opens the supplier's own page (./SupplierScreen.tsx).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
@@ -13,11 +12,10 @@ import { ViewRows } from "@maneman/ui/ListRow";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { TextButton } from "@maneman/ui/TextLink";
+import { textLinkLook } from "@maneman/ui/TextLink";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useEffect, useMemo, useState } from "react";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { RowHead } from "@maneman/ui/RowHead";
 import { NoValue } from "@maneman/ui/NoValue";
 import { purchasingApi } from "../purchasing/index.ts";
@@ -25,8 +23,10 @@ import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { countryName } from "./country.ts";
 import { AddSupplier } from "./SupplierForm.tsx";
-import { SupplierRecord } from "./SupplierRecord.tsx";
+import { OpsLink } from "../frame/Shell.tsx";
+import { supplierPath } from "../route.ts";
 import { suppliersApi, type Suppliers as SupplierList } from "./suppliers-api.ts";
 
 const copy = settings.suppliers;
@@ -34,15 +34,6 @@ const copy = settings.suppliers;
 const loadSuppliers = () => suppliersApi.suppliers();
 
 type Supplier = SupplierList["suppliers"][number];
-
-/** A country by its name, as the redesign writes it: "India" for IN; the code where the browser names none. */
-function countryName(code: string): string {
-  try {
-    return new Intl.DisplayNames(["en-IN"], { type: "region" }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
 
 const whereOf = (row: Supplier) => copy.countryCurrency(countryName(row.country), row.currency);
 
@@ -96,7 +87,7 @@ function metaOf(supplier: Supplier, onTime: OnTime | null): string {
   return [...parts, ...(percent === undefined || percent === null ? [] : [copy.onTimeMeta(percent)])].join(" · ");
 }
 
-function SupplierTable(props: { rows: readonly Supplier[]; onTime: OnTime | null; onOpen: (id: string) => void }) {
+function SupplierTable(props: { rows: readonly Supplier[]; onTime: OnTime | null }) {
   const columns = useMemo(() => columnsOf(props.onTime), [props.onTime]);
   const view = useTableView(props.rows, columns, { search: (row) => row.name });
   const phone = useIsPhone();
@@ -112,10 +103,7 @@ function SupplierTable(props: { rows: readonly Supplier[]; onTime: OnTime | null
             title: supplier.name,
             meta: metaOf(supplier, props.onTime),
             end: copy.terms(supplier.payment_terms_days),
-            label: copy.open(supplier.name),
-            onClick: () => {
-              props.onOpen(supplier.id);
-            },
+            to: supplierPath(supplier.id),
           })}
         />
         <TableEnd view={view} />
@@ -135,15 +123,9 @@ function SupplierTable(props: { rows: readonly Supplier[]; onTime: OnTime | null
           {view.shown.map((supplier) => (
             <tr key={supplier.id}>
               <RowHead>
-                <TextButton
-                  compact
-                  aria-label={copy.open(supplier.name)}
-                  onClick={() => {
-                    props.onOpen(supplier.id);
-                  }}
-                >
+                <OpsLink className={textLinkLook({ compact: true })} to={supplierPath(supplier.id)}>
                   {supplier.name}
-                </TextButton>
+                </OpsLink>
               </RowHead>
               <td>{whereOf(supplier)}</td>
               <td className={FIGURE}>{copy.terms(supplier.payment_terms_days)}</td>
@@ -161,18 +143,12 @@ function SupplierTable(props: { rows: readonly Supplier[]; onTime: OnTime | null
 export function Suppliers() {
   const [loaded, retry, setSuppliers] = useLoad(loadSuppliers);
   const onTime = useOnTime();
-  const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const mayAdd = useAccess().mayCall("POST /api/suppliers");
 
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const current = loaded.value;
-  const opened = current.suppliers.find((each) => each.id === open);
-  const opening = (id: string) => {
-    setOpen(id);
-    say(null);
-  };
 
   return (
     <>
@@ -195,23 +171,9 @@ export function Suppliers() {
       <Panel titleId="suppliers" title={copy.title}>
         {current.suppliers.length === 0 && <EmptyState look="panel" line={copy.none} />}
         {current.suppliers.some((each) => each.retired_at === null) && (
-          <SupplierTable
-            rows={current.suppliers.filter((each) => each.retired_at === null)}
-            onTime={onTime}
-            onOpen={opening}
-          />
+          <SupplierTable rows={current.suppliers.filter((each) => each.retired_at === null)} onTime={onTime} />
         )}
         {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-        {opened !== undefined && (
-          <FormDrawer
-            title={opened.name}
-            onClose={() => {
-              setOpen(null);
-            }}
-          >
-            <SupplierRecord supplier={opened} suppliers={current} onSaved={setSuppliers} />
-          </FormDrawer>
-        )}
       </Panel>
       {current.suppliers.some((each) => each.retired_at !== null) && (
         <Apart
@@ -219,11 +181,7 @@ export function Suppliers() {
           title={copy.retiredTitle}
           count={current.suppliers.filter((each) => each.retired_at !== null).length}
         >
-          <SupplierTable
-            rows={current.suppliers.filter((each) => each.retired_at !== null)}
-            onTime={onTime}
-            onOpen={opening}
-          />
+          <SupplierTable rows={current.suppliers.filter((each) => each.retired_at !== null)} onTime={onTime} />
         </Apart>
       )}
     </>

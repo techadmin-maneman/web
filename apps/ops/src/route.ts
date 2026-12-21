@@ -3,7 +3,7 @@
 // entries over them, and SETTINGS_PAGES the one list of Settings' pages: the navigation draws them, routeOf reads
 // them, and each page is titled from them.
 
-import { clients, settingsGroupNames, settingsPageNames, shell, technicians } from "./content.ts";
+import { clients, settingsGroupNames, settingsPageNames, shell, supplierTabNames, technicians } from "./content.ts";
 import { RULE_GROUPS, OTHER_GROUP, type RuleGroupId } from "./settings/rule-groups.ts";
 import type { OpsSettingName } from "@rules/policy/ops-settings.ts";
 import { SETTING_AREAS } from "@rules/policy/areas.ts";
@@ -185,7 +185,7 @@ export const settingsPageOf = (tab: SettingsTab): SettingsPage => {
 };
 
 /** A section that is one page, with nothing beneath it. */
-export type PlainPage = Exclude<Page, "clients" | "technicians" | "stock">;
+export type PlainPage = Exclude<Page, "clients" | "technicians" | "stock" | "suppliers">;
 
 /**
  * The tabs of a person's page, in their order. It opens on the Timeline (docs/decisions/0422-one-profile-one-timeline.md).
@@ -210,6 +210,10 @@ const OPENING_TAB: ClientTab = "timeline";
 export const TECHNICIAN_TABS = ["week", "hours", "leave", "phones", "kit"] as const;
 export type TechnicianTab = (typeof TECHNICIAN_TABS)[number];
 
+/** A supplier's page, a tab at a time, in its order. It opens on its items. */
+export const SUPPLIER_TABS = ["items", "orders", "claims"] as const;
+export type SupplierTab = (typeof SUPPLIER_TABS)[number];
+
 /** Stock's views, each a tab of Inventory's own beside its other pages: On hand at /stock, each other at its name. */
 export const STOCK_VIEWS = ["on-hand", "expiring", "movements", "labels", "places"] as const;
 export type StockView = (typeof STOCK_VIEWS)[number];
@@ -219,6 +223,7 @@ export type StockView = (typeof STOCK_VIEWS)[number];
  *
  *   /clients/:id/:tab       a client's page, a tab at a time
  *   /technicians/:id/:tab   a technician's page: their week, hours, leave, phones and kit
+ *   /suppliers/:id/:tab     a supplier's page: its items, orders and claims
  *   /settings               on a phone, Settings' groups; at a desk, its first page
  *   /settings/:tab          one of Settings' pages
  *   /more                   on a phone, the navigation the tab bar has no room for
@@ -231,6 +236,7 @@ export type Route =
   | { readonly page: "settings"; readonly tab: SettingsTab | null }
   | { readonly page: "clients"; readonly clientId: string | null; readonly tab: ClientTab }
   | { readonly page: "technicians"; readonly technicianId: string | null; readonly tab: TechnicianTab }
+  | { readonly page: "suppliers"; readonly supplierId: string | null; readonly tab: SupplierTab }
   | { readonly page: "stock"; readonly view: StockView };
 
 const TODAY: Route = { page: "today" };
@@ -243,6 +249,7 @@ const ID = "([0-9a-f-]{36})";
 const CLIENT_PATH = new RegExp(`^/clients(?:/${ID}(?:/${oneOf(CLIENT_TABS)})?)?$`);
 const SETTINGS_PATH = new RegExp(`^/settings(?:/${oneOf(SETTINGS_PAGES.map((each) => each.tab))})?$`);
 const TECHNICIAN_PATH = new RegExp(`^/technicians(?:/${ID}(?:/${oneOf(TECHNICIAN_TABS)})?)?$`);
+const SUPPLIER_PATH = new RegExp(`^/suppliers(?:/${ID}(?:/${oneOf(SUPPLIER_TABS)})?)?$`);
 const STOCK_PATH = new RegExp(`^/stock(?:/${oneOf(STOCK_VIEWS.slice(1))})?$`);
 
 /**
@@ -284,9 +291,12 @@ const settingsTabOf = (named: string | undefined): SettingsTab | null =>
 const technicianTabOf = (named: string | undefined): TechnicianTab =>
   TECHNICIAN_TABS.find((tab) => tab === named) ?? TECHNICIAN_TABS[0];
 
+const supplierTabOf = (named: string | undefined): SupplierTab =>
+  SUPPLIER_TABS.find((tab) => tab === named) ?? SUPPLIER_TABS[0];
+
 const stockViewOf = (named: string | undefined): StockView => STOCK_VIEWS.find((view) => view === named) ?? "on-hand";
 
-const WITH_TABS: readonly Page[] = ["clients", "technicians", "stock"];
+const WITH_TABS: readonly Page[] = ["clients", "technicians", "stock", "suppliers"];
 const isPlain = (page: Page): page is PlainPage => !WITH_TABS.includes(page);
 
 /** The page a path names, or null for a path the console has no page at. */
@@ -300,6 +310,8 @@ function knownRoute(asked: string): Route | null {
   if (technician !== null) {
     return { page: "technicians", technicianId: technician[1] ?? null, tab: technicianTabOf(technician[2]) };
   }
+  const supplier = SUPPLIER_PATH.exec(path);
+  if (supplier !== null) return { page: "suppliers", supplierId: supplier[1] ?? null, tab: supplierTabOf(supplier[2]) };
   const stock = STOCK_PATH.exec(path);
   if (stock !== null) return { page: "stock", view: stockViewOf(stock[1]) };
   if (path === MORE_PATH) return { page: "more" };
@@ -496,6 +508,10 @@ export function redirectOf(path: string, mayCall: MayCall, hash = "", phone = fa
   return landingPath(mayCall);
 }
 
+/** A supplier's page on the tab named; its items without one. */
+export const supplierPath = (supplierId: string, tab: SupplierTab = SUPPLIER_TABS[0]): string =>
+  `/suppliers/${supplierId}/${tab}`;
+
 /** Each page's name, from content.ts; typed here, so one left unnamed fails the build. */
 export const SECTION_NAMES: Readonly<Record<Page, string>> = shell.sections;
 export const NAV_NAMES: Readonly<Record<NavKey, string>> = shell.nav;
@@ -503,6 +519,7 @@ export const NAV_GROUP_NAMES: Readonly<Record<NavGroupKey, string>> = shell.navG
 export const SETTINGS_PAGE_NAMES: Readonly<Record<SettingsTab, string>> = settingsPageNames;
 export const SETTINGS_GROUP_NAMES: Readonly<Record<SettingsGroup, string>> = settingsGroupNames;
 export const TECHNICIAN_TAB_NAMES: Readonly<Record<TechnicianTab, string>> = technicians.tabs;
+const SUPPLIER_TAB_NAMES: Readonly<Record<SupplierTab, string>> = supplierTabNames;
 
 /**
  * The browser tab's title: the tab within the section, if it has one, then the
@@ -523,6 +540,9 @@ export function titleOf(route: Route): string {
   if (route.page === "technicians" && route.technicianId !== null) {
     return shell.documentTitle([TECHNICIAN_TAB_NAMES[route.tab], section]);
   }
+  if (route.page === "suppliers" && route.supplierId !== null) {
+    return shell.documentTitle([SUPPLIER_TAB_NAMES[route.tab], section]);
+  }
   return shell.documentTitle([section]);
 }
 
@@ -533,6 +553,7 @@ export function titleOf(route: Route): string {
 export function keyOf(route: Route): string {
   if (route.page === "clients") return `clients/${route.clientId ?? ""}`;
   if (route.page === "technicians") return `technicians/${route.technicianId ?? ""}`;
+  if (route.page === "suppliers") return `suppliers/${route.supplierId ?? ""}`;
   if (route.page === "settings") return `settings/${route.tab ?? ""}`;
   return route.page;
 }

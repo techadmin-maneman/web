@@ -310,15 +310,20 @@ function OrderTotal({ supplier, lines }: { supplier: Supplier; lines: readonly L
   return <Note>{totalWords(before, gst, supplier.currency)}</Note>;
 }
 
-export function DraftOrder({
-  orders,
-  onDrafted,
-}: {
-  orders: Orders;
-  onDrafted: (orders: Orders, said: string) => void;
-}) {
+/** The supplier a new order opens on: the one chosen where it lists anything, else the first that does. */
+const openingOn = (stocked: Orders["suppliers"], chosen: string | undefined): string =>
+  stocked.find((each) => each.id === chosen)?.id ?? stocked[0]?.id ?? "";
+
+interface DraftProps {
+  readonly orders: Orders;
+  readonly onDrafted: (orders: Orders, said: string) => void;
+  /** The supplier it opens on, as the supplier's own page opens it. */
+  readonly chosen?: string;
+}
+
+export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
   const stocked = orders.suppliers.filter((each) => each.items.length > 0);
-  const [supplierId, setSupplierId] = useState(stocked[0]?.id ?? "");
+  const [supplierId, setSupplierId] = useState(() => openingOn(stocked, chosen));
   const supplier = stocked.find((each) => each.id === supplierId);
   const [lines, setLines] = useState(() => firstLine(supplier));
   const [expected, setExpected] = useState("");
