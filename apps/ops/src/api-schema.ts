@@ -43219,7 +43219,7 @@ export interface components {
                 city: string | null;
                 /** @description Open; a kit is open while its technician is. */
                 active: boolean;
-                /** @description A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's. */
+                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
             /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was. */
@@ -43236,7 +43236,7 @@ export interface components {
                 city: string | null;
                 /** @description Open; a kit is open while its technician is. */
                 active: boolean;
-                /** @description A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's. */
+                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
             holdings: {
@@ -43408,7 +43408,7 @@ export interface components {
                 city: string | null;
                 /** @description Open; a kit is open while its technician is. */
                 active: boolean;
-                /** @description A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's. */
+                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
         };
@@ -43445,7 +43445,7 @@ export interface components {
                 city: string | null;
                 /** @description Open; a kit is open while its technician is. */
                 active: boolean;
-                /** @description A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's. */
+                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
             /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was. */
@@ -43462,7 +43462,7 @@ export interface components {
                 city: string | null;
                 /** @description Open; a kit is open while its technician is. */
                 active: boolean;
-                /** @description A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's. */
+                /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
             holdings: {

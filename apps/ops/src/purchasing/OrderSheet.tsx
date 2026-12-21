@@ -17,8 +17,11 @@ import styles from "./order-sheet.module.css";
 
 const sheet = copy.sheet;
 
-/** Who the order is from, and where it is delivered, as the letterhead ops set says; nothing until they have. */
-function FromUs({ letterhead }: { letterhead: Orders["letterhead"] }) {
+/**
+ * Who the order is from, as the letterhead ops set says, and where it is delivered: a hub's or stockroom's own
+ * address, else the letterhead's. Nothing until the letterhead is set.
+ */
+function FromUs({ letterhead, deliverTo }: { letterhead: Orders["letterhead"]; deliverTo: string | null }) {
   if (letterhead === null) return null;
   return (
     <>
@@ -33,7 +36,7 @@ function FromUs({ letterhead }: { letterhead: Orders["letterhead"] }) {
         </p>
       )}
       <p className={styles.sheetAddress}>
-        {sheet.deliverTo}: {letterhead.deliver_to}
+        {sheet.deliverTo}: {deliverTo ?? letterhead.deliver_to}
       </p>
     </>
   );
@@ -63,6 +66,7 @@ export function OrderSheet({ orders, order, onPrinted }: { orders: Orders; order
   const consumable = (code: string) => orders.consumables.find((each) => each.code === code);
   const columns = order.gst > 0 ? sheet.columns.toSpliced(-1, 0, sheet.gst) : sheet.columns;
   const listed = (code: string) => supplier?.items.find((each) => each.consumable_code === code);
+  const place = orders.delivery_places.find((each) => each.id === order.delivery_place_id);
   return createPortal(
     <div id="order-sheet" className={styles.sheet}>
       <Mark className={styles.sheetMark} />
@@ -73,7 +77,7 @@ export function OrderSheet({ orders, order, onPrinted }: { orders: Orders; order
         {sheet.date}: {plainDate(indiaDate(order.drafted_at))}
         {order.expected_on !== null && ` · ${copy.order.expected(plainDate(order.expected_on))}`}
       </p>
-      <FromUs letterhead={orders.letterhead} />
+      <FromUs letterhead={orders.letterhead} deliverTo={place?.delivery_address ?? null} />
       <p>
         {sheet.supplier}: {supplier?.name ?? order.supplier_id}
       </p>

@@ -24,6 +24,7 @@ import { hairSystemSpecs } from "../../domain/inventory/hair-systems.ts";
 import { inTransit, sendStock } from "../../domain/inventory/stock-transit.ts";
 import type { Movements } from "../../domain/inventory/stock-movements.ts";
 import { stockView } from "../../domain/inventory/stock-view.ts";
+import { poLetterhead } from "../../domain/purchasing/letterhead.ts";
 import {
   isPlaceWithin,
   placeAreas,
@@ -207,11 +208,17 @@ export async function stockAnswer(c: Context<AppEnv>) {
   const now = c.var.deps.now();
   // One may see a place without the right to record there: a movement keeps to the places their Act reaches.
   const [within, acts] = await Promise.all([supplyPlaces(c, "view"), supplyPlaces(c, "act")]);
-  const [view, areas, hairSystems] = await Promise.all([
+  const [view, areas, hairSystems, letterhead] = await Promise.all([
     stockView(c.env.DB, now, within),
     placeAreas(c.env.DB),
     hairSystemSpecs(c.env.DB),
+    poLetterhead(c.env.DB),
   ]);
+  // The warehouse is delivered to at the letterhead's address, which is changed on the letterhead.
+  const addressed = (place: StockPlace) =>
+    place.kind === "warehouse"
+      ? { ...placeJson(place), delivery_address: letterhead?.deliverTo ?? null }
+      : placeJson(place);
   const today = indiaDate(now);
   return {
     consumables: view.consumables.map((consumable) => ({
@@ -227,7 +234,7 @@ export async function stockAnswer(c: Context<AppEnv>) {
       reorder_central: consumable.reorderCentral,
       reorder_store: consumable.reorderStore,
     })),
-    places: view.places.map(placeJson),
+    places: view.places.map(addressed),
     other_places: view.otherPlaces.map(placeJson),
     holdings: view.holdings.map((holding) => ({
       consumable_code: holding.code,

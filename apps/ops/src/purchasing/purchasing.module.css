@@ -31,3 +31,8 @@
   align-items: center;
   gap: var(--sp-8);
 }
+
+/* A delivery address as it prints, a line at a time. */
+.address {
+  white-space: pre-line;
+}

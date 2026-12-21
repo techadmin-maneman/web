@@ -109,6 +109,16 @@ export const purchasing = {
     send: "Draft order",
     drafted: "Drafted.",
     noItems: "This supplier lists nothing yet. Add its items in Settings, Suppliers.",
+    /** A line's hint where the supplier's item has no price yet. */
+    noPrice: "No price",
+    deliveredTo: "Delivered to",
+    /** A hub or stockroom with no delivery address yet, under Delivered to. */
+    notSet: "Not set",
+    unpriced: (item: string, supplier: string) =>
+      keptWhole(`${item} has no price from ${supplier}. Set its price on the supplier first.`),
+    /** Changing where an approved order goes, refused to one who may only draft. */
+    approvedOnly: "Only an Operations manager can change where an approved order goes.",
+    noAddress: (place: string) => keptWhole(`${place} has no delivery address. Set it in Stock, Places first.`),
   },
   /** The printed order (./OrderSheet.tsx): from us, to the supplier, and what to deliver where. */
   sheet: {

@@ -11,7 +11,7 @@ import { Button } from "@maneman/ui/Button";
 import { Field, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
-import { boxError, type Failure } from "@maneman/web-kit/refusal";
+import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
 import { inCurrency } from "@maneman/web-kit/money";
 import { useState, type ReactNode } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
@@ -24,6 +24,7 @@ import { ReceiveButtons, Receiving } from "./Receiving.tsx";
 import type { Order, Orders } from "./types.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
+import { ChoiceRow } from "@maneman/ui/RecordRows";
 import { FormActions } from "@maneman/ui/FormActions";
 import { purchasingApi } from "./purchasing-api.ts";
 import { textLinkLook } from "@maneman/ui/TextLink";
@@ -223,6 +224,47 @@ function Standing({ order }: { order: Order }) {
   );
 }
 
+/**
+ * Where the order is delivered and received, changed where it reads until something of it arrives: while drafted by
+ * whoever may draft, once approved only by whoever may approve.
+ */
+function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Orders) => void }) {
+  const { order, orders } = props;
+  const access = useAccess();
+  const drafted = order.state === "drafted";
+  const open = drafted || order.state === "approved" || order.state === "sent";
+  const mayChange =
+    open &&
+    access.mayCall("POST /api/purchase-orders/{id}/place") &&
+    (drafted || access.mayCall("POST /api/purchase-orders/{id}/approve"));
+  const places = orders.delivery_places.filter((each) => each.active || each.id === order.delivery_place_id);
+  const place = places.find((each) => each.id === order.delivery_place_id);
+  const errors = {
+    ...copy.errors,
+    not_permitted: drafted ? copy.errors.not_permitted : copy.draft.approvedOnly,
+    delivery_place_id: copy.draft.noAddress(place?.name ?? ""),
+  };
+  return (
+    <div className={form.record}>
+      <ChoiceRow
+        label={copy.draft.deliveredTo}
+        value={order.delivery_place_id}
+        choices={places.map((each) => [each.id, each.name] as const)}
+        mayChange={mayChange}
+        save={async (chosen) => {
+          const answer = await purchasingApi.moveDelivery(order.id, chosen);
+          if (!answer.ok) {
+            const named = places.find((each) => each.id === chosen)?.name ?? "";
+            return errorText({ ...errors, delivery_place_id: copy.draft.noAddress(named) }, answer);
+          }
+          props.onRead(answer.body);
+          return null;
+        }}
+      />
+    </div>
+  );
+}
+
 export function OrderPanel({
   id,
   orders,
@@ -249,6 +291,7 @@ export function OrderPanel({
   return (
     <Panel id={id} opened titleId="order-panel" title={`${copy.number(order.number)} · ${supplier}`}>
       <Standing order={order} />
+      <DeliveredTo order={order} orders={orders} onRead={onRead} />
       <LinesTable orders={orders} order={order} />
       <Note>{totalWords(order.total - order.gst, order.gst, order.currency)}</Note>
       <Steps

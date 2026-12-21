@@ -26,6 +26,10 @@ export const stockPlaces = {
     name: "Name",
     under: "Under",
     open: "Open again",
+    deliveryAddress: "Delivery address",
+    notSet: "Not set",
+    /** Taking away the address of a place an order is still to arrive at. */
+    awaited: "An order is still to arrive here. Keep its address until it does.",
   },
   closing: {
     open: "Close place",
@@ -36,6 +40,7 @@ export const stockPlaces = {
   },
   errors: {
     name: "Another place has that name.",
+    delivery_address: "Give the address, 5 to 400 characters.",
     parent_id: "Choose an open place above it.",
     zone: "Choose a zone from the list.",
     city: "Choose a city from the list.",
