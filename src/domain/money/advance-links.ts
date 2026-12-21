@@ -449,8 +449,8 @@ export async function refundAdvancesOfFit(
 
 /**
  * Cancelled fits whose kept advance the request that cancelled them did not give back, ten minutes on, asked again as
- * that request would have, while the run's budget has the calls. One ops were told of is theirs and is not asked
- * again. Returns how many fits were asked for.
+ * that request would have, while the run's budget has the calls. One ops hold an open alert for is theirs and is not
+ * asked again. Returns how many fits were asked for.
  */
 export async function refundLeftAdvances(
   db: D1Database,
@@ -465,7 +465,7 @@ export async function refundLeftAdvances(
        WHERE f.status = 'cancelled' AND ${KEPT_ADVANCE}
          AND EXISTS (SELECT 1 FROM visit_changes c
            WHERE c.appointment_id = f.id AND c.kind = 'cancelled' AND c.created_at <= ?1)
-         AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id)
+         AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id AND resolved_at IS NULL)
        LIMIT ?2`,
     )
     .bind(new Date(now.getTime() - 10 * 60_000).toISOString(), 10)
