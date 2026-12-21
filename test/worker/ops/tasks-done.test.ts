@@ -5,13 +5,15 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { exitStatement, type TaskExitAct } from "../../../src/domain/ops/task-exits.ts";
+import { recordTaskSpans } from "../../../src/domain/ops/task-spans.ts";
 import type { Task } from "../../../src/domain/ops/tasks.ts";
 import type { App } from "../../../src/http/context.ts";
 import { DEPARTMENTS } from "../../../src/policy/access.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
 import { aPerson, anAddress, aTechnician } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
-import { appFor, captureLogs, fakeDependencies, markDatabase, request } from "../helpers.ts";
+import { createLogger } from "../../../src/log.ts";
+import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person } from "./staff-fixtures.ts";
 
 const ROHIT = "11111111-1111-4111-8111-111111115501";
@@ -216,6 +218,50 @@ describe("the tasks done", () => {
     expect(await hows("group=kit_request")).toEqual([null]);
     // The page's own city, as the board is read in it.
     expect(await hows("city=Delhi")).toEqual(["chat_replied"]);
+  });
+
+  it("names the client of a span that carries one, and nobody for an older span or the look's exit for it", async () => {
+    const span = (id: string, personId: string | null, closedAt: string | null) =>
+      writeRow(
+        "task_spans",
+        { id, task_group: "recall_call", subject_id: id, episode: "", city: "Gurgaon", person_id: personId },
+        { opened_at: "2026-09-16T05:00:00Z", closed_at: closedAt },
+      );
+    await span("s3", ZOYA, "2026-09-16T06:00:00Z");
+    await span("s4", null, null);
+    await recordTaskSpans(env.DB, { tasks: [], truncated: false }, { now: NOW, lapseDays: 60, log: createLogger() });
+
+    const done = await doneFor(everyone(), `${WEEK}&group=recall_call`);
+
+    expect(done.tasks.map(({ person, erased, detail, how, by }) => ({ person, erased, detail, how, by }))).toEqual([
+      { person: null, erased: false, detail: null, how: "other", by: { kind: "system" } },
+      { person: { id: ZOYA, name: "Zoya Kapadia" }, erased: false, detail: null, how: null, by: null },
+    ]);
+    const before = await doneFor(everyone(), `${WEEK}&group=kit_request`);
+    expect(before.tasks[0]).toMatchObject({ person: null, erased: false, detail: null });
+  });
+
+  it("gives the first 200, newest first, and says more left", async () => {
+    const many = Array.from({ length: 201 }, (_, at) =>
+      task("lead_chat", `m${String(at)}`, { id: ZOYA, name: "Zoya Kapadia" }),
+    );
+    await exitStatement(env.DB, many, { how: "chat_replied", by: NEHA, at: new Date("2026-09-21T06:00:00Z") }).run();
+
+    const done = await doneFor(everyone(), WEEK);
+
+    expect(done.tasks).toHaveLength(200);
+    expect(done.tasks.every((each) => each.closed_at === "2026-09-21T06:00:00.000Z")).toBe(true);
+    expect(done.truncated).toBe(true);
+  });
+
+  it("refuses a login with no View on Tasks", async () => {
+    await enforce();
+    await listStaff("new.joiner@maneman.in", []);
+
+    const answer = await request(opsAs(person("new.joiner@maneman.in")), `/api/tasks/done?${WEEK}`);
+
+    expect(answer.status).toBe(403);
+    expect(await answer.json()).toMatchObject({ error: { code: "not_permitted" } });
   });
 
   it("keeps a city's login to its own city's tasks", async () => {
