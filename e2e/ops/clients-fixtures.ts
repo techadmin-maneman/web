@@ -55,6 +55,7 @@ export const NO_CUSTOM_ORDERS = {
   orders: [],
   suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD" }],
   profile_ready: true,
+  paid_first_fit: false,
 } satisfies OpsReply<"/api/clients/{id}/custom-orders">;
 
 export const FIND = "POST /api/clients/find" as const satisfies Call;

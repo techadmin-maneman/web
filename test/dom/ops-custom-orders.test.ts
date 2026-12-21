@@ -34,6 +34,7 @@ const ORDER = {
   short_url: null,
   link_sent_at: null,
   paid_at: null,
+  paid_by: null,
   po_number: null,
   po_id: null,
   piece_at: null,
@@ -45,6 +46,7 @@ const BOOK = {
   orders: [ORDER],
   suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD" }],
   profile_ready: true,
+  paid_first_fit: false,
 };
 
 /** Who is signed in: unknown, so every action is shown and the API refuses what it must. */
@@ -212,7 +214,14 @@ describe("the client’s custom orders", () => {
   });
 
   it("refunds a paid order in full for the reason chosen, and says when that reason does not hold", async () => {
-    const paid = { ...ORDER, status: "ordered", paid_at: "2026-09-21T06:00:00.000Z", po_number: 3, po_id: "po-3" };
+    const paid = {
+      ...ORDER,
+      status: "ordered",
+      paid_at: "2026-09-21T06:00:00.000Z",
+      paid_by: "razorpay",
+      po_number: 3,
+      po_id: "po-3",
+    };
     let shown: object = paid;
     vi.stubGlobal(
       "fetch",

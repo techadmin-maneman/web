@@ -8373,7 +8373,7 @@ The client's custom orders, and the suppliers one may be raised with
 
 ### POST /api/clients/{id}/custom-orders
 
-A custom order raised to the client's profile, and its payment link sent
+A custom order raised to the client's profile, and its payment link sent; free and ordered at once for a client with a paid first fit
 
 Request body:
 
@@ -8391,7 +8391,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names profile for a hair profile missing part of the spec, or supplier_id for no active supplier
+**400**: invalid_request: fields names profile for a hair profile missing part of the spec, supplier_id for no active supplier, or amount for 0 where the client has no paid first fit
 
 ```json
 {
@@ -59282,6 +59282,21 @@ Request body:
               "null"
             ]
           },
+          "paid_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "free",
+              "razorpay",
+              "upi",
+              "bank_transfer",
+              "cash",
+              null
+            ],
+            "description": "How it was paid: free with the client's paid first fit, by its link, or by hand; null until paid."
+          },
           "po_number": {
             "type": [
               "integer",
@@ -59326,6 +59341,7 @@ Request body:
           "short_url",
           "link_sent_at",
           "paid_at",
+          "paid_by",
           "po_number",
           "po_id",
           "piece_at",
@@ -59358,12 +59374,17 @@ Request body:
     "profile_ready": {
       "type": "boolean",
       "description": "Whether the client's hair profile holds every part of the spec an order is made to."
+    },
+    "paid_first_fit": {
+      "type": "boolean",
+      "description": "Whether the client has a paid first fit, so an order raised now is free and ordered at once."
     }
   },
   "required": [
     "orders",
     "suppliers",
-    "profile_ready"
+    "profile_ready",
+    "paid_first_fit"
   ]
 }
 ```
@@ -59409,9 +59430,9 @@ Request body:
     },
     "amount": {
       "type": "integer",
-      "minimum": 100,
+      "minimum": 0,
       "maximum": 100000000,
-      "description": "What the client pays, in paise."
+      "description": "What the client pays, in paise: at least 100, or 0 for a client with a paid first fit. Kept as 0 for one whatever is sent."
     },
     "promised_on": {
       "type": [

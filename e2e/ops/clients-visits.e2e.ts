@@ -623,6 +623,7 @@ test.describe("the client’s custom orders", () => {
           short_url: "https://rzp.io/i/abc",
           link_sent_at: "2027-09-22T05:12:00.000Z",
           paid_at: null,
+          paid_by: null,
           po_number: null,
           po_id: null,
           piece_at: null,

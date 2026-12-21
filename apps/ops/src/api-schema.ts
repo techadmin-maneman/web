@@ -6234,7 +6234,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** A custom order raised to the client's profile, and its payment link sent */
+        /** A custom order raised to the client's profile, and its payment link sent; free and ordered at once for a client with a paid first fit */
         post: {
             parameters: {
                 query?: never;
@@ -6259,7 +6259,7 @@ export interface paths {
                         "application/json": components["schemas"]["ClientCustomOrders"];
                     };
                 };
-                /** @description invalid_request: fields names profile for a hair profile missing part of the spec, or supplier_id for no active supplier */
+                /** @description invalid_request: fields names profile for a hair profile missing part of the spec, supplier_id for no active supplier, or amount for 0 where the client has no paid first fit */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -37733,6 +37733,11 @@ export interface components {
                 short_url: string | null;
                 link_sent_at: string | null;
                 paid_at: string | null;
+                /**
+                 * @description How it was paid: free with the client's paid first fit, by its link, or by hand; null until paid.
+                 * @enum {string|null}
+                 */
+                paid_by: "free" | "razorpay" | "upi" | "bank_transfer" | "cash" | null;
                 po_number: number | null;
                 /** @description Its purchase order, to open on Purchasing; null until paid. */
                 po_id: string | null;
@@ -37747,6 +37752,8 @@ export interface components {
             }[];
             /** @description Whether the client's hair profile holds every part of the spec an order is made to. */
             profile_ready: boolean;
+            /** @description Whether the client has a paid first fit, so an order raised now is free and ordered at once. */
+            paid_first_fit: boolean;
         };
         CustomOrderRefund: {
             /** @enum {string} */
@@ -37756,7 +37763,7 @@ export interface components {
             supplier_id: string;
             /** @description One piece from the supplier, in its currency's smallest unit. */
             supplier_price: number;
-            /** @description What the client pays, in paise. */
+            /** @description What the client pays, in paise: at least 100, or 0 for a client with a paid first fit. Kept as 0 for one whatever is sent. */
             amount: number;
             /** Format: date */
             promised_on: string | null;
