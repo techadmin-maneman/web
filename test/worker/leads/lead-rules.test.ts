@@ -6,13 +6,16 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { giveLeadOwners, growthTeam, leadsLeftBehind } from "../../../src/domain/leads/lead-owners.ts";
 import { leadStopStatements } from "../../../src/domain/leads/stopped.ts";
-import { aLead, aPerson, aVisit } from "../fixtures/index.ts";
+import { addDays, indiaDate } from "../../../src/lib/india-time.ts";
+import { aLead, aPerson, aVisit, keepUpVisits } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { appFor, fakeDependencies, fakeQueue, LOCAL_SETTINGS, NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import {
   aChatWith,
   aFormLead,
   ago,
+  aPersonsId,
   contact,
   growthTeamOfTwo,
   inDays,
@@ -413,5 +416,122 @@ describe("a follow-up due", () => {
     await aChatWith(answered, [1, OURS]);
     await aChatWith(before, [800, OURS]);
     expect(await tasks("lead_follow_up")).toEqual([before]);
+  });
+});
+
+const DAY = 24 * 60;
+
+/** A task of the lead's: its row on the board, and whose it is. */
+interface Owed {
+  readonly subject: string;
+  readonly person: string;
+}
+
+/** A chat from the lead waiting on us five hours, their owner's or Care's as `owned` says. */
+async function aChatWaiting(owned: boolean): Promise<Owed> {
+  const person = await aFormLead(400);
+  if (owned) await giveLeadOwners(env.DB, NOW);
+  const subject = await aChatWith(person, [300, THEIRS]);
+  await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?2 WHERE id = ?1")
+    .bind(subject, ago(300))
+    .run();
+  return { subject, person };
+}
+
+/** Each kind's task for a new lead, with a chat from them where a reply is what clears it. */
+const OWED = {
+  lead_follow_up: async (chat) => {
+    const person = await aFormLead(400);
+    await contact(person, { outcome: "no_answer", follow_up_at: inDays(0.1) });
+    if (chat) await aChatWith(person, [30, THEIRS]);
+    return { subject: person, person };
+  },
+  consultation_request: async () => {
+    const person = await aPersonsId();
+    const asked = { pincode: "122018", requested_date: inDays(2).slice(0, 10), requested_window: "morning" };
+    await writeRow(
+      "consultation_requests",
+      { id: `cr-${person}`, person_id: person, ...asked, created_at: ago(4) },
+      {},
+    );
+    return { subject: `cr-${person}`, person };
+  },
+  // Last serviced 40 days ago: due a service 10 days ago, and the call 3 days ago.
+  patch_service_due: async (chat) => {
+    const person = await aPersonsId({ created_at: ago(60 * DAY) });
+    const serviced = { last_service_date: addDays(indiaDate(NOW), -40), recorded_at: ago(60 * DAY) };
+    await writeRow("current_patches", { id: `cp-${person}`, person_id: person, kind: "silk", ...serviced }, {});
+    if (chat) await aChatWith(person, [30, THEIRS]);
+    return { subject: `cp-${person}`, person };
+  },
+  lead_to_contact: async (chat) => {
+    const person = await aFormLead(400);
+    if (chat) await aChatWith(person, [30, THEIRS]);
+    return { subject: person, person };
+  },
+  lead_chat: () => aChatWaiting(true),
+  unanswered_chat: () => aChatWaiting(false),
+  // Consulted ten days ago and not fitted.
+  first_fit_to_book: async () => {
+    const person = await aPersonsId({ created_at: ago(20 * DAY) });
+    await aVisit({ person_id: person, type: "consultation", status: "completed", window_start: ago(10 * DAY) });
+    await keepUpVisits();
+    return { subject: person, person };
+  },
+} satisfies Record<string, (chat: boolean) => Promise<Owed>>;
+
+const chatOf = async (person: string) =>
+  (await env.DB.prepare("SELECT id FROM conversations WHERE person_id = ?1").bind(person).first<string>("id")) ?? "";
+const called = (person: string) => contact(person, { outcome: "no_answer" });
+const replied = async (person: string) =>
+  post(neha(), `/api/conversations/${await chatOf(person)}/replies`, { text: "Calling you now." });
+const chatClosed = async (person: string) =>
+  post(neha(), `/api/conversations/${await chatOf(person)}/close`, { reason: "move_or_cancel" });
+const markedLost = (person: string) => post(neha(), `/api/clients/${person}/lost`, { lost_reason: "price" });
+
+const exitsWritten = async () =>
+  (await env.DB.prepare("SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits").all()).results;
+
+describe("a lead's task, as the action that resolves it takes it off the board", () => {
+  it.each([
+    ["lead_follow_up", "call_logged", called],
+    ["lead_follow_up", "chat_replied", replied],
+    ["lead_follow_up", "marked_lost", markedLost],
+    ["consultation_request", "marked_lost", markedLost],
+    ["patch_service_due", "call_logged", called],
+    ["patch_service_due", "chat_replied", replied],
+    ["patch_service_due", "marked_lost", markedLost],
+    ["lead_to_contact", "chat_replied", replied],
+    ["lead_chat", "chat_replied", replied],
+    ["lead_chat", "closed", chatClosed],
+    ["unanswered_chat", "call_logged", called],
+    ["first_fit_to_book", "marked_lost", markedLost],
+  ] as const)("%s leaves as %s, by whoever did it, and no one else's", async (group, how, act) => {
+    const chat = how === "chat_replied";
+    const [theirs, other] = [await OWED[group](chat), await OWED[group](chat)];
+    expect((await tasks(group)).sort()).toEqual([theirs.subject, other.subject].sort());
+    // What the tasks were set up by wrote exits of its own.
+    await env.DB.prepare("DELETE FROM task_exits").run();
+
+    expect((await act(theirs.person)).status).toBeLessThan(300);
+
+    expect(await tasks(group)).toEqual([other.subject]);
+    const written = await exitsWritten();
+    expect(written.filter((exit) => exit.task_group === group)).toEqual([
+      { task_group: group, subject_id: theirs.subject, person_id: theirs.person, how, closed_by: NEHA },
+    ]);
+    expect(written.filter((exit) => exit.person_id !== theirs.person)).toEqual([]);
+  });
+
+  it("gives a follow-up set again on the call no exit, as a task of its own", async () => {
+    const { person } = await OWED.lead_follow_up(false);
+    const first = await env.DB.prepare("SELECT at FROM lead_follow_ups WHERE person_id = ?1").bind(person).first("at");
+    await env.DB.prepare("DELETE FROM task_exits").run();
+
+    await contact(person, { outcome: "no_answer", follow_up_at: inDays(0.2) });
+
+    expect(await tasks("lead_follow_up")).toEqual([person]);
+    const exits = await env.DB.prepare("SELECT episode, how FROM task_exits WHERE task_group = 'lead_follow_up'").all();
+    expect(exits.results).toEqual([{ episode: first, how: "call_logged" }]);
   });
 });

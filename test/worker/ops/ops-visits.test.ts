@@ -3,7 +3,8 @@
 // credit pays for, and a consultation and fit in one visit are booked at once. NOW is Monday 21 September 2026,
 // 12 noon in India, so the first bookable day is Tuesday the 22nd. Every name, number and price is made up.
 
-import { aGenericFirstFit, aHold, aLead, aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, aHold, aLead, aPackage, aPerson, keepUpVisits } from "../fixtures/index.ts";
+import { AT, writeRow } from "../fixtures/rows.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { nameForBooking } from "../../../src/domain/clients/client-names.ts";
@@ -119,6 +120,65 @@ describe("POST /api/visits: what is booked at once", () => {
       { task_group: "lead_to_contact", subject_id: ROHIT, how: "visit_booked", closed_by: "ops@localhost" },
     ]);
   });
+
+  // Each written for Rohit and for another client; booking Rohit's consultation takes his alone off the board.
+  const OWED = {
+    lead_follow_up: async (person) => {
+      const at = new Date(NOW.getTime() - 60 * 60_000).toISOString();
+      const set = { why: "contact", set_by: "ops@localhost", set_at: "2026-09-18T06:30:00.000Z" };
+      await writeRow("lead_follow_ups", { person_id: person, at, ...set }, {});
+      return person;
+    },
+    consultation_request: async (person) => {
+      const asked = { pincode: "122018", requested_date: WEDNESDAY, requested_window: "morning" };
+      await writeRow("consultation_requests", { id: `cr-${person}`, person_id: person, ...asked, created_at: AT }, {});
+      return `cr-${person}`;
+    },
+    // Last serviced 40 days ago, as recorded 60 days ago: the call it is due came up three days ago.
+    patch_service_due: async (person) => {
+      const serviced = { last_service_date: "2026-08-12", recorded_at: "2026-07-23T06:30:00.000Z" };
+      await writeRow("current_patches", { id: `cp-${person}`, person_id: person, kind: "silk", ...serviced }, {});
+      return `cp-${person}`;
+    },
+    first_fit_to_book: async (person) => {
+      await visit(person, "consultation", "completed", "2026-09-01T06:30:00.000Z", IMRAN);
+      await keepUpVisits();
+      return person;
+    },
+  } satisfies Record<string, (person: string) => Promise<string>>;
+
+  it.each(Object.entries(OWED))(
+    "takes a client's %s off the board as booked, by whoever booked, and no one else's",
+    async (group, owe) => {
+      await rohit();
+      const theirs = await owe(ROHIT);
+      const other = await owe((await aPerson({ name: "Kabir Sood" })).id ?? "");
+      const board = async () => {
+        const tasks = await (
+          await request(opsApp(), "/api/tasks")
+        ).json<{ groups: { group: string; tasks: { id: string }[] }[] }>();
+        return (
+          tasks.groups
+            .find((each) => each.group === group)
+            ?.tasks.map(({ id }) => id)
+            .sort() ?? []
+        );
+      };
+      expect(await board()).toEqual([theirs, other].sort());
+
+      const answer = await book({ client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning" });
+
+      expect(answer.status).toBe(201);
+      expect(await board()).toEqual([other]);
+      const exits = await env.DB.prepare(
+        "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+      ).all();
+      expect(exits.results.filter((exit) => exit.task_group === group)).toEqual([
+        { task_group: group, subject_id: theirs, person_id: ROHIT, how: "visit_booked", closed_by: "ops@localhost" },
+      ]);
+      expect(exits.results.filter((exit) => exit.person_id !== ROHIT)).toEqual([]);
+    },
+  );
 
   it("books with the technician ops chose, and refuses them in a window they are busy in", async () => {
     await rohit("fitted");

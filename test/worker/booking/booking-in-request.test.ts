@@ -23,7 +23,7 @@ import {
   withProof,
 } from "../helpers.ts";
 import { technician } from "../clients.ts";
-import { aLead } from "../fixtures/index.ts";
+import { aGenericFirstFit, aLead, aPerson, aVisit, keepUpVisits } from "../fixtures/index.ts";
 import {
   PERSON,
   at,
@@ -178,6 +178,44 @@ describe("a free booking", () => {
     expect(exits.results).toEqual([
       { task_group: "lead_to_contact", subject_id: NEWCOMER, how: "visit_booked", closed_by: "client" },
     ]);
+  });
+
+  it("takes the first fit a client consulted was to book off the board as booked, by the client, no one else's", async () => {
+    await signedInClient(PERSON, "+919810000001", "Rohit Malhotra");
+    const other = (await aPerson({ name: "Kabir Sood" })).id ?? "";
+    const consulted = { type: "consultation", status: "completed", window_start: "2026-09-01T06:30:00.000Z" };
+    for (const person of [PERSON, other]) await aVisit({ person_id: person, ...consulted });
+    await keepUpVisits();
+    await aGenericFirstFit();
+    const toBook = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
+        .filter((task) => task.group === "first_fit_to_book")
+        .map((task) => task.id)
+        .sort();
+    expect(await toBook()).toEqual([PERSON, other].sort());
+
+    const ordered = await heldAndOrdered({
+      type: "first_fit",
+      tier: "standard",
+      date: "2026-09-24",
+      window: "morning",
+    });
+    await webhook("payment.captured", "evt_paid", payment("pay_1", ordered));
+
+    expect(await toBook()).toEqual([other]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results.filter((exit) => exit.task_group === "first_fit_to_book")).toEqual([
+      {
+        task_group: "first_fit_to_book",
+        subject_id: PERSON,
+        person_id: PERSON,
+        how: "visit_booked",
+        closed_by: "client",
+      },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id !== PERSON)).toEqual([]);
   });
 
   // A client is given a Care person at their first booking where no chat has given one (ADR 0131).
