@@ -7,10 +7,14 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { agreeToAddOn } from "../../../src/domain/money/add-on-links.ts";
+import { paymentLinksOf } from "../../../src/domain/money/client-billing.ts";
+import { owedPayments } from "../../../src/domain/money/one-visit-money.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { sendUnsentLinks } from "../../../src/domain/money/payment-links.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aHold, aPaymentLink } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
@@ -238,5 +242,28 @@ describe("its link paid", () => {
       { code: DYE.code, link: { paid: true } },
       { code: SCALP.code, link: { paid: false } },
     ]);
+  });
+});
+
+describe("its link unpaid", () => {
+  const owedTasks = async () =>
+    (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
+      .filter((task) => task.group === "payment_owed")
+      .map((task) => (task.facts as { product: string }).product);
+  const owedInTheApp = async () => (await owedPayments(env.DB, PERSON)).map((owed) => owed.product);
+
+  it("waits on Home while the visit is under way, then is owed by the add-on's name beside the visit's own", async () => {
+    await theVisit(DYE.code);
+    await aPaymentLink({ appointment_id: JOB, tier: "standard" });
+    await (await theirApp()).agree(DYE.code, DYE.price.amount);
+    const own = (await owedInTheApp())[0];
+    expect(await owedInTheApp()).toEqual([own]);
+    expect(await owedTasks()).toHaveLength(1);
+    expect((await paymentLinksOf(env.DB, PERSON, NOW)).map((link) => link.product)).toContain(DYE.name);
+
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
+    expect(await owedInTheApp()).toEqual([own, DYE.name]);
+    expect(await owedTasks()).toEqual(expect.arrayContaining([DYE.name]));
+    expect(await owedTasks()).toHaveLength(2);
   });
 });

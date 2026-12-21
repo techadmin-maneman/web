@@ -456,23 +456,26 @@ export const QUEUES: readonly Queue[] = [
   },
   // A one visit's payment link still unpaid (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md): whether
   // Razorpay sent it, has still to, refused it or it has closed unpaid; what it asks for in paise; its address, "-"
-  // until it has one; and the product, by name. It waits from the close that asked for it, and goes once Razorpay's
-  // webhook says it is paid. A service of the client's own hair patch sends its link before the work (ADR 0425), so one
-  // sent is nothing to chase while that visit is under way. The index on the links still unpaid reads only those.
+  // until it has one; and the product, by name, an add-on's own name for its link. It waits from the close that asked
+  // for it, and goes once Razorpay's webhook says it is paid. A service of the client's own hair patch (ADR 0425) and an
+  // add-on agreed on the day (ADR 0428) send their link before the close, so one sent is nothing to chase while that
+  // visit is under way. The index on the links still unpaid reads only those.
   {
     group: "payment_owed",
     sql: `SELECT 'payment_owed' AS "group", l.id AS id, a.person_id AS person_id, pe.name AS person_name,
          CASE WHEN l.refused_at IS NOT NULL THEN 'refused' WHEN l.sent_at IS NULL THEN 'unsent'
               WHEN COALESCE(l.closes_at <= ?2, l.sent_at <= ?1) THEN 'closed' ELSE 'sent' END
-           || ' ' || l.amount || ' ' || COALESCE(l.short_url, '-') || ' ' || COALESCE(s.name, l.tier) AS detail,
+           || ' ' || l.amount || ' ' || COALESCE(l.short_url, '-') || ' ' || COALESCE(o.name, s.name, l.tier) AS detail,
          json_object('state', CASE WHEN l.refused_at IS NOT NULL THEN 'refused' WHEN l.sent_at IS NULL THEN 'unsent'
               WHEN COALESCE(l.closes_at <= ?2, l.sent_at <= ?1) THEN 'closed' ELSE 'sent' END,
-           'amount', l.amount, 'url', l.short_url, 'product', COALESCE(s.name, l.tier), 'visit_id', a.id) AS facts,
+           'amount', l.amount, 'url', l.short_url, 'product', COALESCE(o.name, s.name, l.tier), 'visit_id', a.id) AS facts,
          l.created_at AS since, NULL AS due_by, '' AS episode
     FROM payment_links l JOIN appointments a ON a.id = l.appointment_id JOIN people pe ON pe.id = a.person_id
     LEFT JOIN services s ON s.kind = ${LINK_KIND} AND s.tier = l.tier
+    LEFT JOIN add_ons o ON o.code = l.add_on
    WHERE l.paid_at IS NULL AND l.cancelled_at IS NULL AND pe.erased_at IS NULL
-     AND NOT (l.tier = '${OWN_PATCH_TIER}' AND l.sent_at IS NOT NULL AND ${statusIn("a.status", VISIT_LIVE)})`,
+     AND NOT ((l.tier = '${OWN_PATCH_TIER}' OR l.add_on IS NOT NULL) AND l.sent_at IS NOT NULL
+              AND ${statusIn("a.status", VISIT_LIVE)})`,
     binds: (at) => [at.linksClosedIfSentBy, at.now],
   },
   // A visit paid by UPI at the visit, done and not yet recorded paid (docs/decisions/0209-paid-at-the-visit-by-upi.md):
