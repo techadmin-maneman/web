@@ -3227,6 +3227,76 @@
    "added": "2026-12-21",
    "ref": "test/node/apps/app/app-alert-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M336",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a part priced when it is added (an add-on on the day) and the terms that pay for the whole settled later (a credit or code agreed on the change): price every unagreed part again when the terms land, in the same batch; test the part added before and after",
+   "source": "PR 7 round 1 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/demo-to-service.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M337",
+   "class": "money",
+   "triggers": [
+    "money",
+    "code"
+   ],
+   "check": "automated",
+   "text": "a fixed-amount code taken off a whole that is split into lines (visit and add-ons): a code worth more than one line must come off the others, never leave a line below nothing; test a code larger than the first line",
+   "source": "PR 7 round 1 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/vendors/books-add-ons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M338",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a part taken off an order not yet paid (paid at the visit): lower what is asked for at its source in the same batch, and have every later reader (Books, refunds) tell a part taken off before payment from one taken off after",
+   "source": "PR 7 round 1 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/add-ons-taken-off.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M339",
+   "class": "words",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a label joined from two names that can be the same (a kind and a service named as its kind): say it once; test with the seeded names",
+   "source": "PR 7 round 1 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/node/apps/ops/ops-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M340",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row added inside a card that already pads its rows: measure its label's left against the rows above it in the e2e",
+   "source": "PR 7 round 1 review FAIL (UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/client-service-every.e2e.ts",
+   "automate": "visual"
   }
  ]
 }
