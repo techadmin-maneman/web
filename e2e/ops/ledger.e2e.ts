@@ -203,6 +203,40 @@ test("draws In the books beneath the status on a narrow laptop as its column doe
   await expectTableFits(page, payments.getByRole("table"));
 });
 
+test("keeps each Books badge beneath the status inside its cell on a narrow laptop, its longest words included", async ({
+  page,
+}) => {
+  const [refused, applied] = LEDGER.payments;
+  const waiting = (id: string, books: "invoice" | "not_applied", name: string) => ({
+    ...applied,
+    id,
+    reference: `MM-R-${id.slice(-2)}`,
+    person: { id: `22000000-0000-4000-8000-0000000000${id.slice(-2)}`, name },
+    kind: books === "not_applied" ? "custom_order" : "visit",
+    books,
+  });
+  const rows = [
+    refused,
+    waiting("6a000000-0000-4000-8000-000000000021", "invoice", "Ishaan Bhatnagar"),
+    waiting("6a000000-0000-4000-8000-000000000022", "not_applied", "Venkataraghavan Subramaniam"),
+  ];
+  await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: rows }) });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/ledger");
+  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  for (const words of [booksStatus.invoice, booksStatus.not_applied]) {
+    const badge = payments.getByText(words, { exact: true }).filter({ visible: true });
+    await expect(badge).toBeVisible();
+    const past = await badge.evaluate((drawn) => {
+      const cell = drawn.closest("td");
+      return cell === null ? Infinity : drawn.getBoundingClientRect().right - cell.getBoundingClientRect().right;
+    });
+    expect(past, `px "${words}" runs past its cell`).toBeLessThanOrEqual(0);
+  }
+  // A fifteen-letter surname alone still takes a phone-wide laptop window past its room.
+  await expectTableFits(page, payments.getByRole("table"), { to: 768 });
+});
+
 test("wraps a long refusal of Books' beneath its badge rather than squeeze a client's name", async ({ page }) => {
   const [refused, ...rest] = LEDGER.payments;
   const long = {

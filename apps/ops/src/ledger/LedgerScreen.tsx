@@ -169,8 +169,8 @@ function NextBeneath({
   if (once === undefined || words === GAP) return null;
   if (at + 1 === BOOKS) {
     return (
-      <CellDetail once={once} name={copy.payments.columns[BOOKS]}>
-        <BooksBadge books={row.books} refused={row.books_refused} beneath />
+      <CellDetail once={once}>
+        <BooksBadge books={row.books} refused={row.books_refused} named={copy.payments.columns[BOOKS]} />
       </CellDetail>
     );
   }

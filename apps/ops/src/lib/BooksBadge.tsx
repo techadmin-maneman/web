@@ -21,18 +21,28 @@ const TONES: Readonly<Record<BooksStatus, BadgeTone>> = {
 /** The words a record's Books status reads as, the empty string for one Books has no part in. */
 export const booksWords = (books: BooksStatus | "none"): string => (books === "none" ? "" : booksStatus[books]);
 
-/** `beneath`: drawn beneath another column's value, once its own column has given way. */
+/** `named`: drawn beneath another column's value under its column's name, once its own column has given way. */
 export function BooksBadge(props: {
   readonly books: BooksStatus | "none";
   readonly refused: string | null;
-  readonly beneath?: boolean;
+  readonly named?: string;
 }) {
   if (props.books === "none") return <NoValue />;
+  const badge = (
+    <Badge tone={TONES[props.books]} className={styles.wraps}>
+      {booksStatus[props.books]}
+    </Badge>
+  );
   return (
     <>
-      <Badge tone={TONES[props.books]} className={props.beneath === true ? styles.beneath : undefined}>
-        {booksStatus[props.books]}
-      </Badge>
+      {props.named === undefined ? (
+        badge
+      ) : (
+        <span className={styles.named}>
+          {`${props.named}: `}
+          {badge}
+        </span>
+      )}
       {props.books === "refused" && props.refused !== null && (
         <CellDetail>
           <span className={styles.said}>{`“${props.refused}”`}</span>
