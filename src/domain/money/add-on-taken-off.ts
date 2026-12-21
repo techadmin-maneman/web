@@ -4,15 +4,13 @@
 // sent again gives nothing back twice (docs/decisions/0100-a-refund-is-made-once.md); one Razorpay refuses, or will
 // not say it made, is left to ops, told once.
 
-import { rupees } from "@maneman/web-kit/money";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { sha256Hex } from "../../lib/hash.ts";
 import { VISIT_UNDER_WAY } from "../booking/add-ons-on-the-day.ts";
 import type { Asked } from "../booking/demo-to-service.ts";
-import { paymentsTab } from "../platform/alerts.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
-import { GIVEN_BACK } from "./payment-refunds.ts";
-import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
+import { giveBack, giveBackLink, TAKEN_COLUMNS, type Taken } from "./add-on-refunds.ts";
+import { refundReceipt } from "./refunds.ts";
 
 interface StandingRow {
   person_id: string;
@@ -40,26 +38,6 @@ function addOnOnVisit(db: D1Database, asked: Asked & { readonly code: string }):
     .first<StandingRow>();
 }
 
-/** A payment the client made, what is left of it in paise, and our ID for it; null for none taken. */
-interface Taken {
-  readonly id: string;
-  readonly razorpayPaymentId: string;
-  readonly left: number;
-}
-
-const TAKEN_COLUMNS = `p.id, p.razorpay_payment_id AS razorpayPaymentId, p.amount - ${GIVEN_BACK} AS left`;
-
-/** The payment that paid the add-on's own link. */
-function paidByLink(db: D1Database, razorpayPaymentId: string): Promise<Taken | null> {
-  return db
-    .prepare(
-      `SELECT ${TAKEN_COLUMNS} FROM payments p
-       WHERE p.razorpay_payment_id = ?1 AND ${statusIn("p.status", PAYMENT_TAKEN)}`,
-    )
-    .bind(razorpayPaymentId)
-    .first<Taken>();
-}
-
 /** The visit's own payment, which a booked add-on was paid with: never an add-on's link, nor a late fee. */
 function paidWithVisit(db: D1Database, appointmentId: string): Promise<Taken | null> {
   return db
@@ -73,50 +51,6 @@ function paidWithVisit(db: D1Database, appointmentId: string): Promise<Taken | n
     )
     .bind(appointmentId)
     .first<Taken>();
-}
-
-/** What to give back of a payment, and what to tell ops of it where Razorpay will not. */
-interface GivenBack {
-  readonly payment: Taken;
-  readonly amount: number;
-  readonly receipt: string;
-  readonly appointmentId: string;
-  readonly personId: string;
-  readonly what: string;
-}
-
-async function giveBack(db: D1Database, deps: ClosingDeps, back: GivenBack, now: Date): Promise<void> {
-  const amount = Math.min(back.amount, back.payment.left);
-  if (amount <= 0) return;
-  const refund = { amount, receipt: back.receipt, notes: { appointment_id: back.appointmentId } };
-  const outcome = await askRefund(deps.payments, back.payment.razorpayPaymentId, refund, { record: { db, now } });
-  if (outcome.kind === "refunded") {
-    deps.log.info("add_on_refunded", { appointment_id: back.appointmentId, amount });
-    return;
-  }
-  await deps.alertOnce({
-    key: `add_on_refund:${back.receipt}`,
-    message: refundLeftToOps(
-      outcome.kind,
-      `${rupees(amount)} for ${back.what}`,
-      back.payment.razorpayPaymentId,
-      amount,
-    ),
-    link: paymentsTab(back.personId),
-  });
-}
-
-/** All that is left of the payment that paid an add-on's own link, under that payment's own receipt. */
-async function giveBackLink(
-  db: D1Database,
-  deps: ClosingDeps,
-  link: Omit<GivenBack, "payment" | "amount" | "receipt"> & { readonly razorpayPaymentId: string },
-  now: Date,
-): Promise<void> {
-  const payment = await paidByLink(db, link.razorpayPaymentId);
-  if (payment === null) return;
-  const receipt = refundReceipt({ kind: "payment", paymentId: payment.id });
-  await giveBack(db, deps, { ...link, payment, amount: payment.left, receipt }, now);
 }
 
 /**

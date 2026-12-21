@@ -7,6 +7,7 @@ import { rupees } from "@maneman/web-kit/money";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
 import type { AlertOnce } from "../platform/alerts.ts";
+import { addOnsGoneWithVisit } from "./add-on-refunds.ts";
 import { restoreRedeemedIf } from "./credits.ts";
 import { CANNOT_SERVICE } from "../../policy/in-job-steps.ts";
 import { closeLinkUnpaid } from "./payment-link-close.ts";
@@ -63,7 +64,8 @@ export async function giveBackInFull(
 
 /**
  * A service closed as "Can't be serviced": the payment made for it goes back in full, or the credit it was booked on,
- * each once, and a link not yet paid closes; one had free by a code owes nothing.
+ * each once, and a link not yet paid closes; one had free by a code owes nothing. Its add-ons fall away with it, each
+ * link's payment given back apart from the visit's own.
  */
 export async function refundUnserviced(
   db: D1Database,
@@ -72,11 +74,15 @@ export async function refundUnserviced(
   now: Date,
 ): Promise<void> {
   await closeLinkUnpaid(db, deps, appointmentId, now);
+  await addOnsGoneWithVisit(db, deps, appointmentId, now);
   await restoreRedeemedIf(db, appointmentId, now, { sql: "TRUE", values: [] }).run();
   const paid = await db
     .prepare(
       `SELECT razorpay_payment_id FROM payments
        WHERE appointment_id = ?1 AND kind = 'visit' AND ${statusIn("status", PAYMENT_TAKEN)}
+         AND razorpay_payment_id NOT IN (
+           SELECT l.razorpay_payment_id FROM payment_links l
+           WHERE l.appointment_id = ?1 AND l.add_on IS NOT NULL AND l.razorpay_payment_id IS NOT NULL)
        ORDER BY status = 'refunded', created_at LIMIT 1`,
     )
     .bind(appointmentId)

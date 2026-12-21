@@ -1,11 +1,13 @@
 // An add-on the technician takes off their visit under way (src/domain/money/add-on-taken-off.ts,
 // src/routes/tech/jobs.add-ons.ts, docs/decisions/0428-add-ons.md): not yet agreed, it simply goes; its link not yet
 // paid closes, at Razorpay too; paid by its link, or booked and paid with the visit, its money goes back in full, once.
+// A visit closed as one that couldn't be serviced takes its add-ons with it (src/domain/money/visit-given-back.ts).
 // Run with two add-ons, dye and Scalp care. NOW is Monday 21 September 2026, 12 noon in India. Every name, number and
 // price here is made up.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { acceptOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { aHold, aPayment } from "../fixtures/index.ts";
@@ -152,6 +154,45 @@ describe("an add-on's link paid after it was taken off", () => {
       .run();
     expect((await addOnLinkPaid(payments, { visit: JOB, code: DYE.code, payment: "pay_dye_late" })).status).toBe(200);
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_dye_late", amount: DYE.price.amount }]);
+  });
+});
+
+describe("a service of their own patch that can't be serviced", () => {
+  it("gives back each add-on's link apart from the visit's own payment, closes one unpaid, and drops both, once", async () => {
+    job = await working("service", { payments });
+    await env.DB.prepare("UPDATE appointments SET tier = 'own_patch' WHERE id = ?1").bind(JOB).run();
+    await addOnsSet(NOW);
+    await acceptOwnPatch(env.DB, { personId: PERSON, wording: "2026-12-20", now: NOW });
+    await job.workTo("checklist");
+    for (const code of [DYE.code, SCALP.code]) {
+      expect((await job.post(`/api/tech/jobs/${JOB}/add-ons`, { code }, `event-add-${code}`)).status).toBe(201);
+      await theyAgree(code, (code === DYE.code ? DYE : SCALP).price.amount);
+    }
+    const dye = await linkPaid(DYE.code, DYE.price.amount);
+    // The visit's own payment came after dye's, so only telling the two apart picks the right one.
+    const visit = { razorpay_payment_id: "pay_own_1", kind: "visit", created_at: "2026-09-21T07:00:00.000Z" } as const;
+    await aPayment({ ...visit, appointment_id: JOB, person_id: PERSON, amount: 120_000 });
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO photo_sets (id, appointment_id, phase, created_at) VALUES ('ps1', ?1, 'after', ?2)",
+      ).bind(JOB, NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO photos (id, photo_set_id, angle, r2_key, content_type, bytes, taken_at, created_at)
+         VALUES ('ph1', 'ps1', 'hair', 'photos/ph1.jpg', 'image/jpeg', 10, ?1, ?1)`,
+      ).bind(NOW.toISOString()),
+    ]);
+    const close = { outcome: "partial", reason: "cannot_service", cannot_service: true };
+    expect((await job.post(`/api/tech/jobs/${JOB}/outcome`, close, "event-outcome-01")).status).toBe(202);
+    expect((await job.post(`/api/tech/jobs/${JOB}/outcome`, close, "event-outcome-01")).status).toBe(202);
+
+    expect(payments.made.refunds).toEqual([
+      { paymentId: dye.razorpay_payment_id, amount: DYE.price.amount },
+      { paymentId: "pay_own_1", amount: 120_000 },
+    ]);
+    const scalp = await linkOf(SCALP.code);
+    expect(scalp?.cancelled_at).toBe(NOW.toISOString());
+    expect(payments.made.cancelledLinks).toEqual([scalp?.razorpay_link_id]);
+    expect([await removedAt(DYE.code), await removedAt(SCALP.code)]).toEqual([NOW.toISOString(), NOW.toISOString()]);
   });
 });
 
