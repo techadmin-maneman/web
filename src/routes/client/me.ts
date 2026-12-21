@@ -63,7 +63,7 @@ import { clientPackage } from "../../domain/clients/client-package.ts";
 import { wornHairSystem } from "../../domain/clients/worn-hair-system.ts";
 import { theirPatchNow } from "../../domain/clients/worn-patches.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
-import { dyesFor } from "../../domain/booking/dye.ts";
+import { dyeFor, dyesFor } from "../../domain/booking/dye.ts";
 import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { partsOf } from "../../policy/packages.ts";
@@ -240,7 +240,9 @@ async function oneVisitOffered(
 ) {
   if (!types.includes("consultation") || !servesItself(c, "first_fit", true)) return null;
   const visit = await oneVisitOn(c.env.DB, on);
-  return visit === null ? null : { minutes: visit.minutes };
+  if (visit === null) return null;
+  const dye = await dyeFor(c.env.DB, { kind: "first_fit", tier: visit.tier, on: on.date, city: on.city });
+  return { minutes: visit.minutes, dye_minutes: dye?.minutes ?? null };
 }
 
 /** Whether the client's use of the app is measured, and the key PostHog measures them under while it is. */

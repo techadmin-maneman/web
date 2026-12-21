@@ -10811,10 +10811,22 @@ Request body:
                 "minutes": {
                   "type": "integer",
                   "description": "How long it is held: both visits'."
+                },
+                "dye_minutes": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Dye's minutes, where dye is offered with it (docs/decisions/0428-dye.md): no price before the consultation, as its price is paid with the fit; null where it is not."
                 }
               },
               "required": [
-                "minutes"
+                "minutes",
+                "dye_minutes"
               ],
               "additionalProperties": false
             },
@@ -11797,6 +11809,17 @@ Request body:
       ],
       "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
     },
+    "dye": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FitPrice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Dye booked with the visit, at its own price, which `price` holds (docs/decisions/0428-dye.md); null for none."
+    },
     "code": {
       "anyOf": [
         {
@@ -11821,6 +11844,7 @@ Request body:
     "price",
     "list_price",
     "parts",
+    "dye",
     "code"
   ],
   "additionalProperties": false

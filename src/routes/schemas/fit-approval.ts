@@ -65,6 +65,10 @@ export const ClientFitApprovalSchema = z
     parts: z.union([PricePartsSchema, z.null()]).openapi({
       description: "The price in its parts: the hair system, the code taken off it, and the package's service visit.",
     }),
+    dye: z.union([FitPriceSchema, z.null()]).openapi({
+      description:
+        "Dye booked with the visit, at its own price, which `price` holds (docs/decisions/0428-dye.md); null for none.",
+    }),
     code: z.union([z.string(), z.null()]).openapi({ description: "The discount code on the visit; null for none." }),
   })
   .strict()

@@ -186,17 +186,26 @@ export function withDye(
 
 /**
  * A service as it is held: grown by dye's minutes and price where dye is asked for, at its price on the day in the
- * client's city; null where dye is asked for and none is offered.
+ * client's city; null where dye is asked for and none is offered. A consultation and fit in one visit grows by the
+ * minutes only: nothing is paid at its booking, and the dye's price is owed with the fit (`dyeOwedWithFit`).
  */
 export async function heldWithDye(
   db: D1Database,
-  asked: { readonly personId: string; readonly type: VisitType; readonly date: string; readonly dye: boolean },
+  asked: {
+    readonly personId: string;
+    readonly type: VisitType;
+    readonly date: string;
+    readonly dye: boolean;
+    readonly oneVisit: boolean;
+  },
   service: { readonly minutes: number; readonly price: Price; readonly tier: string },
 ): Promise<{ readonly minutes: number; readonly price: Price; readonly dye?: Dye } | null> {
   if (!asked.dye) return service;
   const city = await cityOfPerson(db, asked.personId);
   const dye = await dyeFor(db, { kind: asked.type, tier: service.tier, on: asked.date, city });
-  return dye === null ? null : withDye(service, dye);
+  if (dye === null) return null;
+  const held = withDye(service, dye);
+  return asked.oneVisit ? { ...held, price: service.price } : held;
 }
 
 /**
@@ -214,4 +223,37 @@ export function bookedDye(db: D1Database, booked: { readonly holdId: string; rea
        ON CONFLICT (appointment_id) DO NOTHING`,
     )
     .bind(booked.holdId, booked.at);
+}
+
+/**
+ * Dye booked with a consultation and fit in one visit, owed with the fit once the client chooses their hair system
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md): at its price on the visit's day for the hair system fitted,
+ * or as booked while dye has no price that day. Null for a visit without dye, with it taken off, or not a one visit.
+ */
+export async function dyeOwedWithFit(
+  db: D1Database,
+  visit: { readonly appointmentId: string; readonly tier: string; readonly day: string },
+  city: string | null,
+): Promise<Dye | null> {
+  const [booked, priced] = await Promise.all([
+    db
+      .prepare(
+        `SELECT d.minutes, d.amount, d.amount_ex_gst, d.gst_percent FROM appointment_dyes d
+         JOIN appointments a ON a.id = d.appointment_id
+         WHERE d.appointment_id = ?1 AND d.agreed_at IS NOT NULL AND d.removed_at IS NULL AND a.one_visit IS NOT NULL`,
+      )
+      .bind(visit.appointmentId)
+      .first<{ minutes: number; amount: number; amount_ex_gst: number; gst_percent: number }>(),
+    dyeFor(db, { kind: "first_fit", tier: visit.tier, on: visit.day, city }),
+  ]);
+  if (booked === null) return null;
+  const { minutes, amount, amount_ex_gst, gst_percent } = booked;
+  return { minutes, price: priced?.price ?? { amount, amount_ex_gst, gst_percent } };
+}
+
+/** For the batch that closes a one visit that fitted nothing: its dye falls away with the fit, and nothing is owed. */
+export function dyeFallsAway(db: D1Database, appointmentId: string, at: string): D1PreparedStatement {
+  return db
+    .prepare("UPDATE appointment_dyes SET removed_at = COALESCE(removed_at, ?2) WHERE appointment_id = ?1")
+    .bind(appointmentId, at);
 }

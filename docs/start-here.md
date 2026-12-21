@@ -164,7 +164,7 @@ this map, or when the map names something that no longer exists.
   (Razorpay's payouts to the bank), `custom-order-links`,
   `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
-  system approved and paid for in the client's app before the fit, ADR 0358), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
+  system approved and paid for in the client's app before the fit, ADR 0358), `fitted-price` (what a one visit's fit costs, with any dye booked with it), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
   with nothing done gives back)
 - **Rules** (`src/policy/`): `prices`, `prepayment`, `pay-by-link`, `discount-codes`, `credit-reminders`,
   `fraud-holds`

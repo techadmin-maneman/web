@@ -345,7 +345,7 @@ export function registerClientBooking(app: App): void {
     }
     if (!isFullAddress(address)) return refuse(c, "address_required");
     if (!served) return refuse(c, "not_served");
-    const asHeld = await heldWithDye(c.env.DB, { personId, type, date, dye }, { ...service, price });
+    const asHeld = await heldWithDye(c.env.DB, { personId, type, date, dye, oneVisit }, { ...service, price });
     if (asHeld === null) return refuse(c, "not_bookable");
     const resumed =
       atCheckout === null ? null : await resumeAtCheckout(c.env.DB, atCheckout, { personId, now, inputs });

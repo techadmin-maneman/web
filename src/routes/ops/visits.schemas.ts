@@ -95,8 +95,8 @@ export const OpsAvailabilitySchema = z
     credits: z.number().int().openapi({ description: "The service-visit credits the client has to spend." }),
     dye: z.union([DyeOfferSchema, z.null()]).openapi({
       description:
-        "Dye offered with the service on the first day (docs/decisions/0428-dye.md): its minutes and price; null for a " +
-        "demo, a one visit, or while dye's price or minutes are not set.",
+        "Dye offered with the service on the first day (docs/decisions/0428-dye.md): its minutes and price, which a one " +
+        "visit pays with its fit; null for a demo, or while dye's price or minutes are not set.",
     }),
     owed: z.array(OwedSchema).openapi({
       description:

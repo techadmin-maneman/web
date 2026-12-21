@@ -253,7 +253,6 @@ export async function saleFor(
 ): Promise<{ ok: true; sale: Sale } | Refused> {
   if (!(await isClient(db, asked.personId))) return refused({ code: "not_found" });
   if (asked.oneVisit && asked.kind !== "first_fit") return refused({ code: "invalid_request", fields: ["one_visit"] });
-  if (asked.oneVisit && asked.dye === true) return refused({ code: "invalid_request", fields: ["dye"] });
   if (asked.oneVisit && !(ONE_VISIT_WINDOWS as readonly BookingWindow[]).includes(asked.window)) {
     return refused({ code: "invalid_request", fields: ["window"] });
   }
@@ -415,7 +414,8 @@ export async function holdForSale({
       window: asked.window,
       ...(asked.startsAt === null ? {} : { startsAt: asked.startsAt }),
       price: sale.price,
-      ...(sale.dye === null ? {} : { dye: soldDye(sale.dye, sale.price) }),
+      // A one visit pays nothing now, and its dye with the fit: the dye keeps its price for that.
+      ...(sale.dye === null ? {} : { dye: asked.oneVisit ? sale.dye : soldDye(sale.dye, sale.price) }),
       lateFee: sale.lateFee,
       terms: sale.terms,
       pincode: address?.pincode ?? null,

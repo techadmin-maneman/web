@@ -1,6 +1,6 @@
 // Dye in the booking sheet (docs/decisions/0428-dye.md): ticked onto the visit chosen above it, with how much longer
 // it makes the visit and what it costs, drawn only where the visit chosen is offered with dye; and at the review, its
-// price on its own line.
+// price on its own line. A consultation and fit in one visit shows no price, as none is told before the consultation.
 
 import { CARD_NOTE } from "@maneman/ui/ChoiceCard";
 import { capsLook } from "@maneman/ui/Caps";
@@ -27,7 +27,7 @@ export function DyeChoice({
   onChange,
 }: DyeTicked & {
   /** The visit chosen; nothing is drawn for none, nor for one not offered with dye. */
-  readonly chosen: OfferedService | null;
+  readonly chosen: (OfferedService & { readonly oneVisit?: true }) | null;
 }) {
   const dye = chosen?.dye ?? null;
   if (dye === null) return null;
@@ -47,7 +47,7 @@ export function DyeChoice({
                 <span className={bookingSheet.windowName}>{copy.dye}</span>
                 <span className={classes(bookingSheet.serviceTime, CARD_NOTE)}>{copy.dyeMinutes(dye.minutes)}</span>
               </span>
-              <span className={bookingSheet.windowName}>{rupees(dye.price.amount)}</span>
+              {chosen?.oneVisit !== true && <span className={bookingSheet.windowName}>{rupees(dye.price.amount)}</span>}
             </span>
           }
         />

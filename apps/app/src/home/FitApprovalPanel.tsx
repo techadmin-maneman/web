@@ -149,12 +149,16 @@ function useAnswers(visitId: string) {
   return { busy, tapped, failed, answered, approve, notThisOne };
 }
 
-/** What the price is made of, above Approve and pay: the hair system, the code off it, and the service visit. */
-function Parts({ parts }: { parts: PriceParts }) {
+/**
+ * What the price is made of, above Approve and pay: the hair system, the code off it, and the service visit; and dye
+ * booked with the visit, on its own line.
+ */
+function Parts({ parts, dye }: { parts: PriceParts; dye: Approval["dye"] }) {
   return (
     <div>
       <p className={styles.panelNote}>{booking.service.hairSystemPart(rupees(parts.hair_system.amount))}</p>
       <p className={styles.panelNote}>{booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}</p>
+      {dye !== null && <p className={styles.panelNote}>{booking.service.dyePart(rupees(dye.amount))}</p>}
     </div>
   );
 }
@@ -184,7 +188,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
           onSending={setCodeSending}
         />
       )}
-      {price !== null && price.amount > 0 && shown.parts !== null && <Parts parts={shown.parts} />}
+      {price !== null && price.amount > 0 && shown.parts !== null && <Parts parts={shown.parts} dye={shown.dye} />}
       {price === null ? (
         <p className={styles.panelLine}>{copy.unpriced}</p>
       ) : (

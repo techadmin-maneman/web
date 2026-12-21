@@ -29,7 +29,11 @@ export const oneVisitService = (offer: NonNullable<Me["booking"]["one_visit"]>):
   minutes: offer.minutes,
   price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 },
   parts: null,
-  dye: null,
+  // Dye's price is paid with the fit, and told only after the consultation, as the fit's is.
+  dye:
+    offer.dye_minutes === null
+      ? null
+      : { minutes: offer.dye_minutes, price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 } },
   oneVisit: true,
 });
 
@@ -38,8 +42,9 @@ export const oneVisitService = (offer: NonNullable<Me["booking"]["one_visit"]>):
  * first the console offers.
  */
 export const wantedOf = (service: SheetService, dyed = false): Wanted => {
-  if (service.oneVisit === true) return { type: service.type, oneVisit: true };
-  return { type: service.type, tier: service.tier, ...(dyed && service.dye !== null ? { dye: true } : {}) };
+  const dye = dyed && service.dye !== null ? { dye: true as const } : {};
+  if (service.oneVisit === true) return { type: service.type, oneVisit: true, ...dye };
+  return { type: service.type, tier: service.tier, ...dye };
 };
 
 /** The heading a service is listed under: its kind, the one visit's the consultation it begins as. */

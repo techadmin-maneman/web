@@ -107,7 +107,8 @@ const VisitToBookSchema = z
       .openapi({ description: "A consultation and fit in one visit: a first fit, morning or afternoon." }),
     code: z.string().min(1).max(40).optional().openapi({ description: "A discount code the client gave." }),
     dye: z.boolean().optional().openapi({
-      description: "Dye with the visit: availability's `dye`, its minutes and price added. Not with a one visit.",
+      description:
+        "Dye with the visit: availability's `dye`, its minutes and price added; a one visit's price is paid with its fit.",
     }),
     name: PersonNameSchema.optional().openapi({
       description: "The client's name, which a booking needs: for one who has given none, as they may on WhatsApp.",
@@ -129,7 +130,7 @@ const bookRoute = opsRoute({
   responses: {
     201: { description: "Booked, on its way, or waiting for the link to be paid", ...json(OpsBookingSchema) },
     400: errorResponse(
-      "invalid_request: a one visit that is not a first fit, or in the evening, or with dye; covers for nothing owed of the kind, or " +
+      "invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or " +
         "with a one visit or a code; name, for a client who has given none",
     ),
     404: errorResponse("not_found: no such client in the caller's cities, or one who has been erased"),
@@ -351,7 +352,7 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
   }
   const [reached, dye] = await Promise.all([
     routeReach(c).then((reach) => techniciansWithin(db, reach)),
-    oneVisit ? null : dyeFor(db, { kind, tier: service.tier, on: start, city }),
+    dyeFor(db, { kind, tier: service.tier, on: start, city }),
   ]);
   // Dye ticked, the visit is held for its minutes too, as booking it holds it.
   const held = query.dye === "true" && dye !== null ? { ...service, minutes: service.minutes + dye.minutes } : service;

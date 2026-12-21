@@ -74,9 +74,9 @@ function payLine(choice: Choice, offered: VisitAvailability, { covered, dyed }: 
 const footLine = (choice: Choice, prefill: Prefill, offered: VisitAvailability, paid: Parameters<typeof payLine>[2]) =>
   replacesLine(choice, prefill) + payLine(choice, offered, paid);
 
-/** Dye is ticked where it is offered with the visit chosen: never with a demo, nor a demo and fit together. */
+/** Dye is ticked where it is offered with the visit chosen: never with a demo alone. */
 const dyeOffered = (choice: Choice, offered: VisitAvailability) =>
-  kindOf(choice) !== "consultation" && choice !== "one_visit" && offered.dye !== null;
+  kindOf(choice) !== "consultation" && offered.dye !== null;
 
 /** What came of the booking: booked, on its way, or a link sent and the slot held until it closes. */
 function outcomeOf(booked: VisitBooked): string {

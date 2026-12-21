@@ -7458,6 +7458,8 @@ export interface components {
                 one_visit: {
                     /** @description How long it is held: both visits'. */
                     minutes: number;
+                    /** @description Dye's minutes, where dye is offered with it (docs/decisions/0428-dye.md): no price before the consultation, as its price is paid with the fit; null where it is not. */
+                    dye_minutes: number | null;
                 } | null;
                 /** @description What the app offers next, with nothing booked, for the booking sheet to open with: the first fit once the consultation is done, from the lead time and in the consultation's window; or the next service on its due day, in the last visit's window, or the replacement where the piece falls due first, on the earlier of its own due day and the service's (ADR 0086). */
                 next: {
@@ -7719,6 +7721,8 @@ export interface components {
             list_price: components["schemas"]["FitPrice"] | null;
             /** @description The price in its parts: the hair system, the code taken off it, and the package's service visit. */
             parts: components["schemas"]["PriceParts"] | null;
+            /** @description Dye booked with the visit, at its own price, which `price` holds (docs/decisions/0428-dye.md); null for none. */
+            dye: components["schemas"]["FitPrice"] | null;
             /** @description The discount code on the visit; null for none. */
             code: string | null;
         };

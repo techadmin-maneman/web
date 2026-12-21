@@ -37,6 +37,7 @@ const ASKED = {
   price: PRICE,
   list_price: PRICE,
   parts: partsOf(2_500_000),
+  dye: null,
   code: null,
 };
 const CHECKOUT = {

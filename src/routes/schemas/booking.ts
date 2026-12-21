@@ -217,7 +217,16 @@ export const BookingOfferSchema = z
       }),
     one_visit: z
       .union([
-        z.object({ minutes: z.number().int().openapi({ description: "How long it is held: both visits'." }) }).strict(),
+        z
+          .object({
+            minutes: z.number().int().openapi({ description: "How long it is held: both visits'." }),
+            dye_minutes: z.union([z.number().int(), z.null()]).openapi({
+              description:
+                "Dye's minutes, where dye is offered with it (docs/decisions/0428-dye.md): no price before the " +
+                "consultation, as its price is paid with the fit; null where it is not.",
+            }),
+          })
+          .strict(),
         z.null(),
       ])
       .openapi({

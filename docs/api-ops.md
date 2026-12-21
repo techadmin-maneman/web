@@ -3284,7 +3284,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: a one visit that is not a first fit, or in the evening, or with dye; covers for nothing owed of the kind, or with a one visit or a code; name, for a client who has given none
+**400**: invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or with a one visit or a code; name, for a client who has given none
 
 ```json
 {
@@ -50685,6 +50685,17 @@ Request body:
       ],
       "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
     },
+    "dye": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FitPrice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Dye booked with the visit, at its own price, which `price` holds (docs/decisions/0428-dye.md); null for none."
+    },
     "code": {
       "anyOf": [
         {
@@ -50709,6 +50720,7 @@ Request body:
     "price",
     "list_price",
     "parts",
+    "dye",
     "code"
   ],
   "additionalProperties": false
@@ -55796,7 +55808,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Dye offered with the service on the first day (docs/decisions/0428-dye.md): its minutes and price; null for a demo, a one visit, or while dye's price or minutes are not set."
+      "description": "Dye offered with the service on the first day (docs/decisions/0428-dye.md): its minutes and price, which a one visit pays with its fit; null for a demo, or while dye's price or minutes are not set."
     },
     "owed": {
       "type": "array",
@@ -56296,7 +56308,7 @@ Request body:
     },
     "dye": {
       "type": "boolean",
-      "description": "Dye with the visit: availability's `dye`, its minutes and price added. Not with a one visit."
+      "description": "Dye with the visit: availability's `dye`, its minutes and price added; a one visit's price is paid with its fit."
     },
     "name": {
       "type": "string",

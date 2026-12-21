@@ -92,21 +92,37 @@ describe("dye booked from the console", () => {
     expect(await refused.json()).toMatchObject({ error: { code: "not_bookable" } });
   });
 
-  it("is offered with a service, never with a demo or a one visit", async () => {
+  it("is offered with a fit, never with a demo alone", async () => {
     await rohit("consulted");
     await dyeSet();
     expect((await availability("kind=first_fit")).dye).toMatchObject({ minutes: 30, price: { amount: 80_000 } });
     expect((await availability("kind=consultation")).dye).toBeNull();
-    expect((await availability("kind=first_fit&one_visit=true")).dye).toBeNull();
-    const oneVisit = await book({
+    const demo = await book({ client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning", dye: true });
+    expect(demo.status).toBe(422);
+  });
+
+  it("books with a demo and fit together, its minutes held and nothing paid, its price kept for the fit", async () => {
+    await rohit("consulted");
+    await dyeSet();
+    const offered = await availability(`kind=first_fit&tier=${NATURAL.tier}&one_visit=true`);
+    expect(offered.dye).toMatchObject({ minutes: 30, price: { amount: 80_000 } });
+    const answer = await book({
       client: ROHIT,
       kind: "first_fit",
+      tier: NATURAL.tier,
       one_visit: true,
       date: WEDNESDAY,
       window: "morning",
       dye: true,
     });
-    expect(oneVisit.status).toBe(400);
+    expect(answer.status).toBe(201);
+    const body = await answer.json<{ hold_id: string; pays: string; service: { minutes: number } }>();
+    expect(body.pays).toBe("nothing");
+    expect(body.service.minutes).toBe(offered.service.minutes + 30);
+    expect(payments.made.links).toHaveLength(0);
+    expect((await holdOf(body.hold_id))?.amount).toBe(0);
+    expect(await dyeOfHold(body.hold_id)).toEqual({ dye_minutes: 30, dye_amount: 80_000, dye_gst_percent: 5 });
+    expect(await dyeOfVisit(body.hold_id)).toEqual({ added_from: "booking", minutes: 30, amount: 80_000 });
   });
 
   it("offers fewer starts once ticked, as each is held for the dye's minutes too", async () => {
