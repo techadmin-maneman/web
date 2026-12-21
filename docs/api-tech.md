@@ -6422,7 +6422,7 @@ Send the visit's client an advance link for a share of their recommended hair sy
 }
 ```
 
-**404**: not_found: no such job of this technician's
+**404**: not_found: no such job of this technician's, or not a demo closed as done
 
 ```json
 {
@@ -6580,7 +6580,7 @@ Text the visit's client their open advance link again, from the visit's close
 }
 ```
 
-**404**: not_found: no such job of this technician's
+**404**: not_found: no such job of this technician's, or not a demo closed as done
 
 ```json
 {

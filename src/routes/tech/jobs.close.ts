@@ -7,7 +7,7 @@
 import { z } from "@hono/zod-openapi";
 import { techRoute } from "../../http/session-routes.ts";
 import type { App } from "../../http/context.ts";
-import { workableJob } from "../../domain/field/workable-job.ts";
+import { type WorkableJob, workableJob } from "../../domain/field/workable-job.ts";
 import { linkOfAddOn } from "../../domain/money/add-on-links.ts";
 import { linkOfVisit, resendLink } from "../../domain/money/payment-links.ts";
 import { sendAdvanceLink } from "../../domain/money/advance-links.ts";
@@ -77,6 +77,10 @@ const resendAddOnRoute = techRoute({
   },
 });
 
+/** A job an advance is sent from: a demo closed as done, where the close shows its Advance section. */
+const demoDone = (job: WorkableJob) =>
+  job.type === "consultation" && job.oneVisit === null && job.status === "completed";
+
 const advanceRoute = techRoute({
   method: "post",
   path: "/api/tech/jobs/{id}/advance-link",
@@ -86,7 +90,7 @@ const advanceRoute = techRoute({
   responses: {
     200: { description: "What sending it came to", ...json(AdvanceSentSchema) },
     401: errorResponse("session_required; device_revoked; technician_inactive: ops switched the technician off"),
-    404: errorResponse("not_found: no such job of this technician's"),
+    404: errorResponse("not_found: no such job of this technician's, or not a demo closed as done"),
     503: errorResponse("unavailable: Razorpay did not make the link; try again in a minute"),
   },
 });
@@ -111,7 +115,7 @@ const advanceResendRoute = techRoute({
       ),
     },
     401: errorResponse("session_required; device_revoked; technician_inactive: ops switched the technician off"),
-    404: errorResponse("not_found: no such job of this technician's"),
+    404: errorResponse("not_found: no such job of this technician's, or not a demo closed as done"),
     429: errorResponse("rate_limited: texted three times today already"),
   },
 });
@@ -183,7 +187,7 @@ export function registerTechCloseActions(app: App): void {
   app.openapi(advanceRoute, async (c) => {
     const job = await workableJob(c.env.DB, c.req.valid("param").id);
     const { technicianId } = technicianOf(c);
-    if (job?.technicianId !== technicianId) return refuse(c, "not_found");
+    if (job?.technicianId !== technicianId || !demoDone(job)) return refuse(c, "not_found");
     const asked = { personId: job.personId, appointmentId: job.id, sentBy: technicianId };
     const sent = await sendAdvanceLink(c.env.DB, linkDepsOf(c), asked, c.var.deps.now());
     if (sent.kind === "not_found" || sent.kind === "unavailable") return refuse(c, sent.kind);
@@ -192,7 +196,7 @@ export function registerTechCloseActions(app: App): void {
 
   app.openapi(advanceResendRoute, async (c) => {
     const job = await workableJob(c.env.DB, c.req.valid("param").id);
-    if (job?.technicianId !== technicianOf(c).technicianId) return refuse(c, "not_found");
+    if (job?.technicianId !== technicianOf(c).technicianId || !demoDone(job)) return refuse(c, "not_found");
     const now = c.var.deps.now();
     if (!(await takeOne(c.env.DB, "advance_link_resend:visit", job.id, { now, settings: c.var.config.settings }))) {
       return refuse(c, "rate_limited");

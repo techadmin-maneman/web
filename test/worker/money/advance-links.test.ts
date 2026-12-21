@@ -77,6 +77,8 @@ beforeEach(async () => {
   await markDatabase();
   payments = createStubPayments();
   job = await working("consultation", { payments });
+  // A technician sends it from a demo closed as done.
+  await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
   // Rs. 45,000 the fit, with GST.
   await aPackage({ code: "natural", name: "Mane Man Natural", firstFit: 3_813_559, gstPercent: 18 });
 });
@@ -125,6 +127,11 @@ describe("an advance link", () => {
     expect((await answer.json<Sent>()).amount).toBe(advance?.amount);
 
     await env.DB.prepare("UPDATE advance_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    const status = (to: string) =>
+      env.DB.prepare("UPDATE appointments SET status = ?2 WHERE id = ?1").bind(JOB, to).run();
+    await status("in_progress");
+    expect((await fromVisit(undefined, "advance-3")).status).toBe(404);
+    await status("completed");
     await env.DB.prepare("UPDATE appointments SET technician_id = ?2 WHERE id = ?1").bind(JOB, SAMEER).run();
     expect((await fromVisit(undefined, "advance-2")).status).toBe(404);
     expect((await advances()).results).toHaveLength(1);
@@ -208,6 +215,7 @@ describe("an advance link", () => {
     expect((await (await fromConsole()).json<Sent>()).outcome).toBe("open");
 
     // Taken off a fit, it holds the next until that fit is done.
+    await env.DB.prepare("UPDATE appointments SET status = 'scheduled' WHERE id = ?1").bind(JOB).run();
     await env.DB.prepare("UPDATE advance_links SET fit_id = ?1").bind(JOB).run();
     expect((await (await fromConsole()).json<Sent>()).outcome).toBe("open");
     await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();

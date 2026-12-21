@@ -14789,7 +14789,7 @@
             }
           },
           "404": {
-            "description": "not_found: no such job of this technician's",
+            "description": "not_found: no such job of this technician's, or not a demo closed as done",
             "content": {
               "application/json": {
                 "schema": {
@@ -14971,7 +14971,7 @@
             }
           },
           "404": {
-            "description": "not_found: no such job of this technician's",
+            "description": "not_found: no such job of this technician's, or not a demo closed as done",
             "content": {
               "application/json": {
                 "schema": {

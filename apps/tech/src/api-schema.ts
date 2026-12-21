@@ -4587,7 +4587,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no such job of this technician's */
+                /** @description not_found: no such job of this technician's, or not a demo closed as done */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -4697,7 +4697,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no such job of this technician's */
+                /** @description not_found: no such job of this technician's, or not a demo closed as done */
                 404: {
                     headers: {
                         [name: string]: unknown;
