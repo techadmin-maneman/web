@@ -3300,6 +3300,20 @@
    "added": "2026-12-21",
    "ref": "test/worker/money/payment-ledger.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M341",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a badge or line drawn beneath another column's value is measured against its own cell with a long name squeezing the table, at each width from the column's breakpoint up; a table-fit sweep with zero overflow does not see a child clipped inside its cell",
+   "source": "PR 13 review round 2 prep on e5862188f (found before the review)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/ledger.e2e.ts",
+   "automate": "test"
   }
  ]
 }
