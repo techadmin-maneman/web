@@ -39,6 +39,8 @@ import { RefundPayment } from "./RefundPayment.tsx";
 
 const copy = clients.payments;
 const linkCopy = clients.links;
+/** The Payment links panel's heading, where the focus lands when the button that changed it goes. */
+export const LINKS_TITLE_ID = "client-links";
 const invoiceCopy = clients.invoices;
 
 /** What a row was for: the visit it paid for, or the booking that is to be one, with its day; a late fee, or a refund. */
@@ -218,7 +220,7 @@ function LinkTable({ links }: { links: readonly ClientPaymentLink[] }) {
   if (links.length === 0) return <EmptyState look="panel" line={linkCopy.none} />;
   return (
     <>
-      <TableScroll labelledBy="client-links">
+      <TableScroll labelledBy={LINKS_TITLE_ID}>
         <Table>
           <thead>
             <tr>
@@ -326,7 +328,7 @@ export function MoneyRecords({
         <PaymentTable payments={payments} />
       </Panel>
       {(links.length > 0 || linkActions !== undefined) && (
-        <Panel titleId="client-links" title={linkCopy.title} actions={linkActions}>
+        <Panel titleId={LINKS_TITLE_ID} title={linkCopy.title} actions={linkActions}>
           <LinkTable links={links} />
         </Panel>
       )}

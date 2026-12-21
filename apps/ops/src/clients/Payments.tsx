@@ -12,7 +12,8 @@ import { Toast } from "@maneman/ui/Toast";
 import { Field, ChoiceGroup, Radio, TextInput } from "@maneman/ui/Field";
 import { errorText } from "@maneman/web-kit/refusal";
 import { longDate } from "@maneman/web-kit/dates";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { focusIfLost } from "@maneman/ui/arrival";
 import {
   type ClientInvoice,
   type ClientPayment,
@@ -24,7 +25,7 @@ import { clients } from "../content.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import styles from "./clients.module.css";
-import { MoneyRecords } from "./MoneyRecords.tsx";
+import { LINKS_TITLE_ID, MoneyRecords } from "./MoneyRecords.tsx";
 import { SendAdvance } from "./SendAdvance.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
@@ -224,6 +225,10 @@ export function Payments({
   const maySend = useAccess().mayCall("POST /api/clients/{id}/advance-link");
   // Said once the drawer closes; the record reads again by itself, and the new link shows as Unpaid.
   const [said, say] = useSaid();
+  // The reread takes Send advance link with it: the focus lands on the panel's heading rather than on nothing.
+  useEffect(() => {
+    if (said !== null) focusIfLost(document.getElementById(LINKS_TITLE_ID));
+  }, [said, advance]);
   return (
     <div className={styles.visits}>
       <MoneyRecords

@@ -461,6 +461,8 @@ test("sends an advance link for the share Settings give, and lists it as unpaid"
   await expect(row.getByText(opsCopy.clients.links.states.open, { exact: true })).toBeVisible();
   // One open is all a client may hold, so the way to send another goes until it closes or is refunded.
   await expect(links.getByRole("button", { name: advanceCopy.open })).toHaveCount(0);
+  // The button that sent it is gone, so the keyboard waits on the panel's heading, not on the page.
+  await expect(links.getByRole("heading", { name: opsCopy.clients.links.title })).toBeFocused();
 });
 
 test("says why no advance link can be sent, and keeps the drawer open on a refusal", async ({ page }) => {
