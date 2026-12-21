@@ -590,6 +590,7 @@ export const clients = {
     visitDay: (date: string) => keptWhole(`of ${date}`),
     unlinked: "Payment",
     lateFee: "Late fee",
+    advance: "Advance",
     refund: "Refund",
     paymentStates: {
       authorized: "Processing",
@@ -636,6 +637,8 @@ export const clients = {
     /** "Natural hair patch, visit of 25 Sep 2027", the visit on one line. */
     what: (product: string, day: string | null) =>
       keptWhole(day === null ? product : `${product}, visit\u00a0of\u00a0${day}`),
+    /** An advance's link, by the hair system it is towards: "Advance, Natural hair patch". */
+    advance: (product: string) => keptWhole(`Advance, ${product}`),
     states: {
       making: "Creating…",
       open: "Unpaid",
@@ -649,6 +652,40 @@ export const clients = {
     copied: "Link copied.",
     /** The browser would not copy it: the address, to copy by hand. */
     notCopied: (url: string) => `Not copied. Copy it by hand: ${url}`,
+  },
+  /** Sending an advance link for a share of the recommended hair system's fit price (POST /api/clients/{id}/advance-link). */
+  advance: {
+    open: "Send advance link",
+    title: "Send an advance link",
+    rows: {
+      system: "Hair patch",
+      recommended: (name: string) => keptWhole(`${name} (recommended)`),
+      price: "Price",
+      withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
+      advance: (percent: number) => keptWhole(`Advance, ${String(percent)}%`),
+      balance: "Balance",
+      byLink: (amount: string) => keptWhole(`${amount}, paid by link before the fit`),
+      openFor: "Link open for",
+      hours: (hours: number) => keptWhole(`${String(hours)} ${hours === 1 ? "hour" : "hours"}`),
+    },
+    refundable: "Refunded in full if they cancel before the fit.",
+    send: "Send the link",
+    sending: "Sending…",
+    sent: "Sent. The advance link is on its way to them.",
+    /** Why none was sent, from the record or the send's answer. */
+    refused: {
+      no_system: "No hair patch recommended yet. Record one on the hair profile first.",
+      unpriced: "The recommended hair patch has no price today.",
+      open: "An advance link of theirs is still open, or paid.",
+    },
+    errors: {
+      unavailable: "Razorpay couldn’t create the link. Try again in a minute.",
+      not_found: "This client can’t be sent a link.",
+      not_permitted: NOT_PERMITTED,
+      offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
+      unknown: FAILED,
+    },
   },
   /* Our words, all of them: where each finished visit's invoice stands in Books. */
   invoices: {

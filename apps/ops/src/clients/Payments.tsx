@@ -25,6 +25,7 @@ import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import styles from "./clients.module.css";
 import { MoneyRecords } from "./MoneyRecords.tsx";
+import { SendAdvance } from "./SendAdvance.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
@@ -207,6 +208,7 @@ export function Payments({
   payments,
   links,
   invoices,
+  advance,
   credits,
   onCredits,
 }: {
@@ -214,12 +216,33 @@ export function Payments({
   payments: readonly ClientPayment[];
   links: readonly ClientPaymentLink[];
   invoices: readonly ClientInvoice[];
+  /** What an advance link sent now would be; null while one of theirs is open, or paid and kept. */
+  advance: ClientRecord["advance"];
   credits: Credits;
   onCredits: (credits: Credits) => void;
 }) {
+  const maySend = useAccess().mayCall("POST /api/clients/{id}/advance-link");
+  // Said once the drawer closes; the record reads again by itself, and the new link shows as Unpaid.
+  const [said, say] = useSaid();
   return (
     <div className={styles.visits}>
-      <MoneyRecords payments={payments} links={links} invoices={invoices} />
+      <MoneyRecords
+        payments={payments}
+        links={links}
+        invoices={invoices}
+        linkActions={
+          maySend && advance !== null ? (
+            <SendAdvance
+              clientId={clientId}
+              offer={advance}
+              onSent={() => {
+                say(clients.advance.sent);
+              }}
+            />
+          ) : undefined
+        }
+      />
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <CreditSection clientId={clientId} credits={credits} onCredits={onCredits} />
     </div>
   );

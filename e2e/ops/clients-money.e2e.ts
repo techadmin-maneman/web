@@ -392,6 +392,121 @@ test("draws no panel for payment links or invoices while there are none", async 
   await expect(page.getByRole("region", { name: opsCopy.clients.invoices.title })).toHaveCount(0);
 });
 
+const SEND_ADVANCE: Call = `POST ${RECORD_PATH}/advance-link`;
+const advanceCopy = opsCopy.clients.advance;
+
+/** A client with no links yet, whose recommended hair system an advance link may be sent for. */
+const READY = {
+  ...NEW_RECORD,
+  advance: {
+    state: "ready" as const,
+    hair_system: "Natural hair patch",
+    price: 4_500_000,
+    share_percent: 20,
+    amount: 900_000,
+    hours: 24,
+  },
+};
+
+/** The drawer that sends an advance link, opened from the Payment links panel's head. */
+async function advanceForm(page: Page) {
+  const panel = page.getByRole("region", { name: opsCopy.clients.links.title });
+  await panel.getByRole("button", { name: advanceCopy.open }).click();
+  return page.getByRole("dialog", { name: advanceCopy.title });
+}
+
+// The amount is the server's: the drawer shows its figures and sends nothing of its own.
+test("sends an advance link for the share Settings give, and lists it as unpaid", async ({ page }) => {
+  const sent = {
+    ...READY,
+    advance: null,
+    payment_links: [
+      {
+        id: "35000000-0000-4000-8000-0000000000ad",
+        product: "Natural hair patch",
+        visit_date: null,
+        amount: 900_000,
+        reference: null,
+        short_url: "https://rzp.io/i/MMadv957",
+        sent_at: "2027-09-21T05:00:00.000Z",
+        state: "open" as const,
+        purpose: "advance" as const,
+        paid_at: null,
+      },
+    ],
+  };
+  const record = changedBy(READY, sent, json({ outcome: "sent", amount: 900_000 }));
+  await openClient(page, `/clients/${CLIENT.id}/payments`, {
+    [READ_RECORD]: record.read,
+    [SEND_ADVANCE]: record.write,
+  });
+  const links = page.getByRole("region", { name: opsCopy.clients.links.title });
+  await expect(links).toContainText(opsCopy.clients.links.none);
+
+  const form = await advanceForm(page);
+  await expect(form).toContainText(`${advanceCopy.rows.system}Natural hair patch (recommended)`);
+  await expect(form).toContainText(`${advanceCopy.rows.price}Rs. 45,000 incl. GST`);
+  await expect(form).toContainText("Advance, 20%Rs. 9,000");
+  await expect(form).toContainText(`${advanceCopy.rows.balance}Rs. 36,000, paid by link before the fit`);
+  await expect(form).toContainText(`${advanceCopy.rows.openFor}24 hours`);
+  await expect(form).toContainText(advanceCopy.refundable);
+
+  const asked = page.waitForRequest((request) => request.url().endsWith("/advance-link"));
+  await form.getByRole("button", { name: advanceCopy.send }).click();
+  expect((await asked).postData()).toBeNull();
+  await expect(form).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: advanceCopy.sent })).toBeVisible();
+  const row = links.getByRole("row").nth(1);
+  await expect(row).toContainText("Advance, Natural hair patch");
+  await expect(row.getByText(opsCopy.clients.links.states.open, { exact: true })).toBeVisible();
+  // One open is all a client may hold, so the way to send another goes until it closes or is refunded.
+  await expect(links.getByRole("button", { name: advanceCopy.open })).toHaveCount(0);
+});
+
+test("says why no advance link can be sent, and keeps the drawer open on a refusal", async ({ page }) => {
+  const noSystem = { ...READY, advance: { ...READY.advance, state: "no_system" as const, hair_system: null } };
+  await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json(noSystem) });
+  const refused = await advanceForm(page);
+  await expect(refused.getByRole("button", { name: advanceCopy.send })).toBeDisabled();
+  await expect(refused).toContainText(advanceCopy.refused.no_system);
+  await expect(refused).not.toContainText(advanceCopy.rows.price);
+
+  await openClient(page, `/clients/${CLIENT.id}/payments`, {
+    [READ_RECORD]: json(READY),
+    [SEND_ADVANCE]: json({ outcome: "open", amount: null }),
+  });
+  const raced = await advanceForm(page);
+  await raced.getByRole("button", { name: advanceCopy.send }).click();
+  await expect(raced).toContainText(advanceCopy.refused.open);
+
+  await openClient(page, `/clients/${CLIENT.id}/payments`, {
+    [READ_RECORD]: json(READY),
+    [SEND_ADVANCE]: fails(503, "unavailable"),
+  });
+  const down = await advanceForm(page);
+  await down.getByRole("button", { name: advanceCopy.send }).click();
+  await expect(down).toContainText(advanceCopy.errors.unavailable);
+});
+
+test("names an advance's payment, with the hair system it is towards", async ({ page }) => {
+  const paid = {
+    ...RECORD,
+    payments: [
+      {
+        ...RECORD.payments[0],
+        purpose: "advance" as const,
+        hair_system: "Natural hair patch",
+        visit: null,
+        booking: null,
+      },
+    ],
+  };
+  await openClient(page, `/clients/${CLIENT.id}/payments`, { [READ_RECORD]: json(paid) });
+  const payment = page.getByRole("region", { name: opsCopy.clients.payments.title }).getByRole("row").nth(1);
+  await expect(payment).toContainText(opsCopy.clients.payments.advance);
+  await expect(payment).toContainText("Natural hair patch");
+});
+
 /** The form that changes a client's free service visits, opened from their panel. */
 async function creditForm(page: Page) {
   await page
