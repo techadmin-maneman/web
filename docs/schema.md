@@ -468,6 +468,7 @@ Made by `0304_advance_links.sql`.
 | `sent_at` | TEXT | yes |  |  |  |
 | `closes_at` | TEXT | no |  |  |  |
 | `refused_at` | TEXT | yes |  |  | When Razorpay refused to make it; NULL while it may still be asked for. |
+| `asked_at` | TEXT | yes |  |  | When a send began asking Razorpay for it; a second send leaves it to that ask until it is answered or a minute on. |
 | `razorpay_payment_id` | TEXT | yes |  |  | The payment that paid it, once Razorpay's webhook says so. |
 | `paid_at` | TEXT | yes |  |  |  |
 | `fit_id` | TEXT | yes |  | → `appointments.id` | The fit whose price it was taken off, once that fit is booked; its cancel refunds the advance in full. |

@@ -107,6 +107,7 @@ export interface Rows {
     readonly sent_at: string | null;
     readonly closes_at: string;
     readonly refused_at: string | null;
+    readonly asked_at: string | null;
     readonly razorpay_payment_id: string | null;
     readonly paid_at: string | null;
     readonly fit_id: string | null;

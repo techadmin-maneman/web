@@ -188,6 +188,26 @@ describe("an advance link", () => {
     expect(await (await fromConsole()).json<Sent>()).toEqual({ outcome: "open", amount: null });
   });
 
+  it("unanswered by Razorpay, is asked again and texted once when two send it at once", async () => {
+    await recommends("natural");
+    const make = payments.createPaymentLink.bind(payments);
+    Object.assign(payments, { createPaymentLink: () => Promise.reject(new Error("The operation was aborted")) });
+    expect((await fromConsole()).status).toBe(503);
+    let asks = 0;
+    Object.assign(payments, {
+      createPaymentLink: (link: Parameters<typeof make>[0]) => {
+        asks += 1;
+        return make(link);
+      },
+    });
+
+    const outcomes = await Promise.all([fromConsole(), fromConsole()].map(async (sent) => (await sent).json<Sent>()));
+    expect(outcomes.map((sent) => sent.outcome).sort()).toEqual(["open", "sent"]);
+    expect(asks).toBe(1);
+    const texted = await env.DB.prepare("SELECT COUNT(*) AS n FROM pay_links WHERE subject_kind = 'advance'").first();
+    expect(texted).toEqual({ n: 1 });
+  });
+
   it("paid, is the client's payment of kind advance, once however often Razorpay says so, and holds the next", async () => {
     await recommends("natural");
     await fromConsole();

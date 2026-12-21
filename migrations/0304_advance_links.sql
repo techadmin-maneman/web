@@ -23,6 +23,8 @@ CREATE TABLE advance_links (
   closes_at TEXT NOT NULL,
   -- When Razorpay refused to make it; NULL while it may still be asked for.
   refused_at TEXT,
+  -- When a send began asking Razorpay for it; a second send leaves it to that ask until it is answered or a minute on.
+  asked_at TEXT,
   -- The payment that paid it, once Razorpay's webhook says so.
   razorpay_payment_id TEXT,
   paid_at TEXT,

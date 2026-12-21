@@ -288,8 +288,8 @@ async function written(db: D1Database, advance: Advance, now: Date): Promise<boo
   const result = await db
     .prepare(
       `INSERT INTO advance_links (id, person_id, appointment_id, tier, price, share_percent, amount, amount_ex_gst,
-         gst_percent, closes_at, sent_by, created_at, updated_at)
-       SELECT ?3, ?1, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?2, ?2 WHERE NOT ${HELD}`,
+         gst_percent, closes_at, sent_by, asked_at, created_at, updated_at)
+       SELECT ?3, ?1, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?2, ?2, ?2 WHERE NOT ${HELD}`,
     )
     .bind(
       advance.personId,
@@ -327,8 +327,24 @@ async function unansweredAskedAgain(db: D1Database, deps: LinkDeps, personId: st
     .first<{ id: string; tier: string; amount: number; closes_at: string }>();
   if (row === null) return { kind: "open" };
   const { id, tier, amount } = row;
+  if (!(await claimed(db, id, now))) return { kind: "open" };
   const asked = { id, personId, tier, amount, closesAt: new Date(row.closes_at) };
   return (await askRazorpay(db, deps, asked, now)) ? { kind: "sent", amount } : { kind: "unavailable" };
+}
+
+/** How long a send's ask of Razorpay keeps a second send off the advance: well past Razorpay's time to answer. */
+const ASK_HELD_MS = 60_000;
+
+/** The unanswered advance taken for one send to ask Razorpay again, so two sends at once ask and text once. */
+async function claimed(db: D1Database, id: string, now: Date): Promise<boolean> {
+  const result = await db
+    .prepare(
+      `UPDATE advance_links SET asked_at = ?2, updated_at = ?2
+       WHERE id = ?1 AND razorpay_link_id IS NULL AND refused_at IS NULL AND (asked_at IS NULL OR asked_at <= ?3)`,
+    )
+    .bind(id, now.toISOString(), new Date(now.getTime() - ASK_HELD_MS).toISOString())
+    .run();
+  return result.meta.changes > 0;
 }
 
 /**
@@ -377,6 +393,8 @@ async function askRazorpay(db: D1Database, deps: LinkDeps, advance: Asked, now: 
     return true;
   } catch (error) {
     deps.log.warn("advance_link_failed", { advance_link_id: id, reason: failureReason(error) });
+    // Unanswered, it is let go at once for the next send to ask again.
+    await db.prepare("UPDATE advance_links SET asked_at = NULL WHERE id = ?1").bind(id).run();
     return false;
   }
 }
