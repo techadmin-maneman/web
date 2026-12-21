@@ -293,6 +293,7 @@ export const SESSION_CALLS: Readonly<Partial<Record<string, string>>> = {
   "POST /api/tech/jobs/{id}/fit-approval/check": "checked whether {name} had paid",
   "POST /api/tech/jobs/{id}/discount-code": "applied a discount code for {name}",
   "POST /api/tech/jobs/{id}/payment-link/resend": "texted the payment link again to {name}",
+  "POST /api/tech/jobs/{id}/advance-link": "sent an advance link to {name}",
   "POST /api/tech/jobs/{id}/finish-ask": "suggested a time to finish the visit for {name}",
   "POST /api/tech/jobs/{id}/fit-today": "booked a fit on the spot for {name}",
   "POST /api/tech/jobs/{id}/service-instead": "changed the demo for {name} to a service of their own hair patch",

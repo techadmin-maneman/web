@@ -155,7 +155,12 @@ async function askRazorpay(db: D1Database, deps: LinkDeps, advance: Advance, now
       .bind(id, made.id, made.shortUrl, at)
       .run();
     const sent = { personId, subject: { kind: "advance", id } as const, url: made.shortUrl, amount };
-    await queuePayLink(db, { ...sent, what: `${client.fit ?? "hair system"} fit`, openUntil: closesAt }, now, deps);
+    await queuePayLink(
+      db,
+      { ...sent, what: client.fit === null ? "fit" : `${client.fit} fit`, openUntil: closesAt },
+      now,
+      deps,
+    );
     return true;
   } catch (error) {
     deps.log.warn("advance_link_failed", { advance_link_id: id, reason: failureReason(error) });
