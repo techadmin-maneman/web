@@ -73,6 +73,7 @@ export interface Rows {
     readonly gst_percent: number;
     readonly agreed_at: string | null;
     readonly removed_at: string | null;
+    readonly late: number;
   };
   readonly appointments: {
     readonly id: string;

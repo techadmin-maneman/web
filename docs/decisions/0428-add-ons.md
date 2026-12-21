@@ -39,11 +39,17 @@ it time on the day or put it on an invoice, and building each extra on its own w
    has a link of its own in `payment_links`, named by its `add_on` (migration 0299), beside the visit's own link
    (`add_on` null), which a visit still has one of; every read of the visit's own link says so. The link's life
    (Razorpay's make and send, paid, the catch-up, closing, refunds) serves both alike, keyed by the link.
+   One that may run into the technician's next visit is still added, kept as `late`, and Tasks shows ops "May be
+   late for the next visit" by that next visit until the visit under way closes, the add-on comes off, or the next
+   one begins.
+7. **The kit.** An add-on that names a consumable is expected of its visit once agreed to: the technician's
+   consumables step starts one higher, and a step short of it is short as any other (ADR 0222). The kit moves through
+   that step alone (ADR 0087), so nothing is taken at the close by itself.
 
 ## Consequences
 
 - A discount code and a free visit cover add-ons as they cover the visit.
-- An add-on that names a consumable takes one from the technician's kit each time; technician pay does not change.
+- Technician pay does not change.
 - A new add-on needs no new table, route, screen or wording: it is a row ops add in Settings.
 - While the release that rebuilds `payment_links` goes out, the Worker before it cannot write a visit's own link: its
   conflict names the visit alone. A close it refuses, the technician's app sends again from its outbox (ADR 0038).

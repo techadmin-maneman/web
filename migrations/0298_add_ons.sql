@@ -66,8 +66,12 @@ CREATE TABLE appointment_add_ons (
   agreed_at TEXT,
   -- When the technician took it off; null while it stands.
   removed_at TEXT,
+  -- 1 where the technician added it on the day told it may run into their next visit: ops are told on Tasks.
+  late INTEGER NOT NULL DEFAULT 0 CHECK (late IN (0, 1)),
   PRIMARY KEY (appointment_id, add_on)
 );
+-- Tasks' "May be late for the next visit" reads only the standing add-ons added late.
+CREATE INDEX appointment_add_ons_late ON appointment_add_ons (appointment_id) WHERE late = 1 AND removed_at IS NULL;
 
 -- Dye, the first add-on: no minutes and no price, so it stays hidden until ops set both. Dated at the year's start, so it
 -- comes before any add-on ops add, whatever day a test's clock says.

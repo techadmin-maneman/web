@@ -101,6 +101,13 @@ export type TaskFacts =
       readonly starts_at: Instant;
       readonly technician: string;
     }
+  | {
+      readonly group: "late_for_next_visit";
+      readonly kind: VisitType;
+      readonly starts_at: Instant;
+      readonly technician: string;
+      readonly minutes: number;
+    }
   | { readonly group: "visit_left_open"; readonly status: string; readonly starts_at: Instant }
   | { readonly group: "leave_conflict"; readonly starts_at: Instant; readonly technician: string }
   | {

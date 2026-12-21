@@ -408,6 +408,11 @@ Made by `0298_add_ons.sql`.
 | `gst_percent` | INTEGER | no |  |  |  |
 | `agreed_at` | TEXT | yes |  |  | When the client agreed to it; at booking, when the slot was booked. Null until they have. |
 | `removed_at` | TEXT | yes |  |  | When the technician took it off; null while it stands. |
+| `late` | INTEGER | no | `0` |  | 1 where the technician added it on the day told it may run into their next visit: ops are told on Tasks. |
+
+Indexes:
+
+- `appointment_add_ons_late`: on (`appointment_id`), where `late = 1 AND removed_at IS NULL`
 
 ## appointments
 

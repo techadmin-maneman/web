@@ -218,6 +218,47 @@ test("names a draft invoice’s visit", async ({ page }) => {
   await expect(row(page, "Sanjay Arora")).toContainText("Visit of Mon 20 Sep · draft in Books");
 });
 
+// An add-on the technician added on the day that may run into their next visit (docs/decisions/0428-add-ons.md): the
+// task names that next visit, its time and its client, so ops can tell them, and leads to it in Dispatch.
+test("names the next visit an add-on may make late, and by how much, and leads to it in Dispatch", async ({ page }) => {
+  const late = (minutes: number, id: string, name: string) => ({
+    id,
+    person: { id: `22000000-0000-4000-8000-00000000000${String(minutes % 10)}`, name },
+    facts: {
+      ...{ group: "late_for_next_visit" as const, kind: "service" as const },
+      ...{ starts_at: "2027-09-20T06:00:00.000Z", technician: "Imran Qureshi", minutes },
+    },
+    detail: "2027-09-20T06:00:00.000Z",
+    since: "2027-09-20T05:10:00.000Z",
+    due: "2027-09-20T06:10:00.000Z",
+    owner: null,
+    visit: { id, starts_at: "2027-09-20T06:00:00.000Z" },
+  });
+  await open(page, {
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    groups: [
+      {
+        group: "late_for_next_visit",
+        count: 2,
+        ...PLAIN,
+        tasks: [
+          late(20, "96000000-0000-4000-8000-000000000011", "Vikram Sood"),
+          late(0, "96000000-0000-4000-8000-000000000012", "Karan Bose"),
+        ],
+      },
+    ],
+  });
+  await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.late_for_next_visit]);
+  await expect(row(page, "Vikram Sood")).toContainText("May be late for the next visit");
+  await expect(row(page, "Vikram Sood")).toContainText("Service visit 11:30 am · Imran Qureshi may be 20 min late");
+  // Late by the drive alone: no minutes to give.
+  await expect(row(page, "Karan Bose")).toContainText("Service visit 11:30 am · Imran Qureshi may be late");
+  await expect(
+    row(page, "Vikram Sood").getByRole("link", { name: "Open in Dispatch · Vikram Sood", exact: true }),
+  ).toHaveAttribute("href", "/dispatch?from=2027-09-20&visit=96000000-0000-4000-8000-000000000011");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 // A consultation and fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md): the request ops
 // book by hand while self-serve booking is off, and the payment its client still owes once fitted. No board draws either.
 test("names a one visit asked for, and a fitted client’s payment still owed, with its product and amount", async ({

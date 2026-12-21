@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aHold, aVisit } from "../fixtures/index.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
 
@@ -87,6 +87,41 @@ describe("what is offered", () => {
     expect((await listed()).offered.map((each) => each.late)).toEqual([false, false]);
     await next("2026-09-21T09:40:00.000Z", "2026-09-21T10:40:00.000Z");
     expect((await add(DYE.code)).status).toBe(201);
+  });
+
+  it("tells ops of one added late on Tasks, by the next visit, until it is taken off", async () => {
+    await theVisit();
+    const lateTasks = async () => {
+      const board = await (
+        await request(job.ops, "/api/tasks")
+      ).json<{
+        groups: { group: string; tasks: { id: string; person: { id: string }; facts: unknown }[] }[];
+      }>();
+      return board.groups.find((each) => each.group === "late_for_next_visit")?.tasks ?? [];
+    };
+    await aVisit({
+      ...{ id: "visit-far", person_id: PERSON, type: "service", status: "scheduled", technician_id: IMRAN },
+      ...{ window_start: "2026-09-21T12:30:00.000Z", window_end: "2026-09-21T13:30:00.000Z" },
+    });
+    expect((await add(SCALP.code)).status).toBe(201);
+    expect(await lateTasks()).toEqual([]);
+
+    const end = await visitEnd();
+    await aVisit({
+      ...{ id: "visit-next", person_id: PERSON, type: "service", status: "scheduled", technician_id: IMRAN },
+      ...{ window_start: end, window_end: "2026-09-21T11:40:00.000Z" },
+    });
+    expect((await add(DYE.code, "event-add-02")).status).toBe(201);
+    expect(await lateTasks()).toMatchObject([
+      {
+        id: "visit-next",
+        person: { id: PERSON },
+        facts: { kind: "service", starts_at: end, technician: "Imran Qureshi", minutes: DYE.minutes },
+      },
+    ]);
+
+    expect((await job.remove(`${path}/${DYE.code}`)).status).toBe(204);
+    expect(await lateTasks()).toEqual([]);
   });
 
   it("is free where a credit pays for the visit", async () => {

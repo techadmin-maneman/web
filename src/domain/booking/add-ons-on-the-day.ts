@@ -183,7 +183,8 @@ export type AddOnRefusal = "not_offered";
 
 /**
  * The add-on added to the visit, once: asked again, as a tap after the phone stopped waiting for the first, it is
- * answered as added. It waits for the client's agreement; the visit's end grows by its minutes at once.
+ * answered as added. It waits for the client's agreement; the visit's end grows by its minutes at once. One that runs
+ * into the technician's next visit is still added, and kept as late, for ops (../dispatch/late-for-next.ts).
  */
 export async function addOnTheDay(
   db: D1Database,
@@ -198,17 +199,18 @@ export async function addOnTheDay(
   const at = now.toISOString();
   const from = Math.max(new Date(found.visit.window_end).getTime(), now.getTime());
   const endsAt = new Date(from + addOn.minutes * 60_000).toISOString();
+  const late = !(await roomFromNow(db, found.visit, asked, minutesLeft(found.visit, now) + addOn.minutes));
   const { amount, amount_ex_gst: exGst, gst_percent: gst } = addOn.price;
   await db.batch([
     db
       .prepare(
         `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
-           gst_percent)
-         SELECT a.id, ?2, ?3, 'visit', ?5, ?6, ?7, ?8 FROM appointments a
+           gst_percent, late)
+         SELECT a.id, ?2, ?3, 'visit', ?5, ?6, ?7, ?8, ?9 FROM appointments a
          WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY}
          ON CONFLICT (appointment_id, add_on) DO NOTHING`,
       )
-      .bind(jobId, asked.code, at, technicianId, addOn.minutes, amount, exGst, gst),
+      .bind(jobId, asked.code, at, technicianId, addOn.minutes, amount, exGst, gst, late ? 1 : 0),
     addOnGrowsVisitStatement(db, { visitId: jobId, addOn: asked.code, at, endsAt }),
     ...visitUpkeep(db, { visits: [jobId] }, at),
   ]);

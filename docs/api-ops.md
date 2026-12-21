@@ -52850,6 +52850,7 @@ Request body:
             "move_unanswered",
             "reschedule_request",
             "visit_not_begun",
+            "late_for_next_visit",
             "visit_left_open",
             "unassigned_visit",
             "recall_call",
@@ -71011,6 +71012,7 @@ Request body:
               "move_unanswered",
               "reschedule_request",
               "visit_not_begun",
+              "late_for_next_visit",
               "visit_left_open",
               "unassigned_visit",
               "recall_call",
@@ -71135,6 +71137,7 @@ Request body:
         "move_unanswered",
         "reschedule_request",
         "visit_not_begun",
+        "late_for_next_visit",
         "visit_left_open",
         "unassigned_visit",
         "recall_call",
@@ -72045,6 +72048,44 @@ Request body:
         "kind",
         "starts_at",
         "technician"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "late_for_next_visit"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement"
+          ]
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "technician": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "starts_at",
+        "technician",
+        "minutes"
       ],
       "additionalProperties": false
     },
