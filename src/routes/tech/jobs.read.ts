@@ -147,6 +147,7 @@ export function registerTechJobReads(app: App): void {
         not_fitted_reasons: job.steps.includes("piece") ? [...sheet.notFittedReasons.items] : [],
         failure_reasons: type === "replacement" ? [...sheet.failureReasons.items] : [],
         consumables: await offeredForJob(c.env.DB, await serviceOfJob(c.env.DB, { id: job.id, type }), {
+          id: job.id,
           today: job.date,
           kit: technicianId,
         }),

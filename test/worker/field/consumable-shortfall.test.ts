@@ -95,6 +95,66 @@ describe("a job short of what its service expects", () => {
   });
 });
 
+describe("an add-on that uses an item from the kit (docs/decisions/0428-add-ons.md)", () => {
+  const ASIS = [
+    { code: "tape_strips", quantity: 4 },
+    { code: "solvent", quantity: 10 },
+  ];
+
+  /** Dye uses the kit's hair dye, and the visit holds it: agreed unless said, and taken off if said. */
+  const dyeOnTheVisit = async (row: { agreed?: boolean; removed?: boolean } = {}) => {
+    expect((await job.opsPost("/api/consumables", { name: "Hair dye", unit: "tube", sku_cost: 30_000 })).status).toBe(
+      200,
+    );
+    const at = "2026-09-21T06:00:00.000Z";
+    await env.DB.batch([
+      env.DB.prepare("UPDATE add_ons SET minutes = 30, consumable = 'hair_dye' WHERE code = 'dye'"),
+      env.DB.prepare(
+        `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+           gst_percent, agreed_at, removed_at)
+         VALUES (?1, 'dye', ?2, 'visit', 30, 80000, 76190, 5, ?3, ?4)`,
+      ).bind(JOB, at, row.agreed === false ? null : at, row.removed === true ? at : null),
+    ]);
+  };
+
+  const dyeOffered = async () => {
+    const card = await (
+      await job.get(`/api/tech/jobs/${JOB}`)
+    ).json<{
+      consumables: { code: string; expected: number }[];
+    }>();
+    return card.consumables.find((each) => each.code === "hair_dye")?.expected;
+  };
+
+  it("starts the step at one more, takes one from the kit, and is short without it", async () => {
+    await dyeOnTheVisit();
+    expect(await dyeOffered()).toBe(1);
+
+    expect((await step({ items: ASIS, short_reason: "other" })).status).toBe(202);
+    expect((await shortTasks())[0]?.facts.short).toEqual([{ name: "Hair dye", expected: 1, used: 0 }]);
+
+    expect((await step({ items: [...ASIS, { code: "hair_dye", quantity: 1 }] }, "event-consumables-02")).status).toBe(
+      202,
+    );
+    expect(await shortTasks()).toEqual([]);
+    const kit = await env.DB.prepare(
+      "SELECT SUM(quantity) AS moved FROM stock_movements WHERE consumable_code = 'hair_dye' AND location = 'kit'",
+    ).first<{ moved: number }>();
+    expect(kit?.moved).toBe(-1);
+  });
+
+  it("expects nothing of one taken off, or not yet agreed to", async () => {
+    await dyeOnTheVisit({ removed: true });
+    expect(await dyeOffered()).toBe(0);
+    expect((await step({ items: ASIS })).status).toBe(202);
+
+    await env.DB.prepare("UPDATE appointment_add_ons SET removed_at = NULL, agreed_at = NULL").run();
+    expect(await dyeOffered()).toBe(0);
+    expect((await step({ items: ASIS }, "event-consumables-02")).status).toBe(202);
+    expect(await shortTasks()).toEqual([]);
+  });
+});
+
 describe("a consultation, which uses nothing from the kit", () => {
   it("answers a step a phone queued before as landed, and records nothing and takes nothing from the kit", async () => {
     await env.DB.prepare("UPDATE appointments SET type = 'consultation' WHERE id = ?1").bind(JOB).run();

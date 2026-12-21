@@ -152,26 +152,36 @@ interface Offered {
 }
 
 /**
+ * One of its consumable for each add-on the job holds, agreed to and not taken off, by consumable
+ * (docs/decisions/0428-add-ons.md): expected of the job as its service's own use is, `job` the placeholder of its ID.
+ */
+export const addOnUse = (job: string): string => `SELECT o.consumable AS code, COUNT(*) AS quantity
+  FROM appointment_add_ons d JOIN add_ons o ON o.code = d.add_on
+  WHERE d.appointment_id = ${job} AND d.agreed_at IS NOT NULL AND d.removed_at IS NULL AND o.consumable IS NOT NULL
+  GROUP BY o.consumable`;
+
+/**
  * Every consumable the technician may record on a job, those its service
- * expects first, each with the quantity its stepper starts at. Nothing
+ * and its add-ons expect first, each with the quantity its stepper starts at. Nothing
  * retired by the job's day is offered, no tool, and no hair system: the piece step takes the one fitted.
  */
 export async function offeredForJob(
   db: D1Database,
   service: Service,
-  job: { readonly today: string; readonly kit: string },
+  job: { readonly id: string; readonly today: string; readonly kit: string },
 ): Promise<Offered[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.code, c.name, c.unit, COALESCE(u.quantity, 0) AS expected,
+      `SELECT c.code, c.name, c.unit, COALESCE(u.quantity, 0) + COALESCE(x.quantity, 0) AS expected,
          COALESCE((SELECT b.quantity FROM stock_balances b WHERE b.consumable_code = c.code AND b.place = ?4), 0) AS in_kit
        FROM consumables c
        LEFT JOIN consumable_usage u ON u.consumable_code = c.code AND u.visit_type = ?1 AND u.tier = ?2
+       LEFT JOIN (${addOnUse("?5")}) x ON x.code = c.code
        WHERE (c.retired_date IS NULL OR c.retired_date > ?3) AND c.tool = 0
          AND c.code NOT IN (SELECT code FROM hair_systems)
        ORDER BY expected = 0, c.name COLLATE NOCASE`,
     )
-    .bind(service.visitType, service.tier, job.today, job.kit)
+    .bind(service.visitType, service.tier, job.today, job.kit, job.id)
     .all<Offered>();
   return results;
 }
