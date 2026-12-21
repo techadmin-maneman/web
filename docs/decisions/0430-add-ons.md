@@ -59,4 +59,5 @@ it time on the day or put it on an invoice, and building each extra on its own w
 - `appointment_id` stays unique, and blank on an add-on's link, so the Worker before the release that rebuilds
   `payment_links` still writes a visit's own link with its conflict on the visit alone, while the release goes out and
   after any rollback, and never reads an add-on's link as the visit's own. Rolled back with add-on links unpaid, that
-  Worker leaves them out (it neither sends nor lists them, nor sees them before an erasure) until the release is back.
+  Worker leaves them out (it neither sends nor lists them, nor sees them before an erasure, and cannot record a payment
+  made on one, which waits at Razorpay for the catch-up) until the release is back.
