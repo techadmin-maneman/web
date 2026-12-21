@@ -225,19 +225,23 @@ export function servedPlaces(): Promise<Answer<{ readonly places: readonly Serve
 
 /**
  * The form's days and windows, open or full. `fresh` passes over the minute the browser may keep the last answer,
- * `hold` asks whether its payment link still waits to be paid (null asks of none), and `dye` asks for the days of a
- * service of their own patch with dye.
+ * `hold` asks whether its payment link still waits to be paid (null asks of none), and `addOns` asks for the days of
+ * a service of their own patch with those add-ons, by code.
  */
 export function fetchOpenWindows(
   pincode: string,
   plan: OpenWindows["plan"],
-  { fresh, hold, dye }: { readonly fresh: boolean; readonly hold: string | null; readonly dye: boolean },
+  {
+    fresh,
+    hold,
+    addOns,
+  }: { readonly fresh: boolean; readonly hold: string | null; readonly addOns: readonly string[] },
 ): Promise<Answer<OpenWindows>> {
   const query = new URLSearchParams({
     pincode,
     plan,
     ...(hold === null ? {} : { hold }),
-    ...(dye ? { dye: "true" } : {}),
+    ...(addOns.length === 0 ? {} : { add_ons: addOns.join(",") }),
   });
   return call<OpenWindows>(`/api/availability/public?${query.toString()}`, {
     signal: within(POST_TIMEOUT_MS),

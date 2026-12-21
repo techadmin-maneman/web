@@ -90,14 +90,15 @@ export function openDays(given: Record<string, Windows> = {}, otherwise: Windows
 
 /**
  * Answers the form's question with the days for the plan asked about, whether the one visit's fit is paid for in the
- * app before it starts, and, asked of a hold, whether its link still waits; returns the questions asked.
+ * app before it starts, asked of a hold, whether its link still waits, and the add-ons offered with a service of their
+ * own patch; returns the questions asked. `daysFor` is given the add-ons asked with the days, by code.
  */
 export async function answerOpen(
   page: Page,
-  daysFor: (plan: string, dyed: boolean) => ReturnType<typeof openDays>,
+  daysFor: (plan: string, addOns: readonly string[]) => ReturnType<typeof openDays>,
   paysInApp = false,
   linkWaits = false,
-  dye: { readonly minutes: number; readonly price: typeof DYE_PRICE } | null = null,
+  addOns: readonly AddOnOffered[] = [],
 ): Promise<URL[]> {
   const asked: URL[] = [];
   await page.route(OPEN_WINDOWS, (route) => {
@@ -105,15 +106,34 @@ export async function answerOpen(
     asked.push(url);
     const plan = url.searchParams.get("plan") ?? "";
     const link_waits = linkWaits && url.searchParams.has("hold");
-    const days = daysFor(plan, url.searchParams.get("dye") === "true");
-    const offered = plan === "own_patch" ? dye : null;
-    return route.fulfill({ json: { plan, days, pays_in_app: paysInApp, link_waits, dye: offered } });
+    const days = daysFor(plan, url.searchParams.get("add_ons")?.split(",") ?? []);
+    const offered = plan === "own_patch" ? addOns : [];
+    return route.fulfill({ json: { plan, days, pays_in_app: paysInApp, link_waits, add_ons: offered } });
   });
   return asked;
 }
 
-/** Dye's made-up price, Rs. 800 with 5% GST in it, as the days answer it with a service of their own patch. */
-export const DYE_PRICE = { amount: 80_000, amount_ex_gst: 76_190, gst_percent: 5 };
+/** An add-on as the days answer it with a service of their own patch: its code, name, minutes and price. */
+export interface AddOnOffered {
+  readonly code: string;
+  readonly name: string;
+  readonly minutes: number;
+  readonly price: { readonly amount: number; readonly amount_ex_gst: number; readonly gst_percent: number };
+}
+
+/** Two made-up add-ons: dye, Rs. 800 and 30 minutes, and scalp care, Rs. 500 and 20, each with 5% GST in it. */
+export const DYE: AddOnOffered = {
+  code: "dye",
+  name: "Dye",
+  minutes: 30,
+  price: { amount: 80_000, amount_ex_gst: 76_190, gst_percent: 5 },
+};
+export const SCALP: AddOnOffered = {
+  code: "scalp_care",
+  name: "Scalp care",
+  minutes: 20,
+  price: { amount: 50_000, amount_ex_gst: 47_619, gst_percent: 5 },
+};
 
 /** Mocks the page's calls; returns the bookings and waitlist entries it sent. */
 export async function mockApi(

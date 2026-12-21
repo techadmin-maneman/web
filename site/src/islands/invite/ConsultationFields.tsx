@@ -30,33 +30,37 @@ type WindowOption = (typeof consultation.windows)[number];
 /** Holds the line's room while there is no price: as wide as the prices ops set, and neither seen nor read. */
 const PRICE_TO_COME = 120_000;
 
-/** Dye on offer with a service of their own patch (docs/decisions/0428-dye.md), and whether it is ticked onto it. */
-export interface DyeTick {
-  readonly offer: NonNullable<OpenWindows["dye"]>;
-  readonly checked: boolean;
-  readonly onChange: (checked: boolean) => void;
+/**
+ * The add-ons on offer with a service of their own patch (docs/decisions/0428-add-ons.md), those ticked onto it by
+ * code, and ticking one.
+ */
+export interface AddOnTicks {
+  readonly offered: OpenWindows["add_ons"];
+  readonly ticked: readonly string[];
+  readonly onChange: (ticked: readonly string[]) => void;
 }
 
 /**
- * A service of their own patch: how long it takes, with dye where it is ticked, what it costs on the day chosen, and
+ * A service of their own patch: how long it takes, with the add-ons ticked, what it costs on the day chosen, and
  * when that is paid. Back from Razorpay unpaid, their own time is held and reads as taken, so it says where their link
  * is while that takes payment; before the days load, its room is held.
  */
 function OwnPatchNote({
   price,
   linkWaits,
-  dyeMinutes,
+  addedMinutes,
 }: {
   price: number | null;
   linkWaits: boolean | null;
-  dyeMinutes: number | null;
+  /** How much longer the add-ons ticked make it; 0 for none. */
+  addedMinutes: number;
 }) {
-  const { ownPatchNote, ownPatchNoteWithDye, ownPatchPrice, ownPatchLink } = consultation.plan;
+  const { ownPatchNote, ownPatchNoteWithAddOns, ownPatchPrice, ownPatchLink } = consultation.plan;
   const asking = linkWaits === null && keptLink() !== null;
   return (
     <>
       <p class={shared.planNote}>
-        {dyeMinutes === null ? ownPatchNote : ownPatchNoteWithDye(dyeMinutes)}{" "}
+        {addedMinutes === 0 ? ownPatchNote : ownPatchNoteWithAddOns(addedMinutes)}{" "}
         <span class={price === null ? styles.toCome : undefined}>
           {keptWhole(ownPatchPrice(rupees(price ?? PRICE_TO_COME)))}
         </span>
@@ -70,34 +74,46 @@ function OwnPatchNote({
   );
 }
 
-/** Dye, ticked onto a service of their own patch: how much longer it makes the visit, and its price beside. */
-function DyeChoice({ offer, checked, onChange }: DyeTick) {
+/** Each add-on, ticked onto a service of their own patch: how much longer it makes the visit, and its price beside. */
+function AddOnChoice({ offered, ticked, onChange }: AddOnTicks) {
   return (
-    <div class={`${styles.dye ?? ""} ${checked ? (styles.dyeOn ?? "") : ""}`}>
-      <Checkbox
-        className={styles.dyeLine}
-        checked={checked}
-        onChange={(event) => {
-          onChange(event.currentTarget.checked);
-        }}
-        label={
-          <span class={styles.dyeWords}>
-            <span class={shared.windowLabel}>{formLine(consultation.plan.dye(offer.minutes))}</span>
-            <span class={shared.windowLabel}>{rupees(offer.price.amount)}</span>
-          </span>
-        }
-      />
-    </div>
+    <>
+      {offered.map((addOn) => {
+        const checked = ticked.includes(addOn.code);
+        return (
+          <div key={addOn.code} class={`${styles.addOn ?? ""} ${checked ? (styles.addOnOn ?? "") : ""}`}>
+            <Checkbox
+              className={styles.addOnLine}
+              checked={checked}
+              onChange={(event) => {
+                const others = ticked.filter((code) => code !== addOn.code);
+                onChange(event.currentTarget.checked ? [...others, addOn.code] : others);
+              }}
+              label={
+                <span class={styles.addOnWords}>
+                  <span class={shared.windowLabel}>{formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}</span>
+                  <span class={shared.windowLabel}>{rupees(addOn.price.amount)}</span>
+                </span>
+              }
+            />
+          </div>
+        );
+      })}
+    </>
   );
 }
+
+/** How much longer the add-ons ticked make the visit. */
+const addedMinutesOf = ({ offered, ticked }: AddOnTicks) =>
+  offered.filter((addOn) => ticked.includes(addOn.code)).reduce((sum, addOn) => sum + addOn.minutes, 0);
 
 /**
  * What to book: the consultation alone, the consultation and fit in one visit, which the API refuses while ops offer
  * no hair system, or, where `offersOwnPatch`, a service of their own patch
  * (docs/decisions/0406-service-your-own-patch.md). One paid for says how, and on a laptop the one visit says when it
  * starts. `price`: what the day chosen costs to book; null for nothing, or before the days load. `linkWaits`: the link
- * they were sent on to still takes payment; null before the days load. `dye`: dye on offer with a service of their own
- * patch, ticked beneath it; null where none is.
+ * they were sent on to still takes payment; null before the days load. `addOns`: the add-ons on offer with a service
+ * of their own patch, ticked beneath it; null where none is.
  */
 export function PlanChoice(props: {
   plan: Plan;
@@ -105,7 +121,7 @@ export function PlanChoice(props: {
   paysInApp: boolean;
   price: number | null;
   linkWaits: boolean | null;
-  dye: DyeTick | null;
+  addOns: AddOnTicks | null;
   onPlanChange: (plan: Plan) => void;
 }) {
   const { plan, onPlanChange } = props;
@@ -139,10 +155,10 @@ export function PlanChoice(props: {
         <OwnPatchNote
           price={props.price}
           linkWaits={props.linkWaits}
-          dyeMinutes={props.dye?.checked === true ? props.dye.offer.minutes : null}
+          addedMinutes={props.addOns === null ? 0 : addedMinutesOf(props.addOns)}
         />
       )}
-      {plan === "own_patch" && props.dye !== null && <DyeChoice {...props.dye} />}
+      {plan === "own_patch" && props.addOns !== null && <AddOnChoice {...props.addOns} />}
     </Fieldset>
   );
 }

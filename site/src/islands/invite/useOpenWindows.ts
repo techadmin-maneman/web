@@ -6,8 +6,11 @@ import { useLatest } from "../useLatest.ts";
 import { keptLink } from "./history.ts";
 
 type Plan = OpenWindows["plan"];
-/** What the days are asked for: a plan, or a service of their own patch with dye, which takes longer and costs more. */
-type Asked = Plan | "own_patch_dye";
+/**
+ * What the days are asked for: a plan, or a service of their own patch with add-ons, by code, which takes longer and
+ * costs more: "own_patch:dye,scalp_care".
+ */
+type Asked = Plan | `own_patch:${string}`;
 
 /** The id of the line that says nothing is open. */
 export const NONE_OPEN = "none-open";
@@ -18,12 +21,13 @@ export const NONE_OPEN = "none-open";
  * taken, shutting the start booking was refused at, which the next answer, planned on the estimate of the drives,
  * would offer again. `paysInApp`: the one visit's fit is paid for in the client's app before it starts
  * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). `linkWaits`: back from Razorpay unpaid, the link this tab
- * was sent on to still takes payment, as the days last answered had it. `dye`: dye on offer with a service of their own
- * patch, as the days last answered had it, and `dyed` asks for the days of that service with it
- * (docs/decisions/0428-dye.md).
+ * was sent on to still takes payment, as the days last answered had it. `addOns`: the add-ons on offer with a service
+ * of their own patch, as the days last answered had it, and `ticked` asks for the days of that service with those
+ * (docs/decisions/0428-add-ons.md).
  */
-export function useOpenWindows(pincode: string, plan: Plan, dyed = false) {
-  const asked: Asked = dyed && plan === "own_patch" ? "own_patch_dye" : plan;
+export function useOpenWindows(pincode: string, plan: Plan, ticked: readonly string[] = []) {
+  const codes = plan === "own_patch" ? ticked.join(",") : "";
+  const asked: Asked = codes === "" ? plan : `own_patch:${codes}`;
   const [answers, setAnswers] = useState<Partial<Record<Asked, OpenDays>>>({});
   const [failures, setFailures] = useState<Partial<Record<Asked, boolean>>>({});
   const lastAsked = useRef<Partial<Record<Asked, symbol>>>({});
@@ -31,7 +35,7 @@ export function useOpenWindows(pincode: string, plan: Plan, dyed = false) {
   // As production takes it, until the API answers.
   const [paysInApp, setPaysInApp] = useState(true);
   const [linkWaits, setLinkWaits] = useState(false);
-  const [dye, setDye] = useState<OpenWindows["dye"]>(null);
+  const [addOns, setAddOns] = useState<OpenWindows["add_ons"]>([]);
 
   const load = useCallback(
     async (fresh: boolean) => {
@@ -39,7 +43,11 @@ export function useOpenWindows(pincode: string, plan: Plan, dyed = false) {
       lastAsked.current[asked] = asking;
       setFailures((known) => ({ ...known, [asked]: false }));
       const hold = plan === "own_patch" ? keptLink() : null;
-      const answer = await fetchOpenWindows(pincode, plan, { fresh, hold, dye: asked === "own_patch_dye" });
+      const answer = await fetchOpenWindows(pincode, plan, {
+        fresh,
+        hold,
+        addOns: codes === "" ? [] : codes.split(","),
+      });
       if (!answer.ok) {
         // An earlier asking's failure says nothing of one still under way.
         if (lastAsked.current[asked] === asking) setFailures((known) => ({ ...known, [asked]: true }));
@@ -50,10 +58,10 @@ export function useOpenWindows(pincode: string, plan: Plan, dyed = false) {
       setPaysInApp(body.pays_in_app);
       if (body.plan === "own_patch") {
         setLinkWaits(body.link_waits);
-        setDye(body.dye);
+        setAddOns(body.add_ons);
       }
     },
-    [pincode, plan, asked],
+    [pincode, plan, asked, codes],
   );
 
   useEffect(() => {
@@ -79,7 +87,7 @@ export function useOpenWindows(pincode: string, plan: Plan, dyed = false) {
     failed: days === null && failures[asked] === true,
     paysInApp,
     linkWaits,
-    dye,
+    addOns,
     refresh: (refusedAt: string | null = null) => {
       if (refusedAt !== null) setRefused((was) => new Set([...was, refusedAt]));
       return load(true);

@@ -31,5 +31,6 @@ export function capitalised(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A service visit with dye, as much longer as dye takes (docs/decisions/0428-dye.md): "90 minutes". */
-export const serviceWithDye = (dyeMinutes: number): string => keptWhole(lengthWords(SERVICE_MINUTES + dyeMinutes));
+/** A service visit with add-ons, as much longer as they take (docs/decisions/0428-add-ons.md): "110 minutes". */
+export const serviceWithAddOns = (addedMinutes: number): string =>
+  keptWhole(lengthWords(SERVICE_MINUTES + addedMinutes));

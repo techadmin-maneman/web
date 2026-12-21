@@ -29,7 +29,7 @@ import { provedVisitor } from "../../lib/usage.ts";
 import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
 import { useNumberCode } from "../useNumberCode.ts";
 import { AddressFieldset } from "./AddressFieldset.tsx";
-import { DayStarts, DayStrip, DiscountCode, type DyeTick, PlanChoice } from "./ConsultationFields.tsx";
+import { type AddOnTicks, DayStarts, DayStrip, DiscountCode, PlanChoice } from "./ConsultationFields.tsx";
 import type { Booking } from "./outcomes.ts";
 import { ForPincode, PersonFieldset, RememberedInvite, Send, StepLine, type FormProps } from "./fields.tsx";
 import styles from "./Invite.module.css";
@@ -125,13 +125,13 @@ function useDiscountCode(taken: boolean, refusedFields: readonly string[]) {
   return { sent, field: taken ? { code, refused: refusedFields.includes("discount_code"), onCode: setCode } : null };
 }
 
-/** Who asks, for which visit, with dye or not, and what they agree to. */
-const requestOf = (fields: PersonFields, plan: Plan, dyed: boolean) => ({
+/** Who asks, for which visit, with which add-ons, and what they agree to. */
+const requestOf = (fields: PersonFields, plan: Plan, addOns: readonly string[]) => ({
   name: fields.name.trim(),
   mobile: mobileToSend(fields),
   ...(plan === "one_visit" ? { one_visit: true } : {}),
   ...(plan === "own_patch" ? { own_patch: true as const } : {}),
-  ...(plan === "own_patch" && dyed ? { dye: true as const } : {}),
+  ...(plan === "own_patch" && addOns.length > 0 ? { add_ons: [...addOns] } : {}),
   ...AGREED,
 });
 
@@ -163,11 +163,11 @@ function failureOf(
 /** Whether a refusal means the strip is out of date: a start taken, or a day closed, since it was drawn. */
 const outOfDate = (code: Code): boolean => code === "taken" || code === "not_bookable";
 
-/** The days and starts open for the plan chosen, with dye where it is ticked, and the start the form shows chosen. */
+/** The days and starts open for the plan chosen, with the add-ons ticked, and the start the form shows chosen. */
 function useVisitTime(pincode: string, plan: Plan) {
   const [picked, pick] = useState<Slot>(() => ({ date: indiaTomorrow(), window: "morning", start: null }));
-  const [dyeTicked, tickDye] = useState(false);
-  const open = useOpenWindows(pincode, plan, dyeTicked);
+  const [ticked, tick] = useState<readonly string[]>([]);
+  const open = useOpenWindows(pincode, plan, ticked);
   const windows = referral.consultation.windows.filter((option) => plan !== "one_visit" || oneVisitStartsIn(option.id));
   const windowIds = windows.map((option) => option.id);
   // The visitor's pick while it is open; else the nearest open start.
@@ -181,8 +181,15 @@ function useVisitTime(pincode: string, plan: Plan) {
     pick,
     days: dayStrip(open.days?.[0]?.date ?? indiaTomorrow(), open.days?.length ?? BOOKING_DAYS),
     nothingOpen: !anyOpen(open.days, windowIds),
-    /** Dye on offer with a service of their own patch, and whether it is ticked; null where none is. */
-    dye: plan === "own_patch" && open.dye !== null ? { offer: open.dye, checked: dyeTicked, onChange: tickDye } : null,
+    /** The add-ons on offer with a service of their own patch, and those ticked; null where none is. */
+    addOns:
+      plan === "own_patch" && open.addOns.length > 0
+        ? {
+            offered: open.addOns,
+            ticked: ticked.filter((code) => open.addOns.some((addOn) => addOn.code === code)),
+            onChange: tick,
+          }
+        : null,
   };
 }
 
@@ -196,7 +203,7 @@ function VisitPart(
     price: number | null;
     windows: typeof referral.consultation.windows;
     nothingOpen: boolean;
-    dye: DyeTick | null;
+    addOns: AddOnTicks | null;
     onPick: (slot: Slot) => void;
   },
 ) {
@@ -227,7 +234,7 @@ function VisitPart(
         paysInApp={props.open.paysInApp}
         price={props.price}
         linkWaits={props.open.days === null ? null : props.open.linkWaits}
-        dye={props.dye}
+        addOns={props.addOns}
         onPlanChange={props.onPlanChange}
       />
 
@@ -399,7 +406,7 @@ export function Consultation(props: ConsultationProps) {
   function book(event: Event, start: string, numberCodeId: string) {
     const { fields } = form;
     const request = {
-      ...requestOf(fields, plan, visit.dye?.checked === true),
+      ...requestOf(fields, plan, visit.addOns?.ticked ?? []),
       pincode,
       date: slot.date,
       window: slot.window,
