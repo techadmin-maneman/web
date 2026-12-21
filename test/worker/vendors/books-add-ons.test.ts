@@ -92,12 +92,23 @@ describe("an add-on on a visit's invoice", () => {
 
   it("leaves out one taken off and one the client never agreed to, and a visit with none has no add-on lines", async () => {
     await addOn(DYE, "visit", { agreed: false });
-    await addOn(SCALP, "booking", { removed: true });
+    await addOn(SCALP, "visit", { removed: true });
     await paid(210_000);
     const books = createStubBooks();
 
     expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
     expect(books.made.invoices[0]?.addOns).toBeUndefined();
+  });
+
+  it("leaves the visit at its own price where one booked with it was taken off, its part of the payment given back", async () => {
+    await addOn(DYE, "booking", { removed: true });
+    await paid(210_000 + DYE.price.amount);
+    const books = createStubBooks();
+
+    expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+    const [invoice] = books.made.invoices;
+    expect(invoice?.line).toMatchObject({ rate: 210_000, discount: 0 });
+    expect(invoice?.addOns).toBeUndefined();
   });
 
   it("takes a code's share off one booked with the visit, as the code took it off the whole the client paid", async () => {

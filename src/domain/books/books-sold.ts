@@ -8,20 +8,22 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { discounted } from "../../policy/discount-codes.ts";
 import type { SoldVisit } from "../../policy/prepayment.ts";
 import type { BooksAddOnLine, BooksGst, NewBooksInvoice } from "../../providers/books/index.ts";
-import { addOnsOwedWithFit } from "../booking/add-ons.ts";
+import { addOnsFor } from "../booking/add-ons.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
 import { paidWithBooking } from "../money/add-on-refunds.ts";
 import { codeOnVisit, priceAfterCode } from "../money/discount-code-uses.ts";
 import type { Price } from "../money/price-book.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 
-/** An add-on the client agreed to and kept on the visit, at what it was sold for. Amounts in paise, GST included. */
+/** An add-on the client agreed to on the visit, at what it was sold for. Amounts in paise, GST included. */
 export interface InvoicedAddOn {
   readonly name: string;
   readonly amount: number;
   readonly gst_percent: number;
   /** Booked with the visit, so paid with it; one added at the visit is paid by a link of its own. */
   readonly withVisit: boolean;
+  /** Booked with the visit and taken off at it, its part of the visit's payment given back: on no line. */
+  readonly takenOff: boolean;
 }
 
 interface AddOnRow {
@@ -31,13 +33,15 @@ interface AddOnRow {
   readonly amount_ex_gst: number;
   readonly gst_percent: number;
   readonly added_from: "booking" | "visit";
+  readonly taken_off: number;
 }
 
 /**
- * The add-ons the client agreed to and kept on the visit, in the order they were added. One booked with the visit is
- * sold at its booked price less the share a discount code in percent takes, as the code took it off the whole; one
- * booked with a consultation and fit at the price it is owed with the fit. One added at the visit was priced with its
- * code's share already off. A credit made each nothing as it was written.
+ * The add-ons the client agreed to on the visit, in the order they were added: those kept, and those booked with it
+ * and taken off at it. One booked with the visit is sold at its booked price less the share a discount code in percent
+ * takes, as the code took it off the whole; one booked with a consultation and fit at its price on the visit's day for
+ * the hair system fitted, as the fit charged it. One added at the visit was priced with its code's share already off.
+ * A credit made each nothing as it was written.
  */
 export async function addOnsToInvoice(
   db: D1Database,
@@ -51,9 +55,11 @@ export async function addOnsToInvoice(
 ): Promise<InvoicedAddOn[]> {
   const { results } = await db
     .prepare(
-      `SELECT x.add_on AS code, o.name, x.amount, x.amount_ex_gst, x.gst_percent, x.added_from
+      `SELECT x.add_on AS code, o.name, x.amount, x.amount_ex_gst, x.gst_percent, x.added_from,
+              x.removed_at IS NOT NULL AS taken_off
        FROM appointment_add_ons x JOIN add_ons o ON o.code = x.add_on
-       WHERE x.appointment_id = ?1 AND x.agreed_at IS NOT NULL AND x.removed_at IS NULL
+       WHERE x.appointment_id = ?1 AND x.agreed_at IS NOT NULL
+         AND (x.removed_at IS NULL OR x.added_from = 'booking')
        ORDER BY x.added_at, o.created_at, o.code`,
     )
     .bind(visit.id)
@@ -64,10 +70,10 @@ export async function addOnsToInvoice(
       ? new Map<string, Price>()
       : new Map(
           (
-            await addOnsOwedWithFit(
+            await addOnsFor(
               db,
-              { appointmentId: visit.id, tier: visit.tier, day: indiaDate(new Date(visit.window_start)) },
-              visit.service_city,
+              { kind: "first_fit", tier: visit.tier },
+              { on: indiaDate(new Date(visit.window_start)), city: visit.service_city },
             )
           ).map((addOn) => [addOn.code, addOn.price]),
         );
@@ -80,32 +86,40 @@ export async function addOnsToInvoice(
       amount: booked ? paidWithBooking(price, code).amount : price.amount,
       gst_percent: price.gst_percent,
       withVisit: booked,
+      takenOff: row.taken_off === 1,
     };
   });
 }
 
-/** What the add-ons booked with the visit came to, which the visit's own payment holds beside its own price. */
+/**
+ * What the add-ons booked with the visit came to, which the visit's own payment holds beside its own price: those
+ * taken off too, as the payment still holds what went back of it.
+ */
 export const soldWithVisit = (addOns: readonly InvoicedAddOn[]): number =>
   addOns.filter((addOn) => addOn.withVisit).reduce((sum, addOn) => sum + addOn.amount, 0);
 
-/** What every add-on on the visit came to. */
-const soldInAll = (addOns: readonly InvoicedAddOn[]): number => addOns.reduce((sum, addOn) => sum + addOn.amount, 0);
+const kept = (addOns: readonly InvoicedAddOn[]): InvoicedAddOn[] => addOns.filter((addOn) => !addOn.takenOff);
+
+/** What every add-on kept on the visit came to. */
+const soldInAll = (addOns: readonly InvoicedAddOn[]): number =>
+  kept(addOns).reduce((sum, addOn) => sum + addOn.amount, 0);
 
 /**
- * The add-ons' lines, for the invoice: each at what it was sold for, under its own SAC, taxed at its own rate once GST
- * is on; nothing for a visit with none.
+ * The add-ons' lines, for the invoice: each kept at what it was sold for, under its own SAC, taxed at its own rate once
+ * GST is on; nothing for a visit with none.
  */
 export function addOnLines(
   addOns: readonly InvoicedAddOn[],
   gst: { readonly on: boolean; readonly intraState: boolean },
   description: string,
 ): Pick<NewBooksInvoice, "addOns"> {
-  if (addOns.length === 0) return {};
+  const lines = kept(addOns);
+  if (lines.length === 0) return {};
   const lineOf = (addOn: InvoicedAddOn): BooksAddOnLine => {
     const tax: BooksGst | null = gst.on ? { percent: addOn.gst_percent, intraState: gst.intraState } : null;
     return { name: addOn.name, description, rate: addOn.amount, gstCode: ADD_ON_GST.code, tax };
   };
-  return { addOns: addOns.map(lineOf) };
+  return { addOns: lines.map(lineOf) };
 }
 
 /** The visit and its add-ons as one sale, for the invoice's total: the visit's own figures with every add-on added. */
