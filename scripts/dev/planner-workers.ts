@@ -310,7 +310,8 @@ function status(): void {
     const { status: word, detail } = statusOf(dir);
     let state = "never started";
     if (run !== undefined && alive(run)) state = "running";
-    else if (run !== undefined) state = run.stopped ? "stopped" : heldStuck(run, word) ? "stuck" : "ended";
+    else if (run?.stopped === true) state = "stopped";
+    else if (run !== undefined) state = heldStuck(run, word) ? "stuck" : "ended";
     console.log(`PR ${String(n)}: ${state}, run ${String(run?.runs ?? 0)}, Status ${word} ${detail}`.trim());
   }
 }
