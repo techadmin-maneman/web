@@ -224,6 +224,16 @@ test.describe("its payment link", () => {
     await expect(link(page).getByRole("button", { name: closeOut.payment.resend })).toBeVisible();
   });
 
+  test("reads sent where the link was made after the page read the job", async ({ page }) => {
+    const fake = await onTheChanged(page, { paymentLink: { ...LINK, url: null } }, ["before_photos"], "plan");
+    fake.resendOutcome = "resent";
+    await link(page).getByRole("button", { name: closeOut.payment.send, exact: true }).click();
+    await expect(link(page)).toContainText(closeOut.payment.said.resent);
+    await expect(link(page)).toContainText(closeOut.payment.notPaid);
+    await expect(link(page)).not.toContainText(closeOut.payment.notMade);
+    await expect(link(page).getByRole("button", { name: closeOut.payment.resend })).toBeVisible();
+  });
+
   test("closes with a visit that can’t be serviced", async ({ page }) => {
     await onTheChanged(page, {}, ["before_photos"], "checklist");
     await page.getByRole("button", { name: steps.cannotService.action }).click();
