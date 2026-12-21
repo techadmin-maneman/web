@@ -120,7 +120,7 @@ test("those on the visit say where each stands, with Resend while a link is out"
   ]);
 });
 
-test('keeps each row\'s words clear of Resend and Remove at 360 and 390, at 130% text, and "not paid" on one line', async ({
+test('keeps each row\'s words clear of Resend and Remove at 360 and 390, at 130% text, and "not paid" and "incl. GST" each on one line', async ({
   page,
 }) => {
   const waiting: Added = { ...addedOf(DYE), price: 150_000 };
@@ -156,6 +156,20 @@ test('keeps each row\'s words clear of Resend and Remove at 360 and 390, at 130%
         const left = Math.min(...boxes.filter((box) => box !== null).map((box) => box.x));
         expect(Number.isFinite(left), said).toBe(true);
         expect(right, said).toBeLessThanOrEqual(left);
+        // "incl. GST" on one line: "incl." never ends a line on its own.
+        const gstLines = await line.evaluate((element) => {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+            const at = node.textContent?.indexOf("incl.") ?? -1;
+            if (at < 0) continue;
+            const range = document.createRange();
+            range.setStart(node, at);
+            range.setEnd(node, at + "incl. GST".length);
+            return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+          }
+          return 0;
+        });
+        expect(gstLines, said).toBe(1);
       }
       const notPaid = page.getByText(copy.notPaid, { exact: true });
       const lines = await notPaid.evaluate((element) => element.getClientRects().length);

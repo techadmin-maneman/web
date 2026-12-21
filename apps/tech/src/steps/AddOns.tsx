@@ -49,7 +49,9 @@ const priceOf = (price: number): string => (price === 0 ? copy.free : facts.incl
  * The row's line, where its link is not paid, with that kept on one line: "sent · not paid" broken after "not" reads as
  * paid. The rest breaks between its words, beside Resend and Remove at any text size.
  */
-function LineKept({ line, state }: { readonly line: string; readonly state: string }) {
+function LineKept({ line: said, state }: { readonly line: string; readonly state: string }) {
+  // The price's figure and its two words after it each whole, apart: "Rs. 1,500" / "incl. GST ·", never "incl." alone.
+  const line = said.replace(/(\d)\u00a0(\S+) (\S+)(?= · )/, "$1 $2\u00a0$3");
   if (state !== copy.notPaid || !line.endsWith(state)) return line;
   return (
     <>
