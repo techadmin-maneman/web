@@ -142,6 +142,24 @@ test("opens the claim a link names, as a supplier's page links each of its claim
   );
 });
 
+test("brings a claim opened by its row into view, the keyboard on it", async ({ page }) => {
+  const second = { ...CLAIM, id: "cl-2", number: 2 };
+  await answer(page, {
+    "GET /api/purchase-orders": json(ORDERS),
+    "GET /api/supplier-claims": json({ ...CLAIMS, claims: [CLAIM, second] }),
+    "GET /api/supplier-scorecard": json(SCORES),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/purchasing#claim-cl-1");
+  const claims = page.getByRole("region", { name: copy.claims.title });
+  await expect(claims.getByRole("group", { name: copy.claims.number(1) })).toBeFocused();
+  await claims.getByRole("button", { name: copy.claims.open("CL-0002") }).click();
+  const opened = claims.getByRole("group", { name: copy.claims.number(2) });
+  await expect(opened).toBeFocused();
+  await expect(opened).toBeInViewport();
+  await expect(claims.getByRole("group", { name: copy.claims.number(1) })).toHaveCount(0);
+});
+
 test("narrows the claims to the days they were drafted on, and the pieces to the days they came back", async ({
   page,
 }) => {
