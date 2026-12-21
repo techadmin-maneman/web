@@ -234,7 +234,8 @@ const IN_USE = `(EXISTS (SELECT 1 FROM appointments WHERE tier = ?1 AND type IN 
 
 /**
  * Deletes a package added by mistake, with its services, their prices, costs and expected use, and an add-on's own
- * minutes and price on them, while nothing was ever sold under it, no client is on it and no hair system names it. One that has been sold is retired instead.
+ * minutes and price on them, while nothing was ever sold under it, no client is on it and no hair system names it. One
+ * that has been sold is retired instead.
  */
 export async function deletePackage(
   db: D1Database,

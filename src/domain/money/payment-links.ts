@@ -339,7 +339,7 @@ export async function linkOfVisit(db: D1Database, appointmentId: string): Promis
   return row?.id ?? null;
 }
 
-/** The visit a payment link is for, by the link's own ID; null for no such link. */
+/** The visit a payment link is for, the visit's own or an add-on's, by the link's ID; null for no such link. */
 export async function visitOfOwnLink(db: D1Database, linkId: string): Promise<string | null> {
   const row = await db
     .prepare(
