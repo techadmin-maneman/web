@@ -407,7 +407,7 @@ test("sets the ad platforms' clicks, GA4's sessions and our visitors side by sid
 
 test("says when a failing source was last read, and nothing for those reading well", async ({ page }) => {
   await open(page, META_FAILING);
-  const readAt = META_FAILING.reads[0]?.read_at ?? "";
+  const readAt = META_FAILING.reads.find((read) => read.source === "meta_ads")?.read_at ?? "";
   // The page's clock is NOW's, in the same year as the read, so the day has no year.
   const day = indiaDate(readAt);
   const at = `${shortWeekday(day)} ${listDate(day, yearInIndia(Date.parse(NOW)))} at ${indiaClock(readAt)}`;
