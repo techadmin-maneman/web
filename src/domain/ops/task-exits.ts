@@ -95,7 +95,7 @@ export function exitStatement(db: D1Database, tasks: readonly Task[], act: TaskE
 }
 
 /** The statements that write an exit for each task gone and close its span; none where nothing went. */
-export function exitStatements(db: D1Database, gone: readonly Task[], act: TaskExitAct): D1PreparedStatement[] {
+function exitStatements(db: D1Database, gone: readonly Task[], act: TaskExitAct): D1PreparedStatement[] {
   if (gone.length === 0) return [];
   const tasks = JSON.stringify(gone.map((task) => ({ group: task.group, subject: task.id, episode: task.episode })));
   return [exitStatement(db, gone, act), db.prepare(CLOSE_SPANS).bind(tasks, act.at.toISOString())];

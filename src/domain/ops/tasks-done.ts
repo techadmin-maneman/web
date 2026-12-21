@@ -21,13 +21,13 @@ export interface DoneAsked {
 export const DONE_SHOWN = 200;
 
 /** Who cleared a task: a member of staff, the client, a technician by name, or the system. */
-export type DoneBy =
+type DoneBy =
   | { readonly kind: "staff"; readonly email: string }
   | { readonly kind: "client" }
   | { readonly kind: "technician"; readonly name: string }
   | { readonly kind: "system" };
 
-export interface DoneTask {
+interface DoneTask {
   readonly id: string;
   readonly group: TaskGroup;
   /** The client it was about, while they are not erased. */
