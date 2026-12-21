@@ -250,6 +250,8 @@ export async function jobDetail(
   const windowStart = new Date(row.window_start);
   const job = { id: row.id, type, windowStart, technicianId: options.technicianId };
   const demo = type === "consultation" && !oneVisit;
+  // The advance names the hair patch recommended on the client's profile, so it waits for the profile's own unlock.
+  const open = unlocked(windowStart, options.now, options.unlockHour);
   const [progress, products, oneVisitParts, ownPatch, fitted, sentBack, unlockedParts, advance] = await Promise.all([
     progressOf(db, job, options.waits),
     takesProfile(type, oneVisit) ? productsOn(db, indiaDate(windowStart)) : [],
@@ -257,8 +259,8 @@ export async function jobDetail(
     ownPatchPartOf(db, row, options.now),
     demo && options.paysOnline ? isFitted(db, row.person_id) : true,
     sentBackOf(db, row.id),
-    unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row, options.horizon) : null,
-    demo ? jobAdvanceOf(db, row.person_id, options.now) : null,
+    open ? unlockedPartsOf(db, row, options.horizon) : null,
+    demo && open ? jobAdvanceOf(db, row.person_id, options.now) : null,
   ]);
   const summary = listingOf({
     row,

@@ -448,6 +448,13 @@ describe("an advance on a demo's close", () => {
     expect(advance?.amount).toBe((await (await fromVisit()).json<Sent>()).amount);
   });
 
+  it("names no hair system, price or share for a demo not yet unlocked", async () => {
+    await recommends("natural");
+    const later = new Date(NOW.getTime() + 3 * 86_400_000).toISOString();
+    await env.DB.prepare("UPDATE appointments SET window_start = ?1 WHERE id = ?2").bind(later, JOB).run();
+    expect((await card()).advance ?? null).toBeNull();
+  });
+
   it("sent, shows its link and texts it again three times a day at most", async () => {
     await recommends("natural");
     await fromVisit();
