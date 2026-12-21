@@ -13,7 +13,7 @@ import { SettingPairs } from "@maneman/ui/SettingsLayout";
 import { Toast } from "@maneman/ui/Toast";
 import { errorText } from "@maneman/web-kit/refusal";
 import { ADD_ON_VISITS, addOnItem, type AddOnVisit } from "@rules/policy/add-ons.ts";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import type { ServiceCatalogue } from "../api.ts";
 import { EDITING } from "../content/common.ts";
 import { settings } from "../content/settings.ts";
@@ -177,6 +177,38 @@ function OfferedRow(props: RowProps & { readonly isSet: boolean }) {
   );
 }
 
+/** The panel head's Add a visit, gone once the last visit is added: the keyboard then goes to the panel's heading. */
+function AddVisitButton(props: {
+  readonly addOn: AddOn;
+  readonly choices: ReturnType<typeof visitChoices>;
+  readonly usual: Usual;
+  readonly heading: RefObject<HTMLHeadingElement | null>;
+  readonly refresh: () => Promise<void>;
+  readonly say: (words: string) => void;
+}) {
+  const { addOn, heading } = props;
+  return (
+    <DrawerButton icon={ACTION_ICONS.plus} label={copy.addVisit} title={copy.addVisitTo(addOn.name)}>
+      {(close) => (
+        <AddVisit
+          addOn={addOn}
+          choices={props.choices}
+          usual={props.usual}
+          onAdded={async () => {
+            close();
+            await props.refresh();
+            props.say(copy.visitAdded);
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body) heading.current?.focus();
+            });
+          }}
+          onCancel={close}
+        />
+      )}
+    </DrawerButton>
+  );
+}
+
 function AddOnPanel(props: {
   readonly addOn: AddOn;
   readonly catalogue: ServiceCatalogue;
@@ -186,6 +218,7 @@ function AddOnPanel(props: {
 }) {
   const { addOn, catalogue } = props;
   const access = useAccess();
+  const heading = useRef<HTMLHeadingElement>(null);
   const mayPrice = access.mayCall("POST /api/prices");
   const mayChange = access.mayCall("PATCH /api/add-ons/{code}");
   const usual: Usual = { price: inForce(addOn.prices), minutes: addOn.minutes, today: catalogue.today };
@@ -199,24 +232,11 @@ function AddOnPanel(props: {
     <Panel
       titleId={`add-on-${addOn.code}`}
       title={addOn.name}
+      headingRef={heading}
       actions={
         mayDiffer &&
         choices.length > 0 && (
-          <DrawerButton icon={ACTION_ICONS.plus} label={copy.addVisit} title={copy.addVisitTo(addOn.name)}>
-            {(close) => (
-              <AddVisit
-                addOn={addOn}
-                choices={choices}
-                usual={usual}
-                onAdded={async () => {
-                  close();
-                  await props.refresh();
-                  props.say(copy.visitAdded);
-                }}
-                onCancel={close}
-              />
-            )}
-          </DrawerButton>
+          <AddVisitButton {...{ addOn, choices, usual, heading }} refresh={props.refresh} say={props.say} />
         )
       }
     >

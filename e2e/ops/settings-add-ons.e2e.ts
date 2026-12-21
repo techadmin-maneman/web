@@ -274,4 +274,35 @@ test.describe("add-ons in Settings", () => {
     });
     await expect(dialog(page)).toHaveCount(0);
   });
+
+  test("hands the keyboard to the panel's heading once the last visit is added", async ({ page }) => {
+    const own = (kind: "first_fit" | "service" | "replacement", tier: string) => ({
+      kind,
+      tier,
+      minutes: 40,
+      prices: [{ ...price(`add_on:dye:${kind}`, 90_000), tier }],
+    });
+    const before = {
+      ...SET,
+      add_ons: [{ ...DYE, visits: [...DYE.visits, own("first_fit", "premium"), own("service", "standard")] }],
+    };
+    const after = {
+      ...SET,
+      add_ons: [{ ...DYE, visits: [...(before.add_ons[0]?.visits ?? []), own("replacement", "standard")] }],
+    };
+    const adding = changedBy(before, after);
+    await open(page, "/settings/services", {
+      "GET /api/services": adding.read,
+      "POST /api/add-ons/dye/services/replacement/standard/minutes": adding.write,
+      "POST /api/prices": json({ prices: PRICE_ROWS }),
+    });
+    const panel = panelOf(page, "Dye");
+    await panel.getByRole("button", { name: copy.addVisit }).click();
+    await dialogBox(page, copy.visit).selectOption({ label: copy.visitName(copy.kinds.replacement, "Replacement") });
+    await dialogBox(page, copy.minutes).fill("40");
+    await dialog(page).getByRole("button", { name: copy.addVisit, exact: true }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: copy.addVisit })).toHaveCount(0);
+    await expect(panel.getByRole("heading", { name: "Dye", exact: true })).toBeFocused();
+  });
 });
