@@ -75351,6 +75351,23 @@ Request body:
     },
     "closed_at": {
       "type": "string"
+    },
+    "facts": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/TaskFacts"
+        },
+        {
+          "description": "What it turned on as it left, for its second line; null where nothing recorded it, or erased since."
+        }
+      ]
+    },
+    "due": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When it fell due, as it left."
     }
   },
   "required": [
@@ -75363,7 +75380,9 @@ Request body:
     "reason",
     "by",
     "opened_at",
-    "closed_at"
+    "closed_at",
+    "facts",
+    "due"
   ],
   "additionalProperties": false
 }

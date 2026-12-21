@@ -185,7 +185,7 @@ describe("a deletion request", () => {
     const asked = await env.DB.prepare("SELECT id, state FROM deletion_requests").all<{ id: string; state: string }>();
     const idOf = (state: string) => asked.results.find((row) => row.state === state)?.id;
     const exits = await env.DB.prepare(
-      "SELECT task_group, subject_id, person_id, subject, how, closed_by FROM task_exits ORDER BY how DESC",
+      "SELECT task_group, subject_id, person_id, subject, facts, how, closed_by FROM task_exits ORDER BY how DESC",
     ).all();
     expect(exits.results).toEqual([
       {
@@ -193,6 +193,7 @@ describe("a deletion request", () => {
         subject_id: idOf("rejected"),
         person_id: "p1",
         subject: null,
+        facts: null,
         how: "other",
         closed_by: "ops@localhost",
       },
@@ -201,6 +202,7 @@ describe("a deletion request", () => {
         subject_id: idOf("done"),
         person_id: "p1",
         subject: null,
+        facts: null,
         how: "erased",
         closed_by: "ops@localhost",
       },

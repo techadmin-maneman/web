@@ -2226,6 +2226,8 @@ export interface Rows {
     readonly subject: string | null;
     readonly city: string | null;
     readonly opened_at: string | null;
+    readonly facts: string | null;
+    readonly due: string | null;
     readonly how: string;
     readonly reason: string | null;
     readonly closed_by: string | null;

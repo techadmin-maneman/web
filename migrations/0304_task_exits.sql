@@ -13,6 +13,10 @@ CREATE TABLE task_exits (
   -- The client's city, or a hand-written task's; NULL where none is known. Done is kept to the places a login sees.
   city TEXT,
   opened_at TEXT,
+  -- What the task turned on, as the board's facts (JSON), and when it fell due: its second line in Done. NULL where the
+  -- look wrote the exit, which reads no task. The facts are blanked on erasure.
+  facts TEXT,
+  due TEXT,
   how TEXT NOT NULL CHECK (how IN ('closed', 'done', 'call_logged', 'chat_replied', 'wrote_back', 'visit_booked',
     'visit_done', 'marked_lost', 'follow_up_moved', 'payment_recorded', 'lapsed', 'erased', 'other')),
   -- Closed by hand: the reason given.

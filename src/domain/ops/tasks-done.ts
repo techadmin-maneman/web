@@ -42,6 +42,9 @@ export interface DoneTask {
   readonly by: DoneBy | null;
   readonly opened_at: string | null;
   readonly closed_at: string;
+  /** What the task turned on, as the board's facts in JSON, and when it fell due; null where no action wrote it. */
+  readonly facts: string | null;
+  readonly due: string | null;
 }
 
 interface Row {
@@ -58,6 +61,8 @@ interface Row {
   readonly exit: number;
   readonly opened_at: string | null;
   readonly closed_at: string;
+  readonly facts: string | null;
+  readonly due: string | null;
 }
 
 /** Within the days, the group's cities and the one group asked; `row` names the table's alias. */
@@ -66,7 +71,7 @@ const narrowedSql = (row: string) => `${row}.closed_at >= COALESCE(?2, '') AND (
     AND (?4 IS NULL OR ${row}.task_group = ?4)`;
 
 const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_name, COALESCE(p.erased_at IS NOT NULL, 0) AS erased,
-    e.subject, e.how, e.reason, e.closed_by, t.name AS technician, 1 AS exit, e.opened_at, e.closed_at AS closed_at
+    e.subject, e.how, e.reason, e.closed_by, t.name AS technician, 1 AS exit, e.opened_at, e.closed_at AS closed_at, e.facts, e.due
   FROM task_exits e JOIN json_each(?1) r ON r.key = e.task_group
   LEFT JOIN people p ON p.id = e.person_id
   LEFT JOIN technicians t ON e.closed_by = 'technician:' || t.id
@@ -74,7 +79,7 @@ const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_nam
     AND (?6 IS NULL OR (?6 = 'system' AND e.closed_by IS NULL) OR e.closed_by = ?6)
   UNION ALL
   SELECT s.id, s.task_group, s.person_id, p.name, COALESCE(p.erased_at IS NOT NULL, 0), NULL, NULL, NULL, NULL, NULL,
-    0, s.opened_at, s.closed_at
+    0, s.opened_at, s.closed_at, NULL, NULL
   FROM task_spans s JOIN json_each(?1) r ON r.key = s.task_group
   LEFT JOIN people p ON p.id = s.person_id
   WHERE s.closed_at IS NOT NULL AND ${narrowedSql("s")} AND ?5 IS NULL AND ?6 IS NULL
@@ -108,6 +113,8 @@ function doneOf(row: Row): DoneTask {
     by: byOf(row),
     opened_at: row.opened_at,
     closed_at: row.closed_at,
+    facts: row.facts,
+    due: row.due,
   };
 }
 

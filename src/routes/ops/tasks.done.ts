@@ -12,6 +12,7 @@ import { instantsOf } from "../../lib/india-time.ts";
 import { TASK_EXIT_HOWS, TASK_GROUPS } from "../../policy/tasks.ts";
 import { CityAsked } from "../schemas/city.ts";
 import { DaysQuery } from "../schemas/days.ts";
+import { TaskFactsSchema } from "./tasks.schemas.ts";
 
 const ByOne = z.union([
   z.object({ kind: z.literal("staff"), email: z.string() }).strict(),
@@ -41,6 +42,11 @@ const DoneTaskSchema = z
     }),
     opened_at: z.string().nullable(),
     closed_at: z.string(),
+    facts: TaskFactsSchema.nullable().openapi({
+      description:
+        "What it turned on as it left, for its second line; null where nothing recorded it, or erased since.",
+    }),
+    due: z.string().nullable().openapi({ description: "When it fell due, as it left." }),
   })
   .strict()
   .openapi("DoneTask");
@@ -81,11 +87,24 @@ const doneRoute = opsRoute({
   },
 });
 
+/**
+ * The facts as the board wrote them, while they still read as a task's facts; none for a shape since changed. What the
+ * warehouse held is left out: it was no city's, and the line never says it.
+ */
+function factsOf(text: string | null): z.infer<typeof TaskFactsSchema> | null {
+  if (text === null) return null;
+  const read = TaskFactsSchema.safeParse(JSON.parse(text));
+  if (!read.success) return null;
+  const facts = read.data;
+  if (facts.group !== "kit_request") return facts;
+  return { ...facts, items: facts.items.map((item) => ({ ...item, in_warehouse: null })) };
+}
+
 export function registerOpsTasksDone(app: App): void {
   app.openapi(doneRoute, async (c) => {
     const { from, to, city, group, how, by } = c.req.valid("query");
     const { since, until } = instantsOf({ from, to });
     const done = await tasksDone(c.env.DB, await doneReachOf(c, city), { since, until, group, how, by });
-    return c.json(done, 200);
+    return c.json({ ...done, tasks: done.tasks.map((task) => ({ ...task, facts: factsOf(task.facts) })) }, 200);
   });
 }

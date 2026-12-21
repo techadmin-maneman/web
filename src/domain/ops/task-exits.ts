@@ -58,10 +58,11 @@ export const taskCitySql = `COALESCE((SELECT ${clientCityOf("client")} FROM peop
 /** Whether the task's client was erased, as by the very action that cleared it: their exit then keeps no words. */
 const erasedSql = `EXISTS (SELECT 1 FROM people erased WHERE erased.id = ${field("person")} AND erased.erased_at IS NOT NULL)`;
 
-const EXIT = `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, city, opened_at, how,
-    reason, closed_by, closed_at)
+const EXIT = `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, city, opened_at, facts,
+    due, how, reason, closed_by, closed_at)
   SELECT ${field("id")}, ${field("group")}, ${field("subject")}, ${field("episode")}, ${field("person")},
-    CASE WHEN ${erasedSql} THEN NULL ELSE ${field("name")} END, ${taskCitySql}, ${field("since")}, ?2,
+    CASE WHEN ${erasedSql} THEN NULL ELSE ${field("name")} END, ${taskCitySql}, ${field("since")},
+    CASE WHEN ${erasedSql} THEN NULL ELSE ${field("facts")} END, ${field("due")}, ?2,
     CASE WHEN ${erasedSql} THEN NULL ELSE ?3 END, ?4, ?5
   FROM json_each(?1) t`;
 
@@ -83,6 +84,8 @@ const listOf = (tasks: readonly Task[]) =>
       person: task.person?.id ?? null,
       name: subjectOf(task),
       since: task.since,
+      facts: JSON.stringify(task.facts),
+      due: task.due,
     })),
   );
 

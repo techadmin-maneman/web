@@ -21,12 +21,17 @@ const TECHNICIAN = "33333333-3333-4333-8333-333333335501";
 const PRIYA = "priya.sharma@maneman.in";
 const NEHA = "neha.kapoor@maneman.in";
 
-const task = (group: TaskGroup, id: string, who: { id: string; name: string } | null): Task => ({
+const task = (
+  group: TaskGroup,
+  id: string,
+  who: { id: string; name: string } | null,
+  facts = { group } as Task["facts"],
+): Task => ({
   id,
   group,
   person: who === null ? null : { ...who, mobile: null },
   visit: null,
-  facts: { group } as Task["facts"],
+  facts,
   detail: who === null ? "Count the Gurgaon stockroom" : null,
   since: "2026-09-18T05:00:00.000Z",
   due: "2026-09-19T05:00:00.000Z",
@@ -47,6 +52,8 @@ interface Done {
     readonly reason: string | null;
     readonly by: unknown;
     readonly closed_at: string;
+    readonly facts: unknown;
+    readonly due: string | null;
   }[];
   readonly truncated: boolean;
   readonly staff: readonly string[];
@@ -78,7 +85,11 @@ beforeEach(async () => {
   await aTechnician({ id: TECHNICIAN, name: "Imran Qureshi", initials: "IQ", city: "Gurgaon" });
 
   const rohit = { id: ROHIT, name: "Rohit Malhotra" };
-  await left(task("lead_to_contact", "a1", rohit), { how: "call_logged", by: PRIYA, at: "2026-09-21T05:00:00Z" });
+  await left(task("lead_to_contact", "a1", rohit, { group: "lead_to_contact", mobile: "+919810005501" }), {
+    how: "call_logged",
+    by: PRIYA,
+    at: "2026-09-21T05:00:00Z",
+  });
   await left(task("lead_chat", "a2", { id: ZOYA, name: "Zoya Kapadia" }), {
     how: "chat_replied",
     by: NEHA,
@@ -99,11 +110,19 @@ beforeEach(async () => {
   await left(task("lead_follow_up", "a6", rohit), { how: "lapsed", by: null, at: "2026-09-17T09:00:00Z" });
   // Erased by the very action that cleared it: the exit keeps no words of theirs.
   await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind("2026-09-16T08:00:00Z", GONE).run();
-  await left(task("lead_to_contact", "a7", { id: GONE, name: "Karan Mehta" }), {
-    how: "erased",
-    by: PRIYA,
-    at: "2026-09-16T09:00:00Z",
-  });
+  await left(
+    task(
+      "lead_to_contact",
+      "a7",
+      { id: GONE, name: "Karan Mehta" },
+      { group: "lead_to_contact", mobile: "+919810005503" },
+    ),
+    {
+      how: "erased",
+      by: PRIYA,
+      at: "2026-09-16T09:00:00Z",
+    },
+  );
   // Before the week asked about.
   await left(task("lead_to_contact", "a8", rohit), { how: "call_logged", by: PRIYA, at: "2026-09-10T09:00:00Z" });
   // Before exits were written: its span says only when.
@@ -156,6 +175,34 @@ describe("the tasks done", () => {
     expect(done.tasks[6]).toMatchObject({ person: null, erased: true });
     expect(done.truncated).toBe(false);
     expect(done.staff).toEqual([NEHA, PRIYA]);
+  });
+
+  it("gives each what it turned on and when it fell due, as it left: its second line", async () => {
+    const done = await doneFor(everyone(), WEEK);
+    expect(done.tasks[0]).toMatchObject({
+      facts: { group: "lead_to_contact", mobile: "+919810005501" },
+      due: "2026-09-19T05:00:00.000Z",
+    });
+    // Erased by the action that cleared it, and one that left before exits were written: nothing to say.
+    expect(done.tasks.filter((each) => each.erased || each.how === null).map((each) => each.facts)).toEqual([
+      null,
+      null,
+    ]);
+  });
+
+  it("leaves out what the warehouse held of a technician's ask, which is no city's", async () => {
+    const item = { code: "ADH-1", name: "Adhesive", quantity: 2, unit: "ml", sku: "ADH-30", sku_size: 30, held: 1 };
+    const facts = {
+      group: "kit_request",
+      technician_id: TECHNICIAN,
+      technician: "Imran Qureshi",
+      reason: null,
+      note: null,
+      items: [{ ...item, in_warehouse: 40 }],
+    } as Task["facts"];
+    await left(task("kit_request", "k2", null, facts), { how: "done", by: PRIYA, at: "2026-09-21T03:00:00Z" });
+    const done = await doneFor(everyone(), `${WEEK}&group=kit_request&how=done`);
+    expect(done.tasks.map((each) => each.facts)).toEqual([{ ...facts, items: [{ ...item, in_warehouse: null }] }]);
   });
 
   it("narrows to one group, one way out, one person or the system, and one city", async () => {

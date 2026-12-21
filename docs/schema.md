@@ -4678,6 +4678,8 @@ Made by `0304_task_exits.sql`.
 | `subject` | TEXT | yes |  |  | The task's line as the board said it: the client's name, or what a task about nobody named. Blanked on erasure. |
 | `city` | TEXT | yes |  |  | The client's city, or a hand-written task's; NULL where none is known. Done is kept to the places a login sees. |
 | `opened_at` | TEXT | yes |  |  |  |
+| `facts` | TEXT | yes |  |  | What the task turned on, as the board's facts (JSON), and when it fell due: its second line in Done. NULL where the look wrote the exit, which reads no task. The facts are blanked on erasure. |
+| `due` | TEXT | yes |  |  |  |
 | `how` | TEXT | no |  |  |  |
 | `reason` | TEXT | yes |  |  | Closed by hand: the reason given. |
 | `closed_by` | TEXT | yes |  |  | A member of staff's e-mail; 'client' where the client did it, 'technician:' and their ID where a technician did; NULL where nobody did. |
