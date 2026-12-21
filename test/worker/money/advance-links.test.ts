@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { PAYMENT_LINKS } from "../../../src/policy/pay-by-link.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
+import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { aPackage } from "../fixtures/index.ts";
 import { appFor, captureLogs, deliverRazorpay, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
@@ -24,7 +25,7 @@ const fromVisit = (body?: unknown, event = "advance-1") => job.post(`/api/tech/j
 
 const advances = () =>
   env.DB.prepare(
-    "SELECT id, appointment_id, tier, price, share_percent, amount, amount_ex_gst, razorpay_link_id FROM advance_links ORDER BY created_at",
+    "SELECT id, appointment_id, tier, price, share_percent, amount, amount_ex_gst, razorpay_link_id, refused_at FROM advance_links ORDER BY created_at",
   ).all<{
     id: string;
     appointment_id: string | null;
@@ -34,6 +35,7 @@ const advances = () =>
     amount: number;
     amount_ex_gst: number;
     razorpay_link_id: string | null;
+    refused_at: string | null;
   }>();
 
 /** Razorpay's word that an advance's link was paid. */
@@ -145,13 +147,38 @@ describe("an advance link", () => {
     expect(new Set(made.map((advance) => advance.razorpay_link_id)).size).toBe(2);
   });
 
-  it("refused by Razorpay, may be sent again at once", async () => {
+  it("refused by Razorpay, is marked so and may be sent again at once", async () => {
     await recommends("natural");
     const make = payments.createPaymentLink.bind(payments);
-    Object.assign(payments, { createPaymentLink: () => Promise.reject(new Error("amount exceeds maximum")) });
+    const refusal = new ProviderError(400, "BAD_REQUEST_ERROR", "amount exceeds maximum");
+    Object.assign(payments, { createPaymentLink: () => Promise.reject(refusal) });
     expect((await fromConsole()).status).toBe(503);
+    expect((await advances()).results.map((advance) => advance.refused_at)).toEqual([NOW.toISOString()]);
     Object.assign(payments, { createPaymentLink: make });
     expect((await (await fromConsole()).json<Sent>()).outcome).toBe("sent");
+    expect((await advances()).results).toHaveLength(2);
+  });
+
+  it("unanswered by Razorpay, stays open, and the next send keeps the link it made rather than make a second", async () => {
+    await recommends("natural");
+    const make = payments.createPaymentLink.bind(payments);
+    Object.assign(payments, {
+      createPaymentLink: async (link: Parameters<typeof make>[0]) => {
+        await make(link);
+        throw new Error("The operation was aborted due to timeout");
+      },
+    });
+    expect((await fromConsole()).status).toBe(503);
+    const [unanswered] = (await advances()).results;
+    expect(unanswered).toMatchObject({ refused_at: null, razorpay_link_id: null });
+    Object.assign(payments, { createPaymentLink: make });
+
+    expect((await (await fromConsole()).json<Sent>()).outcome).toBe("sent");
+    const kept = (await advances()).results;
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.razorpay_link_id).toMatch(/^plink_stub_/);
+    expect(payments.made.links).toHaveLength(1);
+    expect(await (await fromConsole()).json<Sent>()).toEqual({ outcome: "open", amount: null });
   });
 
   it("paid, is the client's payment of kind advance, once however often Razorpay says so, and holds the next", async () => {

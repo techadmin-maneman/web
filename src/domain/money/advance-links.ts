@@ -7,6 +7,7 @@ import { exGst } from "../../config/gst.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { failureReason } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
+import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { onAllowlist } from "../../config/settings.ts";
 import type { RazorpayPayment, RazorpayPaymentLink } from "../../providers/payments/razorpay.ts";
@@ -192,6 +193,7 @@ export async function sendAdvanceLink(
     .first<number>("found");
   if (client === null) return { kind: "not_found" };
   const quote = await advanceQuoteOf(db, asked.personId, now);
+  if (quote.kind === "open") return await unansweredAskedAgain(db, deps, asked.personId, now);
   if (quote.kind !== "quote") return quote;
   const { tier, price, percent, amount, hours } = quote;
   const advance: Advance = {
@@ -276,8 +278,34 @@ async function written(db: D1Database, advance: Advance, now: Date): Promise<boo
   return result.meta.changes > 0;
 }
 
-/** The advance's link asked of Razorpay and texted to the client; whether it was. One refused is marked so. */
-async function askRazorpay(db: D1Database, deps: LinkDeps, advance: Advance, now: Date): Promise<boolean> {
+/** What asking Razorpay for an advance's link needs. */
+type Asked = Pick<Advance, "id" | "personId" | "tier" | "amount" | "closesAt">;
+
+/**
+ * The client's open advance whose ask Razorpay never answered, asked again under the same reference, so that a link it
+ * made then is found rather than made twice; "open" when the open one has its link.
+ */
+async function unansweredAskedAgain(db: D1Database, deps: LinkDeps, personId: string, now: Date): Promise<AdvanceSent> {
+  const row = await db
+    .prepare(
+      `SELECT id, tier, amount, closes_at FROM advance_links
+       WHERE person_id = ?1 AND razorpay_link_id IS NULL AND refused_at IS NULL AND paid_at IS NULL AND closes_at > ?2
+       ORDER BY created_at DESC LIMIT 1`,
+    )
+    .bind(personId, now.toISOString())
+    .first<{ id: string; tier: string; amount: number; closes_at: string }>();
+  if (row === null) return { kind: "open" };
+  const { id, tier, amount } = row;
+  const asked = { id, personId, tier, amount, closesAt: new Date(row.closes_at) };
+  return (await askRazorpay(db, deps, asked, now)) ? { kind: "sent", amount } : { kind: "unavailable" };
+}
+
+/**
+ * The advance's link asked of Razorpay and texted to the client; whether it was. Razorpay refuses a second link under
+ * a reference it holds, which a try whose answer never came leaves behind: that link is found and kept. One refused for
+ * any other reason is marked so; one with no answer is left open, for the next send to ask again.
+ */
+async function askRazorpay(db: D1Database, deps: LinkDeps, advance: Asked, now: Date): Promise<boolean> {
   const { id, personId, amount, closesAt } = advance;
   const at = now.toISOString();
   const client = await db
@@ -289,7 +317,7 @@ async function askRazorpay(db: D1Database, deps: LinkDeps, advance: Advance, now
     .first<{ name: string; mobile_e164: string; fit: string | null }>();
   if (client === null) return false;
   try {
-    const made = await deps.payments.createPaymentLink({
+    const made = await madeOrFound(deps, {
       amount,
       reference: id,
       description: "Mane Man · advance on the fit",
@@ -298,6 +326,10 @@ async function askRazorpay(db: D1Database, deps: LinkDeps, advance: Advance, now
       closesAt,
       notify: onAllowlist(deps.messagingSettings, client.mobile_e164),
     });
+    if (made === null) {
+      await db.prepare("UPDATE advance_links SET refused_at = ?2, updated_at = ?2 WHERE id = ?1").bind(id, at).run();
+      return false;
+    }
     await db
       .prepare(
         "UPDATE advance_links SET razorpay_link_id = ?2, short_url = ?3, sent_at = ?4, updated_at = ?4 WHERE id = ?1",
@@ -314,8 +346,20 @@ async function askRazorpay(db: D1Database, deps: LinkDeps, advance: Advance, now
     return true;
   } catch (error) {
     deps.log.warn("advance_link_failed", { advance_link_id: id, reason: failureReason(error) });
-    await db.prepare("UPDATE advance_links SET refused_at = ?2, updated_at = ?2 WHERE id = ?1").bind(id, at).run();
     return false;
+  }
+}
+
+type LinkAsked = Parameters<PaymentsProvider["createPaymentLink"]>[0];
+
+/** The link Razorpay made, or the one it already holds under the reference; null when it refused for another reason. */
+async function madeOrFound(deps: LinkDeps, link: LinkAsked): Promise<{ id: string; shortUrl: string } | null> {
+  try {
+    return await deps.payments.createPaymentLink(link);
+  } catch (error) {
+    if (!isRefusal(error)) throw error;
+    deps.log.warn("advance_link_refused", { advance_link_id: link.reference, reason: failureReason(error) });
+    return await deps.payments.findPaymentLink(link.reference);
   }
 }
 
