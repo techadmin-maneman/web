@@ -6,15 +6,21 @@
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
+import { customOrderFit, paysForCustomOrder } from "./custom-order-fit.ts";
 
-/** Where Books stands with a payment: recorded and applied, captured and still to reach it, or nothing for it. */
-type InBooks = "applied" | "waiting" | "none";
+/**
+ * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, waiting for its custom
+ * order's piece to be fitted, no customer in Books to record it under, refused by Books, or simply the next hourly
+ * sync's to do; or nothing for Books, as it was never taken.
+ */
+type InBooks = "applied" | "invoice" | "fit" | "customer" | "refused" | "next_sync" | "none";
 
 export interface LedgerPayment {
   readonly id: string;
   readonly reference: string | null;
   /** Null for a payment with no client of ours, and for one whose client was erased. */
   readonly person: { readonly id: string; readonly name: string } | null;
+  /** What it paid for: a visit, a late fee, or a custom order. */
   readonly kind: string;
   readonly method: string | null;
   readonly status: string;
@@ -25,6 +31,8 @@ export interface LedgerPayment {
   readonly created_at: string;
   readonly captured_at: string | null;
   readonly books: InBooks;
+  /** What Books said when it refused the payment, in its own words; null unless `books` is "refused". */
+  readonly books_refused: string | null;
 }
 
 export interface UnpaidLink {
@@ -44,7 +52,14 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly person_id: string | null;
   readonly person_name: string | null;
   readonly erased: number;
+  readonly recorded: number;
   readonly applied: number;
+  readonly customer: number;
+  readonly customer_tried: number;
+  readonly refunded_whole: number;
+  readonly custom_order: number;
+  readonly fitted: number;
+  readonly invoiced: number;
 }
 
 interface LinkRow extends Omit<UnpaidLink, "person"> {
@@ -58,10 +73,23 @@ const personOf = (row: { person_id: string | null; person_name: string | null; e
     ? null
     : { id: row.person_id, name: row.person_name };
 
-const booksOf = (row: PaymentRow): InBooks => {
+/** Why a payment Books has recorded is not set against an invoice yet. */
+function unappliedOf(row: PaymentRow): InBooks {
+  // Refunded in full, there is nothing left to set against an invoice: the refund follows it into Books on its own.
+  if (row.refunded_whole === 1) return "applied";
+  if (row.custom_order === 1 && row.fitted === 0) return "fit";
+  return row.invoiced === 1 ? "next_sync" : "invoice";
+}
+
+function booksOf(row: PaymentRow): InBooks {
+  if (row.captured_at === null) return "none";
+  if (row.books_refused !== null) return "refused";
   if (row.applied === 1) return "applied";
-  return row.captured_at === null ? "none" : "waiting";
-};
+  if (row.recorded === 1) return unappliedOf(row);
+  // A client's customer is made by the next sync; one it tried for and could not make waits on ops.
+  if (row.customer === 0) return row.customer_tried === 1 ? "customer" : "next_sync";
+  return "next_sync";
+}
 
 /** The payments made from the first day to the last, both India's dates and both counted, at most `cap` of them. */
 export async function ledgerPayments(
@@ -72,10 +100,16 @@ export async function ledgerPayments(
 ): Promise<LedgerPayment[]> {
   const { results } = await db
     .prepare(
-      `SELECT p.id, p.reference, p.person_id, pe.name AS person_name, pe.erased_at IS NOT NULL AS erased, p.kind,
+      `SELECT p.id, p.reference, p.person_id, pe.name AS person_name, pe.erased_at IS NOT NULL AS erased,
+         CASE WHEN p.appointment_id IS NULL AND ${paysForCustomOrder("p")} THEN 'custom_order' ELSE p.kind END AS kind,
          p.method, p.status, p.amount, p.refunded_amount, p.created_at, p.captured_at,
-         p.books_applied_at IS NOT NULL AS applied
+         p.books_payment_id IS NOT NULL AS recorded, p.books_applied_at IS NOT NULL AS applied, p.books_refused,
+         COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL AS customer,
+         pe.books_checked_at IS NOT NULL AS customer_tried, p.refunded_amount >= p.amount AS refunded_whole,
+         p.appointment_id IS NULL AND ${paysForCustomOrder("p")} AS custom_order, f.id IS NOT NULL AS fitted,
+         f.books_invoice_id IS NOT NULL AS invoiced
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
+         LEFT JOIN appointments f ON f.id = COALESCE(p.appointment_id, ${customOrderFit("p")})
        WHERE p.created_at >= ?1 AND p.created_at < ?2 AND ${withinReach("payment", "p", "?3")}
        ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?4`,
     )
@@ -98,6 +132,7 @@ export async function ledgerPayments(
     created_at: row.created_at,
     captured_at: row.captured_at,
     books: booksOf(row),
+    books_refused: row.books_refused,
   }));
 }
 

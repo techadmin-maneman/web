@@ -41303,7 +41303,7 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
-            /** @description What it paid for: a visit, or a late fee. */
+            /** @description What it paid for: a visit, a late fee, or a custom order. */
             kind: string;
             /** @description As Razorpay names it, or upi for one at the visit. */
             method: string | null;
@@ -41316,10 +41316,12 @@ export interface components {
             created_at: string;
             captured_at: string | null;
             /**
-             * @description Applied in Books; captured and still to reach it; or nothing for Books.
+             * @description All done in Books; or why not yet: waiting for the visit's invoice, waiting for the custom order's fit, no Books customer, refused by Books, or the next sync's to do; or nothing for Books, as it was never taken.
              * @enum {string}
              */
-            books: "applied" | "waiting" | "none";
+            books: "applied" | "invoice" | "fit" | "customer" | "refused" | "next_sync" | "none";
+            /** @description What Books said when it refused the payment; null unless books is refused. */
+            books_refused: string | null;
         };
         UnpaidLink: {
             /** Format: uuid */

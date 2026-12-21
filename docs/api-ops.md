@@ -74545,7 +74545,7 @@ Request body:
     },
     "kind": {
       "type": "string",
-      "description": "What it paid for: a visit, or a late fee."
+      "description": "What it paid for: a visit, a late fee, or a custom order."
     },
     "method": {
       "anyOf": [
@@ -74588,10 +74588,25 @@ Request body:
       "type": "string",
       "enum": [
         "applied",
-        "waiting",
+        "invoice",
+        "fit",
+        "customer",
+        "refused",
+        "next_sync",
         "none"
       ],
-      "description": "Applied in Books; captured and still to reach it; or nothing for Books."
+      "description": "All done in Books; or why not yet: waiting for the visit's invoice, waiting for the custom order's fit, no Books customer, refused by Books, or the next sync's to do; or nothing for Books, as it was never taken."
+    },
+    "books_refused": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What Books said when it refused the payment; null unless books is refused."
     }
   },
   "required": [
@@ -74605,7 +74620,8 @@ Request body:
     "refunded_amount",
     "created_at",
     "captured_at",
-    "books"
+    "books",
+    "books_refused"
   ],
   "additionalProperties": false
 }

@@ -1,15 +1,23 @@
 // Finance's Payments ledger (src/routes/ops/payments.ts): every payment over a period, newest first, with where Books
 // stands with it, and the payment links still unpaid; each kept to the caller's cities. Every name here is made up.
 
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
-import { aPayment, aPaymentLink, aPerson, aVisit } from "../fixtures/index.ts";
+import { aCustomOrder, aFittedPiece, aPayment, aPaymentLink, aPerson, aVisit } from "../fixtures/index.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 interface Ledger {
   from: string;
   to: string;
-  payments: { reference: string | null; person: { name: string } | null; books: string; amount: number }[];
+  payments: {
+    reference: string | null;
+    person: { name: string } | null;
+    kind: string;
+    books: string;
+    books_refused: string | null;
+    amount: number;
+  }[];
   unpaid_links: { person: { name: string } | null; amount: number }[];
 }
 
@@ -45,7 +53,7 @@ describe("the Payments ledger", () => {
   it("lists the last thirty days' payments, newest first, with where Books stands with each", async () => {
     const { payments, unpaid_links: links } = await ledger("owner@maneman.in");
     expect(payments.map((each) => [each.reference, each.person?.name, each.books])).toEqual([
-      ["MM-R-2", "Meera Iyer", "waiting"],
+      ["MM-R-2", "Meera Iyer", "next_sync"],
       ["MM-R-1", "Rohit Malhotra", "applied"],
     ]);
     expect(links).toEqual([
@@ -73,5 +81,85 @@ describe("the Payments ledger", () => {
     const { payments, unpaid_links: links } = await ledger("finance.gurgaon@maneman.in");
     expect(payments.map((each) => each.reference)).toEqual(["MM-R-1"]);
     expect(links).toHaveLength(1);
+  });
+});
+
+/** A client with a customer in Books, whose payment Books recorded, against a visit invoiced or not. */
+async function recorded(
+  reference: string,
+  invoice: string | null,
+  row: { amount?: number; refunded_amount?: number } = {},
+) {
+  const client = crypto.randomUUID();
+  await aPerson({ id: client, name: `Client ${reference}`, books_customer_id: `cust-${reference}` });
+  const visit = crypto.randomUUID();
+  await aVisit({ id: visit, person_id: client, books_invoice_id: invoice });
+  await aPayment({ person_id: client, appointment_id: visit, reference, books_payment_id: `bp-${reference}`, ...row });
+}
+
+/** A custom order paid in Books' view, its piece fitted on a visit (invoiced or not), or not fitted yet. */
+async function customOrderPaid(reference: string, fitted: { invoice: string | null } | null) {
+  const client = crypto.randomUUID();
+  await aPerson({ id: client, name: `Client ${reference}`, books_customer_id: `cust-${reference}` });
+  const razorpay = `manual:${reference}`;
+  await aPayment({ person_id: client, reference, razorpay_payment_id: razorpay, books_payment_id: `bp-${reference}` });
+  const order = await aCustomOrder({ person_id: client, razorpay_payment_id: razorpay });
+  if (fitted === null) return;
+  const visit = crypto.randomUUID();
+  await aVisit({ id: visit, person_id: client, books_invoice_id: fitted.invoice });
+  await aFittedPiece(order.id ?? "", visit);
+}
+
+const booksOf = async (reference: string) => {
+  const { payments } = await ledger("owner@maneman.in", "?from=2026-07-01&to=2026-09-21");
+  const found = payments.find((each) => each.reference === reference);
+  return found === undefined ? undefined : { kind: found.kind, books: found.books, said: found.books_refused };
+};
+
+describe("why a payment is not yet in Books", () => {
+  it("waits for its visit's invoice, then for the next sync", async () => {
+    await recorded("MM-R-11", null);
+    await recorded("MM-R-12", "inv-12");
+    expect(await booksOf("MM-R-11")).toEqual({ kind: "visit", books: "invoice", said: null });
+    expect(await booksOf("MM-R-12")).toEqual({ kind: "visit", books: "next_sync", said: null });
+  });
+
+  it("is a custom order's, waiting for its piece to be fitted, then for the fit's invoice", async () => {
+    await customOrderPaid("MM-R-21", null);
+    await customOrderPaid("MM-R-22", { invoice: null });
+    await customOrderPaid("MM-R-23", { invoice: "inv-23" });
+    expect(await booksOf("MM-R-21")).toEqual({ kind: "custom_order", books: "fit", said: null });
+    expect(await booksOf("MM-R-22")).toEqual({ kind: "custom_order", books: "invoice", said: null });
+    expect(await booksOf("MM-R-23")).toEqual({ kind: "custom_order", books: "next_sync", said: null });
+  });
+
+  it("has no Books customer once the sync tried to make one and could not; before then, it is the next sync's", async () => {
+    const tried = crypto.randomUUID();
+    await aPerson({ id: tried, name: "Arjun Nair", books_checked_at: NOW.toISOString() });
+    await aPayment({ person_id: tried, reference: "MM-R-31" });
+    const fresh = crypto.randomUUID();
+    await aPerson({ id: fresh, name: "Kabir Sethi" });
+    await aPayment({ person_id: fresh, reference: "MM-R-32" });
+    expect(await booksOf("MM-R-31")).toMatchObject({ books: "customer" });
+    expect(await booksOf("MM-R-32")).toMatchObject({ books: "next_sync" });
+  });
+
+  it("quotes what Books said when it refused, even once the sync stopped asking", async () => {
+    await recorded("MM-R-41", "inv-41");
+    await env.DB.prepare(
+      "UPDATE payments SET books_refused = 'Amount exceeds balance.', books_applied_at = ?1 WHERE reference = 'MM-R-41'",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    expect(await booksOf("MM-R-41")).toEqual({ kind: "visit", books: "refused", said: "Amount exceeds balance." });
+  });
+
+  it("is done with a payment refunded in full, and has nothing for one never taken", async () => {
+    await recorded("MM-R-51", null, { amount: 200_000, refunded_amount: 200_000 });
+    const client = crypto.randomUUID();
+    await aPerson({ id: client, name: "Sanjay Kapoor" });
+    await aPayment({ person_id: client, reference: "MM-R-52", status: "failed", captured_at: null });
+    expect(await booksOf("MM-R-51")).toMatchObject({ books: "applied" });
+    expect(await booksOf("MM-R-52")).toMatchObject({ books: "none" });
   });
 });
