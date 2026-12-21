@@ -61,6 +61,8 @@ export const ALERTS: Readonly<Record<string, AlertWords | undefined>> = {
   no_show_dispute_ruled: { title: "Your dispute has an answer", line: "See it on the visit.", page: "/visits" },
   booking_refunded: { title: "Refund started", line: `Banks take ${REFUND_TAKES}.`, page: PAYMENTS },
   fit_refunded: { title: "Refund started", line: `${REFUND_TAKES}.`, page: PAYMENTS },
+  custom_order_paid: { title: "Payment received", line: "Your receipt is in Payments.", page: PAYMENTS },
+  custom_order_refunded: { title: "Your refund is on its way", line: "It shows in Payments.", page: PAYMENTS },
   next_service_reminder: { title: "Your next service is due", line: "Book it when it suits you.", page: "/" },
   friend_fitted: {
     title: "Your friend was fitted",
