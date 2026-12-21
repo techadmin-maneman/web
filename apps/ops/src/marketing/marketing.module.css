@@ -283,6 +283,8 @@
   flex: none;
   width: var(--marketing-picture);
   height: var(--marketing-picture);
+  box-sizing: border-box;
+  border: var(--hairline) solid var(--ui-line);
   border-radius: var(--sp-4);
   background: var(--ui-tint);
   object-fit: cover;

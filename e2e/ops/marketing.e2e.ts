@@ -313,6 +313,26 @@ test("says what holds each Google campaign and Meta ad back, against the limits 
   await expect(meta.locator("img").first()).toHaveAttribute("src", /^blob:/);
 });
 
+test("edges an ad's empty picture so it shows on the dark theme as on the light", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("mm-ops-theme", "dark");
+  });
+  await open(page);
+  const empty = page.getByRole("region", { name: copy.meta.title }).getByRole("row").filter({ hasText: NOTE });
+  const [width, edge, ground] = await empty
+    .locator("span:not(:has(*))")
+    .first()
+    .evaluate((box) => {
+      const row = box.closest("tr") ?? box;
+      const look = getComputedStyle(box);
+      const drawn = look.borderTopStyle === "none" ? "0px" : look.borderTopWidth;
+      return [drawn, look.borderTopColor, getComputedStyle(row).backgroundColor];
+    });
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
+  expect(width).not.toBe("0px");
+  expect(edge).not.toBe(ground);
+});
+
 /** The dates beneath the spend chart: each inside the chart, none running into the next, and no bar cut off. */
 async function datesKeptApart(page: Page) {
   const chart = page.getByRole("region", { name: copy.byDay.title }).locator("svg").first();

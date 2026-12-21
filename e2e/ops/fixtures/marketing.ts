@@ -18,8 +18,9 @@ export const BEFORE = { from: "2027-01-06", to: "2027-01-12" } as const;
 /** Wednesday 20 January 2027, 11:30 am in India: the page opens on the seven days to yesterday, DAYS. */
 export const NOW = "2027-01-20T06:00:00.000Z";
 export const LINK_ID = "5b0c7e2a-3f41-4d8e-9a6b-2c1d0e9f8a71";
+/** An invented picture, a band across a dark ground, so a picture shown can be seen. */
 const PICTURE =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAgklEQVR42q3U3QnAIAxG0TtOH/rYubpXR+lWLRSKqInJpxDxDw6iJtzXWca2H1pQQbLVgTSrDwmWCWUt3rbE4uvmLf7RpEU5mbGo5rJFu6RZdFcFC2sja+GcNmXhX2HcYviuQYvIZ4tYBDNgaBFPS98iVSsci2wBWwZZFlqpXwa11gMBZzl/Qk/HsQAAAABJRU5ErkJggg==";
 
 const COUNTS = ["spend", "views", "clicks", "visitors", "leads", "booked", "done", "fits"] as const;
 const MONEY = ["revenue", "fit_revenue", "service_revenue"] as const;
