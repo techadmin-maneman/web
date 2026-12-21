@@ -116,6 +116,13 @@ const { values, positionals } = parseArgs({
 
 const runFile = (dir: string) => join(dir, ".handoff-logs", "worker.json");
 
+/**
+ * A hand-over already reported stuck waits for a person: it is never started again by the sweep, nor holds a place,
+ * until `launch` gives it a fresh record. Kept in the record, so a later look (a git read that fails, a commit made
+ * while someone looks into it) cannot undo it.
+ */
+const heldStuck = (run: Run, status: string) => status === "handover" && run.reported.startsWith("stuck:");
+
 function readRun(dir: string): Run | undefined {
   return existsSync(runFile(dir)) ? (JSON.parse(readFileSync(runFile(dir), "utf8")) as Run) : undefined;
 }
@@ -173,7 +180,9 @@ function busy(): string[] {
     .filter(({ dir }) => {
       const run = readRun(dir);
       if (run === undefined) return false;
-      return alive(run) || (!run.stopped && run.runs < MAX_RUNS && statusOf(dir).status === "handover");
+      if (alive(run)) return true;
+      const { status } = statusOf(dir);
+      return !run.stopped && run.runs < MAX_RUNS && status === "handover" && !heldStuck(run, status);
     })
     .map(({ dir }) => resolve(dir));
 }
@@ -253,9 +262,11 @@ function sweep(): { dir: string; n: number; action: WorkerAction }[] {
     const { status, detail } = readStatus(text);
     const going = alive(run);
     const moved = statSync(handoff).mtimeMs;
+    if (!going && heldStuck(run, status)) return [];
     // A run counts as idle only when both ends of it are known and the branch has not moved.
-    const now = going ? "" : headOf(dir);
-    const idleRuns = !going && run.head && now && now === run.head ? (run.idle ?? 0) + 1 : 0;
+    const handedOver = !going && status === "handover";
+    const now = handedOver ? headOf(dir) : "";
+    const idleRuns = handedOver && run.head && now && now === run.head ? (run.idle ?? 0) + 1 : 0;
     const action = decide({
       alive: going,
       status,
@@ -299,7 +310,7 @@ function status(): void {
     const { status: word, detail } = statusOf(dir);
     let state = "never started";
     if (run !== undefined && alive(run)) state = "running";
-    else if (run !== undefined) state = run.stopped ? "stopped" : "ended";
+    else if (run !== undefined) state = run.stopped ? "stopped" : heldStuck(run, word) ? "stuck" : "ended";
     console.log(`PR ${String(n)}: ${state}, run ${String(run?.runs ?? 0)}, Status ${word} ${detail}`.trim());
   }
 }

@@ -316,6 +316,18 @@ describe("the workers script", () => {
       ]);
       // The first idle run was started again once (run 2); the second was not.
       expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ runs: 2, idle: 1 });
+      expect(run("status")).toContain("PR 1: stuck, run 2, Status handover");
+      // It stays stuck when a later look would count it otherwise: a git read that fails, or a commit made meanwhile.
+      const kept = JSON.parse(readFileSync(record, "utf8")) as Record<string, unknown>;
+      writeFileSync(record, JSON.stringify({ ...kept, head: "" }));
+      expect(JSON.parse(run("wait", "--minutes", "0.01"))).toEqual({ events: [], running: 0 });
+      expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ runs: 2 });
+      // It holds no place, so the next pull request can start; a launch by hand starts it afresh.
+      expect(JSON.parse(run("launch", other, "--max", "1"))).toEqual({ launched: other });
+      run("stop", other);
+      run("launch", tree);
+      expect(JSON.parse(readFileSync(record, "utf8"))).toMatchObject({ runs: 3, idle: 0 });
+      run("stop", tree);
     },
     LIMIT,
   );
