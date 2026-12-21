@@ -4,8 +4,10 @@
 // sent again gives nothing back twice (docs/decisions/0100-a-refund-is-made-once.md); one Razorpay refuses, or will
 // not say it made, is left to ops, told once.
 
+import { exGst } from "../../config/gst.ts";
 import { PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { sha256Hex } from "../../lib/hash.ts";
+import { payAtVisitLess } from "../booking/add-ons.ts";
 import { VISIT_UNDER_WAY } from "../booking/add-ons-on-the-day.ts";
 import type { Asked } from "../booking/demo-to-service.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
@@ -110,6 +112,8 @@ export async function takeOffAddOn(
   if (row.removed_at !== null) return true;
   const { jobId: appointmentId, code, now } = asked;
   const at = now.toISOString();
+  // A booked add-on on a visit paid at the visit and not yet paid: what is asked for there drops by what it came to.
+  const unpaidPart = row.added_from === "booking" ? await paidForBooked(db, appointmentId, code, row) : 0;
   const [taken, closed] = await db.batch<{ razorpay_link_id: string | null }>([
     db
       .prepare(
@@ -128,6 +132,10 @@ export async function takeOffAddOn(
          RETURNING razorpay_link_id`,
       )
       .bind(appointmentId, code, at),
+    payAtVisitLess(db, {
+      ...{ visitId: appointmentId, code, at },
+      part: { amount: unpaidPart, amount_ex_gst: exGst(unpaidPart, row.gst_percent), gst_percent: row.gst_percent },
+    }),
   ]);
   // Another tap took it off between the read and the write, and that one gives back what is owed; or the visit closed
   // meanwhile, and the add-on stands.
@@ -151,7 +159,7 @@ export async function takeOffAddOn(
   if (payment === null) return true;
   const key = (await sha256Hex(`${appointmentId}:${code}`)).slice(0, 36);
   const receipt = refundReceipt({ kind: "add_on", key });
-  const amount = await paidForBooked(db, appointmentId, code, row);
+  const amount = unpaidPart;
   await giveBack(db, deps, { payment, amount, receipt, appointmentId, personId, what }, now);
   return true;
 }

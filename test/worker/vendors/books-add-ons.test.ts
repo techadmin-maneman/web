@@ -111,6 +111,23 @@ describe("an add-on on a visit's invoice", () => {
     expect(invoice?.addOns).toBeUndefined();
   });
 
+  it("leaves out one booked with a visit paid at the visit and taken off before it was paid, never asked for", async () => {
+    await addOn(DYE, "booking", { removed: true });
+    await aPayment({
+      person_id: PERSON,
+      appointment_id: VISIT,
+      amount: 210_000,
+      kind: "visit",
+      created_at: AFTER.toISOString(),
+    });
+    const books = createStubBooks();
+
+    expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+    const [invoice] = books.made.invoices;
+    expect(invoice?.line).toMatchObject({ rate: 210_000, discount: 0 });
+    expect(invoice?.addOns).toBeUndefined();
+  });
+
   it("takes a code's share off one booked with the visit, as the code took it off the whole the client paid", async () => {
     // 10% off before GST: Rs. 200 off the visit's Rs. 2,000, Rs. 76 off dye's Rs. 761.90; Rs. 2,610 paid in all.
     await env.DB.batch([

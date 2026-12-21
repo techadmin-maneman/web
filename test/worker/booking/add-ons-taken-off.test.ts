@@ -192,6 +192,22 @@ describe("an add-on taken off", () => {
     expect(payments.made.refunds).toEqual([{ paymentId: fit.razorpay_payment_id, amount: 105_000 }]);
   });
 
+  it("booked with a visit paid at the visit and not yet paid takes its price off what is asked for there", async () => {
+    await theVisit();
+    const whole = 300_000 + SCALP.price.amount;
+    await aHold({
+      ...{ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, pay_at_visit: 1 },
+      ...{ amount: whole, amount_ex_gst: 285_714 + SCALP.price.amount_ex_gst, gst_percent: 5 },
+    });
+    await booked(SCALP.code, SCALP.price.amount);
+    expect((await takeOff(SCALP.code)).status).toBe(204);
+    const hold = await env.DB.prepare("SELECT amount, amount_ex_gst FROM slot_holds WHERE appointment_id = ?1")
+      .bind(JOB)
+      .first<{ amount: number; amount_ex_gst: number }>();
+    expect(hold).toEqual({ amount: 300_000, amount_ex_gst: 285_714 + SCALP.price.amount_ex_gst - 47_619 });
+    expect(payments.made.refunds).toEqual([]);
+  });
+
   it("booked on a credit gives nothing back", async () => {
     await theVisit();
     await aHold({ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, use_credit: 1 });

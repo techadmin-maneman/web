@@ -3,6 +3,7 @@
 // `add_on:<code>`). An add-on switched off, or still without minutes or a price, is offered nowhere.
 
 import { priceFrom, priceInForce, type Price } from "../money/price-lookup.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { ADD_ON_VISITS, takesAddOns } from "../../policy/add-ons.ts";
 import { cityOfPerson } from "../cities/cities.ts";
@@ -202,6 +203,26 @@ export async function addOnsOwedWithFit(
     minutes,
     price: today.get(code) ?? { amount, amount_ex_gst, gst_percent },
   }));
+}
+
+/**
+ * For the batch that takes a booked add-on off a visit paid at the visit and not yet paid: what is asked for there drops
+ * by what the add-on came to, never below nothing, where the add-on was taken off by this batch (`removed_at` = `at`).
+ */
+export function payAtVisitLess(
+  db: D1Database,
+  taken: { readonly visitId: string; readonly code: string; readonly at: string; readonly part: Price },
+): D1PreparedStatement {
+  const { visitId, code, at, part } = taken;
+  return db
+    .prepare(
+      `UPDATE slot_holds SET amount = MAX(0, amount - ?4), amount_ex_gst = MAX(0, amount_ex_gst - ?5), updated_at = ?3
+       WHERE appointment_id = ?1 AND pay_at_visit = 1 AND state = 'booked' AND ?4 > 0
+         AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = ?1 AND ${visitOwnPayment("p")}
+                           AND ${statusIn("p.status", PAYMENT_HELD)})
+         AND EXISTS (SELECT 1 FROM appointment_add_ons WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at = ?3)`,
+    )
+    .bind(visitId, code, at, part.amount, part.amount_ex_gst);
 }
 
 /** For the batch that closes a one visit that fitted nothing: its add-ons fall away with the fit, and nothing is owed. */

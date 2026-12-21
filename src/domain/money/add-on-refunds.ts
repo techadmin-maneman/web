@@ -57,7 +57,8 @@ interface AddOnRow {
 
 /**
  * The add-ons the client agreed to on the visit, in the order they were added: those kept, and those booked with it
- * and taken off at it. One booked with the visit is sold at its booked price less the share a discount code in percent
+ * and taken off at it after the visit was paid, which the payment still holds. One taken off before, on a visit paid at
+ * the visit, was never asked for (./add-on-taken-off.ts). One booked with the visit is sold at its booked price less the share a discount code in percent
  * takes, as the code took it off the whole; one booked with a consultation and fit at its price on the visit's day for
  * the hair system fitted, as the fit charged it. One added at the visit was priced with its code's share already off.
  * A credit made each nothing as it was written.
@@ -78,7 +79,9 @@ export async function addOnsPaid(
               x.removed_at IS NOT NULL AS taken_off
        FROM appointment_add_ons x JOIN add_ons o ON o.code = x.add_on
        WHERE x.appointment_id = ?1 AND x.agreed_at IS NOT NULL
-         AND (x.removed_at IS NULL OR x.added_from = 'booking')
+         AND (x.removed_at IS NULL OR (x.added_from = 'booking'
+           AND EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = x.appointment_id AND ${visitOwnPayment("p")}
+                         AND ${statusIn("p.status", PAYMENT_HELD)} AND p.created_at <= x.removed_at)))
        ORDER BY x.added_at, o.created_at, o.code`,
     )
     .bind(visit.id)
