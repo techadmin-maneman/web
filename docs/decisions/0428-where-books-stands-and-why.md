@@ -1,0 +1,46 @@
+# 0428. Where Books stands, and why, on payments, receipts and claims
+
+- Status: accepted, on the owner's approval of the drawn screens, 21 December 2026
+- Date: 2026-12-21
+- Topic: Money and Books
+- Amends [0174](0174-custom-orders.md): a custom order's payment is set against its fit's invoice
+- Amends [0168](0168-bills-in-books.md): Books' refusal of a bill is kept on the receipt and shown in Purchasing
+- Amends [0171](0171-vendor-credits.md): Books' refusal of a vendor credit is kept on the claim and shown in Purchasing
+- Amends [0427](0427-free-and-hand-recorded-custom-orders.md): a free order may be cancelled while its purchase order
+  is a draft
+
+## Context
+
+The Ledger showed a payment Books did not have yet as "Not yet", with no reason, and Purchasing did not say whether a
+receipt's bill or a claim's vendor credit had reached Books at all. Books' reason for a refusal lived only in the alert
+to ops, which ops can resolve. A custom order's payment was never set against an invoice, so it stayed "Not yet" for
+good. The owner approved the plan on 20 December 2026 and the drawings on 21 December 2026.
+
+## Decision
+
+1. **Books' refusal is kept** on the payment, the receipt and the claim (`books_refused`, migration 0300): written by the
+   pass when Books refuses, cleared when Books takes it.
+2. **The Ledger names where Books stands** as a badge: Synced; Waiting for the invoice; Waiting for the fit, for a
+   custom order's payment before its fit; No Books customer, once the pass has looked; Books refused, with Books' words
+   beneath; Next sync, for a record the pass has not reached. A payment not taken shows a dash. The reasons come from
+   the pass's own queries (`src/domain/money/payment-ledger.ts`), and the "In the books" filter picks each.
+3. **A custom order's payment is set against its fit's invoice.** The fit is the visit the piece's latest "fitted" event
+   names (`src/domain/money/custom-order-fit.ts`), and the payment is applied once that visit is invoiced, as a visit's
+   payment is. A payment by hand (ADR 0427) goes the same way.
+4. **Each receipt shows its bill's place in Books, and each claim its vendor credit's,** with the same badge: Synced,
+   Books refused with Books' words, No Books vendor, Waiting for the bill (a claim whose receipt has no bill yet), Next
+   sync, or a dash for a claim not settled as a credit (`src/domain/books/in-books.ts`). Claims get an "In the books"
+   column and filter. Nothing new is sent to Books.
+5. **Only a real failure tells ops.** A refusal tells ops at once, as before; a payment waiting for its invoice or its
+   fit, and a receipt or claim waiting on a refused vendor, tell nothing beyond the vendor's own refusal.
+6. **A free custom order may be cancelled while its purchase order is a draft,** drafted or approved but not sent; the
+   same write cancels that purchase order. Once it is sent, the order cannot be cancelled. The ask stands on its own
+   line beneath the order's row, as a supply plan line's does.
+
+## Consequences
+
+- A custom order's payment whose piece is never fitted stays "Waiting for the fit" until it is refunded.
+- Tests: `test/worker/money/payment-ledger.test.ts`, `test/worker/vendors/books-sync.test.ts`,
+  `test/worker/vendors/books-bills.test.ts`, `test/worker/purchasing/custom-orders-by-hand.test.ts`,
+  `test/dom/ops-custom-orders.test.ts`, `e2e/ops/ledger.e2e.ts`, `e2e/ops/purchasing.e2e.ts`,
+  `e2e/ops/supplier-claims.e2e.ts`.
