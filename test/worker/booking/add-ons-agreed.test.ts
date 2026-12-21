@@ -17,7 +17,7 @@ import { createStubPayments, type StubPayments } from "../../../src/providers/pa
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aHold, aPaymentLink } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, request } from "../helpers.ts";
-import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
+import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { openClientSession } from "../referrals/referral-grants-fixtures.ts";
 import { addOnLinkPaid, addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
 
@@ -214,6 +214,44 @@ describe("its link at Razorpay", () => {
     const [link] = await links();
     expect(link?.add_on).toBe(DYE.code);
     expect(link?.razorpay_link_id).not.toBeNull();
+  });
+});
+
+describe("its link texted again by the technician", () => {
+  const resend = (code: string, n: number) =>
+    job.post(`/api/tech/jobs/${JOB}/add-ons/${code}/payment-link/resend`, undefined, `resend-${code}-${String(n)}`);
+
+  it("texts that add-on's link three times a day at most, each link of the visit counted apart", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    await aPaymentLink({ appointment_id: JOB, razorpay_link_id: "plink_own" });
+    const app = await theirApp();
+    await app.agree(DYE.code, DYE.price.amount);
+    await app.agree(SCALP.code, SCALP.price.amount);
+    for (const n of [1, 2, 3]) {
+      const answer = await resend(DYE.code, n);
+      expect(answer.status).toBe(200);
+      expect(["resent", "sent", "not_texted"]).toContain((await answer.json<{ outcome: string }>()).outcome);
+    }
+    expect((await resend(DYE.code, 4)).status).toBe(429);
+    expect((await resend(SCALP.code, 1)).status).toBe(200);
+    expect((await job.post(`/api/tech/jobs/${JOB}/payment-link/resend`, undefined, "resend-own")).status).toBe(200);
+  });
+
+  it("is nothing for an add-on with no link yet, nor on another technician's visit", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    await (await theirApp()).agree(DYE.code, DYE.price.amount);
+    expect((await resend(SCALP.code, 1)).status).toBe(404);
+    await env.DB.prepare("UPDATE appointments SET technician_id = ?2 WHERE id = ?1").bind(JOB, SAMEER).run();
+    expect((await resend(DYE.code, 1)).status).toBe(404);
+  });
+
+  it("says a paid link is paid, and sends nothing", async () => {
+    await theVisit(DYE.code);
+    await (await theirApp()).agree(DYE.code, DYE.price.amount);
+    await addOnLinkPaid(payments, { visit: JOB, code: DYE.code, payment: "pay_dye_1" });
+    const before = payments.made.links.length;
+    expect(await (await resend(DYE.code, 1)).json()).toEqual({ outcome: "paid" });
+    expect(payments.made.links).toHaveLength(before);
   });
 });
 

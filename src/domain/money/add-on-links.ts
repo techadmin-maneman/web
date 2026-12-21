@@ -127,3 +127,12 @@ function paymentOf(price: number, url: string | null, paidAt: string | null): (t
   if (paidAt !== null) return "paid";
   return url === null ? "no_link" : "to_pay";
 }
+
+/** The link of an add-on on the visit, by the add-on's code; null where none has been made for it. */
+export async function linkOfAddOn(db: D1Database, appointmentId: string, code: string): Promise<string | null> {
+  const row = await db
+    .prepare("SELECT id FROM payment_links WHERE appointment_id = ?1 AND add_on = ?2")
+    .bind(appointmentId, code)
+    .first<{ id: string }>();
+  return row?.id ?? null;
+}
