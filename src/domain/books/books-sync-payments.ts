@@ -156,6 +156,7 @@ export async function applyPayment(pass: Pass, payment: PaymentToApply): Promise
       `invoice ${payment.books_invoice_id} is ${invoice?.status ?? "missing"}`,
     );
     await markApplied(pass, payment.id);
+    await closeFailures(pass, failed);
     return false;
   }
 
