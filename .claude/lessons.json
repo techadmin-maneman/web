@@ -3311,6 +3311,62 @@
    "added": "2026-12-21",
    "ref": "e2e/ops/client-service-every.e2e.ts",
    "automate": "visual"
+  },
+  {
+   "id": "M342",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "two agreements the client makes on one visit where the first decides the second's price (a changed demo, then an add-on on it): hold the second back, on screen and in the write, until the first is agreed; test agreeing in the wrong order",
+   "source": "PR 7 round 2 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/demo-to-service.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M343",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "an amount owed lowered by a change (a take-off): at nothing, settle it as nothing to collect, so no screen, flag or task asks for Rs. 0",
+   "source": "PR 7 round 2 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/add-ons-taken-off.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M344",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a no-wrap added to keep two words together (\"not paid\"): only on those words, never the whole state or line; measure the longest state's right edge against what stands beside it at 360 and at 130% text",
+   "source": "PR 7 round 2 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "e2e/tech/steps-add-ons.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M345",
+   "class": "focus",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sheet closed after a refusal emptied the list it came from: the row it hands the keyboard back to is gone, so focus goes to the screen's heading; test the last item refused",
+   "source": "PR 7 round 2 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "e2e/tech/steps-add-ons.e2e.ts",
+   "automate": "test"
   }
  ]
 }
