@@ -7,7 +7,7 @@ import { axeViolations } from "../a11y.ts";
 import { json, type OpsReply } from "./fixtures.ts";
 import { open } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { states, tables } from "../../packages/ui/words.ts";
 
 const copy = opsCopy.tasks.done;
 const { views } = opsCopy.needsAHand;
@@ -40,6 +40,8 @@ const DONE: Done = {
       by: { kind: "client" },
     }),
     left("3", { group: "recall_call", person: { id: "p-3", name: "Dev Malhotra" }, how: null, by: null, due: null }),
+    // A span from before spans kept their client: the API names nobody.
+    left("4", { group: "address_to_confirm", person: null, how: null, by: null, due: null }),
   ],
   truncated: false,
   staff: [ASHA],
@@ -70,6 +72,8 @@ test("lists the tasks that left, how and who, and keeps the tab in the address",
   await expect(panel(page).getByRole("row").filter({ hasText: "Rohan Bhalla" })).toContainText(
     copy.hows.payment_recorded,
   );
+  const nobody = panel(page).getByRole("row").filter({ hasText: opsCopy.tasks.groups.address_to_confirm });
+  await expect(nobody.getByRole("cell")).toHaveText([`—${states.none}`, `—${states.none}`, `—${states.none}`, /./]);
   expect(await axeViolations(page)).toEqual([]);
   expect(new URL(page.url()).searchParams.get("tab")).toBe("done");
   await page.reload();
