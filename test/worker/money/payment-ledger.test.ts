@@ -124,13 +124,13 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-12")).toEqual({ kind: "visit", books: "next_sync", said: null });
   });
 
-  it("is a custom order's, waiting for its piece to be fitted, then for the fit's invoice", async () => {
+  it("is a custom order's, recorded and never set against an invoice, fitted and invoiced or not", async () => {
     await customOrderPaid("MM-R-21", null);
     await customOrderPaid("MM-R-22", { invoice: null });
     await customOrderPaid("MM-R-23", { invoice: "inv-23" });
-    expect(await booksOf("MM-R-21")).toEqual({ kind: "custom_order", books: "fit", said: null });
-    expect(await booksOf("MM-R-22")).toEqual({ kind: "custom_order", books: "invoice", said: null });
-    expect(await booksOf("MM-R-23")).toEqual({ kind: "custom_order", books: "next_sync", said: null });
+    expect(await booksOf("MM-R-21")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
+    expect(await booksOf("MM-R-22")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
+    expect(await booksOf("MM-R-23")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
   });
 
   it("has no Books customer once the sync tried to make one and could not; before then, it is the next sync's", async () => {

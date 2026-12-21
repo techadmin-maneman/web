@@ -109,12 +109,14 @@ const LedgerPaymentSchema = z
     refunded_amount: paise("What has gone back of it."),
     created_at: z.iso.datetime(),
     captured_at: z.union([z.iso.datetime(), z.null()]),
-    books: z.enum(["applied", "invoice", "fit", "customer", "refused", "by_hand", "next_sync", "none"]).openapi({
-      description:
-        "All done in Books; or why not yet: waiting for the visit's invoice, waiting for the custom order's fit, no " +
-        "Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, or the " +
-        "next sync's to do; or nothing for Books, as it was never taken.",
-    }),
+    books: z
+      .enum(["applied", "invoice", "not_applied", "customer", "refused", "by_hand", "next_sync", "none"])
+      .openapi({
+        description:
+          "All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set " +
+          "against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to " +
+          "settle by hand, or the next sync's to do; or nothing for Books, as it was never taken.",
+      }),
     books_refused: z
       .union([z.string(), z.null()])
       .openapi({ description: "What Books said when it refused the payment; null unless books is refused." }),

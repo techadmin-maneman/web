@@ -162,7 +162,7 @@ this map, or when the map names something that no longer exists.
   `net-revenue` (revenue, before GST and after refunds, ADR 0393), `day-money`, `payment-ledger` (Finance's ledger of payments and unpaid links), `one-visit-money`, `price-book`, `price-lookup` (a price in force, the city's own first), `hair-system-prices` (what each hair patch sells for), `city-prices`,
   `razorpay-catch-up`, `razorpay-events` (Razorpay's events, applied from their queue), `razorpay-settlements`
   (Razorpay's payouts to the bank), `custom-order-links`, `custom-order-payments` (a custom order's payment made
-  outside Razorpay, recorded by ops), `custom-order-refunds`, `custom-order-fit` (the visit a custom order's piece was fitted at), `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
+  outside Razorpay, recorded by ops), `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
   system approved and paid for in the client's app before the fit, ADR 0358), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
   with nothing done gives back)

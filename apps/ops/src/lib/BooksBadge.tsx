@@ -9,7 +9,7 @@ import styles from "./books-badge.module.css";
 const TONES: Readonly<Record<BooksStatus, BadgeTone>> = {
   applied: "done",
   invoice: "neutral",
-  fit: "neutral",
+  not_applied: "neutral",
   customer: "attention",
   vendor: "attention",
   bill: "neutral",

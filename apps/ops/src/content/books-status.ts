@@ -4,7 +4,7 @@
 export const booksStatus = {
   applied: "Synced",
   invoice: "Waiting for the invoice",
-  fit: "Waiting for the fit",
+  not_applied: "Recorded, not applied",
   customer: "No Books customer",
   vendor: "No Books vendor",
   bill: "Waiting for the bill",

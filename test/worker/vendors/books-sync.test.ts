@@ -379,22 +379,28 @@ describe("payments and refunds", () => {
       expect(await openAlerts()).toEqual({ n: 0 });
     });
 
-    it("sets a custom order's payment against its fit's invoice once its piece is fitted, and waits till then", async () => {
-      await payment();
+    it("records a custom order's payment but sets only the fit visit's own payment against the fit's invoice", async () => {
       // A custom order's payment names no visit: its order does, through the piece fitted on it.
+      await payment();
       await env.DB.prepare("UPDATE payments SET appointment_id = NULL WHERE id = ?1").bind(PAYMENT).run();
       const order = await aCustomOrder({ person_id: PERSON, razorpay_payment_id: "pay_test41" });
+      await secondPayment();
+      await aFittedPiece(order.id ?? "", VISIT);
       await invoiced("inv-41");
       const books = booksWith(sent());
-      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1 }));
-      expect(books.made.applied).toEqual([]);
-      expect(told).toEqual([]);
+      await pass(books, "books-customer-9");
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000));
 
-      await aFittedPiece(order.id ?? "", VISIT);
-      expect(await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000))).toEqual(did({ applied: 1 }));
       expect(books.made.applied).toEqual([
         { paymentId: expect.stringMatching(/^stub-payment-/) as string, invoiceId: "inv-41", amount: 3000000 },
       ]);
+      expect(await paymentRow(SECOND)).toMatchObject({ books_applied_at: expect.any(String) as string });
+      expect(await paymentRow()).toMatchObject({
+        books_payment_id: expect.stringMatching(/^stub-payment-/) as string,
+        books_applied_at: null,
+      });
+      expect(told).toEqual([]);
+      expect(await openAlerts()).toEqual({ n: 0 });
     });
   });
 });

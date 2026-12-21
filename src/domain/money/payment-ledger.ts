@@ -6,15 +6,14 @@
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
-import { customOrderFit, paysForCustomOrder } from "./custom-order-fit.ts";
 
 /**
- * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, waiting for its custom
- * order's piece to be fitted, no customer in Books to record it under, refused by Books, refunded in part with nothing
- * kept and so left for ops to settle by hand, or simply the next hourly sync's to do; or nothing for Books, as it was
- * never taken.
+ * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, a custom order's
+ * recorded with nothing set against it, no customer in Books to record it under, refused by Books, refunded in part
+ * with nothing kept and so left for ops to settle by hand, or simply the next hourly sync's to do; or nothing for Books,
+ * as it was never taken.
  */
-type InBooks = "applied" | "invoice" | "fit" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
+type InBooks = "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
 
 export interface LedgerPayment {
   readonly id: string;
@@ -60,7 +59,6 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly refunded_whole: number;
   readonly by_hand: number;
   readonly custom_order: number;
-  readonly fitted: number;
   readonly invoiced: number;
 }
 
@@ -69,6 +67,10 @@ interface LinkRow extends Omit<UnpaidLink, "person"> {
   readonly person_name: string | null;
   readonly erased: number;
 }
+
+/** True for a payment of a custom order, which names no visit: its order names the payment. */
+const paysForCustomOrder = `p.appointment_id IS NULL AND EXISTS (SELECT 1 FROM custom_orders k
+    WHERE k.person_id = p.person_id AND k.razorpay_payment_id = p.razorpay_payment_id)`;
 
 const personOf = (row: { person_id: string | null; person_name: string | null; erased: number }) =>
   row.person_id === null || row.person_name === null || row.erased === 1
@@ -92,7 +94,8 @@ function unappliedOf(row: PaymentRow): InBooks {
   // Refunded in full, there is nothing left to set against an invoice: the refund follows it into Books on its own.
   if (row.refunded_whole === 1) return "applied";
   if (row.by_hand === 1) return "by_hand";
-  if (row.custom_order === 1 && row.fitted === 0) return "fit";
+  // The sync never sets a custom order's payment against an invoice (src/domain/books/books-sync-payments.ts).
+  if (row.custom_order === 1) return "not_applied";
   return row.invoiced === 1 ? "next_sync" : "invoice";
 }
 
@@ -119,16 +122,15 @@ export async function ledgerPayments(
   const { results } = await db
     .prepare(
       `SELECT p.id, p.reference, p.person_id, pe.name AS person_name, pe.erased_at IS NOT NULL AS erased,
-         CASE WHEN p.appointment_id IS NULL AND ${paysForCustomOrder("p")} THEN 'custom_order' ELSE p.kind END AS kind,
+         CASE WHEN ${paysForCustomOrder} THEN 'custom_order' ELSE p.kind END AS kind,
          p.method, p.status, p.amount, p.refunded_amount, p.created_at, p.captured_at,
          p.books_payment_id IS NOT NULL AS recorded, p.books_applied_at IS NOT NULL AS applied, p.books_refused,
          COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL AS customer,
          pe.books_checked_at IS NOT NULL AS customer_tried, p.refunded_amount >= p.amount AS refunded_whole,
          ${refundedInPartWithNothingKept} AS by_hand,
-         p.appointment_id IS NULL AND ${paysForCustomOrder("p")} AS custom_order, f.id IS NOT NULL AS fitted,
-         f.books_invoice_id IS NOT NULL AS invoiced
+         ${paysForCustomOrder} AS custom_order, f.books_invoice_id IS NOT NULL AS invoiced
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
-         LEFT JOIN appointments f ON f.id = COALESCE(p.appointment_id, ${customOrderFit("p")})
+         LEFT JOIN appointments f ON f.id = p.appointment_id
        WHERE p.created_at >= ?1 AND p.created_at < ?2 AND ${withinReach("payment", "p", "?3")}
        ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?4`,
     )
