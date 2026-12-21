@@ -8,12 +8,22 @@ import { composeVisitMessage } from "../../../src/domain/messages/visit-message-
 import { askRefund } from "../../../src/domain/money/refunds.ts";
 import { composeUpiReceived, recordUpiPayment } from "../../../src/domain/money/upi-payments.ts";
 import { recordCustomOrderPayment } from "../../../src/domain/money/custom-order-payments.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { indiaDate } from "../../../src/lib/india-time.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
-import { aCustomOrder, aGenericFirstFit, aPayment, aPaymentLink, aVisit, aPackage } from "../fixtures/index.ts";
+import {
+  aCustomOrder,
+  aGenericFirstFit,
+  aPayment,
+  aPaymentLink,
+  aPerson,
+  aVisit,
+  aPackage,
+} from "../fixtures/index.ts";
 import { IMRAN, NATURAL, ROHIT, bindings, rohit, technician } from "./ops-visits-fixtures.ts";
 
 /** The console where no payment can be taken online: PAYMENTS_PROVIDER is none. */
@@ -196,6 +206,37 @@ describe("a one visit fitted whose link was never paid", () => {
       .bind(fitted)
       .first();
     expect(link).toEqual({ paid_at: NOW.toISOString() });
+  });
+
+  it("takes the payment owed off the board as recorded, by who recorded it, and no one else's", async () => {
+    const fittedFor = async (person: string) => {
+      const fit = { type: "first_fit", status: "completed", one_visit: "fitted" };
+      const { id = "" } = await aVisit({ person_id: person, ...fit });
+      const unsent = { refused_at: NOW.toISOString(), short_url: null, sent_at: null };
+      return { visit: id, link: (await aPaymentLink({ appointment_id: id, ...unsent })).id ?? "" };
+    };
+    const theirs = await fittedFor(ROHIT);
+    const other = await fittedFor((await aPerson({ name: "Kabir Sood" })).id ?? "");
+    const owed = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
+        .filter((task) => task.group === "payment_owed")
+        .map((task) => task.id)
+        .sort();
+    expect(await owed()).toEqual([theirs.link, other.link].sort());
+
+    expect((await post(`/api/visits/${theirs.visit}/upi-payment`, { utr: "412345678912" })).status).toBe(200);
+
+    expect(await owed()).toEqual([other.link]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results.filter((exit) => exit.task_group === "payment_owed")).toEqual([
+      {
+        ...{ task_group: "payment_owed", subject_id: theirs.link, person_id: ROHIT },
+        ...{ how: "payment_recorded", closed_by: "ops@localhost" },
+      },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id !== ROHIT)).toEqual([]);
   });
 });
 
