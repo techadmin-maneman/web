@@ -106,8 +106,8 @@ async function writerKept(context: InboundContext, event: Extract<Inbound, { kin
 }
 
 /**
- * What writes an exit for each task their message clears (docs/decisions/0434-task-exits.md). A board that cannot be
- * read stops nothing of the message: the night's look writes the exits.
+ * What writes an exit for each task their message clears. A board that cannot be read stops nothing of the message:
+ * the night's look writes the exits.
  */
 async function clearingBy(context: InboundContext, mobileE164: string, how: TaskExitHow): Promise<() => Promise<void>> {
   try {
