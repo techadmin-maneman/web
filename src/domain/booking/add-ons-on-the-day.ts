@@ -205,8 +205,6 @@ export async function addOnTheDay(
   if (found === null || addOn === undefined) return { ok: false, refusal: "not_offered" };
   const { jobId, technicianId, now } = asked;
   const at = now.toISOString();
-  const from = Math.max(new Date(found.visit.window_end).getTime(), now.getTime());
-  const endsAt = new Date(from + addOn.minutes * 60_000).toISOString();
   const late = !(await roomFromNow(db, found.visit, asked, minutesLeft(found.visit, now) + addOn.minutes));
   const { amount, amount_ex_gst: exGst, gst_percent: gst } = addOn.price;
   await db.batch([
@@ -219,7 +217,7 @@ export async function addOnTheDay(
          ON CONFLICT (appointment_id, add_on) DO NOTHING`,
       )
       .bind(jobId, asked.code, at, technicianId, addOn.minutes, amount, exGst, gst, late ? 1 : 0),
-    addOnGrowsVisitStatement(db, { visitId: jobId, addOn: asked.code, at, endsAt }),
+    addOnGrowsVisitStatement(db, { visitId: jobId, addOn: asked.code, at, minutes: addOn.minutes }),
     ...visitUpkeep(db, { visits: [jobId] }, at),
   ]);
   // Lost to the visit's close, or to another tap of the same add-on, which added it.

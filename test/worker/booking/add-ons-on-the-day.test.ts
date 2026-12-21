@@ -5,6 +5,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { addOnTheDay } from "../../../src/domain/booking/add-ons-on-the-day.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aHold, aVisit } from "../fixtures/index.ts";
@@ -175,6 +176,26 @@ describe("adding one", () => {
     const now = await listed();
     expect(now.offered).toEqual([]);
     expect(now.added.map((each) => each.code)).toEqual([DYE.code, SCALP.code]);
+  });
+
+  it("grows the visit by both where two are added at once, each read before the other is written", async () => {
+    let scalpFirst = true;
+    const scalpBetween = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          if (scalpFirst) {
+            scalpFirst = false;
+            await addOnTheDay(env.DB, { technicianId: IMRAN, jobId: JOB, now: NOW, code: SCALP.code });
+          }
+          return db.batch(statements);
+        };
+      },
+    });
+
+    const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: DYE.code };
+    expect(await addOnTheDay(scalpBetween, asked)).toMatchObject({ ok: true });
+    expect(await visitEnd()).toBe("2026-09-21T09:50:00.000Z");
   });
 
   it("is refused for one not offered, switched off, or unknown", async () => {
