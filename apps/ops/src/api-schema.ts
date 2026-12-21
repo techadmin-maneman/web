@@ -41419,7 +41419,7 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
-            /** @description What it paid for: a visit, a late fee, or a custom order. */
+            /** @description What it paid for: a visit, a late fee, a custom order, or an advance on a fit. */
             kind: string;
             /** @description As Razorpay names it, or upi for one at the visit. */
             method: string | null;
@@ -41432,10 +41432,10 @@ export interface components {
             created_at: string;
             captured_at: string | null;
             /**
-             * @description All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, or the next sync's to do; or nothing for Books, as it was never taken.
+             * @description All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, the next sync's to do, or an advance on a fit, which Books is not sent yet; or nothing for Books, as it was never taken.
              * @enum {string}
              */
-            books: "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
+            books: "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "advance" | "none";
             /** @description What Books said when it refused the payment; null unless books is refused. */
             books_refused: string | null;
         };

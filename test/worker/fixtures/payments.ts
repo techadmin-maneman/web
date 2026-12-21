@@ -52,8 +52,11 @@ export const aPaymentLink = (row: RowOf<"payment_links"> & { readonly appointmen
     row,
   );
 
-/** An advance link paid now, and the client's payment of kind 'advance' that paid it. */
-export async function anAdvance(row: RowOf<"advance_links"> & { readonly person_id: string }) {
+/** An advance link paid now, and the client's payment of kind 'advance' that paid it, as `paid` says otherwise. */
+export async function anAdvance(
+  row: RowOf<"advance_links"> & { readonly person_id: string },
+  paid: RowOf<"payments"> = {},
+) {
   const advance = await writeRow(
     "advance_links",
     {
@@ -81,6 +84,7 @@ export async function anAdvance(row: RowOf<"advance_links"> & { readonly person_
     advance_link_id: advance.id ?? null,
     amount_ex_gst: advance.amount_ex_gst ?? null,
     gst_percent: advance.gst_percent ?? null,
+    ...paid,
   });
   return { advance, payment };
 }

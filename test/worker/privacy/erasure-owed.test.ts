@@ -8,7 +8,7 @@ import { createLogger } from "../../../src/log.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { REFUND_OWED_LET_GO } from "../../../src/domain/money/payment-refunds.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
-import { aPayment, aVisit } from "../fixtures/index.ts";
+import { anAdvance, aPayment, aVisit } from "../fixtures/index.ts";
 import {
   appFor,
   captureLogs,
@@ -109,6 +109,22 @@ describe("erasure while something is still owed", () => {
       visits: [],
       payments: [{ id: "payment-1", reference: "MM-2026-0001", amount: 200000 }],
     });
+  });
+
+  it("refuses a client whose advance we hold, until a fit has taken it off its price", async () => {
+    const personId = await book();
+    const { advance, payment } = await anAdvance({ person_id: personId }, { reference: "MM-2026-0009" });
+
+    const held = await erase(personId);
+    expect(held.status).toBe(409);
+    expect(await held.json()).toMatchObject({
+      error: { code: "payment_held" },
+      payments: [{ id: payment.id, reference: "MM-2026-0009", amount: 600_000 }],
+    });
+
+    const fit = await aVisit({ person_id: personId, type: "first_fit", status: "completed" });
+    await env.DB.prepare("UPDATE advance_links SET fit_id = ?1 WHERE id = ?2").bind(fit.id, advance.id).run();
+    expect((await erase(personId)).status).toBe(200);
   });
 
   it("refuses a client whose cancelled visit's refund is not yet made, names what it owes, and erases once made", async () => {

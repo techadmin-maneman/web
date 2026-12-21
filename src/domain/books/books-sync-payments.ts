@@ -37,6 +37,7 @@ export async function paymentsToRecord(pass: Pass): Promise<PaymentToRecord[]> {
          LEFT JOIN appointments a ON a.id = p.appointment_id
          LEFT JOIN slot_holds h ON h.razorpay_order_id = p.razorpay_order_id
        WHERE p.books_payment_id IS NULL AND p.captured_at IS NOT NULL AND pe.books_customer_id IS NOT NULL
+         AND p.kind <> 'advance'
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )

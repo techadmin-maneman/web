@@ -130,10 +130,13 @@ export async function erasureBlockers(db: D1Database, personId: string, now: Dat
     )
     .bind(personId)
     .all<ErasureBlockers["bookings"][number]>();
+  // An advance taken off a fit's price is that fit's: the fit holds the erasure while it is to come, and its cancel
+  // refunds the advance.
   const { results: held } = await db
     .prepare(
-      `SELECT id, reference, amount FROM payments
+      `SELECT id, reference, amount FROM payments p
        WHERE person_id = ?1 AND appointment_id IS NULL AND status = 'captured'
+         AND NOT EXISTS (SELECT 1 FROM advance_links a WHERE a.id = p.advance_link_id AND a.fit_id IS NOT NULL)
        ORDER BY captured_at`,
     )
     .bind(personId)
