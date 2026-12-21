@@ -3314,6 +3314,20 @@
    "added": "2026-12-21",
    "ref": "e2e/ops/ledger.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M342",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a control's words never wrap to win a table room the design did not draw: room comes from a column giving way (Table's tiers), and a test counts the control's lines at each narrow-laptop width beside its in-cell check",
+   "source": "PR 13 review round 2 on 006cd05ea (UI FAIL)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/ledger.e2e.ts",
+   "automate": "test"
   }
  ]
 }
