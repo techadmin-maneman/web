@@ -40,7 +40,7 @@ interface Run {
   idle?: number;
 }
 
-/** Runs a worker may take before the master asks the owner: the budgets grow to 660k from run 31 (`runBudget`). */
+/** Runs a worker may take before the master hands it to a person: the budgets grow to 660k from run 31 (`runBudget`). */
 const MAX_RUNS = 40;
 const QUIET_MINUTES = 60;
 /**
