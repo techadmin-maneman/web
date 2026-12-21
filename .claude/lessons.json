@@ -3142,6 +3142,49 @@
    "added": "2026-12-21",
    "ref": "e2e/ops/marketing.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M330",
+   "class": "process",
+   "triggers": [
+    "jobs",
+    "vendor",
+    "docs"
+   ],
+   "check": "automated",
+   "text": "A new alert key (alertOnce's key, a constant or a template) gets its row in docs/runbook/alerts.md in the same PR: run runbook-alerts.test.ts by name before the review whenever the diff adds an alertOnce call.",
+   "source": "PR 11 CI at 77a7299ba",
+   "added": "2026-12-21",
+   "ref": "test/node/tooling/runbook-alerts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M331",
+   "class": "process",
+   "triggers": [
+    "nav",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "A page added first under a menu group changes where the group's own link lands: run e2e/ops/console.e2e.ts by name (it clicks group links) whenever route.ts's NAV order changes.",
+   "source": "PR 11 CI at 77a7299ba",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/console.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M332",
+   "class": "process",
+   "triggers": [
+    "lint",
+    "ci"
+   ],
+   "check": "automated",
+   "text": "After merging main, run eslint on every file both sides grew (a register both added rows to): main's lines and ours can pass alone and break max-lines together.",
+   "source": "PR 11 CI at 77a7299ba",
+   "added": "2026-12-21",
+   "ref": "eslint.config.ts",
+   "automate": "lint"
   }
  ]
 }
