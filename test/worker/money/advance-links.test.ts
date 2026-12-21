@@ -290,3 +290,66 @@ describe("an advance as ops and the client read it", () => {
     expect(await owed()).toEqual([]);
   });
 });
+
+interface Card {
+  advance: { state: string; amount: number | null; hours: number | null; url: string | null } | null;
+}
+
+const card = async () => (await job.get(`/api/tech/jobs/${JOB}`)).json<Card>();
+const resend = () => job.post(`/api/tech/jobs/${JOB}/advance-link/resend`, undefined, "advance-resend");
+const texted = () =>
+  env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages WHERE person_id = ?1 AND kind = 'advance_link'")
+    .bind(PERSON)
+    .first<number>("n");
+
+describe("an advance on a demo's close", () => {
+  it("says what one would ask for, or that no hair system is recommended", async () => {
+    expect((await card()).advance).toMatchObject({ state: "no_system", amount: null });
+    await recommends("natural");
+    const { advance } = await card();
+    expect(advance).toMatchObject({ state: "not_sent", hours: PAYMENT_LINKS.advance_hours, url: null });
+    expect(advance?.amount).toBe((await (await fromVisit()).json<Sent>()).amount);
+  });
+
+  it("sent, shows its link and texts it again three times a day at most", async () => {
+    await recommends("natural");
+    await fromVisit();
+    const { advance } = await card();
+    expect(advance?.state).toBe("sent");
+    const url = await env.DB.prepare("SELECT short_url FROM advance_links").first<string>("short_url");
+    expect(advance?.url).toBe(url);
+    expect(url).not.toBeNull();
+    for (let time = 0; time < 3; time += 1) {
+      expect(await (await resend()).json()).toEqual({ outcome: "resent" });
+    }
+    expect(await texted()).toBe(4);
+    expect((await resend()).status).toBe(429);
+  });
+
+  it("closed unpaid, may be sent anew and is not texted again", async () => {
+    await recommends("natural");
+    await fromVisit();
+    await env.DB.prepare("UPDATE advance_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    expect((await card()).advance?.state).toBe("closed");
+    expect(await (await resend()).json()).toEqual({ outcome: "not_open" });
+    expect(await texted()).toBe(1);
+  });
+
+  it("paid, says so", async () => {
+    await recommends("natural");
+    await fromVisit();
+    const [advance] = (await advances()).results;
+    await deliverRazorpay(
+      linkPaid({ id: advance?.razorpay_link_id ?? "", reference_id: advance?.id ?? "" }, advance?.amount ?? 0),
+    );
+    expect((await card()).advance).toMatchObject({ state: "paid", amount: advance?.amount, url: null });
+  });
+
+  it("is texted again from the technician's own visit alone", async () => {
+    await recommends("natural");
+    await fromVisit();
+    await env.DB.prepare("UPDATE appointments SET technician_id = ?2 WHERE id = ?1").bind(JOB, SAMEER).run();
+    expect((await resend()).status).toBe(404);
+    expect(await texted()).toBe(1);
+  });
+});

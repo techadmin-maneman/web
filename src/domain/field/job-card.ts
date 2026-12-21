@@ -20,6 +20,7 @@ import { type PhoneClock, earliestCheckIn } from "../../policy/phone-clock.ts";
 import { latestProfile, type HairProfile } from "../clients/hair-profiles.ts";
 import { profileTakenAt } from "../clients/profile-taken.ts";
 import { paymentLinkOf, type JobPaymentLink } from "./job-payment-link.ts";
+import { jobAdvanceOf, type JobAdvance } from "./job-advance.ts";
 import { alertsForTechnician, type TechnicianAlert } from "../clients/client-alerts.ts";
 import { birthYearOf } from "../clients/birth-year.ts";
 import { currentPatchOf, patchSeen, type PatchSeen } from "../clients/current-patch.ts";
@@ -148,6 +149,8 @@ interface JobDetail extends JobSummary {
   readonly own_patch: OwnPatchAcceptance | null;
   /** A demo its technician may change into that service: its client never fitted by us, and online payment on. */
   readonly may_be_service: boolean;
+  /** On a demo, an advance on the client's fit: what one would ask for, or where theirs stands; null on any other visit. */
+  readonly advance: JobAdvance | null;
 }
 
 /** A one visit's discount code, and who gave it: the client as they booked, ops, or the technician. */
@@ -241,7 +244,7 @@ export async function jobDetail(
   const windowStart = new Date(row.window_start);
   const job = { id: row.id, type, windowStart, technicianId: options.technicianId };
   const demo = type === "consultation" && !oneVisit;
-  const [progress, products, oneVisitParts, ownPatch, fitted, sentBack, unlockedParts] = await Promise.all([
+  const [progress, products, oneVisitParts, ownPatch, fitted, sentBack, unlockedParts, advance] = await Promise.all([
     progressOf(db, job, options.waits),
     takesProfile(type, oneVisit) ? productsOn(db, indiaDate(windowStart)) : [],
     oneVisitPartsOf(db, oneVisit ? row.id : null, options.payBeforeFit, options.now),
@@ -249,6 +252,7 @@ export async function jobDetail(
     demo && options.paysOnline ? isFitted(db, row.person_id) : true,
     sentBackOf(db, row.id),
     unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row) : null,
+    demo ? jobAdvanceOf(db, row.person_id, options.now) : null,
   ]);
   const summary = listingOf({
     row,
@@ -271,6 +275,7 @@ export async function jobDetail(
     ...oneVisitParts,
     ...ownPatch,
     may_be_service: !fitted,
+    advance,
     sent_back: sentBack,
     reschedule_asked: await rescheduleAskedOf(db, row.id),
     ...(await stepsOf(db, row, options.clientSignOff)),

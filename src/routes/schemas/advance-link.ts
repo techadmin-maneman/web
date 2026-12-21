@@ -3,6 +3,7 @@
 
 import { z } from "@hono/zod-openapi";
 import type { AdvanceQuote } from "../../domain/money/advance-links.ts";
+import { JOB_ADVANCE_STATES } from "../../domain/field/job-advance.ts";
 
 /** What sending an advance came to, as the console and the technician's app are told it. */
 export const AdvanceSentSchema = z
@@ -39,6 +40,25 @@ export const AdvanceOfferSchema = z
   })
   .strict()
   .openapi("AdvanceOffer");
+
+/** An advance as a demo's technician sees it on the visit's close. */
+export const JobAdvanceSchema = z
+  .object({
+    state: z.enum(JOB_ADVANCE_STATES).openapi({
+      description:
+        "not_sent: one can be sent, for the amount; closed: the last closed unpaid, and a new one can be sent; sent: " +
+        "open and unpaid, to text again; paid: kept for the fit; no_system: no hair system is recommended yet; " +
+        "unpriced: the one recommended has no price today.",
+    }),
+    hair_system: z.string().nullable().openapi({ description: "The hair system's name; null for none." }),
+    price: z.number().int().nullable().openapi({ description: "In paise, with GST: the fit price it is a share of." }),
+    share_percent: z.number().int().nullable(),
+    amount: z.number().int().nullable().openapi({ description: "In paise, with GST: what the link asks for." }),
+    hours: z.number().int().nullable().openapi({ description: "How long a link sent now stays open." }),
+    url: z.string().nullable().openapi({ description: "An open one's link, to show the client; else null." }),
+  })
+  .strict()
+  .openapi("JobAdvance");
 
 /** The offer of a quote; null while one of the client's advances is held, so none may be sent. */
 export function advanceOfferOf(quote: AdvanceQuote) {

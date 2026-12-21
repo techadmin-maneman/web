@@ -1,6 +1,7 @@
 // The technician API's schemas (./jobs.ts): what each call takes and answers.
 
 import { FitApprovalSchema } from "../schemas/fit-approval.ts";
+import { JobAdvanceSchema } from "../schemas/advance-link.ts";
 import { OwnPatchSchema } from "../schemas/own-patch.ts";
 import { SignOffSchema } from "../schemas/sign-off.ts";
 import { RescheduleAskedSchema } from "../schemas/reschedule.ts";
@@ -307,6 +308,7 @@ export const JobDetailSchema = JobSummarySchema.extend({
     description:
       "A demo whose client we have not fitted, which may become a service of their own hair patch (ADR 0425).",
   }),
+  advance: z.union([JobAdvanceSchema, z.null()]).openapi({ description: "On a demo; else null (ADR 0429)." }),
   sign_off: z.union([SignOffSchema, z.null()]).openapi({
     description:
       "A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed or declined. Null before it is " +

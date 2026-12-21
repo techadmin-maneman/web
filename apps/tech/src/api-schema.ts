@@ -4237,6 +4237,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tech/jobs/{id}/advance-link/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Text the visit's client their open advance link again, from the visit's close */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What sending it again came to */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianAdvanceResent"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive: ops switched the technician off */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such job of this technician's */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description rate_limited: texted three times today already */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "rate_limited";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tech/jobs/{id}/finish-ask": {
         parameters: {
             query?: never;
@@ -6786,6 +6896,8 @@ export interface components {
             own_patch: components["schemas"]["OwnPatch"] | null;
             /** @description A demo whose client we have not fitted, which may become a service of their own hair patch (ADR 0425). */
             may_be_service: boolean;
+            /** @description On a demo; else null (ADR 0429). */
+            advance: components["schemas"]["JobAdvance"] | null;
             /** @description A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed or declined. Null before it is asked, and for a visit that takes none. Outcome's done waits for signed or declined. */
             sign_off: components["schemas"]["SignOff"] | null;
             /** @description The steps ops sent back to the technician, oldest first: each opens again, lands even after the close, and leaves this list once it has (ADR 0246). */
@@ -7061,6 +7173,24 @@ export interface components {
             asks: number;
             /** @description On a demo changed into the service, the price they agree to with the line, in paise, GST included, at this visit whatever they accepted before (ADR 0425). Null on one booked. */
             price: number | null;
+        };
+        JobAdvance: {
+            /**
+             * @description not_sent: one can be sent, for the amount; closed: the last closed unpaid, and a new one can be sent; sent: open and unpaid, to text again; paid: kept for the fit; no_system: no hair system is recommended yet; unpriced: the one recommended has no price today.
+             * @enum {string}
+             */
+            state: "not_sent" | "sent" | "paid" | "closed" | "no_system" | "unpriced";
+            /** @description The hair system's name; null for none. */
+            hair_system: string | null;
+            /** @description In paise, with GST: the fit price it is a share of. */
+            price: number | null;
+            share_percent: number | null;
+            /** @description In paise, with GST: what the link asks for. */
+            amount: number | null;
+            /** @description How long a link sent now stays open. */
+            hours: number | null;
+            /** @description An open one's link, to show the client; else null. */
+            url: string | null;
         };
         SignOff: {
             /**
@@ -7517,6 +7647,13 @@ export interface components {
             outcome: "sent" | "no_system" | "open" | "unpriced";
             /** @description In paise, with GST: the share in Settings of the fit's price today. Null when nothing was sent. */
             amount: number | null;
+        };
+        TechnicianAdvanceResent: {
+            /**
+             * @description resent: sent to the client again; not_open: none is open, paid or closed, so none went.
+             * @enum {string}
+             */
+            outcome: "resent" | "not_open";
         };
         TechnicianFinishAsk: {
             /**
