@@ -26,6 +26,7 @@ import { createLogger } from "../../../src/log.ts";
 import { amountOff, discounted } from "../../../src/policy/discount-codes.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aVisit } from "../fixtures/index.ts";
+import { addOnsSet } from "./add-on-fixtures.ts";
 import {
   appFor,
   captureLogs,
@@ -431,6 +432,16 @@ describe("a discount code or a free service visit", () => {
     await photographed();
     expect((await job.post(path("outcome"), CANNOT, "event-close-01")).status).toBe(202);
     expect((await ledger.bind(JOB).all()).results).toEqual([{ kind: "redeem" }, { kind: "restore" }]);
+  });
+
+  it("held by the client and used as they agree pays for the add-ons the technician adds after", async () => {
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    expect((await (await theirApp()).agree("&price=0")).status).toBe(204);
+
+    const { offered: onTheDay } = await (await job.get(path("add-ons"))).json<{ offered: { price: number }[] }>();
+    expect(onTheDay.map((each) => each.price)).toEqual([0, 0]);
   });
 
   it("goes to Books with the code taken off once", async () => {

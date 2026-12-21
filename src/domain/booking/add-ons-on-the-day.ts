@@ -10,6 +10,7 @@ import { amountOff, discounted } from "../../policy/discount-codes.ts";
 import { codeOnVisit } from "../money/discount-code-uses.ts";
 import type { Price } from "../money/price-lookup.ts";
 import { addOnGrowsVisitStatement } from "../visits/add-on-grows-visit.ts";
+import { creditSpentOn } from "../visits/visit-facts.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import { addOnsFor, type AddOn } from "./add-ons.ts";
 import { roomFromNow, type Asked, type DemoRow } from "./demo-to-service.ts";
@@ -25,6 +26,7 @@ interface VisitRow extends DemoRow {
   readonly tier: string | null;
   readonly window_end: string;
   readonly technician_id: string;
+  /** 1 where a credit pays for the visit: booked on one, or a demo changed into it and agreed on a free visit. */
   readonly use_credit: number;
   /** Set on a demo and fit in one visit, whose add-ons are booked with it, never added on the day. */
   readonly one_visit: string | null;
@@ -36,8 +38,9 @@ function visitUnderWay(db: D1Database, { jobId, technicianId }: Asked): Promise<
     .prepare(
       `SELECT a.person_id, a.window_start, a.window_end, a.service_pincode, a.service_city, a.type, a.tier,
               a.technician_id, a.one_visit,
-              COALESCE((SELECT MAX(h.use_credit) FROM slot_holds h
-                        WHERE h.appointment_id = a.id AND h.state = 'booked'), 0) AS use_credit
+              (COALESCE((SELECT MAX(h.use_credit) FROM slot_holds h
+                         WHERE h.appointment_id = a.id AND h.state = 'booked'), 0) = 1
+                OR ${creditSpentOn("a.id")}) AS use_credit
        FROM appointments a WHERE a.id = ?1 AND a.technician_id = ?2 AND ${VISIT_UNDER_WAY}`,
     )
     .bind(jobId, technicianId)
