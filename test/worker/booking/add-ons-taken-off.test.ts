@@ -118,6 +118,31 @@ describe("an add-on taken off", () => {
     expect(payments.made.cancelledLinks).toEqual([]);
   });
 
+  it("taken off by a tap that stopped before its money went back gives it back when tapped again", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    await theyAgree(SCALP.code, SCALP.price.amount);
+    const paid = await linkPaid(DYE.code, DYE.price.amount);
+    // The first taps' writes landed, and nothing was asked of Razorpay after them.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE appointment_add_ons SET removed_at = ?2 WHERE appointment_id = ?1").bind(
+        JOB,
+        NOW.toISOString(),
+      ),
+      env.DB.prepare("UPDATE payment_links SET cancelled_at = ?2 WHERE add_on = ?1").bind(
+        SCALP.code,
+        NOW.toISOString(),
+      ),
+    ]);
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect((await takeOff(SCALP.code)).status).toBe(204);
+    expect(payments.made.refunds).toEqual([{ paymentId: paid.razorpay_payment_id, amount: DYE.price.amount }]);
+    expect(payments.made.cancelledLinks).toEqual([(await linkOf(SCALP.code))?.razorpay_link_id]);
+    // Tapped once more, nothing goes twice.
+    expect((await takeOff(SCALP.code)).status).toBe(204);
+    expect(payments.made.cancelledLinks).toHaveLength(1);
+  });
+
   it("paid by its link after it is read and before it is written is refunded in full all the same", async () => {
     const logs = captureLogs();
     await theVisit(DYE.code);
