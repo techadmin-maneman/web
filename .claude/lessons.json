@@ -3497,6 +3497,138 @@
    "added": "2026-12-21",
    "ref": "test/worker/booking/add-ons-agreed.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M355",
+   "class": "money",
+   "triggers": [
+    "money",
+    "vendor",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a vendor's payment notes (Razorpay notes) name what a payment is for: trust them only on a payment of the link or order that carries them, never on any captured payment that copies the note",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (security S1)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/advance-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M356",
+   "class": "api",
+   "triggers": [
+    "api",
+    "person",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a new console route that reads or writes a client: keep it to the caller's cities as the other client routes do, with a city-role test that a client outside them answers 404",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (security S2, logic L1)",
+   "added": "2026-12-21",
+   "ref": "test/worker/ops/city-reach.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M357",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a price made net of a credit (an advance) at a hold: the write that makes the link or order is guarded on the credit still being kept and free, so a refund or a second hold between the read and the write cannot spend it twice",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L2)",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/client-booking-holds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M358",
+   "class": "money",
+   "triggers": [
+    "money",
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a refund a cancel must make but whose vendor call fails is never swallowed: a cron asks again for what is left unrefunded, and ops are told only once it keeps failing",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L3)",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M359",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a tech app English line added or changed: its Hindi line in apps/tech/src/lang/app-hi.json in the same commit; run tech-hindi.test.ts by name",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (UI U2)",
+   "added": "2026-12-21",
+   "ref": "test/node/front-ends/tech-hindi.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M360",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a credit tied to a visit (an advance on a fit): every path that moves, replaces, closes not done or ends that visit says what happens to the credit, each with a test",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L4, L5)",
+   "added": "2026-12-21",
+   "ref": "test/worker/ops/ops-visit-changes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M361",
+   "class": "api",
+   "triggers": [
+    "api",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a route serves exactly the cases its screen offers: when the screen shows an action only in one state, the route refuses the others",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L8)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/advance-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M362",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write",
+    "async",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a write that acts on what a read found (a credit still kept, a link still unanswered) is guarded in its WHERE on that same condition, and a vendor call two can make at once is claimed first so only one asks and one message goes",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L6, L7)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/advance-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M363",
+   "class": "tests",
+   "triggers": [
+    "always"
+   ],
+   "check": "automated",
+   "text": "before a run ends with a fix commit, run by name the guards the diff can trip (import cycles, query plans, cron read budgets, max-lines): a fix that moves code can break a guard no test beside it covers",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (guards red after runs 16-17)",
+   "added": "2026-12-21",
+   "ref": "test/worker/jobs/cron-reads.test.ts",
+   "automate": "test"
   }
  ]
 }
