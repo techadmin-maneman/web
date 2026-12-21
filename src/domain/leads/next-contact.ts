@@ -41,6 +41,8 @@ export interface ContactFacts {
   readonly patch_service_due: string | null;
   /** When the last contact with them was logged. */
   readonly contacted_at: string | null;
+  /** When one of us last wrote to them, read for one with a follow-up or `patch_service_due`. */
+  readonly replied_at: string | null;
   /** When the last visit done began, read for one with `patch_service_due` alone. */
   readonly seen_at: string | null;
 }
@@ -79,8 +81,16 @@ function serviceCall(lead: ContactFacts, { now, hours, atRiskAfterDue, lostAfter
   if (addDays(from, 1 + lostAfter) <= indiaDate(now)) return null;
   const recorded = new Date(lead.patch_recorded_at);
   const up = Math.max(recorded.getTime(), indiaInstant(from, "00:00").getTime());
-  if ([lead.contacted_at, lead.seen_at].some((at) => at !== null && new Date(at).getTime() >= up)) return null;
+  if ([lead.contacted_at, lead.replied_at, lead.seen_at].some((at) => at !== null && new Date(at).getTime() >= up))
+    return null;
   return indiaInstant(indiaDate(new Date(up)), clockOf(hours.opens));
+}
+
+/** Whether one of us has written to them since the follow-up `at` fell due: from that day on, or today if it is later. */
+function answered(at: string, repliedAt: string | null, now: Date): boolean {
+  if (repliedAt === null) return false;
+  const from = Math.min(new Date(at).getTime(), indiaInstant(indiaDate(now), "00:00").getTime());
+  return new Date(repliedAt).getTime() >= from;
 }
 
 const ABOUT_THEIR_PATCH: readonly NextReason[] = ["patch_ending", "patch_service_due"];
@@ -89,7 +99,7 @@ export function nextContact(lead: ContactFacts, clock: ContactClock): NextContac
   if (lead.step === "booked" || lead.step === "lost") return null;
   const { now, hours } = clock;
   const asks: { at: Date; why: NextReason }[] = [];
-  if (lead.follow_up_at !== null)
+  if (lead.follow_up_at !== null && !answered(lead.follow_up_at, lead.replied_at, now))
     asks.push({ at: new Date(lead.follow_up_at), why: lead.follow_up_why === "try_again" ? "try_again" : "follow_up" });
   if (lead.call_owed_since !== null) {
     const at = firstContactBy(new Date(lead.call_owed_since), clock.rules, hours);

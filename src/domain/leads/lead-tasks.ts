@@ -12,7 +12,7 @@ import type { TaskGroup } from "../../policy/tasks.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
 import { growthHasSql, leadSql } from "../clients/leads.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
-import { followUpStandsSql, owedACallSql } from "./lead-steps.ts";
+import { followUpStandsSql, lastRepliedSql, owedACallSql } from "./lead-steps.ts";
 
 /** That the person `person` is a lead lost: no task asks for them until they are tried again. */
 export const lostSql = (person: string): string => `EXISTS (SELECT 1 FROM person_attribution lost
@@ -37,13 +37,15 @@ const NEW_LEADS = `SELECT 'lead_to_contact' AS "group", p.id AS id, p.id AS pers
 /**
  * The follow-ups of the leads still open that fall before ?1, tomorrow's first moment; each time set is its own task. One
  * tried again has why they were lost: in the words ops saved, or by its code where they saved none (../ops/task-facts.ts).
+ * A message one of us writes them from the day it falls due answers it as a call would.
  */
 const FOLLOW_UPS = `SELECT 'lead_follow_up' AS "group", f.person_id AS id, f.person_id AS person_id, p.name AS person_name,
     f.at AS detail, json_object('at', f.at, 'why', f.why, 'mobile', p.mobile_e164, 'was_lost',
       COALESCE((SELECT w.label FROM lost_reasons w WHERE w.code = f.lost_reason), f.lost_reason)) AS facts, f.at AS since,
     f.at AS due_by, f.at AS episode
   FROM lead_follow_ups f JOIN people p ON p.id = f.person_id
- WHERE f.at < ?1 AND ${leadSql("p")} AND NOT ${lostSql("p.id")} AND NOT ${BOOKED("p.id")} AND ${followUpStandsSql("f")}`;
+ WHERE f.at < ?1 AND ${leadSql("p")} AND NOT ${lostSql("p.id")} AND NOT ${BOOKED("p.id")} AND ${followUpStandsSql("f")}
+   AND NOT COALESCE(${lastRepliedSql("f.person_id")} >= MIN(f.at, strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-1 day')), 0)`;
 
 /**
  * A consultation asked for is read only while the client has no consultation booked or done, `booked`, which the

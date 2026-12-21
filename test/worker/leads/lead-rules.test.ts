@@ -90,6 +90,19 @@ describe("a lead's chat waiting on us", () => {
   });
 });
 
+describe("a chat waiting on us from a lead nobody has", () => {
+  it("leaves Care's board when a call with them is logged after their last message", async () => {
+    const id = await aFormLead(400);
+    const chat = await aChatWith(id, [300, THEIRS]);
+    await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?1").bind(ago(300)).run();
+    expect(await tasks("unanswered_chat")).toEqual([chat]);
+
+    expect((await contact(id, { outcome: "no_answer" })).status).toBe(200);
+
+    expect(await tasks("unanswered_chat")).toEqual([]);
+  });
+});
+
 describe("where a lead stands", () => {
   it("is not booked by a visit deleted", async () => {
     const gone = await aFormLead();
@@ -263,5 +276,14 @@ describe("a follow-up due", () => {
       .bind(due, NOW.toISOString())
       .run();
     expect(await tasks("lead_follow_up")).toEqual([]);
+  });
+
+  it("goes once one of us writes to them on the day it falls due, not on a day before", async () => {
+    const answered = await aFormLead();
+    const before = await aFormLead();
+    for (const id of [answered, before]) await contact(id, { outcome: "no_answer", follow_up_at: inDays(0.1) });
+    await aChatWith(answered, [1, OURS]);
+    await aChatWith(before, [800, OURS]);
+    expect(await tasks("lead_follow_up")).toEqual([before]);
   });
 });

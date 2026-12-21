@@ -17,7 +17,7 @@ import { clientCityOf, withinReach } from "../clients/places.ts";
 import { campaignSql } from "../attribution/person-link.ts";
 import { joinedSql } from "./joined.ts";
 import { lastContactColumns, lastOf, type LastContact, type LastContactRow } from "./last-contact.ts";
-import { followUpStandsSql, nextVisitSql, owedACallSql, stepSql, triesSql } from "./lead-steps.ts";
+import { followUpStandsSql, lastRepliedSql, nextVisitSql, owedACallSql, stepSql, triesSql } from "./lead-steps.ts";
 import { dueToday, nextContact, type ContactClock, type ContactFacts, type NextContact } from "./next-contact.ts";
 
 /** How many leads a page lists. */
@@ -61,6 +61,7 @@ const LIGHT = `SELECT p.id, ${joinedSql("p")} AS joined_at, ${clientCityOf("p")}
     (SELECT MAX(c.last_inbound_at) FROM conversations c INDEXED BY conversations_by_person
       WHERE c.person_id = p.id AND ${waitsOnUs("c")}) AS waiting_since,
     (SELECT MAX(k.at) FROM lead_contacts k WHERE k.person_id = p.id) AS contacted_at,
+    CASE WHEN f.at IS NOT NULL OR cp.last_service_date IS NOT NULL THEN ${lastRepliedSql("p.id")} END AS replied_at,
     cp.kind AS patch_kind, cp.recorded_at AS patch_recorded_at,
     iif(cp.calls_stopped_at IS NULL AND NOT EXISTS (SELECT 1 FROM task_closures c
       WHERE c.task_group = 'patch_ending' AND c.subject_id = cp.id) AND NOT ${askedNotSql("p.id")}, cp.ends_month, NULL) AS patch_ends,
