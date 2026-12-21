@@ -523,6 +523,12 @@ test("says on Meta's panel when where its ads ran is as last read, and nothing w
   await open(page, PLACES_FAILING);
   await expect(meta.getByText(copy.meta.placesStale)).toBeVisible();
   await expect(meta.getByRole("columnheader", { name: copy.meta.place })).toBeVisible();
+
+  // None kept from an earlier read: no table, so nothing is "as last read".
+  await open(page, { ...PLACES_FAILING, meta_places: [] });
+  await expect(meta.getByText(copy.meta.placesUnread)).toBeVisible();
+  await expect(meta.getByText(copy.meta.placesStale)).toHaveCount(0);
+  await expect(meta.getByRole("columnheader", { name: copy.meta.place })).toHaveCount(0);
 });
 
 test("says when nothing was spent and nobody came, and offers another go when the read fails", async ({ page }) => {
