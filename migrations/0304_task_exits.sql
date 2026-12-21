@@ -17,10 +17,16 @@ CREATE TABLE task_exits (
     'visit_done', 'marked_lost', 'follow_up_moved', 'payment_recorded', 'lapsed', 'erased', 'other')),
   -- Closed by hand: the reason given.
   reason TEXT,
-  -- A member of staff's e-mail; 'client' where the client did it; NULL where nobody did.
+  -- A member of staff's e-mail; 'client' where the client did it, 'technician:' and their ID where a technician did;
+  -- NULL where nobody did.
   closed_by TEXT,
   closed_at TEXT NOT NULL
 );
 
 CREATE INDEX task_exits_by_close ON task_exits (closed_at);
 CREATE INDEX task_exits_by_person ON task_exits (person_id, closed_at);
+-- Whether a task has left since its span opened, which the look asks of each open span.
+CREATE INDEX task_exits_by_task ON task_exits (task_group, subject_id, episode, closed_at);
+
+-- Whose each task is, so a look that finds one gone can say who it was about.
+ALTER TABLE task_spans ADD COLUMN person_id TEXT REFERENCES people (id);

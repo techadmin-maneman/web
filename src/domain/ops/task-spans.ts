@@ -1,9 +1,11 @@
 // Each task's span (docs/decisions/0147-task-spans.md): each night the cron reads the Tasks board, opens a span for each
 // task it has not seen, from the task's own start, and closes the span of each it no longer finds. The reporting copy
-// counts Care cases opened and closed from them.
+// counts Care cases opened and closed from them. A task found gone that no action wrote an exit for gets one here, as
+// does a task past the lapse days (docs/decisions/0432-task-exits.md).
 
-import { clientCityOf } from "../clients/places.ts";
+import { exitStatement, HIDDEN_BESIDE_ANOTHER, taskCitySql } from "./task-exits.ts";
 import type { Task } from "./tasks.ts";
+import { hasLapsed, lapsesFrom } from "../../policy/tasks.ts";
 
 /** New spans a night, in one statement; any more open the night after, each from its own start. */
 const SPANS_PER_RUN = 500;
@@ -14,44 +16,70 @@ const COUNTED_ELSEWHERE: ReadonlySet<string> = new Set(["grievance"]);
 const field = (name: string) => `json_extract(t.value, '$.${name}')`;
 
 /**
- * Each new task, as a JSON list, with the client's city, or a task written by hand about nobody the city it was written
- * for; none for a record marked as a test.
+ * Each new task, as a JSON list, with whose it is and their city, or a task written by hand about nobody the city it
+ * was written for; none for a record marked as a test.
  */
-const OPEN = `INSERT INTO task_spans (id, task_group, subject_id, episode, city, opened_at)
-  SELECT ${field("id")}, ${field("group")}, ${field("subject")}, ${field("episode")},
-    COALESCE((SELECT ${clientCityOf("client")} FROM people client WHERE client.id = ${field("person")}),
-      (SELECT written.city FROM staff_tasks written WHERE written.id = ${field("subject")}
-        AND ${field("group")} LIKE 'staff_task_%')), ${field("since")}
+const OPEN = `INSERT INTO task_spans (id, task_group, subject_id, episode, person_id, city, opened_at)
+  SELECT ${field("id")}, ${field("group")}, ${field("subject")}, ${field("episode")}, ${field("person")},
+    ${taskCitySql}, ${field("since")}
   FROM json_each(?1) t
   WHERE NOT EXISTS (SELECT 1 FROM people tester WHERE tester.id = ${field("person")} AND tester.test_record = 1)
   ON CONFLICT DO NOTHING`;
+
+/** Each open span, and whether an exit has been written for its task since it opened. */
+const HELD = `SELECT s.id, s.task_group, s.subject_id, s.episode, s.person_id,
+    EXISTS (SELECT 1 FROM task_exits e WHERE e.task_group = s.task_group AND e.subject_id = s.subject_id
+      AND e.episode = s.episode AND e.closed_at >= s.opened_at) AS exited
+  FROM task_spans s WHERE s.closed_at IS NULL`;
+
+/** An exit for each span given, as a JSON list of the span and the exit's ID: erased where its client is, else other. */
+const GONE_EXITS = `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, city, opened_at, how,
+    closed_at)
+  SELECT ${field("exit")}, s.task_group, s.subject_id, s.episode, s.person_id, p.name, s.city, s.opened_at,
+    CASE WHEN p.erased_at IS NOT NULL THEN 'erased' ELSE 'other' END, ?2
+  FROM json_each(?1) t JOIN task_spans s ON s.id = ${field("span")} LEFT JOIN people p ON p.id = s.person_id`;
 
 interface OpenSpan {
   readonly id: string;
   readonly task_group: string;
   readonly subject_id: string;
   readonly episode: string;
+  readonly person_id: string | null;
+  readonly exited: number;
 }
 
 const identity = (group: string, subject: string, episode: string) => `${group}|${subject}|${episode}`;
 
+/** The spans gone from the board that no action wrote an exit for, less one hidden beside its lead's other task. */
+function unexited(gone: readonly OpenSpan[], tasks: readonly Task[]): OpenSpan[] {
+  const withTasks = new Set(tasks.flatMap((task) => (task.person === null ? [] : [task.person.id])));
+  return gone.filter(
+    (span) =>
+      span.exited === 0 &&
+      !(span.task_group === HIDDEN_BESIDE_ANOTHER && span.person_id !== null && withTasks.has(span.person_id)),
+  );
+}
+
 /**
- * Brings the spans up to the board. A board cut short at its read cap may be missing tasks still open, so then no span
- * is closed.
+ * Brings the spans up to the board, and writes the exits no action did. A board cut short at its read cap may be
+ * missing tasks still open, so then no span is closed.
  */
 export async function recordTaskSpans(
   db: D1Database,
   board: { readonly tasks: readonly Task[]; readonly truncated: boolean },
-  now: Date,
-): Promise<{ readonly opened: number; readonly closed: number }> {
-  const { results: open } = await db
-    .prepare("SELECT id, task_group, subject_id, episode FROM task_spans WHERE closed_at IS NULL")
-    .all<OpenSpan>();
-  const held = new Set(open.map((span) => identity(span.task_group, span.subject_id, span.episode)));
+  look: { readonly now: Date; readonly lapseDays: number },
+): Promise<{ readonly opened: number; readonly closed: number; readonly lapsed: number }> {
+  const { now } = look;
+  const { results: open } = await db.prepare(HELD).all<OpenSpan>();
+  const held = new Map(open.map((span) => [identity(span.task_group, span.subject_id, span.episode), span]));
   const tasks = board.tasks.filter((task) => !COUNTED_ELSEWHERE.has(task.group));
   const onBoard = new Set(tasks.map((task) => identity(task.group, task.id, task.episode)));
 
   const fresh = tasks.filter((task) => !held.has(identity(task.group, task.id, task.episode))).slice(0, SPANS_PER_RUN);
+  const lapsed = tasks.filter((task) => {
+    const span = held.get(identity(task.group, task.id, task.episode));
+    return span?.exited === 0 && hasLapsed(lapsesFrom(task), now, look.lapseDays);
+  });
   const gone = board.truncated
     ? []
     : open.filter((span) => !onBoard.has(identity(span.task_group, span.subject_id, span.episode)));
@@ -67,6 +95,9 @@ export async function recordTaskSpans(
     }));
     statements.push(db.prepare(OPEN).bind(JSON.stringify(spans)));
   }
+  if (lapsed.length > 0) statements.push(exitStatement(db, lapsed, { how: "lapsed", by: null, at: now }));
+  const exits = unexited(gone, tasks).map((span) => ({ span: span.id, exit: crypto.randomUUID() }));
+  if (exits.length > 0) statements.push(db.prepare(GONE_EXITS).bind(JSON.stringify(exits), now.toISOString()));
   if (gone.length > 0) {
     statements.push(
       db
@@ -75,5 +106,5 @@ export async function recordTaskSpans(
     );
   }
   if (statements.length > 0) await db.batch(statements);
-  return { opened: fresh.length, closed: gone.length };
+  return { opened: fresh.length, closed: gone.length, lapsed: lapsed.length };
 }

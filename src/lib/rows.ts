@@ -2256,6 +2256,7 @@ export interface Rows {
     readonly city: string | null;
     readonly opened_at: string;
     readonly closed_at: string | null;
+    readonly person_id: string | null;
   };
   readonly tech_alert_kinds_off: {
     readonly technician_id: string;

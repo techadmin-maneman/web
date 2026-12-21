@@ -685,8 +685,8 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     erasure: { blanks: ["subject", "reason"], why: "Kept: how a task about them left the board; its words go." },
   },
   task_spans: {
-    leftOut: ["id", "task_group", "subject_id", "episode", "city", "opened_at", "closed_at"],
-    whyLeftOut: "When ops' own tasks opened and closed, for the reporting figures.",
+    leftOut: ["id", "task_group", "subject_id", "episode", "person_id", "city", "opened_at", "closed_at"],
+    whyLeftOut: "When ops' own tasks opened and closed, and whose, for the reporting figures.",
     erasure: { why: "Kept: when a task about them opened and closed, nothing about them." },
   },
   erasure_follow_ups: {

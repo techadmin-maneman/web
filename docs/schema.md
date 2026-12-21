@@ -4680,13 +4680,14 @@ Made by `0304_task_exits.sql`.
 | `opened_at` | TEXT | yes |  |  |  |
 | `how` | TEXT | no |  |  |  |
 | `reason` | TEXT | yes |  |  | Closed by hand: the reason given. |
-| `closed_by` | TEXT | yes |  |  | A member of staff's e-mail; 'client' where the client did it; NULL where nobody did. |
+| `closed_by` | TEXT | yes |  |  | A member of staff's e-mail; 'client' where the client did it, 'technician:' and their ID where a technician did; NULL where nobody did. |
 | `closed_at` | TEXT | no |  |  |  |
 
 Indexes:
 
 - `task_exits_by_close`: on (`closed_at`)
 - `task_exits_by_person`: on (`person_id`, `closed_at`)
+- `task_exits_by_task`: on (`task_group`, `subject_id`, `episode`, `closed_at`)
 
 ## task_owners
 
@@ -4727,7 +4728,7 @@ Indexes:
 
 Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 
-Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`.
+Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`, `0304_task_exits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4738,6 +4739,7 @@ Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`.
 | `city` | TEXT | yes |  |  | The client's city when it opened; NULL where none is known. |
 | `opened_at` | TEXT | no |  |  |  |
 | `closed_at` | TEXT | yes |  |  |  |
+| `person_id` | TEXT | yes |  | → `people.id` | Whose each task is, so a look that finds one gone can say who it was about. |
 
 Indexes:
 
