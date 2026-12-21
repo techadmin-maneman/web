@@ -202,6 +202,22 @@ describe("adding one", () => {
   });
 });
 
+it("offers none at a demo and fit in one visit, whose add-ons are booked with it, and lists those booked", async () => {
+  await theVisit("first_fit");
+  await env.DB.batch([
+    env.DB.prepare("UPDATE appointments SET one_visit = 'booked' WHERE id = ?1").bind(JOB),
+    env.DB.prepare(
+      `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+         gst_percent)
+       VALUES (?1, ?2, ?3, 'booking', 30, ?4, ?5, ?6)`,
+    ).bind(JOB, DYE.code, NOW.toISOString(), DYE.price.amount, DYE.price.amount_ex_gst, DYE.price.gst_percent),
+  ]);
+  const { offered, added } = await listed();
+  expect(offered).toEqual([]);
+  expect(added.map((each) => [each.code, each.from])).toEqual([[DYE.code, "booking"]]);
+  expect((await add(SCALP.code)).status).toBe(404);
+});
+
 it("offers none while no payment is taken online, as each is paid for by a link", async () => {
   await theVisit("service", createPaymentsProvider("none", null, { fetch, log: createLogger() }));
   expect((await listed()).offered).toEqual([]);

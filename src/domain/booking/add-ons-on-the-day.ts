@@ -26,6 +26,8 @@ interface VisitRow extends DemoRow {
   readonly window_end: string;
   readonly technician_id: string;
   readonly use_credit: number;
+  /** Set on a demo and fit in one visit, whose add-ons are booked with it, never added on the day. */
+  readonly one_visit: string | null;
 }
 
 /** This technician's visit under way that takes add-ons; null for none. */
@@ -33,7 +35,7 @@ function visitUnderWay(db: D1Database, { jobId, technicianId }: Asked): Promise<
   return db
     .prepare(
       `SELECT a.person_id, a.window_start, a.window_end, a.service_pincode, a.service_city, a.type, a.tier,
-              a.technician_id,
+              a.technician_id, a.one_visit,
               COALESCE((SELECT MAX(h.use_credit) FROM slot_holds h
                         WHERE h.appointment_id = a.id AND h.state = 'booked'), 0) AS use_credit
        FROM appointments a WHERE a.id = ?1 AND a.technician_id = ?2 AND ${VISIT_UNDER_WAY}`,
@@ -128,14 +130,17 @@ async function kitCounts(db: D1Database, technicianId: string, codes: readonly s
 const minutesLeft = (visit: VisitRow, now: Date) =>
   Math.max(0, Math.ceil((new Date(visit.window_end).getTime() - now.getTime()) / 60_000));
 
-/** The add-ons offered with the visit at its price and length today, none already on it; null for no visit under way. */
+/**
+ * The add-ons offered with the visit at its price and length today, none already on it, and none at a demo and fit in
+ * one visit; null for no visit under way.
+ */
 async function offeredOnTheVisit(db: D1Database, asked: Asked) {
   const visit = await visitUnderWay(db, asked);
   const tier = visit?.tier ?? null;
   if (visit === null || tier === null) return null;
   const on = indiaDate(new Date(visit.window_start));
   const [offered, { results: onIt }] = await Promise.all([
-    addOnsFor(db, { kind: visit.type, tier }, { on, city: visit.service_city }),
+    visit.one_visit === null ? addOnsFor(db, { kind: visit.type, tier }, { on, city: visit.service_city }) : [],
     db
       .prepare("SELECT add_on FROM appointment_add_ons WHERE appointment_id = ?1")
       .bind(asked.jobId)
