@@ -46645,7 +46645,7 @@
             }
           },
           "409": {
-            "description": "order_state: the order is paid or cancelled",
+            "description": "order_state: the order is paid, cancelled, or free with its purchase order sent",
             "content": {
               "application/json": {
                 "schema": {
@@ -46687,7 +46687,7 @@
     },
     "/api/custom-orders/{id}/cancel": {
       "post": {
-        "summary": "A custom order not yet paid, cancelled, and its link with it",
+        "summary": "A custom order not yet paid cancelled with its link, or a free one with its draft purchase order",
         "parameters": [
           {
             "schema": {
@@ -46826,7 +46826,7 @@
             }
           },
           "409": {
-            "description": "order_state: the order is paid or cancelled",
+            "description": "order_state: the order is paid, cancelled, or free with its purchase order sent",
             "content": {
               "application/json": {
                 "schema": {

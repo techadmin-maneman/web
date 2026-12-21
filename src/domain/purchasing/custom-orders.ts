@@ -248,15 +248,34 @@ export async function raiseCustomOrder(
   return { ok: true, id, free };
 }
 
-/** A custom order not yet paid, cancelled. Whether it was: a paid one is refunded instead, never cancelled. */
+/**
+ * Whether the order may still be cancelled: one not yet paid, or a free one whose purchase order is not sent, as it
+ * then cost nothing and nothing is ordered. A paid one is refunded instead, never cancelled.
+ */
+const CANCELLABLE_SQL = `(k.state = 'awaiting_payment'
+  OR (k.state = 'paid' AND k.amount = 0 AND k.refunded_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM purchase_orders o WHERE o.id = k.po_id AND o.state NOT IN ('drafted', 'approved'))))`;
+
+/**
+ * A custom order cancelled where it still may be, and a free one's draft purchase order with it. Whether it was.
+ */
 export async function cancelCustomOrder(db: D1Database, id: string, written: Written): Promise<boolean> {
   const at = written.now.toISOString();
   const [cancelled] = await db.batch([
     db
       .prepare(
-        "UPDATE custom_orders SET state = 'cancelled', updated_at = ?2 WHERE id = ?1 AND state = 'awaiting_payment'",
+        `UPDATE custom_orders AS k SET state = 'cancelled', updated_at = ?2 WHERE k.id = ?1 AND ${CANCELLABLE_SQL}`,
       )
       .bind(id, at),
+    db
+      .prepare(
+        `UPDATE purchase_orders SET state = 'cancelled', cancelled_by = ?3, cancelled_at = ?2, cancel_reason =
+             (SELECT printf('CU-%04d cancelled before it was sent', number) FROM custom_orders WHERE id = ?1),
+           updated_at = ?2
+         WHERE id = (SELECT po_id FROM custom_orders WHERE id = ?1 AND state = 'cancelled' AND updated_at = ?2)
+           AND state IN ('drafted', 'approved')`,
+      )
+      .bind(id, at, written.actor.id),
     auditStatementWhen(
       db,
       {

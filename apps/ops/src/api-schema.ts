@@ -6405,7 +6405,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description order_state: the order is paid or cancelled */
+                /** @description order_state: the order is paid, cancelled, or free with its purchase order sent */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6440,7 +6440,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A custom order not yet paid, cancelled, and its link with it */
+        /** A custom order not yet paid cancelled with its link, or a free one with its draft purchase order */
         post: {
             parameters: {
                 query?: never;
@@ -6515,7 +6515,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description order_state: the order is paid or cancelled */
+                /** @description order_state: the order is paid, cancelled, or free with its purchase order sent */
                 409: {
                     headers: {
                         [name: string]: unknown;

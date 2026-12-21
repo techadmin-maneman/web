@@ -8619,7 +8619,7 @@ A custom order's payment link sent again, where it could not be made
 }
 ```
 
-**409**: order_state: the order is paid or cancelled
+**409**: order_state: the order is paid, cancelled, or free with its purchase order sent
 
 ```json
 {
@@ -8657,7 +8657,7 @@ A custom order's payment link sent again, where it could not be made
 
 ### POST /api/custom-orders/{id}/cancel
 
-A custom order not yet paid, cancelled, and its link with it
+A custom order not yet paid cancelled with its link, or a free one with its draft purchase order
 
 **200**: The client's custom orders, and the suppliers one may be raised with
 
@@ -8775,7 +8775,7 @@ A custom order not yet paid, cancelled, and its link with it
 }
 ```
 
-**409**: order_state: the order is paid or cancelled
+**409**: order_state: the order is paid, cancelled, or free with its purchase order sent
 
 ```json
 {

@@ -14,11 +14,13 @@ import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.t
 
 interface Order {
   id: string;
+  number: number;
   status: string;
   amount: number;
   paid_by: string | null;
   short_url: string | null;
   po_number: number | null;
+  po_id: string | null;
 }
 interface Orders {
   orders: Order[];
@@ -119,6 +121,33 @@ describe("a custom order for a client whose first fit is paid", () => {
     // Only the fit's own payment: none for the order, so Books has nothing to take.
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM payments").first<number>("n")).toBe(1);
     expect(JSON.parse((await audited("custom_order.raise"))?.detail ?? "{}")).toMatchObject({ amount: 0, free: true });
+  });
+
+  it("is cancelled with its purchase order while that is a draft, approved or not, and not once it is sent", async () => {
+    await fitPaid();
+    const poState = (id: string) =>
+      env.DB.prepare("SELECT state, cancel_reason FROM purchase_orders WHERE id = ?1").bind(id).first();
+    const drafted = await raised(0);
+    expect((await job.opsPost(`/api/custom-orders/${drafted.id}/cancel`)).status).toBe(200);
+    expect((await orders()).orders.find((each) => each.id === drafted.id)?.status).toBe("cancelled");
+    expect(await poState(drafted.po_id ?? "")).toEqual({
+      state: "cancelled",
+      cancel_reason: `CU-${String(drafted.number).padStart(4, "0")} cancelled before it was sent`,
+    });
+    expect(await audited("custom_order.cancel")).not.toBeNull();
+
+    const approved = await raised(0);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'approved' WHERE id = ?1").bind(approved.po_id).run();
+    expect((await job.opsPost(`/api/custom-orders/${approved.id}/cancel`)).status).toBe(200);
+    expect(await poState(approved.po_id ?? "")).toMatchObject({ state: "cancelled" });
+
+    const sent = await raised(0);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'sent' WHERE id = ?1").bind(sent.po_id).run();
+    const refused = await job.opsPost(`/api/custom-orders/${sent.id}/cancel`);
+    expect(refused.status).toBe(409);
+    expect(await codeOf(refused)).toMatchObject({ code: "order_state" });
+    expect(await poState(sent.po_id ?? "")).toMatchObject({ state: "sent" });
+    expect((await orders()).orders.find((each) => each.id === sent.id)?.status).toBe("ordered");
   });
 
   it("is read on the server when it is raised: a fit paid in the app counts, a waived or cancelled one does not", async () => {
