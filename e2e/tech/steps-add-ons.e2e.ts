@@ -120,7 +120,7 @@ test("those on the visit say where each stands, with Resend while a link is out"
   ]);
 });
 
-test('keeps each row\'s words clear of Remove at 360 and 390, at 130% text, and "not paid" on one line', async ({
+test('keeps each row\'s words clear of Resend and Remove at 360 and 390, at 130% text, and "not paid" on one line', async ({
   page,
 }) => {
   const waiting: Added = { ...addedOf(DYE), price: 150_000 };
@@ -139,22 +139,23 @@ test('keeps each row\'s words clear of Remove at 360 and 390, at 130% text, and 
       await page.evaluate((size) => {
         document.documentElement.style.setProperty("zoom", size);
       }, zoom);
-      for (const [addOn, words] of [
-        [waiting, copy.waiting],
-        [out, copy.notPaid],
-      ] as const) {
+      for (const [at, addOn] of [waiting, out].entries()) {
         const said = `${addOn.name} at ${String(width)} px, zoom ${zoom}`;
         const remove = page.getByRole("button", { name: copy.removeOne(addOn.name) });
-        const line = page.getByText(words, { exact: false }).filter({ visible: true }).first();
+        // The row's whole line, its price and where it stands: each row's line holds the price.
+        const line = page.getByText(facts.inclGst("Rs. 1,500"), { exact: false }).nth(at);
         // The words' own right edge, as drawn: a box would not show words running out of it.
         const right = await line.evaluate((element) => {
           const range = document.createRange();
           range.selectNodeContents(element);
           return Math.max(...[...range.getClientRects()].map((rect) => rect.right));
         });
-        const removeBox = await remove.boundingBox();
-        expect(removeBox, said).not.toBeNull();
-        expect(right, said).toBeLessThanOrEqual(removeBox?.x ?? 0);
+        // Clear of the first button beside them: Resend where the link is out, else Remove.
+        const resend = page.getByRole("button", { name: copy.resendOne(addOn.name) });
+        const boxes = [await remove.boundingBox(), (await resend.count()) > 0 ? await resend.boundingBox() : null];
+        const left = Math.min(...boxes.filter((box) => box !== null).map((box) => box.x));
+        expect(Number.isFinite(left), said).toBe(true);
+        expect(right, said).toBeLessThanOrEqual(left);
       }
       const notPaid = page.getByText(copy.notPaid, { exact: true });
       const lines = await notPaid.evaluate((element) => element.getClientRects().length);

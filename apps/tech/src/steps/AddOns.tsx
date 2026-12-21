@@ -46,19 +46,15 @@ const nextOf = (offer: AddOnOffer): string | null => (typeof offer.next_at === "
 const priceOf = (price: number): string => (price === 0 ? copy.free : facts.inclGst(rupees(price)));
 
 /**
- * The row's line, its price on one line ("Rs. 1,500 incl. GST") and, where its link is not paid, that too: "sent · not
- * paid" broken after "not" reads as paid. Every other state breaks between its words, beside Remove at any text size.
+ * The row's line, where its link is not paid, with that kept on one line: "sent · not paid" broken after "not" reads as
+ * paid. The rest breaks between its words, beside Resend and Remove at any text size.
  */
 function LineKept({ line, state }: { readonly line: string; readonly state: string }) {
-  const at = line.lastIndexOf(state);
-  const joiner = /\s*·\s*$/u.exec(line.slice(0, at))?.[0];
-  if (at < 0 || at + state.length !== line.length || joiner === undefined) return line;
-  const price = line.slice(0, at - joiner.length);
+  if (state !== copy.notPaid || !line.endsWith(state)) return line;
   return (
     <>
-      <span className={own.kept}>{price}</span>
-      {joiner}
-      {state === copy.notPaid ? <span className={own.kept}>{state}</span> : state}
+      {line.slice(0, line.length - state.length)}
+      <span className={own.kept}>{state}</span>
     </>
   );
 }

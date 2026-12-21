@@ -7,7 +7,7 @@
   gap: var(--sp-16);
 }
 
-/* A price, and a link not paid, each on one line: "sent · not paid" broken after "not" reads as paid. */
+/* A link not paid, on one line: "sent · not paid" broken after "not" reads as paid. */
 .kept {
   white-space: nowrap;
 }
