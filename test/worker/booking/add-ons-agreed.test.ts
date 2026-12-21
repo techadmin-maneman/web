@@ -212,7 +212,11 @@ describe("its link at Razorpay", () => {
     ).toMatchObject({ linked: true });
     expect(await sendUnsentLinks(env.DB, linkDeps(), NOW, createCallBudget(10))).toBe(1);
     expect(payments.made.links).toMatchObject([
-      { amount: DYE.price.amount, description: "Mane Man · dye at the visit of Mon 21 Sep" },
+      {
+        amount: DYE.price.amount,
+        description: "Mane Man · dye at the visit of Mon 21 Sep",
+        notes: { appointment_id: JOB, person_id: PERSON },
+      },
     ]);
     const [link] = await links();
     expect(link?.add_on).toBe(DYE.code);
@@ -240,6 +244,14 @@ describe("its link texted again by the technician", () => {
     expect((await job.post(`/api/tech/jobs/${JOB}/payment-link/resend`, undefined, "resend-own")).status).toBe(200);
   });
 
+  it("goes on WhatsApp, never Razorpay's text, where the visit was booked in the app", async () => {
+    await theVisit(DYE.code);
+    await aHold({ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, booked_from: "app" });
+    await (await theirApp()).agree(DYE.code, DYE.price.amount);
+    expect((await resend(DYE.code, 1)).status).toBe(200);
+    expect(payments.made.resent).toEqual([]);
+  });
+
   it("is nothing for an add-on with no link yet, nor on another technician's visit", async () => {
     await theVisit(DYE.code, SCALP.code);
     await (await theirApp()).agree(DYE.code, DYE.price.amount);
@@ -255,6 +267,10 @@ describe("its link texted again by the technician", () => {
     const before = payments.made.links.length;
     expect(await (await resend(DYE.code, 1)).json()).toEqual({ outcome: "paid" });
     expect(payments.made.links).toHaveLength(before);
+    const notSent = await env.DB.prepare(
+      "SELECT subject_kind, subject_id FROM audit_log WHERE action = 'payment.link_not_sent'",
+    ).all();
+    expect(notSent.results).toEqual([{ subject_kind: "appointment", subject_id: JOB }]);
   });
 });
 
@@ -313,6 +329,8 @@ describe("its link unpaid", () => {
 
     await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
     expect(await owedInTheApp()).toEqual([own, DYE.name]);
+    const owedDye = (await owedPayments(env.DB, PERSON)).find((owed) => owed.product === DYE.name);
+    expect(owedDye?.visit_id).toBe(JOB);
     expect(await owedTasks()).toEqual(expect.arrayContaining([DYE.name]));
     expect(await owedTasks()).toHaveLength(2);
   });

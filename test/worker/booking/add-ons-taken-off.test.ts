@@ -119,6 +119,7 @@ describe("an add-on taken off", () => {
   });
 
   it("paid by its link after it is read and before it is written is refunded in full all the same", async () => {
+    const logs = captureLogs();
     await theVisit(DYE.code);
     await theyAgree(DYE.code, DYE.price.amount);
     let paidId = "";
@@ -135,6 +136,8 @@ describe("an add-on taken off", () => {
     expect(await takeOffAddOn(paidFirst, { ...fakeDependencies({ payments }), log: createLogger() }, asked)).toBe(true);
     expect(payments.made.refunds).toEqual([{ paymentId: paidId, amount: DYE.price.amount }]);
     expect(payments.made.cancelledLinks).toEqual([]);
+    const refunded = logs.lines().filter((line) => line.event === "add_on_refunded");
+    expect(refunded).toMatchObject([{ appointment_id: JOB }]);
   });
 
   it("booked and paid with the visit gives back its own part of that payment, once", async () => {
@@ -261,6 +264,33 @@ describe("an add-on's link paid after it was taken off", () => {
 });
 
 describe("a service of their own patch that can't be serviced", () => {
+  it("leaves ops an alert on the client's payments where Razorpay won't close an add-on's unpaid link", async () => {
+    job = await working("service", { payments });
+    await env.DB.prepare("UPDATE appointments SET tier = 'own_patch' WHERE id = ?1").bind(JOB).run();
+    await addOnsSet(NOW);
+    await acceptOwnPatch(env.DB, { personId: PERSON, wording: "2026-12-20", now: NOW });
+    await job.workTo("checklist");
+    expect((await job.post(`/api/tech/jobs/${JOB}/add-ons`, { code: SCALP.code }, "event-add-scalp")).status).toBe(201);
+    await theyAgree(SCALP.code, SCALP.price.amount);
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO photo_sets (id, appointment_id, phase, created_at) VALUES ('ps1', ?1, 'after', ?2)",
+      ).bind(JOB, NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO photos (id, photo_set_id, angle, r2_key, content_type, bytes, taken_at, created_at)
+         VALUES ('ph1', 'ps1', 'hair', 'photos/ph1.jpg', 'image/jpeg', 10, ?1, ?1)`,
+      ).bind(NOW.toISOString()),
+    ]);
+    payments.cancelPaymentLink = () => Promise.reject(new ProviderError(503, "http_503", "Razorpay is down"));
+    const close = { outcome: "partial", reason: "cannot_service", cannot_service: true };
+    expect((await job.post(`/api/tech/jobs/${JOB}/outcome`, close, "event-outcome-01")).status).toBe(202);
+
+    const alert = await env.DB.prepare("SELECT link FROM alerts WHERE key LIKE 'unserviced_link:%'").first<string>(
+      "link",
+    );
+    expect(alert).toContain(PERSON);
+  });
+
   it("gives back each add-on's link apart from the visit's own payment, closes one unpaid, and drops both, once", async () => {
     job = await working("service", { payments });
     await env.DB.prepare("UPDATE appointments SET tier = 'own_patch' WHERE id = ?1").bind(JOB).run();

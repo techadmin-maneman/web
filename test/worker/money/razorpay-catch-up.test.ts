@@ -363,8 +363,12 @@ describe("a one visit's payment link, paid without its webhook", () => {
     });
     payments.paymentsOn.set("order_dye", [captured("pay_dye", "order_dye", 10 * MINUTE, 80_000)]);
 
-    await runAt(dependencies(HOUR));
+    const deps = dependencies(HOUR);
+    await runAt(deps);
 
+    expect(deps.alerts.filter((alert) => alert.includes("pay_dye"))).toEqual([
+      expect.stringContaining(`visit ${VISIT}`),
+    ]);
     expect(await paymentRow("pay_dye")).toMatchObject({
       appointment_id: VISIT,
       amount: 80_000,
