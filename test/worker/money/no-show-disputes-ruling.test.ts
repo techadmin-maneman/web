@@ -265,6 +265,17 @@ describe("POST /api/no-shows/disputes/:id/ruling", () => {
     expect(payments.made.refunds).toEqual([expect.objectContaining({ paymentId: "pay_visit", amount: 200000 })]);
   });
 
+  it("takes the dispute off Tasks once ruled on, by whoever ruled", async () => {
+    const id = await raised();
+    await rule(opsApp().app, id, { ruling: "upheld", reason: "They waited at the door and rang twice" });
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      { task_group: "no_show_dispute", subject_id: id, person_id: PERSON, how: "other", closed_by: "ops@localhost" },
+    ]);
+  });
+
   it("keeps the charge on an uphold, and tells the client", async () => {
     const id = await raised();
     const { app, payments } = opsApp();

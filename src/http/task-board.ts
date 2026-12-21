@@ -8,14 +8,20 @@ import { actorOf } from "./audit.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { callerAccess } from "./staff-access.ts";
 import { cityOf } from "../domain/clients/places.ts";
-import { boardFigures, tasksBeforeClearing, type Clearing as ClearingOf } from "../domain/ops/task-clearing.ts";
+import {
+  boardFigures,
+  type DecidedRecord,
+  personDecidedOn,
+  tasksBeforeClearing,
+  type Clearing as ClearingOf,
+} from "../domain/ops/task-clearing.ts";
 import { exitActorOf } from "../domain/ops/task-exits.ts";
 import { outstandingTasks, type Task } from "../domain/ops/tasks.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { narrowedTo, reachesCity, type Level } from "../policy/access.ts";
 import { taskNeed } from "../policy/console-routes.ts";
 import { selfServeKinds } from "../policy/self-serve.ts";
-import { hasLapsed, lapsesFrom, TASK_GROUPS, type TaskGroup } from "../policy/tasks.ts";
+import { hasLapsed, lapsesFrom, TASK_GROUPS, type TaskExitHow, type TaskGroup } from "../policy/tasks.ts";
 import { meetsNeed, reached } from "../policy/decide.ts";
 
 /**
@@ -50,6 +56,19 @@ export async function clearingTasks<T>(c: Context<AppEnv>, cleared: Clearing, wo
   const done = await work();
   await recordExits();
   return done;
+}
+
+/**
+ * Does a decision on one record, as clearingTasks does, for the client whose task the record makes; how is "other"
+ * unless it says, by the decider.
+ */
+export async function decidingTasks<T>(
+  c: Context<AppEnv>,
+  decided: { readonly record: DecidedRecord; readonly id: string; readonly how?: TaskExitHow },
+  work: () => Promise<T>,
+): Promise<T> {
+  const person = await personDecidedOn(c.env.DB, c.var.log, decided.record, decided.id);
+  return clearingTasks(c, { person, how: decided.how ?? "other" }, work);
 }
 
 /**

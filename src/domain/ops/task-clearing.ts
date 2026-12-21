@@ -73,3 +73,32 @@ export async function tasksBeforeClearing(basis: ClearingBasis, cleared: Clearin
     }
   };
 }
+
+/** The client whose task a decision on each kind of record clears: the one the board names on that task. */
+const DECIDED_ON = {
+  remedy: "SELECT person_id FROM remedies WHERE id = ?1",
+  grievance: "SELECT person_id FROM grievances WHERE id = ?1",
+  number_change: "SELECT person_id FROM number_change_requests WHERE id = ?1",
+  deletion_request: "SELECT person_id FROM deletion_requests WHERE id = ?1",
+  dispute: "SELECT person_id FROM no_show_disputes WHERE id = ?1",
+  no_show: "SELECT a.person_id FROM no_show_cases n JOIN appointments a ON a.id = n.appointment_id WHERE n.id = ?1",
+  // A referral held for review is the referrer's task: the client whose code it came by.
+  referral: "SELECT c.person_id FROM referral_attributions r JOIN referral_codes c ON c.code = r.code WHERE r.id = ?1",
+} as const;
+
+export type DecidedRecord = keyof typeof DECIDED_ON;
+
+/** The client a decision on one record clears a task of; null where there is no such record, or none can be read. */
+export async function personDecidedOn(
+  db: D1Database,
+  log: Logger,
+  record: DecidedRecord,
+  id: string,
+): Promise<string | null> {
+  try {
+    return await db.prepare(DECIDED_ON[record]).bind(id).first<string | null>("person_id");
+  } catch (error) {
+    log.warn("task_exits_not_written", { record, error: error instanceof Error ? error.name : "unknown" });
+    return null;
+  }
+}

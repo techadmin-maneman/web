@@ -513,6 +513,29 @@ describe("the client's page in the console", () => {
     ]);
   });
 
+  it("takes a fit's hair details off the board once taken at a visit, by the technician", async () => {
+    const job = await consultation();
+    const { id: fit = "" } = await aVisit({
+      person_id: PERSON,
+      type: "first_fit",
+      window_start: "2026-09-24T04:00:00.000Z",
+    });
+
+    expect((await job.post(PROFILE, fromPhone(FIT, HISTORY), "event-profile-01")).status).toBe(202);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "fit_details_missing",
+        subject_id: fit,
+        person_id: PERSON,
+        how: "other",
+        closed_by: `technician:${IMRAN}`,
+      },
+    ]);
+  });
+
   it("records a first profile where none was taken, its history with it", async () => {
     const job = await working("consultation");
     const answer = await job.opsPost(CONSOLE, await fromOps(FIT, HISTORY));

@@ -79,6 +79,23 @@ describe("a remedy", () => {
     expect((await post(opsAs(person(LEAD)), `/api/remedies/${asked.id}/approve`)).status).toBe(404);
   });
 
+  it("leaves Tasks once approved or declined, by the manager who decided it", async () => {
+    await give(1);
+    const approved = await (await give(2)).json<{ id: string }>();
+    await post(opsAs(person(LEAD)), `/api/remedies/${approved.id}/approve`);
+    const declined = await (await give(2)).json<{ id: string }>();
+    await post(opsAs(person(LEAD)), `/api/remedies/${declined.id}/decline`);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits ORDER BY subject_id = ?1 DESC",
+    )
+      .bind(approved.id)
+      .all();
+    expect(exits.results).toEqual([
+      { task_group: "remedy_approval", subject_id: approved.id, person_id: ARJUN, how: "other", closed_by: LEAD },
+      { task_group: "remedy_approval", subject_id: declined.id, person_id: ARJUN, how: "other", closed_by: LEAD },
+    ]);
+  });
+
   it("declined grants nothing", async () => {
     await give(1);
     const asked = await (await give(1)).json<{ id: string }>();

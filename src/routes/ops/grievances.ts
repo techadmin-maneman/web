@@ -13,6 +13,7 @@ import { queueMessage } from "../../http/queue-message.ts";
 import { openGrievances, resolveGrievance } from "../../domain/ops/grievances.ts";
 import { routeReach, withinRouteReach } from "../../http/staff-access.ts";
 import { dueAt } from "../../policy/tasks.ts";
+import { decidingTasks } from "../../http/task-board.ts";
 
 /** As many open grievances as the page can usefully hold, the oldest first. */
 const LIMIT = 200;
@@ -98,7 +99,10 @@ export function registerOpsGrievances(app: App): void {
   app.openapi(resolveRoute, async (c) => {
     const { id } = c.req.valid("param");
     if (!(await withinRouteReach(c, "grievance", id))) return refuse(c, "not_found");
-    const told = await resolveGrievance(c.env.DB, { id, response: c.req.valid("json").response }, written(c));
+    const { response } = c.req.valid("json");
+    const told = await decidingTasks(c, { record: "grievance", id }, () =>
+      resolveGrievance(c.env.DB, { id, response }, written(c)),
+    );
     if (told === null) return refuse(c, "not_found");
     await queueMessage(c, told);
     return c.json({ state: "resolved" as const }, 200);
