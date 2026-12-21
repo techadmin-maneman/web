@@ -112,7 +112,7 @@ function FigureBox(props: {
 
 type Both = Typed & { readonly minutes: string };
 
-const refusalOf = ({ id: _id, ...refusal }: FieldControl) => refusal;
+const withoutId = ({ id: _id, ...refusal }: FieldControl) => refusal;
 
 /** The writes a typed price and length make on one service: each only where it changed; null once all are kept. */
 async function saveBoth(
@@ -205,7 +205,7 @@ export function OwnVisit(props: {
             <FigureBox
               label={copy.minutes}
               box="minutes"
-              refused={wrong === "minutes" ? refusalOf(control) : undefined}
+              refused={wrong === "minutes" ? withoutId(control) : undefined}
               width="figure"
               value={typed.minutes}
               onType={(next) => {
