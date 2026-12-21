@@ -12,7 +12,7 @@ import {
   type Recommended,
   type SheetService,
 } from "../../apps/app/src/booking/steps/ServiceStep.tsx";
-import { home, missing, pricesIncludeGst } from "../../apps/app/src/content.ts";
+import { booking, home, missing, pricesIncludeGst } from "../../apps/app/src/content.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
 const withGst = (rupees: number) => ({
@@ -23,20 +23,25 @@ const withGst = (rupees: number) => ({
 const price = withGst(26_200);
 const parts = { hair_system: withGst(25_000), service_visit: withGst(1_200) };
 const SERVICES: OfferedService[] = [
-  { type: "first_fit", tier: "essential", name: "Essential", description: null, minutes: 180, price, parts },
-  { type: "first_fit", tier: "premium", name: "Premium", description: null, minutes: 180, price, parts },
+  { type: "first_fit", tier: "essential", name: "Essential", description: null, minutes: 180, price, parts, dye: null },
+  { type: "first_fit", tier: "premium", name: "Premium", description: null, minutes: 180, price, parts, dye: null },
 ];
 
-const page = (recommended?: Recommended, services: readonly SheetService[] = SERVICES) => {
+const page = (
+  recommended?: Recommended,
+  services: readonly SheetService[] = SERVICES,
+  chosen: { readonly service: SheetService; readonly dyed: boolean } | null = null,
+) => {
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(
     createElement(ServiceStep, {
       step: { at: 1, of: 2 },
       onClose: () => undefined,
       services,
-      chosen: null,
+      chosen: chosen?.service ?? null,
       recommended,
       onChoose: () => undefined,
+      dye: { checked: chosen?.dyed ?? false, onChange: () => undefined },
       onNext: () => undefined,
     }),
   );
@@ -83,6 +88,7 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
       minutes: 60,
       price: free,
       parts: null,
+      dye: null,
     };
     const shown = page(undefined, [consultation, oneVisitService({ minutes: 120 })]);
     expect([...shown.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual(["Demo"]);
@@ -94,5 +100,32 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
     expect(shown.textContent).not.toContain(pricesIncludeGst);
     // Nothing chosen yet: Continue waits for a visit, the step's own word.
     expect(shown.textContent).toContain(missing.pickVisit);
+  });
+});
+
+describe("dye under the visit chosen (docs/decisions/0428-dye.md)", () => {
+  const dye = { minutes: 30, price: withGst(800) };
+  const [essential, premium] = SERVICES as [OfferedService, OfferedService];
+  const dyeBox = (shown: HTMLElement) =>
+    [...shown.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((box) =>
+      box.closest("label")?.textContent.includes(booking.service.dye),
+    );
+
+  it("is offered once a visit offered with dye is chosen, its minutes and price beside it, unticked", () => {
+    const withDye = { ...essential, dye };
+    expect(dyeBox(page(undefined, [withDye, premium]))).toBeUndefined();
+    const shown = page(undefined, [withDye, premium], { service: withDye, dyed: false });
+    expect(shown.textContent).toContain(booking.service.addToVisit);
+    expect(dyeBox(shown)?.closest("label")?.textContent).toBe(
+      `${booking.service.dye}${booking.service.dyeMinutes(30)}Rs. 800`,
+    );
+    expect(dyeBox(shown)?.checked).toBe(false);
+    expect(dyeBox(page(undefined, [withDye, premium], { service: withDye, dyed: true }))?.checked).toBe(true);
+  });
+
+  it("is not offered with a visit that has none", () => {
+    const shown = page(undefined, [{ ...essential, dye }, premium], { service: premium, dyed: true });
+    expect(shown.textContent).not.toContain(booking.service.addToVisit);
+    expect(dyeBox(shown)).toBeUndefined();
   });
 });

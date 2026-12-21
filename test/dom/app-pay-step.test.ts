@@ -247,3 +247,43 @@ describe("the review", () => {
     }
   });
 });
+
+describe("a visit held with dye (docs/decisions/0428-dye.md)", () => {
+  const DYE = { minutes: 30, price: { amount: 80_000, amount_ex_gst: 76_190, gst_percent: 5 } };
+  const dyed = (over: Partial<Hold> = {}) =>
+    holdOf({
+      service: { tier: "standard", name: "Service visit", minutes: 120 },
+      price: { amount: 200_000, amount_ex_gst: 186_190, gst_percent: 18 },
+      dye: DYE,
+      ...over,
+    });
+  const DISCOUNT = {
+    code: "WINTER10",
+    amount_ex_gst: 18_619,
+    list_price: { amount: 200_000, amount_ex_gst: 186_190, gst_percent: 18 },
+  };
+  const fact = (name: string) =>
+    [...page.querySelectorAll("dt")].find((term) => term.textContent === name)?.nextElementSibling?.textContent;
+
+  it("names the visit with dye and its whole length, then the visit's price and dye's, each on its line", () => {
+    draw(dyed());
+    expect(fact(copy.visit)).toBe(`${copy.withDye("Service visit")}${booking.length(120)}`);
+    expect(fact("Service visit")).toBe(rupees(120_000));
+    expect(fact(copy.dye)).toBe(rupees(80_000));
+    expect(payButton().textContent).toBe(copy.pay(rupees(200_000)));
+  });
+
+  it("says both free where a free service visit covers the visit", () => {
+    draw(dyed({ credit: { remaining: 2 } }));
+    expect(fact("Service visit")).toBe(copy.free);
+    expect(fact(copy.dye)).toBe(copy.free);
+    expect(payButton().textContent).toBe(copy.confirm);
+  });
+
+  it("prices the two parts before a code, the code coming off the whole", () => {
+    draw(dyed({ price: { amount: 180_000, amount_ex_gst: 167_571, gst_percent: 18 }, discount: DISCOUNT }));
+    expect(fact("Service visit")).toBe(rupees(120_000));
+    expect(fact(copy.dye)).toBe(rupees(80_000));
+    expect(payButton().textContent).toBe(copy.pay(rupees(180_000)));
+  });
+});

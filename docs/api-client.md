@@ -11258,6 +11258,10 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
+    "dye": {
+      "type": "boolean",
+      "description": "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)."
+    },
     "stage": {
       "anyOf": [
         {
@@ -11475,6 +11479,7 @@ Request body:
     "service",
     "status",
     "not_home",
+    "dye",
     "stage",
     "prepaid",
     "technician",
@@ -12165,6 +12170,17 @@ Request body:
         }
       ],
       "description": "A first fit's and a replacement's price in its parts; null for any other visit."
+    },
+    "dye": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/Dye"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Dye on offer with it, at its price tomorrow (docs/decisions/0428-dye.md); null for a demo, or while dye has no price or length."
     }
   },
   "required": [
@@ -12174,7 +12190,8 @@ Request body:
     "description",
     "minutes",
     "price",
-    "parts"
+    "parts",
+    "dye"
   ],
   "additionalProperties": false
 }
@@ -12205,6 +12222,27 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "Its price tomorrow, the first day it can be booked."
+}
+```
+
+### Dye
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "$ref": "#/components/schemas/Price"
+    }
+  },
+  "required": [
+    "minutes",
+    "price"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -13490,6 +13528,10 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
+    "dye": {
+      "type": "boolean",
+      "description": "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)."
+    },
     "stage": {
       "anyOf": [
         {
@@ -13854,6 +13896,7 @@ Request body:
     "service",
     "status",
     "not_home",
+    "dye",
     "stage",
     "prepaid",
     "technician",
@@ -16561,27 +16604,6 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "The service the windows are for: a move's is its visit's."
-}
-```
-
-### Dye
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "minutes": {
-      "type": "integer"
-    },
-    "price": {
-      "$ref": "#/components/schemas/Price"
-    }
-  },
-  "required": [
-    "minutes",
-    "price"
-  ],
-  "additionalProperties": false
 }
 ```
 

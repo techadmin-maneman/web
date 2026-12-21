@@ -201,6 +201,11 @@ export const BookingOfferSchema = z
             parts: z.union([PricePartsSchema, z.null()]).openapi({
               description: "A first fit's and a replacement's price in its parts; null for any other visit.",
             }),
+            dye: z.union([DyeSchema, z.null()]).openapi({
+              description:
+                "Dye on offer with it, at its price tomorrow (docs/decisions/0428-dye.md); null for a demo, or while " +
+                "dye has no price or length.",
+            }),
           })
           .strict()
           .openapi("OfferedService"),

@@ -28,6 +28,10 @@ export const booking = {
     hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
     continue: "Continue",
+    /** Dye, ticked onto the visit chosen above it: "Dye", "30 min more". */
+    addToVisit: "Add to your visit",
+    dye: "Dye",
+    dyeMinutes: (minutes: number) => keptWhole(`${String(minutes)} min more`),
   },
   /**
    * A replacement's choice of hair system (design/client-redesign, "Choose your next hair system"; ADR 0253): keep the
@@ -209,6 +213,9 @@ export const booking = {
     guarantee: GUARANTEE,
     // A free consultation has no payment.
     free: "Free",
+    /** The visit held with dye: "Service visit and dye"; dye's own price on its own line, "Dye". */
+    withDye: (visit: string) => keptWhole(`${visit} and dye`),
+    dye: "Dye",
     confirm: "Confirm visit",
     // A free service visit covers it.
     credit: {

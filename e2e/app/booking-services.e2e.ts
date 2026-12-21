@@ -44,6 +44,7 @@ const PREMIUM = {
   minutes: 120,
   price: { amount_ex_gst: 300000, amount: 354000, gst_percent: 18 },
   parts: null,
+  dye: null,
 };
 
 /** The premium service's price as the app writes it: what is charged, and its GST split beneath on the pay step. */

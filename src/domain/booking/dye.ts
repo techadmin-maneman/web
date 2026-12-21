@@ -3,7 +3,7 @@
 
 import { priceFrom, priceInForce, type Price } from "../money/price-lookup.ts";
 import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
-import { DYE_MINUTES_BOUNDS, takesDye } from "../../policy/dye.ts";
+import { DYE_MINUTES_BOUNDS, DYE_VISITS, takesDye } from "../../policy/dye.ts";
 import { auditStatement, type AuditActor } from "../platform/audit.ts";
 import { cityOfPerson } from "../cities/cities.ts";
 
@@ -27,15 +27,43 @@ export async function dyeFor(
 ): Promise<Dye | null> {
   if (!takesDye(kind)) return null;
   const row = await db
-    .prepare(
-      `SELECT COALESCE(s.dye_minutes, (SELECT m.minutes FROM dye_minutes m WHERE m.id = 1)) AS minutes,
-              COALESCE(${priceInForce("'dye_' || s.kind", "s.tier", "?3", "?4")},
-                       ${priceInForce("'dye'", `'${STANDARD_TIER}'`, "?3", "?4")}) AS price
-       FROM services s WHERE s.kind = ?1 AND s.tier = ?2`,
-    )
+    .prepare(`SELECT ${dyeColumns("?3", "?4")} FROM services s WHERE s.kind = ?1 AND s.tier = ?2`)
     .bind(kind, tier, on, city)
-    .first<{ minutes: number | null; price: string | null }>();
-  if (row === null) return null;
+    .first<DyeRow>();
+  return row === null ? null : dyeOf(row);
+}
+
+/** Each service's dye, in the order given, in one read: null for each that dye is not offered with. */
+export async function dyesFor(
+  db: D1Database,
+  services: readonly { readonly kind: VisitType; readonly tier: string }[],
+  at: { readonly on: string; readonly city: string | null },
+): Promise<(Dye | null)[]> {
+  if (!services.some((service) => takesDye(service.kind))) return services.map(() => null);
+  const kinds = DYE_VISITS.map((kind) => `'${kind}'`).join(", ");
+  const { results } = await db
+    .prepare(`SELECT ${dyeColumns("?1", "?2")} FROM services s WHERE s.kind IN (${kinds})`)
+    .bind(at.on, at.city)
+    .all<DyeRow>();
+  const byService = new Map(results.map((row) => [`${row.kind}/${row.tier}`, dyeOf(row)]));
+  return services.map((service) => byService.get(`${service.kind}/${service.tier}`) ?? null);
+}
+
+interface DyeRow {
+  readonly kind: string;
+  readonly tier: string;
+  readonly minutes: number | null;
+  readonly price: string | null;
+}
+
+/** A service's dye minutes and price as read: its own where set, else the usual ones; `on` and `city` as parameters. */
+const dyeColumns = (on: string, city: string) =>
+  `s.kind, s.tier, COALESCE(s.dye_minutes, (SELECT m.minutes FROM dye_minutes m WHERE m.id = 1)) AS minutes,
+          COALESCE(${priceInForce("'dye_' || s.kind", "s.tier", on, city)},
+                   ${priceInForce("'dye'", `'${STANDARD_TIER}'`, on, city)}) AS price`;
+
+/** Dye from its row: null while it lacks minutes or a price. */
+function dyeOf(row: DyeRow): Dye | null {
   const price = priceFrom(row.price);
   return row.minutes !== null && price !== null ? { minutes: row.minutes, price } : null;
 }

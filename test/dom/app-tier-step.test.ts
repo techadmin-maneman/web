@@ -31,6 +31,7 @@ const offered = (tier: string, name: string, rupees: number): OfferedService => 
   minutes: 135,
   price: price(rupees),
   parts: null,
+  dye: null,
 });
 
 const ACTIVE = offered("active", "Mane Man Active", 15_000);

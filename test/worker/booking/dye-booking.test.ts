@@ -117,3 +117,34 @@ describe("dye at booking", () => {
     expect(dye?.agreed_at).not.toBeNull();
   });
 });
+
+describe("dye in the app before and after booking", () => {
+  const me = async (who: Who) =>
+    (await request(app, "/api/me", { headers: { Cookie: who.cookie } })).json<{
+      booking: { services: { type: string; dye: { minutes: number; price: { amount: number } } | null }[] };
+      next_visit: { dye: boolean } | null;
+    }>();
+
+  it("names dye with each service offered once it has a price and minutes, and none before", async () => {
+    const rohit = await client();
+    const before = (await me(rohit)).booking.services;
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.map((service) => service.dye)).toEqual(before.map(() => null));
+    await dyeSet();
+    const service = (await me(rohit)).booking.services.find((each) => each.type === "service");
+    expect(service?.dye).toEqual({ minutes: 30, price: { amount: 80_000, amount_ex_gst: 76_190, gst_percent: 5 } });
+  });
+
+  it("says the visit booked with dye has it, and one booked without has none", async () => {
+    await dyeSet();
+    const rohit = await client();
+    const held = await (
+      await post(rohit, "/api/holds", { type: "service", date: DAY, starts_at: DAY_4PM, dye: true })
+    ).json<Held>();
+    await grantCredits(env.DB, { personId: rohit.id, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
+    expect((await post(rohit, "/api/bookings", { hold_id: held.id, terms: true })).status).toBe(201);
+    expect((await me(rohit)).next_visit).toMatchObject({ dye: true });
+    await env.DB.prepare("UPDATE appointment_dyes SET removed_at = ?1").bind(NOW.toISOString()).run();
+    expect((await me(rohit)).next_visit).toMatchObject({ dye: false });
+  });
+});

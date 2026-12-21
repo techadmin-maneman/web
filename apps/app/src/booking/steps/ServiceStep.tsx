@@ -11,6 +11,7 @@ import { booking, home, missing, ONE_VISIT, pricesIncludeGst, VISIT_TYPES } from
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
+import { DyeChoice, type DyeTicked } from "./DyeChoice.tsx";
 
 /** A service the sheet offers: one ops offer, or the consultation and fit in one visit, offered beside the consultation. */
 export type SheetService = OfferedService & { readonly oneVisit?: true };
@@ -28,6 +29,7 @@ export const oneVisitService = (offer: NonNullable<Me["booking"]["one_visit"]>):
   minutes: offer.minutes,
   price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 },
   parts: null,
+  dye: null,
   oneVisit: true,
 });
 
@@ -35,8 +37,10 @@ export const oneVisitService = (offer: NonNullable<Me["booking"]["one_visit"]>):
  * What the sheet asks the API for, for a service chosen: a one visit names no hair system, and the API holds it as the
  * first the console offers.
  */
-export const wantedOf = (service: SheetService): Wanted =>
-  service.oneVisit === true ? { type: service.type, oneVisit: true } : { type: service.type, tier: service.tier };
+export const wantedOf = (service: SheetService, dyed = false): Wanted => {
+  if (service.oneVisit === true) return { type: service.type, oneVisit: true };
+  return { type: service.type, tier: service.tier, ...(dyed && service.dye !== null ? { dye: true } : {}) };
+};
 
 /** The heading a service is listed under: its kind, the one visit's the consultation it begins as. */
 const kindOf = (service: SheetService) => (service.oneVisit === true ? "consultation" : service.type);
@@ -90,6 +94,8 @@ export function ServiceStep(props: {
   /** The hair system the consultation recommended, and who recommended it; marked beside its name. */
   recommended?: Recommended;
   onChoose: (service: SheetService) => void;
+  /** Dye ticked onto the visit chosen, where it is offered with it. */
+  dye: DyeTicked;
   onNext: () => void;
 }) {
   const copy = booking.service;
@@ -158,6 +164,7 @@ export function ServiceStep(props: {
           </div>
         </div>
       ))}
+      <DyeChoice chosen={props.chosen} {...props.dye} />
     </Frame>
   );
 }

@@ -32,6 +32,8 @@ export function useSheetData(asking: Asking) {
   // The address the profile had when it was last read: read by the answer that it is not served, and shown on the review.
   const savedAddress = useRef<Address | null>(null);
   const [address, setAddress] = useState<Address | null>(null);
+  // Dye ticked onto the visit picked, where it is offered with it: asked for with its days and its hold.
+  const [dyed, setDyed] = useState(false);
   const days = useDays({ dispatch, movingId, offeredDate, offeredWindow, addressMissing });
   const { showDays } = days;
 
@@ -84,9 +86,9 @@ export function useSheetData(asking: Asking) {
     loadNow();
   }, [movingId, firstDay, offeredDate, offeredWindow]);
 
-  /** The client has picked their visit: its days, the profile already read. */
+  /** The client has picked their visit, and dye with it or not: its days, the profile already read. */
   const pick = async (service: SheetService) => {
-    const visit = wantedOf(service);
+    const visit = wantedOf(service, dyed);
     asking.setWanted(visit);
     dispatch({ kind: "asking" });
     const answer = await api.availability(visit, movingId, firstDay);
@@ -100,5 +102,6 @@ export function useSheetData(asking: Asking) {
     if (answer.ok) setReminders(true);
   };
 
-  return { days, reminders, switchOnReminders, address, addressFirst, askForAddress, showNotServed, load, pick };
+  const dye = { checked: dyed, onChange: setDyed };
+  return { days, reminders, switchOnReminders, address, addressFirst, askForAddress, showNotServed, load, pick, dye };
 }

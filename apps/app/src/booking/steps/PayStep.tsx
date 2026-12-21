@@ -12,7 +12,7 @@ import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { apiNow } from "@maneman/web-kit/clock";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Address, type Hold, type MoveTerms } from "../../api.ts";
 import { ActionWithMissing } from "../../frame/ActionWithMissing.tsx";
 import { arrivalHours, booking, change, LEGAL_URLS, missing, ONE_VISIT, withGst } from "../../content.ts";
@@ -25,13 +25,15 @@ import { paysNothing } from "../pay.ts";
 import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
 import { OneVisitPayment } from "./OneVisitPayment.tsx";
+import { DyeParts } from "./DyeChoice.tsx";
+import { Fact } from "./Fact.tsx";
 
 /** What the review names: the service booked, or, for a move, the visit moved or its late fee. */
 function itemName(hold: Hold, moving: MoveTerms | undefined): string {
   const what = hold.one_visit ? ONE_VISIT : hold.service.name;
   if (moving?.cost === "free") return change.moveItem(what);
   if (moving?.cost === "late_fee") return change.lateFeeItem(what);
-  return what;
+  return hold.dye === null ? what : booking.pay.withDye(what);
 }
 
 /** What Pay says: what is paid, or, with nothing to pay, what is confirmed. */
@@ -204,16 +206,6 @@ function VisitPhotos() {
   );
 }
 
-/** A name beside its value, as the design's review lists them, between hairlines. */
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className={styles.fact}>
-      <dt>{name}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
-
 /**
  * What the visit costs, as the review's last facts: for a move in place that keeps what was paid, what it keeps; for
  * a visit a free service visit covers, the credit used and its price struck through; otherwise the total.
@@ -228,6 +220,7 @@ function PriceFacts({ hold, moving }: { hold: Hold; moving: MoveTerms | undefine
   const kept = moving === undefined ? null : carriedOver(moving);
   return (
     <>
+      {hold.dye !== null && <DyeParts hold={hold} dye={hold.dye} />}
       {hold.credit !== null && <Fact name={copy.credit.used}>{copy.credit.remaining(hold.credit.remaining)}</Fact>}
       {kept !== null && free ? (
         <Fact name={copy.payment}>{kept}</Fact>
@@ -257,8 +250,8 @@ function HeldFacts(props: {
     <dl className={styles.facts}>
       <Fact name={copy.visit}>
         <span>{itemName(hold, props.moving)}</span>
-        {/* A first fit takes the morning: how long, as its service says. */}
-        {hold.type === "first_fit" && props.moving === undefined && (
+        {/* A first fit takes the morning, and dye makes a visit longer: how long, as its service says. */}
+        {(hold.type === "first_fit" || hold.dye !== null) && props.moving === undefined && (
           <span className={styles.factNote}>{booking.length(hold.service.minutes)}</span>
         )}
       </Fact>

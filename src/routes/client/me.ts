@@ -63,6 +63,7 @@ import { clientPackage } from "../../domain/clients/client-package.ts";
 import { wornHairSystem } from "../../domain/clients/worn-hair-system.ts";
 import { theirPatchNow } from "../../domain/clients/worn-patches.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
+import { dyesFor } from "../../domain/booking/dye.ts";
 import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { partsOf } from "../../policy/packages.ts";
@@ -211,11 +212,15 @@ async function offeredServices(
   const onSale = servicesFor(offeredAmong(of.sold.services, of.tomorrow, of.types), of.fitted);
   // Every replacement they may choose: those still sold, and their own package's once it is not.
   const services = offeredTo(onSale, retiredPackagesOn(of.sold.services, of.tomorrow), of.onPackage);
-  const priced = await pricedFor(db, services, { personId: of.personId, on: of.tomorrow, city: of.sold.city });
+  const at = { on: of.tomorrow, city: of.sold.city };
+  const [priced, dyes] = await Promise.all([
+    pricedFor(db, services, { personId: of.personId, ...at }),
+    dyesFor(db, services, at),
+  ]);
   // A first fit's and a replacement's parts: the hair system, and its package's service visit.
   const visitOf = (tier: string) =>
     of.sold.services.find((each) => each.kind === "service" && each.tier === tier)?.price ?? null;
-  return priced.map((service) => ({
+  return priced.map((service, index) => ({
     type: service.kind,
     tier: service.tier,
     name: service.name,
@@ -223,6 +228,7 @@ async function offeredServices(
     minutes: service.minutes,
     price: service.price,
     parts: isAFitting(service.kind) ? partsOf(service.price, visitOf(service.tier)) : null,
+    dye: dyes[index] ?? null,
   }));
 }
 

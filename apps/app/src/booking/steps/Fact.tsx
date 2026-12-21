@@ -1,0 +1,13 @@
+// A name beside its value, as the design's review lists them, between hairlines (./PayStep.tsx, ./DyeChoice.tsx).
+
+import type { ReactNode } from "react";
+import styles from "../booking.module.css";
+
+export function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className={styles.fact}>
+      <dt>{name}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}

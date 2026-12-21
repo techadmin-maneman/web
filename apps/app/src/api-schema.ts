@@ -7593,6 +7593,8 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
+            /** @description Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md). */
+            dye: boolean;
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
             /** @description Paid for ahead, or covered by a visit credit: the visit's Prepaid. */
@@ -7810,6 +7812,8 @@ export interface components {
             price: components["schemas"]["Price"];
             /** @description A first fit's and a replacement's price in its parts; null for any other visit. */
             parts: components["schemas"]["PriceParts"] | null;
+            /** @description Dye on offer with it, at its price tomorrow (docs/decisions/0428-dye.md); null for a demo, or while dye has no price or length. */
+            dye: components["schemas"]["Dye"] | null;
         };
         /** @description Its price tomorrow, the first day it can be booked. */
         Price: {
@@ -7818,6 +7822,10 @@ export interface components {
             /** @description In paise, GST included: what the client pays. */
             amount: number;
             gst_percent: number;
+        };
+        Dye: {
+            minutes: number;
+            price: components["schemas"]["Price"];
         };
         TheirPatchNow: {
             /** @description Null while nobody has said. */
@@ -8116,6 +8124,8 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
+            /** @description Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md). */
+            dye: boolean;
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
             /** @description Paid for ahead, or covered by a visit credit: the visit's Prepaid. */
@@ -8817,10 +8827,6 @@ export interface components {
             name: string;
             /** @description How long the visit is booked for. */
             minutes: number;
-        };
-        Dye: {
-            minutes: number;
-            price: components["schemas"]["Price"];
         };
         Start: {
             /** @description India's clock, as 11:30. */

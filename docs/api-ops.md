@@ -49908,6 +49908,10 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
+    "dye": {
+      "type": "boolean",
+      "description": "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)."
+    },
     "stage": {
       "anyOf": [
         {
@@ -50298,6 +50302,7 @@ Request body:
     "service",
     "status",
     "not_home",
+    "dye",
     "stage",
     "prepaid",
     "technician",
@@ -50871,6 +50876,10 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
+    "dye": {
+      "type": "boolean",
+      "description": "Dye agreed with the visit and not taken off (docs/decisions/0428-dye.md)."
+    },
     "stage": {
       "anyOf": [
         {
@@ -51088,6 +51097,7 @@ Request body:
     "service",
     "status",
     "not_home",
+    "dye",
     "stage",
     "prepaid",
     "technician",
