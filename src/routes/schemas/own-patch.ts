@@ -30,10 +30,14 @@ export const OwnPatchAskedSchema = z
     changed: z.union([
       z
         .object({
-          price: z.number().int().openapi({ description: "In paise, GST included." }),
+          price: z
+            .number()
+            .int()
+            .openapi({ description: "In paise, GST included; 0 where a free service visit or a code covers it." }),
           minutes: z.number().int().openapi({ description: "How long the service takes." }),
           payment: z.enum(CHANGED_PAYMENTS).openapi({
-            description: "Its payment link: to_pay, no_link until Razorpay has made one, or paid.",
+            description:
+              "Its payment link: to_pay, no_link until Razorpay has made one, paid, or free where there was nothing to pay.",
           }),
           url: z.union([z.string(), z.null()]).openapi({ description: "The link, while it takes payment." }),
         })

@@ -30,10 +30,11 @@ function Agree({ ask, className }: { readonly ask: OwnPatchAsk; readonly classNa
   );
 }
 
-/** The service their demo was changed into: how long it takes, its price, and when its link comes. */
+/** The service their demo was changed into: how long it takes, its price, and when its link comes, or nothing to pay. */
 function Price({ ask, className }: { readonly ask: OwnPatchAsk; readonly className?: string | undefined }) {
   if (ask.changed === null) return null;
-  return <p className={className}>{copy.now(ask.changed.minutes, rupees(ask.changed.price))}</p>;
+  const { minutes, price } = ask.changed;
+  return <p className={className}>{price === 0 ? copy.nowFree(minutes) : copy.now(minutes, rupees(price))}</p>;
 }
 
 export function OwnPatchCard({ ask }: { readonly ask: OwnPatchAsk }) {
@@ -68,8 +69,8 @@ export function OwnPatchPanel({ ask }: { readonly ask: OwnPatchAsk }) {
 
 /**
  * The payment of a demo changed into the service, on the live card once its price is agreed to: the link to pay by, that
- * ops settle it where there is none, or that it is paid, while the technician, by name, is still at it. Being closed,
- * `servicing` null, it is the link alone, as the visit may have closed with nothing to pay.
+ * ops settle it where there is none, or that it is paid or there was nothing to pay, while the technician, by name, is
+ * still at it. Being closed, `servicing` null, it is the link alone, as the visit may have closed with nothing to pay.
  */
 export function ChangedPayment({ servicing }: { readonly servicing: string | null }) {
   const { me } = useSession();
@@ -78,8 +79,9 @@ export function ChangedPayment({ servicing }: { readonly servicing: string | nul
   if (!changed) return null;
   if (servicing === null && changed.url === null) return null;
   const amount = rupees(changed.price);
-  if (changed.payment === "paid") {
-    return servicing === null ? null : <p className={live.line}>{copy.paid(servicing)}</p>;
+  if (changed.payment === "paid" || changed.payment === "free") {
+    if (servicing === null) return null;
+    return <p className={live.line}>{changed.payment === "paid" ? copy.paid(servicing) : copy.free(servicing)}</p>;
   }
   return (
     <div className={live.panel}>

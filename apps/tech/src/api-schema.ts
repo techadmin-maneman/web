@@ -7766,7 +7766,7 @@ export interface components {
                  * @description When it would be done, changed now.
                  */
                 ends_at: string;
-                /** @description In paise, GST included: what the client agrees to. */
+                /** @description In paise, GST included: what the client agrees to; 0 with a free service visit they hold. */
                 price: number;
             } | null;
             /** @description Why it is not offered: not_offered (not this technician's demo under way, the service not on sale, the client fitted by us, or no payment taken online), no_room (it would run past the end of their day or into the drive to their next visit). Null with an offer. */

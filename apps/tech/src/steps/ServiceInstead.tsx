@@ -39,8 +39,8 @@ function Offer(props: {
     <>
       <dl className={classes(endsLook, styles.facts)}>
         <Fact term={copy.takes} details={copy.doneBy(offer.minutes, clock(offer.ends_at))} />
-        <Fact term={copy.price} details={copy.inclGst(rupees(offer.price))} />
-        <Fact term={copy.payment} details={copy.byLink} />
+        <Fact term={copy.price} details={offer.price === 0 ? copy.free : copy.inclGst(rupees(offer.price))} />
+        {offer.price > 0 && <Fact term={copy.payment} details={copy.byLink} />}
       </dl>
       <p className={classes(styles.body, styles.accepts)}>{copy.accepts}</p>
       {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
@@ -143,7 +143,7 @@ export function ServiceInstead({ job, readAgain }: { readonly job: Job; readonly
           safeLast
           quietYes
           title={copy.sure.title}
-          body={copy.sure.body(rupees(offer.price))}
+          body={offer.price === 0 ? copy.sure.free : copy.sure.body(rupees(offer.price))}
           yes={copy.change}
           no={copy.sure.no}
           onYes={() => void change(offer)}

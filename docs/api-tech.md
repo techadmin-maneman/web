@@ -14218,7 +14218,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
             },
             "price": {
               "type": "integer",
-              "description": "In paise, GST included: what the client agrees to."
+              "description": "In paise, GST included: what the client agrees to; 0 with a free service visit they hold."
             }
           },
           "required": [

@@ -2135,7 +2135,7 @@
                 "properties": {
                   "price": {
                     "type": "integer",
-                    "description": "In paise, GST included."
+                    "description": "In paise, GST included; 0 where a free service visit or a code covers it."
                   },
                   "minutes": {
                     "type": "integer",
@@ -2146,9 +2146,10 @@
                     "enum": [
                       "to_pay",
                       "no_link",
-                      "paid"
+                      "paid",
+                      "free"
                     ],
-                    "description": "Its payment link: to_pay, no_link until Razorpay has made one, or paid."
+                    "description": "Its payment link: to_pay, no_link until Razorpay has made one, paid, or free where there was nothing to pay."
                   },
                   "url": {
                     "anyOf": [
@@ -12324,12 +12325,15 @@
           },
           {
             "schema": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "description": "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent. One that is not the visit's price agrees to the line alone"
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent, or none where it is 0. One that is not what the visit costs them agrees to the line alone"
             },
             "required": false,
-            "description": "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent. One that is not the visit's price agrees to the line alone",
+            "description": "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent, or none where it is 0. One that is not what the visit costs them agrees to the line alone",
             "name": "price",
             "in": "query"
           }

@@ -243,10 +243,16 @@ export const home = {
       keptWhole(
         `Your technician can service it now, in about ${minutes === 60 ? "an hour" : visitLength(minutes)}. ${amount} with GST. You’ll get a payment link once you agree.`,
       ),
+    /** The same with nothing to pay: a free service visit they hold, or a code, covers it. */
+    nowFree: (minutes: number) =>
+      keptWhole(
+        `Your technician can service it now, in about ${minutes === 60 ? "an hour" : visitLength(minutes)}. Nothing to pay.`,
+      ),
     sent: "Service, your own hair patch. We’ve sent the link on WhatsApp too.",
     pay: (amount: string) => keptWhole(`Pay ${amount}`),
     noLink: (amount: string) => keptWhole(`To pay: ${amount}. We’ll message you to settle this.`),
     paid: (technician: string) => keptWhole(`Paid. ${technician} is servicing your hair patch.`),
+    free: (technician: string) => keptWhole(`Nothing to pay. ${technician} is servicing your hair patch.`),
   },
   /**
    * An add-on the technician added at the visit under way, agreed to here as a changed demo's service is; its payment

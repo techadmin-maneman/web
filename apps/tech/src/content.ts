@@ -911,6 +911,8 @@ export const steps = localised({
     doneBy: (minutes: number, time: string) => `${minutes === 60 ? "1 hour" : lengthOf(minutes)}, done by ${time}`,
     price: "Price",
     inclGst: (price: string) => `${price} incl. GST`,
+    /** Priced at nothing: a free service visit they hold covers it. */
+    free: "Free, with their free visit",
     payment: "Payment",
     byLink: "By link, when they agree",
     accepts: "The client accepts our care line and the price in their app before you start.",
@@ -920,6 +922,7 @@ export const steps = localised({
     sure: {
       title: "Change this demo to a service?",
       body: (price: string) => `It can’t be changed back. The client gets a payment link for ${price} when they agree.`,
+      free: "It can’t be changed back. The client agrees in their app, with nothing to pay.",
       no: "Keep the demo",
     },
     failed: {
@@ -1649,6 +1652,8 @@ export const ownPatch = localised({
   line: "We’ll handle it with care. We can’t guarantee a hair patch we didn’t supply.",
   /** Under it, where a demo was changed into the service. */
   price: (price: string) => `${price} incl. GST. The payment link goes when they agree.`,
+  /** The same, and where its link would stand, with nothing to pay: a free service visit or a code covers it. */
+  free: "Nothing to pay.",
   /** Over the first task once they have agreed to the price, and where its link stands. */
   agreed: "The client agreed",
   linkSent: "Payment link sent",

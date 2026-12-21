@@ -12099,7 +12099,7 @@ Request body:
           "properties": {
             "price": {
               "type": "integer",
-              "description": "In paise, GST included."
+              "description": "In paise, GST included; 0 where a free service visit or a code covers it."
             },
             "minutes": {
               "type": "integer",
@@ -12110,9 +12110,10 @@ Request body:
               "enum": [
                 "to_pay",
                 "no_link",
-                "paid"
+                "paid",
+                "free"
               ],
-              "description": "Its payment link: to_pay, no_link until Razorpay has made one, or paid."
+              "description": "Its payment link: to_pay, no_link until Razorpay has made one, paid, or free where there was nothing to pay."
             },
             "url": {
               "anyOf": [

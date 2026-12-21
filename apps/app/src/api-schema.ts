@@ -3276,8 +3276,8 @@ export interface paths {
                 query?: {
                     /** @description The wording the app showed. An app that says none is one from when there was only the first */
                     wording?: "2026-12-14" | "2026-12-20";
-                    /** @description The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent. One that is not the visit's price agrees to the line alone */
-                    price?: number;
+                    /** @description The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent, or none where it is 0. One that is not what the visit costs them agrees to the line alone */
+                    price?: number | null;
                 };
                 header?: never;
                 path?: never;
@@ -7853,15 +7853,15 @@ export interface components {
         OwnPatchAsked: {
             accepted: boolean;
             changed: {
-                /** @description In paise, GST included. */
+                /** @description In paise, GST included; 0 where a free service visit or a code covers it. */
                 price: number;
                 /** @description How long the service takes. */
                 minutes: number;
                 /**
-                 * @description Its payment link: to_pay, no_link until Razorpay has made one, or paid.
+                 * @description Its payment link: to_pay, no_link until Razorpay has made one, paid, or free where there was nothing to pay.
                  * @enum {string}
                  */
-                payment: "to_pay" | "no_link" | "paid";
+                payment: "to_pay" | "no_link" | "paid" | "free";
                 /** @description The link, while it takes payment. */
                 url: string | null;
             } | null;
