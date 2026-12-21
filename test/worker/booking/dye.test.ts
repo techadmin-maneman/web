@@ -1,4 +1,4 @@
-// Dye's price and length (src/domain/booking/dye.ts, src/routes/ops/dye.ts, docs/decisions/0428-dye.md): the usual ones,
+// Dye's price and length (src/domain/booking/dye.ts, src/routes/ops/services.dye.ts, docs/decisions/0428-dye.md): the usual ones,
 // a service's own where they differ, set from the console and audited, and nowhere offered until both are set. The clock is the suite's, Monday 21 September 2026.
 
 import { env } from "cloudflare:workers";
@@ -101,11 +101,11 @@ describe("dye's minutes, set from the console", () => {
   it("sets the usual minutes, audited once however often they are sent", async () => {
     const answer = await post("/api/dye/minutes", { minutes: 30 });
     expect(answer.status).toBe(200);
-    expect(((await answer.json()) as Catalogue).dye.minutes).toBe(30);
+    expect((await answer.json<Catalogue>()).dye.minutes).toBe(30);
     await post("/api/dye/minutes", { minutes: 30 });
     await post("/api/dye/minutes", { minutes: 40 });
     const { results } = await auditFor("dye.minutes");
-    expect(results.map((entry) => JSON.parse(entry.detail))).toEqual([
+    expect(results.map((entry): unknown => JSON.parse(entry.detail))).toEqual([
       { from: null, to: 30 },
       { from: 30, to: 40 },
     ]);
@@ -132,7 +132,7 @@ describe("dye's minutes, set from the console", () => {
     expect(serviceIn(await back.json(), "first_fit")?.dye?.minutes).toBeNull();
     expect(await dyeFor(env.DB, { kind: "first_fit", ...on })).toMatchObject({ minutes: 30 });
     const { results } = await auditFor("service.dye_minutes");
-    expect(results.map((entry) => [entry.subject_id, JSON.parse(entry.detail)])).toEqual([
+    expect(results.map((entry): unknown[] => [entry.subject_id, JSON.parse(entry.detail)])).toEqual([
       ["first_fit/standard", { from: null, to: 45 }],
       ["first_fit/standard", { from: 45, to: null }],
     ]);

@@ -77,7 +77,7 @@ import { registerOpsReferrals } from "./referrals.ts";
 import { registerOpsRemedies } from "./remedies.ts";
 import { registerOpsServiceArea } from "./service-area.ts";
 import { registerOpsServices } from "./services.ts";
-import { registerOpsDye } from "./dye.ts";
+import { registerOpsDye } from "./services.dye.ts";
 import { registerOpsPackages } from "./packages.ts";
 import { registerOpsClientEdit } from "./client-edit.ts";
 import { registerOpsClientPackage } from "./client-package.ts";

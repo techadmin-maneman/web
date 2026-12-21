@@ -1,5 +1,5 @@
 // Settings · Services and fees: dye's price and length, and the visits where they differ (docs/decisions/0428-dye.md).
-// Its prices go to the price book as every price does; its minutes to their own routes (src/routes/ops/dye.ts). Until
+// Its prices go to the price book as every price does; its minutes to their own routes (src/routes/ops/services.dye.ts). Until
 // it has both, no visit can differ from it.
 
 import type { Locator, Page } from "@playwright/test";
