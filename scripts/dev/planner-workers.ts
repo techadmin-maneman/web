@@ -174,7 +174,10 @@ function worktrees(): { dir: string; n: number }[] {
   return plannerWorktrees(execFileSync("git", ["worktree", "list", "--porcelain"], { encoding: "utf8" }));
 }
 
-/** The worktrees that hold one of the worker places: a run going, or one that handed over and is about to go again. */
+/**
+ * The worktrees that hold one of the worker places: a run going, or one that handed over and is about to go again.
+ * A run that has just ended on its second idle hand-over holds its place until the next `wait` reports it stuck.
+ */
 function busy(): string[] {
   return worktrees()
     .filter(({ dir }) => {

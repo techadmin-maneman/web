@@ -23,6 +23,8 @@ shows as well:
 
 - **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 40, the last, or two runs in a
   row have handed over with nothing committed: `wait` reports either as **stuck**.
+- **stuck**, with `handover`: `wait` reported it stuck already and will not again. Treat it as step 4's **stuck**
+  event: start it again only on the owner's word.
 - **ended**, with `pr-open`: do step 4's **pr-open** line for it if it is still open, then "Pull requests on their way".
 - **ended**, with `question`, `stuck`, `building` or `unknown`: treat it as step 4's event of that name (the last two are
   **ended**), as an earlier session may have ended before it told the owner.
@@ -57,7 +59,7 @@ request of its own, so go straight on to step 3.
 ## 3. Start workers
 
 At most two workers run at once, each with its own Claude Code run, so the owner's weekly limit lasts; three only if the
-owner asks (`launch` with `--max 3`). One that has handed over keeps its place.
+owner asks (`launch` with `--max 3`). One that has handed over keeps its place, unless `status` shows it **stuck**.
 For each pull request in the plan that has not started and whose Needs first have merged, lowest number first, while
 fewer than two run (not started, as `/planner` step 1.3 says: no `../web-pr-<n>`, and no pull request from its branch in
 any state; the plan keeps the rows of those merged and closed):
