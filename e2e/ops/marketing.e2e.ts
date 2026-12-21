@@ -196,6 +196,19 @@ test("never lets the last column showing go", async ({ page }) => {
   await expect(heads(panel.getByRole("table"))).toHaveCount(2);
 });
 
+test("brings the chooser's foot into a window shorter than the chooser", async ({ page }) => {
+  const short = 320;
+  await page.setViewportSize({ width: 1440, height: short });
+  await open(page);
+  await brought(page).getByRole("button", { name: words.columns }).click();
+  const first = page.getByRole("checkbox", { checked: true }).first();
+  const chooser = page.locator("div").filter({ has: first }).filter({ hasText: words.reset }).last();
+  await first.uncheck();
+  await expect(page.getByRole("button", { name: words.reset })).toBeInViewport({ ratio: 1 });
+  const tall = await chooser.boundingBox();
+  expect(tall?.height ?? 0).toBeGreaterThan(short);
+});
+
 test("keeps each person's columns after a reload, and goes back to how it was", async ({ page }) => {
   await open(page);
   const panel = brought(page);
