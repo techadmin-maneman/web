@@ -8,6 +8,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { acceptOwnPatch } from "../../../src/domain/clients/own-patch.ts";
+import { takeOffAddOn } from "../../../src/domain/money/add-on-taken-off.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { aHold, aPayment } from "../fixtures/index.ts";
@@ -205,5 +206,24 @@ describe("taking an add-on off is refused", () => {
     await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
     expect((await takeOff(DYE.code)).status).toBe(404);
     expect(await removedAt(DYE.code)).toBeNull();
+  });
+
+  it("where the visit closes after it is read and before it is written, leaving the add-on and its money", async () => {
+    await theVisit(DYE.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    await linkPaid(DYE.code, DYE.price.amount);
+    const closesFirst = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          await db.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
+          return db.batch(statements);
+        };
+      },
+    });
+    const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: DYE.code };
+    expect(await takeOffAddOn(closesFirst, fakeDependencies({ payments }), asked)).toBe(false);
+    expect(await removedAt(DYE.code)).toBeNull();
+    expect(payments.made.refunds).toEqual([]);
   });
 });

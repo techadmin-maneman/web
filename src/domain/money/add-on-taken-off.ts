@@ -99,9 +99,11 @@ export async function takeOffAddOn(
     db
       .prepare(
         `UPDATE appointment_add_ons SET removed_at = ?3
-         WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at IS NULL RETURNING add_on`,
+         WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at IS NULL
+           AND EXISTS (SELECT 1 FROM appointments a WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY})
+         RETURNING add_on`,
       )
-      .bind(appointmentId, code, at),
+      .bind(appointmentId, code, at, asked.technicianId),
     db
       .prepare(
         `UPDATE payment_links SET cancelled_at = ?3, updated_at = ?3
@@ -112,8 +114,12 @@ export async function takeOffAddOn(
       )
       .bind(appointmentId, code, at),
   ]);
-  // Another tap took it off between the read and the write: that one gives back what is owed.
-  if (taken?.results.length === 0) return true;
+  // Another tap took it off between the read and the write, and that one gives back what is owed; or the visit closed
+  // meanwhile, and the add-on stands.
+  if (taken?.results.length === 0) {
+    const again = await addOnOnVisit(db, asked);
+    return again !== null && again.removed_at !== null;
+  }
   const what = `${row.name.toLowerCase()} at visit ${appointmentId}`;
   const personId = row.person_id;
   // One still being made is closed as it lands (keepLink, ./payment-links.ts).
