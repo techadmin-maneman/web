@@ -36,9 +36,11 @@ city for a pincode we do not hold.
 5. **Joining by a pincode keeps the city it is in** on the entry, which the person's page shows where nothing says
    better: after an address, the city staff set, and any pincode of theirs in a city of ours.
 6. **The expiry of records holds only for those who agreed to wait.** A place staff gave someone who never agreed to be
-   contacted does not keep their record past its time. An entry by pincode goes a year after its area is launched, but
-   where its launch box was left empty and they have not answered since: that no holds for any city set for them later,
-   so it stays as long as their record does, and does not keep the record.
+   contacted does not keep their record past its time. An entry by pincode keeps the record until a year after its area
+   is launched, whatever its launch box said, so one at a pincode we never launch keeps it as long as the entry is there
+   (`dormantPeople`). A year after the launch the entry goes, but where its launch box was left empty and they have not
+   answered since: that no holds for any city set for them later, so the entry stays as long as their record does, and
+   no longer keeps it (`dropLaunchedWaitlist`).
 
 ## Consequences
 

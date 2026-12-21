@@ -237,6 +237,7 @@ export const settings = {
       tryon: "Try-on",
       leads: "Leads",
       cohorts: "Cohorts",
+      marketing: "Marketing",
       care: "Customer Care",
       reports: "Reports",
       stock: "Stock",
@@ -376,6 +377,14 @@ export const settings = {
         referrer_visits: "Referrer",
         friend_visits: "Friend",
         valid_days: "Free service visits valid for",
+      },
+      // What marks an ad held back (docs/decisions/0426-the-marketing-page.md).
+      ad_limits: {
+        budget_lost: "Budget runs out from",
+        rank_lost: "Ranks too low from",
+        seen_often: "Seen too often from",
+        weak_opening: "Weak opening under",
+        few_arrive: "Few arrive under",
       },
       // Remedies (docs/decisions/0143-remedies.md).
       remedy_limit: { visits: "Free service visits", days: "Over" },

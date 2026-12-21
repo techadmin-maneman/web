@@ -1,16 +1,11 @@
 // Growth · Funnel (docs/decisions/0288-attribution-and-conversions.md): for a week or a month, from our own rows alone,
-// the try-ons and how far the new clients went, then by channel what was spent and what it brought, the cohorts'
-// revenue after their first fit, and what clients told ops; by the client's channel or their last touch's, for every
-// channel or one. The Zoho Analytics dashboards beyond it (src/domain/analytics/acquisition.ts).
+// each channel's steps to fitted, why leads were lost, the cohorts' revenue after their first fit (to who sees money),
+// and what clients told ops; by the client's channel or their last touch's, for every channel or one. What was spent
+// and what it brought is on Marketing. The Zoho Analytics dashboards beyond it (src/domain/analytics/acquisition.ts).
 
 import { plainRange, plainDate } from "@maneman/web-kit/plain-date";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { BarChart } from "@maneman/ui/BarChart";
 import { Button } from "@maneman/ui/Button";
-import { Split } from "@maneman/ui/Layout";
-import { StatTile, StatTiles } from "@maneman/ui/StatTile";
-import { roundRupees, rupees } from "@maneman/web-kit/money";
-import { quantity } from "@maneman/web-kit/figures";
 import { fullMonth, todayInIndia, weekStart } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { DayInput, Field } from "@maneman/ui/Field";
@@ -30,85 +25,10 @@ import form from "@maneman/ui/forms.module.css";
 import styles from "./funnel.module.css";
 import { funnel as copy } from "../content/funnel.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { ChannelFigures, Cohorts, Heard, LostLeads } from "./FunnelTables.tsx";
+import { Cohorts, Heard, LostLeads } from "./FunnelTables.tsx";
 import { funnelCsvRows } from "./funnel-csv.ts";
 import { ToFitted } from "./ToFitted.tsx";
 import { funnelApi, type Acquisition, type ChannelBy, type ChannelCode, type Period } from "./funnel-api.ts";
-import { NoValue } from "@maneman/ui/NoValue";
-
-function Steps({ figures }: { figures: Acquisition }) {
-  const { totals } = figures;
-  const bars = [
-    { key: "tryons", label: copy.steps.tryons, value: figures.tryons, shown: quantity(figures.tryons) },
-    { key: "leads", label: copy.steps.leads, value: totals.leads, shown: quantity(totals.leads) },
-    {
-      key: "booked",
-      label: copy.steps.booked,
-      value: totals.consults_booked,
-      shown: quantity(totals.consults_booked),
-    },
-    {
-      key: "consulted",
-      label: copy.steps.consulted,
-      value: totals.consults_done,
-      shown: quantity(totals.consults_done),
-    },
-    {
-      key: "fitted",
-      label: copy.steps.fitted,
-      value: totals.first_fits,
-      shown: quantity(totals.first_fits),
-    },
-  ];
-  return (
-    <Panel titleId="funnel-steps" title={copy.steps.title}>
-      <BarChart label={copy.steps.title} bars={bars} />
-    </Panel>
-  );
-}
-
-/** Rs. 10,00,000 in paise: the least amount written in seven figures. */
-const TEN_LAKH_PAISE = 100_000_000;
-
-/**
- * The period's spend with what each first fit cost, the return on it, and the two revenues the return must not mix:
- * the first fits', and every payment's; all channels together.
- */
-function Returns({ figures }: { figures: Acquisition }) {
-  const { spend, first_fits: fits, first_fit_revenue: fitRevenue, revenue } = figures.totals;
-  const words = copy.figures;
-  return (
-    <StatTiles layout="pairs">
-      <StatTile
-        label={words.spend}
-        value={rupees(spend)}
-        note={fits === 0 ? "" : words.perFit(roundRupees(spend / fits))}
-      />
-      <StatTile
-        label={words.roas}
-        value={spend === 0 ? <NoValue /> : copy.roas(fitRevenue, spend)}
-        note={words.roasOf}
-      />
-      <StatTile label={words.fitRevenue} value={rupees(fitRevenue)} note={words.fitRevenueOf} />
-      <StatTile label={words.revenue} value={rupees(revenue)} note={words.revenueOf} />
-    </StatTiles>
-  );
-}
-
-/**
- * The steps beside what the period spent and what its first fits brought back, as the redesign draws them, until an
- * amount runs to seven figures: then the figures have the page's width, beneath the steps.
- */
-function Summary({ figures }: { figures: Acquisition }) {
-  const { spend, first_fit_revenue: fitRevenue, revenue } = figures.totals;
-  const parts = (
-    <>
-      <Steps figures={figures} />
-      <Returns figures={figures} />
-    </>
-  );
-  return Math.max(spend, fitRevenue, revenue) >= TEN_LAKH_PAISE ? parts : <Split look="wide">{parts}</Split>;
-}
 
 function Dashboards() {
   return (
@@ -236,8 +156,6 @@ export function FunnelScreen() {
         <>
           <DownloadCsv figures={loaded.value} />
           <Counted figures={loaded.value} />
-          <Summary figures={loaded.value} />
-          <ChannelFigures figures={loaded.value} />
           <ToFitted figures={loaded.value} />
           <LostLeads figures={loaded.value} />
           <Cohorts figures={loaded.value} />

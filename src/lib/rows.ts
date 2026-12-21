@@ -4,6 +4,39 @@
 // query takes its row type from here, whole or in part: `.all<Pick<Rows["people"], "id" | "name">>()`.
 
 export interface Rows {
+  readonly ad_days: {
+    readonly channel: string;
+    readonly spent_date: string;
+    readonly ad_id: string;
+    readonly account_campaign_id: string;
+    readonly amount: number;
+    readonly impressions: number;
+    readonly clicks: number;
+    readonly link_clicks: number | null;
+    readonly arrived: number | null;
+    readonly views_3s: number | null;
+    readonly views_to_end: number | null;
+    readonly chats: number | null;
+    readonly read_at: string;
+  };
+  readonly ad_places: {
+    readonly spent_date: string;
+    readonly ad_id: string;
+    readonly place: string;
+    readonly amount: number;
+    readonly impressions: number;
+    readonly clicks: number;
+    readonly read_at: string;
+  };
+  readonly ad_weeks: {
+    readonly ad_id: string;
+    readonly last_date: string;
+    readonly frequency: number | null;
+    readonly quality_ranking: string | null;
+    readonly engagement_ranking: string | null;
+    readonly conversion_ranking: string | null;
+    readonly read_at: string;
+  };
   readonly addresses: {
     readonly id: string;
     readonly person_id: string;
@@ -27,6 +60,15 @@ export interface Rows {
     readonly geocode_source: string | null;
     readonly given_to_staff: string | null;
     readonly pin_approximate: number;
+  };
+  readonly ads: {
+    readonly channel: string;
+    readonly ad_id: string;
+    readonly account_campaign_id: string;
+    readonly name: string;
+    readonly ad_group: string | null;
+    readonly picture: string | null;
+    readonly read_at: string;
   };
   readonly alerts: {
     readonly id: string;
@@ -1687,6 +1729,15 @@ export interface Rows {
     readonly changed_by: string | null;
     readonly changed_at: string | null;
   };
+  readonly search_share_days: {
+    readonly spent_date: string;
+    readonly account_campaign_id: string;
+    readonly impressions: number;
+    readonly shown_share: number | null;
+    readonly budget_lost_share: number | null;
+    readonly rank_lost_share: number | null;
+    readonly read_at: string;
+  };
   readonly second_numbers: {
     readonly mobile_e164: string;
     readonly person_id: string;
@@ -1727,6 +1778,15 @@ export interface Rows {
     readonly expires_at: string;
     readonly device_label: string | null;
     readonly revoked_at: string | null;
+  };
+  readonly site_session_days: {
+    readonly session_date: string;
+    readonly source: string;
+    readonly medium: string;
+    readonly campaign: string;
+    readonly sessions: number;
+    readonly engaged_sessions: number;
+    readonly read_at: string;
   };
   readonly site_word_publishes: {
     readonly id: string;

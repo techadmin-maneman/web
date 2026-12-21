@@ -108,6 +108,19 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('pp1', 'rc1', '2026-08', 150000, '2026-09-05', 'UTR0905', 'finance@maneman.in', '${AT}')`,
   `INSERT INTO spend_entries (id, month, city, channel, amount, entered_by, entered_at)
      VALUES ('se1', '2026-08', 'Gurgaon', 'partner', 2500000, 'growth@maneman.in', '${AT}')`,
+  // An ad's day, its name, its week, a place it ran, a campaign's search share and the site's visits from GA4
+  // (docs/decisions/0426-the-marketing-page.md).
+  `INSERT INTO ad_days (channel, spent_date, ad_id, account_campaign_id, amount, impressions, clicks, read_at)
+     VALUES ('meta_ads', '2026-09-20', 'ad1', 'camp1', 50000, 4000, 60, '${AT}')`,
+  `INSERT INTO ads (channel, ad_id, account_campaign_id, name, read_at)
+     VALUES ('meta_ads', 'ad1', 'camp1', 'Before and after', '${AT}')`,
+  `INSERT INTO ad_weeks (ad_id, last_date, read_at) VALUES ('ad1', '2026-09-20', '${AT}')`,
+  `INSERT INTO ad_places (spent_date, ad_id, place, amount, impressions, clicks, read_at)
+     VALUES ('2026-09-20', 'ad1', 'reels', 30000, 2500, 40, '${AT}')`,
+  `INSERT INTO search_share_days (spent_date, account_campaign_id, impressions, read_at)
+     VALUES ('2026-09-20', 'camp2', 1200, '${AT}')`,
+  `INSERT INTO site_session_days (session_date, source, medium, campaign, sessions, engaged_sessions, read_at)
+     VALUES ('2026-09-20', 'google', 'cpc', 'gurgaon-search', 90, 60, '${AT}')`,
   // A pay grade and its rate for a service visit (docs/decisions/0122-technician-pay-per-visit.md).
   `INSERT INTO pay_grades (id, name, created_by, created_at) VALUES ('pg1', 'Senior', 'finance@maneman.in', '${AT}')`,
   `INSERT INTO visit_pay_rates (id, grade_id, city, visit_kind, amount, effective_from, set_by, set_at)

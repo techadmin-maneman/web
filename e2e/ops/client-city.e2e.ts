@@ -4,6 +4,7 @@
 import type { Page, Route } from "@playwright/test";
 import { clientCity as copy } from "../../apps/ops/src/content/client-city.ts";
 import { clientEdit } from "../../apps/ops/src/content/client-edit.ts";
+import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { birthYear } from "../../apps/ops/src/content/birth-year.ts";
 import { EDITING, FAILED, UNCONFIRMED } from "../../apps/ops/src/content/common.ts";
 import { leads } from "../../apps/ops/src/content/leads.ts";
@@ -11,7 +12,7 @@ import { states } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { clientTab, openClient, READ_RECORD, RECORD_PATH } from "./clients-fixtures.ts";
-import { CLIENT, fails, json, NEW_RECORD, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
+import { answer, CLIENT, fails, json, NEW_RECORD, RECORD, type Answers, type Call, type OpsReply } from "./fixtures.ts";
 import { holding } from "./fixtures/whoami.ts";
 
 type City = OpsReply<"/api/clients/{id}/city", "post">;
@@ -85,7 +86,7 @@ test("finds any city by its name, says what choosing it does, and puts them on i
   // Chosen, Enter is the form's.
   await box(page).press("Enter");
   await expect(panel(page)).toContainText("Jaipur");
-  await expect(panel(page)).toContainText(copy.waitsAndHears);
+  await expect(panel(page)).toContainText(`${copy.waits} · ${copy.optedIn}`);
   await expect(change(page)).toBeFocused();
   expect(api.sent).toEqual([{ city: "Jaipur" }]);
 
@@ -178,6 +179,28 @@ test("keeps Saved clear of what stands beneath the city on a narrow phone, and t
   }
 });
 
+test("keeps the row of one who will hear its height as Saved comes and goes, down to the narrowest phone", async ({
+  page,
+}) => {
+  for (const width of [375, 360, 344, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, anApi().answers);
+    await change(page).click();
+    await option(page, "Mumbai").click();
+    await save(page).click();
+    const saved = panel(page).getByText(EDITING.saved, { exact: true });
+    await expect(saved).toBeVisible();
+    const height = async () => (await panel(page).boundingBox())?.height;
+    const beside = await height();
+    const [word, line] = [await saved.boundingBox(), await panel(page).getByText(copy.waits).boundingBox()];
+    const clear =
+      (line?.x ?? 0) + (line?.width ?? 0) <= (word?.x ?? 0) || (line?.y ?? 0) >= (word?.y ?? 0) + (word?.height ?? 0);
+    expect(clear, `at ${String(width)}`).toBe(true);
+    await expect(saved).toHaveCount(0, { timeout: 10_000 });
+    expect(await height(), `at ${String(width)}`).toBe(beside);
+  }
+});
+
 test("says someone waits there already, by a pincode, and never that they join", async ({ page }) => {
   await open(page, anApi({ ...NOWHERE, name: "Mumbai", waits_by_pincode_in: ["Mumbai"] }).answers);
   await expect(panel(page).getByText(copy.waits, { exact: true })).toBeVisible();
@@ -228,7 +251,7 @@ test("puts someone already said to be in a city on its waitlist, and sends nothi
     await expect(dialog(page)).toContainText(does);
     await save(page).click();
     await expect(dialog(page)).toHaveCount(0);
-    await expect(panel(page)).toContainText(copy.waitsAndHears);
+    await expect(panel(page)).toContainText(`${copy.waits} · ${copy.optedIn}`);
   };
   // Not on it yet, and then on it.
   await again(copy.joins("Mumbai", true));
@@ -288,4 +311,44 @@ test("is asked in one place: not on Follow-up, nor in Edit client", async ({ pag
   const followUp = page.getByRole("region", { name: leads.page.title });
   await expect(followUp).toBeVisible();
   await expect(followUp.getByText(copy.label, { exact: true })).toHaveCount(0);
+});
+
+test("finds any city in India for a lead from a call, as on their page, and sends only the one chosen", async ({
+  page,
+}) => {
+  const sent: unknown[] = [];
+  await answer(page, {
+    [CITIES]: json(TO_FIND),
+    "POST /api/leads/call": (route: Route) => {
+      sent.push(route.request().postDataJSON());
+      return json({ person_id: CLIENT.id, known: false })(route);
+    },
+  });
+  await page.goto("/clients");
+  await page.getByRole("button", { name: foundUs.call.open }).click();
+  const form = page.getByRole("dialog", { name: foundUs.call.open });
+  const city = form.getByRole("combobox", { name: copy.find });
+  const saveLead = form.getByRole("button", { name: foundUs.call.save });
+  const cities = form.getByRole("listbox", { name: copy.find }).getByRole("option");
+  // Among the form's boxes it keeps out of the way: no keyboard, and no cities until it is used.
+  await expect(city).toBeVisible();
+  await expect(city).not.toBeFocused();
+  await expect(cities).toHaveCount(0);
+  await form.getByLabel(foundUs.call.name).fill("Vikram Rao");
+  await form.getByLabel(foundUs.call.mobile).fill("9811113333");
+  await form.getByLabel(foundUs.call.channel).selectOption("society");
+  await expect(saveLead).toBeEnabled();
+
+  await city.fill("ja");
+  await expect(cities).toHaveText(["JaipurRajasthan", "JalandharPunjab"]);
+  // A name typed and not chosen is asked for, never sent.
+  await expect(saveLead).toBeDisabled();
+  await expect(form).toContainText(copy.errors.city);
+  expect(await axeViolations(page)).toEqual([]);
+  await cities.filter({ hasText: /^Jaipur/ }).click();
+  await expect(city).toHaveValue("Jaipur");
+  await expect(form).toContainText(copy.joins("Jaipur", null));
+  await saveLead.click();
+  await expect(form).toHaveCount(0);
+  expect(sent).toEqual([{ name: "Vikram Rao", mobile: "9811113333", channel: "society", city: "Jaipur" }]);
 });

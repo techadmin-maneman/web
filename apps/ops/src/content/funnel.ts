@@ -18,54 +18,10 @@ export const funnel = {
   allChannels: "All channels",
   /** Beside the title: the days counted, one day said once. */
   counted: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
-  steps: {
-    title: "From try-on to fit",
-    tryons: "Try-ons",
-    leads: "New clients",
-    booked: "Booked a demo",
-    consulted: "Had a demo",
-    fitted: "First fits paid",
-  },
   channels: {
-    title: "By channel",
-    columns: [
-      "Channel",
-      "Spend",
-      "New clients",
-      "Per client",
-      "Booked",
-      "Demo done",
-      "Per demo",
-      "First fits",
-      "Per fit",
-      "Fit revenue",
-      "Total revenue",
-      "Return",
-    ] as const,
     total: "All channels",
-    none: "Nothing in this period.",
     /** Beneath a count, where its own column has no room: "Rs. 4,767 each". */
     each: (amount: string) => keptWhole(`${amount} each`),
-    /** Beneath the consultations done: "of 40 booked". */
-    ofBooked: (booked: string) => keptWhole(`of ${booked} booked`),
-    /** Beneath the fit revenue: "Rs. 1,03,000 in all". */
-    inAll: (amount: string) => keptWhole(`${amount} in all`),
-    /** Beneath the spend: "6.3× back". */
-    back: (times: string) => keptWhole(`${times} back`),
-  },
-  /** Revenue for each rupee spent: "2.4×". */
-  roas: (revenue: number, spend: number) => keptWhole(`${(revenue / spend).toFixed(1)}×`),
-  /** Beside the steps, as the redesign draws them: the period's spend and what its first fits brought back. */
-  figures: {
-    spend: "Spend",
-    /** Beneath the spend: "Rs. 31,000 a first fit". */
-    perFit: (amount: string) => keptWhole(`${amount} a first fit`),
-    roas: "Return on spend",
-    roasOf: "Fit revenue over spend",
-    fitRevenue: "Fit revenue",
-    fitRevenueOf: "First fits, before GST",
-    revenue: "Total revenue",
-    revenueOf: "Every payment, before GST",
   },
   /** Each channel's steps from lead to fitted (docs/decisions/0324-the-weekly-dashboard.md). */
   toFitted: {

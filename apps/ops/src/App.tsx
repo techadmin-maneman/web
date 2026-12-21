@@ -91,6 +91,9 @@ const SupplyPlanScreen = lazyScreen(() =>
   import("./supply-plan/SupplyPlanScreen.tsx").then((module) => module.SupplyPlanScreen),
 );
 const SpendScreen = lazyScreen(() => import("./spend/SpendScreen.tsx").then((module) => module.SpendScreen));
+const MarketingScreen = lazyScreen(() =>
+  import("./marketing/MarketingScreen.tsx").then((module) => module.MarketingScreen),
+);
 const FunnelScreen = lazyScreen(() => import("./funnel/FunnelScreen.tsx").then((module) => module.FunnelScreen));
 const CampaignLinksScreen = lazyScreen(() =>
   import("./campaign-links/CampaignLinksScreen.tsx").then((module) => module.CampaignLinksScreen),
@@ -130,6 +133,7 @@ const SCREENS: Readonly<Record<PlainPage, ComponentType>> = {
   "partner-commission": PartnerCommissionScreen,
   referrals: ReferralsScreen,
   waitlist: WaitlistScreen,
+  marketing: MarketingScreen,
   funnel: FunnelScreen,
   spend: SpendScreen,
   "campaign-links": CampaignLinksScreen,

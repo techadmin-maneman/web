@@ -23,6 +23,7 @@ import type { BookingRules, WorkingHours } from "../../policy/start-times.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import type { CareHours } from "../../policy/care-hours.ts";
 import type { LeadRules } from "../../policy/leads.ts";
+import type { AdLimits } from "../../policy/ad-limits.ts";
 import type { RemedyLimit } from "../../policy/remedies.ts";
 import {
   checkValue,
@@ -96,6 +97,8 @@ export interface OpsInputs {
   /** When Care are on and how soon they reply (src/policy/care-hours.ts). */
   readonly careHours: CareHours;
   readonly leadRules: LeadRules;
+  /** When the Marketing page marks a campaign or an ad as held back (src/policy/ad-limits.ts). */
+  readonly adLimits: AdLimits;
   /** "on" where new people on WhatsApp get the menu (src/policy/whatsapp-menu.ts). */
   readonly whatsappMenu: string;
   /** Free visits Care give without approval (src/policy/remedies.ts). */
@@ -219,6 +222,7 @@ function shape(values: OpsValues): OpsInputs {
     tryonLookDays: values.tryon_look_days,
     cohortMessageDays: values.cohort_message_days,
     leadRules: values.lead_follow_up,
+    adLimits: values.ad_limits,
     stockWatch: values.stock_watch,
     stockUsage: values.stock_usage,
     stockQuality: values.stock_quality,

@@ -263,9 +263,10 @@ test("leaves a click that asks for a new tab to the browser", async ({ page, con
       .click({ modifiers: ["ControlOrMeta"] });
     tab = await opened;
   }).toPass();
-  // The tab opens on about:blank before it loads the link. Its address is what the browser was asked for; waiting for
-  // its whole page to load as well timed out on a busy runner with the address already right.
-  await tab?.waitForURL(/\/funnel$/, { waitUntil: "commit" });
+  // Growth opens on its first page, Marketing. The tab opens on about:blank before it loads the link. Its address is
+  // what the browser was asked for; waiting for its whole page to load as well timed out on a busy runner with the
+  // address already right.
+  await tab?.waitForURL(/\/marketing$/, { waitUntil: "commit" });
   await expect(onToday(page)).toBeVisible();
   await expect(page).toHaveURL(/\/today$/);
 });
@@ -306,9 +307,10 @@ test("moves between pages without a reload, keeping its frame, and back", async 
   await navigation(page).evaluate((nav) => {
     nav.dataset.drawn = "once";
   });
+  // Growth opens on its first page, Marketing.
   await navigation(page).getByRole("link", { name: opsCopy.shell.nav.growth }).click();
-  await expect(heading(page, opsCopy.shell.sections.funnel)).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe("/funnel");
+  await expect(heading(page, opsCopy.shell.sections.marketing)).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/marketing");
   await expect(navigation(page)).toHaveAttribute("data-drawn", "once");
   await page.goBack();
   await expect(onToday(page)).toBeVisible();

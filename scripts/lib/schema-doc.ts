@@ -6,7 +6,8 @@
 
 import { RESTORE_GROUPS, type RestoreGroup } from "./restore-groups.ts";
 import { DatabaseSync } from "node:sqlite";
-import { NOTES_NOW, PATHS_MOVED, PURPOSES } from "./schema-purposes.ts";
+import { NOTES_NOW, PATHS_MOVED } from "./schema-notes.ts";
+import { PURPOSES } from "./schema-purposes.ts";
 import { columnNotes } from "./column-notes.ts";
 
 export interface MigrationFile {

@@ -85,6 +85,7 @@ import { registerOpsSlotTimes } from "./slot-times.ts";
 import { registerOpsClientExport } from "./client-export.ts";
 import { registerOpsSpend } from "./spend.ts";
 import { registerOpsFunnel } from "./funnel.ts";
+import { registerOpsMarketing } from "./marketing.ts";
 import { registerOpsAttribution } from "./attribution.ts";
 import { registerOpsLinkTag } from "./link-tag.ts";
 import { registerOpsCampaignLinks } from "./campaign-links.ts";
@@ -194,6 +195,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsQuickReplies,
   registerOpsSpend,
   registerOpsFunnel,
+  registerOpsMarketing,
   registerOpsAttribution,
   registerOpsLinkTag,
   registerOpsCampaignLinks,

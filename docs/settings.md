@@ -31,6 +31,7 @@ In `wrangler.jsonc`, read at startup and checked by the startup guard (`src/conf
 | `ENVIRONMENT` | `local` | `staging` | `production` |
 | `FRAPPE_TEST_EMPLOYEES_ONLY` | `false` | `true` | `false` |
 | `GA4_MP_PROVIDER` | `stub` | `ga4` | `ga4` |
+| `GA4_PROPERTY_ID` | — | `565265106` | `560643919` |
 | `GEOCODE_PROVIDER` | `stub` | `google` | `google` |
 | `GOOGLE_ADS_PROVIDER` | `stub` | `google` | `google` |
 | `HR_PROVIDER` | `stub` | `frappe` | `frappe` |
@@ -221,6 +222,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `tryon_look_days` | One try-on look per number every | days | `30` |
 | `cohort_message_days` | Same cohort message again after | days | `30` |
 | `lead_follow_up` | Following up leads | minutes | `{"first_contact":15,"tries":6}` |
+| `ad_limits` | Ads held back | per cent | `{"budget_lost":20,"rank_lost":50,"seen_often":4,"weak_opening":25,"few_arrive":60}` |
 | `whatsapp_menu` | WhatsApp menu | a choice | `{"new_people":"off"}` |
 | `leave_notice_min` | Time to leave | minutes | `10` |
 | `day_ahead_hour` | Day ahead | hour of the day, in India | `20` |

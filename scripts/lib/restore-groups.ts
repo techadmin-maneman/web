@@ -303,9 +303,15 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "partner_payouts",
       "spend_entries",
       "campaign_links",
+      "ad_days",
+      "ads",
+      "ad_weeks",
+      "ad_places",
+      "search_share_days",
+      "site_session_days",
     ],
     leftAtT:
-      "A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears",
+      "A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears; an ad's or the site's figures for a day come back at the next read",
     putBackBy: "The rows since `<T>`. `credit_ledger` is only ever added to",
   },
   {

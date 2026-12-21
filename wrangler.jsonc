@@ -152,6 +152,8 @@
     // No ad account is read locally (docs/decisions/0400-ad-spend-from-the-ad-accounts.md).
     "AD_SPEND_PROVIDER": "none",
     "META_AD_ACCOUNT_ID": "",
+    // GA4's property, whose visits Marketing reads; none locally (docs/decisions/0426-the-marketing-page.md).
+    "GA4_PROPERTY_ID": "",
     // GA4's Measurement Protocol, stubbed: a send is logged and taken (docs/decisions/0362-tryon-look-shared.md).
     "GA4_MP_PROVIDER": "stub",
     // Frappe HR, stubbed: staff and leave kept in memory (docs/hr/frappe-hr-design.md).
@@ -331,6 +333,7 @@
         // Our ads' cost, read from the live ad accounts and never written to (ADR 0400).
         "AD_SPEND_PROVIDER": "accounts",
         "META_AD_ACCOUNT_ID": "29024836017144602",
+        "GA4_PROPERTY_ID": "565265106",
         // GA4's Measurement Protocol, once GA4_MP_API_SECRET is set (ADR 0362).
         "GA4_MP_PROVIDER": "ga4",
         // The company's one Frappe HR site, shared with production: staging reads and writes its Test employees alone.
@@ -518,6 +521,7 @@
         // Our ads' cost, read from the live ad accounts and never written to (ADR 0400).
         "AD_SPEND_PROVIDER": "accounts",
         "META_AD_ACCOUNT_ID": "29024836017144602",
+        "GA4_PROPERTY_ID": "560643919",
         // GA4's Measurement Protocol, once GA4_MP_API_SECRET is set (ADR 0362).
         "GA4_MP_PROVIDER": "ga4",
         // Frappe HR, every employee but the Test ones (ADR 0339): its secrets are set before the release that carries it.

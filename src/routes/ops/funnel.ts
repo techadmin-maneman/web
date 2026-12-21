@@ -1,6 +1,7 @@
 // The acquisition figures, behind Access (Growth · View; docs/decisions/0288-attribution-and-conversions.md): for a week
 // (Monday to Sunday) or a month in India, by channel, from our own rows (../../domain/analytics/acquisition.ts), with
 // each channel's steps from lead to fitted (../../domain/analytics/funnel-steps.ts; docs/decisions/0324-the-weekly-dashboard.md).
+// Revenue goes only to a caller who sees money everywhere, as the figures add up every city.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -8,6 +9,7 @@ import { acquisition, NO_FIGURES } from "../../domain/analytics/acquisition.ts";
 import { funnelSteps, type Steps } from "../../domain/analytics/funnel-steps.ts";
 import { lostLeads } from "../../domain/analytics/lost-leads.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
+import { reachOf } from "../../http/staff-access.ts";
 import type { App } from "../../http/context.ts";
 import { json } from "../../http/openapi.ts";
 import { addDays, addMonths, indiaDate, indiaInstant, monthOf, weekdayOf } from "../../lib/india-time.ts";
@@ -20,10 +22,18 @@ const FIGURES = {
   consults_booked: z.number().int(),
   consults_done: z.number().int(),
   first_fits: z.number().int().openapi({ description: "Clients whose first fit was paid in the period." }),
-  first_fit_revenue: z.number().int().openapi({ description: "Paise, before GST, less refunds." }),
-  revenue: z.number().int().openapi({
-    description: "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds.",
+  first_fit_revenue: z.number().int().optional().openapi({
+    description: "Paise, before GST, less refunds. Sent only to who sees money.",
   }),
+  revenue: z
+    .number()
+    .int()
+    .optional()
+    .openapi({
+      description:
+        "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only " +
+        "to who sees money.",
+    }),
 };
 
 const StepsSchema = z
@@ -51,19 +61,24 @@ const AcquisitionSchema = z
     from: z.iso.date(),
     to: z.iso.date().openapi({ description: "The period's last day." }),
     by: z.enum(["first", "last"]),
+    money: z.boolean().openapi({ description: "Whether revenue is sent." }),
     rows: z.array(z.object({ channel: z.enum(CHANNEL_CODES), ...FIGURES, steps: StepsSchema }).strict()),
     totals: z.object({ ...FIGURES, steps: StepsSchema }).strict(),
-    cohorts: z.array(
-      z
-        .object({
-          channel: z.enum(CHANNEL_CODES),
-          clients: z.number().int(),
-          d30: z.number().int(),
-          d90: z.number().int(),
-          d180: z.number().int(),
-        })
-        .strict(),
-    ),
+    cohorts: z
+      .optional(
+        z.array(
+          z
+            .object({
+              channel: z.enum(CHANNEL_CODES),
+              clients: z.number().int(),
+              d30: z.number().int(),
+              d90: z.number().int(),
+              d180: z.number().int(),
+            })
+            .strict(),
+        ),
+      )
+      .openapi({ description: "What each cohort paid. Sent only to who sees money." }),
     cohort_complete: z.object({ d30: z.boolean(), d90: z.boolean(), d180: z.boolean() }).strict(),
     heard: z.array(
       z
@@ -114,6 +129,14 @@ const acquisitionRoute = opsRoute({
   responses: { 200: { description: "The figures", ...json(AcquisitionSchema) } },
 });
 
+/** A row's figures without revenue, for a caller who does not see money. */
+function withoutMoney<T extends { first_fit_revenue: number; revenue: number }>(
+  row: T,
+): Omit<T, "first_fit_revenue" | "revenue"> {
+  const { first_fit_revenue: _fit, revenue: _revenue, ...rest } = row;
+  return rest;
+}
+
 /** The period a day falls in: its week from Monday, or its month. */
 function periodOf(period: "week" | "month", day: string): { from: string; next: string } {
   if (period === "month") return { from: `${monthOf(day)}-01`, next: `${addMonths(monthOf(day), 1)}-01` };
@@ -127,7 +150,10 @@ export function registerOpsFunnel(app: App): void {
     const now = c.var.deps.now();
     const { from, next } = periodOf(period, starting ?? indiaDate(now));
     const range = { from: indiaInstant(from, "00:00").toISOString(), to: indiaInstant(next, "00:00").toISOString() };
-    const { careHours } = await opsInputs(c);
+    const [{ careHours }, money] = await Promise.all([
+      opsInputs(c),
+      reachOf(c, { area: "money", level: "view" }).then((reached) => reached.kind === "everywhere"),
+    ]);
     const [figures, steps, lost] = await Promise.all([
       acquisition(c.env.DB, { ...range, fromDate: from, toDate: next }, { by, channel: channel ?? null, now }),
       funnelSteps(c.env.DB, range, { by, hours: careHours }),
@@ -141,22 +167,25 @@ export function registerOpsFunnel(app: App): void {
       return [{ ...(money ?? { channel: code, ...NO_FIGURES }), steps: stepped ?? NO_STEPS }];
     });
     const totalSteps = channel === undefined ? steps.total : (steps.byChannel.get(channel) ?? NO_STEPS);
+    const shown = <T extends { first_fit_revenue: number; revenue: number }>(row: T) =>
+      money ? row : withoutMoney(row);
     return c.json(
       {
         period,
         from,
         to: addDays(next, -1),
         by,
+        money,
         ...figures,
         rows: rows.map((row) => ({
-          ...row,
+          ...shown(row),
           steps: { ...row.steps, tiers: [...row.steps.tiers], lost: [...row.steps.lost] },
         })),
         totals: {
-          ...figures.totals,
+          ...shown(figures.totals),
           steps: { ...totalSteps, tiers: [...totalSteps.tiers], lost: [...totalSteps.lost] },
         },
-        cohorts: [...figures.cohorts],
+        cohorts: money ? [...figures.cohorts] : undefined,
         lost: lost.map((each) => ({ ...each, sources: [...each.sources], cities: [...each.cities] })),
         heard: figures.heard.map((row) => ({
           ...row,

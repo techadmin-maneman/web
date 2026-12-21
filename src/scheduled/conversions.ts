@@ -6,6 +6,7 @@ import { letAttributionGo, touchOldLeads } from "../domain/attribution/backfill.
 import { sendAudiences } from "../domain/attribution/audiences.ts";
 import { sendConversions } from "../domain/attribution/conversion-sends.ts";
 import { sendSignals } from "../domain/attribution/retarget-signals.ts";
+import { readSiteSessions } from "../domain/analytics/site-sessions.ts";
 import { readAdSpend } from "../domain/money/ad-spend.ts";
 import { PUBLIC_ORIGIN } from "../config/environments.ts";
 import { createAdAccounts } from "../providers/ad-spend/index.ts";
@@ -68,6 +69,7 @@ async function adSpendJob({ env, deps, config, log, budget }: CronContext): Prom
   });
   const told = { alertOnce: deps.alertOnce, resolveAlert: deps.resolveAlert };
   await readAdSpend(env.DB, { accounts, log, ...told }, budget, deps.now());
+  await readSiteSessions(env.DB, { sessions: accounts.ga4, log, ...told }, budget, deps.now());
 }
 
 /** What retention lets go of goes first, so nothing an old lead holds can keep it. */

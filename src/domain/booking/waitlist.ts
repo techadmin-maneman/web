@@ -19,7 +19,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { hasName } from "../../lib/person-name.ts";
 import { hindiPlace } from "../../policy/hindi-messages.ts";
 import { cityOfDistrict } from "../../policy/india-cities.ts";
-import { hearsOfLaunches, launchConsentAtSql, stillWaitsSql } from "./city-waitlist.ts";
+import { hearsOfLaunches, launchConsentAtSql, stillWaitsSql, toldOfItsCitySql } from "./city-waitlist.ts";
 
 interface WaitlistArea {
   /** Null for those who gave a city and no pincode, one row for each city (./city-waitlist.ts). */
@@ -108,14 +108,20 @@ export async function waitlistByPincode(
 }
 
 /**
- * Who a launch tells, as a condition on a waitlist entry `w` and its person
- * `p`: they asked to be told, have not been yet, are not erased, and still
- * consent to launch alerts; of those who gave a city alone, they have agreed to
- * hear from us. The one rule, for the count ops see before a launch and for the
- * launch itself.
+ * Whose entry a launch answers, as a condition on a waitlist entry `w` and its
+ * person `p`: they asked to be told, have not been yet, are not erased, and
+ * still consent to launch alerts; of those who gave a city alone, they have
+ * agreed to hear from us.
  */
-const TOLD_ON_LAUNCH = `w.alerted_at IS NULL AND p.erased_at IS NULL AND iif(w.pincode IS NULL, ${CITY_HEARS},
+const ANSWERED_ON_LAUNCH = `w.alerted_at IS NULL AND p.erased_at IS NULL AND iif(w.pincode IS NULL, ${CITY_HEARS},
   w.launch_alert = 1 AND ${latestConsentSql("w.person_id", "whatsapp_launches")} = 1)`;
+
+/**
+ * Who a launch tells: those it answers, but one already told of the city by
+ * their other entry. The one rule, for the count ops see before a launch and
+ * for the launch itself.
+ */
+const TOLD_ON_LAUNCH = `${ANSWERED_ON_LAUNCH} AND NOT ${toldOfItsCitySql("w")}`;
 
 /** The entries waiting for the pincode bound at ?1, or for its city with no pincode given, by ID. */
 const WAITING_FOR = `(SELECT own.id FROM waitlist_entries own WHERE own.pincode = ?1
@@ -130,16 +136,19 @@ interface ToAlert {
   readonly by_city: number;
   /** The city of the pincode launched. */
   readonly city: string | null;
+  /** Whether their other entry has told them of the city already, so this one is marked told with no message. */
+  readonly heard: number;
 }
 
-/** Those waiting for a pincode, or for its city, whom a launch would tell. */
+/** Those waiting for a pincode, or for its city, whose entry a launch answers. */
 async function toAlert(db: D1Database, pincode: string): Promise<ToAlert[]> {
   const { results } = await db
     .prepare(
       `SELECT w.id, w.person_id, w.pincode IS NULL AS by_city,
-         (SELECT launched.city FROM serviceable_pincodes launched WHERE launched.pincode = ?1) AS city
+         (SELECT launched.city FROM serviceable_pincodes launched WHERE launched.pincode = ?1) AS city,
+         ${toldOfItsCitySql("w")} AS heard
        FROM waitlist_entries w JOIN people p ON p.id = w.person_id
-       WHERE w.id IN ${WAITING_FOR} AND ${TOLD_ON_LAUNCH}
+       WHERE w.id IN ${WAITING_FOR} AND ${ANSWERED_ON_LAUNCH}
        ORDER BY w.created_at`,
     )
     .bind(pincode)
@@ -166,7 +175,7 @@ export async function launchPreview(db: D1Database, pincode: string): Promise<La
   return {
     waiting: waiting?.waiting ?? 0,
     inCity: waiting?.in_city ?? 0,
-    alerts: (await toAlert(db, pincode)).length,
+    alerts: (await toAlert(db, pincode)).filter((entry) => entry.heard === 0).length,
   };
 }
 
@@ -227,12 +236,13 @@ async function alertStatements(
   input: { pincode: string; now: Date; before: readonly LaunchAlert[] },
 ): Promise<{ alerts: LaunchAlert[]; statements: D1PreparedStatement[] }> {
   const at = input.now.toISOString();
-  // Someone waiting for the city hears once, of the first of several pincodes launched together, whichever of two entries
-  // of theirs it answers.
+  // Someone waiting for the city hears once, of the first of several pincodes launched together or on different days,
+  // whichever of two entries of theirs it answers.
   const toldEntries = new Set(input.before.map((alert) => alert.entryId));
   const waiting = (await toAlert(db, input.pincode)).filter((entry) => !toldEntries.has(entry.id));
   if (waiting.length === 0) return { alerts: [], statements: [] };
   const heardOf = (entry: ToAlert): boolean =>
+    entry.heard === 1 ||
     input.before.some(
       (alert) =>
         alert.personId === entry.person_id && alert.city === entry.city && (alert.byCity || entry.by_city === 1),
