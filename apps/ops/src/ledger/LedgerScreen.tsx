@@ -153,12 +153,27 @@ function shown(row: Payment, at: number, words: string): ReactNode {
 
 /**
  * The next column's value, beneath this one's once that column has given way: beneath the client, what it was for with
- * its method, whose own column has gone by then.
+ * its method, whose own column has gone by then; beneath the status, In the books as its own column draws it.
  */
-function NextBeneath({ cells, at }: { readonly cells: readonly string[]; readonly at: number }) {
+function NextBeneath({
+  row,
+  cells,
+  at,
+}: {
+  readonly row: Payment;
+  readonly cells: readonly string[];
+  readonly at: number;
+}) {
   const words = at === CLIENT ? dotted(cells[FOR], cells[METHOD]) : (cells[at + 1] ?? GAP);
   const once = PAYMENTS_GIVE_WAY[at + 1];
   if (once === undefined || words === GAP) return null;
+  if (at + 1 === BOOKS) {
+    return (
+      <CellDetail once={once} name={copy.payments.columns[BOOKS]}>
+        <BooksBadge books={row.books} refused={row.books_refused} beneath />
+      </CellDetail>
+    );
+  }
   return (
     <CellDetail once={once} name={NAMED_BENEATH.has(at + 1) ? copy.payments.columns[at + 1] : undefined}>
       {keptWhole(words)}
@@ -216,7 +231,7 @@ function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boole
               <tr key={row.id}>
                 <RowHead>
                   {date}
-                  <NextBeneath cells={cells} at={0} />
+                  <NextBeneath row={row} cells={cells} at={0} />
                 </RowHead>
                 {rest.map((cell, at) => (
                   <td
@@ -224,7 +239,7 @@ function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boole
                     className={classes(FIGURES.has(at + 1) && styles.figure, givesWay(PAYMENTS_GIVE_WAY[at + 1]))}
                   >
                     {shown(row, at + 1, cell)}
-                    <NextBeneath cells={cells} at={at + 1} />
+                    <NextBeneath row={row} cells={cells} at={at + 1} />
                   </td>
                 ))}
                 {/* Finance give back what is left of a payment here, without opening the client's page. */}

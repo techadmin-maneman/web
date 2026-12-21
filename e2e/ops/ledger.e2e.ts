@@ -187,6 +187,44 @@ test("refunds what is left of a payment from its ledger row, with why", async ({
   expect(sent).toEqual([{ reason: "Paid twice through the app" }]);
 });
 
+test("draws In the books beneath the status on a narrow laptop as its column does, Books' words with it", async ({
+  page,
+}) => {
+  await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
+  await page.goto("/ledger");
+  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  const refused = payments.getByRole("row").nth(1).getByText(booksStatus.refused, { exact: true });
+  const tone = await refused.filter({ visible: true }).evaluate((badge) => getComputedStyle(badge).backgroundColor);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const row = payments.getByRole("row").nth(1);
+  await expect(row.getByText(`${copy.payments.columns[8] ?? ""}:`).filter({ visible: true })).toBeVisible();
+  await expect(refused.filter({ visible: true })).toHaveCSS("background-color", tone);
+  await expect(row.getByText("“Invoice INV-00412 is already paid in full.”").filter({ visible: true })).toBeVisible();
+  await expectTableFits(page, payments.getByRole("table"));
+});
+
+test("wraps a long refusal of Books' beneath its badge rather than squeeze a client's name", async ({ page }) => {
+  const [refused, ...rest] = LEDGER.payments;
+  const long = {
+    ...refused,
+    person: { id: "22000000-0000-4000-8000-000000000009", name: "Meenakshi Subramaniam" },
+    books_refused: "The amount applied to invoice INV-00412 exceeds its balance due, so the payment cannot be applied.",
+  };
+  await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: [long, ...rest] }) });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/ledger");
+  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
+  const name = payments.getByRole("row").nth(1).getByRole("cell", { name: "Meenakshi Subramaniam", exact: true });
+  const lines = await name.evaluate((cell) => {
+    const words = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
+    const range = document.createRange();
+    if (words !== null) range.selectNodeContents(words);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines, "lines the client's name takes").toBe(1);
+  await expectTableFits(page, payments.getByRole("table"));
+});
+
 test("keeps the payments to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
   await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
   await page.goto("/ledger");

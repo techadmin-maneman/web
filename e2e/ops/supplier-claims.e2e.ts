@@ -238,6 +238,14 @@ test("says Books refused a claim's vendor credit, in Books' own words", async ({
   await expect(row).toContainText(booksStatus.refused);
   await expect(row).toContainText("“The bill this credit is applied to is void.”");
   await expectTableFits(page, claims.getByRole("table"));
+  // On a narrow laptop it stands beneath the status, drawn as its column draws it.
+  const badge = row.getByText(booksStatus.refused, { exact: true });
+  const tone = await badge.filter({ visible: true }).evaluate((shown) => getComputedStyle(shown).backgroundColor);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(row.getByText(`${copy.claims.columns[5]}:`).filter({ visible: true })).toBeVisible();
+  await expect(badge.filter({ visible: true })).toHaveCSS("background-color", tone);
+  await expect(row.getByText("“The bill this credit is applied to is void.”").filter({ visible: true })).toBeVisible();
+  await expectTableFits(page, claims.getByRole("table"));
 });
 
 test("claims a returned hair patch inside its warranty, and writes off another with why", async ({ page }) => {

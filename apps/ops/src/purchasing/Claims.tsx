@@ -118,7 +118,7 @@ function ClaimRow(props: { claim: Claim; supplier: string; onOpen: () => void })
         {standingOf(claim)}
         {claim.books !== "none" && (
           <CellDetail once={BOOKS} name={copy.claims.columns[5]}>
-            {booksOf(claim)}
+            <BooksBadge books={claim.books} refused={claim.books_refused} beneath />
           </CellDetail>
         )}
       </td>
