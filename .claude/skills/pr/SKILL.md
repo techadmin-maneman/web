@@ -60,7 +60,8 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    `node ~/.claude/scripts/context-used.mjs`: it reads this session's own transcript and compares what it has added
    since its start with the run's budget, `PLANNER_BUDGET` (set by `scripts/dev/planner-workers.ts` from the run count:
    165k for runs 1 to 20, 330k for 21 to 30, 660k from 31; a session run by hand may pass its own as the argument; with
-   neither it uses 165k, and it never goes below 165k). Run it from anywhere in the worktree. Once it says HAND OVER, or before you
+   neither it uses 165k, and it never goes below 165k). Run it from anywhere in the worktree. Once it says HAND OVER,
+   or before you
    stop for any reason, update `HANDOFF.md` so a session that has read nothing else can carry on, then tell the owner:
    start a new Claude Code session in this folder and type `/pr`. In a `/master` run, when work
    is left and nothing is needed from the owner, set `Status: handover` instead and stop: the master starts the fresh
@@ -71,8 +72,9 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    evidence runs write to `.handoff-logs/` and are read with `tail` or `grep`. Give a subagent only reading across many
    files, or one fix with its own test. Checks run once, after the last edit (global CLAUDE.md): a fix runs only its own
    test, failing without it and passing with it; typecheck, browser tests, builds and screenshots run here, once, on the
-   finished batch. Global hooks refuse those inside a helper, refuse a check again on unchanged code, and refuse `sleep`
-   over 30 seconds.
+   finished batch. Global hooks refuse those inside a helper (screenshot scripts by a name with look, shoot, shot, sweep
+   or evidence in it), refuse a check again on unchanged code, and refuse `sleep` over 30 seconds; a stop hook sends a
+   run back to work when it hands over before the measure says HAND OVER or leaves `HANDOFF.md` over 220 lines.
 7. When Done when is met, first move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv` and
    commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
    review is a new head and needs another). While the reviewers work, end the turn rather than sleep or poll: their

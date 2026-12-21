@@ -333,18 +333,18 @@ describe("the workers script", () => {
   );
 
   it(
-    "gives run 11 the larger budget when the sweep starts it",
+    "gives run 21 the larger budget when the sweep starts it",
     () => {
       standIn([
         'import { readFileSync, writeFileSync } from "node:fs";',
         'console.log("budget", process.env.PLANNER_BUDGET);',
         'const text = readFileSync("HANDOFF.md", "utf8");',
-        'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, "Status: pr-open https://example.invalid/pull/11"));',
+        'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, "Status: pr-open https://example.invalid/pull/21"));',
       ]);
-      handedOver(10, "");
+      handedOver(20, "");
       const waited = JSON.parse(run("wait", "--minutes", "0.5")) as { events: { action: { what: string } }[] };
       expect(waited.events.map(({ action }) => action.what)).toEqual(["pr-open"]);
-      expect(readFileSync(join(tree, ".handoff-logs", "worker-11.log"), "utf8")).toContain("budget 165000");
+      expect(readFileSync(join(tree, ".handoff-logs", "worker-21.log"), "utf8")).toContain("budget 330000");
     },
     LIMIT,
   );
