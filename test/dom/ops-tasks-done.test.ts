@@ -221,8 +221,8 @@ describe("Done on Tasks", () => {
       "System",
     ]);
     // The line beneath what it was, as the board gave it as it left; none where nothing kept what it turned on.
-    expect(what[0]).toMatch(new RegExp(`^${tasks.groups.lead_to_contact}Left their details`));
-    expect(what[1]).toBe(tasks.groups.lead_chat);
+    expect(what?.[0]).toMatch(new RegExp(`^${tasks.groups.lead_to_contact}Left their details`));
+    expect(what?.[1]).toBe(tasks.groups.lead_chat);
   });
 
   it("opens a row read only, with when it opened and left, how and by", async () => {
