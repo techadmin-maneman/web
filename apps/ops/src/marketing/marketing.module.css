@@ -49,7 +49,7 @@
 .was {
   fill: var(--ui-text);
   stroke: var(--ui-raised);
-  stroke-width: 1px;
+  stroke-width: var(--hairline);
   paint-order: stroke;
 }
 .floor {
