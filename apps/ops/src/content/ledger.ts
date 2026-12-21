@@ -27,7 +27,9 @@ export const ledger = {
     refund: "Refund",
     more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days to see the rest.`),
   },
-  kinds: { visit: "Visit", late_fee: "Late fee" } as Readonly<Record<string, string | undefined>>,
+  kinds: { visit: "Visit", late_fee: "Late fee", custom_order: "Custom order" } as Readonly<
+    Record<string, string | undefined>
+  >,
   methods: {
     upi: "UPI",
     card: "Card",
@@ -35,6 +37,8 @@ export const ledger = {
     wallet: "Wallet",
     emi: "EMI",
     paylater: "Pay later",
+    bank_transfer: "Bank transfer",
+    cash: "Cash",
   } as Readonly<Record<string, string | undefined>>,
   statuses: {
     authorized: "Processing",
@@ -43,7 +47,6 @@ export const ledger = {
     refunded: "Refunded",
     partially_refunded: "Partly refunded",
   } as Readonly<Record<string, string | undefined>>,
-  books: { applied: "Synced", waiting: "Not yet" },
   links: {
     title: "Payment links not paid",
     columns: ["Made", "Reference", "Client", "Amount", "State"],

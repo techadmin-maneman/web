@@ -29,12 +29,16 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import { WholeWords } from "@maneman/ui/WholeWords";
+import { BooksBadge, booksWords } from "../lib/BooksBadge.tsx";
 
 /** What a hair patch's pieces failed, where the claim names it: "Colour against the ring, Density". */
 const failedOn = (claim: Claim): string => (claim.failed_points ?? []).map(keptWhole).join(", ");
 
 /** As the table narrows, the day a claim was drafted stands beneath its number. */
 const DRAFTED = "early";
+
+/** And then where Books stands with its credit beneath its status, named, as the Ledger's In the books does. */
+const BOOKS = "first";
 
 const loadClaims = () => purchasingApi.claims();
 
@@ -47,8 +51,11 @@ const isOn = (claim: Claim): boolean => claim.state !== "rejected" && claim.stat
 const standingOf = (claim: Claim) =>
   claim.outcome === null ? copy.claims.states[claim.state] : copy.claims.outcomes[claim.outcome];
 
+/** Where Books stands with a claim's vendor credit, in the words its badge reads. */
+const booksOf = (claim: Claim) => booksWords(claim.books);
+
 function columnsFor(supplierOf: (id: string) => string): readonly Column<Claim>[] {
-  const [number, supplier, item, reason, status, drafted, value] = copy.claims.columns;
+  const [number, supplier, item, reason, status, books, drafted, value] = copy.claims.columns;
   return [
     { label: number, sort: (claim) => claim.number, width: "short" },
     {
@@ -64,6 +71,8 @@ function columnsFor(supplierOf: (id: string) => string): readonly Column<Claim>[
       choice: (claim) => copy.claims.reasons[claim.reason],
     },
     { label: status, sort: standingOf, choice: standingOf, width: "short" },
+    // No width: Books' words, where it refused the credit, wrap beneath the badge.
+    { label: books, sort: booksOf, choice: booksOf, givesWay: BOOKS },
     {
       label: drafted,
       sort: (claim) => claim.drafted_at,
@@ -105,7 +114,17 @@ function ClaimRow(props: { claim: Claim; supplier: string; onOpen: () => void })
         {copy.claims.reasons[claim.reason]}
         {failedOn(claim) !== "" && <CellDetail>{failedOn(claim)}</CellDetail>}
       </td>
-      <td>{standingOf(claim)}</td>
+      <td>
+        {standingOf(claim)}
+        {claim.books !== "none" && (
+          <CellDetail once={BOOKS} name={copy.claims.columns[5]}>
+            {booksOf(claim)}
+          </CellDetail>
+        )}
+      </td>
+      <td className={givesWay(BOOKS)}>
+        <BooksBadge books={claim.books} refused={claim.books_refused} />
+      </td>
       <td className={givesWay(DRAFTED)}>{plainDate(indiaDate(claim.drafted_at))}</td>
       <td className={FIGURE}>{inCurrency(worthOf(claim), claim.currency)}</td>
     </tr>

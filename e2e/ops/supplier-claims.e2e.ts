@@ -9,6 +9,7 @@ import { answer, changedBy, fails, jpeg, json, keeping, type Answers, type OpsRe
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
+import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { firstShown } from "../../packages/ui/words.ts";
 
 const ORDERS = {
@@ -42,6 +43,8 @@ const CLAIM = {
   decided_at: null,
   photo_id: null,
   failed_points: null,
+  books: "none" as const,
+  books_refused: null,
 };
 
 const PHOTO_ID = "5b0c7a8e-3f1d-4c2b-9a6e-1d2f3a4b5c6d";
@@ -192,7 +195,15 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   const sentClaim = { ...CLAIM, state: "sent" as const };
   const credited = {
     ...CLAIMS,
-    claims: [{ ...sentClaim, state: "accepted" as const, outcome: "credit" as const, credit_amount: 400 }],
+    claims: [
+      {
+        ...sentClaim,
+        state: "accepted" as const,
+        outcome: "credit" as const,
+        credit_amount: 400,
+        books: "next_sync" as const,
+      },
+    ],
   };
   const settling = changedBy({ ...CLAIMS, claims: [sentClaim] }, credited);
   await open(page, {
@@ -207,7 +218,26 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   const request = posted(page, "/api/supplier-claims/cl-1/decide");
   await claims.getByRole("button", { name: copy.claims.credited }).click();
   expect((await request).postDataJSON()).toEqual({ outcome: "credit", credit_amount: 400, note: null });
-  await expect(claims.getByRole("row").filter({ hasText: "CL-0001" })).toContainText(copy.claims.outcomes.credit);
+  const row = claims.getByRole("row").filter({ hasText: "CL-0001" });
+  await expect(row).toContainText(copy.claims.outcomes.credit);
+  await expect(row).toContainText(booksStatus.next_sync);
+});
+
+test("says Books refused a claim's vendor credit, in Books' own words", async ({ page }) => {
+  const refused = {
+    ...CLAIM,
+    state: "accepted" as const,
+    outcome: "credit" as const,
+    credit_amount: 400,
+    books: "refused" as const,
+    books_refused: "The bill this credit is applied to is void.",
+  };
+  await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [refused] }) });
+  const claims = page.getByRole("region", { name: copy.claims.title });
+  const row = claims.getByRole("row").filter({ hasText: "CL-0001" });
+  await expect(row).toContainText(booksStatus.refused);
+  await expect(row).toContainText("“The bill this credit is applied to is void.”");
+  await expectTableFits(page, claims.getByRole("table"));
 });
 
 test("claims a returned hair patch inside its warranty, and writes off another with why", async ({ page }) => {

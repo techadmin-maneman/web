@@ -12,6 +12,7 @@ import { expectTableFits, expectTotals } from "./table-fits.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { noShows } from "../../apps/ops/src/content/no-shows.ts";
 import { ledger as copy } from "../../apps/ops/src/content/ledger.ts";
+import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
 import { firstShown, tables } from "../../packages/ui/words.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
@@ -31,7 +32,8 @@ const LEDGER = {
       refunded_amount: 0,
       created_at: "2026-09-20T05:00:00.000Z",
       captured_at: "2026-09-20T05:00:00.000Z",
-      books: "waiting" as const,
+      books: "refused" as const,
+      books_refused: "Invoice INV-00412 is already paid in full.",
     },
     {
       id: "6a000000-0000-4000-8000-000000000001",
@@ -45,6 +47,7 @@ const LEDGER = {
       created_at: "2026-09-18T05:00:00.000Z",
       captured_at: "2026-09-18T05:00:00.000Z",
       books: "applied" as const,
+      books_refused: null,
     },
   ],
   more: false,
@@ -98,9 +101,10 @@ test("lists the days' payments, finds one by client, exports them, and shows the
   const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
   const rows = payments.locator("tbody tr");
   await expect(rows).toHaveCount(2);
-  await expect(payments.getByRole("row").nth(1)).toContainText(copy.books.waiting);
+  await expect(payments.getByRole("row").nth(1)).toContainText(booksStatus.refused);
+  await expect(payments.getByRole("row").nth(1)).toContainText("“Invoice INV-00412 is already paid in full.”");
   await expect(payments.getByRole("row").nth(2)).toContainText(copy.statuses.partially_refunded ?? "");
-  await expect(payments.getByRole("row").nth(2)).toContainText(copy.books.applied);
+  await expect(payments.getByRole("row").nth(2)).toContainText(booksStatus.applied);
 
   await payments.getByRole("searchbox", { name: copy.find }).fill("rohit");
   await expect(rows).toHaveCount(1);
@@ -128,7 +132,15 @@ test("adds up what was paid, less a payment that failed, and what the links woul
     payments: [
       meera,
       rohit,
-      { ...meera, id: "6a000000-0000-4000-8000-000000000003", status: "failed", amount: 900_000, captured_at: null },
+      {
+        ...meera,
+        id: "6a000000-0000-4000-8000-000000000003",
+        status: "failed",
+        amount: 900_000,
+        captured_at: null,
+        books: "none",
+        books_refused: null,
+      },
     ],
     unpaid_links: [kabir, { ...kabir, id: "6b000000-0000-4000-8000-000000000002", amount: 251_000 }],
   } satisfies OpsReply<"/api/payments/ledger">;
