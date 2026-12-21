@@ -138,6 +138,8 @@ const HANDLED: Readonly<Record<string, string>> = {
     "src/domain/dispatch/technician-roster.ts deletes only a kit, which no place hangs from",
   "stock_movements.place_id -> stock_places":
     "src/domain/dispatch/technician-roster.ts deletes only a kit, which no row names by place_id",
+  "purchase_orders.delivery_place_id -> stock_places":
+    "src/domain/dispatch/technician-roster.ts deletes only a kit, and an order is never delivered to a kit",
   "plan_lines.from_place -> stock_places":
     "src/domain/dispatch/technician-roster.ts deletes only a kit, and a plan line moves stock only between stockrooms and the warehouse",
   "plan_lines.to_place -> stock_places":
