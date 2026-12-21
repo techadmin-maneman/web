@@ -218,11 +218,16 @@ export async function sourceReads(db: D1Database): Promise<readonly SourceRead[]
     db
       .prepare(
         `SELECT key FROM alerts WHERE resolved_at IS NULL
-           AND key IN ('ad_figures:google', 'ad_figures:meta', 'site_sessions:ga4')`,
+           AND key IN ('ad_spend:google', 'ad_figures:google', 'ad_spend:meta', 'ad_figures:meta', 'site_sessions:ga4')`,
       )
       .all<{ key: string }>(),
   ]);
-  const ALERT = { google_ads: "ad_figures:google", meta_ads: "ad_figures:meta", ga4: "site_sessions:ga4" };
+  // A sign-in that fails stops at the cost read, before the ads are read, so its alert counts too.
+  const ALERTS = {
+    google_ads: ["ad_spend:google", "ad_figures:google"],
+    meta_ads: ["ad_spend:meta", "ad_figures:meta"],
+    ga4: ["site_sessions:ga4"],
+  };
   const open = new Set(alerts.results.map((alert) => alert.key));
-  return reads.results.map((read) => ({ ...read, failing: open.has(ALERT[read.source]) }));
+  return reads.results.map((read) => ({ ...read, failing: ALERTS[read.source].some((key) => open.has(key)) }));
 }

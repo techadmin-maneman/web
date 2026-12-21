@@ -222,7 +222,7 @@ interface Answer {
   }[];
   spend_days: { day: string; google_ads: number; meta_ads: number; leads: number; booked: number }[];
   sources: { day: string; channel: string; clicks: number; sessions: number | null; visitors: number }[];
-  reads: { source: string; set_up: boolean }[];
+  reads: { source: string; set_up: boolean; failing: boolean }[];
   limits: Record<string, number>;
 }
 
@@ -301,6 +301,23 @@ describe("the Marketing page's figures", () => {
       visitors: 1,
     });
     expect(figures.reads.find((read) => read.source === "ga4")?.set_up).toBe(false);
+  });
+
+  it.each([
+    ["ad_spend:google", "google_ads"],
+    ["ad_figures:google", "google_ads"],
+    ["ad_spend:meta", "meta_ads"],
+    ["ad_figures:meta", "meta_ads"],
+    ["site_sessions:ga4", "ga4"],
+  ])("marks a source failing on its open alert %s, the cost read's included", async (key, source) => {
+    await env.DB.prepare(
+      `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at)
+       VALUES (?1, ?2, 'Not read', 3, ?3, ?3)`,
+    )
+      .bind(crypto.randomUUID(), key, READ)
+      .run();
+    const reads = (await marketing()).reads;
+    expect(reads.filter((read) => read.failing).map((read) => read.source)).toEqual([source]);
   });
 
   it("sends the limits that mark an ad held back, as Settings hold them", async () => {
