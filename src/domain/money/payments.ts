@@ -128,9 +128,14 @@ async function writePayment({
   // agree, since a payment for any other figure was not priced by the hold.
   const heldPrice = "FROM slot_holds WHERE razorpay_order_id = ?4 AND amount = ?6";
   // An advance's link gives its payment the link's notes: kept as an advance from the first event heard, so the Books
-  // sync never takes it for a visit's before the link's own event lands.
-  const advanceLink = "(SELECT id FROM advance_links WHERE id = ?16 AND person_id = ?2)";
-  await db
+  // sync never takes it for a visit's before the link's own event lands. A client writes the notes of a Checkout
+  // payment, so the note counts only for the link's own amount, never on one of our orders, and on a link not paid by
+  // another payment.
+  const advanceLink = `(SELECT id FROM advance_links WHERE id = ?16 AND person_id = ?2 AND amount = ?6
+    AND (razorpay_payment_id IS NULL OR razorpay_payment_id = ?5)
+    AND NOT EXISTS (SELECT 1 FROM slot_holds WHERE razorpay_order_id = ?4)
+    AND NOT EXISTS (SELECT 1 FROM fit_approvals WHERE razorpay_order_id = ?4))`;
+  const upsert = db
     .prepare(
       `INSERT INTO payments (id, person_id, appointment_id, razorpay_order_id, razorpay_payment_id, amount, currency,
          method, vpa_hash, card_network, status, captured_at, created_at, updated_at, amount_ex_gst, gst_percent,
@@ -170,8 +175,18 @@ async function writePayment({
       at,
       RANK[status],
       typeof notes.advance_link_id === "string" ? notes.advance_link_id : null,
+    );
+  // A captured advance marks its link paid in the same write, so a link whose own paid event never comes is not
+  // offered to the client again.
+  const linkPaid = db
+    .prepare(
+      `UPDATE advance_links SET razorpay_payment_id = ?1, paid_at = ?2, updated_at = ?2
+       WHERE id = (SELECT advance_link_id FROM payments
+         WHERE razorpay_payment_id = ?1 AND kind = 'advance' AND status = 'captured')
+         AND paid_at IS NULL`,
     )
-    .run();
+    .bind(payment.id, at);
+  await db.batch([upsert, linkPaid]);
   return personId;
 }
 

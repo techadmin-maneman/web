@@ -8,7 +8,7 @@ import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { PAYMENT_LINKS } from "../../../src/policy/pay-by-link.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
-import { aPackage } from "../fixtures/index.ts";
+import { aHold, anAdvance, aPackage } from "../fixtures/index.ts";
 import { appFor, captureLogs, deliverRazorpay, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 
@@ -234,6 +234,11 @@ describe("an advance link", () => {
     expect((await deliverRazorpay(captured)).status).toBe(200);
     const kept = () => env.DB.prepare("SELECT kind, advance_link_id FROM payments").all();
     expect((await kept()).results).toEqual([{ kind: "advance", advance_link_id: advance?.id }]);
+    // The link is paid by its capture alone, so a link whose paid event never comes is not offered again.
+    const link = await env.DB.prepare("SELECT razorpay_payment_id, paid_at FROM advance_links").first();
+    expect(link).toEqual({ razorpay_payment_id: "pay_advance_1", paid_at: NOW.toISOString() });
+    await env.DB.prepare("UPDATE advance_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    expect((await (await fromConsole()).json<Sent>()).outcome).toBe("open");
     expect((await deliverRazorpay(paid)).status).toBe(200);
     expect((await kept()).results).toEqual([{ kind: "advance", advance_link_id: advance?.id }]);
   });
@@ -254,6 +259,41 @@ describe("an advance link", () => {
     expect((await deliverRazorpay(captured)).status).toBe(200);
     const kept = await env.DB.prepare("SELECT kind, advance_link_id FROM payments").all();
     expect(kept.results).toEqual([{ kind: "visit", advance_link_id: null }]);
+  });
+
+  // A client writes a Checkout payment's notes: naming their own advance there must not make a visit's payment the
+  // advance, nor the advance paid.
+  it("keeps the client's own Checkout payment naming their advance a visit's, and the advance unpaid", async () => {
+    await recommends("natural");
+    await fromConsole();
+    const [advance] = (await advances()).results;
+    const amount = advance?.amount ?? 0;
+    await aHold({ person_id: PERSON, technician_id: SAMEER, razorpay_order_id: "order_hold_1", amount });
+    const notes = { advance_link_id: advance?.id, person_id: PERSON };
+    const paid = linkPaid({ id: "plink_other", reference_id: "other" }, amount).payload.payment.entity;
+    const captured = (payment: object) => ({
+      entity: "event",
+      event: "payment.captured",
+      contains: ["payment"],
+      payload: { payment: { entity: { ...paid, notes, ...payment } } },
+    });
+    // On one of our orders, and with no order for another amount.
+    await deliverRazorpay(captured({ id: "pay_checkout_1", order_id: "order_hold_1" }));
+    await deliverRazorpay(captured({ id: "pay_checkout_2", order_id: undefined, amount: amount + 100 }));
+    const kept = await env.DB.prepare("SELECT kind, advance_link_id FROM payments ORDER BY razorpay_payment_id").all();
+    expect(kept.results).toEqual([
+      { kind: "visit", advance_link_id: null },
+      { kind: "visit", advance_link_id: null },
+    ]);
+    const link = await env.DB.prepare("SELECT razorpay_payment_id, paid_at FROM advance_links").first();
+    expect(link).toEqual({ razorpay_payment_id: null, paid_at: null });
+  });
+
+  it("counts only the payment its link was paid by", async () => {
+    await recommends("natural");
+    await anAdvance({ person_id: PERSON, razorpay_payment_id: "pay_link" }, { razorpay_payment_id: "pay_noted" });
+    await env.DB.prepare("UPDATE advance_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    expect((await (await fromConsole()).json<Sent>()).outcome).toBe("sent");
   });
 });
 

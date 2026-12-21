@@ -44,8 +44,12 @@ export interface AdvanceAsked {
   readonly sentBy: string;
 }
 
-/** In SQL, the payment `p` an advance that still counts: captured, and nothing of it given back or on its way. */
-const KEPT_ADVANCE = `p.kind = 'advance' AND p.status = 'captured' AND ${GIVEN_BACK} = 0`;
+/**
+ * In SQL, the payment `p` of the advance link `a` that still counts: the one its link was paid by, captured, and
+ * nothing of it given back or on its way.
+ */
+const KEPT_ADVANCE = `p.kind = 'advance' AND p.razorpay_payment_id = a.razorpay_payment_id AND p.status = 'captured'
+  AND ${GIVEN_BACK} = 0`;
 
 /**
  * In SQL over the advance link `a`, a hold not yet booked that a payment may land on is priced net of it: at Checkout,
