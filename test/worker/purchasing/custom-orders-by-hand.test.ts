@@ -122,9 +122,15 @@ describe("a custom order for a client whose first fit is paid", () => {
   });
 
   it("is read on the server when it is raised: a fit paid in the app counts, a waived or cancelled one does not", async () => {
-    // The first fit cancelled: its payment no longer makes the order free.
-    await fitPaid();
-    await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(JOB).run();
+    // Its payment refunded in full, or the fit deleted, or cancelled: the order is no longer free.
+    await fitPaid("refunded");
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE payments SET status = 'captured' WHERE appointment_id = ?1").bind(JOB).run();
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?2 WHERE id = ?1").bind(JOB, NOW.toISOString()).run();
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE appointments SET deleted_at = NULL, status = 'cancelled' WHERE id = ?1")
+      .bind(JOB)
+      .run();
     expect((await orders()).first_fit_paid_at).toBeNull();
     expect(await codeOf(await raise(0))).toMatchObject({ code: "invalid_request", fields: ["amount"] });
     // A one visit: the fit approved and paid in the app (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
