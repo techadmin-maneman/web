@@ -90,6 +90,20 @@ describe("a lead's chat waiting on us", () => {
   });
 });
 
+describe("a lead marked lost", () => {
+  it("takes their tasks off the board as marked lost, by whoever marked them", async () => {
+    const id = await aFormLead(400);
+    expect(await tasks("lead_to_contact")).toEqual([id]);
+
+    expect((await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price" })).status).toBe(204);
+
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "lead_to_contact", subject_id: id, how: "marked_lost", closed_by: NEHA },
+    ]);
+  });
+});
+
 describe("a chat waiting on us from a lead nobody has", () => {
   it("leaves Care's board when a call with them is logged after their last message", async () => {
     const id = await aFormLead(400);
