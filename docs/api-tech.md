@@ -5764,6 +5764,164 @@ Text a one visit's client its payment link again, from the visit's close
 }
 ```
 
+### POST /api/tech/jobs/{id}/advance-link
+
+Send the visit's client an advance link for a share of their recommended hair system's fit price
+
+**200**: What sending it came to
+
+```json
+{
+  "$ref": "#/components/schemas/AdvanceSent"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive: ops switched the technician off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such job of this technician's
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: Razorpay did not make the link; try again in a minute
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/tech/jobs/{id}/finish-ask
 
 Suggest to ops how to finish a visit left partly done, or not fitted
@@ -13731,6 +13889,38 @@ One of the client's try-on looks, under the card's own unlock, never cached
   },
   "required": [
     "outcome"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AdvanceSent
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "no_system",
+        "open",
+        "unpriced"
+      ],
+      "description": "sent: Razorpay made the link and it went to the client, for the amount; no_system: the client has no hair system recommended, so nothing was sent; open: another advance link of theirs is open, or paid and not refunded; unpriced: the recommended hair system has no price today."
+    },
+    "amount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the share in Settings of the fit's price today. Null when nothing was sent."
+    }
+  },
+  "required": [
+    "outcome",
+    "amount"
   ],
   "additionalProperties": false
 }

@@ -20030,6 +20030,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients/{id}/advance-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the client an advance link for a share of their recommended hair system's fit price
+         * @description The amount is worked out here from Settings and the price today; any amount sent is not read.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The client's ID. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What sending it came to */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdvanceSent"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required, or not_permitted */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such client, or they are erased */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description unavailable: Razorpay did not make the link; try again in a minute */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unavailable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payment-links/{id}/resend": {
         parameters: {
             query?: never;
@@ -41406,6 +41520,15 @@ export interface components {
              * @description With an amount: the key the console's drawer made once, when it opened. A part refund pressed again from the same drawer shares it, so Razorpay makes it once.
              */
             key?: string;
+        };
+        AdvanceSent: {
+            /**
+             * @description sent: Razorpay made the link and it went to the client, for the amount; no_system: the client has no hair system recommended, so nothing was sent; open: another advance link of theirs is open, or paid and not refunded; unpriced: the recommended hair system has no price today.
+             * @enum {string}
+             */
+            outcome: "sent" | "no_system" | "open" | "unpriced";
+            /** @description In paise, with GST: the share in Settings of the fit's price today. Null when nothing was sent. */
+            amount: number | null;
         };
         PaymentLinkResent: {
             /**

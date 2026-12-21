@@ -1,12 +1,15 @@
 // What the technician does from a closed visit (docs/decisions/0246-closed-and-sent-back.md): text a one visit's
-// payment link to the client again, three times a day at most, and suggest how to finish a visit left partly done.
-// Each is for the technician's own visit alone.
+// payment link to the client again, three times a day at most, send the client an advance on their fit
+// (docs/decisions/0429-an-advance-on-the-fit.md), and suggest how to finish a visit left partly done. Each is for the
+// technician's own visit alone.
 
 import { z } from "@hono/zod-openapi";
 import { techRoute } from "../../http/session-routes.ts";
 import type { App } from "../../http/context.ts";
 import { workableJob } from "../../domain/field/workable-job.ts";
 import { linkOfVisit, resendLink } from "../../domain/money/payment-links.ts";
+import { sendAdvanceLink } from "../../domain/money/advance-links.ts";
+import { AdvanceSentSchema } from "../schemas/advance-link.ts";
 import { takeOne } from "../../domain/sign-in/rate-limit.ts";
 import { askToFinish } from "../../domain/visits/finish-asks.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -46,6 +49,20 @@ const resendRoute = techRoute({
     404: errorResponse("not_found: no such job of this technician's, or no payment link on it"),
     429: errorResponse("rate_limited: texted three times today already"),
     503: errorResponse("unavailable: Razorpay did not answer; try again in a minute"),
+  },
+});
+
+const advanceRoute = techRoute({
+  method: "post",
+  path: "/api/tech/jobs/{id}/advance-link",
+  summary: "Send the visit's client an advance link for a share of their recommended hair system's fit price",
+  description: "The amount is worked out here from Settings and the price today; any amount sent is not read.",
+  request: { params: jobId },
+  responses: {
+    200: { description: "What sending it came to", ...json(AdvanceSentSchema) },
+    401: errorResponse("session_required; device_revoked; technician_inactive: ops switched the technician off"),
+    404: errorResponse("not_found: no such job of this technician's"),
+    503: errorResponse("unavailable: Razorpay did not make the link; try again in a minute"),
   },
 });
 
@@ -99,6 +116,16 @@ export function registerTechCloseActions(app: App): void {
     const actor = { kind: "technician", id: technicianOf(c).technicianId } as const;
     await logIfNothingSent(c, { actor, link, outcome });
     return c.json({ outcome }, 200);
+  });
+
+  app.openapi(advanceRoute, async (c) => {
+    const job = await workableJob(c.env.DB, c.req.valid("param").id);
+    const { technicianId } = technicianOf(c);
+    if (job?.technicianId !== technicianId) return refuse(c, "not_found");
+    const asked = { personId: job.personId, appointmentId: job.id, sentBy: technicianId };
+    const sent = await sendAdvanceLink(c.env.DB, linkDepsOf(c), asked, c.var.deps.now());
+    if (sent.kind === "not_found" || sent.kind === "unavailable") return refuse(c, sent.kind);
+    return c.json({ outcome: sent.kind, amount: sent.kind === "sent" ? sent.amount : null }, 200);
   });
 
   app.openapi(finishRoute, async (c) => {
