@@ -319,6 +319,25 @@ describe("a custom order's money, wherever it goes", () => {
     });
   });
 
+  it("paid, drafts nothing where it is cancelled while its stock code is found", async () => {
+    const [order] = (await (await raise()).json<Orders>()).orders;
+    const id = order?.id ?? "";
+    await env.DB.prepare("UPDATE custom_orders SET state = 'paid', paid_at = ?2 WHERE id = ?1")
+      .bind(id, NOW.toISOString())
+      .run();
+    // Ops cancel it the moment before the draft's writes land.
+    const cancelledFirst: D1Database = Object.assign(Object.create(env.DB) as D1Database, {
+      batch: async (statements: D1PreparedStatement[]) => {
+        await env.DB.prepare("UPDATE custom_orders SET state = 'cancelled' WHERE id = ?1").bind(id).run();
+        return env.DB.batch(statements);
+      },
+    });
+    const written = { actor: { kind: "system", id: "custom-order" }, requestId: "cancelled", now: NOW } as const;
+    expect(await draftCustomOrderPo(cancelledFirst, id, written)).toBe(false);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM purchase_orders").first<number>("n")).toBe(0);
+    expect(await env.DB.prepare("SELECT po_id FROM custom_orders WHERE id = ?1").bind(id).first("po_id")).toBeNull();
+  });
+
   it("paid, tells ops to order its piece by hand where its purchase order could not be drafted", async () => {
     const [order] = (await (await raise()).json<Orders>()).orders;
     // Its hair system is no longer sold, so no stock code can be made to its spec.
