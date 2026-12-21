@@ -8,8 +8,8 @@
 ## Means
 
 A dye can be added to any service visit, first fit or replacement, at booking or on the day, at a price and length ops
-set. Added at booking it lengthens the slot and joins the booking's payment; added on the day it is paid by link at
-close. It uses dye from the technician's kit and shows as its own line on the Books invoice.
+set. Added at booking it lengthens the slot and joins the booking's payment; added on the day the client agrees to it in
+their app and is sent a payment link as they agree. It uses dye from the technician's kit and shows as its own line on the Books invoice.
 
 ## Now
 
@@ -26,8 +26,9 @@ close. It uses dye from the technician's kit and shows as its own line on the Bo
 - It can be added to any service visit, first fit or replacement: at booking by the client in the app or on the site,
   or by ops in the console, and by the technician during the visit.
 - Added at booking, the slot grows by the dye's minutes and its price is added to the booking's payment.
-- Added on the day, the client pays by link when the visit closes, sent with the existing pay-by-link template
-  (`payment_link_v1`, ADR 0300), so no new template. It is always allowed; if it runs into the
+- Added on the day, the client agrees to it in their app and its payment link goes as they agree, as a demo changed
+  to a service is paid, sent with the existing pay-by-link template (`payment_link_v1`, ADR 0300), so no new template.
+  Not agreed by the close, there is no dye and nothing is owed. It is always allowed; if it runs into the
   technician's next job, ops get an alert that the next client may be kept waiting.
 - A visit covered by a credit or a free visit covers the dye too.
 - Each dye takes dye out of the technician's kit as a consumable, and low stock is flagged like other consumables.
@@ -61,5 +62,5 @@ close. It uses dye from the technician's kit and shows as its own line on the Bo
 ## Open
 
 - Build order: PR 7 of the plan, with asks 31 and 38; needs PR 6 merged first.
-- Default: the on-the-day dye link reuses the existing pay-by-link close-out template (`payment_link_v1`); no new
+- Default: the on-the-day dye link reuses the existing pay-by-link template (`payment_link_v1`); no new
   template goes to MSG91, and the flows screen (PR 16) does not wait on this one.
