@@ -6,7 +6,8 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { fitPaid, payForFit } from "../../../src/domain/money/fit-approvals.ts";
+import { clientFitApproval, fitPaid, payForFit } from "../../../src/domain/money/fit-approvals.ts";
+import { amountOff, discounted } from "../../../src/policy/discount-codes.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { aPerson } from "../fixtures/index.ts";
@@ -154,6 +155,39 @@ describe("add-ons on a consultation and fit, at the visit", () => {
     expect(await fitPaid(env.DB, late, NOW)).toBe("off_its_order");
     const after = await payForFit(env.DB, payments, given);
     expect(after).toMatchObject({ kind: "pay", amount: NATURAL.amount + 50_000 });
+  });
+
+  it("show on the client's approval under a code in percent at what Books sells them for, its share off", async () => {
+    const payments = createStubPayments();
+    const job = await oneVisit({ payments }, { payBeforeFit: true });
+    await dyeSet();
+    await bookedWithDye();
+    await job.workTo("piece");
+    await job.post(`/api/tech/jobs/${JOB}/fit-approval`, { product: NATURAL.tier }, "event-ask-01");
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
+           once_per_client, created_by, created_at)
+         VALUES ('TENOFF', 'TENOFF', 'percent', 10, 1, 1, 1, 0, 'ops@example.test', ?1)`,
+      ).bind(NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+         VALUES ('u1', 'TENOFF', ?1, ?2, 'client', ?1, ?3)`,
+      ).bind(PERSON, JOB, NOW.toISOString()),
+    ]);
+    const tenOff = { kind: "percent", value: 10, cap: null } as const;
+    const less = (price: { amount: number; amount_ex_gst: number; gst_percent: number }) =>
+      discounted(price, amountOff(tenOff, price.amount_ex_gst)).amount;
+    const approval = await clientFitApproval(env.DB, JOB);
+    const prices = approval?.add_ons.map((addOn) => addOn.price.amount);
+    expect(prices).toEqual([
+      less({ amount: 80_000, amount_ex_gst: 76_190, gst_percent: 5 }),
+      less({ amount: 50_000, amount_ex_gst: 47_619, gst_percent: 5 }),
+    ]);
+    // The hair system and its service visit hold the rest of what is paid.
+    const parts = approval?.parts;
+    const sold = (prices ?? []).reduce((sum, amount) => sum + amount, 0);
+    expect((parts?.hair_system.amount ?? 0) + (parts?.service_visit.amount ?? 0) + sold).toBe(approval?.price?.amount);
   });
 
   it("show on the client's approval each on its own line, inside the price they pay", async () => {
