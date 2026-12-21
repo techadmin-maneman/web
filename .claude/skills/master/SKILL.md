@@ -21,7 +21,10 @@ Run `node scripts/dev/planner-workers.ts status` and read the plan: `PLAN.md` on
 worker, go to step 4 first, then come back for any new asks. `wait` tells of each thing once, so act on what `status`
 shows as well:
 
-- **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 8, the last: treat that as **stuck**.
+- **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 40, the last, or two runs in a
+  row have handed over with nothing committed: `wait` reports either as **stuck**.
+- **stuck**, with `handover`: `wait` reported it stuck already and will not again. Treat it as step 4's **stuck**
+  event: start it again only on the owner's word.
 - **ended**, with `pr-open`: do step 4's **pr-open** line for it if it is still open, then "Pull requests on their way".
 - **ended**, with `question`, `stuck`, `building` or `unknown`: treat it as step 4's event of that name (the last two are
   **ended**), as an earlier session may have ended before it told the owner.
@@ -56,15 +59,16 @@ request of its own, so go straight on to step 3.
 ## 3. Start workers
 
 At most two workers run at once, each with its own Claude Code run, so the owner's weekly limit lasts; three only if the
-owner asks (`launch` with `--max 3`). One that has handed over keeps its place.
+owner asks (`launch` with `--max 3`). One that has handed over keeps its place, unless `status` shows it **stuck**.
 For each pull request in the plan that has not started and whose Needs first have merged, lowest number first, while
 fewer than two run (not started, as `/planner` step 1.3 says: no `../web-pr-<n>`, and no pull request from its branch in
 any state; the plan keeps the rows of those merged and closed):
 
 1. Follow `/pr start <n>` steps 1 to 5 in `.claude/skills/pr/SKILL.md` (its step 6 is skipped under `/master`).
 2. `node scripts/dev/planner-workers.ts launch ../web-pr-<n>`. It runs `/pr` there as a headless Claude Code run
-   (Opus 5.5 at its standard context, auto mode, any prompt refused rather than waited on) and logs it to
-   `.handoff-logs/`.
+   (Opus 5.5, auto mode, any prompt refused rather than waited on, no MCP server) and logs it to `.handoff-logs/`.
+   Each run gets its context budget from its run count (`PLANNER_BUDGET`: 110k, then 165k from run 11, 330k from 21,
+   660k from 31) and hands over when `~/.claude/scripts/context-used.mjs` says it has used it (`/pr` step 6).
 
 If the launch fails because Claude Code refuses the mode or the folder, tell the owner what it printed and stop
 starting workers: never change their settings or permissions yourself.
