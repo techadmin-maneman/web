@@ -32,6 +32,12 @@ import {
   did,
 } from "./books-sync-fixtures.ts";
 
+/** Books' refusal kept on the payment, in its words. */
+const refused = () =>
+  env.DB.prepare("SELECT books_refused FROM payments WHERE id = ?1")
+    .bind(PAYMENT)
+    .first<string | null>("books_refused");
+
 /** What the pass told ops. */
 let told: string[];
 
@@ -162,8 +168,13 @@ describe("payments and refunds", () => {
           `hour. ${PAYMENTS_TAB}`,
       ]);
 
+      expect(await refused()).toBe("customer inactive");
+
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000));
       expect(told).toHaveLength(1);
+
+      await pass(createStubBooks(), "books-customer-9", later(2 * RECHECK_AFTER_MS + 2000));
+      expect(await refused()).toBeNull();
     });
 
     it("logs any other failure, leaves that payment an hour, and carries on with the next", async () => {
@@ -330,6 +341,18 @@ describe("payments and refunds", () => {
       expect(told).toEqual([
         `Books refused payment ${PAYMENT} against invoice inv-41, saying "amount exceeds balance". Set it against the invoice in Books by hand. ${PAYMENTS_TAB}`,
       ]);
+      expect(await refused()).toBe("amount exceeds balance");
+    });
+
+    it("keeps no refusal on a payment for a failure that is not Books refusing it", async () => {
+      await payment();
+      await invoiced("inv-41");
+      const books = {
+        ...booksWith(sent()),
+        applyToInvoice: () => Promise.reject(new ZohoError(502, "BAD_GATEWAY", "try later")),
+      };
+      await pass(books, "books-customer-9");
+      expect(await refused()).toBeNull();
     });
 
     it("tries again in an hour when Books fails to apply a payment for any other reason", async () => {

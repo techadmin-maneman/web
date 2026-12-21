@@ -3,6 +3,7 @@
 
 import type { GstRegistration } from "../../config/gst.ts";
 import { failureReason, type Logger } from "../../log.ts";
+import { isRefusal } from "../../providers/provider-error.ts";
 import type { BooksProvider } from "../../providers/books/index.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import type { BillAccounts } from "./books-bills.ts";
@@ -90,9 +91,39 @@ function linkOf(record: FailedRecord): string {
   return aboutTheCustomer ? `/clients/${record.personId}` : paymentsTab(record.personId);
 }
 
-/** Tells ops a record did not reach Books: Books' refusal at once, any other failure on its third time. */
-export const tellFailure = (pass: Pass, record: FailedRecord, error: unknown): Promise<void> =>
-  tellPassFailure(
+const ON_PAYMENT = {
+  keep: "UPDATE payments SET books_refused = ?2 WHERE id = ?1",
+  clear: "UPDATE payments SET books_refused = NULL WHERE id = ?1 AND books_refused IS NOT NULL",
+};
+
+/** Where Books' refusal of the record is kept, for the console to quote; null where nothing shows it. */
+const REFUSAL_KEPT: Readonly<Record<FailedRecord["kind"], { readonly keep: string; readonly clear: string } | null>> = {
+  customer: null,
+  customer_update: null,
+  payment: ON_PAYMENT,
+  apply: ON_PAYMENT,
+  refund: null,
+  vendor: null,
+  bill: {
+    keep: "UPDATE receipts SET books_refused = ?2 WHERE id = ?1",
+    clear: "UPDATE receipts SET books_refused = NULL WHERE id = ?1 AND books_refused IS NOT NULL",
+  },
+  credit: {
+    keep: "UPDATE supplier_claims SET books_refused = ?2 WHERE id = ?1",
+    clear: "UPDATE supplier_claims SET books_refused = NULL WHERE id = ?1 AND books_refused IS NOT NULL",
+  },
+  settlement: null,
+  kept: ON_PAYMENT,
+};
+
+/**
+ * Tells ops a record did not reach Books: Books' refusal at once, any other failure on its third time. A refusal is
+ * also kept on the record, in Books' words.
+ */
+export async function tellFailure(pass: Pass, record: FailedRecord, error: unknown): Promise<void> {
+  const kept = REFUSAL_KEPT[record.kind];
+  if (kept !== null && isRefusal(error)) await pass.db.prepare(kept.keep).bind(record.id, error.said).run();
+  await tellPassFailure(
     pass,
     {
       event: `books_${record.kind}`,
@@ -106,8 +137,12 @@ export const tellFailure = (pass: Pass, record: FailedRecord, error: unknown): P
     },
     error,
   );
-/** Once a record goes through, whatever was told about it is over. */
+}
+
+/** Once a record goes through, whatever was told about it is over, and so is Books' refusal kept on it. */
 export async function closeFailures(pass: Pass, record: FailedRecord): Promise<void> {
+  const kept = REFUSAL_KEPT[record.kind];
+  if (kept !== null) await pass.db.prepare(kept.clear).bind(record.id).run();
   await pass.deps.resolveAlert(`books_${record.kind}_refused:${record.id}`);
   await pass.deps.resolveAlert(`books_${record.kind}_failed:${record.id}`);
 }
