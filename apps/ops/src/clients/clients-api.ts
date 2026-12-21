@@ -78,6 +78,10 @@ export const clientsApi = {
   cancelCustomOrder: (id: string) => client.post("/api/custom-orders/{id}/cancel", { path: { id } }),
   refundCustomOrder: (id: string, reason: Sent<paths["/api/custom-orders/{id}/refund"]["post"]>["reason"]) =>
     client.post("/api/custom-orders/{id}/refund", { path: { id }, body: { reason } }),
+  recordCustomOrderPayment: (id: string, body: Sent<paths["/api/custom-orders/{id}/payment"]["post"]>) =>
+    client.post("/api/custom-orders/{id}/payment", { path: { id }, body }),
+  refundCustomOrderByHand: (id: string, body: Sent<paths["/api/custom-orders/{id}/refund-by-hand"]["post"]>) =>
+    client.post("/api/custom-orders/{id}/refund-by-hand", { path: { id }, body }),
   /** Every client in the caller's cities, narrowed by where they stand and city, a page at a time. */
   clientList: (query: ClientListQuery) => client.get("/api/clients", { query }),
   /** A client's 14 days of windows for a kind of visit, who is free in each, and how it would be paid. */

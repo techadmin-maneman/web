@@ -283,6 +283,9 @@ export const AUDIT_ACTIONS = [
   "custom_order.raise",
   "custom_order.cancel",
   "custom_order.refund",
+  // A custom order's payment, or its refund, made outside Razorpay and recorded by ops.
+  "custom_order.payment_record",
+  "custom_order.refund_record",
   "payment.refund",
   // A payment's or a custom order's refund Razorpay gave no answer to: it may have been made all the same.
   "payment.refund_unanswered",

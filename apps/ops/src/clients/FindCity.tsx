@@ -21,10 +21,12 @@ interface FindProps {
   readonly control: FieldControl;
   readonly draft: CityDraft;
   readonly onDraft: (next: CityDraft) => void;
-  /** Whether we may message them as we launch somewhere. */
-  readonly hears: boolean;
+  /** Whether we may message them as we launch somewhere; null where who they are is not known yet. */
+  readonly hears: boolean | null;
   /** The cities they wait for already, by a pincode or by the city alone. */
   readonly waitsIn: readonly string[];
+  /** Among a form's other boxes: the keyboard stays where it is, and the cities open over the page as the box is used. */
+  readonly inForm?: boolean;
 }
 
 type Cities = Extract<Awaited<ReturnType<typeof clientsApi.citiesToFind>>, { ok: true }>["body"];
@@ -64,12 +66,20 @@ function groupsOf(cities: Cities, typed: string, choose: (name: string, waits: b
   ];
 }
 
-function Find({ cities, control, draft, onDraft, hears, waitsIn }: FindProps & { readonly cities: Cities }) {
+function Find({
+  cities,
+  control,
+  draft,
+  onDraft,
+  hears,
+  waitsIn,
+  inForm = false,
+}: FindProps & { readonly cities: Cities }) {
   const box = useRef<HTMLInputElement>(null);
   // The row gives the keyboard to its box as it opens, and this one comes after it.
   useEffect(() => {
-    box.current?.focus();
-  }, []);
+    if (!inForm) box.current?.focus();
+  }, [inForm]);
   const { text, chosen } = draft;
   return (
     <>
@@ -83,9 +93,10 @@ function Find({ cities, control, draft, onDraft, hears, waitsIn }: FindProps & {
           onDraft({ text: name, chosen: { name, waits } });
         })}
         none={copy.none}
-        open={chosen === null}
+        {...(inForm && chosen === null ? {} : { open: chosen === null })}
         control={control}
         inputRef={box}
+        className={inForm ? styles.inForm : undefined}
       />
       {chosen?.waits === true && (
         <p className={styles.willDo} role="status">

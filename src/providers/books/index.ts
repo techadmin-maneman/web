@@ -66,7 +66,7 @@ export interface BooksPdf {
 export interface NewBooksPayment {
   readonly customerId: string;
   /** How the client paid, as Books names it in its payment modes: the receipt prints it. */
-  readonly mode: "Razorpay" | "UPI";
+  readonly mode: "Razorpay" | "UPI" | "Bank Transfer" | "Cash";
   readonly amount: number;
   /** India's calendar date it was taken. */
   readonly date: string;
@@ -83,11 +83,14 @@ export interface NewBooksPayment {
   readonly depositAccountId: string | null;
 }
 
-/** Money given back from a recorded payment, from the account Razorpay holds our money in. Amounts in paise. */
+/**
+ * Money given back from a recorded payment, from the account Razorpay holds our money in, or the bank's for a refund
+ * paid back by hand. Amounts in paise.
+ */
 export interface NewBooksRefund {
   readonly amount: number;
   readonly date: string;
-  /** Razorpay's refund ID. */
+  /** Razorpay's refund ID, or the bank's reference marked `manual:`. */
   readonly reference: string;
   readonly description: string;
   readonly fromAccountId: string;

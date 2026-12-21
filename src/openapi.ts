@@ -85,7 +85,7 @@ const DOCUMENTATION_CONFIG: StaticConfig = {
     devRoutes: false,
     push: null,
     conversions: { testMode: true, meta: null, google: null, ga4: null, sendsFrom: null },
-    adSpend: { google: null, meta: null },
+    adSpend: { google: null, meta: null, ga4: null },
     instagram: null,
   },
 };

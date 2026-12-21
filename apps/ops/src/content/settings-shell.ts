@@ -33,6 +33,7 @@ export const settingsPageNames = {
   "try-on": "Try-on",
   leads: "Leads",
   cohorts: "Cohorts",
+  marketing: "Marketing",
   words: "Words",
   "care-team": "Care team",
   "care-hours": "Care hours",

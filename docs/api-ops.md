@@ -8179,7 +8179,7 @@ Request body:
 }
 ```
 
-**409**: refund_not_due: the reason given does not hold, or the order is refunded already
+**409**: refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already
 
 ```json
 {
@@ -8373,7 +8373,7 @@ The client's custom orders, and the suppliers one may be raised with
 
 ### POST /api/clients/{id}/custom-orders
 
-A custom order raised to the client's profile, and its payment link sent
+A custom order raised to the client's profile, and its payment link sent; free and ordered at once for a client with a paid first fit
 
 Request body:
 
@@ -8391,7 +8391,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names profile for a hair profile missing part of the spec, or supplier_id for no active supplier
+**400**: invalid_request: fields names profile for a hair profile missing part of the spec, supplier_id for no active supplier, or amount for 0 where the client has no paid first fit
 
 ```json
 {
@@ -8793,6 +8793,336 @@ A custom order not yet paid, cancelled, and its link with it
               "type": "string",
               "enum": [
                 "order_state"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/custom-orders/{id}/payment
+
+A custom order's payment made outside Razorpay, recorded: its receipt sent and its purchase order drafted
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CustomOrderPayment"
+}
+```
+
+**200**: The client's custom orders, and the suppliers one may be raised with
+
+```json
+{
+  "$ref": "#/components/schemas/ClientCustomOrders"
+}
+```
+
+**400**: invalid_request: fields names amount for any but the order's price, or paid_on for a day ahead or before it was raised
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, or custom order, within the reader's places
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: order_state: the order is not awaiting payment; reference_used: that reference is recorded against another payment
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "order_state",
+                "reference_used"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/custom-orders/{id}/refund-by-hand
+
+A custom order paid by hand, its whole price paid back from the bank, recorded
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CustomOrderHandRefund"
+}
+```
+
+**200**: The client's custom orders, and the suppliers one may be raised with
+
+```json
+{
+  "$ref": "#/components/schemas/ClientCustomOrders"
+}
+```
+
+**400**: invalid_request: fields names refunded_on for a day ahead or before it was paid
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, or custom order, within the reader's places
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: refund_not_due: the reason given does not hold, the order was not paid by hand, or it is refunded already; reference_used: that reference is recorded against another refund
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "refund_not_due",
+                "reference_used"
               ]
             }
           },
@@ -16043,6 +16373,176 @@ Spend, leads, consultations, first fits and their revenue by channel, for a week
 }
 ```
 
+### GET /api/growth/marketing/people
+
+The people behind a row's count in the days, the latest to join first
+
+**200**: The people
+
+```json
+{
+  "$ref": "#/components/schemas/MarketingPeople"
+}
+```
+
+**400**: invalid_request: from is after to
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### GET /api/growth/marketing
+
+What each channel, campaign and ad cost and brought, against as many days before
+
+**200**: The figures
+
+```json
+{
+  "$ref": "#/components/schemas/Marketing"
+}
+```
+
+**400**: invalid_request: from is after to
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/leads/call
 
 Take a lead on a call: a new number is a person and a phone lead, a known one a touch of theirs
@@ -16063,7 +16563,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names city for none of ours
+**400**: invalid_request: fields names city for none that may be set
 
 ```json
 {
@@ -59750,6 +60250,21 @@ Request body:
               "null"
             ]
           },
+          "paid_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "free",
+              "razorpay",
+              "upi",
+              "bank_transfer",
+              "cash",
+              null
+            ],
+            "description": "How it was paid: free with the client's paid first fit, by its link, or by hand; null until paid."
+          },
           "po_number": {
             "type": [
               "integer",
@@ -59794,6 +60309,7 @@ Request body:
           "short_url",
           "link_sent_at",
           "paid_at",
+          "paid_by",
           "po_number",
           "po_id",
           "piece_at",
@@ -59826,12 +60342,20 @@ Request body:
     "profile_ready": {
       "type": "boolean",
       "description": "Whether the client's hair profile holds every part of the spec an order is made to."
+    },
+    "first_fit_paid_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When the client's first fit was paid, so an order raised now is free and ordered at once; null for a client who pays."
     }
   },
   "required": [
     "orders",
     "suppliers",
-    "profile_ready"
+    "profile_ready",
+    "first_fit_paid_at"
   ]
 }
 ```
@@ -59877,9 +60401,9 @@ Request body:
     },
     "amount": {
       "type": "integer",
-      "minimum": 100,
+      "minimum": 0,
       "maximum": 100000000,
-      "description": "What the client pays, in paise."
+      "description": "What the client pays, in paise: at least 100, or 0 for a client with a paid first fit. Kept as 0 for one whatever is sent."
     },
     "promised_on": {
       "type": [
@@ -59913,6 +60437,79 @@ Request body:
     "amount",
     "promised_on",
     "note"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CustomOrderPayment
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amount": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 100000000,
+      "description": "What the client paid, in paise: the order's price and no other."
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "upi",
+        "bank_transfer",
+        "cash"
+      ]
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{3,59}$",
+      "description": "The bank's, the UPI app's or the cash receipt's reference, kept in capitals."
+    },
+    "paid_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "amount",
+    "method",
+    "reference",
+    "paid_on"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CustomOrderHandRefund
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "not_ordered",
+        "late",
+        "failed_check"
+      ]
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{3,59}$",
+      "description": "The bank's, the UPI app's or the cash receipt's reference, kept in capitals."
+    },
+    "refunded_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "reason",
+    "reference",
+    "refunded_on"
   ],
   "additionalProperties": false
 }
@@ -63808,6 +64405,10 @@ Request body:
         "last"
       ]
     },
+    "money": {
+      "type": "boolean",
+      "description": "Whether revenue is sent."
+    },
     "rows": {
       "type": "array",
       "items": {
@@ -63854,11 +64455,11 @@ Request body:
           },
           "first_fit_revenue": {
             "type": "integer",
-            "description": "Paise, before GST, less refunds."
+            "description": "Paise, before GST, less refunds. Sent only to who sees money."
           },
           "revenue": {
             "type": "integer",
-            "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds."
+            "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only to who sees money."
           },
           "steps": {
             "type": "object",
@@ -63944,8 +64545,6 @@ Request body:
           "consults_booked",
           "consults_done",
           "first_fits",
-          "first_fit_revenue",
-          "revenue",
           "steps"
         ],
         "additionalProperties": false
@@ -63974,11 +64573,11 @@ Request body:
         },
         "first_fit_revenue": {
           "type": "integer",
-          "description": "Paise, before GST, less refunds."
+          "description": "Paise, before GST, less refunds. Sent only to who sees money."
         },
         "revenue": {
           "type": "integer",
-          "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds."
+          "description": "Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only to who sees money."
         },
         "steps": {
           "type": "object",
@@ -64063,8 +64662,6 @@ Request body:
         "consults_booked",
         "consults_done",
         "first_fits",
-        "first_fit_revenue",
-        "revenue",
         "steps"
       ],
       "additionalProperties": false
@@ -64116,7 +64713,8 @@ Request body:
           "d180"
         ],
         "additionalProperties": false
-      }
+      },
+      "description": "What each cohort paid. Sent only to who sees money."
     },
     "cohort_complete": {
       "type": "object",
@@ -64287,13 +64885,1166 @@ Request body:
     "from",
     "to",
     "by",
+    "money",
     "rows",
     "totals",
-    "cohorts",
     "cohort_complete",
     "heard",
     "tryons",
     "lost"
+  ],
+  "additionalProperties": false
+}
+```
+
+### MarketingPeople
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty for someone who has given us none: their number stands in."
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once it is someone else's."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "booked",
+              "contacted",
+              "not_contacted",
+              "dont_contact",
+              "lost"
+            ],
+            "description": "booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "meta_ads",
+              "chatgpt_ads",
+              "reddit_ads",
+              "other_ads",
+              "referral",
+              "organic_search",
+              "business_profile",
+              "direct",
+              "partner",
+              "society",
+              "organic_social",
+              "referral_site",
+              "whatsapp",
+              "phone",
+              "email"
+            ],
+            "description": "The channel that brought them."
+          },
+          "campaign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The campaign link they count on, else the campaign their first touch named."
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When they first reached us."
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "contact",
+                      "wrote",
+                      "replied",
+                      "messaged"
+                    ]
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "way": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "call",
+                          "whatsapp",
+                          "met"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "spoke",
+                          "later",
+                          "no_answer",
+                          "wrong",
+                          "not_interested"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "at",
+                  "way",
+                  "outcome"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last time we were in touch: a contact logged, their message, our reply or a cohort's message."
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "call",
+              "none"
+            ],
+            "description": "whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none."
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "new",
+              "trying",
+              "talking",
+              "booked",
+              "deciding",
+              "lost"
+            ],
+            "description": "Where the Leads list says they stand."
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their city; null for none."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mobile",
+          "status",
+          "channel",
+          "campaign",
+          "joined_at",
+          "last",
+          "reach",
+          "step",
+          "place"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "people"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Marketing
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "days": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "description": "The days chosen; a null from for every day since we began."
+    },
+    "before": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date"
+            },
+            "to": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "As many days just before; null since we began."
+    },
+    "money": {
+      "type": "boolean",
+      "description": "Whether revenue is sent."
+    },
+    "channels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "channel",
+              "campaign",
+              "link",
+              "unmatched",
+              "ad",
+              "unsplit"
+            ],
+            "description": "unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad."
+          },
+          "name": {
+            "type": "string",
+            "description": "Empty where the page names it itself."
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A Google ad's ad group, or a Meta ad's ad set."
+          },
+          "now": {
+            "type": "object",
+            "properties": {
+              "spend": {
+                "type": "integer",
+                "description": "Paise, before GST."
+              },
+              "views": {
+                "type": "integer",
+                "description": "Times the ads were shown."
+              },
+              "clicks": {
+                "type": "integer"
+              },
+              "visitors": {
+                "type": "integer",
+                "description": "Our own site visitors in the days."
+              },
+              "leads": {
+                "type": "integer",
+                "description": "People whose first lead came in the days."
+              },
+              "booked": {
+                "type": "integer",
+                "description": "Of them, those who have booked a demo since, one cancelled later among them."
+              },
+              "done": {
+                "type": "integer"
+              },
+              "fits": {
+                "type": "integer"
+              },
+              "revenue": {
+                "type": "integer",
+                "description": "All they have paid to date: paise, before GST, less refunds. Sent only to who sees money."
+              },
+              "fit_revenue": {
+                "type": "integer"
+              },
+              "service_revenue": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "spend",
+              "views",
+              "clicks",
+              "visitors",
+              "leads",
+              "booked",
+              "done",
+              "fits"
+            ],
+            "additionalProperties": false
+          },
+          "before": {
+            "type": "object",
+            "properties": {
+              "spend": {
+                "type": "integer",
+                "description": "Paise, before GST."
+              },
+              "views": {
+                "type": "integer",
+                "description": "Times the ads were shown."
+              },
+              "clicks": {
+                "type": "integer"
+              },
+              "visitors": {
+                "type": "integer",
+                "description": "Our own site visitors in the days."
+              },
+              "leads": {
+                "type": "integer",
+                "description": "People whose first lead came in the days."
+              },
+              "booked": {
+                "type": "integer",
+                "description": "Of them, those who have booked a demo since, one cancelled later among them."
+              },
+              "done": {
+                "type": "integer"
+              },
+              "fits": {
+                "type": "integer"
+              },
+              "revenue": {
+                "type": "integer",
+                "description": "All they have paid to date: paise, before GST, less refunds. Sent only to who sees money."
+              },
+              "fit_revenue": {
+                "type": "integer"
+              },
+              "service_revenue": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "spend",
+              "views",
+              "clicks",
+              "visitors",
+              "leads",
+              "booked",
+              "done",
+              "fits"
+            ],
+            "additionalProperties": false
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "channel",
+                    "campaign",
+                    "link",
+                    "unmatched",
+                    "ad",
+                    "unsplit"
+                  ],
+                  "description": "unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Empty where the page names it itself."
+                },
+                "group": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A Google ad's ad group, or a Meta ad's ad set."
+                },
+                "now": {
+                  "type": "object",
+                  "properties": {
+                    "spend": {
+                      "type": "integer",
+                      "description": "Paise, before GST."
+                    },
+                    "views": {
+                      "type": "integer",
+                      "description": "Times the ads were shown."
+                    },
+                    "clicks": {
+                      "type": "integer"
+                    },
+                    "visitors": {
+                      "type": "integer",
+                      "description": "Our own site visitors in the days."
+                    },
+                    "leads": {
+                      "type": "integer",
+                      "description": "People whose first lead came in the days."
+                    },
+                    "booked": {
+                      "type": "integer",
+                      "description": "Of them, those who have booked a demo since, one cancelled later among them."
+                    },
+                    "done": {
+                      "type": "integer"
+                    },
+                    "fits": {
+                      "type": "integer"
+                    },
+                    "revenue": {
+                      "type": "integer",
+                      "description": "All they have paid to date: paise, before GST, less refunds. Sent only to who sees money."
+                    },
+                    "fit_revenue": {
+                      "type": "integer"
+                    },
+                    "service_revenue": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "spend",
+                    "views",
+                    "clicks",
+                    "visitors",
+                    "leads",
+                    "booked",
+                    "done",
+                    "fits"
+                  ],
+                  "additionalProperties": false
+                },
+                "before": {
+                  "type": "object",
+                  "properties": {
+                    "spend": {
+                      "type": "integer",
+                      "description": "Paise, before GST."
+                    },
+                    "views": {
+                      "type": "integer",
+                      "description": "Times the ads were shown."
+                    },
+                    "clicks": {
+                      "type": "integer"
+                    },
+                    "visitors": {
+                      "type": "integer",
+                      "description": "Our own site visitors in the days."
+                    },
+                    "leads": {
+                      "type": "integer",
+                      "description": "People whose first lead came in the days."
+                    },
+                    "booked": {
+                      "type": "integer",
+                      "description": "Of them, those who have booked a demo since, one cancelled later among them."
+                    },
+                    "done": {
+                      "type": "integer"
+                    },
+                    "fits": {
+                      "type": "integer"
+                    },
+                    "revenue": {
+                      "type": "integer",
+                      "description": "All they have paid to date: paise, before GST, less refunds. Sent only to who sees money."
+                    },
+                    "fit_revenue": {
+                      "type": "integer"
+                    },
+                    "service_revenue": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "spend",
+                    "views",
+                    "clicks",
+                    "visitors",
+                    "leads",
+                    "booked",
+                    "done",
+                    "fits"
+                  ],
+                  "additionalProperties": false
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "channel",
+                          "campaign",
+                          "link",
+                          "unmatched",
+                          "ad",
+                          "unsplit"
+                        ],
+                        "description": "unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad."
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "Empty where the page names it itself."
+                      },
+                      "group": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "A Google ad's ad group, or a Meta ad's ad set."
+                      },
+                      "now": {
+                        "type": "object",
+                        "properties": {
+                          "spend": {
+                            "type": "integer",
+                            "description": "Paise, before GST."
+                          },
+                          "views": {
+                            "type": "integer",
+                            "description": "Times the ads were shown."
+                          },
+                          "clicks": {
+                            "type": "integer"
+                          },
+                          "visitors": {
+                            "type": "integer",
+                            "description": "Our own site visitors in the days."
+                          },
+                          "leads": {
+                            "type": "integer",
+                            "description": "People whose first lead came in the days."
+                          },
+                          "booked": {
+                            "type": "integer",
+                            "description": "Of them, those who have booked a demo since, one cancelled later among them."
+                          },
+                          "done": {
+                            "type": "integer"
+                          },
+                          "fits": {
+                            "type": "integer"
+                          },
+                          "revenue": {
+                            "type": "integer",
+                            "description": "All they have paid to date: paise, before GST, less refunds. Sent only to who sees money."
+                          },
+                          "fit_revenue": {
+                            "type": "integer"
+                          },
+                          "service_revenue": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "spend",
+                          "views",
+                          "clicks",
+                          "visitors",
+                          "leads",
+                          "booked",
+                          "done",
+                          "fits"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "before": {
+                        "type": "object",
+                        "properties": {
+                          "spend": {
+                            "type": "integer",
+                            "description": "Paise, before GST."
+                          },
+                          "views": {
+                            "type": "integer",
+                            "description": "Times the ads were shown."
+                          },
+                          "clicks": {
+                            "type": "integer"
+                          },
+                          "visitors": {
+                            "type": "integer",
+                            "description": "Our own site visitors in the days."
+                          },
+                          "leads": {
+                            "type": "integer",
+                            "description": "People whose first lead came in the days."
+                          },
+                          "booked": {
+                            "type": "integer",
+                            "description": "Of them, those who have booked a demo since, one cancelled later among them."
+                          },
+                          "done": {
+                            "type": "integer"
+                          },
+                          "fits": {
+                            "type": "integer"
+                          },
+                          "revenue": {
+                            "type": "integer",
+                            "description": "All they have paid to date: paise, before GST, less refunds. Sent only to who sees money."
+                          },
+                          "fit_revenue": {
+                            "type": "integer"
+                          },
+                          "service_revenue": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "spend",
+                          "views",
+                          "clicks",
+                          "visitors",
+                          "leads",
+                          "booked",
+                          "done",
+                          "fits"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "name",
+                      "group",
+                      "now",
+                      "before"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "group",
+                "now",
+                "before",
+                "rows"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "group",
+          "now",
+          "before",
+          "rows"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "spend_days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "google_ads": {
+            "type": "integer"
+          },
+          "meta_ads": {
+            "type": "integer"
+          },
+          "leads": {
+            "type": "integer",
+            "description": "People the two brought whose first lead came that day."
+          },
+          "booked": {
+            "type": "integer",
+            "description": "Of them, those who have booked a demo since."
+          }
+        },
+        "required": [
+          "day",
+          "google_ads",
+          "meta_ads",
+          "leads",
+          "booked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "spend_days_before": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "google_ads": {
+            "type": "integer"
+          },
+          "meta_ads": {
+            "type": "integer"
+          },
+          "leads": {
+            "type": "integer",
+            "description": "People the two brought whose first lead came that day."
+          },
+          "booked": {
+            "type": "integer",
+            "description": "Of them, those who have booked a demo since."
+          }
+        },
+        "required": [
+          "day",
+          "google_ads",
+          "meta_ads",
+          "leads",
+          "booked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "meta_ads"
+            ]
+          },
+          "clicks": {
+            "type": "integer"
+          },
+          "sessions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while GA4 is not read."
+          },
+          "visitors": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "channel",
+          "clicks",
+          "sessions",
+          "visitors"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "search_shares": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "campaign_id": {
+            "type": "string"
+          },
+          "shown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budget_lost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rank_lost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "campaign_id",
+          "shown",
+          "budget_lost",
+          "rank_lost"
+        ],
+        "additionalProperties": false,
+        "description": "Shares of 1, each day weighed by its impressions."
+      }
+    },
+    "meta_ads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ad_id": {
+            "type": "string"
+          },
+          "impressions": {
+            "type": "integer"
+          },
+          "link_clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arrived": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "views_3s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "views_to_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality_ranking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "engagement_ranking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conversion_ranking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Our own copy of the ad's picture."
+          }
+        },
+        "required": [
+          "ad_id",
+          "impressions",
+          "link_clicks",
+          "arrived",
+          "views_3s",
+          "views_to_end",
+          "chats",
+          "frequency",
+          "quality_ranking",
+          "engagement_ranking",
+          "conversion_ranking",
+          "picture"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "meta_places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string",
+            "enum": [
+              "reels",
+              "feed",
+              "stories",
+              "other"
+            ]
+          },
+          "spend": {
+            "type": "integer"
+          },
+          "impressions": {
+            "type": "integer"
+          },
+          "clicks": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "spend",
+          "impressions",
+          "clicks"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "meta_places_failing": {
+      "type": "boolean",
+      "description": "Whether reading where Meta's ads ran has failed since, so they show as last read."
+    },
+    "reads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "google_ads",
+              "meta_ads",
+              "ga4"
+            ]
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failing": {
+            "type": "boolean"
+          },
+          "set_up": {
+            "type": "boolean",
+            "description": "False for GA4 where no property is named."
+          }
+        },
+        "required": [
+          "source",
+          "read_at",
+          "failing",
+          "set_up"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "budget_lost": {
+          "type": "integer"
+        },
+        "rank_lost": {
+          "type": "integer"
+        },
+        "seen_often": {
+          "type": "integer"
+        },
+        "weak_opening": {
+          "type": "integer"
+        },
+        "few_arrive": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "budget_lost",
+        "rank_lost",
+        "seen_often",
+        "weak_opening",
+        "few_arrive"
+      ],
+      "additionalProperties": false,
+      "description": "When a campaign or an ad is marked held back, as set in Settings (per cent, times)."
+    }
+  },
+  "required": [
+    "days",
+    "before",
+    "money",
+    "channels",
+    "spend_days",
+    "spend_days_before",
+    "sources",
+    "search_shares",
+    "meta_ads",
+    "meta_places",
+    "meta_places_failing",
+    "reads",
+    "limits"
   ],
   "additionalProperties": false
 }
@@ -64365,7 +66116,7 @@ Request body:
       "type": "string",
       "minLength": 1,
       "maxLength": 60,
-      "description": "The city they said, one of ours by its name or elsewhere: it wins over the pincode's."
+      "description": "The city they said, any in India by its name, or elsewhere: it wins over the pincode's."
     }
   },
   "required": [
@@ -67742,6 +69493,8 @@ Request body:
         "custom_order.raise",
         "custom_order.cancel",
         "custom_order.refund",
+        "custom_order.payment_record",
+        "custom_order.refund_record",
         "payment.refund",
         "payment.refund_unanswered",
         "payment.upi_record",
@@ -74956,6 +76709,7 @@ Request body:
         "tryon_look_days",
         "cohort_message_days",
         "lead_follow_up",
+        "ad_limits",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",
@@ -75169,6 +76923,7 @@ Request body:
         "tryon_look_days",
         "cohort_message_days",
         "lead_follow_up",
+        "ad_limits",
         "whatsapp_menu",
         "leave_notice_min",
         "day_ahead_hour",

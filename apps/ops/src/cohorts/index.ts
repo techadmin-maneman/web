@@ -2,3 +2,4 @@
 
 export { dayOf } from "./cells.ts";
 export { PeopleTable } from "./PeopleTable.tsx";
+export { Mark } from "./standing.tsx";

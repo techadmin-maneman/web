@@ -1,5 +1,6 @@
 // The Funnel page's period as a CSV (docs/decisions/0324-the-weekly-dashboard.md): a row a channel and one for the
-// total, the money and the steps from lead to fitted together, amounts in whole rupees before GST.
+// total, the money and the steps from lead to fitted together, amounts in whole rupees before GST; the two revenues
+// only where the read sent them, to who sees money.
 
 import { channelNamed } from "@rules/policy/channels.ts";
 import { funnel } from "../content/funnel.ts";
@@ -36,14 +37,17 @@ function cells(name: string, row: Row): string[] {
     noShowShare(row),
     steps.counts(step.lost.map((one) => ({ name: one.reason, clients: one.clients }))),
     String(row.first_fits),
-    rupeesOf(row.first_fit_revenue),
-    rupeesOf(row.revenue),
+    ...(row.first_fit_revenue === undefined ? [] : [rupeesOf(row.first_fit_revenue)]),
+    ...(row.revenue === undefined ? [] : [rupeesOf(row.revenue)]),
   ];
 }
 
+/** The revenue columns, the last two, only where the read sent revenue. */
+const REVENUE_COLUMNS = 2;
+
 /** The header, a row a channel, and the total. */
 export const funnelCsvRows = (figures: Acquisition): string[][] => [
-  [...funnel.csv.columns],
+  figures.money ? [...funnel.csv.columns] : funnel.csv.columns.slice(0, -REVENUE_COLUMNS),
   ...figures.rows.map((row) => cells(channelNamed(row.channel), row)),
   cells(funnel.channels.total, figures.totals),
 ];

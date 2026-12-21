@@ -45,7 +45,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Purchase orders | `purchase_orders`, `po_lines`, `receipts`, `receipt_lines`, `supplier_claims`, `custom_orders` | An order drafted since is gone, one approved, sent, received or cancelled since goes back to where it stood, a receipt since is lost with the stock it brought, and a claim or custom order since is gone or back at its earlier step | Adding the rows since `<T>`, and each order's, claim's and custom order's state from the audit log and Razorpay |
 | Stock | `stock_movements`, `stock_places`, `stock_lots`, `stock_lot_moves`, `kit_deliveries`, `stock_transfers`, `stock_units`, `stock_unit_events`, `piece_returns` | A delivery, transfer, count or loss recorded since, or a job's use, is lost, so what each place holds is wrong; a hub or stockroom added or changed since goes back, and each piece is where it was | Adding the rows since `<T>`, and setting each unit where its latest line of history puts it |
 | Where clients came from, and what Google and Meta were told | `visitors`, `touches`, `person_attribution`, `conversions`, `retarget_signals`, `audience_members` | A visit, chat or call since is not put down to its channel, what a client told ops is gone, a conversion or a look shared since is never sent, and a client fitted since joins no list of our clients | Adding the touches, conversions, looks shared and list members since `<T>` from the copy, then bringing each person's attribution up to date from their touches |
-| Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears | The rows since `<T>`. `credit_ledger` is only ever added to |
+| Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links`, `ad_days`, `ads`, `ad_weeks`, `ad_places`, `search_share_days`, `site_session_days` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears; an ad's or the site's figures for a day come back at the next read | The rows since `<T>`. `credit_ledger` is only ever added to |
 | Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `add_ons`, `add_on_visits`, `add_on_minutes`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
 | Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a role taken back, is let in again | Setting it again on the Staff page, before anything else |
 | Tasks | `task_owners`, `task_closures`, `task_spans`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
@@ -68,10 +68,14 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 
 ## Tables
 
+- [ad_days](#ad_days): Each ad's cost, views and clicks by the day, read from Google's and Meta's ad accounts, and for Meta who reached our page, watched or started a chat (ADR 0400).
+- [ad_places](#ad_places): Where Meta showed each ad by the day, in Reels, Feed, Stories or elsewhere, and what it cost there (ADR 0400).
+- [ad_weeks](#ad_weeks): Meta's figures for an ad over seven days that single days do not add up to: how often each saw it, and its ratings (ADR 0400).
 - [add_on_minutes](#add_on_minutes): An add-on's minutes on one service, where they differ from its usual (ADR 0430).
 - [add_on_visits](#add_on_visits): The kinds of visit each add-on goes with (ADR 0430).
 - [add_ons](#add_ons): Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0430).
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
+- [ads](#ads): Each ad's name, ad group and campaign as an ad account last gave them, with our copy of Meta's picture of it (ADR 0400).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
 - [appointment_add_ons](#appointment_add_ons): An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0430).
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
@@ -215,10 +219,12 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [retarget_signals](#retarget_signals): Each try-on whose look reached the person's WhatsApp, recorded once for Meta and GA4 to retarget, never as a lead, and each platform's send (ADR 0362).
 - [role_levels](#role_levels): Each of the business's own roles' level in each area it reaches (ADR 0335).
 - [roles](#roles): The business's own roles, each named, and who made and last changed it; the built-in ones are the release's (ADR 0335).
+- [search_share_days](#search_share_days): How much of the searches it could have shown in each Google search campaign was shown in, by the day, and the shares lost to budget and to rank (ADR 0400).
 - [second_numbers](#second_numbers): The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
 - [serviceable_pincodes](#serviceable_pincodes): Each NCR pincode, its area and city, whether and since when we serve it (ADR 0048, ADR 0061).
 - [services](#services): What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).
 - [sessions](#sessions): The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).
+- [site_session_days](#site_session_days): The site's visits as GA4 counts them, by the day and the visit's source, medium and campaign (ADR 0426).
 - [site_word_publishes](#site_word_publishes): Each publish of the site's words from the Words page: the changed lines as they stood, which each build of the site lays over its copy (ADR 0127).
 - [slot_claims](#slot_claims): What a hold or a visit takes of a technician's day, a row per half-slot and window, so no time is taken twice (ADR 0034, ADR 0069).
 - [slot_hold_add_ons](#slot_hold_add_ons): Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0430).
@@ -284,6 +290,64 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [word_versions](#word_versions): Every wording a line of the site or a WhatsApp message has had on the Words page; the newest is in force (ADR 0126).
 - [zoho_access_tokens](#zoho_access_tokens): Each Zoho client's access token, the CRM's, FSM's and Books', and the lease one caller holds while it asks for a new one (ADR 0070, ADR 0110).
 - [zones](#zones): A region made of cities, as NCR is, which a grant of staff access may name (ADR 0109).
+
+## ad_days
+
+Each ad's cost, views and clicks by the day, read from Google's and Meta's ad accounts, and for Meta who reached our page, watched or started a chat (ADR 0400).
+
+Made by `0297_ad_level.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `channel` | TEXT | no |  | primary key |  |
+| `spent_date` | TEXT | no |  | primary key |  |
+| `ad_id` | TEXT | no |  | primary key |  |
+| `account_campaign_id` | TEXT | no |  |  |  |
+| `amount` | INTEGER | no |  |  |  |
+| `impressions` | INTEGER | no |  |  |  |
+| `clicks` | INTEGER | no |  |  |  |
+| `link_clicks` | INTEGER | yes |  |  | Meta's alone: clicks on the ad's link, those who then reached our page, plays past 3 seconds and to the end of a video, and WhatsApp chats started. |
+| `arrived` | INTEGER | yes |  |  |  |
+| `views_3s` | INTEGER | yes |  |  |  |
+| `views_to_end` | INTEGER | yes |  |  |  |
+| `chats` | INTEGER | yes |  |  |  |
+| `read_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `ad_days_by_day`: on (`spent_date`)
+
+## ad_places
+
+Where Meta showed each ad by the day, in Reels, Feed, Stories or elsewhere, and what it cost there (ADR 0400).
+
+Made by `0297_ad_level.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `spent_date` | TEXT | no |  | primary key |  |
+| `ad_id` | TEXT | no |  | primary key |  |
+| `place` | TEXT | no |  | primary key |  |
+| `amount` | INTEGER | no |  |  |  |
+| `impressions` | INTEGER | no |  |  |  |
+| `clicks` | INTEGER | no |  |  |  |
+| `read_at` | TEXT | no |  |  |  |
+
+## ad_weeks
+
+Meta's figures for an ad over seven days that single days do not add up to: how often each saw it, and its ratings (ADR 0400).
+
+Made by `0297_ad_level.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `ad_id` | TEXT | no |  | primary key |  |
+| `last_date` | TEXT | no |  | primary key |  |
+| `frequency` | REAL | yes |  |  |  |
+| `quality_ranking` | TEXT | yes |  |  |  |
+| `engagement_ranking` | TEXT | yes |  |  |  |
+| `conversion_ranking` | TEXT | yes |  |  |  |
+| `read_at` | TEXT | no |  |  |  |
 
 ## add_on_minutes
 
@@ -364,6 +428,22 @@ Indexes:
 - `addresses_by_person`: on (`person_id`, `replaced_at`)
 
 Triggers: `addresses_end_city_waiting`.
+
+## ads
+
+Each ad's name, ad group and campaign as an ad account last gave them, with our copy of Meta's picture of it (ADR 0400).
+
+Made by `0297_ad_level.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `channel` | TEXT | no |  | primary key |  |
+| `ad_id` | TEXT | no |  | primary key |  |
+| `account_campaign_id` | TEXT | no |  |  |  |
+| `name` | TEXT | no |  |  |  |
+| `ad_group` | TEXT | yes |  |  |  |
+| `picture` | TEXT | yes |  |  |  |
+| `read_at` | TEXT | no |  |  |  |
 
 ## alerts
 
@@ -1413,7 +1493,7 @@ Indexes:
 
 Each hair system made for one client to their exact spec: the spec, supplier and price, its payment link and payment, and the order it was bought on (ADR 0174).
 
-Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`.
+Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`, `0299_custom_order_free_and_by_hand.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1430,7 +1510,6 @@ Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_cu
 | `note` | TEXT | yes |  |  |  |
 | `supplier_id` | TEXT | no |  | → `suppliers.id` |  |
 | `supplier_price` | INTEGER | no |  |  | One piece's price from the supplier, in its currency's smallest unit; and what the client pays, in paise. |
-| `amount` | INTEGER | no |  |  |  |
 | `promised_on` | TEXT | yes |  |  |  |
 | `state` | TEXT | no |  |  |  |
 | `razorpay_link_id` | TEXT | yes |  |  |  |
@@ -1448,6 +1527,7 @@ Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_cu
 | `refunded_at` | TEXT | yes |  |  |  |
 | `refund_asked_at` | TEXT | yes |  |  |  |
 | `payment_checked_at` | TEXT | yes |  |  |  |
+| `amount` | INTEGER | no | `0` |  | Migration number: 0299 contract: docs/decisions/0427-free-and-hand-recorded-custom-orders.md custom_orders.amount may be 0, swapped in place as 0265 did, since po_lines reference custom_orders; a `manual:` payment or refund sits in the Razorpay ID columns already. backfill: under 100 custom orders on either database, one write each. |
 
 Indexes:
 
@@ -3689,6 +3769,22 @@ Indexes:
 
 - A `UNIQUE` constraint: unique on (`name`)
 
+## search_share_days
+
+How much of the searches it could have shown in each Google search campaign was shown in, by the day, and the shares lost to budget and to rank (ADR 0400).
+
+Made by `0297_ad_level.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `spent_date` | TEXT | no |  | primary key |  |
+| `account_campaign_id` | TEXT | no |  | primary key |  |
+| `impressions` | INTEGER | no |  |  |  |
+| `shown_share` | REAL | yes |  |  |  |
+| `budget_lost_share` | REAL | yes |  |  |  |
+| `rank_lost_share` | REAL | yes |  |  |  |
+| `read_at` | TEXT | no |  |  |  |
+
 ## second_numbers
 
 The numbers a client writes and calls from beside the one they sign in with, from records merged into theirs (ADR 0397).
@@ -3777,6 +3873,22 @@ Indexes:
 - `sessions_by_expiry`: on (`expires_at`)
 - `sessions_by_revoked`: on (`revoked_at`), where `revoked_at IS NOT NULL`
 - `sessions_by_subject`: on (`subject_kind`, `subject_id`)
+
+## site_session_days
+
+The site's visits as GA4 counts them, by the day and the visit's source, medium and campaign (ADR 0426).
+
+Made by `0297_ad_level.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `session_date` | TEXT | no |  | primary key |  |
+| `source` | TEXT | no |  | primary key |  |
+| `medium` | TEXT | no |  | primary key |  |
+| `campaign` | TEXT | no |  | primary key |  |
+| `sessions` | INTEGER | no |  |  |  |
+| `engaged_sessions` | INTEGER | no |  |  |  |
+| `read_at` | TEXT | no |  |  |  |
 
 ## site_word_publishes
 

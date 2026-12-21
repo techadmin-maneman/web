@@ -220,6 +220,8 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "custom_order.raise": "Custom order raised",
   "custom_order.cancel": "Custom order cancelled",
   "custom_order.refund": "Custom order refunded",
+  "custom_order.payment_record": "Custom order payment recorded",
+  "custom_order.refund_record": "Custom order bank refund recorded",
   "payment.refund": "Payment refunded",
   "payment.refund_unanswered": "Refund asked, no answer",
   "payment.upi_record": "UPI payment recorded",

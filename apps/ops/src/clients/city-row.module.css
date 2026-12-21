@@ -18,10 +18,38 @@
   }
 }
 
+/* That they will hear, in words alone: on one line wherever Saved fits beside it, and on two on the narrowest phone, so
+   Saved never makes it wrap. */
+.hears {
+  @media (max-width: 760px) {
+    @container about-them (width < 21rem) {
+      display: block;
+      white-space: nowrap;
+    }
+
+    @container about-them (width < 18.5rem) {
+      display: flex;
+    }
+  }
+}
+
+.dot {
+  @media (max-width: 760px) {
+    @container about-them (width < 18.5rem) {
+      display: none;
+    }
+  }
+}
+
 .willDo {
   margin: var(--sp-8) 0 0;
   font-size: var(--fs-14);
   color: var(--ui-text-muted);
+}
+
+/* Among a form's boxes, as wide as they are. */
+.inForm {
+  --search-width: 100%;
 }
 
 /* The cities on their way, or not come, across the dialog and at its own edge. */

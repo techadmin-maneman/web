@@ -47,6 +47,7 @@ export const SECTIONS = [
   { page: "partner-commission", path: "/partner-commission", reads: "GET /api/partner-statements" },
   { page: "referrals", path: "/referrals", reads: "GET /api/referrals/held" },
   { page: "waitlist", path: "/waitlist", reads: "GET /api/waitlist" },
+  { page: "marketing", path: "/marketing", reads: "GET /api/growth/marketing" },
   { page: "funnel", path: "/funnel", reads: "GET /api/growth/acquisition" },
   { page: "spend", path: "/spend", reads: "GET /api/spend" },
   { page: "campaign-links", path: "/campaign-links", reads: "GET /api/campaign-links" },
@@ -89,7 +90,7 @@ export const NAV = [
   },
   { entry: "requests", pages: ["grievances", "number-changes", "deletion-requests"] },
   { entry: "money", pages: ["ledger", "payments", "technician-pay", "partner-commission"] },
-  { entry: "growth", pages: ["funnel", "referrals", "waitlist", "spend", "campaign-links", "cohorts"] },
+  { entry: "growth", pages: ["marketing", "funnel", "referrals", "waitlist", "spend", "campaign-links", "cohorts"] },
   { entry: "reports", pages: ["care-numbers", "activity", "driving"] },
 ] as const satisfies readonly { entry: string; pages: readonly Page[] }[];
 
@@ -142,6 +143,7 @@ export const SETTINGS_PAGES = [
   { tab: "try-on", group: "growth", reads: "GET /api/settings", rules: ["tryon"] },
   { tab: "leads", group: "growth", reads: "GET /api/settings", rules: ["leads"] },
   { tab: "cohorts", group: "growth", reads: "GET /api/settings", rules: ["cohorts"] },
+  { tab: "marketing", group: "growth", reads: "GET /api/settings", rules: ["marketing"] },
   { tab: "words", group: "growth", reads: "GET /api/words" },
   { tab: "care-team", group: "care", reads: "GET /api/care-team" },
   { tab: "care-hours", group: "care", reads: "GET /api/settings", rules: ["care"] },

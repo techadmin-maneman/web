@@ -6107,7 +6107,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description refund_not_due: the reason given does not hold, or the order is refunded already */
+                /** @description refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6236,7 +6236,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** A custom order raised to the client's profile, and its payment link sent */
+        /** A custom order raised to the client's profile, and its payment link sent; free and ordered at once for a client with a paid first fit */
         post: {
             parameters: {
                 query?: never;
@@ -6261,7 +6261,7 @@ export interface paths {
                         "application/json": components["schemas"]["ClientCustomOrders"];
                     };
                 };
-                /** @description invalid_request: fields names profile for a hair profile missing part of the spec, or supplier_id for no active supplier */
+                /** @description invalid_request: fields names profile for a hair profile missing part of the spec, supplier_id for no active supplier, or amount for 0 where the client has no paid first fit */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -6527,6 +6527,234 @@ export interface paths {
                             error: {
                                 /** @enum {string} */
                                 code: "order_state";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/custom-orders/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A custom order's payment made outside Razorpay, recorded: its receipt sent and its purchase order drafted */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomOrderPayment"];
+                };
+            };
+            responses: {
+                /** @description The client's custom orders, and the suppliers one may be raised with */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClientCustomOrders"];
+                    };
+                };
+                /** @description invalid_request: fields names amount for any but the order's price, or paid_on for a day ahead or before it was raised */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such client, or custom order, within the reader's places */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description order_state: the order is not awaiting payment; reference_used: that reference is recorded against another payment */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "order_state" | "reference_used";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/custom-orders/{id}/refund-by-hand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A custom order paid by hand, its whole price paid back from the bank, recorded */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomOrderHandRefund"];
+                };
+            };
+            responses: {
+                /** @description The client's custom orders, and the suppliers one may be raised with */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClientCustomOrders"];
+                    };
+                };
+                /** @description invalid_request: fields names refunded_on for a day ahead or before it was paid */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such client, or custom order, within the reader's places */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description refund_not_due: the reason given does not hold, the order was not paid by hand, or it is refunded already; reference_used: that reference is recorded against another refund */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "refund_not_due" | "reference_used";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -11934,6 +12162,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/growth/marketing/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people behind a row's count in the days, the latest to join first */
+        get: {
+            parameters: {
+                query: {
+                    /** @description India's first day; every day since we began where left out. */
+                    from?: string;
+                    /** @description India's last day; yesterday where left out. */
+                    to?: string;
+                    /** @description The row's ID after those above it, the channel first, joined by '>': google_ads>campaign:1>ad:2. */
+                    row: string;
+                    step: "leads" | "booked" | "done" | "fits";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The people */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MarketingPeople"];
+                    };
+                };
+                /** @description invalid_request: from is after to */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/growth/marketing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What each channel, campaign and ad cost and brought, against as many days before */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description India's first day; every day since we began where left out. */
+                    from?: string;
+                    /** @description India's last day; yesterday where left out. */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The figures */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Marketing"];
+                    };
+                };
+                /** @description invalid_request: from is after to */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads/call": {
         parameters: {
             query?: never;
@@ -11966,7 +12351,7 @@ export interface paths {
                         "application/json": components["schemas"]["CallLeadTaken"];
                     };
                 };
-                /** @description invalid_request: fields names city for none of ours */
+                /** @description invalid_request: fields names city for none that may be set */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -15548,7 +15933,7 @@ export interface paths {
                     /** @description automatic: what nobody did, a job of ours or another system's token. */
                     actor_kind?: "staff" | "service" | "client" | "technician" | "system" | "automatic";
                     actor?: string;
-                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
+                    action?: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
                     /** @description The part of the business it is about. */
                     area?: "campaigns" | "cities" | "clients" | "discount_codes" | "messages" | "money" | "prices" | "referrals" | "settings" | "staff" | "stock" | "tasks" | "technicians" | "visits";
                     /** @description What was done. refused: what the API refused, which none of the others holds. */
@@ -21514,7 +21899,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "own_patch_nudge_days" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+                    name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "own_patch_nudge_days" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
                 };
                 cookie?: never;
             };
@@ -37990,6 +38375,11 @@ export interface components {
                 short_url: string | null;
                 link_sent_at: string | null;
                 paid_at: string | null;
+                /**
+                 * @description How it was paid: free with the client's paid first fit, by its link, or by hand; null until paid.
+                 * @enum {string|null}
+                 */
+                paid_by: "free" | "razorpay" | "upi" | "bank_transfer" | "cash" | null;
                 po_number: number | null;
                 /** @description Its purchase order, to open on Purchasing; null until paid. */
                 po_id: string | null;
@@ -38004,6 +38394,8 @@ export interface components {
             }[];
             /** @description Whether the client's hair profile holds every part of the spec an order is made to. */
             profile_ready: boolean;
+            /** @description When the client's first fit was paid, so an order raised now is free and ordered at once; null for a client who pays. */
+            first_fit_paid_at: string | null;
         };
         CustomOrderRefund: {
             /** @enum {string} */
@@ -38013,7 +38405,7 @@ export interface components {
             supplier_id: string;
             /** @description One piece from the supplier, in its currency's smallest unit. */
             supplier_price: number;
-            /** @description What the client pays, in paise. */
+            /** @description What the client pays, in paise: at least 100, or 0 for a client with a paid first fit. Kept as 0 for one whatever is sent. */
             amount: number;
             /** Format: date */
             promised_on: string | null;
@@ -38023,6 +38415,24 @@ export interface components {
              */
             wave?: string | null;
             note: string | null;
+        };
+        CustomOrderPayment: {
+            /** @description What the client paid, in paise: the order's price and no other. */
+            amount: number;
+            /** @enum {string} */
+            method: "upi" | "bank_transfer" | "cash";
+            /** @description The bank's, the UPI app's or the cash receipt's reference, kept in capitals. */
+            reference: string;
+            /** Format: date */
+            paid_on: string;
+        };
+        CustomOrderHandRefund: {
+            /** @enum {string} */
+            reason: "not_ordered" | "late" | "failed_check";
+            /** @description The bank's, the UPI app's or the cash receipt's reference, kept in capitals. */
+            reference: string;
+            /** Format: date */
+            refunded_on: string;
         };
         ForecastAccuracy: {
             periods: {
@@ -38876,6 +39286,8 @@ export interface components {
             to: string;
             /** @enum {string} */
             by: "first" | "last";
+            /** @description Whether revenue is sent. */
+            money: boolean;
             rows: {
                 /** @enum {string} */
                 channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
@@ -38887,10 +39299,10 @@ export interface components {
                 consults_done: number;
                 /** @description Clients whose first fit was paid in the period. */
                 first_fits: number;
-                /** @description Paise, before GST, less refunds. */
-                first_fit_revenue: number;
-                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. */
-                revenue: number;
+                /** @description Paise, before GST, less refunds. Sent only to who sees money. */
+                first_fit_revenue?: number;
+                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only to who sees money. */
+                revenue?: number;
                 steps: {
                     /** @description Clients whose first fit was done in the period. */
                     fitted: number;
@@ -38920,10 +39332,10 @@ export interface components {
                 consults_done: number;
                 /** @description Clients whose first fit was paid in the period. */
                 first_fits: number;
-                /** @description Paise, before GST, less refunds. */
-                first_fit_revenue: number;
-                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. */
-                revenue: number;
+                /** @description Paise, before GST, less refunds. Sent only to who sees money. */
+                first_fit_revenue?: number;
+                /** @description Every payment clients made in the period, first fits' among them: paise, before GST, less refunds. Sent only to who sees money. */
+                revenue?: number;
                 steps: {
                     /** @description Clients whose first fit was done in the period. */
                     fitted: number;
@@ -38944,7 +39356,8 @@ export interface components {
                     }[];
                 };
             };
-            cohorts: {
+            /** @description What each cohort paid. Sent only to who sees money. */
+            cohorts?: {
                 /** @enum {string} */
                 channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
                 clients: number;
@@ -38982,6 +39395,297 @@ export interface components {
                 }[];
             }[];
         };
+        MarketingPeople: {
+            people: {
+                /** Format: uuid */
+                id: string;
+                /** @description Empty for someone who has given us none: their number stands in. */
+                name: string;
+                /** @description Null once it is someone else's. */
+                mobile: string | null;
+                /**
+                 * @description booked: a visit, a time held or a consultation asked for; lost: marked so by staff; dont_contact: nothing reaches them; contacted: a call or a meeting logged, a message one of us wrote, or a cohort's; not_contacted: none of these.
+                 * @enum {string}
+                 */
+                status: "booked" | "contacted" | "not_contacted" | "dont_contact" | "lost";
+                /**
+                 * @description The channel that brought them.
+                 * @enum {string}
+                 */
+                channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "organic_search" | "business_profile" | "direct" | "partner" | "society" | "organic_social" | "referral_site" | "whatsapp" | "phone" | "email";
+                /** @description The campaign link they count on, else the campaign their first touch named. */
+                campaign: string | null;
+                /**
+                 * Format: date-time
+                 * @description When they first reached us.
+                 */
+                joined_at: string;
+                /** @description The last time we were in touch: a contact logged, their message, our reply or a cohort's message. */
+                last: {
+                    /** @enum {string} */
+                    kind: "contact" | "wrote" | "replied" | "messaged";
+                    /** Format: date-time */
+                    at: string;
+                    way: ("call" | "whatsapp" | "met") | null;
+                    outcome: ("spoke" | "later" | "no_answer" | "wrong" | "not_interested") | null;
+                } | null;
+                /**
+                 * @description whatsapp where the client takes news of launches on WhatsApp; call where they let us contact them, or only tried a look on and never asked us not to, and never turned our WhatsApp off; otherwise none.
+                 * @enum {string}
+                 */
+                reach: "whatsapp" | "call" | "none";
+                /**
+                 * @description Where the Leads list says they stand.
+                 * @enum {string}
+                 */
+                step: "new" | "trying" | "talking" | "booked" | "deciding" | "lost";
+                /** @description Their city; null for none. */
+                place: string | null;
+            }[];
+        };
+        Marketing: {
+            /** @description The days chosen; a null from for every day since we began. */
+            days: {
+                from: string | null;
+                /** Format: date */
+                to: string;
+            };
+            /** @description As many days just before; null since we began. */
+            before: {
+                /** Format: date */
+                from: string;
+                /** Format: date */
+                to: string;
+            } | null;
+            /** @description Whether revenue is sent. */
+            money: boolean;
+            channels: {
+                id: string;
+                /**
+                 * @description unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad.
+                 * @enum {string}
+                 */
+                kind: "channel" | "campaign" | "link" | "unmatched" | "ad" | "unsplit";
+                /** @description Empty where the page names it itself. */
+                name: string;
+                /** @description A Google ad's ad group, or a Meta ad's ad set. */
+                group: string | null;
+                now: {
+                    /** @description Paise, before GST. */
+                    spend: number;
+                    /** @description Times the ads were shown. */
+                    views: number;
+                    clicks: number;
+                    /** @description Our own site visitors in the days. */
+                    visitors: number;
+                    /** @description People whose first lead came in the days. */
+                    leads: number;
+                    /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                    booked: number;
+                    done: number;
+                    fits: number;
+                    /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                    revenue?: number;
+                    fit_revenue?: number;
+                    service_revenue?: number;
+                };
+                before: {
+                    /** @description Paise, before GST. */
+                    spend: number;
+                    /** @description Times the ads were shown. */
+                    views: number;
+                    clicks: number;
+                    /** @description Our own site visitors in the days. */
+                    visitors: number;
+                    /** @description People whose first lead came in the days. */
+                    leads: number;
+                    /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                    booked: number;
+                    done: number;
+                    fits: number;
+                    /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                    revenue?: number;
+                    fit_revenue?: number;
+                    service_revenue?: number;
+                };
+                rows: {
+                    id: string;
+                    /**
+                     * @description unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad.
+                     * @enum {string}
+                     */
+                    kind: "channel" | "campaign" | "link" | "unmatched" | "ad" | "unsplit";
+                    /** @description Empty where the page names it itself. */
+                    name: string;
+                    /** @description A Google ad's ad group, or a Meta ad's ad set. */
+                    group: string | null;
+                    now: {
+                        /** @description Paise, before GST. */
+                        spend: number;
+                        /** @description Times the ads were shown. */
+                        views: number;
+                        clicks: number;
+                        /** @description Our own site visitors in the days. */
+                        visitors: number;
+                        /** @description People whose first lead came in the days. */
+                        leads: number;
+                        /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                        booked: number;
+                        done: number;
+                        fits: number;
+                        /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                        revenue?: number;
+                        fit_revenue?: number;
+                        service_revenue?: number;
+                    };
+                    before: {
+                        /** @description Paise, before GST. */
+                        spend: number;
+                        /** @description Times the ads were shown. */
+                        views: number;
+                        clicks: number;
+                        /** @description Our own site visitors in the days. */
+                        visitors: number;
+                        /** @description People whose first lead came in the days. */
+                        leads: number;
+                        /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                        booked: number;
+                        done: number;
+                        fits: number;
+                        /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                        revenue?: number;
+                        fit_revenue?: number;
+                        service_revenue?: number;
+                    };
+                    rows: {
+                        id: string;
+                        /**
+                         * @description unmatched: the people no ad or campaign link matched; unsplit: spend the ad account does not split by ad.
+                         * @enum {string}
+                         */
+                        kind: "channel" | "campaign" | "link" | "unmatched" | "ad" | "unsplit";
+                        /** @description Empty where the page names it itself. */
+                        name: string;
+                        /** @description A Google ad's ad group, or a Meta ad's ad set. */
+                        group: string | null;
+                        now: {
+                            /** @description Paise, before GST. */
+                            spend: number;
+                            /** @description Times the ads were shown. */
+                            views: number;
+                            clicks: number;
+                            /** @description Our own site visitors in the days. */
+                            visitors: number;
+                            /** @description People whose first lead came in the days. */
+                            leads: number;
+                            /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                            booked: number;
+                            done: number;
+                            fits: number;
+                            /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                            revenue?: number;
+                            fit_revenue?: number;
+                            service_revenue?: number;
+                        };
+                        before: {
+                            /** @description Paise, before GST. */
+                            spend: number;
+                            /** @description Times the ads were shown. */
+                            views: number;
+                            clicks: number;
+                            /** @description Our own site visitors in the days. */
+                            visitors: number;
+                            /** @description People whose first lead came in the days. */
+                            leads: number;
+                            /** @description Of them, those who have booked a demo since, one cancelled later among them. */
+                            booked: number;
+                            done: number;
+                            fits: number;
+                            /** @description All they have paid to date: paise, before GST, less refunds. Sent only to who sees money. */
+                            revenue?: number;
+                            fit_revenue?: number;
+                            service_revenue?: number;
+                        };
+                    }[];
+                }[];
+            }[];
+            spend_days: {
+                /** Format: date */
+                day: string;
+                google_ads: number;
+                meta_ads: number;
+                /** @description People the two brought whose first lead came that day. */
+                leads: number;
+                /** @description Of them, those who have booked a demo since. */
+                booked: number;
+            }[];
+            spend_days_before: {
+                /** Format: date */
+                day: string;
+                google_ads: number;
+                meta_ads: number;
+                /** @description People the two brought whose first lead came that day. */
+                leads: number;
+                /** @description Of them, those who have booked a demo since. */
+                booked: number;
+            }[];
+            sources: {
+                /** Format: date */
+                day: string;
+                /** @enum {string} */
+                channel: "google_ads" | "meta_ads";
+                clicks: number;
+                /** @description Null while GA4 is not read. */
+                sessions: number | null;
+                visitors: number;
+            }[];
+            search_shares: {
+                campaign_id: string;
+                shown: number | null;
+                budget_lost: number | null;
+                rank_lost: number | null;
+            }[];
+            meta_ads: {
+                ad_id: string;
+                impressions: number;
+                link_clicks: number | null;
+                arrived: number | null;
+                views_3s: number | null;
+                views_to_end: number | null;
+                chats: number | null;
+                frequency: number | null;
+                quality_ranking: string | null;
+                engagement_ranking: string | null;
+                conversion_ranking: string | null;
+                /** @description Our own copy of the ad's picture. */
+                picture: string | null;
+            }[];
+            meta_places: {
+                /** @enum {string} */
+                place: "reels" | "feed" | "stories" | "other";
+                spend: number;
+                impressions: number;
+                clicks: number;
+            }[];
+            /** @description Whether reading where Meta's ads ran has failed since, so they show as last read. */
+            meta_places_failing: boolean;
+            reads: {
+                /** @enum {string} */
+                source: "google_ads" | "meta_ads" | "ga4";
+                read_at: string | null;
+                failing: boolean;
+                /** @description False for GA4 where no property is named. */
+                set_up: boolean;
+            }[];
+            /** @description When a campaign or an ad is marked held back, as set in Settings (per cent, times). */
+            limits: {
+                budget_lost: number;
+                rank_lost: number;
+                seen_often: number;
+                weak_opening: number;
+                few_arrive: number;
+            };
+        };
         CallLeadTaken: {
             /** Format: uuid */
             person_id: string;
@@ -38999,7 +39703,7 @@ export interface components {
             channel: "google_ads" | "meta_ads" | "chatgpt_ads" | "reddit_ads" | "other_ads" | "referral" | "partner" | "society" | "organic_search" | "business_profile" | "organic_social" | "direct";
             /** @description Where they are, as they said: their city until they give an address. */
             pincode?: string;
-            /** @description The city they said, one of ours by its name or elsewhere: it wins over the pincode's. */
+            /** @description The city they said, any in India by its name, or elsewhere: it wins over the pincode's. */
             city?: string;
         };
         ClientAttribution: {
@@ -39638,7 +40342,7 @@ export interface components {
                 name: string | null;
             };
             /** @enum {string} */
-            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
+            action: "ops.call" | "call.refused" | "client.call" | "tech.call" | "consent.switch" | "number_change.request" | "number_change.withdraw" | "number_change.decide" | "deletion.request" | "deletion.decide" | "person.erase" | "referral.decide" | "referral.attach" | "channel.add" | "channel.change" | "channel.pause" | "channel.resume" | "word.set" | "chat.reply" | "chat.note" | "chat.close" | "chat.link" | "chat.unlink" | "chat.save" | "chat.not_a_client" | "chat.a_lead_again" | "care_person.move" | "care_person.move_all" | "care_rota.set" | "care_leave.add" | "care_leave.delete" | "city_matter.raise" | "care_name.set" | "quick_reply.add" | "quick_reply.retire" | "quick_reply.change" | "qc_point.add" | "qc_point.change" | "qc_point.delete" | "remedy.give" | "remedy.ask" | "remedy.approve" | "remedy.decline" | "word.publish" | "partner_payout.record" | "partner_payout.delete" | "spend.add" | "spend.remove" | "spend.import" | "campaign_link.add" | "campaign_link.retire" | "campaign_link.delete" | "lead.call" | "lead.contact" | "lead.owner" | "client.city" | "client.birth_year" | "client.service_every" | "client.heard_from" | "client.link_tag" | "client.link_untag" | "client.named" | "client.rename" | "client.merge" | "client.number_remove" | "client.sharing_stop" | "client.current_patch" | "client.lost" | "client.lost_taken_back" | "cohort.send" | "photo.view" | "pincode.launch" | "data.export" | "grievance.raise" | "grievance.resolve" | "no_show.decide" | "technician_device.revoke" | "technician.allow_sign_in" | "no_show.dispute" | "no_show.dispute_rule" | "technician.leave" | "technician.leave_cancelled" | "technician.leave_declined" | "technician.add" | "technician.change" | "technician.deactivate" | "technician.reactivate" | "technician.delete" | "technician.hours" | "technician.home" | "technician.reach" | "technician.pay_grade" | "pay_grade.add" | "pay_grade.rename" | "pay_grade.delete" | "pay_rate.set" | "setting.change" | "price.set" | "price.withdraw" | "standard_cost.set" | "target.set" | "target.remove" | "slot_times.set" | "slot_times.withdraw" | "pincode.set" | "pincode.rename" | "pincode.neighbourhoods" | "pincode.add" | "pincode.delete" | "pincode.pause" | "pincode.resume" | "launch.schedule" | "launch.cancel" | "city.add" | "city.change" | "zone.add" | "zone.rename" | "zone.delete" | "city.rename" | "city.delete" | "gst_registration.set" | "gst_registration.remove" | "city_rule.set" | "city_rule.clear" | "city_price.set" | "city_price.withdraw" | "blackout.add" | "blackout.remove" | "service.add" | "service.rename" | "service.describe" | "service.length" | "service.reorder" | "service.retire" | "service.restore" | "add_on.add" | "add_on.change" | "add_on.visit_minutes" | "package.add" | "package.change" | "package.reorder" | "package.delete" | "client.package" | "credit.adjust" | "dispatch.client_told" | "dispatch.check_in_cleared" | "dispatch.move" | "dispatch.move_proposed" | "dispatch.proposal_withdrawn" | "consumable.add" | "consumable.change" | "consumable.retire" | "consumable.restore" | "consumable.delete" | "consumable.usage" | "job_sheet.set" | "piece.failed" | "piece.failure_undone" | "stock.receive" | "stock.transfer" | "stock.count" | "stock.write_off" | "stock.place_add" | "stock.place_change" | "stock.send" | "stock.receive_transfer" | "stock.send_back" | "stock.label" | "stock.hand_back" | "tool.add" | "tool.change" | "tool.repair" | "tool.repaired" | "tool.lost" | "tool.found" | "tool.retire" | "tool.check" | "kit_template.add" | "kit_template.change" | "kit_template.delete" | "kit.issue" | "items.send" | "items.receive" | "items.found" | "items.lost" | "items.request" | "items.cancel" | "items.decline" | "supplier.add" | "supplier.change" | "supplier.retire" | "supplier.restore" | "supplier.item_set" | "supplier.item_remove" | "purchase_order.letterhead_set" | "purchase_order.draft" | "purchase_order.approve" | "purchase_order.send" | "purchase_order.cancel" | "purchase_order.receive" | "purchase_order.close" | "supplier_claim.send" | "supplier_claim.withdraw" | "supplier_claim.decide" | "piece_return.claim" | "piece_return.write_off" | "custom_order.raise" | "custom_order.cancel" | "custom_order.refund" | "custom_order.payment_record" | "custom_order.refund_record" | "payment.refund" | "payment.refund_unanswered" | "payment.upi_record" | "payment.link_not_sent" | "plan_line.approve" | "plan_line.reject" | "demand_event.add" | "demand_event.remove" | "count_task.start" | "count_task.count" | "count_task.recount" | "count_task.sign_off" | "consumable.count_class" | "recall.raise" | "recall.close" | "task.assign" | "task.hand_back" | "task.close" | "task.write" | "task.done" | "task.snooze" | "task.unsnooze" | "address.given_to_ops" | "alert.resolve" | "alert.send_again" | "booking.give_back" | "booking.link_resend" | "visit.book" | "visit.cancel" | "visit.close" | "visit.checkin_waive" | "visit.lost_reason" | "visit.step_send_back" | "visit.move_accepted" | "hair_profile.correct" | "staff_note.write" | "staff_note.take_off" | "client_alert.raise" | "client_alert.take_off" | "discount_code.make" | "discount_code.switch_off" | "discount_code.delete" | "discount_code.change" | "discount_code.apply" | "discount_code.remove" | "staff.set" | "staff.enforce" | "staff.token_add" | "staff.token_remove" | "staff.delete" | "role.add" | "role.change" | "role.delete" | "staff.role_give" | "staff.role_take" | "access.roles_use" | "access.roles_back";
             subject: {
                 kind: string;
                 id: string;
@@ -41376,7 +42080,7 @@ export interface components {
         OpsSetting: components["schemas"]["NumberRule"] | components["schemas"]["ChoiceRule"];
         NumberRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "own_patch_nudge_days" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "own_patch_nudge_days" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;
@@ -41409,7 +42113,7 @@ export interface components {
         };
         ChoiceRule: {
             /** @enum {string} */
-            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "own_patch_nudge_days" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
+            name: "checkin_radius_m" | "checkin_radius_approximate_m" | "no_show_wait_min" | "change_notice_hours" | "late_change_charge" | "no_show_charge" | "no_show_waiver" | "address_unlock_hour" | "reminder_hour" | "phone_clock" | "task_sla_hours" | "task_lapse_days" | "payment_hold" | "dispute_window_days" | "technician_work" | "booking_days" | "referral_reward" | "care_times" | "remedy_limit" | "lost_after_days" | "booking_rules" | "same_day_booking" | "working_hours" | "drive_estimate" | "one_visit_minutes" | "technician_radius_km" | "allotment" | "steering" | "drive_times" | "drive_learning" | "payment_links" | "arrival_notice_min" | "move_proposal_hours" | "guarantee_days" | "ratings" | "credit_reminder_days" | "check_in_days" | "patch_wear" | "own_patch_nudge_days" | "referral_monthly_cap" | "tryon_look_days" | "cohort_message_days" | "lead_follow_up" | "ad_limits" | "whatsapp_menu" | "leave_notice_min" | "day_ahead_hour" | "refused_messages" | "half_day_leave_hours" | "stock_watch" | "stock_usage" | "stock_quality" | "cycle_counts" | "kit_check" | "scorecard_days" | "po_second_approval_above_rupees" | "po_own_approval" | "po_rupees_to_one" | "custom_order_grace_days" | "planning_period_days" | "planning_horizon_periods" | "forecast_assumptions" | "daily_ceilings";
             title: string;
             note: string;
             set_by: string | null;

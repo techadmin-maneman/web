@@ -1,5 +1,6 @@
-// Growth · Funnel (ADR 0288): for a week or a month, try-on to fit, each channel's spend and what it brought with what
-// each step cost, the cohorts' revenue after their first fit, what clients told ops, and the dashboards beyond it.
+// Growth · Funnel (ADR 0288): for a week or a month, each channel's steps to fitted, why leads were lost, the cohorts'
+// revenue after their first fit (only to who sees money), what clients told ops, and the dashboards beyond it. What was
+// spent and what it brought is on Marketing, never here too.
 
 import type { Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
@@ -8,7 +9,7 @@ import { answer, json, type OpsReply } from "./answer.ts";
 import { funnel as copy } from "../../apps/ops/src/content/funnel.ts";
 import { roundRupees, rupees } from "../../packages/web-kit/money.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
-import { expectTableFits, expectTotals } from "./table-fits.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 const NO_STEPS = { fitted: 0, no_shows: 0, leads_fitted: 0, first_reply_minutes: null, tiers: [], lost: [] };
 const NONE = {
@@ -38,6 +39,7 @@ const FIGURES = {
   from: "2026-09-14",
   to: "2026-09-20",
   by: "first",
+  money: true,
   rows: [
     {
       channel: "google_ads",
@@ -86,80 +88,7 @@ const FIGURES = {
   ],
 } satisfies OpsReply<"/api/growth/acquisition">;
 
-// Beside the steps: the period's spend with each first fit's cost, its return, and the first fits' revenue told from
-// every payment's (ADR 0393).
-test("sets the period's spend, its return and both revenues beside the steps", async ({ page }) => {
-  await answer(page, { "GET /api/growth/acquisition": json(FIGURES) });
-  await page.goto("/funnel");
-  // A figure's tile: its name with its value, as "Spend" also names a tab and a column of the channels' table.
-  const tile = (label: string, value: string) =>
-    page.getByText(label, { exact: true }).locator("..").filter({ hasText: value });
-  const { spend, first_fits: fits, first_fit_revenue: fitRevenue, revenue } = FIGURES.totals;
-  const words = copy.figures;
-  await expect(
-    tile(words.spend, rupees(spend)).filter({ hasText: words.perFit(roundRupees(spend / fits)) }),
-  ).toBeVisible();
-  await expect(tile(words.roas, copy.roas(fitRevenue, spend)).filter({ hasText: words.roasOf })).toBeVisible();
-  await expect(tile(words.fitRevenue, rupees(fitRevenue)).filter({ hasText: words.fitRevenueOf })).toBeVisible();
-  await expect(tile(words.revenue, rupees(revenue)).filter({ hasText: words.revenueOf })).toBeVisible();
-});
-
-// Beside the bars, a figure past ten lakh ran out of its tile; beneath them each has the room.
-for (const [size, times] of [
-  ["thousands", 1],
-  ["lakhs", 100],
-] as const) {
-  test(`keeps each figure in its tile and the channels to the page, the amounts in ${size}`, async ({ page }) => {
-    const up = <Figures extends object>(figures: Figures): Figures =>
-      Object.fromEntries(
-        Object.entries(figures).map(([name, value]) => [
-          name,
-          /spend|revenue/.test(name) && typeof value === "number" ? value * times : value,
-        ]),
-      ) as Figures;
-    const large = { ...FIGURES, rows: FIGURES.rows.map(up), totals: up(FIGURES.totals) };
-    await answer(page, { "GET /api/growth/acquisition": json(large) });
-    await page.goto("/funnel");
-    const table = page.getByRole("region", { name: copy.channels.title, exact: true }).getByRole("table");
-    await expectTableFits(page, table, { to: 1024 });
-    const revenue = page.getByText(rupees(large.totals.revenue), { exact: true }).first();
-    for (const width of [1920, 1440, 1366, 1280, 1180, 1024, 390, 360]) {
-      await page.setViewportSize({ width, height: 900 });
-      await expect(revenue).toBeVisible();
-      const past = await revenue.evaluate((figure) => {
-        const tiles = [...(figure.parentElement?.parentElement?.children ?? [])];
-        const edge = (tile: Element) =>
-          tile.getBoundingClientRect().right - parseFloat(getComputedStyle(tile).paddingRight);
-        return tiles.flatMap((tile) =>
-          [...tile.children].filter((each) => {
-            const words = document.createRange();
-            words.selectNodeContents(each);
-            return words.getBoundingClientRect().right > edge(tile) + 1;
-          }),
-        ).length;
-      });
-      expect(past, `figures past their tile at ${String(width)} px`).toBe(0);
-    }
-  });
-}
-
-// A wide figure beside a narrow one: the bars compare only where they start and end together.
-test("starts and ends every bar at the same place, however long its figure", async ({ page }) => {
-  await answer(page, { "GET /api/growth/acquisition": json({ ...FIGURES, tryons: 1_234_567 }) });
-  await page.goto("/funnel");
-  const bars = page.getByRole("figure", { name: copy.steps.title }).locator("svg");
-  await expect(bars.first()).toBeVisible();
-  const places = await bars.evaluateAll((all) =>
-    all.map((bar) => {
-      const { left, right } = bar.getBoundingClientRect();
-      return `${left.toFixed(0)}–${right.toFixed(0)}`;
-    }),
-  );
-  expect(places.length).toBeGreaterThan(1);
-  expect(new Set(places).size).toBe(1);
-});
-
-test("shows try-on to fit, each channel's spend and what it brought, cohorts, what clients said, and the dashboards", async ({
+test("shows the steps to fitted, why leads were lost, cohorts, what clients said, and the dashboards", async ({
   page,
 }) => {
   const asked: string[] = [];
@@ -173,36 +102,19 @@ test("shows try-on to fit, each channel's spend and what it brought, cohorts, wh
   await page.goto("/funnel");
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
 
-  const steps = page.getByRole("region", { name: copy.steps.title });
-  await expect(steps.getByRole("listitem")).toHaveText([
-    `${copy.steps.tryons}40`,
-    `${copy.steps.leads}10`,
-    `${copy.steps.booked}6`,
-    `${copy.steps.consulted}4`,
-    `${copy.steps.fitted}2`,
+  // No spend, nor what it brought: those stand on Marketing alone.
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    copy.toFitted.title,
+    copy.lost.title,
+    copy.cohorts.title,
+    copy.heard.title,
+    copy.dashboards.title,
   ]);
-  const channels = page.getByRole("region", { name: copy.channels.title });
-  await expect(channels.getByRole("rowheader")).toHaveText([
+  const toFitted = page.getByRole("region", { name: copy.toFitted.title, exact: true });
+  await expect(toFitted.getByRole("rowheader")).toHaveText([
     ...FIGURES.rows.map((row) => channelNamed(row.channel)),
     copy.channels.total,
   ]);
-  await expectTotals(page, channels.getByRole("table"), [
-    copy.channels.total,
-    "Rs. 62,000",
-    "10",
-    "Rs. 6,200",
-    "6",
-    "4",
-    "Rs. 15,500",
-    "2",
-    "Rs. 31,000",
-    "Rs. 60,000",
-    "Rs. 73,500",
-    copy.roas(6_000_000, 6_200_000),
-  ]);
-  await expect(channels.getByRole("row", { name: new RegExp(`^${channelNamed("google_ads")}`) })).toContainText(
-    copy.roas(6_000_000, 5_000_000),
-  );
   await expect(page.getByRole("region", { name: copy.cohorts.title })).toContainText(
     copy.cohorts.soFar(rupees(6_000_000)),
   );
@@ -219,17 +131,23 @@ test("shows try-on to fit, each channel's spend and what it brought, cohorts, wh
   await expect.poll(() => asked).toEqual(["week first", "month first", "month last"]);
 });
 
-test("keeps the channels and the steps to fitted to the page on a narrow screen, each cost beneath its count", async ({
-  page,
-}) => {
+test("keeps the steps to fitted to the page on a narrow screen, each cost beneath its count", async ({ page }) => {
   await answer(page, { "GET /api/growth/acquisition": json(FIGURES) });
   await page.goto("/funnel");
-  const channels = page.getByRole("region", { name: copy.channels.title, exact: true });
-  await expectTableFits(page, channels.getByRole("table"), { to: 768 });
-  const google = channels.getByRole("row").filter({ hasText: channelNamed("google_ads") });
-  // Rs. 50,000 over 6 new clients, with no column of its own here.
-  await expect(google.getByText(copy.channels.each(roundRupees(833_333))).filter({ visible: true })).toHaveCount(1);
-  await expectTableFits(page, page.getByRole("region", { name: copy.toFitted.title, exact: true }).getByRole("table"), {
-    to: 768,
-  });
+  const toFitted = page.getByRole("region", { name: copy.toFitted.title, exact: true });
+  await expectTableFits(page, toFitted.getByRole("table"), { to: 768 });
+  const google = toFitted.getByRole("row").filter({ hasText: channelNamed("google_ads") });
+  // Rs. 50,000 over the one new client fitted, with no column of its own here.
+  await expect(google.getByText(copy.channels.each(roundRupees(5_000_000))).filter({ visible: true })).toHaveCount(1);
+});
+
+test("shows no revenue after the first fit to someone who may not see money", async ({ page }) => {
+  const { first_fit_revenue: _fit, revenue: _revenue, ...totals } = FIGURES.totals;
+  const rows = FIGURES.rows.map(({ first_fit_revenue: _rowFit, revenue: _rowRevenue, ...row }) => row);
+  const { cohorts: _cohorts, ...rest } = FIGURES;
+  await answer(page, { "GET /api/growth/acquisition": json({ ...rest, money: false, rows, totals }) });
+  await page.goto("/funnel");
+  await expect(page.getByRole("region", { name: copy.toFitted.title, exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: copy.heard.title })).toBeVisible();
+  await expect(page.getByRole("region", { name: copy.cohorts.title })).toHaveCount(0);
 });

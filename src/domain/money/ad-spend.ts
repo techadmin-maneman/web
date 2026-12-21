@@ -2,14 +2,15 @@
 // last 30 days' cost by day and campaign, today's so far included, kept as Spend's own entries under the platform's
 // channel. The platforms correct a day's cost for weeks, so each read puts every day right: a cost that changed, a
 // campaign renamed. An entry staff take off stays off, and an account's entry on the figures replaces the same day and
-// campaign from a CSV or typed, so nothing counts twice.
+// campaign from a CSV or typed, so nothing counts twice. Each ad's figures are read after its campaigns' (ad-figures.ts).
 
-import { CALLS_PER_ACCOUNT } from "../../config/ad-spend.ts";
+import { ADS_CALLS_PER_ACCOUNT, CALLS_PER_ACCOUNT } from "../../config/ad-spend.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
-import type { AdAccount, AdAccounts, CostsRead, DayRange, DaysCost } from "../../providers/ad-spend/index.ts";
+import type { AdAccount, AdAccounts, AdsFound, CostsRead, DayRange, DaysCost } from "../../providers/ad-spend/index.ts";
+import { copyAdPictures, heldAdDays, keepAdFigures } from "./ad-figures.ts";
 import { campaignCities } from "./campaign-cities.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
 import { SAME_CAMPAIGN } from "./spend.ts";
@@ -49,6 +50,7 @@ export async function readAdSpend(db: D1Database, deps: AdSpendDeps, budget: Cal
       const changed = await keep(db, { platform, range, rows: read.rows, now });
       if (changed > 0) deps.log.info("ad_spend_read", { platform, changed });
       await deps.resolveAlert(key);
+      await readAds(db, deps, { platform, account, range, budget, now });
       continue;
     }
     deps.log.warn("ad_spend_unread", { platform, error: read.error });
@@ -147,4 +149,60 @@ async function keep(
       .bind(channel, at, read.range.from, read.range.to),
   ]);
   return done.reduce((sum, result) => sum + result.meta.changes, 0);
+}
+
+/** Where the ads ran is kept apart: its list running past its pages leaves the rest to keep, and ops are told. */
+async function placesRead(
+  deps: AdSpendDeps,
+  platform: keyof typeof PLATFORM_CHANNEL,
+  places: AdsFound["places"],
+): Promise<void> {
+  const key = `ad_places:${platform}`;
+  if (!("error" in places)) {
+    await deps.resolveAlert(key);
+    return;
+  }
+  deps.log.warn("ad_places_unread", { platform, error: places.error });
+  await deps.alertOnce({
+    key,
+    message: ALERT_WORDS.marketing_unread({ what: `where ${NAMES[platform]}'s ads ran`, error: places.error }),
+    link: "/marketing",
+    after: FAILURES_BEFORE_ALERT,
+  });
+}
+
+/** Each ad's figures, once its campaigns' cost is read: a failure leaves the campaigns' cost as read, and is told apart. */
+async function readAds(
+  db: D1Database,
+  deps: AdSpendDeps,
+  read: {
+    readonly platform: keyof typeof PLATFORM_CHANNEL;
+    readonly account: AdAccount;
+    readonly range: DayRange;
+    readonly budget: CallBudget;
+    readonly now: Date;
+  },
+): Promise<void> {
+  const { platform, range, budget } = read;
+  if (!budget.spend(ADS_CALLS_PER_ACCOUNT)) return;
+  const key = `ad_figures:${platform}`;
+  const found = await read.account.readAds(range);
+  const answer =
+    "error" in found || found.days.length > 0 || !(await heldAdDays(db, platform, range))
+      ? found
+      : { error: "no figures at all for days that had some" };
+  if ("error" in answer) {
+    deps.log.warn("ad_figures_unread", { platform, error: answer.error });
+    await deps.alertOnce({
+      key,
+      message: ALERT_WORDS.marketing_unread({ what: `${NAMES[platform]}'s ads`, error: answer.error }),
+      link: "/marketing",
+      after: FAILURES_BEFORE_ALERT,
+    });
+    return;
+  }
+  await placesRead(deps, platform, answer.places);
+  await keepAdFigures(db, { platform, range, found: answer, now: read.now });
+  await copyAdPictures(db, { platform, found: answer, copy: deps.accounts.copyPicture, budget });
+  await deps.resolveAlert(key);
 }

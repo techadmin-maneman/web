@@ -167,6 +167,8 @@ activity	activity.actions.piece_return.write_off	Returned piece written off	yes
 activity	activity.actions.custom_order.raise	Custom order raised	yes
 activity	activity.actions.custom_order.cancel	Custom order cancelled	yes
 activity	activity.actions.custom_order.refund	Custom order refunded	yes
+activity	activity.actions.custom_order.payment_record	Custom order payment recorded	yes
+activity	activity.actions.custom_order.refund_record	Custom order bank refund recorded	yes
 activity	activity.actions.payment.refund	Payment refunded	yes
 activity	activity.actions.payment.upi_record	UPI payment recorded	yes
 activity	activity.actions.plan_line.approve	Supply plan line approved	yes

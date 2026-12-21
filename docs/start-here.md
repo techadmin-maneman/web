@@ -161,8 +161,8 @@ this map, or when the map names something that no longer exists.
   `requested-codes`,
   `net-revenue` (revenue, before GST and after refunds, ADR 0393), `day-money`, `payment-ledger` (Finance's ledger of payments and unpaid links), `one-visit-money`, `price-book`, `price-lookup` (a price in force, the city's own first), `hair-system-prices` (what each hair patch sells for), `city-prices`,
   `razorpay-catch-up`, `razorpay-events` (Razorpay's events, applied from their queue), `razorpay-settlements`
-  (Razorpay's payouts to the bank), `custom-order-links`,
-  `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
+  (Razorpay's payouts to the bank), `custom-order-links`, `custom-order-payments` (a custom order's payment made
+  outside Razorpay, recorded by ops), `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
   system approved and paid for in the client's app before the fit, ADR 0358), `fitted-price` (what a one visit's fit costs, with any add-on booked with it), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `add-on-links` (an add-on added at the visit, as the client agrees to it, and its own link), `add-on-taken-off` (an add-on the technician takes off, its link closed or its money given back), `add-on-refunds` (an add-on's money going back under a receipt of its own, and every add-on gone with a visit that couldn't be serviced), `link-row` (a payment link's row, the visit's own or an add-on's, its alert keys and what it pays for), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
   with nothing done gives back)
@@ -323,14 +323,14 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 
 ### Reports
 
-- **Database work** (`src/domain/analytics/`): `nightly` (the copy Zoho Analytics reads, once a night), `acquisition` (the Funnel page's figures), `funnel-steps` (its steps from lead to fitted), `lost-leads` (why leads were lost, by source and city), `usage-choice` (whether a client's use of the app is measured), `usage-key` (the key PostHog measures a person under), `usage-facts` (what PostHog keeps of each client), `usage-sends` (the milestones sent to PostHog), `usage-forget` (clients PostHog is told to forget), `usage-cohorts` (the cohorts Growth marks for the console, and who is in each), `usage-console` (what the console shows of them, and of a client's use), `cohort-sends` (Growth's WhatsApp messages to a cohort's members),
+- **Database work** (`src/domain/analytics/`): `nightly` (the copy Zoho Analytics reads, once a night), `acquisition` (the Funnel page's figures), `marketing` (what each channel, campaign and ad cost and brought), `marketing-sources` (the Marketing page's spend by day, the sources side by side, and what Google and Meta say of each ad), `marketing-people` (the people behind one of its counts), `funnel-steps` (its steps from lead to fitted), `lost-leads` (why leads were lost, by source and city), `usage-choice` (whether a client's use of the app is measured), `usage-key` (the key PostHog measures a person under), `usage-facts` (what PostHog keeps of each client), `usage-sends` (the milestones sent to PostHog), `usage-forget` (clients PostHog is told to forget), `usage-cohorts` (the cohorts Growth marks for the console, and who is in each), `usage-console` (what the console shows of them, and of a client's use), `cohort-sends` (Growth's WhatsApp messages to a cohort's members),
   `target-progress` (how far each city has come towards the month's targets), `rows`
   (what each of its tables holds), `capacity` (each technician's day, from the dispatch board), `message-days`,
   `care-cases` (grievances and tasks, opened and closed), `leads`, `spend` (offline spend, partner payments and
   invites' free visits), `client-months` (where each client stood each month), `stock` (the stock ledger, and each week's position),
   `credits` (free visits given, used and owed), `pieces` (each hair system fitted, and the areas), `targets`, `access` (who may read what, from the Staff list),
-  `client-key` (a client as the copy knows them)
-- **Database work** (`src/domain/money/`): `spend` (spend by the day, typed on the Spend page), `ad-spend` (what our
+  `client-key` (a client as the copy knows them), `site-sessions` (the site's visits by the day, read from GA4 each hour)
+- **Database work** (`src/domain/money/`): `spend` (spend by the day, typed on the Spend page), `ad-figures` (each ad's figures by the day, kept beside its campaign's cost), `ad-spend` (what our
   ads cost, read from Google and Meta each hour), `spend-import` (an ad account's CSV), `campaign-cities` (the city a
   campaign's cost and clients count in), `standard-costs` (what each hair system costs us)
 - **Rules** (`src/policy/`): `channels` (how a lead found us, and a campaign's city), `client-standing` (active,
@@ -338,7 +338,7 @@ Everyone who reached us and was never fitted, whom Growth follow up (docs/decisi
 - **Routes** (`src/routes/`): `ops/spend`, `ops/funnel`
 - **Screens:** `apps/ops/src/spend/`
 - **Vendor** (`src/providers/`): `warehouse/` (Supabase's Postgres, or the stub), `ad-spend/` (Google Ads' API and
-  Meta's Marketing API, read only)
+  Meta's Marketing API, read only, and GA4's Data API for the site's visits)
 - **Jobs:** `src/scheduled/analytics.ts`
 - **Schema:** `warehouse/migrations/`, applied by `scripts/ops/warehouse-migrate.ts`
 - **Tests:** `test/worker/jobs/analytics-nightly.test.ts`, `test/node/api/warehouse-postgres.test.ts`

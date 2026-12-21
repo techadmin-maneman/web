@@ -146,6 +146,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/custom-orders/{id}/send-link": inOwnPlaces("clients_care", "act"),
   "POST /api/custom-orders/{id}/cancel": inOwnPlaces("clients_care", "act"),
   "POST /api/custom-orders/{id}/refund": inOwnPlaces("money", "manage"),
+  "POST /api/custom-orders/{id}/payment": inOwnPlaces("money", "manage"),
+  "POST /api/custom-orders/{id}/refund-by-hand": inOwnPlaces("money", "manage"),
   "GET /api/grievances": inOwnPlaces("clients_care", "view"),
   "POST /api/grievances/{id}/resolve": inOwnPlaces("clients_care", "act"),
   "GET /api/number-changes": inOwnPlaces("clients_care", "view"),
@@ -245,6 +247,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   // The site's words and the WhatsApp messages (docs/decisions/0126-the-words-page.md).
   "GET /api/spend": need("growth", "view"),
   "GET /api/growth/acquisition": need("growth", "view"),
+  "GET /api/growth/marketing": need("growth", "view"),
+  "GET /api/growth/marketing/people": need("growth", "view"),
   "POST /api/spend": need("growth", "manage"),
   "POST /api/spend/import": need("growth", "manage"),
   ...LINK_ROUTES,

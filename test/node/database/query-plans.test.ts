@@ -214,6 +214,8 @@ const ALLOWED = [
   { file: "src/domain/booking/waitlist.ts", sql: "FROM waitlist_entries w JOIN people p ON p.id = w.person_id WHERE" },
   { file: "src/domain/no-shows/no-shows.ts", sql: "FROM no_show_cases n JOIN checkins c ON c.id = n.checkin_id" },
   { file: "src/domain/money/discount-codes.ts", sql: "AS uses, (SELECT COALESCE(SUM(u.amount_off), 0)" },
+  // A custom order refunded from the console, in a module the cron imports for the refund message; the cron never runs it.
+  { file: "src/domain/money/custom-order-refunds.ts", sql: "JOIN supplier_claims c ON c.receipt_line_id = r.id" },
   { file: "src/domain/care/remedies.ts", sql: "FROM remedies r JOIN people p ON p.id = r.person_id" },
   // The weekly backup's list of tables, indexes and triggers, and each table's keys: SQLite's own catalogue, a row a
   // table, index or trigger.

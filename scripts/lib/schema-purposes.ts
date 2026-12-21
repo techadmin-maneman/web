@@ -268,6 +268,17 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   slot_times: "Each change of the day's half-slot times ops set, from the day it applies; never changed (ADR 0102).",
   spend_entries:
     "Spend to win clients, by the day, for a city or national, by channel: typed on the console's Spend page, taken from an ad account's CSV, or a society activation's costs; one taken off kept, with who and when (ADR 0150, ADR 0288).",
+  ad_days:
+    "Each ad's cost, views and clicks by the day, read from Google's and Meta's ad accounts, and for Meta who reached our page, watched or started a chat (ADR 0400).",
+  ads: "Each ad's name, ad group and campaign as an ad account last gave them, with our copy of Meta's picture of it (ADR 0400).",
+  ad_weeks:
+    "Meta's figures for an ad over seven days that single days do not add up to: how often each saw it, and its ratings (ADR 0400).",
+  ad_places:
+    "Where Meta showed each ad by the day, in Reels, Feed, Stories or elsewhere, and what it cost there (ADR 0400).",
+  search_share_days:
+    "How much of the searches it could have shown in each Google search campaign was shown in, by the day, and the shares lost to budget and to rank (ADR 0400).",
+  site_session_days:
+    "The site's visits as GA4 counts them, by the day and the visit's source, medium and campaign (ADR 0426).",
   visitors:
     "Each browser the site's visitor cookie names, with the reference its WhatsApp messages end with, and the person once a number names them (ADR 0288).",
   touches:
@@ -378,33 +389,4 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   zones: "A region made of cities, as NCR is, which a grant of staff access may name (ADR 0109).",
   zoho_access_tokens:
     "Each Zoho client's access token, the CRM's, FSM's and Books', and the lease one caller holds while it asks for a new one (ADR 0070, ADR 0110).",
-};
-
-/**
- * Where a migration's note on a column named a module that has since moved: the migrations are never edited, so the
- * document says where it is now. Each under src/, written without it, since the old paths are gone.
- */
-export const PATHS_MOVED: Readonly<Record<string, string>> = Object.fromEntries(
-  [
-    ["domain/asked-windows.ts", "src/domain/booking/asked-windows.ts"],
-    ["domain/client-notes.ts", "src/domain/clients/client-notes.ts"],
-    ["domain/tasks.ts", "src/domain/ops/tasks.ts"],
-    ["domain/audit.ts", "src/domain/platform/audit.ts"],
-    ["domain/referral-grants.ts", "src/domain/referrals/referral-grants.ts"],
-    ["domain/books-erasure.ts", "src/domain/books/books-erasure.ts"],
-    ["routes/client-refer.ts", "src/routes/client/refer.ts"],
-    ["config/ops-settings.ts", "src/policy/ops-settings.ts"],
-    ["domain/fsm-mirror.ts", "docs/decisions/0110-field-work-without-fsm.md, which retired the FSM mirror"],
-  ].map(([from = "", to = ""]) => [`src/${from}`, to]),
-);
-
-/** A column whose migration's note no longer says what it is today, in today's words. */
-export const NOTES_NOW: Readonly<Record<string, string>> = {
-  "supplier_claims.failed_points":
-    "A JSON array of the IDs of the checks failed (src/domain/purchasing/qc-points.ts); null for any other claim, or one made before.",
-  "stock_balances.place": "'central' for the central store; for a technician's kit, their ID.",
-  "technicians.mobile_e164":
-    "The technician's own number, as ops keep it on the Technicians page, which they sign in with by a one-time code, " +
-    "the same flow as clients' but a separate role (src/routes/tech/auth.ts). NULL for a technician with no number, " +
-    "who then cannot sign in.",
 };

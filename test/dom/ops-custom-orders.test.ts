@@ -1,7 +1,9 @@
 // A client's custom orders, on their Pieces tab in the console (apps/ops/src/clients/CustomOrders.tsx,
-// RaiseCustomOrder.tsx; docs/decisions/0174-custom-orders.md): each with its spec, price and where it stands, one raised
-// to the profile with its prices typed in their units, and one unpaid sent its link again or cancelled. Every name is
-// made up.
+// RaiseCustomOrder.tsx, CustomOrderByHand.tsx, CustomOrderHandRefund.tsx; docs/decisions/0174-custom-orders.md,
+// docs/decisions/0427-free-and-hand-recorded-custom-orders.md): each with its spec, price and where it stands, one raised
+// to the profile with its prices typed in their units, or free for a client whose first fit is paid, one unpaid sent its
+// link again, paid by hand or cancelled, and one paid by hand refunded from the bank. Every name and reference is made
+// up.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -9,9 +11,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { CustomOrders } from "../../apps/ops/src/clients/CustomOrders.tsx";
 import { customOrders as copy } from "../../apps/ops/src/content/custom-orders.ts";
-import { DISMISS } from "../../packages/ui/words.ts";
+import { DISMISS, review } from "../../packages/ui/words.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
+import { shortDate } from "../../packages/web-kit/dates.ts";
+import { inCurrency } from "../../packages/web-kit/money.ts";
 
 const CLIENT = "11111111-1111-4111-8111-111111111111";
 
@@ -34,6 +38,7 @@ const ORDER = {
   short_url: null,
   link_sent_at: null,
   paid_at: null,
+  paid_by: null,
   po_number: null,
   po_id: null,
   piece_at: null,
@@ -45,6 +50,7 @@ const BOOK = {
   orders: [ORDER],
   suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD" }],
   profile_ready: true,
+  first_fit_paid_at: null,
 };
 
 /** Who is signed in: unknown, so every action is shown and the API refuses what it must. */
@@ -66,14 +72,36 @@ const settle = () => answered();
 /** Past the read useLoad makes again 250 ms after a write settles, so what is asserted is what that read drew. */
 const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
+/** A box by its label, on the page or in a drawer. */
+const boxOf = (label: string) => {
+  const field = [...document.body.querySelectorAll("label")].find((each) => each.textContent.trim() === label);
+  if (field === undefined) return null;
+  return document.body.querySelector<HTMLInputElement | HTMLSelectElement>(`#${CSS.escape(field.htmlFor)}`);
+};
+
 function type(label: string, value: string) {
-  const field = [...page.querySelectorAll("label")].find((each) => each.textContent.trim() === label);
-  const input = page.querySelector<HTMLInputElement>(`#${CSS.escape(field?.htmlFor ?? "")}`);
+  const input = boxOf(label);
   act(() => {
     if (input === null) return;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const kind = input instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(kind.prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
   });
+}
+
+/** Answers every read with the book `shown()` gives, and each write in turn with `answers`, the last kept. */
+function serve(shown: () => object, answers: ((path: string) => Response)[]) {
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url: string, init?: RequestInit) => {
+      const address = new URL(url, "https://ops.maneman.test");
+      if (address.pathname === "/api/whoami") return Promise.resolve(UNKNOWN_CALLER());
+      if (init?.method !== "POST") return Promise.resolve(Response.json(shown()));
+      posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
+      const answer = answers[Math.min(posted.length, answers.length) - 1];
+      return Promise.resolve(answer === undefined ? Response.json(shown()) : answer(address.pathname));
+    }),
+  );
 }
 
 async function press(text: string) {
@@ -212,7 +240,14 @@ describe("the client’s custom orders", () => {
   });
 
   it("refunds a paid order in full for the reason chosen, and says when that reason does not hold", async () => {
-    const paid = { ...ORDER, status: "ordered", paid_at: "2026-09-21T06:00:00.000Z", po_number: 3, po_id: "po-3" };
+    const paid = {
+      ...ORDER,
+      status: "ordered",
+      paid_at: "2026-09-21T06:00:00.000Z",
+      paid_by: "razorpay",
+      po_number: 3,
+      po_id: "po-3",
+    };
     let shown: object = paid;
     vi.stubGlobal(
       "fetch",
@@ -247,5 +282,166 @@ describe("the client’s custom orders", () => {
     expect(document.body.textContent).toContain(copy.refunded);
     await settled();
     expect(page.textContent).toContain(copy.statuses.refunded);
+  });
+
+  it("raises one free for a client whose first fit is paid: no price asked, its purchase order drafted", async () => {
+    const free = {
+      ...ORDER,
+      status: "paid",
+      amount: 0,
+      paid_by: "free",
+      paid_at: ORDER.raised_at,
+      po_number: 43,
+      po_id: "po-43",
+    };
+    let shown: object = { ...BOOK, orders: [], first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = { ...shown, orders: [free] };
+          return Response.json(shown);
+        },
+      ],
+    );
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    // In the price's place, the day their first fit was paid.
+    expect(boxOf(copy.raise.amount)).toBeNull();
+    expect(document.body.textContent).toContain(copy.raise.freeWith(shortDate("2026-09-12")));
+    type(copy.raise.supplierPrice("USD"), "150");
+    await press(copy.raise.sendFree);
+    expect(posted).toEqual([
+      {
+        path: `/api/clients/${CLIENT}/custom-orders`,
+        body: { supplier_id: "sup-1", supplier_price: 15000, amount: 0, promised_on: null, note: null },
+      },
+    ]);
+    expect(document.body.textContent).toContain(copy.raise.raisedFree);
+    await settled();
+    expect(page.textContent).toContain(copy.paidThus.free);
+    expect(page.textContent).toContain(copy.free);
+    // A free order has nothing to refund.
+    expect(button(copy.refundOpen)).toBeUndefined();
+  });
+
+  it("says so when their first fit stopped counting as paid while the drawer was open, and asks the price again", async () => {
+    let shown: object = { ...BOOK, orders: [], first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = { ...shown, first_fit_paid_at: null };
+          return Response.json(
+            { error: { code: "invalid_request", fields: ["amount"], request_id: "r-1" } },
+            { status: 400 },
+          );
+        },
+      ],
+    );
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    type(copy.raise.supplierPrice("USD"), "150");
+    await press(copy.raise.sendFree);
+    await settled();
+    expect(document.body.textContent).toContain(copy.errors.fit_unpaid);
+    expect(boxOf(copy.raise.amount)).not.toBeNull();
+    expect(button(copy.raise.send)?.disabled).toBe(true);
+  });
+
+  it("records a payment made outside Razorpay once reviewed, and says a reference used already on its box", async () => {
+    const paid = {
+      ...ORDER,
+      status: "paid",
+      paid_by: "upi",
+      paid_at: "2026-09-22T06:30:00.000Z",
+      po_number: 42,
+      po_id: "po-42",
+    };
+    let shown: object = BOOK;
+    serve(
+      () => shown,
+      [
+        () => Response.json({ error: { code: "reference_used", request_id: "r-1" } }, { status: 409 }),
+        () => {
+          shown = { ...BOOK, orders: [paid] };
+          return Response.json(shown);
+        },
+      ],
+    );
+    await show();
+    await press(copy.pay.open);
+    // The order's price to start with; nothing reviewed until how it came, its reference and its day are given.
+    expect(boxOf(copy.pay.amount)?.value).toBe("45000");
+    expect(button(copy.pay.review)?.disabled).toBe(true);
+    type(copy.pay.how, "upi");
+    type(copy.pay.reference, "upi435218907761");
+    type(copy.pay.paidOn, "2026-09-22");
+    await press(copy.pay.review);
+    const day = shortDate("2026-09-22");
+    expect(document.body.textContent).toContain(copy.pay.paid("Rs. 45,000", "paid by UPI", day, "UPI435218907761"));
+    expect(document.body.textContent).toContain(copy.pay.poDrafted("Lumina Hair Co", inCurrency(15000, "USD")));
+    await press(review.send);
+    expect(document.body.textContent).toContain(copy.errors.reference_used);
+    await press(copy.pay.review);
+    await press(review.send);
+    const sent = { amount: 4500000, method: "upi", reference: "UPI435218907761", paid_on: "2026-09-22" };
+    expect(posted).toEqual([
+      { path: "/api/custom-orders/co-1/payment", body: sent },
+      { path: "/api/custom-orders/co-1/payment", body: sent },
+    ]);
+    expect(document.body.textContent).toContain(copy.pay.recorded);
+    await settled();
+    expect(page.textContent).toContain(copy.paidThus.upi);
+  });
+
+  it("records the refund of an order paid by hand once reviewed, never through Razorpay", async () => {
+    const paid = {
+      ...ORDER,
+      status: "paid",
+      paid_by: "bank_transfer",
+      paid_at: "2026-09-22T06:30:00.000Z",
+      po_number: 42,
+      po_id: "po-42",
+    };
+    let shown: object = { ...BOOK, orders: [paid] };
+    serve(
+      () => shown,
+      [
+        () => Response.json({ error: { code: "refund_not_due", request_id: "r-1" } }, { status: 409 }),
+        () => {
+          shown = { ...BOOK, orders: [{ ...paid, status: "refunded", refund_reason: "not_ordered" }] };
+          return Response.json(shown);
+        },
+      ],
+    );
+    await show();
+    expect(page.textContent).toContain(copy.paidThus.bank_transfer);
+    await press(copy.refundOpen);
+    expect(document.body.textContent).toContain(copy.handRefund.note("Paid by bank transfer", "Rs. 45,000"));
+    expect(button(copy.refund)).toBeUndefined();
+    type(copy.handRefund.reference, "hdfcn27092291553");
+    type(copy.handRefund.paidBackOn, "2026-09-24");
+    await press(copy.pay.review);
+    const text = () => document.body.textContent;
+    expect(text()).toContain(copy.handRefund.paidBack("Rs. 45,000", shortDate("2026-09-24"), "HDFCN27092291553"));
+    expect(text()).toContain(copy.handRefund.poCancelled(copy.purchaseOrder(42), "Lumina Hair Co"));
+    expect(text()).toContain(copy.handRefund.onlyOnceSent);
+    await press(review.send);
+    expect(text()).toContain(copy.errors.refund_not_due);
+    await press(copy.pay.review);
+    await press(review.send);
+    const sent = { reason: "not_ordered", reference: "HDFCN27092291553", refunded_on: "2026-09-24" };
+    expect(posted).toEqual([
+      { path: "/api/custom-orders/co-1/refund-by-hand", body: sent },
+      { path: "/api/custom-orders/co-1/refund-by-hand", body: sent },
+    ]);
+    expect(text()).toContain(copy.handRefund.recorded);
+    await settled();
+    expect(page.textContent).toContain(copy.refundedByBank);
   });
 });

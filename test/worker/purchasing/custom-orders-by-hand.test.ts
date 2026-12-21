@@ -1,0 +1,317 @@
+// A custom order free for a client with a paid first fit, and one paid and refunded outside Razorpay, recorded by ops
+// (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { composeCustomOrderPaid } from "../../../src/domain/money/custom-order-payments.ts";
+import { composeCustomOrderRefunded } from "../../../src/domain/money/custom-order-refunds.ts";
+import { indiaDate } from "../../../src/lib/india-time.ts";
+import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
+import { captureLogs, deliverRazorpay, markDatabase, NOW, request } from "../helpers.ts";
+import { JOB, PERSON, working, type Working } from "../job-fixtures.ts";
+import { aPayment } from "../fixtures/index.ts";
+import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
+
+interface Order {
+  id: string;
+  status: string;
+  amount: number;
+  paid_by: string | null;
+  short_url: string | null;
+  po_number: number | null;
+}
+interface Orders {
+  orders: Order[];
+  first_fit_paid_at: string | null;
+}
+
+let job: Working;
+let payments: StubPayments;
+let supplier: string;
+const TODAY = indiaDate(NOW);
+
+const orders = async () => (await request(job.ops, `/api/clients/${PERSON}/custom-orders`)).json<Orders>();
+const codeOf = async (res: Response) => (await res.json<{ error: { code: string; fields?: string[] } }>()).error;
+const raise = (amount = 4_500_000) =>
+  job.opsPost(`/api/clients/${PERSON}/custom-orders`, {
+    supplier_id: supplier,
+    supplier_price: 15_000,
+    amount,
+    promised_on: "2026-10-20",
+    note: null,
+  });
+const raised = async (amount?: number): Promise<Order> => {
+  const [order] = (await (await raise(amount)).json<Orders>()).orders;
+  if (order === undefined) throw new Error("no order raised");
+  return order;
+};
+const pay = (id: string, over: Record<string, unknown> = {}) =>
+  job.opsPost(`/api/custom-orders/${id}/payment`, {
+    amount: 4_500_000,
+    method: "bank_transfer",
+    reference: "hdfc000123",
+    paid_on: TODAY,
+    ...over,
+  });
+const refundByHand = (id: string, over: Record<string, unknown> = {}) =>
+  job.opsPost(`/api/custom-orders/${id}/refund-by-hand`, {
+    reason: "not_ordered",
+    reference: "neft998877",
+    refunded_on: TODAY,
+    ...over,
+  });
+const queued = async (kind: string) =>
+  (
+    await env.DB.prepare("SELECT subject_id FROM outbound_messages WHERE kind = ?1").bind(kind).all<{
+      subject_id: string;
+    }>()
+  ).results.map((row) => row.subject_id);
+const audited = (action: string) =>
+  env.DB.prepare("SELECT actor_kind, actor, subject_id, detail FROM audit_log WHERE action = ?1")
+    .bind(action)
+    .first<{ actor_kind: string; actor: string; subject_id: string; detail: string }>();
+
+/** The first fit's visit payment, held as Razorpay captured it or since part refunded. */
+const fitPaid = (status = "captured") =>
+  aPayment({ person_id: PERSON, appointment_id: JOB, status, captured_at: NOW.toISOString() });
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  payments = createStubPayments();
+  job = await working("first_fit", { payments });
+  await env.DB.prepare(
+    `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+     VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
+  )
+    .bind(NOW.toISOString())
+    .run();
+  const added = await job.opsPost("/api/suppliers", {
+    name: "Lumina Hair Co",
+    gstin: null,
+    country: "CN",
+    currency: "USD",
+    contact_name: null,
+    contact_phone: null,
+    contact_email: null,
+    payment_terms_days: 30,
+    warranty_days: 90,
+  });
+  supplier = (await added.json<{ suppliers: { id: string }[] }>()).suppliers[0]?.id ?? "";
+  await env.DB.prepare(
+    `INSERT INTO hair_profiles (id, person_id, staff, created_at, product, base_width_in, base_length_in, colour,
+       grey_percent, density_percent)
+     VALUES ('hp-1', ?1, 'ops@localhost', ?2, 'essential', 7.5, 9, '1B', 30, 120)`,
+  )
+    .bind(PERSON, NOW.toISOString())
+    .run();
+});
+
+describe("a custom order for a client whose first fit is paid", () => {
+  it("is free and ordered at once: no link, no message, nothing to Books, whatever amount was sent", async () => {
+    await fitPaid("partially_refunded");
+    expect((await orders()).first_fit_paid_at).toBe(NOW.toISOString());
+    const order = await raised(4_500_000);
+    expect(order).toMatchObject({ status: "paid", amount: 0, paid_by: "free", short_url: null });
+    expect(order.po_number).not.toBeNull();
+    expect(payments.made.links).toEqual([]);
+    expect(await queued("payment_link")).toEqual([]);
+    // Only the fit's own payment: none for the order, so Books has nothing to take.
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM payments").first<number>("n")).toBe(1);
+    expect(JSON.parse((await audited("custom_order.raise"))?.detail ?? "{}")).toMatchObject({ amount: 0, free: true });
+  });
+
+  it("is read on the server when it is raised: a fit paid in the app counts, a waived or cancelled one does not", async () => {
+    // Its payment refunded in full, or the fit deleted, or cancelled: the order is no longer free.
+    await fitPaid("refunded");
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE payments SET status = 'captured' WHERE appointment_id = ?1").bind(JOB).run();
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?2 WHERE id = ?1").bind(JOB, NOW.toISOString()).run();
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE appointments SET deleted_at = NULL, status = 'cancelled' WHERE id = ?1")
+      .bind(JOB)
+      .run();
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    expect(await codeOf(await raise(0))).toMatchObject({ code: "invalid_request", fields: ["amount"] });
+    // A one visit: the fit approved and paid in the app (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
+    await env.DB.prepare("UPDATE appointments SET status = 'scheduled', type = 'consultation' WHERE id = ?1")
+      .bind(JOB)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, updated_at)
+       VALUES (?1, 'essential', 'free', 1, ?2, ?2)`,
+    )
+      .bind(JOB, NOW.toISOString())
+      .run();
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE fit_approvals SET state = 'paid' WHERE appointment_id = ?1").bind(JOB).run();
+    // Its visit deleted, or cancelled: the fit paid in the app no longer counts either.
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?2 WHERE id = ?1").bind(JOB, NOW.toISOString()).run();
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE appointments SET deleted_at = NULL, status = 'cancelled' WHERE id = ?1")
+      .bind(JOB)
+      .run();
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE appointments SET status = 'scheduled' WHERE id = ?1").bind(JOB).run();
+    expect((await raised(0)).paid_by).toBe("free");
+  });
+});
+
+describe("a custom order for a client who pays", () => {
+  it("is refused at 0 and below 100 paise, and still sends its link", async () => {
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    expect(await codeOf(await raise(0))).toMatchObject({ code: "invalid_request", fields: ["amount"] });
+    expect((await raise(99)).status).toBe(400);
+    const order = await raised();
+    expect(order).toMatchObject({ status: "awaiting_payment", paid_by: null });
+    expect(payments.made.links).toHaveLength(1);
+  });
+});
+
+describe("a custom order's payment recorded by hand", () => {
+  it("is its client's captured payment with the next receipt, their receipt queued, its link closed and its order drafted", async () => {
+    const order = await raised();
+    const linkId = await env.DB.prepare("SELECT razorpay_link_id FROM custom_orders").first<string>("razorpay_link_id");
+    const recorded = await pay(order.id);
+    expect(recorded.status).toBe(200);
+    const [shown] = (await recorded.json<Orders>()).orders;
+    expect(shown).toMatchObject({ status: "paid", paid_by: "bank_transfer" });
+    expect(shown?.po_number).not.toBeNull();
+    const payment = await env.DB.prepare(
+      "SELECT id, amount, method, status, reference, appointment_id FROM payments WHERE razorpay_payment_id = ?1",
+    )
+      .bind("manual:HDFC000123")
+      .first();
+    expect(payment).toMatchObject({
+      amount: 4_500_000,
+      method: "bank_transfer",
+      status: "captured",
+      appointment_id: null,
+    });
+    expect(payment?.reference).toEqual(expect.any(String));
+    expect(await queued("custom_order_paid")).toEqual([payment?.id]);
+    expect(payments.made.cancelledLinks).toEqual([linkId]);
+    expect(await composeCustomOrderPaid(env.DB, String(payment?.id), PERSON)).toEqual({
+      template: "custom_order_paid_v1",
+      params: ["Rohit", expect.stringMatching(/^CU-\d{4,}$/), "", "", "", "Rs. 45,000", payment?.reference],
+    });
+    const audit = await audited("custom_order.payment_record");
+    expect(audit).toMatchObject({ actor_kind: "staff", subject_id: PERSON });
+    expect(JSON.parse(audit?.detail ?? "{}")).toMatchObject({ custom_order: order.id, method: "bank_transfer" });
+  });
+
+  it("is refused for any amount but the order's, a day ahead, a reference used already, or an order not awaiting it", async () => {
+    const order = await raised();
+    expect(await codeOf(await pay(order.id, { amount: 4_000_000 }))).toMatchObject({ fields: ["amount"] });
+    expect(await codeOf(await pay(order.id, { paid_on: "2099-01-01" }))).toMatchObject({ fields: ["paid_on"] });
+    expect((await pay(order.id)).status).toBe(200);
+    expect(await codeOf(await pay(order.id, { reference: "other0001" }))).toMatchObject({ code: "order_state" });
+    const another = await raised();
+    expect(await codeOf(await pay(another.id, { reference: "HDFC000123" }))).toMatchObject({ code: "reference_used" });
+    // A UPI payment at a visit under the same reference is the same money too.
+    await aPayment({ person_id: PERSON, razorpay_payment_id: "upi:UTR55555", amount: 100 });
+    expect(await codeOf(await pay(another.id, { reference: "utr55555" }))).toMatchObject({ code: "reference_used" });
+  });
+
+  it("and its refund by hand need Money MANAGE", async () => {
+    const order = await raised();
+    await enforce();
+    await listStaff("finance@maneman.in", ["money:act:national", "clients_care:manage:national"]);
+    const app = opsAs(person("finance@maneman.in"));
+    expect((await post(app, `/api/custom-orders/${order.id}/payment`, {})).status).toBe(403);
+    expect((await post(app, `/api/custom-orders/${order.id}/refund-by-hand`, {})).status).toBe(403);
+  });
+});
+
+describe("a custom order's refund", () => {
+  it("by hand shows on the order, refunds the payment, cancels the draft, tells the client, and is written once", async () => {
+    const order = await raised();
+    await pay(order.id);
+    const refunded = await refundByHand(order.id);
+    expect(refunded.status).toBe(200);
+    expect((await refunded.json<Orders>()).orders[0]).toMatchObject({ status: "refunded", paid_by: "bank_transfer" });
+    expect(
+      await env.DB.prepare(
+        "SELECT status, refunded_amount FROM payments WHERE razorpay_payment_id LIKE 'manual:%'",
+      ).first(),
+    ).toEqual({ status: "refunded", refunded_amount: 4_500_000 });
+    expect(await env.DB.prepare("SELECT razorpay_refund_id, amount, status FROM refunds").first()).toEqual({
+      razorpay_refund_id: "manual:NEFT998877",
+      amount: 4_500_000,
+      status: "processed",
+    });
+    expect(await env.DB.prepare("SELECT state FROM purchase_orders").first<string>("state")).toBe("cancelled");
+    expect(await queued("custom_order_refunded")).toEqual([order.id]);
+    expect(await composeCustomOrderRefunded(env.DB, order.id, PERSON)).toMatchObject({
+      template: "custom_order_refunded_v1",
+      params: expect.arrayContaining(["Rs. 45,000", "bank account"]) as string[],
+    });
+    expect(await audited("custom_order.refund_record")).toMatchObject({ actor_kind: "staff", subject_id: PERSON });
+    expect((await refundByHand(order.id, { reference: "neft000001" })).status).toBe(409);
+    expect(payments.made.refunds).toEqual([]);
+    expect(await queued("custom_order_refunded")).toHaveLength(1);
+  });
+
+  it("never goes through Razorpay for an order paid by hand, nor by hand for one paid through Razorpay", async () => {
+    const byHand = await raised();
+    await pay(byHand.id);
+    const viaRazorpay = await job.opsPost(`/api/custom-orders/${byHand.id}/refund`, { reason: "not_ordered" });
+    expect(await codeOf(viaRazorpay)).toMatchObject({ code: "refund_not_due" });
+    expect(payments.made.refunds).toEqual([]);
+
+    const linked = await raised();
+    const linkId =
+      (await env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
+        .bind(linked.id)
+        .first<string>("razorpay_link_id")) ?? "";
+    await deliverRazorpay(linkPaid({ id: linkId, reference_id: linked.id }), { deps: job.deps });
+    expect(await codeOf(await refundByHand(linked.id))).toMatchObject({ code: "refund_not_due" });
+    // Through Razorpay, the client is told as well.
+    expect((await job.opsPost(`/api/custom-orders/${linked.id}/refund`, { reason: "not_ordered" })).status).toBe(200);
+    expect(await queued("custom_order_refunded")).toEqual([linked.id]);
+    expect(await composeCustomOrderRefunded(env.DB, linked.id, PERSON)).toMatchObject({
+      params: expect.arrayContaining(["UPI"]) as string[],
+    });
+  });
+
+  it("by hand is refused under a reference used already, and for a free order", async () => {
+    const first = await raised();
+    await pay(first.id);
+    await refundByHand(first.id);
+    const second = await raised();
+    await pay(second.id, { reference: "hdfc000999" });
+    expect(await codeOf(await refundByHand(second.id))).toMatchObject({ code: "reference_used" });
+    await fitPaid();
+    const free = await raised(0);
+    expect(await codeOf(await refundByHand(free.id))).toMatchObject({ code: "refund_not_due" });
+    expect(
+      await codeOf(await job.opsPost(`/api/custom-orders/${free.id}/refund`, { reason: "not_ordered" })),
+    ).toMatchObject({ code: "refund_not_due" });
+  });
+});
+
+/** Razorpay's word that the order's link was paid, by UPI. */
+function linkPaid(link: { id: string; reference_id: string }) {
+  return {
+    entity: "event",
+    event: "payment_link.paid",
+    contains: ["payment_link", "order", "payment"],
+    payload: {
+      payment_link: { entity: { ...link, status: "paid", amount: 4_500_000, amount_paid: 4_500_000 } },
+      payment: {
+        entity: {
+          id: "pay_custom_1",
+          entity: "payment",
+          amount: 4_500_000,
+          currency: "INR",
+          status: "captured",
+          order_id: "order_custom_1",
+          method: "upi",
+          contact: "+919810000001",
+          notes: [],
+          created_at: 1790067435,
+        },
+      },
+    },
+  };
+}

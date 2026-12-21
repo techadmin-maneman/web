@@ -1,6 +1,7 @@
 // The client's custom orders, beneath the stock their profile matches (docs/decisions/0174-custom-orders.md): each
-// with its spec, price and where it stands, its payment link sent again or the order cancelled while unpaid; and a new
-// one raised.
+// with its spec, price and where it stands, its payment link sent again, a payment made outside Razorpay recorded or
+// the order cancelled while unpaid, and refunded once paid; and a new one raised, free for a client whose first fit is
+// paid (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
@@ -33,24 +34,28 @@ import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
 import { clientsApi } from "./clients-api.ts";
-
-type Order = CustomOrders["orders"][number];
-/** What a step answered: the client's whole list, or the refusal. */
-type Answer =
-  | { readonly ok: true; readonly body: CustomOrders }
-  | { readonly ok: false; readonly code: string; readonly fields: readonly string[] };
+import { type Answer, type Order, paidByHand, RecordPayment, REFUND_REASONS } from "./CustomOrderByHand.tsx";
+import { HandRefundForm } from "./CustomOrderHandRefund.tsx";
 
 const TITLE_ID = "custom-orders";
 
-const REFUND_REASONS = ["not_ordered", "late", "failed_check"] as const;
-
-/** A paid order refunded in full, for the reason chosen, which the API checks holds: in a drawer from its row. */
-function Refund({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, said: string) => void }) {
+/**
+ * A paid order refunded in full, for the reason chosen, which the API checks holds: in a drawer from its row. One paid
+ * through its link goes back through Razorpay; one paid by hand is paid back from the bank and recorded. A free order
+ * has nothing to refund.
+ */
+function Refund(props: { order: Order; supplier: string; onAnswer: (answer: Answer, said: string) => void }) {
+  const { order, onAnswer } = props;
   const access = useAccess();
   const [open, setOpen] = useState(false);
-  if (order.status !== "paid" && order.status !== "ordered") return null;
-  if (!access.mayCall("POST /api/custom-orders/{id}/refund")) return null;
+  if ((order.status !== "paid" && order.status !== "ordered") || order.paid_by === "free") return null;
+  const byHand = paidByHand(order);
+  if (!access.mayCall(byHand ? "POST /api/custom-orders/{id}/refund-by-hand" : "POST /api/custom-orders/{id}/refund"))
+    return null;
   const number = copy.number(order.number);
+  const close = () => {
+    setOpen(false);
+  };
   return (
     <>
       <RowButton
@@ -63,24 +68,29 @@ function Refund({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, 
         {copy.refundOpen}
       </RowButton>
       {open && (
-        <FormDrawer
-          title={copy.refundLabel(number)}
-          onClose={() => {
-            setOpen(false);
-          }}
-        >
-          <RefundForm
-            order={order}
-            onAnswer={(answer, said) => {
-              // Refused, the drawer stays open and says why; refunded, it closes on the order's new state.
-              if (!answer.ok) return;
-              setOpen(false);
-              onAnswer(answer, said);
-            }}
-            onCancel={() => {
-              setOpen(false);
-            }}
-          />
+        <FormDrawer title={copy.refundLabel(number)} onClose={close}>
+          {byHand ? (
+            <HandRefundForm
+              order={order}
+              supplier={props.supplier}
+              onDone={(answer) => {
+                close();
+                onAnswer(answer, copy.handRefund.recorded);
+              }}
+              onCancel={close}
+            />
+          ) : (
+            <RefundForm
+              order={order}
+              onAnswer={(answer, said) => {
+                // Refused, the drawer stays open and says why; refunded, it closes on the order's new state.
+                if (!answer.ok) return;
+                close();
+                onAnswer(answer, said);
+              }}
+              onCancel={close}
+            />
+          )}
         </FormDrawer>
       )}
     </>
@@ -138,9 +148,10 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
   );
 }
 
-function Steps({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, said: string) => void }) {
+function Steps(props: { order: Order; supplier: string; onAnswer: (answer: Answer, said: string) => void }) {
+  const { order, onAnswer } = props;
   const access = useAccess();
-  if (order.status !== "awaiting_payment") return <Refund order={order} onAnswer={onAnswer} />;
+  if (order.status !== "awaiting_payment") return <Refund {...props} />;
   return (
     <RowActions>
       {order.link_sent_at === null && access.mayCall("POST /api/custom-orders/{id}/send-link") && (
@@ -155,6 +166,7 @@ function Steps({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, s
           {copy.sendAgain}
         </RowButton>
       )}
+      {access.mayCall("POST /api/custom-orders/{id}/payment") && <RecordPayment {...props} />}
       {access.mayCall("POST /api/custom-orders/{id}/cancel") && <CancelOrder order={order} onAnswer={onAnswer} />}
     </RowActions>
   );
@@ -209,6 +221,13 @@ function CancelOrder({ order, onAnswer }: { order: Order; onAnswer: (answer: Ans
   );
 }
 
+/** Where the order stands: a paid one by how it was paid, and one paid by hand refunded by the bank. */
+function statusOf(order: Order): string {
+  if (order.status === "paid") return copy.paidThus[order.paid_by ?? ""] ?? copy.statuses.paid;
+  if (order.status === "refunded" && paidByHand(order)) return copy.refundedByBank;
+  return copy.statuses[order.status];
+}
+
 /** The orders' columns by what each holds: the order's number, what it is made to, its price and its state. */
 const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "amount", "state"];
 
@@ -239,11 +258,11 @@ function OrdersTable({
           <tr key={order.id}>
             <RowHead>{copy.number(order.number)}</RowHead>
             <td>{copy.spec(order)}</td>
-            <td className={FIGURE}>{rupees(order.amount)}</td>
+            <td className={FIGURE}>{order.paid_by === "free" ? copy.free : rupees(order.amount)}</td>
             <td>
               {/* One run of words, so a card keeps the point and what follows it together. */}
               <span>
-                {copy.statuses[order.status]}
+                {statusOf(order)}
                 {order.status === "awaiting_payment" && order.short_url !== null && (
                   <>
                     {" · "}
@@ -269,7 +288,13 @@ function OrdersTable({
               </span>
             </td>
             <td className={ACTIONS}>
-              <Steps order={order} onAnswer={onAnswer} />
+              <Steps
+                order={order}
+                supplier={
+                  customOrders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? copy.theSupplier
+                }
+                onAnswer={onAnswer}
+              />
             </td>
           </tr>
         ))}
@@ -307,14 +332,22 @@ export function CustomOrders({ clientId }: { clientId: string }) {
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {current !== null && <OrdersTable customOrders={current} onAnswer={answered} />}
       {current !== null && raising && (
-        <RaiseCustomOrder
-          clientId={clientId}
-          customOrders={current}
-          onRaised={changed}
+        <FormDrawer
+          title={copy.raise.title}
           onClose={() => {
             setRaising(false);
           }}
-        />
+        >
+          <RaiseCustomOrder
+            clientId={clientId}
+            customOrders={current}
+            onRaised={changed}
+            onReread={setCustomOrders}
+            onClose={() => {
+              setRaising(false);
+            }}
+          />
+        </FormDrawer>
       )}
       {current !== null && !current.profile_ready && access.mayCall("POST /api/clients/{id}/custom-orders") && (
         <Note>{copy.errors.profile}</Note>

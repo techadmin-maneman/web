@@ -31,6 +31,7 @@ import { registerOpsConversations } from "./conversations.ts";
 import { registerOpsCountTasks } from "./count-tasks.ts";
 import { registerOpsCredits } from "./credits.ts";
 import { registerOpsCustomOrders } from "./custom-orders.ts";
+import { registerOpsCustomOrdersByHand } from "./custom-orders.record.ts";
 import { registerOpsDemandEvents } from "./demand-events.ts";
 import { registerOpsDiscountCodes } from "./discount-codes.ts";
 import { registerOpsDiscountCodeUses } from "./discount-code-uses.ts";
@@ -86,6 +87,7 @@ import { registerOpsSlotTimes } from "./slot-times.ts";
 import { registerOpsClientExport } from "./client-export.ts";
 import { registerOpsSpend } from "./spend.ts";
 import { registerOpsFunnel } from "./funnel.ts";
+import { registerOpsMarketing } from "./marketing.ts";
 import { registerOpsAttribution } from "./attribution.ts";
 import { registerOpsLinkTag } from "./link-tag.ts";
 import { registerOpsCampaignLinks } from "./campaign-links.ts";
@@ -166,6 +168,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsHeldBookings,
   // Custom orders, paid in full before they are ordered (docs/decisions/0174-custom-orders.md).
   registerOpsCustomOrders,
+  registerOpsCustomOrdersByHand,
   // The demand forecast (docs/decisions/0179-demand-forecast.md).
   registerOpsForecast,
   // The supply plan drafted from it (docs/decisions/0180-supply-plan.md).
@@ -195,6 +198,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsQuickReplies,
   registerOpsSpend,
   registerOpsFunnel,
+  registerOpsMarketing,
   registerOpsAttribution,
   registerOpsLinkTag,
   registerOpsCampaignLinks,

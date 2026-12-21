@@ -1,5 +1,5 @@
-// Meta's cost by day and campaign (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): the ad account's insights,
-// a row a campaign a day, under the system user's token the Converted clients list is kept with. The token goes in a
+// Meta's cost by day, campaign and ad (docs/decisions/0400-ad-spend-from-the-ad-accounts.md): the ad account's insights,
+// a row a campaign or an ad a day, under the system user's token the Converted clients list is kept with. The token goes in a
 // header, so no URL a proxy logs holds it.
 
 import { z } from "zod";
@@ -7,12 +7,9 @@ import { CALLS_PER_ACCOUNT, type AdSpendSettings } from "../../config/ad-spend.t
 import { GRAPH_VERSION, refusalOf } from "../conversions/meta.ts";
 import { vendorFetch, VendorUnreachable, type VendorFetchDependencies } from "../vendor-fetch.ts";
 import type { AdAccount, DaysCost } from "./index.ts";
+import { ANY_STATUS, PAGE_ROWS, readMetaAds } from "./meta-ads.ts";
 
 const TIMEOUT_MS = 15_000;
-/** The most rows Meta gives a page here: 30 days of 16 campaigns. */
-const PAGE_ROWS = 500;
-/** Every state a campaign can be in: Meta leaves the archived and the deleted out unless they are asked for. */
-const ANY_STATUS = ["ACTIVE", "PAUSED", "ARCHIVED", "DELETED", "IN_PROCESS", "WITH_ISSUES"];
 
 const PageSchema = z.object({
   data: z.array(
@@ -56,6 +53,7 @@ export function createMetaAdAccount(
     return read.success ? read.data : { error: "an answer we cannot read" };
   };
   return {
+    readAds: (range) => readMetaAds(account, deps, range),
     async read({ from, to }) {
       const rows: DaysCost[] = [];
       let after: string | null = null;
