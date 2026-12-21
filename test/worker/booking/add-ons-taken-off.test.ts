@@ -213,6 +213,35 @@ describe("an add-on taken off", () => {
     expect(payments.made.refunds).toEqual([]);
   });
 
+  it("booked with a visit paid at the visit takes its price off once where two take-offs land in one moment", async () => {
+    await theVisit();
+    const whole = 300_000 + SCALP.price.amount;
+    await aHold({
+      ...{ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, pay_at_visit: 1 },
+      ...{ amount: whole, amount_ex_gst: 285_714 + SCALP.price.amount_ex_gst, gst_percent: 5 },
+    });
+    await booked(SCALP.code, SCALP.price.amount);
+    const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: SCALP.code };
+    const deps = { ...fakeDependencies({ payments }), log: createLogger() };
+    let first = true;
+    // The other take-off, read at the same moment, is written between this one's read and its write.
+    const otherBetween = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          if (first) await takeOffAddOn(env.DB, deps, asked);
+          first = false;
+          return db.batch(statements);
+        };
+      },
+    });
+    expect(await takeOffAddOn(otherBetween, deps, asked)).toBe(true);
+    const hold = await env.DB.prepare("SELECT amount FROM slot_holds WHERE appointment_id = ?1")
+      .bind(JOB)
+      .first<number>("amount");
+    expect(hold).toBe(300_000);
+  });
+
   it("booked with a visit paid at the visit, brought to nothing, leaves nothing to collect there", async () => {
     // A code of a fixed amount bigger than the visit: Rs. 100 left to pay, of which the add-on's part was more.
     await theVisit();

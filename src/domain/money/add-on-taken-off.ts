@@ -114,15 +114,17 @@ export async function takeOffAddOn(
   const at = now.toISOString();
   // A booked add-on on a visit paid at the visit and not yet paid: what is asked for there drops by what it came to.
   const unpaidPart = row.added_from === "booking" ? await paidForBooked(db, appointmentId, code, row) : 0;
+  // Names this take-off, so only the one that took it off lowers what is asked at the visit, however close two come.
+  const removalId = crypto.randomUUID();
   const [taken, closed] = await db.batch<{ razorpay_link_id: string | null }>([
     db
       .prepare(
-        `UPDATE appointment_add_ons SET removed_at = ?3
+        `UPDATE appointment_add_ons SET removed_at = ?3, removal_id = ?5
          WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at IS NULL
            AND EXISTS (SELECT 1 FROM appointments a WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY})
          RETURNING add_on`,
       )
-      .bind(appointmentId, code, at, asked.technicianId),
+      .bind(appointmentId, code, at, asked.technicianId, removalId),
     db
       .prepare(
         `UPDATE payment_links SET cancelled_at = ?3, updated_at = ?3
@@ -133,7 +135,7 @@ export async function takeOffAddOn(
       )
       .bind(appointmentId, code, at),
     payAtVisitLess(db, {
-      ...{ visitId: appointmentId, code, at },
+      ...{ visitId: appointmentId, code, at, removalId },
       part: { amount: unpaidPart, amount_ex_gst: exGst(unpaidPart, row.gst_percent), gst_percent: row.gst_percent },
     }),
   ]);
