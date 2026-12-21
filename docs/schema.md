@@ -3367,6 +3367,7 @@ Made by `0141_purchase_orders.sql`; changed by `0232_made_to_order_task_indexes.
 
 Indexes:
 
+- `purchase_orders_by_delivery_place`: on (`delivery_place_id`, `state`)
 - `purchase_orders_open`: on (`expected_on`), where `state IN ('approved', 'sent', 'part_received')`
 - `purchase_orders_unsent`: on (`drafted_at`), where `state IN ('drafted', 'approved')`
 - A `UNIQUE` constraint: unique on (`number`)

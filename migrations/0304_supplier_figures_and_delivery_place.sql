@@ -29,6 +29,9 @@ ALTER TABLE purchase_orders ADD COLUMN delivery_place_id TEXT REFERENCES stock_p
 
 UPDATE purchase_orders SET delivery_place_id = 'central' WHERE delivery_place_id IS NULL;
 
+-- The orders a place still awaits, read before it is closed or loses its address.
+CREATE INDEX purchase_orders_by_delivery_place ON purchase_orders (delivery_place_id, state);
+
 -- A hub's or stockroom's address for deliveries, as the lines printed on a purchase order. The warehouse's is the
 -- letterhead's own.
 ALTER TABLE stock_places ADD COLUMN delivery_address TEXT;
