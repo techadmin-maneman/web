@@ -5,8 +5,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { giveLeadOwners, growthTeam, leadsLeftBehind } from "../../../src/domain/leads/lead-owners.ts";
+import { leadStopStatements } from "../../../src/domain/leads/stopped.ts";
 import { aLead, aPerson, aVisit } from "../fixtures/index.ts";
-import { NOW, request } from "../helpers.ts";
+import { appFor, fakeDependencies, fakeQueue, LOCAL_SETTINGS, NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import {
   aChatWith,
@@ -17,6 +18,7 @@ import {
   inDays,
   type Lead,
   leadOf,
+  mobileOf,
   neha,
   NEHA,
   OURS,
@@ -269,6 +271,103 @@ describe("a new lead to contact", () => {
     const id = await aFormLead();
     await aChatWith(id, [4, { ...OURS, author: "system", menu: "menu" }], [3, { ...OURS, author: "auto" }]);
     expect(await tasks("lead_to_contact")).toEqual([id]);
+  });
+});
+
+const TOKEN = "a-webhook-token-of-at-least-thirty-two-chars";
+const EVOLUTION = { baseUrl: "https://bridge.example", apiKey: "key", instance: "maneman", webhookToken: TOKEN };
+
+/** A message to our number from `mobileE164`, as the bridge posts it. */
+const written = (mobileE164: string, text: string) =>
+  request(
+    appFor("local", fakeDependencies(), { messaging: { ...LOCAL_SETTINGS.messaging, evolution: EVOLUTION } }),
+    "/api/hooks/evolution",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
+      body: JSON.stringify({
+        event: "messages.upsert",
+        instance: "maneman",
+        data: {
+          key: { remoteJid: `${mobileE164.slice(1)}@s.whatsapp.net`, fromMe: false, id: crypto.randomUUID() },
+          message: { conversation: text },
+          messageType: "conversation",
+        },
+      }),
+    },
+    { MESSAGE_QUEUE: fakeQueue() },
+  );
+
+/** Someone who became a lead by writing to us there this many minutes ago, never on the site. */
+async function aWriter(minutes: number, source = "whatsapp"): Promise<string> {
+  const id = (await aPerson({ created_at: ago(minutes) })).id ?? "";
+  await aLead(id, { source, created_at: ago(minutes) });
+  await aChatWith(id, [minutes, THEIRS]);
+  return id;
+}
+
+describe("a call to one who wrote to us first", () => {
+  it("stays through our reply and a call unanswered, new then trying, and goes once they write back", async () => {
+    const id = await aWriter(30);
+    await aWriter(30, "instagram");
+    expect([await tasks("lead_to_contact"), (await leadOf(id)).step]).toEqual([[id], "new"]);
+
+    await aChatWith(id, [30, THEIRS], [20, OURS]);
+    expect((await contact(id, { outcome: "no_answer" })).status).toBe(200);
+    expect([await tasks("lead_to_contact"), (await leadOf(id)).step]).toEqual([[id], "trying"]);
+
+    await aChatWith(id, [30, THEIRS], [20, OURS], [10, THEIRS]);
+    expect([await tasks("lead_to_contact"), (await leadOf(id)).step]).toEqual([[], "talking"]);
+  });
+
+  it("goes on a call where we spoke with them, with how and who", async () => {
+    const id = await aWriter(30);
+    expect((await contact(id, { outcome: "spoke" })).status).toBe(200);
+    expect([await tasks("lead_to_contact"), (await leadOf(id)).step]).toEqual([[], "talking"]);
+    const exit = await env.DB.prepare(
+      "SELECT how, closed_by FROM task_exits WHERE task_group = 'lead_to_contact' AND person_id = ?1",
+    )
+      .bind(id)
+      .first();
+    expect(exit).toEqual({ how: "call_logged", closed_by: NEHA });
+  });
+
+  it("is never for one who sent STOP or asked not to be called, and goes for one open when they do", async () => {
+    const [stopped, refused] = [await aWriter(30), await aWriter(20)];
+    expect(await tasks("lead_to_contact")).toEqual([stopped, refused]);
+    await env.DB.batch(await leadStopStatements(env.DB, { personId: stopped, now: NOW }));
+    expect(await tasks("lead_to_contact")).toEqual([refused]);
+    await env.DB.prepare("INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)")
+      .bind(refused, NOW.toISOString())
+      .run();
+    await env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(refused).run();
+    expect(await tasks("lead_to_contact")).toEqual([]);
+  });
+
+  it("goes once they write back, and once they send STOP, by System", async () => {
+    const [back, stopped] = [await aWriter(30), await aWriter(20)];
+    await aChatWith(back, [30, THEIRS], [20, OURS]);
+    for (const [id, text] of [
+      [back, "Okay, call me"],
+      [stopped, "STOP"],
+    ] as const)
+      expect((await written((await mobileOf(id)) ?? "", text)).status).toBe(204);
+    expect(await tasks("lead_to_contact")).toEqual([]);
+    const exits = await env.DB.prepare(
+      "SELECT person_id, how, closed_by FROM task_exits WHERE task_group = 'lead_to_contact' ORDER BY how DESC",
+    ).all();
+    expect(exits.results).toEqual([
+      { person_id: back, how: "wrote_back", closed_by: null },
+      { person_id: stopped, how: "other", closed_by: null },
+    ]);
+  });
+
+  it("is the site's rule for one who wrote first and then left their details there", async () => {
+    const id = await aWriter(30);
+    await aLead(id, { source: "form", created_at: ago(25) });
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id).run();
+    await aChatWith(id, [30, THEIRS], [20, OURS]);
+    expect(await tasks("lead_to_contact")).toEqual([]);
   });
 });
 

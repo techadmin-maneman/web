@@ -1,5 +1,5 @@
 // Growth's tasks on the board (docs/decisions/0413-leads-for-growth.md): a lead to call, from the moment they left their
-// details; the follow-ups due today; a lead's message past its reply-by time, which is their owner's to answer; and
+// details or first wrote to us; the follow-ups due today; a lead's message past its reply-by time, which is their owner's to answer; and
 // a consultation asked for and not booked. Those about the hair patch they wear are ../ops/patch-tasks.ts's.
 // Each is its lead's owner's until it is given to someone else (../ops/tasks.ts).
 
@@ -22,7 +22,7 @@ const BOOKED = (person: string): string => `EXISTS (SELECT 1 FROM appointments v
   AND v.deleted_at IS NULL AND ${statusIn("v.status", VISIT_LIVE)})`;
 
 /**
- * Those who left their details from ?1 on and are owed a call, with no visit to come; each time they come back is its own
+ * Those who left their details or first wrote to us from ?1 on and are owed a call, with no visit to come; each time they come back is its own
  * task. One who asked for a consultation has a task of their own.
  */
 const NEW_LEADS = `SELECT 'lead_to_contact' AS "group", p.id AS id, p.id AS person_id, p.name AS person_name,

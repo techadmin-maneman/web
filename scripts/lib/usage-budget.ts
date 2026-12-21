@@ -85,11 +85,12 @@ export const TASKS_ROWS_READ_PER_NEW_LEAD = 16;
 /**
  * What one look at Leads reads (src/domain/leads/lead-list.ts), which an open page does each minute: the page of fifty it
  * draws, 1,857 rows when measured with whether each one's number is checked (about a row each, ADR 0419), and each
- * person on record, a lead with a full history at 44 rows when measured.
+ * person on record, a lead with a full history at 53 rows when measured, with when one of us last wrote to one with a
+ * follow-up, which a message answers.
  * test/worker/leads/lead-reads.test.ts holds it to these.
  */
 export const LEADS_ROWS_READ_FIXED = 1900;
-export const LEADS_ROWS_READ_PER_PERSON = 50;
+export const LEADS_ROWS_READ_PER_PERSON = 56;
 /**
  * What finding a city of India reads (src/domain/clients/india-cities.ts): three rows a district of the 785 India Post
  * lists, 2,432 when measured. And what a look at the waitlist, at who waits for one city or at Served reads, for each

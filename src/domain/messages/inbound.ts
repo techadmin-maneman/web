@@ -11,6 +11,7 @@
 
 import { hasNumberSql } from "../../lib/mobile.ts";
 import type { Logger } from "../../log.ts";
+import type { TaskExitHow } from "../../policy/tasks.ts";
 import { refusalError } from "../../policy/message-refusals.ts";
 import { isStopReply } from "../../policy/consents.ts";
 import { answerAfterHours, AUTO_REPLY } from "../care/after-hours.ts";
@@ -62,8 +63,15 @@ export interface InboundContext extends QuestionsContext {
   readonly alsoStops: (personId: string) => Promise<readonly D1PreparedStatement[]>;
   /** Copies a photograph that came, once the provider is answered; the cron's, where that does not manage it. */
   readonly copyPhoto: (photoId: string) => Promise<void>;
+  /**
+   * Reads the board of whoever wrote from a number before their message is taken, and gives what writes an exit, how
+   * it says, for each task it cleared (docs/decisions/0432-task-exits.md); left out where nothing is recorded.
+   */
+  readonly clearing?: (mobileE164: string, how: TaskExitHow) => Promise<() => Promise<void>>;
   readonly log?: Logger;
 }
+
+const NOTHING = () => Promise.resolve();
 
 /** A request carrying more than this many receipts or messages has the rest ignored. */
 const MOST_INBOUND = 50;
@@ -137,8 +145,10 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
     // A message reported again, or a captured request replayed, files nothing and answers or stops nothing again.
     const { photoUrl = null } = event;
     const photo = photoUrl === null ? null : { id: crypto.randomUUID(), url: photoUrl };
+    const recordExits = (await context.clearing?.(event.mobileE164, stop ? "other" : "wrote_back")) ?? NOTHING;
     if (!(await fileInbound(context.db, { ...event, at: context.now, press, photo }))) continue;
     filed += 1;
+    if (!stop) await recordExits();
     // Copied as they come, but for the rest of a long list, which the cron asks for: each is held whole in memory.
     if (photo !== null && copied < COPIED_AT_ONCE) {
       copied += 1;
@@ -156,6 +166,7 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
     }
     const { requestId, now, alsoStops } = context;
     const answerId = await stopByReply(context.db, { mobileE164: event.mobileE164, requestId, now }, alsoStops);
+    await recordExits();
     if (answerId === null) continue;
     stopped += 1;
     await context.queue(answerId);
