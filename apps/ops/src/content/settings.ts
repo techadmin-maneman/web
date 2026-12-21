@@ -686,8 +686,9 @@ export const settings = {
       choose: "Choose a visit",
       minutes: "Length, min",
       kinds: { first_fit: "First fit", service: "Service visit", replacement: "Replacement" },
-      /** "First fit, Mane Man Celebrity" */
-      visitName: (kind: string, name: string) => keptWhole(`${kind}, ${name}`),
+      /** "First fit, Mane Man Celebrity"; "Replacement" where the service is named as its kind. */
+      visitName: (kind: string, name: string) =>
+        keptWhole(name.toLowerCase() === kind.toLowerCase() ? kind : `${kind}, ${name}`),
       /** "Rs. 1,200 incl. 5% GST · 45 min" */
       both: (price: string, minutes: string) => `${price} · ${keptWhole(minutes)}`,
       errors: {
