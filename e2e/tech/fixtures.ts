@@ -419,6 +419,7 @@ export interface CardOptions {
   readonly badge?: Card["badge"] | null;
   readonly payBeforeFit?: boolean;
   readonly paymentLink?: Card["payment_link"];
+  readonly advance?: Card["advance"];
   readonly rescheduleAsked?: Card["reschedule_asked"];
   /** The client's earlier visits, counted; none unless a test gives them. */
   readonly clientVisits?: Card["client_visits"];
@@ -494,7 +495,7 @@ export function card(date: string, progress: Progress, options: CardOptions = {}
     fit_approval: options.fitApproval ?? null,
     own_patch: options.ownPatch ?? null,
     may_be_service: options.mayBeService ?? false,
-    advance: null,
+    advance: options.advance ?? null,
     current_patch: options.currentPatch ?? null,
     client_visits: options.clientVisits ?? { count: 0, first: null },
     booked_via: options.bookedVia ?? null,

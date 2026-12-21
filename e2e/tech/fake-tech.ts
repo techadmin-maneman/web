@@ -152,6 +152,8 @@ export interface Fake {
   rescheduleAsked: Card["reschedule_asked"];
   /** A one visit's payment link on the card; none to begin. */
   paymentLink: Card["payment_link"];
+  /** A demo's advance on the client's fit, as the card says it stands; none to begin. */
+  advance?: Card["advance"];
   /** Set to refuse the link texted again with this code, as the API does past three a day. */
   resendRefused: string | null;
   /** What sending the link again comes to: resent, unless a test says otherwise. */
@@ -454,6 +456,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       handoff: fake.handoff,
       sentBack: fake.sentBack,
       paymentLink: fake.paymentLink,
+      advance: fake.advance,
       rescheduleAsked: fake.rescheduleAsked,
       clientVisits: fake.clientVisits,
       bookedVia: fake.bookedVia,

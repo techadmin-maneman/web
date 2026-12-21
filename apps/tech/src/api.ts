@@ -244,6 +244,12 @@ export const api = {
   /** A one visit's payment link texted to the client again, from the close. Asked straight, with signal. */
   resendLink: (jobId: string) =>
     client.post("/api/tech/jobs/{id}/payment-link/resend", { path: { id: jobId }, patience: PATIENCE_MS.write }),
+  /** A demo's client sent an advance link on their fit, for the amount the server works out. Asked straight, with signal. */
+  sendAdvance: (jobId: string) =>
+    client.post("/api/tech/jobs/{id}/advance-link", { path: { id: jobId }, patience: PATIENCE_MS.write }),
+  /** The client's open advance link texted again, from the close. Asked straight, with signal. */
+  resendAdvance: (jobId: string) =>
+    client.post("/api/tech/jobs/{id}/advance-link/resend", { path: { id: jobId }, patience: PATIENCE_MS.write }),
   /** How the technician suggests finishing a visit left partly done, for ops to book. Asked straight, with signal. */
   finishAsk: (jobId: string, ask: FinishAsk) =>
     client.post("/api/tech/jobs/{id}/finish-ask", { path: { id: jobId }, body: { ask }, patience: PATIENCE_MS.write }),
