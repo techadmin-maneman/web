@@ -15,6 +15,7 @@ import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { agreeToPrice } from "../../../src/domain/money/changed-demos.ts";
 import { enterOnVisit } from "../../../src/domain/money/discount-code-visits.ts";
 import { composePaymentLink, openPayLink } from "../../../src/domain/money/pay-links.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { erasureBlockers, eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
 import { closeLinkUnpaid } from "../../../src/domain/money/payment-link-close.ts";
 import { sendUnsentLinks } from "../../../src/domain/money/payment-links.ts";
@@ -449,6 +450,16 @@ describe("the payment", () => {
     expect(payments.made.cancelledLinks).toHaveLength(1);
     await eraseThem();
     expect(payments.made.cancelledLinks).toHaveLength(1);
+  });
+
+  it("is in their data export, with the price they agreed to", async () => {
+    await agreedTo();
+    const held = (await readPersonData(env.DB, env.BACKUPS, PERSON)) as { changed_demos: unknown[] };
+    expect(held.changed_demos).toHaveLength(1);
+    expect(held.changed_demos[0]).toMatchObject({
+      ...{ visit: "2026-09-21T07:30:00.000Z", changed_at: NOW.toISOString(), minutes: 60, amount: PRICE },
+      agreed_at: NOW.toISOString(),
+    });
   });
 
   it("is asked of Razorpay again where a close was cut off before Razorpay answered", async () => {
