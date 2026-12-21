@@ -262,6 +262,18 @@ describe("deleting a consumable", () => {
     ]);
   });
 
+  it("refuses one an add-on uses, keeps it, and audits nothing (docs/decisions/0430-add-ons.md)", async () => {
+    await add(SOLVENT);
+    await env.DB.prepare("UPDATE add_ons SET consumable = 'solvent' WHERE code = 'dye'").run();
+
+    const answer = await post("/api/consumables/solvent/delete");
+
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toMatchObject({ error: { code: "in_use" } });
+    expect((await listed()).consumables.map((each) => each.code)).toEqual(["solvent"]);
+    expect((await auditFor("consumable.delete")).results).toEqual([]);
+  });
+
   it("refuses one whose stock has moved, keeps it, and audits nothing", async () => {
     await add(SOLVENT);
     await env.DB.prepare(
