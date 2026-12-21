@@ -38,6 +38,7 @@ export const marketing = {
     heads: { open: "Channel", campaign: "Campaign", ad: "Ad" },
     columns: "Columns",
     reset: "Back to how it was",
+    lastColumn: "At least one column must stay.",
     compare: (range: string) => keptWhole(`Compare with ${range}`),
     under: (range: string) => keptWhole(`Beneath each figure: ${range}`),
   },

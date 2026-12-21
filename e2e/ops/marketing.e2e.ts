@@ -186,6 +186,8 @@ test("never lets the last column showing go", async ({ page }) => {
   for (let left = ticked; left > 1; left -= 1) await boxes.first().uncheck();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
   await expect(page.getByRole("checkbox", { checked: true })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveAccessibleDescription(words.lastColumn);
+  await expect(page.getByText(words.lastColumn)).toBeVisible();
   await expect(heads(panel.getByRole("table"))).toHaveCount(2);
 });
 

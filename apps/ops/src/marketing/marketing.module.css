@@ -207,6 +207,11 @@
   padding-top: var(--sp-8);
   border-top: var(--hairline) solid var(--ui-line);
 }
+.lastColumn {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
 
 /* a phone's rows: a name, and the view's figures three to a line */
 .cards {
