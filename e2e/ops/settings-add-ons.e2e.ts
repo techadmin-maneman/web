@@ -237,6 +237,19 @@ test.describe("add-ons in Settings", () => {
     });
   });
 
+  test("marks a visit's refused length on its length box, not its price", async ({ page }) => {
+    await open(page, "/settings/services", {
+      "GET /api/services": json(SET),
+      "POST /api/add-ons/dye/services/first_fit/standard/minutes": fails(400, "invalid_request", ["minutes"]),
+    });
+    const panel = panelOf(page, "Dye");
+    await change(panel, FIRST_FIT).click();
+    await dialogBox(page, copy.minutes).fill("300");
+    await panel.getByRole("button", { name: EDITING.save }).click();
+    await expect(dialogBox(page, copy.minutes)).toHaveAttribute("aria-invalid", "true");
+    await expect(dialogBox(page, packagesCopy.price.amount)).not.toHaveAttribute("aria-invalid");
+  });
+
   test("adds a visit from the panel's head, its price from today, and asks which visit first", async ({ page }) => {
     await open(page, "/settings/services", {
       "GET /api/services": json(SET),

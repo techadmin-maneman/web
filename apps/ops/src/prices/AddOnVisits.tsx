@@ -4,7 +4,7 @@
 
 import { AddForm } from "@maneman/ui/AddForm";
 import { EditableRow } from "@maneman/ui/EditableRow";
-import { Field, NumberInput, Select } from "@maneman/ui/Field";
+import { Field, NumberInput, Select, type FieldControl } from "@maneman/ui/Field";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { addDays } from "@maneman/web-kit/dates";
@@ -89,12 +89,15 @@ function FigureBox(props: {
   readonly width: "amount" | "figure";
   readonly value: string;
   readonly onType: (typed: string) => void;
+  /** A row's refusal, where it was of this box. */
+  readonly refused?: Omit<FieldControl, "id"> | undefined;
 }) {
   return (
     <Field label={props.label} className={form.field} box={props.box}>
       {(own) => (
         <NumberInput
           {...own}
+          {...props.refused}
           width={props.width}
           inputMode="numeric"
           value={props.value}
@@ -108,6 +111,8 @@ function FigureBox(props: {
 }
 
 type Both = Typed & { readonly minutes: string };
+
+const refusalOf = ({ id: _id, ...refusal }: FieldControl) => refusal;
 
 /** The writes a typed price and length make on one service: each only where it changed; null once all are kept. */
 async function saveBoth(
@@ -190,7 +195,7 @@ export function OwnVisit(props: {
           <>
             <PriceBoxes
               control={control}
-              wrong={wrong === "minutes" ? "amount" : wrong}
+              wrong={wrong === "minutes" ? null : wrong}
               typed={typed}
               type={(next) => {
                 type({ ...typed, ...next });
@@ -200,6 +205,7 @@ export function OwnVisit(props: {
             <FigureBox
               label={copy.minutes}
               box="minutes"
+              refused={wrong === "minutes" ? refusalOf(control) : undefined}
               width="figure"
               value={typed.minutes}
               onType={(next) => {

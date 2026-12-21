@@ -137,11 +137,12 @@ export type Box = (typeof BOXES)[number];
 
 /**
  * A new price's three boxes, each named over it: the figure, which the row's own name labels, its GST and its day. What was
- * refused is said once, beneath them all, and `wrong` is the box it was of, until the next save.
+ * refused is said once, beneath them all, and `wrong` is the box it was of, until the next save: null where it was of a
+ * box beside them.
  */
 export function PriceBoxes(props: {
   readonly control: FieldControl;
-  readonly wrong: Box;
+  readonly wrong: Box | null;
   readonly typed: Typed;
   readonly type: (next: Typed) => void;
   readonly firstDay: string;
