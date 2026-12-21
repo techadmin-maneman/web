@@ -291,6 +291,26 @@ describe("GET /api/clients/{id}/timeline", () => {
     expect((await of("task")).filter((line) => line.event === "opened").every((line) => line.how === null)).toBe(true);
   });
 
+  it("gives an older close with no exit of its own neither how nor who, not a later close's", async () => {
+    const visit = await aVisit({ person_id: PERSON, first_seen_at: "2026-08-01T05:00:00.000Z" });
+    const subject = visit.id ?? "";
+    await span("s1", "address_to_confirm", subject, "2026-09-01T05:00:00.000Z", "2026-09-02T05:00:00.000Z");
+    await span("s2", "address_to_confirm", subject, "2026-09-05T05:00:00.000Z", "2026-09-06T05:00:00.000Z");
+    await writeRow(
+      "task_exits",
+      {
+        ...{ id: "e2", task_group: "address_to_confirm", subject_id: subject, episode: "", person_id: PERSON },
+        ...{ how: "closed", reason: "Wrong number", closed_by: NEHA, closed_at: "2026-09-06T05:00:00.000Z" },
+      },
+      {},
+    );
+    const closed = (await of("task")).filter((line) => line.event === "closed");
+    expect(closed.map(({ at, how, by }) => [at, how, by])).toEqual([
+      ["2026-09-06T05:00:00.000Z", "closed", { side: "staff", name: NEHA }],
+      ["2026-09-02T05:00:00.000Z", null, { side: "nobody", name: null }],
+    ]);
+  });
+
   it("shows the money owed on an add-on's own link as theirs, by the visit it was added at", async () => {
     const visit = await aVisit({ person_id: PERSON, first_seen_at: "2026-08-01T05:00:00.000Z" });
     await aPaymentLink({ id: "dye-link", add_on_appointment_id: visit.id ?? "", add_on: "dye" });

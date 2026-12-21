@@ -84,7 +84,8 @@ const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_nam
   LEFT JOIN people p ON p.id = s.person_id
   WHERE s.closed_at IS NOT NULL AND ${narrowedSql("s")} AND ?5 IS NULL AND ?6 IS NULL
     AND NOT EXISTS (SELECT 1 FROM task_exits gone WHERE gone.task_group = s.task_group
-      AND gone.subject_id = s.subject_id AND gone.episode = s.episode AND gone.closed_at >= s.opened_at)
+      AND gone.subject_id = s.subject_id AND gone.episode = s.episode AND gone.closed_at >= s.opened_at
+      AND gone.closed_at <= s.closed_at)
   ORDER BY closed_at DESC, id LIMIT ?7`;
 
 /** The members of staff who cleared a task within the days and places, for Done's choice of who. */

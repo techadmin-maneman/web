@@ -26,7 +26,8 @@ const TASKS = `SELECT t.*, e.how, e.reason, e.closed_by, h.name AS technician FR
   WHERE g.person_id = ?1 AND 'grievance' IN (SELECT value FROM json_each(?2)) ${newest("3")}) t
   LEFT JOIN task_exits e ON t.closed_at IS NOT NULL AND e.id = (SELECT x.id FROM task_exits x
     WHERE x.task_group = t.task_group AND x.subject_id = t.subject_id AND (t.episode IS NULL OR x.episode = t.episode)
-      AND x.closed_at >= t.opened_at ORDER BY x.closed_at LIMIT 1)
+      AND x.closed_at >= t.opened_at AND (t.episode IS NULL OR x.closed_at <= t.closed_at)
+    ORDER BY x.closed_at LIMIT 1)
   LEFT JOIN technicians h ON e.closed_by = 'technician:' || h.id`;
 
 interface TaskRow {

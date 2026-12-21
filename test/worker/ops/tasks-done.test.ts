@@ -241,6 +241,28 @@ describe("the tasks done", () => {
     expect(before.tasks[0]).toMatchObject({ person: null, erased: false, detail: null });
   });
 
+  it("keeps an older span with no exit of its own when a later span of the same task has one", async () => {
+    const at = { task_group: "recall_call", subject_id: ROHIT, episode: "", city: "Gurgaon", person_id: ROHIT };
+    await writeRow("task_spans", at, {
+      id: "s3",
+      opened_at: "2026-09-16T05:00:00Z",
+      closed_at: "2026-09-16T06:00:00Z",
+    });
+    await writeRow("task_spans", at, {
+      id: "s4",
+      opened_at: "2026-09-17T05:00:00Z",
+      closed_at: "2026-09-17T06:00:00Z",
+    });
+    await writeRow("task_exits", at, { id: "e4", how: "lapsed", closed_at: "2026-09-17T06:00:00Z" });
+
+    const done = await doneFor(everyone(), `${WEEK}&group=recall_call`);
+
+    expect(done.tasks.map(({ closed_at, how }) => ({ closed_at, how }))).toEqual([
+      { closed_at: "2026-09-17T06:00:00Z", how: "lapsed" },
+      { closed_at: "2026-09-16T06:00:00Z", how: null },
+    ]);
+  });
+
   it("gives the first 200, newest first, and says more left", async () => {
     const many = Array.from({ length: 201 }, (_, at) =>
       task("lead_chat", `m${String(at)}`, { id: ZOYA, name: "Zoya Kapadia" }),
