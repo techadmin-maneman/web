@@ -607,6 +607,21 @@ test("a demo closed sends an advance link from its own section, after the sheet 
   expect(asked).toEqual([null]);
 });
 
+test("a send that finds an advance link held already says so aloud, as the section then does", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.advance = ADVANCE;
+  const held = { outcome: "open", amount: null };
+  await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link`, (route) => route.fulfill({ json: held }));
+  await closedGoingAhead(page, fake);
+  const copy = closeOut.advance;
+  const advance = page.getByRole("region", { name: copy.title });
+  await advance.getByRole("button", { name: copy.send }).click();
+  await page.getByRole("dialog", { name: copy.sheet.title }).getByRole("button", { name: copy.sheet.send }).click();
+  const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });
+  await sure.getByRole("button", { name: copy.sheet.send }).click();
+  await expect(advance.getByRole("status")).toHaveText(copy.said.open);
+});
+
 test("an advance link is texted again while open, and a new one offered once it has closed", async ({ page }) => {
   const fake = await fakeTech(page);
   // As the API answers an open link: its own figures, and no hours, since none is offered.

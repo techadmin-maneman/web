@@ -150,8 +150,9 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         return;
       }
       const { outcome } = answer.body;
-      setStanding(outcome === "open" ? "held" : outcome);
-      if (outcome === "sent") say(copy.said.sent);
+      const standing = outcome === "open" ? "held" : outcome;
+      setStanding(standing);
+      say(outcome === "sent" ? copy.said.sent : lineOf(standing));
     });
   // A link that closed is read again, for the figures a new one would ask for today; an open one has none of them.
   const readAgain = async () => {
