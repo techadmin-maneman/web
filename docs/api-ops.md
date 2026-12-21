@@ -85851,8 +85851,11 @@ Request body:
             "type": "integer"
           },
           "sku_cost": {
-            "type": "integer",
-            "description": "What one SKU costs us, in paise."
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "What one SKU costs us, in paise; null for one who reads only their own places, whom costs are not shown."
           }
         },
         "required": [
@@ -85911,6 +85914,16 @@ Request body:
         "additionalProperties": false
       },
       "description": "The warehouse, hubs and stockrooms within reach, in the tree's order: an order is delivered to the warehouse or an open one with an address."
+    },
+    "acts_at": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "The places where the caller may receive an order or change where it goes, by id; null for every place."
     },
     "second_approval_above_rupees": {
       "type": "integer"
@@ -85995,6 +86008,7 @@ Request body:
     "suppliers",
     "consumables",
     "delivery_places",
+    "acts_at",
     "second_approval_above_rupees",
     "receipt_checks",
     "letterhead"

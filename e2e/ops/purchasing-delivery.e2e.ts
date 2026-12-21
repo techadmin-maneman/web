@@ -69,6 +69,7 @@ const BOOK = {
   ],
   consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
   second_approval_above_rupees: 0,
+  acts_at: null,
   more: false,
   delivery_places: [
     { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },

@@ -55,10 +55,13 @@ type OnChanged = (orders: Orders, said: string) => void;
 /** Receive, and close short, where the order can be and the person may. */
 export function ReceiveButtons({
   order,
+  reached,
   onReceive,
   onChanged,
 }: {
   order: Order;
+  /** The caller acts where the order is delivered; elsewhere they may see it but not receive it. */
+  reached: boolean;
   onReceive: () => void;
   onChanged: OnChanged;
 }) {
@@ -70,7 +73,7 @@ export function ReceiveButtons({
   };
   return (
     <>
-      {receivable && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
+      {receivable && reached && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
         <Button icon={ACTION_ICONS.packageCheck} variant="primary" size="small" onClick={onReceive}>
           {copy.receive.open}
         </Button>

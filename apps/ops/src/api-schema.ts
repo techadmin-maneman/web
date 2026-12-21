@@ -44271,8 +44271,8 @@ export interface components {
                 unit: string;
                 sku: string;
                 sku_size: number;
-                /** @description What one SKU costs us, in paise. */
-                sku_cost: number;
+                /** @description What one SKU costs us, in paise; null for one who reads only their own places, whom costs are not shown. */
+                sku_cost: number | null;
             }[];
             /** @description The warehouse, hubs and stockrooms within reach, in the tree's order: an order is delivered to the warehouse or an open one with an address. */
             delivery_places: {
@@ -44284,6 +44284,8 @@ export interface components {
                 /** @description A hub's or stockroom's, as the order prints it; null for the warehouse, whose is deliver_to. */
                 delivery_address: string | null;
             }[];
+            /** @description The places where the caller may receive an order or change where it goes, by id; null for every place. */
+            acts_at: string[] | null;
             second_approval_above_rupees: number;
             /** @description The points ops check a hair system against as it arrives, in order. */
             receipt_checks: {

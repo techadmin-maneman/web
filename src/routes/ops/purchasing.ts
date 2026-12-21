@@ -17,6 +17,7 @@ import {
   purchaseOrder,
   purchaseOrders,
   type CustomOrderOf,
+  type PurchaseOrder,
 } from "../../domain/purchasing/purchase-orders.ts";
 import {
   allPlaces,
@@ -244,8 +245,21 @@ const placeJson = (place: StockPlace) => ({
 const viewedPlaces = async (c: Context<AppEnv>) =>
   placesWithin(c.env.DB, await reachOf(c, { level: "view", area: "supply_chain" }));
 
+/** Every item with our cost; for one who reads only their own places (`theirs`), their orders' items alone, uncosted. */
+function costsShown<Item extends { readonly code: string; readonly sku_cost: number }>(
+  items: readonly Item[],
+  theirs: readonly PurchaseOrder[] | null,
+): (Omit<Item, "sku_cost"> & { sku_cost: number | null })[] {
+  if (theirs === null) return [...items];
+  const ordered = new Set(theirs.flatMap((order) => order.lines.map((line) => line.code)));
+  return items.filter((each) => ordered.has(each.code)).map((each) => ({ ...each, sku_cost: null }));
+}
+
 export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null = null) {
-  const within = await viewedPlaces(c);
+  const [within, actsAt] = await Promise.all([
+    viewedPlaces(c),
+    reachOf(c, { level: "act", area: "supply_chain" }).then((reached) => placesWithin(c.env.DB, reached)),
+  ]);
   const [{ orders, more }, suppliers, consumables, inputs, letterhead, places] = await Promise.all([
     purchaseOrders(c.env.DB, within, supplierId),
     allSuppliers(c.env.DB),
@@ -305,8 +319,9 @@ export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null
     suppliers: shownSuppliers.map((supplier) =>
       within === null ? supplierJson(supplier) : { ...supplierJson(supplier), items: [] },
     ),
-    consumables: consumables.results,
+    consumables: costsShown(consumables.results, within === null ? null : orders),
     delivery_places: places.filter((place) => place.kind !== "kit" && isPlaceWithin(within, place.id)).map(placeJson),
+    acts_at: actsAt === null ? null : [...actsAt],
     second_approval_above_rupees: above,
     receipt_checks: await checkedPoints(c.env.DB),
     letterhead:

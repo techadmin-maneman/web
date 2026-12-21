@@ -224,9 +224,13 @@ function Standing({ order }: { order: Order }) {
   );
 }
 
+/** Whether the caller may act where the order is delivered: receive it there, or send it elsewhere. */
+const actsAt = (orders: Orders, order: Order): boolean =>
+  orders.acts_at === null || orders.acts_at.includes(order.delivery_place_id);
+
 /**
  * Where the order is delivered and received, changed where it reads until something of it arrives: while drafted by
- * whoever may draft, once approved only by whoever may approve.
+ * whoever may draft, once approved only by whoever may approve, and only by one who acts where it is delivered.
  */
 function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Orders) => void }) {
   const { order, orders } = props;
@@ -236,6 +240,7 @@ function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Ord
   const mayChange =
     open &&
     access.mayCall("POST /api/purchase-orders/{id}/place") &&
+    actsAt(orders, order) &&
     (drafted || access.mayCall("POST /api/purchase-orders/{id}/approve"));
   const places = orders.delivery_places.filter((each) => each.active || each.id === order.delivery_place_id);
   const place = places.find((each) => each.id === order.delivery_place_id);
@@ -302,6 +307,7 @@ export function OrderPanel({
           !receiving && (
             <ReceiveButtons
               order={order}
+              reached={actsAt(orders, order)}
               onChanged={onChanged}
               onReceive={() => {
                 setReceiving(true);

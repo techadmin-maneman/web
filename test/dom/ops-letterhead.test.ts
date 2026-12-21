@@ -19,6 +19,7 @@ const BOOK = {
   suppliers: [],
   consumables: [],
   second_approval_above_rupees: 0,
+  acts_at: null,
   more: false,
   delivery_places: [
     { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },

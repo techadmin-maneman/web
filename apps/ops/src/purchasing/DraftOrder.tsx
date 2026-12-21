@@ -60,7 +60,9 @@ function LineBoxes(props: {
     return each === undefined ? code : sizedName(each.name, each);
   };
   const price = item?.unit_price ?? null;
-  const times = price === null || listed === undefined || listed.sku_cost === 0 ? 0 : price / listed.sku_cost;
+  // No cost to judge by, as one who reads only their own places is shown none: nothing is questioned.
+  const cost = listed?.sku_cost ?? 0;
+  const times = price === null || cost === 0 ? 0 : price / cost;
   const questioned =
     price !== null && currency === "INR" && times >= FAR_ABOVE && item !== undefined && listed !== undefined;
   const priced =
@@ -89,12 +91,7 @@ function LineBoxes(props: {
       {questioned && (
         <Refusal
           className={form.error}
-          said={copy.draft.farAbove(
-            inCurrency(price, currency),
-            sku,
-            Math.round(times),
-            inCurrency(listed.sku_cost, "INR"),
-          )}
+          said={copy.draft.farAbove(inCurrency(price, currency), sku, Math.round(times), inCurrency(cost, "INR"))}
         />
       )}
     </ItemLine>
@@ -308,9 +305,11 @@ function OrderTotal({ supplier, lines }: { supplier: Supplier; lines: readonly L
   return <Note>{totalWords(before, gst, supplier.currency)}</Note>;
 }
 
-/** The supplier a new order opens on: the one chosen where it lists anything, else the first that does. */
-const openingOn = (stocked: Orders["suppliers"], chosen: string | undefined): string =>
-  stocked.find((each) => each.id === chosen)?.id ?? stocked[0]?.id ?? "";
+/**
+ * The supplier a new order opens on: the one chosen, kept where it lists nothing so the drawer says so, else the first
+ * that lists anything.
+ */
+const openingOn = (stocked: Orders["suppliers"], chosen: string | undefined): string => chosen ?? stocked[0]?.id ?? "";
 
 interface DraftProps {
   readonly orders: Orders;

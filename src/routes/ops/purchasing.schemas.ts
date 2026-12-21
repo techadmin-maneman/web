@@ -139,7 +139,10 @@ const OrdersSchema = z
           unit: Text,
           sku: Text,
           sku_size: z.number().int(),
-          sku_cost: z.number().int().openapi({ description: "What one SKU costs us, in paise." }),
+          sku_cost: z.number().int().nullable().openapi({
+            description:
+              "What one SKU costs us, in paise; null for one who reads only their own places, whom costs are not shown.",
+          }),
         })
         .strict(),
     ),
@@ -162,6 +165,10 @@ const OrdersSchema = z
         description:
           "The warehouse, hubs and stockrooms within reach, in the tree's order: an order is delivered to the warehouse or an open one with an address.",
       }),
+    acts_at: z.array(Text).nullable().openapi({
+      description:
+        "The places where the caller may receive an order or change where it goes, by id; null for every place.",
+    }),
     second_approval_above_rupees: z.number().int(),
     receipt_checks: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
       description: "The points ops check a hair system against as it arrives, in order.",

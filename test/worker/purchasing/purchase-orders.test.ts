@@ -11,7 +11,8 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { needsSecondApproval } from "../../../src/policy/purchasing.ts";
-import { ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
+import { draftOrder, moveDelivery, ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
+import { changePlace } from "../../../src/domain/inventory/stock-places.ts";
 import { A_NUMBER, markDatabase, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
 import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
@@ -37,6 +38,7 @@ interface Orders {
   }[];
   suppliers: { id: string; items: unknown[] }[];
   delivery_places: { id: string; kind: string; delivery_address: string | null }[];
+  consumables: { code: string; sku_cost: number | null }[];
 }
 
 const fieldsOf = async (res: Response) => (await res.json<{ error: { code: string; fields?: string[] } }>()).error;
@@ -382,6 +384,62 @@ describe("where an order is delivered", () => {
       )?.id ?? "";
   });
 
+  /** The database, with `first` run just before each batch: another login's write landing between read and write. */
+  const racedBy = (first: () => Promise<unknown>) =>
+    new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          await first();
+          return db.batch(statements);
+        };
+      },
+    });
+  const WRITTEN = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "race", now: new Date() } as const;
+  const orderCount = async () => env.DB.prepare("SELECT COUNT(*) AS n FROM purchase_orders").first<number>("n");
+
+  it("takes no order to a place emptied of its address after it was read, and moves none to one closed so", async () => {
+    await addressed(ROOM_ADDRESS);
+    const emptied = racedBy(() =>
+      env.DB.prepare("UPDATE stock_places SET delivery_address = NULL WHERE id = ?1").bind(room).run(),
+    );
+    const before = await orderCount();
+    const line = { code: "solvent", quantity: 24 };
+    const asked = { supplierId: supplier, lines: [line], expectedOn: null, note: null, deliveryPlaceId: room };
+    expect(await draftOrder(emptied, asked, WRITTEN)).toEqual({
+      ok: false,
+      code: "invalid_request",
+      fields: ["delivery_place_id"],
+    });
+    expect(await orderCount()).toBe(before);
+
+    await addressed(ROOM_ADDRESS);
+    const id = (await firstOrder(await draft([{ consumable_code: "solvent", quantity: 24 }])))?.id ?? "";
+    const closed = racedBy(() => env.DB.prepare("UPDATE stock_places SET active = 0 WHERE id = ?1").bind(room).run());
+    const move = { id, placeId: room, afterApproval: false };
+    expect(await moveDelivery(closed, move, WRITTEN)).toEqual({
+      ok: false,
+      code: "invalid_request",
+      fields: ["delivery_place_id"],
+    });
+    const stored = await env.DB.prepare("SELECT delivery_place_id FROM purchase_orders WHERE id = ?1").bind(id).first();
+    expect(stored).toEqual({ delivery_place_id: "central" });
+  });
+
+  it("keeps a place's address when an order is drafted to it after the removal read none waiting", async () => {
+    await addressed(ROOM_ADDRESS);
+    const drafted = racedBy(() => ordered(room));
+    expect(await changePlace(drafted, room, { deliveryAddress: null }, WRITTEN)).toEqual({
+      ok: false,
+      code: "invalid_request",
+      fields: ["delivery_address"],
+    });
+    const kept = await env.DB.prepare("SELECT delivery_address, active FROM stock_places WHERE id = ?1")
+      .bind(room)
+      .first();
+    expect(kept).toEqual({ delivery_address: ROOM_ADDRESS, active: 1 });
+  });
+
   it("is the warehouse unless named, and a stockroom only once it has a delivery address", async () => {
     expect((await firstOrder(await draft([{ consumable_code: "solvent", quantity: 24 }])))?.delivery_place_id).toBe(
       "central",
@@ -450,5 +508,23 @@ describe("where an order is delivered", () => {
     expect(answer.orders.map((order) => order.delivery_place_id)).toEqual([room]);
     expect(answer.suppliers).toEqual([expect.objectContaining({ id: supplier, items: [] })]);
     expect(answer.delivery_places.map((place) => place.id)).toEqual([room]);
+    // Our costs stay with those who read every place; a city login reads only its own orders' items, without them.
+    expect(answer.consumables).toEqual([expect.objectContaining({ code: "solvent", sku_cost: null })]);
+    const national = await (await request(job.ops, "/api/purchase-orders")).json<Orders>();
+    expect(national.consumables.map((each) => [each.code, typeof each.sku_cost])).toEqual([
+      ["solvent", "number"],
+      ["tape_strips", "number"],
+    ]);
+  });
+
+  it("name the places a login acts at, so one who views everywhere is offered Receive only at its own", async () => {
+    await addressed(ROOM_ADDRESS);
+    await listStaff("head@maneman.in", ["supply_chain:view:national", "supply_chain:act:city:Gurgaon"]);
+    await enforce();
+    const answer = await (
+      await request(opsAs(person("head@maneman.in")), "/api/purchase-orders")
+    ).json<Orders & { acts_at: string[] | null }>();
+    expect(answer.acts_at).toEqual([room]);
+    expect((await (await request(job.ops, "/api/purchase-orders")).json<{ acts_at: unknown }>()).acts_at).toBeNull();
   });
 });

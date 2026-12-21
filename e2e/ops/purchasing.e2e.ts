@@ -83,6 +83,7 @@ const BOOK = {
   ],
   consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
   second_approval_above_rupees: 0,
+  acts_at: null,
   more: false,
   delivery_places: [
     { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
@@ -371,6 +372,18 @@ test("questions a price far above what Items say an item costs, and clears the f
   const again = await newOrder(page);
   await expect(again.getByLabel(copy.draft.quantity("bottle"))).toHaveValue("24");
   await expect(again.getByLabel(copy.draft.note)).toHaveValue("");
+});
+
+test("offers no Receive, nor a change of place, on an order delivered where the login does not act", async ({
+  page,
+}) => {
+  const sent = { ...ORDER, state: "sent" as const, approved_by: "a@maneman.in", second_approved_by: "b@maneman.in" };
+  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [sent], acts_at: ["e2e-gurgaon-room"] }) });
+  await page.getByRole("button", { name: copy.open("PO-0007") }).click();
+  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  await expect(panel.getByText(copy.draft.deliveredTo)).toBeVisible();
+  await expect(panel.getByRole("button", { name: copy.receive.open })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: `${EDITING.change} ${copy.draft.deliveredTo}` })).toHaveCount(0);
 });
 
 test("receives what arrived of a sent order, and lists the receipt with its landed cost", async ({ page }) => {

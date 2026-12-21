@@ -17,6 +17,7 @@ const ORDERS = {
   suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD", payment_terms_days: 0, items: [] }],
   consumables: [],
   second_approval_above_rupees: 0,
+  acts_at: null,
   more: false,
   delivery_places: [
     { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
