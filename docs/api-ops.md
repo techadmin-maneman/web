@@ -59705,16 +59705,19 @@ Request body:
       "type": "boolean",
       "description": "Whether the client's hair profile holds every part of the spec an order is made to."
     },
-    "paid_first_fit": {
-      "type": "boolean",
-      "description": "Whether the client has a paid first fit, so an order raised now is free and ordered at once."
+    "first_fit_paid_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When the client's first fit was paid, so an order raised now is free and ordered at once; null for a client who pays."
     }
   },
   "required": [
     "orders",
     "suppliers",
     "profile_ready",
-    "paid_first_fit"
+    "first_fit_paid_at"
   ]
 }
 ```

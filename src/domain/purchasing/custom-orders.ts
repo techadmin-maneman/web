@@ -161,23 +161,24 @@ export async function specReady(db: D1Database, personId: string): Promise<boole
 }
 
 /**
- * Whether the client has a paid first fit: a first-fit visit not cancelled whose visit payment is held, or a one visit
- * whose fit they paid for in the app (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A fit waived by a code
- * is not paid.
+ * When the client's first fit was paid, or null where they have no paid first fit: a first-fit visit not cancelled
+ * whose visit payment is held, or a one visit whose fit they paid for in the app
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A fit waived by a code is not paid.
  */
-export async function paidFirstFit(db: D1Database, personId: string): Promise<boolean> {
-  const found = await db
+export async function paidFirstFit(db: D1Database, personId: string): Promise<string | null> {
+  return db
     .prepare(
-      `SELECT 1 FROM appointments a
-       WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled'
-         AND ((a.type = 'first_fit' AND EXISTS (SELECT 1 FROM payments y WHERE y.appointment_id = a.id
-                AND y.kind = 'visit' AND ${statusIn("y.status", PAYMENT_HELD)}))
-           OR EXISTS (SELECT 1 FROM fit_approvals f WHERE f.appointment_id = a.id AND f.state = 'paid'))
-       LIMIT 1`,
+      `SELECT MIN(at) AS at FROM (
+         SELECT COALESCE(y.captured_at, y.created_at) AS at FROM appointments a
+         JOIN payments y ON y.appointment_id = a.id AND y.kind = 'visit' AND ${statusIn("y.status", PAYMENT_HELD)}
+         WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled' AND a.type = 'first_fit'
+         UNION ALL
+         SELECT COALESCE(f.paid_at, f.updated_at) FROM appointments a
+         JOIN fit_approvals f ON f.appointment_id = a.id AND f.state = 'paid'
+         WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled')`,
     )
     .bind(personId)
-    .first();
-  return found !== null;
+    .first<string | null>("at");
 }
 
 /**
@@ -198,7 +199,7 @@ export async function raiseCustomOrder(
     .bind(raised.supplierId)
     .first();
   if (supplier === null) return refusal("invalid_request", ["supplier_id"]);
-  const free = await paidFirstFit(db, raised.personId);
+  const free = (await paidFirstFit(db, raised.personId)) !== null;
   if (!free && raised.amount === 0) return refusal("invalid_request", ["amount"]);
   const amount = free ? 0 : raised.amount;
   const id = crypto.randomUUID();

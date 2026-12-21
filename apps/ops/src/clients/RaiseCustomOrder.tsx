@@ -1,5 +1,7 @@
 // Raising a custom order (docs/decisions/0174-custom-orders.md): made to the client's profile, from a supplier at its
-// price, with what the client pays and when the supplier promised it. Raising it sends the client the payment link.
+// price, with what the client pays and when the supplier promised it. Raising it sends the client the payment link; for
+// a client whose first fit is paid it is free, and its purchase order is drafted at once
+// (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { Success } from "@maneman/web-kit/api";
@@ -13,6 +15,8 @@ import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { customOrders as copy } from "../content/custom-orders.ts";
 import { paiseFromRupees } from "@maneman/web-kit/money";
+import { indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { clientsApi } from "./clients-api.ts";
@@ -98,7 +102,20 @@ function OrderBoxes({
         onChange={edit("supplierPrice")}
         error={refused("supplier_price")}
       />
-      <OrderEntry label={copy.raise.amount} value={draft.amount} onChange={edit("amount")} error={refused("amount")} />
+      {customOrders.first_fit_paid_at === null ? (
+        <OrderEntry
+          label={copy.raise.amount}
+          value={draft.amount}
+          onChange={edit("amount")}
+          error={refused("amount")}
+        />
+      ) : (
+        // Free: said in the price's place, so the drawer keeps its shape for every client.
+        <div className={form.field}>
+          <p className={form.fieldLabel}>{copy.raise.priceLabel}</p>
+          <p>{copy.raise.freeWith(shortDate(indiaDate(customOrders.first_fit_paid_at)))}</p>
+        </div>
+      )}
       <OrderEntry
         label={copy.raise.promised}
         type="date"
@@ -133,27 +150,38 @@ export function RaiseCustomOrder({
   const edit = (field: keyof Draft) => (text: string) => {
     setDraft((before) => ({ ...before, [field]: text }));
   };
-  const ready = draft.supplierId !== "" && draft.supplierPrice !== "" && smallest(draft.amount) >= 100;
-  const raise = async () => {
-    const answer = await clientsApi.raiseCustomOrder(clientId, {
-      supplier_id: draft.supplierId,
-      supplier_price: smallest(draft.supplierPrice),
-      amount: smallest(draft.amount),
-      promised_on: draft.promised === "" ? null : draft.promised,
-      note: draft.note.trim() === "" ? null : draft.note.trim(),
+  const free = customOrders.first_fit_paid_at !== null;
+  // Under Rs. 1, and Rs. 0 for a client who pays, the API refuses on the price's box.
+  const ready = draft.supplierId !== "" && draft.supplierPrice !== "" && (free || draft.amount.trim() !== "");
+  const [busy, once] = useOneAtATime();
+  const sendWords = free ? copy.raise.sendFree : copy.raise.send;
+  const raise = () =>
+    once(async () => {
+      const answer = await clientsApi.raiseCustomOrder(clientId, {
+        supplier_id: draft.supplierId,
+        supplier_price: smallest(draft.supplierPrice),
+        amount: free ? 0 : smallest(draft.amount),
+        promised_on: draft.promised === "" ? null : draft.promised,
+        note: draft.note.trim() === "" ? null : draft.note.trim(),
+      });
+      if (answer.ok) onRaised(answer.body, free ? copy.raise.raisedFree : copy.raise.raised);
+      else setFailure({ code: answer.code, fields: answer.fields });
     });
-    if (answer.ok) onRaised(answer.body, copy.raise.raised);
-    else setFailure({ code: answer.code, fields: answer.fields });
-  };
   return (
-    <div className={form.group}>
-      <h3 className={form.fieldLabel}>{copy.raise.title}</h3>
+    <div>
       <OrderBoxes customOrders={customOrders} draft={draft} edit={edit} failure={failure} />
       <FormActions>
-        <Button icon={ACTION_ICONS.send} variant="primary" size="small" disabled={!ready} onClick={() => void raise()}>
-          {copy.raise.send}
+        <Button
+          icon={free ? ACTION_ICONS.filePlus : ACTION_ICONS.send}
+          variant="primary"
+          size="small"
+          busy={busy}
+          disabled={!ready}
+          onClick={() => void raise()}
+        >
+          {busy ? copy.raise.raising : sendWords}
         </Button>
-        <CancelButton onClick={onClose} />
+        <CancelButton disabled={busy} onClick={onClose} />
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={ORDER_BOXES} />
     </div>

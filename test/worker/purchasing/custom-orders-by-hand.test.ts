@@ -9,6 +9,7 @@ import { indiaDate } from "../../../src/lib/india-time.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { captureLogs, deliverRazorpay, markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, working, type Working } from "../job-fixtures.ts";
+import { aPayment } from "../fixtures/index.ts";
 import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 interface Order {
@@ -21,7 +22,7 @@ interface Order {
 }
 interface Orders {
   orders: Order[];
-  paid_first_fit: boolean;
+  first_fit_paid_at: string | null;
 }
 
 let job: Working;
@@ -72,13 +73,7 @@ const audited = (action: string) =>
 
 /** The first fit's visit payment, held as Razorpay captured it or since part refunded. */
 const fitPaid = (status = "captured") =>
-  env.DB.prepare(
-    `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, currency, status, created_at,
-       updated_at)
-     VALUES ('pay-fit', ?1, ?2, 'pay_fit_1', 3_000_000, 'INR', ?3, ?4, ?4)`,
-  )
-    .bind(PERSON, JOB, status, NOW.toISOString())
-    .run();
+  aPayment({ person_id: PERSON, appointment_id: JOB, status, captured_at: NOW.toISOString() });
 
 beforeEach(async () => {
   captureLogs();
@@ -115,7 +110,7 @@ beforeEach(async () => {
 describe("a custom order for a client whose first fit is paid", () => {
   it("is free and ordered at once: no link, no message, nothing to Books, whatever amount was sent", async () => {
     await fitPaid("partially_refunded");
-    expect((await orders()).paid_first_fit).toBe(true);
+    expect((await orders()).first_fit_paid_at).toBe(NOW.toISOString());
     const order = await raised(4_500_000);
     expect(order).toMatchObject({ status: "paid", amount: 0, paid_by: "free", short_url: null });
     expect(order.po_number).not.toBeNull();
@@ -130,7 +125,7 @@ describe("a custom order for a client whose first fit is paid", () => {
     // The first fit cancelled: its payment no longer makes the order free.
     await fitPaid();
     await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(JOB).run();
-    expect((await orders()).paid_first_fit).toBe(false);
+    expect((await orders()).first_fit_paid_at).toBeNull();
     expect(await codeOf(await raise(0))).toMatchObject({ code: "invalid_request", fields: ["amount"] });
     // A one visit: the fit approved and paid in the app (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
     await env.DB.prepare("UPDATE appointments SET status = 'scheduled', type = 'consultation' WHERE id = ?1")
@@ -142,7 +137,7 @@ describe("a custom order for a client whose first fit is paid", () => {
     )
       .bind(JOB, NOW.toISOString())
       .run();
-    expect((await orders()).paid_first_fit).toBe(false);
+    expect((await orders()).first_fit_paid_at).toBeNull();
     await env.DB.prepare("UPDATE fit_approvals SET state = 'paid' WHERE appointment_id = ?1").bind(JOB).run();
     expect((await raised(0)).paid_by).toBe("free");
   });
@@ -150,7 +145,7 @@ describe("a custom order for a client whose first fit is paid", () => {
 
 describe("a custom order for a client who pays", () => {
   it("is refused at 0 and below 100 paise, and still sends its link", async () => {
-    expect((await orders()).paid_first_fit).toBe(false);
+    expect((await orders()).first_fit_paid_at).toBeNull();
     expect(await codeOf(await raise(0))).toMatchObject({ code: "invalid_request", fields: ["amount"] });
     expect((await raise(99)).status).toBe(400);
     const order = await raised();
@@ -200,12 +195,7 @@ describe("a custom order's payment recorded by hand", () => {
     const another = await raised();
     expect(await codeOf(await pay(another.id, { reference: "HDFC000123" }))).toMatchObject({ code: "reference_used" });
     // A UPI payment at a visit under the same reference is the same money too.
-    await env.DB.prepare(
-      `INSERT INTO payments (id, person_id, razorpay_payment_id, amount, currency, status, created_at, updated_at)
-       VALUES ('pay-upi', ?1, 'upi:UTR55555', 100, 'INR', 'captured', ?2, ?2)`,
-    )
-      .bind(PERSON, NOW.toISOString())
-      .run();
+    await aPayment({ person_id: PERSON, razorpay_payment_id: "upi:UTR55555", amount: 100 });
     expect(await codeOf(await pay(another.id, { reference: "utr55555" }))).toMatchObject({ code: "reference_used" });
   });
 

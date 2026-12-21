@@ -37980,8 +37980,8 @@ export interface components {
             }[];
             /** @description Whether the client's hair profile holds every part of the spec an order is made to. */
             profile_ready: boolean;
-            /** @description Whether the client has a paid first fit, so an order raised now is free and ordered at once. */
-            paid_first_fit: boolean;
+            /** @description When the client's first fit was paid, so an order raised now is free and ordered at once; null for a client who pays. */
+            first_fit_paid_at: string | null;
         };
         CustomOrderRefund: {
             /** @enum {string} */

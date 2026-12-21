@@ -79,8 +79,9 @@ export const ORDERS = {
         profile_ready: z.boolean().openapi({
           description: "Whether the client's hair profile holds every part of the spec an order is made to.",
         }),
-        paid_first_fit: z.boolean().openapi({
-          description: "Whether the client has a paid first fit, so an order raised now is free and ordered at once.",
+        first_fit_paid_at: z.string().nullable().openapi({
+          description:
+            "When the client's first fit was paid, so an order raised now is free and ordered at once; null for a client who pays.",
         }),
       })
       .openapi("ClientCustomOrders"),
@@ -190,7 +191,7 @@ const orderOut = (order: CustomOrder) => ({
 });
 
 export async function ordersAnswer(c: Context<AppEnv>, personId: string) {
-  const [orders, suppliers, profileReady, free] = await Promise.all([
+  const [orders, suppliers, profileReady, firstFitPaidAt] = await Promise.all([
     customOrdersOf(c.env.DB, personId),
     c.env.DB.prepare(
       "SELECT id, name, currency FROM suppliers WHERE retired_at IS NULL ORDER BY name COLLATE NOCASE",
@@ -202,7 +203,7 @@ export async function ordersAnswer(c: Context<AppEnv>, personId: string) {
     orders: orders.map(orderOut),
     suppliers: suppliers.results,
     profile_ready: profileReady,
-    paid_first_fit: free,
+    first_fit_paid_at: firstFitPaidAt,
   };
 }
 
