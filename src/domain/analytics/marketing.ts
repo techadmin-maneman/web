@@ -310,7 +310,7 @@ function spendLines(ads: readonly AdFigures[], entries: readonly CampaignSpend[]
     const channel = channelOf(entry.channel);
     if (entry.account_campaign_id !== null) {
       const campaign = `campaign:${entry.account_campaign_id}`;
-      if (entry.campaign !== null) names.campaigns.set(campaign, entry.campaign);
+      if (entry.campaign !== null && !names.campaigns.has(campaign)) names.campaigns.set(campaign, entry.campaign);
       const rest = entry.spend - (adSpend.get(`${channel}>${campaign}`) ?? 0);
       // A paisa an ad-day either way is rounding, not spend the ads leave over.
       const rounding = adDays.get(`${channel}>${campaign}`) ?? 0;
@@ -406,11 +406,24 @@ function rowOf(node: Node, channel: MarketingChannel, names: Names): MarketingRo
  * ads, every line adding up to the one above it: the ads first, then the rest, each by its spend.
  */
 export async function namesOf(db: D1Database): Promise<Names> {
-  const [ads, links] = await Promise.all([
+  const [ads, links, campaigns] = await Promise.all([
     db.prepare("SELECT channel, ad_id, account_campaign_id, name, ad_group FROM ads").all<Ad>(),
     db.prepare("SELECT id, name FROM campaign_links").all<{ id: string; name: string }>(),
+    // Each campaign by the name its ad account last gave it, on whatever day, so one with no spend in the days is named.
+    db
+      .prepare(
+        `SELECT account_campaign_id AS id, campaign AS name, MAX(spent_date) AS last_day
+         FROM spend_entries
+         WHERE source = 'api' AND account_campaign_id IS NOT NULL AND campaign IS NOT NULL
+         GROUP BY channel, account_campaign_id`,
+      )
+      .all<{ id: string; name: string }>(),
   ]);
-  return { ads: ads.results, links: new Map(links.results.map((link) => [link.id, link.name])), campaigns: new Map() };
+  return {
+    ads: ads.results,
+    links: new Map(links.results.map((link) => [link.id, link.name])),
+    campaigns: new Map(campaigns.results.map((campaign) => [`campaign:${campaign.id}`, campaign.name])),
+  };
 }
 
 export async function marketingRows(db: D1Database, days: Days, before: Days): Promise<readonly MarketingRow[]> {

@@ -272,6 +272,21 @@ describe("the Marketing page's figures", () => {
     expect(google.now).toMatchObject({ spend: 0, views: 0, clicks: 0 });
   });
 
+  it("names a campaign with no spend in the days by the name its ad account last gave it", async () => {
+    await writeRow(
+      "ads",
+      { read_at: READ },
+      { channel: "meta_ads", ad_id: "3001", account_campaign_id: "m-2", name: "Office party", ad_group: null },
+    );
+    const entry = { channel: "meta_ads", month: "2026-08", account_campaign_id: "m-2", amount: 10_000 };
+    await aSpend({ ...entry, spent_date: "2026-08-01", campaign: "Summer looks" });
+    await aSpend({ ...entry, spent_date: "2026-08-20", campaign: "Autumn looks" });
+    await aLead("2026-09-18T06:00:00.000Z", "meta_ads", { utm_content: "3001" });
+    const campaign = channel(await marketing(), "meta_ads").rows.find((row) => row.id === "campaign:m-2");
+    expect(campaign?.name).toBe("Autumn looks");
+    expect(campaign?.now).toMatchObject({ leads: 1, spend: 0 });
+  });
+
   it("matches an ad by its ID or its name, and keeps the people no ad matched on a line of their own", async () => {
     const meta = channel(await marketing(), "meta_ads");
     expect(meta.rows.map((row) => [row.kind, row.now.leads, row.rows.map((ad) => ad.name)])).toEqual([
