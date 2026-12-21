@@ -195,6 +195,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/visits/{id}/discount-code/remove": inOwnPlaces("money", "act"),
   // National Finance only until the route keeps to the caller's cities.
   "POST /api/payment-links/{id}/resend": need("money", "act"),
+  "POST /api/clients/{id}/advance-link": inOwnPlaces("money", "act"),
   "GET /api/prices": readFromAnyPlace("money"),
   "POST /api/prices": need("money", "manage"),
   "POST /api/prices/correct": need("money", "manage"),

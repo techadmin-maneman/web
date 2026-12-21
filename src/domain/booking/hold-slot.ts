@@ -114,6 +114,8 @@ export interface HoldInput {
   payByLink?: boolean;
   /** Paid by UPI at the visit, nothing taken now: ops booked it while online payment is off. */
   payAtVisit?: boolean;
+  /** The kept advance the price is net of, a first fit's (docs/decisions/0432-an-advance-on-the-fit.md). */
+  advanceLinkId?: string | null;
   /** The technician at the door, where they book it there: today from now, with them (./start-offers.ts). */
   atTheDoor?: string;
   /** Written in the same batch, so they stand or fall with the hold: the person and their consent, from the site. */
@@ -321,6 +323,7 @@ function holdRow(
     one_visit: oneVisit ? 1 : 0,
     pay_by_link: input.payByLink === true ? 1 : 0,
     pay_at_visit: input.payAtVisit === true ? 1 : 0,
+    advance_link_id: input.advanceLinkId ?? null,
     booked_from: from,
     // Ops chose who goes: the visit is booked fixed with them (./allotment-lock.ts).
     technician_chosen: input.technicianId === undefined ? 0 : 1,
@@ -493,17 +496,20 @@ export async function retakeSlot(db: D1Database, hold: HeldTime, now: Date): Pro
 /**
  * A fitted one visit's booking, owing the hair system's price by UPI at the visit while online payment is off
  * (docs/decisions/0209-paid-at-the-visit-by-upi.md): the amount, with its GST, as the price book had it on the day.
+ * With `at.only`, written only where its SQL holds, in which ?1 is the visit and ?6 its `by`.
  */
 export function oneVisitOwedAtVisit(
   db: D1Database,
   appointmentId: string,
   price: { readonly amount: number; readonly amount_ex_gst: number; readonly gst_percent: number },
-  now: Date,
+  at: { readonly now: Date; readonly only?: { readonly sql: string; readonly by: string | null } },
 ): D1PreparedStatement {
+  const { now, only } = at;
+  const binds = [appointmentId, price.amount, price.amount_ex_gst, price.gst_percent, now.toISOString()];
   return db
     .prepare(
       `UPDATE slot_holds SET pay_at_visit = 1, amount = ?2, amount_ex_gst = ?3, gst_percent = ?4, updated_at = ?5
-       WHERE appointment_id = ?1 AND one_visit = 1 AND state = 'booked'`,
+       WHERE appointment_id = ?1 AND one_visit = 1 AND state = 'booked' AND ${only?.sql ?? "1"}`,
     )
-    .bind(appointmentId, price.amount, price.amount_ex_gst, price.gst_percent, now.toISOString());
+    .bind(...(only === undefined ? binds : [...binds, only.by]));
 }

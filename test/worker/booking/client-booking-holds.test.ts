@@ -4,6 +4,7 @@
 // 22nd. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
+import { anAdvance } from "../fixtures/index.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import {
@@ -32,6 +33,8 @@ import {
 } from "./client-booking-fixtures.ts";
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
 import { holdAtCheckout } from "../../../src/domain/booking/holds.ts";
+import { startBooking } from "../../../src/domain/booking/bookings.ts";
+import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 
 /**
  * The most round trips to D1 a hold may wait on in turn. It waited on 17 when each read waited for the one before; a
@@ -356,6 +359,81 @@ describe("POST /api/holds", () => {
     expect(await env.DB.prepare("SELECT grace_seconds FROM slot_holds").all()).toMatchObject({
       results: [{ grace_seconds: 300 }, { grace_seconds: 300 }],
     });
+  });
+
+  // docs/decisions/0432-an-advance-on-the-fit.md: the hold names the advance its price is net of.
+  it("holds a first fit for its price less the client's kept advance", async () => {
+    const lead = await client(true);
+    await essential();
+    const { advance } = await anAdvance({ person_id: lead.id, amount_ex_gst: 600_000, gst_percent: 0 });
+    const answer = await hold(lead, { type: "first_fit", tier: "essential", date: "2026-09-24", window: "morning" });
+    const held = await answer.json<{ id: string }>();
+    expect(held).toMatchObject({ price: { amount_ex_gst: 2_400_000, amount: 2_400_000 } });
+    const named = await env.DB.prepare("SELECT advance_link_id FROM slot_holds WHERE id = ?1")
+      .bind(held.id)
+      .first<string>("advance_link_id");
+    expect(named).toBe(advance.id);
+  });
+
+  // An unpaid hold does not hold the advance back from a refund, so paying for it waits on the advance still counting.
+  it("makes no order for a hold net of an advance refunded since it was held", async () => {
+    const lead = await client(true);
+    await essential();
+    const { payment } = await anAdvance({ person_id: lead.id, amount_ex_gst: 600_000, gst_percent: 0 });
+    const wednesday = { type: "first_fit", tier: "essential", date: "2026-09-24", window: "morning" } as const;
+    const held = await (await hold(lead, wednesday)).json<{ id: string }>();
+    await env.DB.prepare("UPDATE payments SET refunded_amount = amount WHERE id = ?1").bind(payment.id).run();
+
+    const payments = createStubPayments();
+    expect(await startBooking({ db: env.DB, payments, now: NOW }, held.id, lead.id)).toBeNull();
+    const order = await env.DB.prepare("SELECT razorpay_order_id FROM slot_holds WHERE id = ?1")
+      .bind(held.id)
+      .first<string | null>("razorpay_order_id");
+    expect(order).toBeNull();
+  });
+
+  it("holds a second first fit at its full price while a hold at Checkout is net of the advance, not while one is unpaid", async () => {
+    const lead = await client(true);
+    await essential();
+    await anAdvance({ person_id: lead.id, amount_ex_gst: 600_000, gst_percent: 0 });
+    const wednesday = { type: "first_fit", tier: "essential", date: "2026-09-24", window: "morning" } as const;
+    const unpaid = await (await hold(lead, wednesday)).json<{ id: string }>();
+    // A new hold lets the unpaid one go, so it is net of the advance again.
+    const again = await hold(lead, { ...wednesday, date: "2026-09-25" });
+    expect(await again.json()).toMatchObject({ price: { amount: 2_400_000 } });
+    const atCheckout = await env.DB.prepare(
+      "UPDATE slot_holds SET razorpay_order_id = 'order_net' WHERE person_id = ?1 AND state = 'held' AND id <> ?2",
+    )
+      .bind(lead.id, unpaid.id)
+      .run();
+    expect(atCheckout.meta.changes).toBe(1);
+
+    const second = await hold(lead, { ...wednesday, date: "2026-09-28" });
+    expect(await second.json()).toMatchObject({ price: { amount: 3_000_000 } });
+  });
+
+  // The advance is refundable whatever the notice, so it is never kept as a late charge: it goes with the fit moved late
+  // to the one booked in its place.
+  it("holds a first fit moved late net of the advance it carries", async () => {
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('late_change_charge', ?1, 'ops', ?2)",
+    )
+      .bind(
+        JSON.stringify({ consultation: "nothing", first_fit: "visit", service: "visit", replacement: "visit" }),
+        NOW.toISOString(),
+      )
+      .run();
+    const lead = await client(true);
+    await essential();
+    const fit = await visit(lead.id, "first_fit", "scheduled", "2026-09-22T03:30:00.000Z", IMRAN);
+    const { advance } = await anAdvance({ person_id: lead.id, fit_id: fit, amount_ex_gst: 600_000, gst_percent: 0 });
+    const moved = { type: "first_fit", tier: "essential", date: "2026-09-24", window: "morning", moving: fit } as const;
+    const held = await (await hold(lead, moved)).json<{ id: string }>();
+    expect(held).toMatchObject({ late_change_charge: "visit", price: { amount_ex_gst: 2_400_000, amount: 2_400_000 } });
+    const named = await env.DB.prepare("SELECT advance_link_id, move_kind FROM slot_holds WHERE id = ?1")
+      .bind(held.id)
+      .first();
+    expect(named).toEqual({ advance_link_id: advance.id, move_kind: "replace" });
   });
 
   // The horizon is ops' to set, 45 days from tomorrow to begin with (docs/decisions/0086-the-next-visit-is-offered.md).

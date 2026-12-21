@@ -3497,6 +3497,240 @@
    "added": "2026-12-21",
    "ref": "test/worker/booking/add-ons-agreed.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M355",
+   "class": "money",
+   "triggers": [
+    "money",
+    "vendor",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a vendor's payment notes (Razorpay notes) name what a payment is for: trust them only on a payment of the link or order that carries them, never on any captured payment that copies the note",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (security S1)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/advance-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M356",
+   "class": "api",
+   "triggers": [
+    "api",
+    "person",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a new console route that reads or writes a client: keep it to the caller's cities as the other client routes do, with a city-role test that a client outside them answers 404",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (security S2, logic L1)",
+   "added": "2026-12-21",
+   "ref": "test/worker/ops/city-reach.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M357",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a price made net of a credit (an advance) at a hold: the write that makes the link or order is guarded on the credit still being kept and free, so a refund or a second hold between the read and the write cannot spend it twice",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L2)",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/client-booking-holds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M358",
+   "class": "money",
+   "triggers": [
+    "money",
+    "jobs",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a refund a cancel must make but whose vendor call fails is never swallowed: a cron asks again for what is left unrefunded, and ops are told only once it keeps failing",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L3)",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M359",
+   "class": "copy",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a tech app English line added or changed: its Hindi line in apps/tech/src/lang/app-hi.json in the same commit; run tech-hindi.test.ts by name",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (UI U2)",
+   "added": "2026-12-21",
+   "ref": "test/node/front-ends/tech-hindi.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M360",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a credit tied to a visit (an advance on a fit): every path that moves, replaces, closes not done or ends that visit says what happens to the credit, each with a test",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L4, L5)",
+   "added": "2026-12-21",
+   "ref": "test/worker/ops/ops-visit-changes.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M361",
+   "class": "api",
+   "triggers": [
+    "api",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a route serves exactly the cases its screen offers: when the screen shows an action only in one state, the route refuses the others",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L8)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/advance-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M362",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write",
+    "async",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a write that acts on what a read found (a credit still kept, a link still unanswered) is guarded in its WHERE on that same condition, and a vendor call two can make at once is claimed first so only one asks and one message goes",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (logic L6, L7)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/advance-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M363",
+   "class": "tests",
+   "triggers": [
+    "always"
+   ],
+   "check": "automated",
+   "text": "before a run ends with a fix commit, run by name the guards the diff can trip (import cycles, query plans, cron read budgets, max-lines): a fix that moves code can break a guard no test beside it covers",
+   "source": "PR 14 review of 214ad3758, 22 Dec 2026 (guards red after runs 16-17)",
+   "added": "2026-12-21",
+   "ref": "test/worker/jobs/cron-reads.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M364",
+   "class": "data",
+   "triggers": [
+    "data",
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a column added to a client's table in a fix round, the branch's own migration included: its personal-data entry (leftOut with why, or the export) in the same commit, and personal-data.test.ts run by name",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (security)",
+   "added": "2026-12-21",
+   "ref": "test/node/database/personal-data.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M365",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write",
+    "async"
+   ],
+   "check": "automated",
+   "text": "a credit a hold is being paid net of: every path that gives it back (a cancel's refund, a cron's retry, ops' refund) skips it while that hold may still be paid, and the retry gives it back once the hold lets go",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (logic)",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/booking-in-request-cancels.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M366",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a live status line saying what the line beside it already shows: heard, not shown twice (VisuallyHidden); check the e2e asserts the words are out of sight",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (UI)",
+   "added": "2026-12-21",
+   "ref": "e2e/tech/closed.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M367",
+   "class": "person",
+   "triggers": [
+    "person",
+    "api",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a new field on a technician's job card that names something from the client's profile waits behind the same unlock as the profile",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (security should)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/advance-links.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M368",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "a drawer refused on send the way it could have been refused on opening: it then looks as it would have opened, figures that no longer hold gone and the action disabled",
+   "source": "PR 14 review of 3b748af5a, 22 Dec 2026 (UI should)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/clients-money.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M369",
+   "class": "a message kind added",
+   "triggers": [
+    "messaging",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a message kind added: name it in the app's alert words or in WHATSAPP_ONLY, and run by name app-alert-words and client-alert-kinds, which reads the newest migration that remakes the alert triggers",
+   "source": "CI on #1145",
+   "added": "2026-12-21",
+   "ref": "test/node/policy/client-alert-kinds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M370",
+   "class": "an answer's field added",
+   "triggers": [
+    "api",
+    "tests",
+    "mocks"
+   ],
+   "check": "automated",
+   "text": "a field added to a client, ops or tech answer, or a setting's key: git grep the route path, the read's name and the setting's name under test/ (test/dom included) and run each file by name; a fake missing a required field is refused by contractChecked, and a key's bounds must sit inside the rule's own",
+   "source": "CI on #1145",
+   "added": "2026-12-21",
+   "ref": "test/dom/contract-fetch.ts",
+   "automate": "test"
   }
  ]
 }

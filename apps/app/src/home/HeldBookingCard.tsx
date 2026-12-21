@@ -37,7 +37,7 @@ export function HeldBookingCard() {
             {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}
           </p>
           <TextLink tone="brass" className={styles.promptLink} href={held.pay_url} newTab>
-            <span>{copy.pay(rupees(held.amount))}</span>
+            <span>{(held.advance === null ? copy.pay : copy.payBalance)(rupees(held.amount))}</span>
             <VisuallyHidden>{`, ${copy.newTab}`}</VisuallyHidden>
           </TextLink>
         </div>

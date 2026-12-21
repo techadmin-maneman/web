@@ -21,6 +21,7 @@ import { inviteStatements } from "./merge-invites.ts";
 /** Every table whose rows about the client pass to the one kept as they are. */
 const MOVED = [
   "addresses",
+  "advance_links",
   "appointments",
   "city_matters",
   "client_alerts",

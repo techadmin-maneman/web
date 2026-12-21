@@ -24,6 +24,8 @@ export interface HeldBooking {
   readonly startsAt: string | null;
   /** What the client pays, in paise, GST included. */
   readonly amount: number;
+  /** The advance taken off its price, in paise; null for none (docs/decisions/0432-an-advance-on-the-fit.md). */
+  readonly advance: number | null;
   /** Its link; null while it is still being made. */
   readonly url: string | null;
   /** When it is held until, as the client is told: a payment's grace past it is ours, never shown. */
@@ -38,6 +40,7 @@ type HeldRow = {
   date: string;
   starts_at: string | null;
   amount: number;
+  advance: number | null;
   payment_link_url: string | null;
   open_until: string;
   paid: number;
@@ -49,6 +52,7 @@ const heldOf = (row: HeldRow): HeldBooking => ({
   date: row.date,
   startsAt: row.starts_at,
   amount: row.amount,
+  advance: row.advance,
   url: row.payment_link_url,
   openUntil: row.open_until,
   paid: row.paid === 1,
@@ -67,6 +71,7 @@ export async function heldBookingsOf(
   const { results } = await db
     .prepare(
       `SELECT h.id, h.type, h.date, h.starts_at, h.amount, h.payment_link_url, h.expires_at AS open_until,
+         (SELECT a.amount FROM advance_links a WHERE a.id = h.advance_link_id) AS advance,
          (h.confirmed_at IS NOT NULL OR h.razorpay_order_id IS NOT NULL) AS paid
        FROM slot_holds h JOIN people pe ON pe.id = h.person_id
        WHERE h.person_id = ?1 AND ${heldOnLink("h", "?2")} AND (?3 IS NULL OR h.type = ?3) AND pe.erased_at IS NULL
