@@ -3227,6 +3227,65 @@
    "added": "2026-12-21",
    "ref": "test/node/apps/app/app-alert-words.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M336",
+   "class": "state",
+   "triggers": [
+    "vendor",
+    "write",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a value the sync keeps until a later try goes through (a refusal, a reason) needs a way out on every path that is never tried again: ops marking its alert done, a refund in full, erasure; test each path clears it",
+   "source": "PR 13 review round 1 on 32cdd0179 (FAIL)",
+   "added": "2026-12-21",
+   "ref": "test/worker/ops/ops-alerts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M337",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "a column that gives way below its breakpoint must keep its look in the given-way line (the same badge in its tone, not plain words); an e2e at the narrow width checks the given-way line draws the same part",
+   "source": "PR 13 review round 1 on 32cdd0179 (FAIL)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/ledger.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M338",
+   "class": "focus",
+   "triggers": [
+    "ui",
+    "focus",
+    "form"
+   ],
+   "check": "automated",
+   "text": "an inline ask (confirm/cancel) closes on every answer, success and each refusal that means the row moved on, and focus goes to a control still there (the opener, else the heading); a DOM test answers each way and checks the ask is gone and where focus is",
+   "source": "PR 13 review round 1 on 32cdd0179 (FAIL)",
+   "added": "2026-12-21",
+   "ref": "test/dom/ops-custom-orders.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M339",
+   "class": "data",
+   "triggers": [
+    "money",
+    "vendor",
+    "query"
+   ],
+   "check": "automated",
+   "text": "a status read that explains why a sync has not done something must come from the sync's own WHERE clauses: for each reason, check the sync will ever act on that row (status, kind, person, erased); a row it never acts on gets a reason that says so",
+   "source": "PR 13 review round 1 on 32cdd0179 (FAIL)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/payment-ledger.test.ts",
+   "automate": "test"
   }
  ]
 }
