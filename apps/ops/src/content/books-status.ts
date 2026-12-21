@@ -9,6 +9,7 @@ export const booksStatus = {
   vendor: "No Books vendor",
   bill: "Waiting for the bill",
   refused: "Books refused",
+  by_hand: "Settle by hand",
   next_sync: "Next sync",
 } as const;
 

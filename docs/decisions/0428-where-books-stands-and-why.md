@@ -23,8 +23,10 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
    never asked again), and when a kept charge goes to ops as one with nothing to be set against. A payment Books has,
    refunded in full, reads Synced whatever was refused before.
 2. **The Ledger names where Books stands** as a badge: Synced; Waiting for the invoice; Waiting for the fit, for a
-   custom order's payment before its fit; No Books customer, once the pass has looked; Books refused, with Books' words
-   beneath; Next sync, for a record the pass has not reached. A payment not taken shows a dash. The reasons come from
+   custom order's payment before its fit; No Books customer, once the pass has looked, and for a payment with no client
+   or an erased one, as none is ever made; Books refused, with Books' words beneath; Settle by hand, for a payment
+   refunded in part with nothing kept, which the pass never sets against an invoice; Next sync, for a record the pass
+   has not reached. A payment not taken shows a dash. The reasons come from
    the pass's own queries (`src/domain/money/payment-ledger.ts`), and the "In the books" filter picks each.
 3. **A custom order's payment is set against its fit's invoice.** The fit is the visit the piece's latest "fitted" event
    names (`src/domain/money/custom-order-fit.ts`), and the payment is applied once that visit is invoiced, as a visit's

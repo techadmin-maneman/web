@@ -74597,10 +74597,11 @@ Request body:
         "fit",
         "customer",
         "refused",
+        "by_hand",
         "next_sync",
         "none"
       ],
-      "description": "All done in Books; or why not yet: waiting for the visit's invoice, waiting for the custom order's fit, no Books customer, refused by Books, or the next sync's to do; or nothing for Books, as it was never taken."
+      "description": "All done in Books; or why not yet: waiting for the visit's invoice, waiting for the custom order's fit, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, or the next sync's to do; or nothing for Books, as it was never taken."
     },
     "books_refused": {
       "anyOf": [

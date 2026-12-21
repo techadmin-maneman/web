@@ -88,7 +88,7 @@ describe("the Payments ledger", () => {
 async function recorded(
   reference: string,
   invoice: string | null,
-  row: { amount?: number; refunded_amount?: number } = {},
+  row: { amount?: number; refunded_amount?: number; status?: string } = {},
 ) {
   const client = crypto.randomUUID();
   await aPerson({ id: client, name: `Client ${reference}`, books_customer_id: `cust-${reference}` });
@@ -142,6 +142,41 @@ describe("why a payment is not yet in Books", () => {
     await aPayment({ person_id: fresh, reference: "MM-R-32" });
     expect(await booksOf("MM-R-31")).toMatchObject({ books: "customer" });
     expect(await booksOf("MM-R-32")).toMatchObject({ books: "next_sync" });
+  });
+
+  it("has no Books customer, and never will, for a payment with no client or an erased one", async () => {
+    await aPayment({ person_id: null, reference: "MM-R-33" });
+    const erased = crypto.randomUUID();
+    await aPerson({ id: erased, name: "Erased", erased_at: NOW.toISOString() });
+    await aPayment({ person_id: erased, reference: "MM-R-34" });
+    expect(await booksOf("MM-R-33")).toMatchObject({ books: "customer" });
+    expect(await booksOf("MM-R-34")).toMatchObject({ books: "customer" });
+  });
+
+  it("is settled by hand once refunded in part with nothing kept, as the sync sets only a whole payment", async () => {
+    const part = { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" };
+    await recorded("MM-R-35", "inv-35", part);
+    await recorded("MM-R-36", null, part);
+    await customOrderPaid("MM-R-37", null);
+    await env.DB.prepare(
+      "UPDATE payments SET status = 'partially_refunded', refunded_amount = 50_000 WHERE reference = 'MM-R-37'",
+    ).run();
+    expect(await booksOf("MM-R-35")).toMatchObject({ books: "by_hand" });
+    expect(await booksOf("MM-R-36")).toMatchObject({ books: "by_hand" });
+    expect(await booksOf("MM-R-37")).toMatchObject({ books: "by_hand" });
+  });
+
+  it("waits for the next sync with a payment refunded in part whose change kept the rest", async () => {
+    await recorded("MM-R-38", "inv-38", { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });
+    await env.DB.prepare(
+      `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, refund_amount, kept_amount,
+         payment_id, created_at)
+       SELECT ?1, appointment_id, person_id, 'cancelled', 'late', ?2, 50000, 150000, id, ?2
+       FROM payments WHERE reference = 'MM-R-38'`,
+    )
+      .bind(crypto.randomUUID(), NOW.toISOString())
+      .run();
+    expect(await booksOf("MM-R-38")).toMatchObject({ books: "next_sync" });
   });
 
   it("quotes what Books said when it refused, until the payment is refunded in full", async () => {

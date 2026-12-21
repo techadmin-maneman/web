@@ -14,6 +14,7 @@ const TONES: Readonly<Record<BooksStatus, BadgeTone>> = {
   vendor: "attention",
   bill: "neutral",
   refused: "error",
+  by_hand: "attention",
   next_sync: "neutral",
 };
 

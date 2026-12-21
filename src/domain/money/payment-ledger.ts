@@ -10,10 +10,11 @@ import { customOrderFit, paysForCustomOrder } from "./custom-order-fit.ts";
 
 /**
  * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, waiting for its custom
- * order's piece to be fitted, no customer in Books to record it under, refused by Books, or simply the next hourly
- * sync's to do; or nothing for Books, as it was never taken.
+ * order's piece to be fitted, no customer in Books to record it under, refused by Books, refunded in part with nothing
+ * kept and so left for ops to settle by hand, or simply the next hourly sync's to do; or nothing for Books, as it was
+ * never taken.
  */
-type InBooks = "applied" | "invoice" | "fit" | "customer" | "refused" | "next_sync" | "none";
+type InBooks = "applied" | "invoice" | "fit" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
 
 export interface LedgerPayment {
   readonly id: string;
@@ -57,6 +58,7 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly customer: number;
   readonly customer_tried: number;
   readonly refunded_whole: number;
+  readonly by_hand: number;
   readonly custom_order: number;
   readonly fitted: number;
   readonly invoiced: number;
@@ -73,10 +75,23 @@ const personOf = (row: { person_id: string | null; person_name: string | null; e
     ? null
     : { id: row.person_id, name: row.person_name };
 
+/**
+ * The sync sets only a payment still whole against its invoice, and keeps a part-refunded one's rest only as a late fee,
+ * a change's kept charge or a no-show charged and not refunded (src/domain/books/books-kept.ts): any other is ops'.
+ */
+const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (p.appointment_id IS NOT NULL AND (
+    p.kind = 'late_fee'
+    OR EXISTS (SELECT 1 FROM visit_changes c WHERE c.payment_id = p.id AND c.kind IN ('cancelled', 'replaced')
+      AND c.kept_amount > 0)
+    OR EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = p.appointment_id AND p.kind = 'visit'
+      AND n.decision = 'charged' AND n.kept_amount > 0
+      AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded'))))`;
+
 /** Why a payment Books has recorded is not set against an invoice yet. */
 function unappliedOf(row: PaymentRow): InBooks {
   // Refunded in full, there is nothing left to set against an invoice: the refund follows it into Books on its own.
   if (row.refunded_whole === 1) return "applied";
+  if (row.by_hand === 1) return "by_hand";
   if (row.custom_order === 1 && row.fitted === 0) return "fit";
   return row.invoiced === 1 ? "next_sync" : "invoice";
 }
@@ -88,8 +103,9 @@ function booksOf(row: PaymentRow): InBooks {
   if (row.books_refused !== null) return "refused";
   if (row.applied === 1) return "applied";
   if (row.recorded === 1) return unappliedOf(row);
-  // A client's customer is made by the next sync; one it tried for and could not make waits on ops.
-  if (row.customer === 0) return row.customer_tried === 1 ? "customer" : "next_sync";
+  // A client's customer is made by the next sync; one it tried for and could not make waits on ops, and none is ever
+  // made for a payment with no client or an erased one.
+  if (row.customer === 0) return row.customer_tried === 1 || personOf(row) === null ? "customer" : "next_sync";
   return "next_sync";
 }
 
@@ -108,6 +124,7 @@ export async function ledgerPayments(
          p.books_payment_id IS NOT NULL AS recorded, p.books_applied_at IS NOT NULL AS applied, p.books_refused,
          COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL AS customer,
          pe.books_checked_at IS NOT NULL AS customer_tried, p.refunded_amount >= p.amount AS refunded_whole,
+         ${refundedInPartWithNothingKept} AS by_hand,
          p.appointment_id IS NULL AND ${paysForCustomOrder("p")} AS custom_order, f.id IS NOT NULL AS fitted,
          f.books_invoice_id IS NOT NULL AS invoiced
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
