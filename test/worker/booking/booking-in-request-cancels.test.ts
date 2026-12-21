@@ -47,7 +47,8 @@ import {
   messagesOf,
   changes,
 } from "./booking-in-request-fixtures.ts";
-import { aCreditSpent, anAdvance } from "../fixtures/index.ts";
+import { aCreditSpent, aHold, anAdvance } from "../fixtures/index.ts";
+import { resolveAlertStatement } from "../../../src/domain/platform/alerts.ts";
 
 beforeEach(async () => {
   await markDatabase();
@@ -269,6 +270,77 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     ]);
     expect(deps.alerts).toEqual([]);
     expect(await refundPass(deps, 16)).toBe(0);
+  });
+
+  it("an advance a hold moving the fit is being paid net of waits through the fit's cancel, and is given back once the hold lets go", async () => {
+    const { advance } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
+    // The client moved the fit late, priced net of its advance, and is at Checkout with the order.
+    const hold = await aHold({
+      person_id: PERSON,
+      technician_id: "t1",
+      type: "first_fit",
+      date: "2026-09-25",
+      amount: 2_400_000,
+      amount_ex_gst: 2_400_000,
+      moves_appointment_id: VISIT,
+      move_kind: "replace",
+      advance_link_id: advance.id ?? null,
+      razorpay_order_id: "order_moving",
+    });
+    const payments = createStubPayments();
+    const deps = fakeDependencies({ payments });
+    const advanceRefunds = () => payments.made.refunds.filter((made) => made.paymentId === "pay_advance");
+
+    expect((await cancelFree(deps)).status).toBe(200);
+    expect((await visitOf(VISIT))?.status).toBe("cancelled");
+    expect(advanceRefunds()).toEqual([]);
+    expect(await refundPass(deps, 11)).toBe(0);
+    expect(advanceRefunds()).toEqual([]);
+
+    await env.DB.prepare("UPDATE slot_holds SET state = 'released', updated_at = ?2 WHERE id = ?1")
+      .bind(hold.id, at(12 * 60).toISOString())
+      .run();
+    expect(await refundPass(deps, 16)).toBe(1);
+    expect(advanceRefunds()).toEqual([{ paymentId: "pay_advance", amount: 600_000 }]);
+    expect(await refundPass(deps, 21)).toBe(0);
+    expect(advanceRefunds()).toHaveLength(1);
+    expect(deps.alerts).toEqual([]);
+  });
+
+  it("an advance whose refund Razorpay refused is ops' while its alert is open, and asked again once ops resolve it", async () => {
+    const { payment } = await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
+    const stub = createStubPayments();
+    let advanceAsks = 0;
+    let refusing = true;
+    const payments: PaymentsProvider = {
+      ...stub,
+      refund: (paymentId, refund) => {
+        if (paymentId !== "pay_advance") return stub.refund(paymentId, refund);
+        advanceAsks += 1;
+        if (refusing) return Promise.reject(new Error("Razorpay 400 BAD_REQUEST_ERROR: the refund could not be made"));
+        return stub.refund(paymentId, refund);
+      },
+    };
+    const deps = fakeDependencies({ payments });
+    const key = `payment_refund:${payment.id ?? ""}`;
+    const openAlert = () =>
+      env.DB.prepare("SELECT key FROM alerts WHERE key = ?1 AND resolved_at IS NULL").bind(key).first<string>("key");
+
+    expect((await cancelFree(deps)).status).toBe(200);
+    expect(advanceAsks).toBe(1);
+    expect(await openAlert()).toBe(key);
+
+    expect(await refundPass(deps, 11)).toBe(0);
+    expect(await refundPass(deps, 16)).toBe(0);
+    expect(advanceAsks).toBe(1);
+
+    refusing = false;
+    await resolveAlertStatement(env.DB, key, at(17 * 60)).run();
+    expect(await refundPass(deps, 21)).toBe(1);
+    expect(advanceAsks).toBe(2);
+    expect(stub.made.refunds).toContainEqual({ paymentId: "pay_advance", amount: 600_000 });
+    expect(await refundPass(deps, 26)).toBe(0);
+    expect(advanceAsks).toBe(2);
   });
 
   it("leaves the job a refund Razorpay did not answer when ops could not be told", async () => {

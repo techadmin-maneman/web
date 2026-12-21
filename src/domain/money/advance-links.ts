@@ -424,7 +424,8 @@ export async function advanceOfLink(db: D1Database, link: RazorpayPaymentLink): 
 /**
  * A cancelled fit's advance refunded in full, whatever the notice: each kept advance whose amount was taken off its
  * price. It goes under the payment's own receipt, as ops' refund of all that is left does, so either is made once; one
- * Razorpay does not make is left to ops, who are alerted.
+ * Razorpay does not make is left to ops, who are alerted. One a hold moving the fit is being paid net of waits: booked,
+ * it goes to the new fit; let go, the cron gives it back.
  */
 export async function refundAdvancesOfFit(
   db: D1Database,
@@ -436,7 +437,7 @@ export async function refundAdvancesOfFit(
     .prepare(
       `SELECT p.id, p.person_id, p.razorpay_payment_id, p.amount FROM advance_links a
        JOIN payments p ON p.advance_link_id = a.id
-       WHERE a.fit_id = ?1 AND ${KEPT_ADVANCE}`,
+       WHERE a.fit_id = ?1 AND ${KEPT_ADVANCE} AND NOT ${ON_A_HOLD}`,
     )
     .bind(fitId)
     .all<{ id: string; person_id: string; razorpay_payment_id: string; amount: number }>();
@@ -480,7 +481,7 @@ export async function refundLeftAdvances(
       `SELECT DISTINCT a.fit_id FROM advance_links a
          JOIN payments p ON p.advance_link_id = a.id
          JOIN appointments f ON f.id = a.fit_id
-       WHERE f.status = 'cancelled' AND ${KEPT_ADVANCE}
+       WHERE f.status = 'cancelled' AND ${KEPT_ADVANCE} AND NOT ${ON_A_HOLD}
          AND EXISTS (SELECT 1 FROM visit_changes c
            WHERE c.appointment_id = f.id AND c.kind = 'cancelled' AND c.created_at <= ?1)
          AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id AND resolved_at IS NULL)
