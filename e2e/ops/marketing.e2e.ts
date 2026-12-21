@@ -353,6 +353,32 @@ test("edges an ad's empty picture so it shows on the dark theme as on the light"
   expect(edge).not.toBe(ground);
 });
 
+for (const theme of ["light", "dark"]) {
+  test(`edges the days before's mark in the panel's own colour on the ${theme} theme, so it shows on Meta's part`, async ({
+    page,
+  }) => {
+    await page.addInitScript((chosen) => {
+      localStorage.setItem("mm-ops-theme", chosen);
+    }, theme);
+    await open(page);
+    const panel = page.getByRole("region", { name: copy.byDay.title });
+    const marks = panel.locator("svg rect[height='2']");
+    await expect(marks.first()).toBeVisible();
+    const ground = await panel.evaluate((p) => getComputedStyle(p).backgroundColor);
+    const looks = await marks.evaluateAll((all) =>
+      all.map((m) => {
+        const look = getComputedStyle(m);
+        return { stroke: look.stroke, wide: parseFloat(look.strokeWidth) >= 1, fill: look.fill };
+      }),
+    );
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
+    for (const look of looks) {
+      expect(look).toMatchObject({ stroke: ground, wide: true });
+      expect(look.fill).not.toBe(ground);
+    }
+  });
+}
+
 /** The dates beneath the spend chart: each inside the chart, none running into the next, and no bar cut off. */
 async function datesKeptApart(page: Page) {
   const chart = page.getByRole("region", { name: copy.byDay.title }).locator("svg").first();

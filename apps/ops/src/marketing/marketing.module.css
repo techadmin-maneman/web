@@ -45,8 +45,12 @@
   fill: var(--ui-text);
   text-anchor: middle;
 }
+/* The days before's mark, edged in the panel's own colour: on Meta's part of a bar, ink on soft ink, it would not show. */
 .was {
   fill: var(--ui-text);
+  stroke: var(--ui-raised);
+  stroke-width: 1px;
+  paint-order: stroke;
 }
 .floor {
   fill: var(--ui-line-control);
