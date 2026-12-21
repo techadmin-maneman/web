@@ -107,6 +107,7 @@ describe("what is offered", () => {
     expect(await lateTasks()).toEqual([]);
 
     const end = await visitEnd();
+    if (end === null) throw new Error("the visit under way has no end");
     await aVisit({
       ...{ id: "visit-next", person_id: PERSON, type: "service", status: "scheduled", technician_id: IMRAN },
       ...{ window_start: end, window_end: "2026-09-21T11:40:00.000Z" },
