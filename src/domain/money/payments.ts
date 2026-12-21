@@ -187,10 +187,15 @@ function referenceOf(now: Date): [number, string] {
   return [Number(indiaDate(now).slice(0, 4)), paymentReference()];
 }
 
-/** A link `l` of the payment's visit, its own or an add-on's, at the payment's amount, whose reference no payment has. */
-const LINK_OF_PAYMENT = (l: string) =>
-  `(${l}.appointment_id = payments.appointment_id OR ${l}.add_on_appointment_id = payments.appointment_id)
-   AND ${l}.amount = payments.amount AND NOT EXISTS (SELECT 1 FROM payments taken WHERE taken.reference = ${l}.reference)`;
+/** No payment has the reference of the link `l`. */
+const UNTAKEN = (l: string) => `NOT EXISTS (SELECT 1 FROM payments taken WHERE taken.reference = ${l}.reference)`;
+
+/** No link of the payment's visit but `l`, its own or an add-on's, asks the payment's amount with its reference free. */
+const NO_TWIN = (l: string) =>
+  `NOT EXISTS (SELECT 1 FROM payment_links o WHERE o.appointment_id = payments.appointment_id AND o.id <> ${l}.id
+     AND o.amount = payments.amount AND ${UNTAKEN("o")})
+   AND NOT EXISTS (SELECT 1 FROM payment_links o WHERE o.add_on_appointment_id = payments.appointment_id
+     AND o.id <> ${l}.id AND o.amount = payments.amount AND ${UNTAKEN("o")})`;
 
 /**
  * A captured payment's reference: the one its link was made under, which the client read on Razorpay's page, else the
@@ -210,12 +215,19 @@ async function giveReference(
       .prepare(
         `UPDATE payments SET (reference_year, reference_number, reference) = (
            SELECT l.reference_year, l.reference_number, l.reference FROM payment_links l
-           WHERE ${LINK_OF_PAYMENT("l")}
-             AND (l.id = ?2 OR (?2 IS NULL AND NOT EXISTS (SELECT 1 FROM payment_links o
-                                                         WHERE o.id <> l.id AND ${LINK_OF_PAYMENT("o")}))))
-         WHERE razorpay_payment_id = ?1 AND reference IS NULL`,
+           WHERE l.id = ?2 AND l.amount = payments.amount AND ${UNTAKEN("l")})
+         WHERE razorpay_payment_id = ?1 AND reference IS NULL AND ?2 IS NOT NULL`,
       )
       .bind(razorpayPaymentId, linkId),
+    db
+      .prepare(
+        `UPDATE payments SET (reference_year, reference_number, reference) = (
+           SELECT l.reference_year, l.reference_number, l.reference FROM payment_links l
+           WHERE (l.appointment_id = payments.appointment_id OR l.add_on_appointment_id = payments.appointment_id)
+             AND l.amount = payments.amount AND ${UNTAKEN("l")} AND ${NO_TWIN("l")})
+         WHERE razorpay_payment_id = ?1 AND reference IS NULL`,
+      )
+      .bind(razorpayPaymentId),
     db
       .prepare(
         `UPDATE payments SET (reference_year, reference_number, reference) = (
