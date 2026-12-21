@@ -47,7 +47,7 @@ seconds and to the end, chats started, where it was shown over the last seven da
 week's reads gave), and over seven days how often each person saw it and its three ratings; for Google each search campaign's share of the searches it could have shown in, and the shares lost to
 budget and to rank. A Google ad is named by its first headline under its ad group. The ads' figures follow the
 campaigns': a bad answer changes nothing, and every read writes the range again. Each of Meta's lists has its own pages;
-places running past theirs leave the places as they were and the rest is kept. Spend typed or imported stays at
+places running past theirs leave the places as they were, the rest kept, and ops are told (`ad_places:meta`). Spend typed or imported stays at
 campaign level.
 
 ## Consequences

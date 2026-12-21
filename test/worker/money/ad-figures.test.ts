@@ -136,7 +136,7 @@ describe("each ad's figures", () => {
     expect(copied).toEqual(["https://pictures.test/72"]);
   });
 
-  it("write the places again from the first day read, and keep them as they were where the places were not read", async () => {
+  it("write the places again from the first day read, and keep them as they were, ops told, where the places were not read", async () => {
     const places = async () =>
       (await env.DB.prepare("SELECT spent_date, place FROM ad_places ORDER BY spent_date, place").all()).results;
     await hour({
@@ -152,7 +152,11 @@ describe("each ad's figures", () => {
     await hour({ ...FOUND, days: [adDay("71", 6_500), adDay("72", 3_000)], places: { error: "more pages" } });
     expect(await places()).toHaveLength(2);
     expect(await days()).toHaveLength(2);
-    expect(told).toEqual([]);
+    // Ops are told the places are not read, the rest of the read still kept; a good read of them puts it right.
+    expect(told).toEqual(["ad_places:google"]);
+    expect(closed.filter((key) => key === "ad_places:google")).toHaveLength(2);
+    await hour(FOUND);
+    expect(closed.filter((key) => key === "ad_places:google")).toHaveLength(3);
   });
 
   it("stay as they were when the read fails, or answers nothing after some, and ops are told", async () => {

@@ -121,10 +121,8 @@ export const ALERT_WORDS = {
   ad_spend_unread: (a: { readonly account: string; readonly error: string }) =>
     `Import ${a.account}'s ad spend by CSV if this stays open: the ad account has given no figures for six hours. ` +
     `It is asked again every hour (${a.error}).`,
-  ad_figures_unread: (a: { readonly account: string; readonly error: string }) =>
-    `Marketing shows ${a.account}'s ads as last read: the account has given no figures for them for six hours (${a.error}).`,
-  site_sessions_unread: (a: { readonly error: string }) =>
-    `Marketing shows the site's visits as last read: GA4 has given none for six hours (${a.error}).`,
+  /** Figures for Marketing that have not come for six hours: what they are, and why. */
+  marketing_unread: (a: Record<"what" | "error", string>) => `Marketing shows ${a.what} as last read (${a.error}).`,
   payout_fee_unread: (a: { readonly payout: string; readonly amount: number; readonly why: string }) =>
     `Record Razorpay's fee on its payout of ${rupees(a.amount)} in Books by hand: its report of the payments in it has ` +
     `not given the fee in two days. Payout ${a.payout} (${a.why}). It is asked for no more.`,

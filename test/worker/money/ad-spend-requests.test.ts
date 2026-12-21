@@ -428,7 +428,7 @@ describe("each ad's figures", () => {
     expect(three.found).toMatchObject({
       days: [{ adId: "9001" }, { adId: "9001" }],
       ads: [{ name: "Before and after" }],
-      places: { error: "more pages of ads than one read may take" },
+      places: { error: "more pages of places than one read may take" },
     });
   });
 

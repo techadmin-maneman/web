@@ -9,7 +9,7 @@ import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { Logger } from "../../log.ts";
-import type { AdAccount, AdAccounts, CostsRead, DayRange, DaysCost } from "../../providers/ad-spend/index.ts";
+import type { AdAccount, AdAccounts, AdsFound, CostsRead, DayRange, DaysCost } from "../../providers/ad-spend/index.ts";
 import { copyAdPictures, heldAdDays, keepAdFigures } from "./ad-figures.ts";
 import { campaignCities } from "./campaign-cities.ts";
 import type { AlertOnce, ResolveAlert } from "../platform/alerts.ts";
@@ -151,6 +151,26 @@ async function keep(
   return done.reduce((sum, result) => sum + result.meta.changes, 0);
 }
 
+/** Where the ads ran is kept apart: its list running past its pages leaves the rest to keep, and ops are told. */
+async function placesRead(
+  deps: AdSpendDeps,
+  platform: keyof typeof PLATFORM_CHANNEL,
+  places: AdsFound["places"],
+): Promise<void> {
+  const key = `ad_places:${platform}`;
+  if (!("error" in places)) {
+    await deps.resolveAlert(key);
+    return;
+  }
+  deps.log.warn("ad_places_unread", { platform, error: places.error });
+  await deps.alertOnce({
+    key,
+    message: ALERT_WORDS.marketing_unread({ what: `where ${NAMES[platform]}'s ads ran`, error: places.error }),
+    link: "/marketing",
+    after: FAILURES_BEFORE_ALERT,
+  });
+}
+
 /** Each ad's figures, once its campaigns' cost is read: a failure leaves the campaigns' cost as read, and is told apart. */
 async function readAds(
   db: D1Database,
@@ -175,13 +195,13 @@ async function readAds(
     deps.log.warn("ad_figures_unread", { platform, error: answer.error });
     await deps.alertOnce({
       key,
-      message: ALERT_WORDS.ad_figures_unread({ account: NAMES[platform], error: answer.error }),
+      message: ALERT_WORDS.marketing_unread({ what: `${NAMES[platform]}'s ads`, error: answer.error }),
       link: "/marketing",
       after: FAILURES_BEFORE_ALERT,
     });
     return;
   }
-  if ("error" in answer.places) deps.log.warn("ad_places_unread", { platform, error: answer.places.error });
+  await placesRead(deps, platform, answer.places);
   await keepAdFigures(db, { platform, range, found: answer, now: read.now });
   await copyAdPictures(db, { platform, found: answer, copy: deps.accounts.copyPicture, budget });
   await deps.resolveAlert(key);

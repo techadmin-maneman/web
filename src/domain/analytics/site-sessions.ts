@@ -44,7 +44,7 @@ export async function readSiteSessions(
     deps.log.warn("site_sessions_unread", { error: answer.error });
     await deps.alertOnce({
       key: KEY,
-      message: ALERT_WORDS.site_sessions_unread({ error: answer.error }),
+      message: ALERT_WORDS.marketing_unread({ what: "the site's visits from GA4", error: answer.error }),
       link: "/marketing",
       after: FAILURES_BEFORE_ALERT,
     });

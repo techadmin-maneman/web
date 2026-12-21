@@ -109,7 +109,14 @@ describe("what our ads cost", () => {
       { ...entry(SEARCH.campaign, 1_250_000), channel: "google_ads", city: "Gurgaon" },
       { ...entry(BRAND.campaign, 300_000), channel: "google_ads", city: null },
     ]);
-    expect(closed).toEqual(["ad_spend:google", "ad_figures:google", "ad_spend:meta", "ad_figures:meta"]);
+    expect(closed).toEqual([
+      "ad_spend:google",
+      "ad_places:google",
+      "ad_figures:google",
+      "ad_spend:meta",
+      "ad_places:meta",
+      "ad_figures:meta",
+    ]);
   });
 
   it("is in the city its campaign's links were all made for, where the name starts with none", async () => {
