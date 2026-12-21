@@ -26,7 +26,7 @@ import { createLogger } from "../../../src/log.ts";
 import { amountOff, discounted } from "../../../src/policy/discount-codes.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aVisit } from "../fixtures/index.ts";
-import { addOnsSet } from "./add-on-fixtures.ts";
+import { addOnsSet, DYE } from "./add-on-fixtures.ts";
 import {
   appFor,
   captureLogs,
@@ -88,7 +88,11 @@ async function theirApp() {
   const headers = { Cookie: `mm_app=${await openClientSession(PERSON)}`, Origin: "https://maneman.test" };
   return {
     home: async () =>
-      (await request(app, "/api/me", { headers })).json<{ own_patch: unknown; payments_due?: unknown[] }>(),
+      (await request(app, "/api/me", { headers })).json<{
+        own_patch: unknown;
+        payments_due?: unknown[];
+        add_ons_asked: { code: string; price: number }[];
+      }>(),
     agree: (query: string) =>
       request(app, `/api/me/own-patch/accept?wording=2026-12-20${query}`, { method: "POST", headers, body: "{}" }),
   };
@@ -442,6 +446,34 @@ describe("a discount code or a free service visit", () => {
 
     const { offered: onTheDay } = await (await job.get(path("add-ons"))).json<{ offered: { price: number }[] }>();
     expect(onTheDay.map((each) => each.price)).toEqual([0, 0]);
+  });
+
+  // The technician may add one before the client has looked at the change: it is then priced as the change is paid.
+  const addedFirst = async () => {
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    expect((await job.post(path("add-ons"), { code: "dye" }, "event-add-dye")).status).toBe(201);
+  };
+  const askedOf = async (app: Awaited<ReturnType<typeof theirApp>>) => (await app.home()).add_ons_asked;
+
+  it("held by the client and used as they agree pays for an add-on the technician added before", async () => {
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
+    await addedFirst();
+    const app = await theirApp();
+    expect(await askedOf(app)).toMatchObject([{ code: "dye", price: 80_000 }]);
+    expect((await app.agree("&price=0")).status).toBe(204);
+    expect(await askedOf(app)).toMatchObject([{ code: "dye", price: 0 }]);
+  });
+
+  it("entered before the client agrees takes its share off an add-on the technician added before", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await addedFirst();
+    await entered("TENOFF");
+    const price = await lessCode((exGst) => amountOff({ kind: "percent", value: 10, cap: null }, exGst));
+    const app = await theirApp();
+    expect((await app.agree(`&price=${String(price)}`)).status).toBe(204);
+    const dye = discounted(DYE.price, amountOff({ kind: "percent", value: 10, cap: null }, DYE.price.amount_ex_gst));
+    expect(await askedOf(app)).toMatchObject([{ code: "dye", price: dye.amount }]);
   });
 
   it("goes to Books with the code taken off once", async () => {

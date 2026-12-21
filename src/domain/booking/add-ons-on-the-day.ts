@@ -6,9 +6,7 @@
 
 import { indiaDate } from "../../lib/india-time.ts";
 import { ADD_ON_VISITS } from "../../policy/add-ons.ts";
-import { amountOff, discounted } from "../../policy/discount-codes.ts";
-import { codeOnVisit } from "../money/discount-code-uses.ts";
-import type { Price } from "../money/price-lookup.ts";
+import { addOnPriceOnVisit } from "../money/discount-code-uses.ts";
 import { addOnGrowsVisitStatement } from "../visits/add-on-grows-visit.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
@@ -45,17 +43,6 @@ function visitUnderWay(db: D1Database, { jobId, technicianId }: Asked): Promise<
     )
     .bind(jobId, technicianId)
     .first<VisitRow>();
-}
-
-/**
- * What an add-on costs the client at this visit: nothing where a credit pays for it, else its price less the share a
- * discount code takes off the visit. A code of a fixed amount was used on the visit, so takes nothing more.
- */
-async function priceOnTheVisit(db: D1Database, visit: VisitRow & { readonly id: string }, price: Price) {
-  if (visit.use_credit === 1) return { amount: 0, amount_ex_gst: 0, gst_percent: price.gst_percent };
-  const code = await codeOnVisit(db, visit.id);
-  if (code?.terms.kind !== "percent") return price;
-  return discounted(price, amountOff(code.terms, price.amount_ex_gst));
 }
 
 /** An add-on the technician may add now: its price to the client, and what it means for the kit and the day. */
@@ -154,7 +141,10 @@ async function offeredOnTheVisit(db: D1Database, asked: Asked) {
   const priced = await Promise.all(
     offered
       .filter((addOn) => !taken.has(addOn.code))
-      .map(async (addOn) => ({ ...addOn, price: await priceOnTheVisit(db, row, addOn.price) })),
+      .map(async (addOn) => ({
+        ...addOn,
+        price: await addOnPriceOnVisit(db, { id: row.id, withCredit: row.use_credit === 1 }, addOn.price),
+      })),
   );
   return { visit: row, offered: priced };
 }

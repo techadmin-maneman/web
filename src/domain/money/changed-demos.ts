@@ -6,6 +6,8 @@
 // (./payment-links.ts). With nothing to pay, no link goes.
 
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
+import type { VisitType } from "../../config/visit-types.ts";
+import { indiaDate } from "../../lib/india-time.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import {
   acceptanceOf,
@@ -15,7 +17,8 @@ import {
   type OwnPatchAsked,
 } from "../clients/own-patch.ts";
 import { redeemCreditForChange, spendableCredits } from "./credits.ts";
-import { codeAsRead, priceAfterCode } from "./discount-code-uses.ts";
+import { addOnsFor } from "../booking/add-ons.ts";
+import { addOnPriceOnVisit, codeAsRead, priceAfterCode } from "./discount-code-uses.ts";
 import type { Price } from "./price-lookup.ts";
 import { referenceLink } from "./payments.ts";
 
@@ -118,9 +121,9 @@ export async function agreeToPrice(
   const paid = owed.withCredit
     ? "EXISTS (SELECT 1 FROM credit_ledger r WHERE r.kind = 'redeem' AND r.source_id = ?1 AND r.created_at = ?6)"
     : "(?5 = 0 OR EXISTS (SELECT 1 FROM payment_links WHERE id = ?7))";
+  const before = [...paidBy, ...owed.fix];
   const written = await db.batch<{ appointmentId: string; windowStart: string }>([
-    ...paidBy,
-    ...owed.fix,
+    ...before,
     db
       .prepare(
         `UPDATE changed_demos AS c SET agreed_at = ?6 WHERE ${stands} AND ${paid}
@@ -128,9 +131,60 @@ export async function agreeToPrice(
            (SELECT window_start FROM appointments WHERE id = appointment_id) AS windowStart`,
       )
       .bind(...values, amount, at, ...(owed.withCredit ? [] : [linkId])),
+    ...(await addOnsAsAgreed(db, { visitId, withCredit: owed.withCredit, at })),
   ]);
-  const row = written.at(-1)?.results[0];
+  const row = written[before.length]?.results[0];
   return row === undefined ? null : { ...row, linked: amount > 0 };
+}
+
+/**
+ * The add-ons the technician added before the client agreed to the change, priced again as the agreement pays for the
+ * visit, as one added after it is: free with the free service visit it uses, else less the code's share. Each is written
+ * only where the agreement was, and while the client has not yet agreed to the add-on at its old price.
+ */
+async function addOnsAsAgreed(
+  db: D1Database,
+  agreed: { readonly visitId: string; readonly withCredit: boolean; readonly at: string },
+): Promise<D1PreparedStatement[]> {
+  const { visitId, withCredit, at } = agreed;
+  const [visit, { results: added }] = await Promise.all([
+    db
+      .prepare("SELECT type, tier, window_start, service_city FROM appointments WHERE id = ?1")
+      .bind(visitId)
+      .first<{ type: VisitType; tier: string | null; window_start: string; service_city: string | null }>(),
+    db
+      .prepare(
+        `SELECT add_on, amount FROM appointment_add_ons
+         WHERE appointment_id = ?1 AND added_from = 'visit' AND agreed_at IS NULL AND removed_at IS NULL`,
+      )
+      .bind(visitId)
+      .all<{ add_on: string; amount: number }>(),
+  ]);
+  const tier = visit?.tier ?? null;
+  if (visit === null || tier === null || added.length === 0) return [];
+  const listed = await addOnsFor(
+    db,
+    { kind: visit.type, tier },
+    { on: indiaDate(new Date(visit.window_start)), city: visit.service_city },
+  );
+  const statements: D1PreparedStatement[] = [];
+  for (const row of added) {
+    const addOn = listed.find((each) => each.code === row.add_on);
+    if (addOn === undefined) continue;
+    const price = await addOnPriceOnVisit(db, { id: visitId, withCredit }, addOn.price);
+    if (price.amount === row.amount) continue;
+    statements.push(
+      db
+        .prepare(
+          `UPDATE appointment_add_ons SET amount = ?3, amount_ex_gst = ?4, gst_percent = ?5
+           WHERE appointment_id = ?1 AND add_on = ?2 AND added_from = 'visit' AND agreed_at IS NULL
+             AND removed_at IS NULL AND amount = ?6
+             AND EXISTS (SELECT 1 FROM changed_demos WHERE appointment_id = ?1 AND agreed_at = ?7)`,
+        )
+        .bind(visitId, row.add_on, price.amount, price.amount_ex_gst, price.gst_percent, row.amount, at),
+    );
+  }
+  return statements;
 }
 
 /** What the client pays for the changed demo on the visit: agreed, what they agreed to; else what it costs them now. */
