@@ -50,6 +50,8 @@ export interface CustomOrder {
   readonly pieceAt: string | null;
   readonly refundReason: "not_ordered" | "late" | "failed_check" | null;
   readonly raisedAt: string;
+  /** Whether it may still be cancelled, as `cancelCustomOrder` holds it. */
+  readonly mayCancel: boolean;
 }
 
 type OrderRow = {
@@ -105,6 +107,14 @@ function statusOf(row: OrderRow): CustomOrderStatus {
   return row.po_state === "sent" || row.po_state === "part_received" ? "ordered" : "paid";
 }
 
+/** CANCELLABLE_SQL, read from the row: unpaid, or free and not refunded with its purchase order still a draft. */
+const mayCancel = (row: OrderRow): boolean =>
+  row.state === "awaiting_payment" ||
+  (row.state === "paid" &&
+    row.amount === 0 &&
+    row.refunded_at === null &&
+    (row.po_state === null || row.po_state === "drafted" || row.po_state === "approved"));
+
 const orderOf = (row: OrderRow): CustomOrder => ({
   id: row.id,
   number: row.number,
@@ -131,6 +141,7 @@ const orderOf = (row: OrderRow): CustomOrder => ({
   pieceAt: row.piece_at,
   refundReason: row.refund_reason,
   raisedAt: row.raised_at,
+  mayCancel: mayCancel(row),
 });
 
 /** The client's custom orders, newest first. */

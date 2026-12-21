@@ -149,7 +149,7 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
 }
 
 /** Whether the order is free and nothing of it ordered yet: its purchase order still a draft, so it may be cancelled. */
-const freeUnsent = (order: Order) => order.paid_by === "free" && order.status === "paid";
+const freeUnsent = (order: Order) => order.paid_by === "free" && order.may_cancel;
 
 function Steps(props: {
   order: Order;

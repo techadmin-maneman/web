@@ -21,6 +21,7 @@ interface Order {
   short_url: string | null;
   po_number: number | null;
   po_id: string | null;
+  may_cancel: boolean;
 }
 interface Orders {
   orders: Order[];
@@ -127,8 +128,12 @@ describe("a custom order for a client whose first fit is paid", () => {
     await fitPaid();
     const poState = (id: string) =>
       env.DB.prepare("SELECT state, cancel_reason FROM purchase_orders WHERE id = ?1").bind(id).first();
+    // The read says whether it may be cancelled, as the cancel itself holds it.
+    const mayCancel = async (id: string) => (await orders()).orders.find((each) => each.id === id)?.may_cancel;
     const drafted = await raised(0);
+    expect(await mayCancel(drafted.id)).toBe(true);
     expect((await job.opsPost(`/api/custom-orders/${drafted.id}/cancel`)).status).toBe(200);
+    expect(await mayCancel(drafted.id)).toBe(false);
     expect((await orders()).orders.find((each) => each.id === drafted.id)?.status).toBe("cancelled");
     expect(await poState(drafted.po_id ?? "")).toEqual({
       state: "cancelled",
@@ -138,16 +143,25 @@ describe("a custom order for a client whose first fit is paid", () => {
 
     const approved = await raised(0);
     await env.DB.prepare("UPDATE purchase_orders SET state = 'approved' WHERE id = ?1").bind(approved.po_id).run();
+    expect(await mayCancel(approved.id)).toBe(true);
     expect((await job.opsPost(`/api/custom-orders/${approved.id}/cancel`)).status).toBe(200);
     expect(await poState(approved.po_id ?? "")).toMatchObject({ state: "cancelled" });
 
     const sent = await raised(0);
     await env.DB.prepare("UPDATE purchase_orders SET state = 'sent' WHERE id = ?1").bind(sent.po_id).run();
+    expect(await mayCancel(sent.id)).toBe(false);
     const refused = await job.opsPost(`/api/custom-orders/${sent.id}/cancel`);
     expect(refused.status).toBe(409);
     expect(await codeOf(refused)).toMatchObject({ code: "order_state" });
     expect(await poState(sent.po_id ?? "")).toMatchObject({ state: "sent" });
     expect((await orders()).orders.find((each) => each.id === sent.id)?.status).toBe("ordered");
+
+    // Its draft cancelled on Purchasing, it still reads as paid, and may no longer be cancelled.
+    const dropped = await raised(0);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'cancelled' WHERE id = ?1").bind(dropped.po_id).run();
+    expect((await orders()).orders.find((each) => each.id === dropped.id)?.status).toBe("paid");
+    expect(await mayCancel(dropped.id)).toBe(false);
+    expect((await job.opsPost(`/api/custom-orders/${dropped.id}/cancel`)).status).toBe(409);
   });
 
   it("is read on the server when it is raised: a fit paid in the app counts, a waived or cancelled one does not", async () => {

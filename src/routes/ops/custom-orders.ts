@@ -67,6 +67,9 @@ const OrderSchema = z.object({
     description: "Where its piece is held once arrived: the warehouse, a stockroom or a kit; null otherwise.",
   }),
   raised_at: z.string(),
+  may_cancel: z.boolean().openapi({
+    description: "Whether it may still be cancelled: unpaid, or free with its purchase order still a draft.",
+  }),
 });
 
 export const ORDERS = {
@@ -188,6 +191,7 @@ const orderOut = (order: CustomOrder) => ({
   piece_at: order.pieceAt,
   refund_reason: order.refundReason,
   raised_at: order.raisedAt,
+  may_cancel: order.mayCancel,
 });
 
 export async function ordersAnswer(c: Context<AppEnv>, personId: string) {

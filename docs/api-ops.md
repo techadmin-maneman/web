@@ -59649,6 +59649,10 @@ Request body:
           },
           "raised_at": {
             "type": "string"
+          },
+          "may_cancel": {
+            "type": "boolean",
+            "description": "Whether it may still be cancelled: unpaid, or free with its purchase order still a draft."
           }
         },
         "required": [
@@ -59675,7 +59679,8 @@ Request body:
           "po_number",
           "po_id",
           "piece_at",
-          "raised_at"
+          "raised_at",
+          "may_cancel"
         ]
       }
     },

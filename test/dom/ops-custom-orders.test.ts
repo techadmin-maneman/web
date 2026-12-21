@@ -44,6 +44,7 @@ const ORDER = {
   piece_at: null,
   refund_reason: null,
   raised_at: "2026-09-21T05:12:00.000Z",
+  may_cancel: true,
 };
 
 const BOOK = {
@@ -131,7 +132,13 @@ beforeEach(() => {
       if (init?.method === "POST") {
         posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
         const status = address.pathname.endsWith("/cancel") ? "cancelled" : "awaiting_payment";
-        const sent = { ...ORDER, status, short_url: "https://rzp.io/i/abc", link_sent_at: "2026-09-21T05:20:00.000Z" };
+        const sent = {
+          ...ORDER,
+          status,
+          may_cancel: status === "awaiting_payment",
+          short_url: "https://rzp.io/i/abc",
+          link_sent_at: "2026-09-21T05:20:00.000Z",
+        };
         book = { ...BOOK, orders: [sent] };
         return Promise.resolve(Response.json(book));
       }
@@ -263,6 +270,7 @@ describe("the client’s custom orders", () => {
       paid_by: "razorpay",
       po_number: 3,
       po_id: "po-3",
+      may_cancel: false,
     };
     let shown: object = paid;
     vi.stubGlobal(
@@ -379,7 +387,7 @@ describe("the client’s custom orders", () => {
       () => shown,
       [
         () => {
-          shown = { ...shown, orders: [{ ...free, status: "cancelled", paid_by: null }] };
+          shown = { ...shown, orders: [{ ...free, status: "cancelled", paid_by: null, may_cancel: false }] };
           return Response.json(shown);
         },
       ],
@@ -396,8 +404,19 @@ describe("the client’s custom orders", () => {
     expect(page.textContent).toContain(copy.statuses.cancelled);
     expect(page.querySelector('[role="group"]')).toBeNull();
 
-    shown = { ...BOOK, orders: [{ ...free, status: "ordered" }] };
+    shown = { ...BOOK, orders: [{ ...free, status: "ordered", may_cancel: false }] };
     await show();
+    expect(button(copy.cancelOrder)).toBeUndefined();
+  });
+
+  it("offers no cancel for a free order whose draft purchase order was cancelled on Purchasing", async () => {
+    // It still reads as paid, but the order may no longer be cancelled: the API says so.
+    serve(
+      () => ({ ...BOOK, orders: [{ ...ORDER, status: "paid", amount: 0, paid_by: "free", may_cancel: false }] }),
+      [],
+    );
+    await show();
+    expect(page.textContent).toContain(copy.paidThus.free);
     expect(button(copy.cancelOrder)).toBeUndefined();
   });
 

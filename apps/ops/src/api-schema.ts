@@ -37972,6 +37972,8 @@ export interface components {
                 /** @description Where its piece is held once arrived: the warehouse, a stockroom or a kit; null otherwise. */
                 piece_at: string | null;
                 raised_at: string;
+                /** @description Whether it may still be cancelled: unpaid, or free with its purchase order still a draft. */
+                may_cancel: boolean;
             }[];
             suppliers: {
                 id: string;
