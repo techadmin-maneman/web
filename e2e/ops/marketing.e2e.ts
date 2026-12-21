@@ -462,27 +462,35 @@ test("keeps each Meta ad's row as high at 1024 as at 1440", async ({ page }) => 
   await expect.poll(heights).toEqual(wide);
 });
 
-test("keeps what holds each row back, and Meta's rating, in view at 1024 as the figures scroll", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 900 });
-  await open(page);
-  const kept = { [copy.google.title]: [copy.heldBy], [copy.meta.title]: [copy.meta.rating, copy.heldBy] };
-  for (const [title, names] of Object.entries(kept)) {
-    const table = page.getByRole("region", { name: title }).locator("table").first();
-    await expect(table.getByRole("columnheader", { name: copy.heldBy })).toBeVisible();
-    const cells = [...names.map((name) => table.getByRole("columnheader", { name })), table.locator("tbody td").last()];
-    const inside = () =>
-      Promise.all(
-        cells.map((cell) =>
-          cell.evaluate((c) => {
-            const box = c.closest("[data-table]")?.getBoundingClientRect();
-            const own = c.getBoundingClientRect();
-            return box !== undefined && own.left >= box.left - 1 && own.right <= box.right + 1;
-          }),
-        ),
-      );
-    expect(await inside(), title).toEqual(cells.map(() => true));
-  }
-});
+// 1280: the side menu is in full, and Meta's ads run past their panel.
+for (const width of [1024, 1280]) {
+  test(`keeps what holds each row back, and Meta's rating, in view at ${String(width)} as the figures scroll`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    const kept = { [copy.google.title]: [copy.heldBy], [copy.meta.title]: [copy.meta.rating, copy.heldBy] };
+    for (const [title, names] of Object.entries(kept)) {
+      const table = page.getByRole("region", { name: title }).locator("table").first();
+      await expect(table.getByRole("columnheader", { name: copy.heldBy })).toBeVisible();
+      const cells = [
+        ...names.map((name) => table.getByRole("columnheader", { name })),
+        table.locator("tbody td").last(),
+      ];
+      const inside = () =>
+        Promise.all(
+          cells.map((cell) =>
+            cell.evaluate((c) => {
+              const box = c.closest("[data-table]")?.getBoundingClientRect();
+              const own = c.getBoundingClientRect();
+              return box !== undefined && own.left >= box.left - 1 && own.right <= box.right + 1;
+            }),
+          ),
+        );
+      expect(await inside(), title).toEqual(cells.map(() => true));
+    }
+  });
+}
 
 test("sets the ad platforms' clicks, GA4's sessions and our visitors side by side, or says GA4 is not read", async ({
   page,
