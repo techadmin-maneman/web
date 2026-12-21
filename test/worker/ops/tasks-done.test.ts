@@ -184,10 +184,8 @@ describe("the tasks done", () => {
       due: "2026-09-19T05:00:00.000Z",
     });
     // Erased by the action that cleared it, and one that left before exits were written: nothing to say.
-    expect(done.tasks.filter((each) => each.erased || each.how === null).map((each) => each.facts)).toEqual([
-      null,
-      null,
-    ]);
+    const none = done.tasks.filter((each) => each.erased || each.how === null);
+    expect(none.map((each) => "facts" in each)).toEqual([false, false]);
   });
 
   it("leaves out what the warehouse held of a technician's ask, which is no city's", async () => {

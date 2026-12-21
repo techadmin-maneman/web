@@ -41795,7 +41795,7 @@ export interface components {
             } | null;
             opened_at: string | null;
             closed_at: string;
-            facts: components["schemas"]["TaskFacts"] & unknown;
+            facts?: components["schemas"]["TaskFacts"];
             /** @description When it fell due, as it left. */
             due: string | null;
         };

@@ -3,8 +3,12 @@
 // place.
 
 import { client, type TaskGroup, type ClosableGroup } from "../api.ts";
+import type { paths } from "../api-schema.ts";
 import type { Department } from "@rules/policy/access.ts";
 import type { LeaveKind } from "../lib/LeaveKind.tsx";
+
+/** What Done is narrowed to; each left out is not narrowed. */
+export type DoneAsked = NonNullable<paths["/api/tasks/done"]["get"]["parameters"]["query"]>;
 
 export const tasksApi = {
   /** A task made a member of staff's, by their Access e-mail, or nobody's with null (ADR 0092). */
@@ -34,6 +38,8 @@ export const tasksApi = {
   /** A task snoozed put back on the board now (ADR 0411). */
   unsnoozeTask: (group: TaskGroup["group"], id: string) =>
     client.post("/api/tasks/{group}/{id}/unsnooze", { path: { group, id } }),
+  /** The tasks that left the board over some days, narrowed as asked: how and who cleared each (ADR 0432). */
+  done: (asked: DoneAsked) => client.get("/api/tasks/done", { query: asked }),
   /** A task written by hand marked done; it leaves the board. */
   markTaskDone: (id: string) => client.post("/api/tasks/staff/{id}/done", { path: { id } }),
   /** A one visit's payment link, texted to the client again by Razorpay, or made now where it never was. */

@@ -42,10 +42,8 @@ const DoneTaskSchema = z
     }),
     opened_at: z.string().nullable(),
     closed_at: z.string(),
-    facts: TaskFactsSchema.nullable().openapi({
-      description:
-        "What it turned on as it left, for its second line; null where nothing recorded it, or erased since.",
-    }),
+    // What it turned on as it left, for its second line; left out where nothing recorded it, or erased since.
+    facts: TaskFactsSchema.optional(),
     due: z.string().nullable().openapi({ description: "When it fell due, as it left." }),
   })
   .strict()
@@ -91,10 +89,10 @@ const doneRoute = opsRoute({
  * The facts as the board wrote them, while they still read as a task's facts; none for a shape since changed. What the
  * warehouse held is left out: it was no city's, and the line never says it.
  */
-function factsOf(text: string | null): z.infer<typeof TaskFactsSchema> | null {
-  if (text === null) return null;
+function factsOf(text: string | null): z.infer<typeof TaskFactsSchema> | undefined {
+  if (text === null) return undefined;
   const read = TaskFactsSchema.safeParse(JSON.parse(text));
-  if (!read.success) return null;
+  if (!read.success) return undefined;
   const facts = read.data;
   if (facts.group !== "kit_request") return facts;
   return { ...facts, items: facts.items.map((item) => ({ ...item, in_warehouse: null })) };

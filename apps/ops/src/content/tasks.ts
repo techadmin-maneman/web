@@ -298,6 +298,37 @@ export const tasks = {
       unknown: FAILED,
     },
   },
+  /** The tasks that left the board, on a tab of their own: how each left, who cleared it and when. */
+  done: {
+    title: "Done",
+    none: "Nothing left the board in these days.",
+    how: "How",
+    by: "By",
+    when: "When",
+    opened: "Opened",
+    left: "Left",
+    erased: "Erased",
+    allTasks: "All tasks",
+    anyHow: "Any way",
+    everyone: "Everyone",
+    hows: {
+      closed: "Closed by hand",
+      done: "Done",
+      call_logged: "Call logged",
+      chat_replied: "Chat replied",
+      wrote_back: "They wrote back",
+      visit_booked: "Visit booked",
+      visit_done: "Visit done",
+      marked_lost: "Marked lost",
+      follow_up_moved: "Follow-up moved",
+      payment_recorded: "Payment recorded",
+      lapsed: "Lapsed",
+      erased: "Erased",
+      other: "Other change",
+    } satisfies Record<components["schemas"]["DoneTask"]["how"] & string, string>,
+    /** Closed by hand, with why: "Closed by hand: Wrong number". */
+    closed: (why: string) => `Closed by hand: ${why}`,
+  },
   /** When a kind's first task is due, on its pill. */
   due: { overdue: "Overdue", today: "Today", week: "This week", later: "Later" },
   /** The first line of a no-show whose client has since been erased: the visit, which is all that is left. */
@@ -711,6 +742,7 @@ export const needsAHand = {
   views: {
     label: "Tasks, snoozed or alerts",
     snoozed: (count: number | null) => (count === null ? "Snoozed" : keptWhole(`Snoozed · ${String(count)}`)),
+    done: "Done",
     tasks: (count: number | null) => (count === null ? "Tasks" : keptWhole(`Tasks · ${String(count)}`)),
     /** What is left of the count's room on the tab, two figures wide, unseen. */
     room: (count: number | null) =>

@@ -141,6 +141,27 @@
   overflow-wrap: anywhere;
 }
 
+/* Done's five columns of words: the task and its line widest, then whom, how, by whom and when. */
+.done th:nth-child(1) {
+  width: 30%;
+}
+
+.done th:nth-child(2) {
+  width: 17%;
+}
+
+.done th:nth-child(3) {
+  width: 21%;
+}
+
+.done th:nth-child(4) {
+  width: 14%;
+}
+
+.done td {
+  overflow-wrap: anywhere;
+}
+
 /* A snoozed task's drawer foot, on a phone: Unsnooze, and why it was refused beneath it. */
 .snoozedFoot {
   display: flex;

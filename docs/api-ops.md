@@ -75353,14 +75353,7 @@ Request body:
       "type": "string"
     },
     "facts": {
-      "allOf": [
-        {
-          "$ref": "#/components/schemas/TaskFacts"
-        },
-        {
-          "description": "What it turned on as it left, for its second line; null where nothing recorded it, or erased since."
-        }
-      ]
+      "$ref": "#/components/schemas/TaskFacts"
     },
     "due": {
       "type": [
@@ -75381,7 +75374,6 @@ Request body:
     "by",
     "opened_at",
     "closed_at",
-    "facts",
     "due"
   ],
   "additionalProperties": false
