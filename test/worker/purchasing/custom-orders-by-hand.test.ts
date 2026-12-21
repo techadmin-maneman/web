@@ -9,7 +9,7 @@ import { indiaDate } from "../../../src/lib/india-time.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { captureLogs, deliverRazorpay, markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, working, type Working } from "../job-fixtures.ts";
-import { aPayment } from "../fixtures/index.ts";
+import { aPayment, aPaymentLink } from "../fixtures/index.ts";
 import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 interface Order {
@@ -154,6 +154,15 @@ describe("a custom order for a client whose first fit is paid", () => {
     expect((await orders()).first_fit_paid_at).toBeNull();
     await env.DB.prepare("UPDATE appointments SET status = 'scheduled' WHERE id = ?1").bind(JOB).run();
     expect((await raised(0)).paid_by).toBe("free");
+  });
+
+  it("does not count a payment of an add-on's own link as the fit paid", async () => {
+    // A fit a code waived, with dye added at the visit and paid by its own link (docs/decisions/0430-add-ons.md).
+    await aPayment({ person_id: PERSON, appointment_id: JOB, razorpay_payment_id: "pay_dye00000001" });
+    await aPaymentLink({ appointment_id: JOB, add_on: "dye", razorpay_payment_id: "pay_dye00000001", paid_at: TODAY });
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await fitPaid();
+    expect((await orders()).first_fit_paid_at).toBe(NOW.toISOString());
   });
 });
 

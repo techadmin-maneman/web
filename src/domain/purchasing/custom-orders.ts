@@ -163,7 +163,8 @@ export async function specReady(db: D1Database, personId: string): Promise<boole
 /**
  * When the client's first fit was paid, or null where they have no paid first fit: a first-fit visit not cancelled
  * whose visit payment is held, or a one visit whose fit they paid for in the app
- * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A fit waived by a code is not paid.
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A fit waived by a code is not paid, nor is one whose
+ * only payment paid an add-on's own link (docs/decisions/0430-add-ons.md).
  */
 export async function paidFirstFit(db: D1Database, personId: string): Promise<string | null> {
   return db
@@ -172,6 +173,8 @@ export async function paidFirstFit(db: D1Database, personId: string): Promise<st
          SELECT COALESCE(y.captured_at, y.created_at) AS at FROM appointments a
          JOIN payments y ON y.appointment_id = a.id AND y.kind = 'visit' AND ${statusIn("y.status", PAYMENT_HELD)}
          WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled' AND a.type = 'first_fit'
+           AND NOT EXISTS (SELECT 1 FROM payment_links l
+             WHERE l.appointment_id = a.id AND l.add_on IS NOT NULL AND l.razorpay_payment_id = y.razorpay_payment_id)
          UNION ALL
          SELECT COALESCE(f.paid_at, f.updated_at) FROM appointments a
          JOIN fit_approvals f ON f.appointment_id = a.id AND f.state = 'paid'
