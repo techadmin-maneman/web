@@ -6,11 +6,15 @@ import type { StaticConfig } from "../guard.ts";
 import { RazorpayEventMessageSchema } from "../config/pipeline.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { applyRazorpayEvent, RazorpayEventSchema } from "../domain/money/razorpay-events.ts";
+import { tasksBeforeClearing } from "../domain/ops/task-clearing.ts";
 import { notifyMessage } from "../domain/platform/enqueue.ts";
+import { readOpsInputs } from "../domain/platform/ops-settings.ts";
 import type { Logger } from "../log.ts";
 import { afterError, backoffSeconds, DONE, runConsumer } from "./consumer.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { CHECKOUT_FAILING_KEY, razorpayEventFailingKey } from "../policy/alerts.ts";
+import { selfServeKinds } from "../policy/self-serve.ts";
+import type { TaskExitHow } from "../policy/tasks.ts";
 
 /** Failures of an event before ops are told: one can be a passing D1 hiccup, two are not. */
 const FAILING_AFTER_ATTEMPTS = 2;
@@ -52,6 +56,14 @@ export function handleRazorpayBatch({
         requestId: data.request_id,
         notify: (messageId: string) =>
           notifyMessage(env.MESSAGE_QUEUE, { id: messageId, requestId: data.request_id }, eventLog),
+        // The client paid: what that clears of their tasks is theirs (docs/decisions/0432-task-exits.md).
+        clearing: async (personId: string, how: TaskExitHow) => {
+          const fitsSelfBooked = selfServeKinds(config.settings).includes("first_fit");
+          // The inputs fall back to the committed defaults where the store cannot be read, so the payment goes on.
+          const inputs = await readOpsInputs(env.DB, deps.now(), eventLog);
+          const on = { db: env.DB, now: () => deps.now(), inputs, fitsSelfBooked, log: eventLog };
+          return tasksBeforeClearing(on, { person: personId, how, by: "client" });
+        },
       };
       if ((await applyRazorpayEvent(basis, event.data)) === "not_ready") {
         eventLog.info("razorpay_hook_refund_early", { event: event.data.event });

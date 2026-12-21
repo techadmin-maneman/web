@@ -8,6 +8,7 @@ import { z } from "zod";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import type { Logger } from "../../log.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
+import type { TaskExitHow } from "../../policy/tasks.ts";
 import {
   RazorpayPaymentLinkSchema,
   RazorpayPaymentSchema,
@@ -18,14 +19,14 @@ import {
   RazorpaySettlementSchema,
 } from "../../providers/payments/razorpay.ts";
 import { bookPaidHold } from "../booking/book-paid-hold.ts";
-import { holdOfLink, type LinkHold } from "../booking/booked-hold.ts";
+import { bookingHoldRow, holdOfLink, type LinkHold } from "../booking/booked-hold.ts";
 import { recordHoldLinkPaid } from "../booking/hold-link.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { recordBookingConsents } from "../privacy/booking-consents.ts";
 import { customOrderOfLink, customOrderPaid } from "./custom-order-links.ts";
 import { fitOfNotes, fitOfOrder, fitPaid } from "./fit-approvals.ts";
 import { refundIfTakenOff } from "./add-on-taken-off.ts";
-import { cancelLinkPaidElsewhere, linkPaid } from "./payment-links-paid.ts";
+import { cancelLinkPaidElsewhere, linkPaid, personOfLink } from "./payment-links-paid.ts";
 import {
   keptRefund,
   otherCaptureOf,
@@ -86,6 +87,17 @@ export interface EventBasis {
   readonly requestId: string;
   /** Queues a message about a visit once its row is written. */
   readonly notify: (messageId: string) => Promise<unknown>;
+  /** Reads a client's tasks before the event's writes, and gives what records those it cleared, by the client. */
+  readonly clearing?: (personId: string, how: TaskExitHow) => Promise<() => Promise<void>>;
+}
+
+const NOTHING = () => Promise.resolve();
+
+/** What records the tasks the event clears of the client it is about; nothing where it is about nobody of ours. */
+async function tasksBefore(basis: EventBasis, personOf: () => Promise<string | null>, how: TaskExitHow) {
+  if (basis.clearing === undefined) return NOTHING;
+  const person = await personOf();
+  return person === null ? NOTHING : basis.clearing(person, how);
 }
 
 /** Applied, or a refund of a payment not yet kept, whose event does not carry it: tried again once it is. */
@@ -114,8 +126,10 @@ async function holdLinkPaid(
     });
     return;
   }
+  const recordExits = await tasksBefore(basis, () => Promise.resolve(hold.personId), "visit_booked");
   await recordHoldLinkPaid(db, { hold, payment, orderId }, hashSalt, now);
   await bookPaidHold(basis, hold.id);
+  await recordExits();
   basis.log.info("razorpay_hook_hold_link_paid", { hold_id: hold.id });
 }
 
@@ -130,7 +144,9 @@ async function linkEvent(basis: EventBasis, link: RazorpayPaymentLink, payment: 
     log.info("razorpay_hook_custom_order_paid", { custom_order_id: customOrder });
     return;
   }
+  const recordExits = await tasksBefore(basis, () => personOfLink(db, link), "payment_recorded");
   const visit = await linkPaid(db, { link, payment }, hashSalt, now);
+  await recordExits();
   log.info("razorpay_hook_link_paid", { ours: visit !== null });
   if (visit === null) return;
   await cancelLinkPaidElsewhere(basis, { visit, razorpayLinkId: link.id }, now);
@@ -226,14 +242,18 @@ async function paidForFit(basis: EventBasis, payment: RazorpayPayment): Promise<
 async function paymentEvent(basis: EventBasis, event: string, payment: RazorpayPayment): Promise<void> {
   const { db, hashSalt, now, requestId } = basis;
   const status = paymentStatusOf(event, payment);
+  const holdId = holdOfNotes(payment.notes);
+  // Only the capture books it: order.paid says the same of the same payment, and the cron books a paid hold that is
+  // still waiting (docs/decisions/0068-a-paid-hold-is-kept.md).
+  const books = event === "payment.captured" && holdId !== null;
+  const personOf = async () => (holdId === null ? null : ((await bookingHoldRow(db, holdId))?.person_id ?? null));
+  const recordExits = books ? await tasksBefore(basis, personOf, "visit_booked") : NOTHING;
   if (status !== null) await recordPayment({ db, payment, status, hashSalt, now });
   if (status === "captured") await tellIfPaidTwice(basis, payment);
   if (status === "captured") await paidForFit(basis, payment);
-  const holdId = holdOfNotes(payment.notes);
   if (holdId === null) return;
-  // Only the capture books it: order.paid says the same of the same payment, and the cron books a paid hold that is
-  // still waiting (docs/decisions/0068-a-paid-hold-is-kept.md).
-  if (event === "payment.captured") await bookPaidHold(basis, holdId);
+  if (books) await bookPaidHold(basis, holdId);
+  await recordExits();
   if (status !== "captured") return;
   await tellIfPaidOffItsOrder(basis, payment, holdId);
   // Paid for, the booking gives the photograph consents its pay step showed.

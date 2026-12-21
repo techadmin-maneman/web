@@ -8,6 +8,9 @@ import { clawBack, creditBalance, grantCredits } from "../../../src/domain/money
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
+import { visitUpkeep } from "../../../src/domain/visits/visit-upkeep.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import {
   appFor,
   captureLogs,
@@ -95,6 +98,30 @@ describe("a paid booking", () => {
 
     expect((await visitsOf(PERSON, "service")).results).toHaveLength(1);
     expect((await messagesOf(PERSON)).results).toHaveLength(1);
+  });
+
+  it("writes the client's at-risk task off as booked, by the client", async () => {
+    await fittedClient();
+    // Fitted on 1 August and due a service every 30 days, Rohit is at risk by NOW with nothing booked.
+    await env.DB.batch(visitUpkeep(env.DB, { people: [PERSON] }, NOW.toISOString()));
+    const groups = async () => (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.map((task) => task.group);
+    const ordered = await heldAndOrdered();
+    expect(await groups()).toContain("at_risk_client");
+    await webhook("payment.captured", "evt_paid", payment("pay_1", ordered));
+    expect(await groups()).not.toContain("at_risk_client");
+
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "at_risk_client",
+        subject_id: "fit-1",
+        person_id: PERSON,
+        how: "visit_booked",
+        closed_by: "client",
+      },
+    ]);
   });
 
   it("refunds a payment Razorpay made after the hold and its grace ran out, and books nothing", async () => {

@@ -464,6 +464,32 @@ describe("a payment link for a visit ops booked, paid", () => {
     expect(await groups()).not.toContain("replacement_order");
   });
 
+  it("writes the replacement due off as booked, by the client, once its link is paid", async () => {
+    await rohit("fitted");
+    await dueForReplacement();
+    const groups = async () => (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.map((task) => task.group);
+    const answer = await book({ client: ROHIT, kind: "replacement", date: WEDNESDAY, window: "morning" });
+    const { hold_id: holdId, price } = await answer.json<{ hold_id: string; price: { amount: number } }>();
+    const hold = await holdOf(holdId);
+    const sent = { holdId, linkId: hold?.payment_link_id ?? "", reference: hold?.reference ?? "" };
+    expect(await groups()).toContain("replacement_order");
+    await deliver(linkPaid(sent, new Date(NOW.getTime() + 60 * 60_000), price.amount), "evt-8");
+    expect(await groups()).not.toContain("replacement_order");
+
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "replacement_order",
+        subject_id: "piece-1",
+        person_id: ROHIT,
+        how: "visit_booked",
+        closed_by: "client",
+      },
+    ]);
+  });
+
   it("books the visit in the webhook's own request", async () => {
     const sent = await sentLink();
     const { holdId } = sent;

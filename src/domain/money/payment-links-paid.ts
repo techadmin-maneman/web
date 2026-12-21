@@ -64,6 +64,12 @@ async function visitOfLink(db: D1Database, link: PaidLink): Promise<PaidVisit | 
   return { ...paidLink, appointmentId: visit.id, personId: visit.person_id, ownLink: ownLinkOf(visit) };
 }
 
+/** The client a visit's link was for; null for a link that names no visit of ours. */
+export async function personOfLink(db: D1Database, link: RazorpayPaymentLink): Promise<string | null> {
+  const ours = await visitOfLink(db, { razorpayLinkId: link.id, reference: link.reference_id ?? null });
+  return ours?.personId ?? null;
+}
+
 interface VisitOfLinkRow {
   id: string;
   person_id: string;

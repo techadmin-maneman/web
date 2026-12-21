@@ -107,6 +107,22 @@ describe("Razorpay's word that a one visit's link is paid", () => {
     expect(tasks.filter((task) => task.group === "payment_owed")).toEqual([]);
   });
 
+  it("writes the payment owed off as paid, by the client", async () => {
+    const linkId = await fittedAndClosed(createStubPayments());
+    const owed = await env.DB.prepare("SELECT id FROM payment_links").first<{ id: string }>();
+    const groups = async () => (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.map((task) => task.group);
+    expect(await groups()).toContain("payment_owed");
+    await deliver(linkPaid({ id: linkId, reference_id: await linkReference() }), "evt-1");
+    expect(await groups()).not.toContain("payment_owed");
+
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, closed_by FROM task_exits WHERE how = 'payment_recorded'",
+    ).all();
+    expect(exits.results).toEqual([
+      { task_group: "payment_owed", subject_id: owed?.id, person_id: PERSON, closed_by: "client" },
+    ]);
+  });
+
   // The largest payment in the product was the only one we never confirmed.
   it("queues the client's receipt once, however often the payment is told of, whatever their consent", async () => {
     const linkId = await fittedAndClosed(createStubPayments());
