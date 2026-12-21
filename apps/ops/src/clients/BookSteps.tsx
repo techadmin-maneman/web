@@ -8,7 +8,7 @@ import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { classes } from "@maneman/ui/classes";
 import { DateStrip } from "@maneman/ui/DateStrip";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
-import { Checkbox } from "@maneman/ui/Field";
+import { Checkbox, ChoiceGroup } from "@maneman/ui/Field";
 import { rupees } from "@maneman/web-kit/money";
 import { TimeChoice, type TimePeriod } from "@maneman/ui/TimeChoice";
 import { typeLook } from "@maneman/ui/type";
@@ -71,33 +71,38 @@ function Step({ id, number, name }: { id: string; number: number; name: string }
   );
 }
 
-/** Where dye is offered with the visit: whether it is ticked, whether the visit is free, and ticking it. */
-interface DyeTick {
-  readonly checked: boolean;
-  /** A free remake, whose dye is free too, as a credit's is. */
+/** Where add-ons are offered with the visit: those ticked, by code, whether the visit is free, and ticking one. */
+interface AddOnTicks {
+  readonly ticked: readonly string[];
+  /** A free remake, whose add-ons are free too, as a credit's are. */
   readonly free: boolean;
-  readonly onDye: (dyed: boolean) => void;
+  readonly onTicked: (ticked: readonly string[]) => void;
 }
 
-/** "Add dye: Rs. 800 · 30 min more", or free where the visit is. */
-function DyeBox({ tick, offered, busy }: { tick: DyeTick; offered: VisitAvailability; busy: boolean }) {
-  if (offered.dye === null) return null;
-  const free = tick.free || offered.pays === "credit" || offered.pays === "nothing";
+/** A tick an add-on, in the kit's list of ticks: "Add dye: Rs. 800 · 30 min more", or free where the visit is. */
+function AddOnBoxes({ ticks, offered, busy }: { ticks: AddOnTicks; offered: VisitAvailability; busy: boolean }) {
+  const free = ticks.free || offered.pays === "credit" || offered.pays === "nothing";
   return (
-    <Checkbox
-      className={styles.field}
-      checked={tick.checked}
-      disabled={busy}
-      label={copy.dye(free ? null : rupees(offered.dye.price.amount), offered.dye.minutes)}
-      onChange={(event) => {
-        tick.onDye(event.target.checked);
-      }}
-    />
+    <div className={styles.field}>
+      <ChoiceGroup legend={copy.addOns} legendLook="hidden" disabled={busy}>
+        {offered.add_ons.map((addOn) => (
+          <Checkbox
+            key={addOn.code}
+            checked={ticks.ticked.includes(addOn.code)}
+            label={copy.addOn(addOn.name, free ? null : rupees(addOn.price.amount), addOn.minutes)}
+            onChange={(event) => {
+              const others = ticks.ticked.filter((code) => code !== addOn.code);
+              ticks.onTicked(event.target.checked ? [...others, addOn.code] : others);
+            }}
+          />
+        ))}
+      </ChoiceGroup>
+    </div>
   );
 }
 
 /**
- * What is booked: the kind of visit, a card each; dye, where offered; the service or hair system; a word where it is
+ * What is booked: the kind of visit, a card each; add-ons, where offered; the service or hair system; a word where it is
  * not recommended.
  */
 export function WhatIsBooked(props: {
@@ -109,8 +114,8 @@ export function WhatIsBooked(props: {
    * they are, but none can be chosen, dimming once the read is seen to take a while.
    */
   reading: Reading;
-  /** Null where no dye is offered with the visit. */
-  dye: DyeTick | null;
+  /** Null where no add-on is offered with the visit. */
+  addOns: AddOnTicks | null;
   onChoice: (choice: Choice) => void;
   onTier: (tier: string) => void;
 }) {
@@ -134,7 +139,7 @@ export function WhatIsBooked(props: {
           </ChoiceCard>
         ))}
       </div>
-      {props.dye !== null && !otherKind && <DyeBox tick={props.dye} offered={offered} busy={busy} />}
+      {props.addOns !== null && !otherKind && <AddOnBoxes ticks={props.addOns} offered={offered} busy={busy} />}
       {offered.services.length > 1 && (
         <div inert={otherKind} className={otherKind && reading.slow ? styles.finding : undefined}>
           <Choose

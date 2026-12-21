@@ -62,12 +62,13 @@ function useHeld(on: boolean, asked: string): boolean {
 export function useAvailability(
   clientId: string,
   choice: Choice,
-  { tier, from, dyed }: { tier: string | undefined; from: string | undefined; dyed: boolean },
+  { tier, from, addOns }: { tier: string | undefined; from: string | undefined; addOns: readonly string[] },
 ) {
   const [round, setRound] = useState(0);
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const kind = kindOf(choice);
-  const asked = `${choice}|${tier ?? ""}|${from ?? ""}|${String(dyed)}|${String(round)}`;
+  const codes = addOns.join(",");
+  const asked = `${choice}|${tier ?? ""}|${from ?? ""}|${codes}|${String(round)}`;
   const load = useCallback(
     () =>
       clientsApi
@@ -78,11 +79,11 @@ export function useAvailability(
           ...(from === undefined ? {} : { from }),
           // A one visit is held for its consultation and its fit: its times are its own.
           ...(choice === "one_visit" ? { one_visit: "true" as const } : {}),
-          // With dye, each time is held for its minutes too.
-          ...(dyed ? { dye: "true" as const } : {}),
+          // With add-ons, each time is held for their minutes too.
+          ...(codes === "" ? {} : { add_ons: codes }),
         })
         .then((answer) => (answer.ok ? { ...answer, body: { ...answer.body, asked, askedKind: kind } } : answer)),
-    [clientId, kind, choice, tier, from, dyed, asked],
+    [clientId, kind, choice, tier, from, codes, asked],
   );
   const [loaded, retry] = useLoad(load);
   const finding = loaded.state === "loaded" && loaded.value.asked !== asked;

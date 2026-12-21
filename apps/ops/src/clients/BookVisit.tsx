@@ -59,14 +59,19 @@ const shownRefusal = (failed: string | null, choice: Choice, offered: VisitAvail
 /** "Wed 23 Sep, 9 am": when the link closes. */
 const whenOf = (instant: string) => `${shortDate(indiaDate(instant))}, ${indiaClock(instant)}`;
 
-/** What the foot says is paid: dye, where ticked, adds its price to the visit's. */
-function payLine(choice: Choice, offered: VisitAvailability, { covered, dyed }: { covered: boolean; dyed: boolean }) {
+/** What the foot says is paid: each add-on ticked adds its price to the visit's. */
+function payLine(
+  choice: Choice,
+  offered: VisitAvailability,
+  { covered, addOns }: { covered: boolean; addOns: readonly string[] },
+) {
   if (covered) return copy.pays.covered;
   if (choice === "one_visit") return copy.pays.oneVisit;
   if (offered.pays === "credit") return copy.pays.credit(offered.credits - 1);
   if (offered.pays === "nothing") return copy.pays.nothing;
   const visit = offered.services.find((service) => service.tier === offered.service.tier)?.price.amount ?? 0;
-  const price = visit + (dyed ? (offered.dye?.price.amount ?? 0) : 0);
+  const added = offered.add_ons.filter((addOn) => addOns.includes(addOn.code));
+  const price = added.reduce((sum, addOn) => sum + addOn.price.amount, visit);
   return offered.pays === "at_visit" ? copy.pays.atVisit(rupees(price)) : copy.pays.link(rupees(price));
 }
 
@@ -74,9 +79,11 @@ function payLine(choice: Choice, offered: VisitAvailability, { covered, dyed }: 
 const footLine = (choice: Choice, prefill: Prefill, offered: VisitAvailability, paid: Parameters<typeof payLine>[2]) =>
   replacesLine(choice, prefill) + payLine(choice, offered, paid);
 
-/** Dye is ticked where it is offered with the visit chosen: never with a demo alone. */
-const dyeOffered = (choice: Choice, offered: VisitAvailability) =>
-  kindOf(choice) !== "consultation" && offered.dye !== null;
+/** The add-ons ticked that the visit chosen offers; null where it offers none, as a demo alone never does. */
+const tickedOffered = (choice: Choice, offered: VisitAvailability, ticked: readonly string[]) =>
+  kindOf(choice) === "consultation" || offered.add_ons.length === 0
+    ? null
+    : ticked.filter((code) => offered.add_ons.some((addOn) => addOn.code === code));
 
 /** What came of the booking: booked, on its way, or a link sent and the slot held until it closes. */
 function outcomeOf(booked: VisitBooked): string {
@@ -200,7 +207,7 @@ function visitOf(chosen: {
   technician: string;
   code: string;
   covers: string;
-  dyed: boolean;
+  addOns: readonly string[];
 }): VisitToBook {
   const takesCode = kindOf(chosen.choice) !== "consultation" && chosen.covers === "";
   return {
@@ -215,7 +222,7 @@ function visitOf(chosen: {
     ...(chosen.choice === "one_visit" ? { one_visit: true } : {}),
     ...(takesCode && chosen.code.trim() !== "" ? { code: chosen.code.trim() } : {}),
     ...(chosen.covers === "" ? {} : { covers: chosen.covers }),
-    ...(chosen.dyed ? { dye: true } : {}),
+    ...(chosen.addOns.length === 0 ? {} : { add_ons: [...chosen.addOns] }),
   };
 }
 
@@ -268,7 +275,7 @@ function remakeAndCode(offered: VisitAvailability, covers: string, choice: Choic
   return { cover, takesCode: kindOf(choice) !== "consultation" && cover === "" };
 }
 
-/** What ops have asked of the booking so far: the kind, the fortnight, the slot picked, a code, a free remake and dye. */
+/** What ops have asked of the booking so far: the kind, the fortnight, the slot picked, a code, a free remake, add-ons. */
 function useAsked(prefill: Prefill) {
   const [choice, setChoice] = useState<Choice>(prefill.choice);
   const [from, setFrom] = useState<string | undefined>(prefill.date);
@@ -276,8 +283,8 @@ function useAsked(prefill: Prefill) {
   const [picked, setPicked] = useState<Picked>({ tier: undefined, ...asked, start: undefined, technician: "" });
   const [code, setCode] = useState(prefill.code ?? "");
   const [covers, setCovers] = useState(prefill.covers ?? "");
-  const [dyed, setDyed] = useState(false);
-  return { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers, dyed, setDyed };
+  const [addOns, setAddOns] = useState<readonly string[]>([]);
+  return { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers, addOns, setAddOns };
 }
 
 /** A discount code's box, once asked for or handed on; until then, the way to ask for it. */
@@ -318,16 +325,12 @@ interface BookingDrawerProps extends BookedFor {
  * It stays open as the booking is sent: left then, a visit would be booked with ops never told, and booked again.
  */
 function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismiss }: BookingDrawerProps) {
-  const { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers, ...dye } =
+  const { choice, setChoice, from, setFrom, picked, setPicked, code, setCode, covers, setCovers, ...ticks } =
     useAsked(prefill);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const asked = useNameAsked(name, busy);
-  const { loaded, retry, refuse, reading } = useAvailability(clientId, choice, {
-    tier: picked.tier,
-    from,
-    dyed: dye.dyed,
-  });
+  const { loaded, retry, refuse, reading } = useAvailability(clientId, choice, { tier: picked.tier, from, ...ticks });
   const frame = { titleId: TITLE_ID, title: copy.title(calledOf(name, mobile)), close: busy ? null : CLOSE, onDismiss };
 
   const choose = (next: Partial<Picked>) => {
@@ -348,7 +351,7 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
   const chosen = picked.start !== undefined || picked.window !== undefined ? (start?.starts_at ?? null) : null;
   const { cover, takesCode } = remakeAndCode(offered, covers, choice);
   const refused = shownRefusal(failed, choice, offered);
-  const dyed = dye.dyed && dyeOffered(choice, offered);
+  const addOns = tickedOffered(choice, offered, ticks.addOns);
 
   const book = () =>
     once(async () => {
@@ -356,7 +359,7 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
       if (!asked.isReady()) return;
       setFailed(null);
       const visit = { clientId, name: asked.typed, choice, tier: offered.service.tier, window, technician, code };
-      const at = { date: day.date, startsAt: start.starts_at, covers: cover, dyed };
+      const at = { date: day.date, startsAt: start.starts_at, covers: cover, addOns: addOns ?? [] };
       const answer = await clientsApi.bookVisit(visitOf({ ...visit, ...at }));
       if (answer.ok) onBooked(answer.body, asked.typed);
       // A start refused as taken is not offered again here, and the days are read afresh for what is free now.
@@ -376,7 +379,11 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
       }}
       foot={
         <BookFoot
-          line={reading.slow ? copy.loading : footLine(choice, prefill, offered, { covered: cover !== "", dyed })}
+          line={
+            reading.slow
+              ? copy.loading
+              : footLine(choice, prefill, offered, { covered: cover !== "", addOns: addOns ?? [] })
+          }
           day={day?.date}
           chosen={chosen}
           busy={busy}
@@ -390,7 +397,7 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
         offered={offered}
         busy={busy}
         reading={reading}
-        dye={dyeOffered(choice, offered) ? { checked: dyed, free: cover !== "", onDye: dye.setDyed } : null}
+        addOns={addOns && { ticked: addOns, free: cover !== "", onTicked: ticks.setAddOns }}
         onChoice={(next) => {
           setChoice(next);
           choose({ tier: undefined, start: undefined });
