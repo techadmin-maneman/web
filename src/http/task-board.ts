@@ -49,25 +49,30 @@ function figuresOf(c: Context<AppEnv>, inputs: OpsInputs) {
 /**
  * Does an action that may clear some of one client's tasks, and writes an exit for each it cleared, how it says and by
  * whoever did it (docs/decisions/0432-task-exits.md): their whole board, every group and place, read before and after.
+ * One about nobody known clears nothing of anyone's.
  */
 export async function clearingTasks<T>(
   c: Context<AppEnv>,
-  cleared: { readonly person: string; readonly how: TaskExitHow; readonly by?: string | null },
+  cleared: {
+    readonly person: string | null;
+    readonly how: TaskExitHow;
+    readonly by?: string | null;
+    readonly reason?: string | null;
+  },
   work: () => Promise<T>,
 ): Promise<T> {
+  const { person } = cleared;
+  if (person === null) return work();
   const inputs = await opsInputs(c);
   const read = () =>
-    outstandingTasks(c.env.DB, c.var.deps.now(), inputs.taskSlaHours, {
-      ...figuresOf(c, inputs),
-      person: cleared.person,
-    });
+    outstandingTasks(c.env.DB, c.var.deps.now(), inputs.taskSlaHours, { ...figuresOf(c, inputs), person });
   const before = await read();
   const done = await work();
   const after = await read();
   const now = c.var.deps.now();
   const gone = tasksGone(before.tasks, after.tasks, { now, lapseDays: inputs.taskLapseDays });
   const by = cleared.by === undefined ? exitActorOf(actorOf(c)) : cleared.by;
-  await recordTaskExits(c.env.DB, gone, { how: cleared.how, by, at: now });
+  await recordTaskExits(c.env.DB, gone, { how: cleared.how, by, at: now, reason: cleared.reason ?? null });
   return done;
 }
 

@@ -11,6 +11,7 @@ import { callerAccess, permits } from "../../http/staff-access.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { cityOf } from "../../domain/clients/places.ts";
 import { callerAccessOf } from "../../domain/ops/staff.ts";
+import { recordTaskExits } from "../../domain/ops/task-exits.ts";
 import {
   cityKnown,
   clientToWriteAbout,
@@ -181,7 +182,8 @@ export function registerOpsStaffTasks(app: App): void {
     if (department === null) return refuse(c, "not_found");
     const group = staffTaskGroup(department);
     if (!(await permits(c, taskNeed(group, "act")))) return refuse(c, "not_permitted");
-    if ((await taskOnTheBoard(c, { group, id })) === null) return refuse(c, "not_found");
+    const task = await taskOnTheBoard(c, { group, id });
+    if (task === null) return refuse(c, "not_found");
 
     const now = c.var.deps.now();
     const done = await markStaffTaskDone(c.env.DB, id, {
@@ -196,6 +198,8 @@ export function registerOpsStaffTasks(app: App): void {
         detail: { group },
       },
     });
-    return done ? c.body(null, 204) : refuse(c, "not_found");
+    if (!done) return refuse(c, "not_found");
+    await recordTaskExits(c.env.DB, [task], { how: "done", by: staff.id, at: now });
+    return c.body(null, 204);
   });
 }

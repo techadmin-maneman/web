@@ -108,6 +108,15 @@ describe("POST /api/tasks/{group}/{id}/close", () => {
         detail: JSON.stringify({ group: "partial_visit" }),
       },
     ]);
+    const exit = await env.DB.prepare(
+      "SELECT task_group, subject_id, how, reason, closed_by, closed_at FROM task_exits",
+    ).all();
+    expect(exit.results).toEqual([
+      {
+        ...{ task_group: "partial_visit", subject_id: VISIT, how: "closed", reason: WHY },
+        ...{ closed_by: "ops@localhost", closed_at: NOW.toISOString() },
+      },
+    ]);
   });
 
   it("refuses to close one without a reason, or with more than a sentence or two", async () => {

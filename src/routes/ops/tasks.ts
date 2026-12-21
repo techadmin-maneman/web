@@ -21,6 +21,7 @@ import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
 import { staffMemberOf } from "../../http/audit.ts";
 import { closeTask } from "../../domain/ops/task-closures.ts";
+import { recordTaskExits } from "../../domain/ops/task-exits.ts";
 import { failClaimedPiece } from "../../domain/inventory/piece-failures.ts";
 import { assignTask, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
 import { overdueCount, type Task } from "../../domain/ops/tasks.ts";
@@ -317,7 +318,8 @@ function registerClose(app: App): void {
     const staff = staffMemberOf(c);
     if (staff === null) return noMemberOfStaff(c);
     if (faultMisplaced(key, failure)) return refuse(c, "invalid_request", ["failure_reason"]);
-    if ((await taskOnTheBoard(c, key)) === null) return refuse(c, "not_found");
+    const task = await taskOnTheBoard(c, key);
+    if (task === null) return refuse(c, "not_found");
 
     const now = c.var.deps.now();
     const refused = await faultRefused(key, failure, c.env.DB, { actor: staff, requestId, now });
@@ -336,6 +338,7 @@ function registerClose(app: App): void {
         detail: { group: key.group },
       },
     });
+    await recordTaskExits(c.env.DB, [task], { how: "closed", by: staff.id, at: now, reason });
     return c.body(null, 204);
   });
 }

@@ -88,6 +88,10 @@ describe("a task written by hand", () => {
     expect((await done(CARE, id)).status).toBe(404);
     const row = await env.DB.prepare("SELECT done_by FROM staff_tasks WHERE id = ?1").bind(id).first("done_by");
     expect(row).toBe(CARE);
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "staff_task_customer_care", subject_id: id, how: "done", closed_by: CARE },
+    ]);
   });
 
   it("lapses off the board counting from when it is due, not from when it was written", async () => {
