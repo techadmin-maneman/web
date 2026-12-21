@@ -268,6 +268,8 @@ export const home = {
         `Your technician can add it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)} more. Nothing to pay.`,
       ),
     sent: "We’ve sent the link on WhatsApp too.",
+    /** A yes refused because the technician changed the price meanwhile: the card now shows the new one. */
+    repriced: "The price has just changed. This is what it costs now.",
     paid: "Paid.",
     free: "Agreed. Nothing to pay.",
   },

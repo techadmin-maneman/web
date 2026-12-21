@@ -128,7 +128,7 @@ test("one card's yes on its way holds up no other, and one refused reads Home ag
   await expect(agree(page, "Scalp care")).not.toHaveAttribute("aria-busy", "true");
   await agree(page, "Scalp care").click();
   await expect(card(page, "Scalp care")).toContainText(copy.now(20, "Rs. 900"));
-  await expect(card(page, "Scalp care").getByRole("alert")).toHaveText(line.failed);
+  await expect(card(page, "Scalp care").getByRole("alert")).toHaveText(copy.repriced);
   letGo();
   await expect(card(page, "Dye")).toContainText(copy.sent);
   await expect(agree(page, "Scalp care")).toBeEnabled();
