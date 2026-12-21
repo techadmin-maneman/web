@@ -438,6 +438,23 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("dialog", { name: words.columns })).toBeVisible();
   });
 
+  test("keeps Columns where it stands at every level, the order on a line beneath the tools", async ({ page }) => {
+    await open(page);
+    const panel = brought(page);
+    const columns = panel.getByRole("button", { name: words.columns });
+    const levels = panel.getByRole("radiogroup", { name: words.rows });
+    const topOf = async (target: Locator) => (await target.boundingBox())?.y ?? -1;
+    const atChannels = await topOf(columns);
+    const firstCard = await topOf(panel.getByRole("listitem").first());
+    await levels.getByRole("radio", { name: words.levels.ad }).click();
+    const order = panel.getByRole("combobox", { name: sorts.sortBy });
+    await expect(order).toBeVisible();
+    expect(await topOf(columns)).toBe(atChannels);
+    expect(await topOf(order)).toBeGreaterThan(atChannels + ((await columns.boundingBox())?.height ?? 0) - 1);
+    // Only the order's own line comes between the tools and the cards.
+    expect(await topOf(panel.getByRole("listitem").first())).toBeGreaterThan(firstCard);
+  });
+
   test("sorts the flat list by any column shown, and opens a channel by a finger's square", async ({ page }) => {
     await open(page);
     const panel = brought(page);

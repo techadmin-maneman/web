@@ -156,10 +156,11 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 .end {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
   margin-left: auto;
+}
+/* A phone's order of a flat list: a line of its own beneath the tools, so Columns stays where it stands at every level. */
+.sortLine {
+  flex-basis: 100%;
 }
 .under {
   margin: 0;

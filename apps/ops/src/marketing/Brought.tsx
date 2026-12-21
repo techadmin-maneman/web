@@ -341,9 +341,13 @@ export function Brought(props: { rows: Rows; then: string | null; note?: ReactNo
         <Segmented label={copy.brought.rows} options={LEVELS} value={b.level} onChange={b.setLevel} />
         {shown.compare && then !== null && <p className={s.under}>{copy.brought.under(then)}</p>}
         <span className={s.end}>
-          {phone && b.level !== "open" && <PhoneSort b={b} />}
           <ColumnsPanel b={b} then={then} />
         </span>
+        {phone && b.level !== "open" && (
+          <div className={s.sortLine}>
+            <PhoneSort b={b} />
+          </div>
+        )}
       </div>
       {note}
       {phone ? <Cards b={shown} rows={rows} onPeople={onPeople} /> : <Grid b={shown} rows={rows} onPeople={onPeople} />}
