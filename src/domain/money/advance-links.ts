@@ -47,8 +47,16 @@ export interface AdvanceAsked {
 /** In SQL, the payment `p` an advance that still counts: captured, and nothing of it given back or on its way. */
 const KEPT_ADVANCE = `p.kind = 'advance' AND p.status = 'captured' AND ${GIVEN_BACK} = 0`;
 
+/**
+ * In SQL over the advance link `a`, a hold not yet booked that a payment may land on is priced net of it: at Checkout,
+ * paid, or sent by link. Booking that hold takes it. An unpaid one the client's next hold lets go does not.
+ */
+const ON_A_HOLD = `EXISTS (SELECT 1 FROM slot_holds h
+  WHERE h.person_id = a.person_id AND h.advance_link_id = a.id AND h.state = 'held'
+    AND (h.razorpay_order_id IS NOT NULL OR h.confirmed_at IS NOT NULL OR h.pay_by_link = 1))`;
+
 /** In SQL over the advance link `a`, a kept advance not yet taken off a fit's price. */
-const UNUSED_ADVANCE = `a.fit_id IS NULL AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})`;
+const UNUSED_ADVANCE = `a.fit_id IS NULL AND NOT ${ON_A_HOLD} AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})`;
 
 /**
  * In SQL over ?1 the person and ?2 the time, whether one of their advances is open, or paid and kept until the fit it
@@ -108,11 +116,11 @@ export async function advanceForVisit(
 
 /**
  * In SQL over `advance` (null for none) and `visit`, whether a price net of that advance may be written for the visit:
- * the advance is still kept and on no other fit.
+ * the advance is still kept, and on no other fit or hold.
  */
 export const advanceStillFor = (advance: string, visit: string) =>
   `(${advance} IS NULL OR EXISTS (SELECT 1 FROM advance_links a WHERE a.id = ${advance}
-     AND (a.fit_id IS NULL OR a.fit_id = ${visit})
+     AND (a.fit_id IS NULL OR a.fit_id = ${visit}) AND NOT ${ON_A_HOLD}
      AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})))`;
 
 /** A one visit's price after its code and less the kept advance it is net of. */

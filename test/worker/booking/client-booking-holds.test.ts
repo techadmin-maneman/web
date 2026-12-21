@@ -373,6 +373,26 @@ describe("POST /api/holds", () => {
     expect(named).toBe(advance.id);
   });
 
+  it("holds a second first fit at its full price while a hold at Checkout is net of the advance, not while one is unpaid", async () => {
+    const lead = await client(true);
+    await essential();
+    await anAdvance({ person_id: lead.id, amount_ex_gst: 600_000, gst_percent: 0 });
+    const wednesday = { type: "first_fit", tier: "essential", date: "2026-09-24", window: "morning" } as const;
+    const unpaid = await (await hold(lead, wednesday)).json<{ id: string }>();
+    // A new hold lets the unpaid one go, so it is net of the advance again.
+    const again = await hold(lead, { ...wednesday, date: "2026-09-25" });
+    expect(await again.json()).toMatchObject({ price: { amount: 2_400_000 } });
+    const atCheckout = await env.DB.prepare(
+      "UPDATE slot_holds SET razorpay_order_id = 'order_net' WHERE person_id = ?1 AND state = 'held' AND id <> ?2",
+    )
+      .bind(lead.id, unpaid.id)
+      .run();
+    expect(atCheckout.meta.changes).toBe(1);
+
+    const second = await hold(lead, { ...wednesday, date: "2026-09-28" });
+    expect(await second.json()).toMatchObject({ price: { amount: 3_000_000 } });
+  });
+
   // The horizon is ops' to set, 45 days from tomorrow to begin with (docs/decisions/0086-the-next-visit-is-offered.md).
   it("carries a first fit's late fee, and refuses a day past the 45 days from tomorrow", async () => {
     const lead = await client(true);
