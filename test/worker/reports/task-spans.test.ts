@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { careCaseRows } from "../../../src/domain/analytics/care-cases.ts";
 import { recordTaskSpans } from "../../../src/domain/ops/task-spans.ts";
 import type { Task } from "../../../src/domain/ops/tasks.ts";
+import { createLogger } from "../../../src/log.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
 import { client } from "../clients.ts";
 import { NOW } from "../helpers.ts";
@@ -26,7 +27,7 @@ const task = (group: TaskGroup, id: string, person: string | null): Task => ({
 
 const board = (tasks: Task[], truncated = false) => ({ tasks, truncated });
 const LATER = new Date("2026-09-21T08:30:00Z");
-const look = (now: Date) => ({ now, lapseDays: 60 });
+const look = (now: Date) => ({ now, lapseDays: 60, log: createLogger() });
 
 const spans = async () =>
   (

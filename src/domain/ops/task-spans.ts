@@ -5,6 +5,7 @@
 
 import { exitStatement, HIDDEN_BESIDE_ANOTHER, taskCitySql } from "./task-exits.ts";
 import type { Task } from "./tasks.ts";
+import type { Logger } from "../../log.ts";
 import { hasLapsed, lapsesFrom } from "../../policy/tasks.ts";
 
 /** New spans a night, in one statement; any more open the night after, each from its own start. */
@@ -61,13 +62,28 @@ function unexited(gone: readonly OpenSpan[], tasks: readonly Task[]): OpenSpan[]
 }
 
 /**
+ * Writes the look's exits in a batch of their own; false where they fail, which fails nothing of the spans. A task
+ * lapsed is found again the next night; one gone keeps no exit.
+ */
+async function exitsWritten(db: D1Database, statements: () => D1PreparedStatement[], log: Logger): Promise<boolean> {
+  try {
+    const exits = statements();
+    if (exits.length > 0) await db.batch(exits);
+    return true;
+  } catch (error) {
+    log.warn("task_exits_not_written", { writer: "look", error: error instanceof Error ? error.name : "unknown" });
+    return false;
+  }
+}
+
+/**
  * Brings the spans up to the board, and writes the exits no action did. A board cut short at its read cap may be
- * missing tasks still open, so then no span is closed.
+ * missing tasks still open, so then no span is closed. The exits go first, so a span closes after its exit is written.
  */
 export async function recordTaskSpans(
   db: D1Database,
   board: { readonly tasks: readonly Task[]; readonly truncated: boolean },
-  look: { readonly now: Date; readonly lapseDays: number },
+  look: { readonly now: Date; readonly lapseDays: number; readonly log: Logger },
 ): Promise<{ readonly opened: number; readonly closed: number; readonly lapsed: number }> {
   const { now } = look;
   const { results: open } = await db.prepare(HELD).all<OpenSpan>();
@@ -83,6 +99,17 @@ export async function recordTaskSpans(
   const gone = board.truncated
     ? []
     : open.filter((span) => !onBoard.has(identity(span.task_group, span.subject_id, span.episode)));
+  const wrote = await exitsWritten(
+    db,
+    () => {
+      const exits = unexited(gone, tasks).map((span) => ({ span: span.id, exit: crypto.randomUUID() }));
+      return [
+        ...(lapsed.length > 0 ? [exitStatement(db, lapsed, { how: "lapsed", by: null, at: now })] : []),
+        ...(exits.length > 0 ? [db.prepare(GONE_EXITS).bind(JSON.stringify(exits), now.toISOString())] : []),
+      ];
+    },
+    look.log,
+  );
   const statements: D1PreparedStatement[] = [];
   if (fresh.length > 0) {
     const spans = fresh.map((task) => ({
@@ -95,9 +122,6 @@ export async function recordTaskSpans(
     }));
     statements.push(db.prepare(OPEN).bind(JSON.stringify(spans)));
   }
-  if (lapsed.length > 0) statements.push(exitStatement(db, lapsed, { how: "lapsed", by: null, at: now }));
-  const exits = unexited(gone, tasks).map((span) => ({ span: span.id, exit: crypto.randomUUID() }));
-  if (exits.length > 0) statements.push(db.prepare(GONE_EXITS).bind(JSON.stringify(exits), now.toISOString()));
   if (gone.length > 0) {
     statements.push(
       db
@@ -106,5 +130,5 @@ export async function recordTaskSpans(
     );
   }
   if (statements.length > 0) await db.batch(statements);
-  return { opened: fresh.length, closed: gone.length, lapsed: lapsed.length };
+  return { opened: fresh.length, closed: gone.length, lapsed: wrote ? lapsed.length : 0 };
 }

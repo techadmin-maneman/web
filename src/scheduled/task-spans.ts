@@ -22,6 +22,6 @@ export async function taskSpansJob({ env, deps, log, inputs, config }: CronConte
     lapseDays: taskLapseDays,
   };
   const board = await outstandingTasks(env.DB, now, taskSlaHours, scope);
-  const { opened, closed, lapsed } = await recordTaskSpans(env.DB, board, { now, lapseDays: taskLapseDays });
+  const { opened, closed, lapsed } = await recordTaskSpans(env.DB, board, { now, lapseDays: taskLapseDays, log });
   if (opened + closed + lapsed > 0) log.info("task_spans_recorded", { opened, closed, lapsed });
 }

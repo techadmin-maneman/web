@@ -31,7 +31,7 @@ const board = (tasks: Task[]) => ({ tasks, truncated: false });
 const OPENED = new Date("2026-09-19T05:00:00Z");
 const CLEARED = new Date("2026-09-20T06:15:00Z");
 const LOOKED = new Date("2026-09-20T07:26:00Z");
-const look = (now: Date) => ({ now, lapseDays: 60 });
+const look = (now: Date) => ({ now, lapseDays: 60, log: createLogger() });
 
 const exits = async () =>
   (
@@ -137,6 +137,23 @@ describe("an exit written by the look", () => {
     expect(await recordTaskSpans(env.DB, board([old]), look(LOOKED))).toEqual({ opened: 0, closed: 0, lapsed: 0 });
     expect(await recordTaskSpans(env.DB, board([]), look(LOOKED))).toEqual({ opened: 0, closed: 1, lapsed: 0 });
     expect(await exits()).toHaveLength(1);
+  });
+
+  it("that fails to write fails nothing of the spans", async () => {
+    const logs = captureLogs();
+    await recordTaskSpans(env.DB, board([task("first_fit_to_book", "p-rohit", "p-rohit")]), look(OPENED));
+    const failing = {
+      prepare: (sql: string) => env.DB.prepare(sql.replace("INSERT INTO task_exits", "INSERT INTO task_exits_away")),
+      batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+    } as D1Database;
+
+    const fresh = task("lead_to_contact", "p-rohit", "p-rohit");
+    expect(await recordTaskSpans(failing, board([fresh]), look(LOOKED))).toEqual({ opened: 1, closed: 1, lapsed: 0 });
+
+    expect(await exits()).toEqual([]);
+    const { results: open } = await env.DB.prepare("SELECT task_group FROM task_spans WHERE closed_at IS NULL").all();
+    expect(open).toEqual([{ task_group: "lead_to_contact" }]);
+    expect(logs.lines()).toEqual([expect.objectContaining({ event: "task_exits_not_written", writer: "look" })]);
   });
 });
 
