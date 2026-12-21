@@ -49,6 +49,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/clients/{id}/address": "changed the address of {name}",
   "POST /api/clients/{id}/current-patch": "recorded the hair patch {name} wears",
   "POST /api/clients/{id}/address/suggestions": "looked up an address for {name}",
+  "POST /api/clients/{id}/advance-link": "sent an advance link to {name}",
   "POST /api/clients/{id}/alerts": "added an alert on {name}",
   "POST /api/clients/{id}/alerts/{alert_id}/take-off": "took an alert off {name}",
   "POST /api/clients/{id}/care-person": "changed the Care person of {name}",
