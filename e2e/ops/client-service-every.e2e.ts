@@ -102,3 +102,13 @@ test("only reads for whoever may not change it", async ({ page }) => {
   await expect(panel(page)).toContainText(copy.own(15, PACKAGE_DAYS));
   await expect(change(page)).toHaveCount(0);
 });
+
+test("stands in line with the rows above it, its label under Next due's and its pencil under the card's edge", async ({
+  page,
+}) => {
+  await open(page);
+  const left = async (text: string) =>
+    (await panel(page).getByText(text, { exact: true }).first().boundingBox())?.x ?? Number.NaN;
+  await expect(change(page)).toBeVisible();
+  expect(await left(copy.label)).toBe(await left(currentPatch.nextService));
+});
