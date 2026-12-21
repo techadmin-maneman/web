@@ -4,7 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { answer, CLIENT, CONSUMABLES, json, RECORD, SETTINGS, STOCK, TASKS, type OpsReply } from "./fixtures.ts";
-import { openClient, READ_RECORD, visitRow } from "./clients-fixtures.ts";
+import { NO_CUSTOM_ORDERS, openClient, READ_RECORD, RECORD_PATH, visitRow } from "./clients-fixtures.ts";
 import { open as openSettings } from "./settings-fixtures.ts";
 import { open as openTasks } from "./tasks-fixtures.ts";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
@@ -12,6 +12,7 @@ import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { foundUs } from "../../apps/ops/src/content/found-us.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
+import { customOrders } from "../../apps/ops/src/content/custom-orders.ts";
 
 const BOXES = "input:not([type=checkbox], [type=radio]), select, textarea";
 
@@ -223,3 +224,52 @@ test("a client's hair profile ends with its last row", async ({ page }) => {
   const ends = await rows.evaluateAll((all) => all.map((row) => row.getBoundingClientRect().bottom));
   expect((await placeOf(profile)).bottom - Math.max(...ends)).toBeLessThanOrEqual(1);
 });
+
+// On a phone a card's value too long for the line runs on in a column of its own beside its name, not beneath it.
+for (const width of [390, 360]) {
+  test(`a custom order's long status stays on its name's line at ${String(width)} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const free = {
+      ...NO_CUSTOM_ORDERS,
+      orders: [
+        {
+          id: "co-1",
+          number: 12,
+          product: "essential",
+          base_width_in: 7.5,
+          base_length_in: 9,
+          colour: "1B",
+          grey_percent: 30,
+          density_percent: 120,
+          note: null,
+          supplier_id: "sup-1",
+          supplier_price: 15000,
+          currency: "USD",
+          amount: 0,
+          promised_on: "2027-10-20",
+          status: "paid" as const,
+          short_url: null,
+          link_sent_at: null,
+          paid_at: "2027-09-22T05:12:00.000Z",
+          paid_by: "free" as const,
+          po_number: 31,
+          po_id: "po-31",
+          piece_at: null,
+          refund_reason: null,
+          raised_at: "2027-09-22T05:12:00.000Z",
+        },
+      ],
+    } satisfies OpsReply<"/api/clients/{id}/custom-orders">;
+    await openClient(page, `/clients/${CLIENT.id}/pieces`, { [`GET ${RECORD_PATH}/custom-orders`]: json(free) });
+    const status = page
+      .getByRole("region", { name: customOrders.title })
+      .getByRole("cell")
+      .filter({ hasText: customOrders.paidThus.free ?? "" });
+    const cell = await placeOf(status);
+    const value = await placeOf(status.locator("> span"));
+    // Its first line is the name's line, and every line of it stands clear of the name.
+    expect(value.y - cell.y).toBeLessThanOrEqual(8);
+    expect(value.x - cell.x).toBeGreaterThanOrEqual(40);
+    expect(value.right).toBeLessThanOrEqual(cell.right + 1);
+  });
+}
