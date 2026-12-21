@@ -327,6 +327,43 @@ describe("the client’s custom orders", () => {
     expect(button(copy.refundOpen)).toBeUndefined();
   });
 
+  it("cancels a free order while its purchase order is a draft, asked on a line beneath its row, and not once it is sent", async () => {
+    const free = {
+      ...ORDER,
+      status: "paid",
+      amount: 0,
+      paid_by: "free",
+      paid_at: ORDER.raised_at,
+      po_number: 43,
+      po_id: "po-43",
+    };
+    let shown: object = { ...BOOK, orders: [free] };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = { ...shown, orders: [{ ...free, status: "cancelled", paid_by: null }] };
+          return Response.json(shown);
+        },
+      ],
+    );
+    await show();
+    await press(copy.cancelOrder);
+    const ask = page.querySelector(`[role="group"][aria-label="${copy.cancelFreeAsk}"]`);
+    // The ask is a row of its own, beneath the order's, so the order's columns keep their width.
+    expect(ask?.closest("td")?.colSpan).toBe(5);
+    expect(button(copy.cancelOrder)).toBeUndefined();
+    await press(copy.cancelYes);
+    expect(posted.map((each) => each.path)).toEqual(["/api/custom-orders/co-1/cancel"]);
+    await settled();
+    expect(page.textContent).toContain(copy.statuses.cancelled);
+    expect(page.querySelector('[role="group"]')).toBeNull();
+
+    shown = { ...BOOK, orders: [{ ...free, status: "ordered" }] };
+    await show();
+    expect(button(copy.cancelOrder)).toBeUndefined();
+  });
+
   it("says so when their first fit stopped counting as paid while the drawer was open, and asks the price again", async () => {
     let shown: object = { ...BOOK, orders: [], first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
     serve(

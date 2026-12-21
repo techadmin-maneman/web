@@ -38,6 +38,8 @@ export const customOrders = {
   /** Asked before an order with its link out is cancelled: the link stops working. */
   cancelOrder: "Cancel order",
   cancelAsk: "Cancel this order? Its payment link stops working.",
+  /** Asked before a free order is cancelled while its purchase order is a draft: the draft goes with it. */
+  cancelFreeAsk: "Cancel this order? Its draft purchase order is cancelled too.",
   cancelYes: "Cancel the order",
   cancelling: "Cancelling…",
   cancelled: "Cancelled.",
