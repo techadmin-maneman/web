@@ -261,10 +261,12 @@ export const home = {
   addOns: {
     now: (minutes: number, amount: string) =>
       keptWhole(
-        `Your technician can add it now, about ${visitLength(minutes)} more. ${amount} with GST. You’ll get a payment link once you agree.`,
+        `Your technician can add it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)} more. ${amount} with GST. You’ll get a payment link once you agree.`,
       ),
     nowFree: (minutes: number) =>
-      keptWhole(`Your technician can add it now, about ${visitLength(minutes)} more. Nothing to pay.`),
+      keptWhole(
+        `Your technician can add it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)} more. Nothing to pay.`,
+      ),
     sent: "We’ve sent the link on WhatsApp too.",
     paid: "Paid.",
     free: "Agreed. Nothing to pay.",
