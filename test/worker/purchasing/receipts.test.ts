@@ -321,7 +321,8 @@ describe("a receipt against an order delivered to a stockroom", () => {
 
   it("lands nothing where the order was moved after the receipt read its place", async () => {
     const moved = racedBy(
-      () => env.DB.prepare("UPDATE purchase_orders SET delivery_place_id = 'central' WHERE id = ?1").bind(order.id).run(),
+      () =>
+        env.DB.prepare("UPDATE purchase_orders SET delivery_place_id = 'central' WHERE id = ?1").bind(order.id).run(),
       "INSERT INTO receipts",
     );
     const asked = {
