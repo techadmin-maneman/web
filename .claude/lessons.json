@@ -3185,6 +3185,48 @@
    "added": "2026-12-21",
    "ref": "eslint.config.ts",
    "automate": "lint"
+  },
+  {
+   "id": "M333",
+   "class": "templates",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a WhatsApp template that ends on a variable followed only by a full stop (MSG91 refuses it as ending on a variable); a closing bracket after it is accepted",
+   "source": "PR 12 #1141: MSG91 refused custom_order_refunded_v1 after the review passed",
+   "added": "2026-12-21",
+   "ref": "test/node/policy/approved-templates.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M334",
+   "class": "guards",
+   "triggers": [
+    "api",
+    "move"
+   ],
+   "check": "automated",
+   "text": "a new route file split from another imports that route's helpers: name it a part of the module (<module>.<part>.ts, a part the test knows) or move the helpers to the domain or http/; run route-imports by name whenever a src/routes file is added or renamed",
+   "source": "PR 12 #1141: CI unit tests (1 of 4) after the review passed",
+   "added": "2026-12-21",
+   "ref": "test/node/architecture/route-imports.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M335",
+   "class": "words",
+   "triggers": [
+    "messaging",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a new message kind that reaches the client app's inbox needs its title, line and page in apps/app/src/content/alerts.ts; run app-alert-words by name whenever MESSAGE_KINDS or the ClientAlert contract changes",
+   "source": "PR 12 #1141: CI unit tests (1 of 4) after the review passed",
+   "added": "2026-12-21",
+   "ref": "test/node/apps/app/app-alert-words.test.ts",
+   "automate": "test"
   }
  ]
 }
