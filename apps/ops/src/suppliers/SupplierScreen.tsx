@@ -5,7 +5,6 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { ButtonLink } from "@maneman/ui/Button";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { EmptyState } from "@maneman/ui/EmptyState";
 import { FigureGrid } from "@maneman/ui/FigureGrid";
 import { Stack } from "@maneman/ui/Layout";
 import { Note } from "@maneman/ui/Note";
@@ -26,7 +25,7 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { useAccess } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { useSaid } from "../lib/said.ts";
-import { ClaimsTable, DraftOrder, OrdersTable, purchasingApi, type Orders } from "../purchasing/index.ts";
+import { DraftOrder, OrdersTable, purchasingApi, SupplierClaimsTable, type Orders } from "../purchasing/index.ts";
 import { SUPPLIER_TABS, supplierPath, type SupplierTab } from "../route.ts";
 import { countryName } from "./country.ts";
 import { SupplierItems } from "./SupplierItems.tsx";
@@ -56,8 +55,12 @@ function headOf(supplier: Supplier): RecordHead {
   };
 }
 
-/** The supplier's name, standing and facts as the page's head, with Call and New order at its right. */
-function SupplierHead({ supplier, orders }: { supplier: Supplier; orders: Orders | null }) {
+/**
+ * The supplier's name, standing and facts as the page's head, with Call and New order at its right. New order stands
+ * from the start; its drawer waits for the orders read, or offers Try again where it was refused.
+ */
+function SupplierHead(props: { supplier: Supplier; orders: Loaded<Orders>; retry: () => void }) {
+  const { supplier } = props;
   useRecordTitle(supplier.name);
   useRecordHead(useMemo(() => headOf(supplier), [supplier]));
   const mayDraft = useAccess().mayCall("POST /api/purchase-orders");
@@ -69,17 +72,21 @@ function SupplierHead({ supplier, orders }: { supplier: Supplier; orders: Orders
           {clients.head.call}
         </ButtonLink>
       )}
-      {mayDraft && supplier.retired_at === null && orders !== null && (
+      {mayDraft && supplier.retired_at === null && (
         <DrawerButton icon={ACTION_ICONS.shoppingCart} primary label={po.draft.title}>
           {(close) => (
-            <DraftOrder
-              orders={orders}
-              chosen={supplier.id}
-              onDrafted={(_, words) => {
-                say(words);
-                close();
-              }}
-            />
+            <Read loaded={props.orders} retry={props.retry}>
+              {(orders) => (
+                <DraftOrder
+                  orders={orders}
+                  chosen={supplier.id}
+                  onDrafted={(_, words) => {
+                    say(words);
+                    close();
+                  }}
+                />
+              )}
+            </Read>
           )}
         </DrawerButton>
       )}
@@ -159,7 +166,7 @@ function TabBody(props: PageProps & { history: ReturnType<typeof useHistory> }) 
       <Read loaded={history.claims} retry={history.retryClaims}>
         {(claims) => (
           <Panel titleId="supplier-claims" title={copy.tabs.claims} count={claims.claims.length}>
-            <ClaimsTable claims={claims} supplierOf={null} onOpen={null} labelledBy="supplier-claims" />
+            <SupplierClaimsTable claims={claims} labelledBy="supplier-claims" />
           </Panel>
         )}
       </Read>
@@ -183,7 +190,7 @@ function SupplierPage({ supplier, suppliers, tab, onSaved }: PageProps) {
   const shown = tabs.includes(tab) ? tab : "items";
   return (
     <div className={styles.page}>
-      <SupplierHead supplier={supplier} orders={history.orders.state === "loaded" ? history.orders.value : null} />
+      <SupplierHead supplier={supplier} orders={history.orders} retry={history.retryOrders} />
       <div className={styles.main}>
         <div className={styles.tabsRoom}>
           <Tabs label={supplier.name} className={styles.tabs}>
@@ -221,11 +228,23 @@ function SupplierPage({ supplier, suppliers, tab, onSaved }: PageProps) {
   );
 }
 
+/** A link that names no supplier, as a gone client's page reads (../clients/Erase.tsx NoClient). */
+function NoSupplier() {
+  return (
+    <section className={styles.missing} aria-label={copy.missing}>
+      <h2 className={styles.missingName}>{copy.missing}</h2>
+      <OpsLink className={styles.missingBack} to="/suppliers">
+        {copy.find}
+      </OpsLink>
+    </section>
+  );
+}
+
 export function SupplierScreen({ supplierId, tab }: { supplierId: string; tab: SupplierTab }) {
   const [loaded, retry, setSuppliers] = useLoad(loadSuppliers);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={failedRequestId(loaded)} />;
   const supplier = loaded.value.suppliers.find((each) => each.id === supplierId);
-  if (supplier === undefined) return <EmptyState look="panel" line={copy.errors.not_found} />;
+  if (supplier === undefined) return <NoSupplier />;
   return <SupplierPage supplier={supplier} suppliers={loaded.value} tab={tab} onSaved={setSuppliers} />;
 }

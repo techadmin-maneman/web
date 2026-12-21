@@ -130,6 +130,10 @@ test("opens the claim a link names, as a supplier's page links each of its claim
   const claims = page.getByRole("region", { name: copy.claims.title });
   await expect(claims).toContainText(copy.claims.from("PO-0003"));
   await expect(claims.getByLabel(copy.claims.note)).toBeVisible();
+  await expect(claims.getByRole("button", { name: copy.claims.open("CL-0001") })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
 });
 
 test("narrows the claims to the days they were drafted on, and the pieces to the days they came back", async ({

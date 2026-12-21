@@ -747,6 +747,8 @@ export const settings = {
     /** Its page's tabs (../route.ts), and the panel of its record's rows beside them. */
     tabs: supplierTabNames,
     details: "Details",
+    /** A supplier's page whose link names none. */
+    missing: "No supplier at this link.",
     /** The page head's fact of its terms: "Payment terms 30 days". */
     termsFact: (terms: string) => keptWhole(`Payment terms ${terms}`),
     restore: "Restore",

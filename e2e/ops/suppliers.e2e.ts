@@ -225,6 +225,13 @@ test("asks a supplier registered in India what GST each item carries", async ({ 
   expect((await sent).postDataJSON()).toMatchObject({ consumable_code: "solvent", unit_price: 65_000, gst_percent: 5 });
 });
 
+test("offers New order before the supplier's orders are read, the drawer waiting for them", async ({ page }) => {
+  await open(page, { "GET /api/purchase-orders": () => new Promise<void>(() => undefined) });
+  await pageOf(page);
+  await page.getByRole("button", { name: purchasing.draft.title }).click();
+  await expect(page.getByRole("dialog", { name: purchasing.draft.title })).toBeVisible();
+});
+
 test("drafts a new order from a supplier's page with that supplier chosen", async ({ page }) => {
   const orders = {
     orders: [],

@@ -3,7 +3,7 @@
 
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
-import { TextButton, TextLink, textLinkLook } from "@maneman/ui/TextLink";
+import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
@@ -17,8 +17,8 @@ import { inCurrency } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { firstShown } from "@maneman/ui/words";
 import { useEffect, useState } from "react";
-import { rowId, rowPath, useTargetRow } from "@maneman/ui/target";
-import { OpsLink } from "../frame/Shell.tsx";
+import { rowId, useTargetRow } from "@maneman/ui/target";
+import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -44,36 +44,31 @@ const BOOKS = "first";
 
 const loadClaims = () => purchasingApi.claims();
 
-/** A claim's kind, as a link to it names it: "/purchasing#claim-…". */
-const CLAIM = "claim";
+/** How a link to one claim names it: "/purchasing#claim-…". */
+const CLAIM_ROW = rowId("claim", "");
 
 /** What a claim is worth: the credit given, else what was claimed at the order's price. */
-const worthOf = (claim: Claim): number => claim.credit_amount ?? claim.unit_price * claim.quantity;
+export const worthOf = (claim: Claim): number => claim.credit_amount ?? claim.unit_price * claim.quantity;
 
-const isOn = (claim: Claim): boolean => claim.state !== "rejected" && claim.state !== "withdrawn";
+export const isOn = (claim: Claim): boolean => claim.state !== "rejected" && claim.state !== "withdrawn";
 
 /** Where a claim stands in words: its outcome once settled, else its state. */
-const standingOf = (claim: Claim) =>
+export const standingOf = (claim: Claim) =>
   claim.outcome === null ? copy.claims.states[claim.state] : copy.claims.outcomes[claim.outcome];
 
 /** Where Books stands with a claim's vendor credit, in the words its badge reads. */
 const booksOf = (claim: Claim) => booksWords(claim.books);
 
-/** The claims' columns; no Supplier where `supplierOf` is null, as one supplier's own page lists its claims. */
-function columnsFor(supplierOf: ((id: string) => string) | null): readonly Column<Claim>[] {
+function columnsFor(supplierOf: (id: string) => string): readonly Column<Claim>[] {
   const [number, supplier, item, reason, status, books, drafted, value] = copy.claims.columns;
   return [
     { label: number, sort: (claim) => claim.number, width: "short" },
-    ...(supplierOf === null
-      ? []
-      : [
-          {
-            label: supplier,
-            sort: (claim: Claim) => supplierOf(claim.supplier_id),
-            choice: (claim: Claim) => supplierOf(claim.supplier_id),
-            width: "amount",
-          } satisfies Column<Claim>,
-        ]),
+    {
+      label: supplier,
+      sort: (claim) => supplierOf(claim.supplier_id),
+      choice: (claim) => supplierOf(claim.supplier_id),
+      width: "amount",
+    },
     { label: item, sort: (claim) => claim.name },
     {
       label: reason,
@@ -101,24 +96,17 @@ function columnsFor(supplierOf: ((id: string) => string) | null): readonly Colum
   ];
 }
 
-/** A claim's row; on a supplier's own page (no `onOpen`) its number opens it on Purchasing. */
-function ClaimRow(props: { claim: Claim; supplier: string | null; onOpen: (() => void) | null }) {
+function ClaimRow(props: { claim: Claim; supplier: string; opener: RowOpener }) {
   const { claim } = props;
   return (
     <tr>
       <RowHead>
-        {props.onOpen === null ? (
-          <OpsLink className={textLinkLook({ compact: true })} to={rowPath("/purchasing", CLAIM, claim.id)}>
-            {copy.claims.number(claim.number)}
-          </OpsLink>
-        ) : (
-          <TextButton compact aria-label={copy.claims.open(copy.claims.number(claim.number))} onClick={props.onOpen}>
-            {copy.claims.number(claim.number)}
-          </TextButton>
-        )}
+        <TextButton compact aria-label={copy.claims.open(copy.claims.number(claim.number))} {...props.opener(claim.id)}>
+          {copy.claims.number(claim.number)}
+        </TextButton>
         <CellDetail once={DRAFTED}>{plainDate(indiaDate(claim.drafted_at))}</CellDetail>
       </RowHead>
-      {props.supplier !== null && <td>{props.supplier}</td>}
+      <td>{props.supplier}</td>
       <td>
         {copy.claims.item(claim.name, claim.quantity, claim.piece_code)}
         {claim.piece_code !== null && (
@@ -148,20 +136,14 @@ function ClaimRow(props: { claim: Claim; supplier: string | null; onOpen: (() =>
   );
 }
 
-/**
- * The claims, open ones first; `onOpen` opens one beneath. Null lists one supplier's claims on its own page, labelled
- * by `labelledBy`, with no Supplier column, each number opening its claim on Purchasing.
- */
-export function ClaimsTable({
+function ClaimsTable({
   claims,
   supplierOf,
-  onOpen,
-  labelledBy = "claims",
+  opener,
 }: {
   claims: SupplierClaims;
-  supplierOf: ((id: string) => string) | null;
-  onOpen: ((id: string) => void) | null;
-  labelledBy?: string;
+  supplierOf: (id: string) => string;
+  opener: RowOpener;
 }) {
   const view = useTableView(claims.claims, columnsFor(supplierOf), {
     search: (claim) => `${copy.claims.number(claim.number)} ${claim.name} ${claim.piece_code ?? ""}`,
@@ -171,7 +153,7 @@ export function ClaimsTable({
     <>
       {claims.more && <Note>{firstShown(claims.claims.length)}</Note>}
       <Narrowing view={view} label={copy.claims.find} />
-      <TableScroll labelledBy={labelledBy}>
+      <TableScroll labelledBy="claims">
         <Table>
           <thead>
             <tr>
@@ -180,18 +162,7 @@ export function ClaimsTable({
           </thead>
           <tbody>
             {view.shown.map((claim) => (
-              <ClaimRow
-                key={claim.id}
-                claim={claim}
-                supplier={supplierOf === null ? null : supplierOf(claim.supplier_id)}
-                onOpen={
-                  onOpen === null
-                    ? null
-                    : () => {
-                        onOpen(claim.id);
-                      }
-                }
-              />
+              <ClaimRow key={claim.id} claim={claim} supplier={supplierOf(claim.supplier_id)} opener={opener} />
             ))}
           </tbody>
           {/* Of the whole list only: a total of one cut short would leave the rest out. */}
@@ -207,7 +178,7 @@ export function ClaimsTable({
 
 export function Claims({ orders }: { orders: Orders }) {
   const [loaded, retry, setClaims] = useLoad(loadClaims);
-  const [open, setOpen] = useState<string | null>(null);
+  const { open, setOpen, panelId, opener } = useRowPanel();
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const current = loaded.state === "loaded" ? loaded.value : null;
@@ -224,9 +195,9 @@ export function Claims({ orders }: { orders: Orders }) {
   const loadedClaims = current !== null;
   const target = useTargetRow(loadedClaims);
   useEffect(() => {
-    if (!loadedClaims || !target?.startsWith(rowId(CLAIM, ""))) return;
-    setOpen(target.slice(rowId(CLAIM, "").length));
-  }, [loadedClaims, target]);
+    if (!loadedClaims || !target?.startsWith(CLAIM_ROW)) return;
+    setOpen(target.slice(CLAIM_ROW.length));
+  }, [loadedClaims, target, setOpen]);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (current === null) return null;
@@ -236,9 +207,9 @@ export function Claims({ orders }: { orders: Orders }) {
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {current.claims.length > 0 && (
         <Panel titleId="claims" title={copy.claims.title}>
-          <ClaimsTable claims={current} supplierOf={supplierOf} onOpen={setOpen} />
+          <ClaimsTable claims={current} supplierOf={supplierOf} opener={opener} />
           {opened !== null && (
-            <div className={form.group}>
+            <div className={form.group} id={panelId}>
               <Note>
                 {copy.claims.number(opened.number)} · {copy.claims.from(copy.number(opened.order_number))}
                 {opened.note !== null && ` · ${opened.note}`}
