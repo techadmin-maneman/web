@@ -44,7 +44,7 @@ export const MONEY_TABLES: Readonly<Record<string, PersonalTable>> = {
       "updated_at",
     ],
     whyLeftOut:
-      "Our and Razorpay's keys, the visit it was sent from and the fit it was taken off, the price code, which the hair system's name says, its price before GST, and when Razorpay would not make it and who sent it, which are our own record.",
+      "Our and Razorpay's keys, the visit it was sent from and the fit it was taken off, the price code, which the hair patch's name says, its price before GST, and when Razorpay would not make it and who sent it, which are our own record.",
     erasure: {
       blanks: ["short_url"],
       why: "The payment link's address goes, and one still open is cancelled at Razorpay; the advance stays with the payment it took.",
