@@ -167,6 +167,8 @@ describe("the workers script", () => {
         'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, status));',
         'console.log("run", runs, process.argv.at(-1));',
         'console.log("waits", process.env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS);',
+        'console.log("budget", process.env.PLANNER_BUDGET, "connectors", process.env.ENABLE_CLAUDEAI_MCP_SERVERS);',
+        'console.log("strict", process.argv.includes("--strict-mcp-config"));',
         'if (process.env.PLANNER_HEADLESS !== "1" || process.argv[2] !== "-p") process.exit(1);',
       ]);
 
@@ -194,7 +196,15 @@ describe("the workers script", () => {
       expect(log).toContain("waits 1800000");
       for (const command of ["git push *:main", "git push *refs/heads/main*", ...api])
         expect(log).toContain(`,Bash(${command}),PowerShell(${command}),`);
-      expect(readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8")).toContain("run 2");
+      // Each run, the first and the one `wait` starts again, gets its budget and no MCP server.
+      const second = readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8");
+      expect(second).toContain("run 2");
+      for (const each of [log, second]) {
+        expect(each).toContain("budget 110000 connectors false");
+        expect(each).toContain("strict true");
+      }
+      expect(log).toContain(",Bash(claude *),PowerShell(claude *),");
+      expect(log).toContain(",RemoteTrigger");
     },
     LIMIT,
   );

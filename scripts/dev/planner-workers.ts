@@ -36,7 +36,8 @@ interface Run {
   stopped: boolean;
 }
 
-const MAX_RUNS = 8;
+/** Runs a worker may take before the master asks the owner: the budgets grow to 660k from run 31 (`runBudget`). */
+const MAX_RUNS = 40;
 const QUIET_MINUTES = 60;
 /**
  * What an unattended run is refused outright, whatever the machine's own settings allow: merging, pushing to main, the
@@ -73,12 +74,16 @@ const REFUSED = [
     "* restore*",
     "*--remote*",
   ].flatMap((rest) => [`npx wrangler ${rest}`, `wrangler ${rest}`]),
+  // A Claude Code started from the shell would load the MCP servers this run is kept from (`WORKER_ARGS`).
+  "claude *",
 ].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]);
 
 /**
  * Opus 5.5 (a 1M window): a worker hands over when it has added its run's budget (`runBudget`, passed as
- * PLANNER_BUDGET), measured by `~/.claude/scripts/context-used.mjs`. No MCP server, claude.ai's connectors included:
- * a worker needs none, each adds to every run's start, and some reach production (Razorpay, Books).
+ * PLANNER_BUDGET), measured by `~/.claude/scripts/context-used.mjs`. The run loads no MCP server: none from settings
+ * (`--strict-mcp-config`), none of claude.ai's connectors (ENABLE_CLAUDEAI_MCP_SERVERS in `start`), and it may not
+ * start another session that would (`claude` in the shell, a cloud task through RemoteTrigger). A worker needs none;
+ * each adds to every run's start, and some reach production (Razorpay, Books).
  */
 const WORKER_ARGS = [
   "-p",
@@ -93,7 +98,7 @@ const WORKER_ARGS = [
   "--output-format",
   "text",
   "--disallowedTools",
-  REFUSED.join(","),
+  [...REFUSED, "RemoteTrigger"].join(","),
 ];
 
 const CLAUDE = process.env.PLANNER_CLAUDE ?? "claude";
