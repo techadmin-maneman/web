@@ -187,7 +187,9 @@ test("never lets the last column showing go", async ({ page }) => {
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
   await expect(page.getByRole("checkbox", { checked: true })).toBeDisabled();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveAccessibleDescription(words.lastColumn);
-  await expect(page.getByText(words.lastColumn)).toBeVisible();
+  // In the window as it stands, not below its foot.
+  await expect(page.getByText(words.lastColumn)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: words.reset })).toBeInViewport({ ratio: 1 });
   await expect(heads(panel.getByRole("table"))).toHaveCount(2);
 });
 
@@ -200,6 +202,7 @@ test("keeps each person's columns after a reload, and goes back to how it was", 
   await expect(chooser).toBeVisible();
   await expect(page.getByRole("button", { name: words.reset })).toHaveCount(0);
   await chooser.getByRole("checkbox", { name: cols.booked }).check();
+  await expect(page.getByRole("button", { name: words.reset })).toBeInViewport({ ratio: 1 });
   await expect(heads(table)).toContainText([cols.booked]);
   await expect.poll(keptColumns(page)).toContain('"booked"');
   await page.reload();
