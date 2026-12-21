@@ -35,6 +35,7 @@ import { registerTechOwnPatch } from "./jobs.own-patch.ts";
 import { registerTechFitApproval } from "./jobs.fit-approval.ts";
 import { registerTechFitToday } from "./jobs.fit-today.ts";
 import { registerTechServiceInstead } from "./jobs.service-instead.ts";
+import { registerTechAddOns } from "./jobs.add-ons.ts";
 
 export function registerTechJobs(app: App): void {
   registerTechJobReads(app);
@@ -45,4 +46,5 @@ export function registerTechJobs(app: App): void {
   registerTechFitApproval(app);
   registerTechFitToday(app);
   registerTechServiceInstead(app);
+  registerTechAddOns(app);
 }

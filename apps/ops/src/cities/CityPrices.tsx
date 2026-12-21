@@ -27,12 +27,15 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { citiesApi } from "./cities-api.ts";
 
 const copy = cities.prices;
-type Item = CityPrice["item"];
+type Item = keyof typeof copy.items;
+/** A price's service as the list names it; an add-on's price, set through the API alone, by its item. */
+const itemName = (item: CityPrice["item"]): string =>
+  Object.hasOwn(copy.items, item) ? copy.items[item as Item] : item;
 // A first fit and a replacement are priced by a hair system and its service visit, so a city prices those instead.
 const ITEMS = (Object.keys(copy.items) as Item[]).filter((item) => item !== "first_fit" && item !== "replacement");
 
 function Withdraw({ price, onDone }: { price: CityPrice; onDone: () => Promise<void> }) {
-  const item = copy.items[price.item];
+  const item = itemName(price.item);
   return (
     <DeleteAction
       beside
@@ -50,19 +53,19 @@ function Withdraw({ price, onDone }: { price: CityPrice; onDone: () => Promise<v
   );
 }
 
-const serviceOf = (price: CityPrice) => `${copy.items[price.item]} · ${price.tier}`;
+const serviceOf = (price: CityPrice) => `${itemName(price.item)} · ${price.tier}`;
 
 /** Each column sorts; a city and a service each narrow the list. */
 const COLUMNS: readonly Column<CityPrice>[] = [
   { label: copy.columns.city, sort: (price) => price.city, choice: (price) => price.city, width: "short" },
-  { label: copy.columns.service, sort: serviceOf, choice: (price) => copy.items[price.item] },
+  { label: copy.columns.service, sort: serviceOf, choice: (price) => itemName(price.item) },
   { label: copy.columns.price, sort: (price) => price.amount, figure: true, width: "amount" },
   { label: copy.columns.gst, sort: (price) => price.gst_percent, figure: true, width: "count" },
   { label: copy.columns.from, sort: (price) => price.valid_from, width: "short" },
 ];
 
 /** The city prices listed: a first fit's or a replacement's own row, set before they were priced by parts, is read by nothing. */
-const listed = (cities: Cities) => cities.prices.filter((price) => (ITEMS as readonly Item[]).includes(price.item));
+const listed = (cities: Cities) => cities.prices.filter((price) => (ITEMS as readonly string[]).includes(price.item));
 
 function PriceTable({ cities, onDone }: { cities: Cities; onDone: () => Promise<void> }) {
   const mayWithdraw = useAccess().mayCall("DELETE /api/cities/{name}/prices/{item}/{tier}/{valid_from}");

@@ -42,6 +42,7 @@ const DECIDE: Readonly<Partial<Record<Group, string>>> = {
   leave_conflict: "Move in Dispatch",
   unassigned_visit: "Assign in Dispatch",
   visit_not_begun: "Open in Dispatch",
+  late_for_next_visit: "Open in Dispatch",
   visit_left_open: "Close in Dispatch",
   referral_review: "Decide in Referrals",
   no_show_decision: "Decide in Charges",
@@ -110,6 +111,7 @@ export const tasks = {
     // A group the board does not draw (docs/decisions/0249-schedule-kit-and-me.md).
     reschedule_request: "Technician asks to move",
     visit_not_begun: "Technician not arrived",
+    late_for_next_visit: "May be late for the next visit",
     visit_left_open: "Visit left open",
     unassigned_visit: "No technician",
     // Not drawn: a client wearing a recalled piece (docs/decisions/0187-recalls.md).
@@ -186,6 +188,7 @@ export const tasks = {
     move_unanswered: "Moved to another day, not yet answered",
     reschedule_request: "A technician asked to move a visit",
     visit_not_begun: "Past its start, no check-in",
+    late_for_next_visit: "An add-on runs into the next visit",
     visit_left_open: "Started, never closed",
     unassigned_visit: "Booked with no technician",
     recall_call: "Wearing a recalled hair patch",
@@ -408,6 +411,9 @@ export const tasks = {
     /** "Service visit 11:00 am · Imran", or the start alone where no technician is named. */
     visit_not_begun: (visit: string, technician: string) =>
       [visit, technician].filter((part) => part !== "").join(" · "),
+    /** "Service visit 11:30 am · Imran Qureshi may be 20 min late": tell the next client. */
+    late_for_next_visit: (visit: string, technician: string, minutes: number) =>
+      `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${String(minutes)} min ` : ""}late`,
     /** "Tue 22 Sep · nobody came", or "· not closed" for one begun: give the client a new time, or close it. */
     visit_left_open: (when: string, begun: boolean) => keptWhole(`${when} · ${begun ? "not closed" : "nobody came"}`),
     /** "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */

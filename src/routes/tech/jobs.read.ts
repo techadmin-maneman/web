@@ -125,6 +125,7 @@ export function registerTechJobReads(app: App): void {
         clientSignOff: c.var.config.settings.clientSignOff,
         paysOnline: takesPaymentsOnline(c.var.deps.payments),
         payBeforeFit: c.var.config.settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments),
+        horizon: inputs.nextVisitDays.horizon,
       }),
       jobSheet(c.env.DB),
       rulesOfVisit(c.env.DB, jobId),
@@ -147,6 +148,7 @@ export function registerTechJobReads(app: App): void {
         not_fitted_reasons: job.steps.includes("piece") ? [...sheet.notFittedReasons.items] : [],
         failure_reasons: type === "replacement" ? [...sheet.failureReasons.items] : [],
         consumables: await offeredForJob(c.env.DB, await serviceOfJob(c.env.DB, { id: job.id, type }), {
+          id: job.id,
           today: job.date,
           kit: technicianId,
         }),

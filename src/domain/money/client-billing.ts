@@ -40,14 +40,15 @@ interface InvoiceRow {
   invoice_issued_at: string | null;
 }
 
-// A one visit's link closes unpaid a set number of days after Razorpay made it.
-const ONE_VISIT_LINKS = `SELECT l.id, COALESCE(s.name, l.tier) AS product,
+// A one visit's link closes unpaid a set number of days after Razorpay made it. An add-on's link names the add-on.
+const ONE_VISIT_LINKS = `SELECT l.id, COALESCE(o.name, s.name, l.tier) AS product,
     a.window_start AS visit_start, NULL AS visit_date,
     l.amount, l.reference, l.short_url, l.created_at, l.sent_at, l.paid_at, l.refused_at,
     l.cancelled_at IS NOT NULL OR COALESCE(l.closes_at <= ?3, l.sent_at <= ?2, 0) AS lapsed
   FROM payment_links l
-  JOIN appointments a ON a.id = l.appointment_id
+  JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
   LEFT JOIN services s ON s.kind = ${LINK_KIND} AND s.tier = l.tier
+  LEFT JOIN add_ons o ON o.code = l.add_on
   WHERE a.person_id = ?1`;
 
 // A hold's link is made, and texted, as ops book the visit; a hold let go or run out unpaid has lapsed.

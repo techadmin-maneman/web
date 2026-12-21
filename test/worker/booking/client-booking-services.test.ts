@@ -255,10 +255,12 @@ describe("choosing a service", () => {
     await retire("service", "premium", "2026-09-24");
 
     const offered = await availabilityOf(rohit, "type=service&tier=premium");
+    // Today shut, as Booking for today has a service; then two days before the retiring.
     expect(offered.days.map((day) => day.windows.some((window) => window.open))).toEqual([
+      false,
       true,
       true,
-      ...Array.from({ length: 12 }, () => false),
+      ...Array.from({ length: 11 }, () => false),
     ]);
     const onTheDay = { type: "service", tier: "premium", date: "2026-09-24", window: "afternoon" };
     expect((await hold(rohit, onTheDay)).status).toBe(422);

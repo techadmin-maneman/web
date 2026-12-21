@@ -78,6 +78,7 @@ import { registerOpsReferrals } from "./referrals.ts";
 import { registerOpsRemedies } from "./remedies.ts";
 import { registerOpsServiceArea } from "./service-area.ts";
 import { registerOpsServices } from "./services.ts";
+import { registerOpsAddOns } from "./services.add-ons.ts";
 import { registerOpsPackages } from "./packages.ts";
 import { registerOpsClientEdit } from "./client-edit.ts";
 import { registerOpsClientPackage } from "./client-package.ts";
@@ -255,6 +256,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsBlackouts,
   // The services clients book (docs/decisions/0085-services-ops-can-edit.md).
   registerOpsServices,
+  registerOpsAddOns,
   registerOpsPackages,
   registerOpsClientEdit,
   registerOpsClientPackage,

@@ -27,7 +27,7 @@ const FROM_CONVERSION = `CASE c.event WHEN 'consult_booked' THEN 'consultation_b
 
 /** Whether the payment a conversion is came through a Razorpay payment link sent for its visit; NULL for no payment. */
 const BY_LINK = `CASE WHEN c.event IN ('first_fit_paid', 'service_paid') THEN EXISTS (SELECT 1 FROM payments y
-    JOIN payment_links l ON l.appointment_id = y.appointment_id
+    JOIN payment_links l ON l.appointment_id = y.appointment_id AND l.add_on IS NULL
     WHERE y.id = c.subject_id AND l.razorpay_link_id IS NOT NULL) END`;
 
 /** Once a client: none recorded of the kind yet. */

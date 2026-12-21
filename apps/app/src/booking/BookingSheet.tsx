@@ -7,7 +7,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { classes } from "@maneman/ui/classes";
 import { Sheet, SheetPanel } from "@maneman/ui/Sheet";
 import { apiNow } from "@maneman/web-kit/clock";
-import { addDays, shortDate, todayInIndia } from "@maneman/web-kit/dates";
+import { shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   type Address,
@@ -33,6 +33,7 @@ import { ConfirmedStep, ExpiredStep, WaitStep } from "./steps/OutcomeSteps.tsx";
 import { LoadingStep, moveLine, stepOf, TITLE_ID } from "./steps/shared.tsx";
 import { PayStep } from "./steps/PayStep.tsx";
 import { ServiceStep, type Recommended, type SheetService, wantedOf } from "./steps/ServiceStep.tsx";
+import type { AddOnsTicked } from "./steps/AddOnChoice.tsx";
 import { MadeToOrderStep } from "./steps/MadeToOrderStep.tsx";
 import { TierStep } from "./steps/TierStep.tsx";
 import { WhenStep } from "./steps/WhenStep.tsx";
@@ -47,14 +48,18 @@ function onlyOne(type: BookableType, services: readonly SheetService[], moving: 
   return moving === undefined && only !== undefined ? wantedOf(only) : { type };
 }
 
+/**
+ * Whether the visit is picked first: a new one with more than one service open to it, or with add-ons on offer, which
+ * are ticked onto it; anything else books the one there is.
+ */
+const picksFirst = (services: readonly SheetService[], moving: MoveTerms | undefined) =>
+  moving === undefined && (services.length > 1 || services.some((service) => service.add_ons.length > 0));
+
 /** The day and window a visit is offered on: the sheet opens on its first open start in that window. */
 export interface Offered {
   readonly date: string;
   readonly window: BookingWindow | null;
 }
-
-/** How many days before the day offered the strip starts, so the week before it is there to scroll back to. */
-const OFFER_WEEK = 7;
 
 interface Props {
   /** The kind booked when there is nothing to pick: a move's own, or the one open to the client. */
@@ -82,14 +87,14 @@ function whenTitle(type: BookableType, moving: MoveTerms | undefined): string {
 }
 
 /**
- * Why a replacement's days open later than its own first day, the later of tomorrow and the day it opens: its hair
+ * Why a replacement's days open later than its own first day, the later of today and the day it opens: its hair
  * system not in stock in the client's size, the days opening once one can be there (ADR 0253, decision 6).
  */
 export function stockNoteOf(availability: Availability, worn: Me["hair_system"]): string | null {
   // Without the hair system worn, its replacement's own first day is not known here, so nothing is said.
   if (availability.type !== "replacement" || worn === null) return null;
-  const tomorrow = addDays(todayInIndia(apiNow()), 1);
-  const opens = worn.replacement_opens_on < tomorrow ? tomorrow : worn.replacement_opens_on;
+  const today = todayInIndia(apiNow());
+  const opens = worn.replacement_opens_on < today ? today : worn.replacement_opens_on;
   if (availability.opens <= opens) return null;
   return booking.when.notInStock(shortDate(availability.opens));
 }
@@ -100,7 +105,7 @@ function DayAndTime(props: {
   before: number;
   moving: MoveTerms | undefined;
   wanted: Wanted | null;
-  offered: string | null;
+  offer: Offered | undefined;
   busy: boolean;
   problem: string | null;
   onBack: (() => void) | undefined;
@@ -127,7 +132,8 @@ function DayAndTime(props: {
       availability={availability}
       moveNotice={moving === undefined ? null : { line: moveLine(moving), charged: moving.cost !== "free" }}
       stockNote={moving === undefined ? stockNoteOf(availability, me.hair_system) : null}
-      offered={props.offered}
+      offered={props.offer?.date ?? null}
+      offeredWindow={props.offer?.window ?? null}
       date={days.date}
       chosenStart={days.chosenStart}
       later={later}
@@ -267,6 +273,7 @@ function BeforeTheDays(props: {
   picked: SheetService | null;
   recommended: Recommended | undefined;
   address: Address | null;
+  addOns: AddOnsTicked;
   onPick: (service: SheetService) => void;
   onPicked: () => void;
   onAddressSaved: () => void;
@@ -288,6 +295,7 @@ function BeforeTheDays(props: {
             services={props.services}
             chosen={props.picked}
             onChoose={props.onPick}
+            addOns={props.addOns}
             onNext={props.onPicked}
             onClose={props.onClose}
           />
@@ -300,6 +308,7 @@ function BeforeTheDays(props: {
           chosen={props.picked}
           recommended={props.recommended}
           onChoose={props.onPick}
+          addOns={props.addOns}
           onNext={props.onPicked}
           onClose={props.onClose}
         />
@@ -342,15 +351,12 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
   const movingId = moving?.visit_id;
   const offeredDate = offer?.date;
   const offeredWindow = offer?.window;
-  const firstDay = from ?? (offeredDate === undefined ? undefined : addDays(offeredDate, -OFFER_WEEK));
+  const firstDay = from;
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, dispatch] = useReducer(nextStep, { kind: "loading" });
-  // A new visit with more than one service open to it is picked first; anything else books the one there is.
-  const picking = moving === undefined && services.length > 1;
+  const picking = picksFirst(services, moving);
   const [wanted, setWanted] = useState<Wanted | null>(() => (picking ? null : onlyOne(type, services, moving)));
-  const [picked, setPicked] = useState<SheetService | null>(
-    () => services.find((service) => service.tier === tier) ?? null,
-  );
+  const [picked, setPicked] = useState(() => services.find((service) => service.tier === tier) ?? null);
   const [busy, once] = useOneAtATime();
   const [problem, setProblem] = useState<string | null>(null);
   const [remind, setRemind] = useState(false);
@@ -405,6 +411,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           picked={picked}
           recommended={recommended}
           address={address}
+          addOns={sheet.addOns}
           onPick={setPicked}
           onPicked={() => {
             setProblem(null);
@@ -420,7 +427,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
             before={before}
             moving={moving}
             wanted={wanted}
-            offered={offeredDate ?? null}
+            offer={offer}
             busy={busy}
             problem={problem}
             onBack={picking ? stepBack : undefined}

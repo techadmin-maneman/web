@@ -4,7 +4,16 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
-import { aCustomOrder, aFittedPiece, aPayment, aPaymentLink, aPerson, aVisit } from "../fixtures/index.ts";
+import {
+  aCustomOrder,
+  aFittedPiece,
+  aNoShow,
+  aPayment,
+  aPaymentLink,
+  aPerson,
+  aTechnician,
+  aVisit,
+} from "../fixtures/index.ts";
 import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 interface Ledger {
@@ -164,6 +173,44 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-35")).toMatchObject({ books: "by_hand" });
     expect(await booksOf("MM-R-36")).toMatchObject({ books: "by_hand" });
     expect(await booksOf("MM-R-37")).toMatchObject({ books: "by_hand" });
+  });
+
+  it("settles by hand an add-on's own link payment refunded in part on a visit charged as a no-show (docs/decisions/0431-add-ons.md)", async () => {
+    const part = { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" };
+    await recorded("MM-R-40", "inv-40", part);
+    const visit = await env.DB.prepare(
+      "SELECT appointment_id, person_id FROM payments WHERE reference = 'MM-R-40'",
+    ).first<{
+      appointment_id: string;
+      person_id: string;
+    }>();
+    const at = NOW.toISOString();
+    const technician = await aTechnician();
+    const onVisit = { id: visit?.appointment_id ?? "", technicianId: technician.id ?? "" };
+    await aNoShow(onVisit, { decision: "charged", kept_amount: 150_000 });
+    await aPayment({
+      ...{ person_id: visit?.person_id, appointment_id: visit?.appointment_id, reference: "MM-R-41" },
+      ...{ razorpay_payment_id: "pay_dye_r41", books_payment_id: "bp-MM-R-41", ...part, amount: 80_000 },
+    });
+    await aPaymentLink({
+      ...{ add_on_appointment_id: visit?.appointment_id ?? "", add_on: "dye", amount: 80_000 },
+      ...{ razorpay_payment_id: "pay_dye_r41", paid_at: at },
+    });
+
+    expect(await booksOf("MM-R-40")).toMatchObject({ books: "next_sync" });
+    expect(await booksOf("MM-R-41")).toMatchObject({ books: "by_hand" });
+  });
+
+  it("settles by hand a visit's own payment that an add-on taken off gave part of back (docs/decisions/0428-where-books-stands-and-why.md)", async () => {
+    await recorded("MM-R-42", "inv-42", { amount: 280_000, refunded_amount: 80_000, status: "partially_refunded" });
+    await env.DB.prepare(
+      `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+         gst_percent, agreed_at, removed_at)
+       SELECT appointment_id, 'dye', ?1, 'booking', 30, 80000, 76190, 5, ?1, ?1 FROM payments WHERE reference = 'MM-R-42'`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    expect(await booksOf("MM-R-42")).toMatchObject({ books: "by_hand" });
   });
 
   it("waits for the next sync with a payment refunded in part whose change kept the rest", async () => {

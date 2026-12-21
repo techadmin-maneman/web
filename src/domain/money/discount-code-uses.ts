@@ -27,7 +27,7 @@ import { spendableCredits } from "./credits.ts";
 import { CODE_COLUMNS, coversOf, standing, termsOf, type CodeRow } from "./discount-codes.ts";
 import { type Price } from "./price-book.ts";
 import { requestedCode } from "./requested-codes.ts";
-import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 
 /** Who entered a code on a booking. */
 type GivenBy = "client" | "technician" | "ops";
@@ -51,18 +51,19 @@ export const unpaidHold = (hold: string): string =>
 
 /**
  * A visit, `visit` naming its ID in the query, while its price may change: not invoiced, not paid for, no payment link
- * made for it, and not a demo changed into a service, whose client agrees to the price it was changed at. A refunded
- * payment was a payment. A one visit closed with the client fitted has its price fixed by
+ * made for it, and not a demo changed into a service its client has agreed to the price of. A refunded payment was a
+ * payment. A one visit closed with the client fitted has its price fixed by
  * the close, though a code that left nothing to pay made no link.
  */
 export const openVisit = (visit: string): string =>
   `EXISTS (SELECT 1 FROM appointments open_visit WHERE open_visit.id = ${visit} AND open_visit.deleted_at IS NULL
      AND open_visit.books_invoice_id IS NULL AND open_visit.invoice_issued_at IS NULL
      AND open_visit.one_visit IS NOT 'fitted')
-   AND NOT EXISTS (SELECT 1 FROM payments paid WHERE paid.appointment_id = ${visit} AND paid.kind = 'visit'
+   AND NOT EXISTS (SELECT 1 FROM payments paid WHERE paid.appointment_id = ${visit} AND ${visitOwnPayment("paid")}
      AND ${statusIn("paid.status", PAYMENT_TAKEN)})
-   AND NOT EXISTS (SELECT 1 FROM payment_links link WHERE link.appointment_id = ${visit})
-   AND NOT EXISTS (SELECT 1 FROM changed_demos changed WHERE changed.appointment_id = ${visit})`;
+   AND NOT EXISTS (SELECT 1 FROM payment_links link WHERE link.appointment_id = ${visit} AND link.add_on IS NULL)
+   AND NOT EXISTS (SELECT 1 FROM changed_demos changed WHERE changed.appointment_id = ${visit}
+     AND changed.agreed_at IS NOT NULL)`;
 
 // ---------------------------------------------------------------------------
 // Whether a code applies, and the use that records it
@@ -353,6 +354,21 @@ export async function clientVisitCodes(db: D1Database, personId: string): Promis
 // ---------------------------------------------------------------------------
 // The price a code leaves, at the payment link and the invoice
 // ---------------------------------------------------------------------------
+
+/**
+ * What an add-on added at a visit costs the client: nothing where a credit pays for the visit, else its price less the
+ * share a code takes off the visit. A code of a fixed amount was used on the visit, so takes nothing more.
+ */
+export async function addOnPriceOnVisit(
+  db: D1Database,
+  visit: { readonly id: string; readonly withCredit: boolean },
+  price: Price,
+): Promise<Price> {
+  if (visit.withCredit) return { amount: 0, amount_ex_gst: 0, gst_percent: price.gst_percent };
+  const code = await codeOnVisit(db, visit.id);
+  if (code?.terms.kind !== "percent") return price;
+  return discounted(price, amountOff(code.terms, price.amount_ex_gst));
+}
 
 /**
  * The visit's price with its code taken off, and the statement that fixes what the code took where that was not yet

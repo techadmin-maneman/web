@@ -10,6 +10,7 @@ import { PatchSeenSchema } from "../../domain/field/job-event-bodies.ts";
 import { BOOKED_VIA, REMINDER_STATES } from "../../domain/field/job-card.ts";
 import { CARD_STEPS, SENT_BACK_KINDS } from "../../policy/in-job-steps.ts";
 import { HairProfileSchema } from "../schemas/hair-profile.ts";
+import { ServiceEverySchema } from "../schemas/current-patch.ts";
 import { PieceSchema } from "./pieces.ts";
 import { HandoffSchema, TechnicianAlertsSchema } from "../schemas/client-record.ts";
 import { JobSheetItemSchema } from "../schemas/job-sheet.ts";
@@ -267,6 +268,9 @@ export const JobDetailSchema = JobSummarySchema.extend({
       "The patch the client wears that we did not supply, as last recorded, for the close to start from " +
       "(docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day " +
       "before the visit.",
+  }),
+  service_every: z.union([ServiceEverySchema, z.null()]).openapi({
+    description: "At a service visit, for the close to start from (ADR 0429); null at any other, and while locked.",
   }),
   handoff: HandoffSchema,
   client_visits: z

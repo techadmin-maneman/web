@@ -33,7 +33,7 @@ export const PATCH_QUEUE: Queue = {
   binds: (at) => [endsForCallOn(at.today, at.patchCallDays), at.patchCallDays],
 };
 
-const SERVICE_DUE = serviceDueSql("cp.last_service_date", "pe.package");
+const SERVICE_DUE = serviceDueSql("cp.last_service_date", "pe.package", "pe.service_every_days");
 
 /** When a service past due comes up: ?3 days past its day, or when the patch was recorded if that was later. */
 const SERVICE_UP = `MAX(cp.recorded_at, strftime('%Y-%m-%dT%H:%M:%fZ', ${SERVICE_DUE}, '+' || ?3 || ' days',

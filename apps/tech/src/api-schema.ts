@@ -3753,6 +3753,271 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tech/jobs/{id}/add-ons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The add-ons that may be added to the visit under way, and those on it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What may be added, and what is on the visit */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianAddOns"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: not this technician's visit under way, or the add-on is not offered with it, or is on it already */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add an add-on to the visit under way, for the client to agree to in their app */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The add-on, added now or before */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianAddedAddOn"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: not this technician's visit under way, or the add-on is not offered with it, or is on it already */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/jobs/{id}/add-ons/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take an add-on off the visit under way: its link closes, and what was paid for it goes back in full */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Taken off, now or before */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: not on this technician's visit under way */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tech/pieces/lookup": {
         parameters: {
             query?: never;
@@ -4063,6 +4328,135 @@ export interface paths {
                     };
                 };
                 /** @description not_found: no such job of this technician's, or no payment link on it */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description rate_limited: texted three times today already */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "rate_limited";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description unavailable: Razorpay did not answer; try again in a minute */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unavailable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tech/jobs/{id}/add-ons/{code}/payment-link/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Text the client the payment link of an add-on on the visit again, from the visit or its close */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What sending it again came to */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TechnicianLinkResent"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required; device_revoked; technician_inactive: ops switched the technician off */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required" | "device_revoked" | "technician_inactive";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such job of this technician's, or no link made for that add-on on it */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -6654,6 +7048,8 @@ export interface components {
             client_alerts: components["schemas"]["TechnicianClientAlert"][];
             /** @description The patch the client wears that we did not supply, as last recorded, for the close to start from (docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day before the visit. */
             current_patch: components["schemas"]["PatchSeen"] | null;
+            /** @description At a service visit, for the close to start from (ADR 0429); null at any other, and while locked. */
+            service_every: components["schemas"]["ServiceEvery"] | null;
             handoff: components["schemas"]["Handoff"];
             /** @description How many of the client's visits closed before this one, as Client history lists them, and when the first was. Null until the day before the visit. */
             client_visits: {
@@ -6897,6 +7293,14 @@ export interface components {
          * @enum {string}
          */
         PatchKind: "none" | "mono" | "french_lace" | "silk" | "skin" | "other" | "not_known";
+        ServiceEvery: {
+            /** @description Their own days between service visits, 7 to most; null to follow their package. */
+            own: number | null;
+            /** @description Their package's days, which they follow while own is null. */
+            package: number;
+            /** @description The most their own may be: 90, or how far ahead clients may book. */
+            most: number;
+        };
         /** @description The note the last technician left for this visit's; null for none. */
         Handoff: {
             note: string;
@@ -7293,6 +7697,8 @@ export interface components {
             /** @description An alert every technician reads before they start, kept on the client until ops take it off. */
             client_alert?: string;
             current_patch?: components["schemas"]["PatchSeen"] & unknown;
+            /** @description At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0429-a-clients-own-service-interval.md). Kept only from a service visit's close. */
+            service_every_days?: number | null;
         } | {
             /** @enum {string} */
             outcome: "partial";
@@ -7315,6 +7721,8 @@ export interface components {
             /** @description An alert every technician reads before they start, kept on the client until ops take it off. */
             client_alert?: string;
             current_patch?: components["schemas"]["PatchSeen"] & unknown;
+            /** @description At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0429-a-clients-own-service-interval.md). Kept only from a service visit's close. */
+            service_every_days?: number | null;
         };
         TechnicianUpdate: {
             /** @enum {string} */
@@ -7360,7 +7768,7 @@ export interface components {
                  * @description When it would be done, changed now.
                  */
                 ends_at: string;
-                /** @description In paise, GST included: what the client agrees to. */
+                /** @description In paise, GST included: what the client agrees to; 0 with a free service visit they hold. */
                 price: number;
             } | null;
             /** @description Why it is not offered: not_offered (not this technician's demo under way, the service not on sale, the client fitted by us, or no payment taken online), no_room (it would run past the end of their day or into the drive to their next visit). Null with an offer. */
@@ -7372,6 +7780,41 @@ export interface components {
             minutes: number;
             /** @description In paise, GST included: what the client agrees to. */
             price: number;
+        };
+        TechnicianAddOns: {
+            /** @description What may be added now, in the order ops added them: none while payment online is off. */
+            offered: components["schemas"]["TechnicianAddOnOffer"][];
+            /** @description Those on the visit, none taken off. */
+            added: components["schemas"]["TechnicianAddedAddOn"][];
+        };
+        TechnicianAddOnOffer: {
+            code: string;
+            name: string;
+            minutes: number;
+            /** @description In paise, GST included: what the client pays for it, 0 where a credit or code covers it. */
+            price: number;
+            /** @description How many of the consumable it uses are in the technician's kit; null for one that uses none. */
+            in_kit: number | null;
+            /** @description It would run past the end of the day or into the drive to the next visit; it may be added all the same. */
+            late: boolean;
+            /** @description When the technician's next visit today starts, where it would run into it; null otherwise. */
+            next_at: string | null;
+        };
+        TechnicianAddedAddOn: {
+            code: string;
+            name: string;
+            minutes: number;
+            /** @description In paise, GST included: what the client pays for it, 0 where a credit or code covers it. */
+            price: number;
+            /** @enum {string} */
+            from: "booking" | "visit";
+            /** @description Whether the client has agreed to it: at booking, as it was booked. */
+            agreed: boolean;
+            link: {
+                url: string | null;
+                sent: boolean;
+                paid: boolean;
+            } | null;
         };
         /** @description What the label names, and whether it is this job's. */
         PieceLookup: {

@@ -207,6 +207,8 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('h1', 'p1', 'first_fit', '2026-09-22', 'morning', 't1', 0, 2500000, 2118644, 18, 'booked', 'ap1',
              '${AT}', '${AT}', '${AT}')`,
   `INSERT INTO slot_claims (technician_id, date, claim, hold_id) VALUES ('t1', '2026-09-22', 'unit-0', 'h1')`,
+  `INSERT INTO slot_hold_add_ons (hold_id, add_on, minutes, amount, amount_ex_gst, gst_percent)
+     VALUES ('h1', 'dye', 30, 80000, 76190, 5)`,
   `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, created_at)
      VALUES ('vc1', 'ap2', 'p2', 'moved', 'free', '2026-10-04T03:30:00.000Z', '${AT}')`,
   `INSERT INTO serviceable_pincodes (pincode, area, city, served) VALUES ('122002', 'DLF Phase 1', 'Gurgaon', 1)`,
@@ -322,6 +324,11 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('p1', '2026-12-14', '${AT}', '${AT}', 1, 'ap1', 'event-ask-1')`,
   `INSERT INTO changed_demos (appointment_id, changed_at, minutes, amount, amount_ex_gst, gst_percent, agreed_at)
      VALUES ('ap1', '${AT}', 60, 120000, 114286, 5, '${AT}')`,
+  `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+       gst_percent, agreed_at)
+     VALUES ('ap1', 'dye', '${AT}', 'booking', 30, 80000, 76190, 5, '${AT}')`,
+  `INSERT INTO add_on_minutes (add_on, kind, tier, minutes, updated_by, updated_at)
+     VALUES ('dye', 'first_fit', 'standard', 40, 'ops@example.com', '${AT}')`,
   `INSERT INTO visit_ratings (appointment_id, person_id, technician_id, stars, low, created_at)
      VALUES ('ap1', 'p1', 't1', 2, 1, '${AT}')`,
   `INSERT INTO made_to_order_asks (id, person_id, kind, tier, requested_at)

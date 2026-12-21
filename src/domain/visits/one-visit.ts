@@ -19,6 +19,7 @@ import { oweAtVisit, sendPaymentLink, type LinkDeps, type LinkSent } from "../mo
 import { fitApprovalOf, settleUnfitted } from "../money/fit-approvals.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { boardMoved, visitUpkeep } from "./visit-upkeep.ts";
+import { addOnsFallAway } from "../booking/add-ons.ts";
 
 /** The client's decision, from the piece step's body; null for a body that records none. */
 function decisionOf(body: unknown): Decision | null {
@@ -89,6 +90,7 @@ export async function closeOneVisit(
     await db.batch([
       db.prepare(DECIDED).bind(job.id, ...madeOf(decision)),
       ...releaseDeclined(db, job.id, now),
+      addOnsFallAway(db, job.id, now.toISOString()),
       ...visitUpkeep(db, { visits: [job.id] }, now.toISOString()),
     ]);
     await settleUnfitted(db, deps, { appointmentId: job.id, fitLater: "fit_later" in decision }, now);

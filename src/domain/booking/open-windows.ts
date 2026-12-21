@@ -53,7 +53,7 @@ export function siteDays(
 /** Whether a service of the client's own patch is sold at a pincode at all, for a form to list it or not. */
 export async function ownPatchSold(db: D1Database, pincode: string, site: SiteBooking, now: Date): Promise<boolean> {
   if (!site.selfServe || !site.paysOnline) return false;
-  return (await siteVisit(db, "own_patch", addDays(indiaDate(now), 1), pincode)) !== null;
+  return (await siteVisit(db, { plan: "own_patch", date: addDays(indiaDate(now), 1), pincode })) !== null;
 }
 
 /** How a booking on a day is taken: not at all, as a request ops fix the hour of, or as a slot of this length. */
@@ -68,18 +68,25 @@ export interface SiteBooking {
   readonly paysOnline: boolean;
 }
 
+/** What the form asks the days of: the plan, at a pincode; `addOns`, those asked with a service of their own patch. */
+interface OpenAsked {
+  readonly plan: Plan;
+  readonly pincode: string;
+  readonly addOns?: readonly string[];
+}
+
 /**
  * One visit with no hair system offered is refused, and a service of the client's own patch is booked paid or not at
  * all; a consultation or one visit the site cannot hold is asked of ops.
  */
 async function dayBooking(
   db: D1Database,
-  { plan, pincode }: { readonly plan: Plan; readonly pincode: string },
+  { plan, pincode, addOns }: OpenAsked,
   date: string,
   site: SiteBooking,
 ): Promise<DayBooking> {
   // A city may price a service of its own, and what is paid to book is said beside the day.
-  const visit = await siteVisit(db, plan, date, plan === "own_patch" ? pincode : null);
+  const visit = await siteVisit(db, { plan, date, pincode: plan === "own_patch" ? pincode : null, addOns });
   if (plan === "own_patch") {
     if (visit === null || !site.selfServe || !site.paysOnline) return { by: "nothing" };
   }
@@ -196,13 +203,11 @@ function startsOfDay(day: {
   return grid.map(({ time }) => ({ time, open: startable(time) }));
 }
 
-/** The days the form offers at a pincode (siteDays), each window open where booking it would be taken. */
-export async function openDays(
-  db: D1Database,
-  asked: { readonly plan: Plan; readonly pincode: string },
-  site: SiteBooking,
-  now: Date,
-): Promise<OpenDay[]> {
+/**
+ * The days the form offers at a pincode (siteDays), each window open where booking it would be taken; with add-ons,
+ * for the visit grown by them and at its price with them.
+ */
+export async function openDays(db: D1Database, asked: OpenAsked, site: SiteBooking, now: Date): Promise<OpenDay[]> {
   const { plan, pincode } = asked;
   const inputs = await readOpsInputs(db, now);
   const range = siteDays(plan, inputs, now);

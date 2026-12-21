@@ -146,6 +146,7 @@ const card = (id: string, date: string) =>
     own_patch: null,
     may_be_service: false,
     current_patch: null,
+    service_every: null,
     client_visits: { count: 0, first: null },
     booked_via: null,
   }) as Job;

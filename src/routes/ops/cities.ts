@@ -11,7 +11,6 @@ import { changeCitySwitching } from "../../domain/clients/city-off.ts";
 import { cityPrices, setCityPrice, withdrawCityPrice } from "../../domain/money/city-prices.ts";
 import { cityRules, setCityRule } from "../../domain/cities/city-rules.ts";
 import { removeRegistration, setRegistration, stateRegistrations } from "../../domain/cities/gst-registrations.ts";
-import { PRICE_ITEMS } from "../../domain/money/price-book.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
@@ -23,6 +22,7 @@ import { CITY_SETTING_NAMES } from "../../policy/city-settings.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { cityRuleConflict } from "../../http/setting-standing.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
+import { PriceItemSchema } from "../schemas/prices.ts";
 import { citiesSeen } from "../../http/cities-seen.ts";
 
 /** A city's name as the console shows it: letters, spaces, dots, hyphens and apostrophes. */
@@ -69,7 +69,7 @@ const RegistrationSchema = z
 const CityPriceSchema = z
   .object({
     city: z.string(),
-    item: z.enum(PRICE_ITEMS),
+    item: PriceItemSchema,
     tier: z.string(),
     amount_ex_gst: z.number().int(),
     amount: z.number().int().openapi({ description: "In paise, GST included." }),
@@ -200,7 +200,7 @@ const setPriceRoute = opsRoute({
       ...json(
         z
           .object({
-            item: z.enum(PRICE_ITEMS),
+            item: PriceItemSchema,
             tier: z.string().regex(PRICE_TIER),
             amount: z
               .number()
@@ -230,7 +230,7 @@ const withdrawPriceRoute = opsRoute({
   request: {
     params: z.object({
       name: z.string().min(1).max(60),
-      item: z.enum(PRICE_ITEMS),
+      item: PriceItemSchema,
       tier: z.string().regex(PRICE_TIER),
       valid_from: z.iso.date(),
     }),

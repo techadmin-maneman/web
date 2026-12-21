@@ -110,6 +110,11 @@ export interface ConsultationRequest {
    */
   readonly plan: Plan;
   /**
+   * The add-ons asked with a service of their own patch, by code (docs/decisions/0431-add-ons.md): a longer visit, their
+   * prices on the link.
+   */
+  readonly addOns?: readonly string[];
+  /**
    * A discount code for the one visit, as typed on /book; null for none. It comes off the product's price at the
    * payment link.
    */
@@ -326,6 +331,7 @@ async function holdOrRequest(
       ...(request.startsAt === null ? {} : { startsAt: request.startsAt }),
       price: visit.price,
       terms: visit.terms,
+      ...(visit.addOns === undefined ? {} : { addOns: visit.addOns }),
       oneVisit,
       payByLink: onLink !== null,
       pincode: pincode.pincode,
@@ -443,7 +449,7 @@ export async function bookConsultation(
   // A slot is held and booked only while self-serve booking is on and the day offers what was asked for;
   // otherwise booking goes through WhatsApp, and what the person asked for waits for ops.
   const visitAt = (where: string) =>
-    form.selfServeBooking ? siteVisit(db, request.plan, request.date, where) : Promise.resolve(null);
+    form.selfServeBooking ? siteVisit(db, { ...request, pincode: where }) : Promise.resolve(null);
   const [knownId, visitTyped] = await Promise.all([holderOf(form, request, checked.mobile), visitAt(request.pincode)]);
   const { saved, savedPincode, outside } = await savedPlaceOf(db, knownId);
   let earlier: string | null = null;

@@ -21,6 +21,34 @@ p.linkNote {
   font-weight: var(--weight-semibold);
 }
 
+/* Each add-on, ticked onto a service of their own patch: edged as a card is, twice over once ticked. */
+.addOn {
+  margin-top: var(--sp-12);
+  padding: var(--sp-16);
+  border: var(--hairline) solid var(--line-200);
+}
+
+.addOnOn {
+  padding: calc(var(--sp-16) - var(--rule-strong) + var(--hairline));
+  border: var(--rule-strong) solid var(--ink-900);
+}
+
+.addOnLine > :last-child {
+  flex: 1;
+}
+
+.addOnWords {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  font-weight: var(--weight-semibold);
+}
+
+/* The price beside a long name keeps its width and its "Rs." with the figure. */
+.addOnPrice {
+  flex: none;
+}
+
 /* Time, before its times load; the one visit's have no evening. */
 .timesToCome {
   min-height: var(--flow-times-h);

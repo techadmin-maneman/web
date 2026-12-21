@@ -54,7 +54,7 @@ const VISITS_DONE = `SELECT a.person_id, a.window_start, a.service_city AS city,
     a.type IN ('first_fit', 'service', 'replacement') AS fitting,
     (SELECT COALESCE(SUM(COALESCE(y.amount_ex_gst, y.amount) * (y.amount - y.refunded_amount) / y.amount), 0)
        FROM payments y WHERE y.appointment_id = a.id AND y.captured_at IS NOT NULL AND y.amount > 0) AS earned,
-    ${COST} AS cost, ${everyDaysSql("p.package")} AS every
+    ${COST} AS cost, ${everyDaysSql("p.package", "p.service_every_days")} AS every
   FROM appointments a JOIN people p ON p.id = a.person_id
   WHERE a.status = 'completed' AND a.deleted_at IS NULL AND a.window_start IS NOT NULL
     AND p.test_record = 0 AND p.erased_at IS NULL

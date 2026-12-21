@@ -24,4 +24,15 @@ export const pricesApi = {
   /** How long visits booked from now on are held and booked for. */
   setServiceLength: (kind: Kind, tier: string, minutes: number) =>
     client.post("/api/services/{kind}/{tier}/length", { path: { kind, tier }, body: { minutes } }),
+  /** A new add-on, offered, with its first price from today. */
+  addAddOn: (addOn: Sent<paths["/api/add-ons"]["post"]>) => client.post("/api/add-ons", { body: addOn }),
+  /** An add-on changed from now on; a visit held or booked before keeps what it was booked with. */
+  changeAddOn: (code: string, change: Sent<paths["/api/add-ons/{code}"]["patch"]>) =>
+    client.patch("/api/add-ons/{code}", { path: { code }, body: change }),
+  /** How long an add-on adds to one service, from now on; null to take the add-on's own again. */
+  setAddOnVisitMinutes: (code: string, kind: Kind, tier: string, minutes: number | null) =>
+    client.post("/api/add-ons/{code}/services/{kind}/{tier}/minutes", {
+      path: { code, kind, tier },
+      body: { minutes },
+    }),
 };
