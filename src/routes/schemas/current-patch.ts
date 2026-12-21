@@ -30,7 +30,7 @@ export const MonthsWornSchema = z
 const day = (description: string) => z.union([z.iso.date(), z.null()]).openapi({ description });
 
 /** The one of ours a client wears, in the same facts as theirs (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md). */
-export const OurPatchSchema = z
+const OurPatchSchema = z
   .object({
     base: z
       .union([z.string(), z.null()])
