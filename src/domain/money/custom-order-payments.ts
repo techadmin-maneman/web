@@ -110,7 +110,8 @@ export async function composeCustomOrderPaid(db: D1Database, paymentId: string, 
   const paid = await db
     .prepare(
       `SELECT pay.amount, pay.reference, k.number, p.name FROM payments pay
-       JOIN custom_orders k ON k.razorpay_payment_id = pay.razorpay_payment_id JOIN people p ON p.id = pay.person_id
+       JOIN custom_orders k ON k.person_id = pay.person_id AND k.razorpay_payment_id = pay.razorpay_payment_id
+       JOIN people p ON p.id = pay.person_id
        WHERE pay.id = ?1 AND pay.person_id = ?2 AND pay.status = 'captured'`,
     )
     .bind(paymentId, personId)

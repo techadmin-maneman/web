@@ -211,7 +211,7 @@ const refundedAs = (refundId: string) =>
 const refundDescription = (refundId: string) =>
   refundId.startsWith(MANUAL_MARK) ? `Bank refund ${referenceOutside(refundId)}` : `Razorpay refund ${refundId}`;
 
-/** Whether a refund was paid back from the bank by hand, so Books takes it from the bank's account (ADR 0427). */
+/** Whether a refund was paid back from the bank by hand, so Books takes it from the bank's account. */
 export const refundedByHand = (refund: Pick<RefundToRecord, "razorpay_refund_id">): boolean =>
   refund.razorpay_refund_id.startsWith(MANUAL_MARK);
 
