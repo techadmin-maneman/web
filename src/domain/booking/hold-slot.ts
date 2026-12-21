@@ -496,17 +496,20 @@ export async function retakeSlot(db: D1Database, hold: HeldTime, now: Date): Pro
 /**
  * A fitted one visit's booking, owing the hair system's price by UPI at the visit while online payment is off
  * (docs/decisions/0209-paid-at-the-visit-by-upi.md): the amount, with its GST, as the price book had it on the day.
+ * With `at.only`, written only where its SQL holds, in which ?1 is the visit and ?6 its `by`.
  */
 export function oneVisitOwedAtVisit(
   db: D1Database,
   appointmentId: string,
   price: { readonly amount: number; readonly amount_ex_gst: number; readonly gst_percent: number },
-  now: Date,
+  at: { readonly now: Date; readonly only?: { readonly sql: string; readonly by: string | null } },
 ): D1PreparedStatement {
+  const { now, only } = at;
+  const binds = [appointmentId, price.amount, price.amount_ex_gst, price.gst_percent, now.toISOString()];
   return db
     .prepare(
       `UPDATE slot_holds SET pay_at_visit = 1, amount = ?2, amount_ex_gst = ?3, gst_percent = ?4, updated_at = ?5
-       WHERE appointment_id = ?1 AND one_visit = 1 AND state = 'booked'`,
+       WHERE appointment_id = ?1 AND one_visit = 1 AND state = 'booked' AND ${only?.sql ?? "1"}`,
     )
-    .bind(appointmentId, price.amount, price.amount_ex_gst, price.gst_percent, now.toISOString());
+    .bind(...(only === undefined ? binds : [...binds, only.by]));
 }

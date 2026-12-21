@@ -185,8 +185,8 @@ interface NetWritten {
 }
 
 /**
- * For the batch that writes a one visit's price net of `advance`, after that write: the advance taken off the visit;
- * with `written`, only where it finds the write made.
+ * For the batch that writes a one visit's price net of `advance`, after that write: the advance taken off the visit,
+ * while it still may be (advanceStillFor); with `written`, only where it finds the write made.
  */
 function advanceOffVisit(
   db: D1Database,
@@ -195,7 +195,7 @@ function advanceOffVisit(
   written?: NetWritten,
 ): D1PreparedStatement[] {
   if (advance === null) return [];
-  const set = "UPDATE advance_links SET fit_id = ?2, updated_at = ?3 WHERE id = ?1 AND (fit_id IS NULL OR fit_id = ?2)";
+  const set = `UPDATE advance_links SET fit_id = ?2, updated_at = ?3 WHERE id = ?1 AND ${advanceStillFor("?1", "?2")}`;
   const bound = [advance.id, visit.appointmentId, visit.at];
   return [
     written === undefined

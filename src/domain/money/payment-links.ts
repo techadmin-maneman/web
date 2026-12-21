@@ -31,14 +31,13 @@ import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { codeAsRead } from "./discount-code-uses.ts";
 import { referenceLink } from "./payments.ts";
-import { advanceStillFor, lessVisitAdvance, type VisitNet } from "./advance-links.ts";
+import { advanceStillFor, lessVisitAdvance } from "./advance-links.ts";
 import { failedKey, LINK_COLUMNS_NAMED, paidForOf, refusedKey, type LinkRow } from "./link-row.ts";
 import { cancelAtRazorpay } from "./payment-link-close.ts";
 import { fittedPrice } from "./fitted-price.ts";
 import { serviceOf } from "../booking/services.ts";
-import { visitMessage } from "../messages/visit-messages.ts";
+import { LINK_TRIES, settleFree } from "./one-visit-owed.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
-import { oneVisitOwedAtVisit } from "../booking/hold-slot.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 
 /** What asking for the link came to; "free" when a discount code left nothing to pay, so no link was asked for. */
@@ -89,9 +88,6 @@ export function hairSystemName(product: string | undefined): string {
 type LinkFor =
   { readonly kind: "link"; readonly row: LinkRow } | { readonly kind: "free" | "unpriced" | "code_changing" };
 
-/** A code going on or coming off the visit as its link is written makes the link be read again, this many times. */
-const LINK_TRIES = 3;
-
 /**
  * The visit's link, or a new one for the product at its price on the visit's day, less the visit's discount code
  * before GST. What the code takes off is fixed in the batch that writes the link, which is written only while the code
@@ -111,8 +107,8 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
     if (listed === null) return { kind: "unpriced" };
     const after = await lessVisitAdvance(db, visit, listed, now);
     if (after.price.amount === 0) {
-      await settleFree(db, visit, after, now);
-      return { kind: "free" };
+      if (await settleFree(db, visit, after, now)) return { kind: "free" };
+      continue;
     }
     // Another close of the same visit may write it first; either way the row is the visit's one.
     const linkId = crypto.randomUUID();
@@ -142,50 +138,6 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
   }
   const written = await current();
   return written === null ? { kind: "code_changing" } : { kind: "link", row: written };
-}
-
-/**
- * A one visit a discount code made free: what the code took is fixed, nothing is owed, so no link and no task, and
- * the client is told on WhatsApp, once, as a paid visit's client is. The message is queued here and the sweeper sends
- * it within minutes, as it sends any the queue never had. The visit is marked as owing nothing, which settles an
- * invited friend's referral as a payment would (src/domain/referrals/referral-grants.ts).
- */
-async function settleFree(db: D1Database, visit: FittedVisit, after: VisitNet, now: Date): Promise<void> {
-  const told = await db
-    .prepare("SELECT 1 FROM outbound_messages WHERE subject_id = ?1 AND kind = 'nothing_to_pay'")
-    .bind(visit.appointmentId)
-    .first();
-  const message = visitMessage(db, {
-    personId: visit.personId,
-    appointmentId: visit.appointmentId,
-    kind: "nothing_to_pay",
-    now,
-  });
-  await db.batch([
-    ...after.fix,
-    ...after.offVisit(),
-    db
-      .prepare("UPDATE appointments SET nothing_owed_at = COALESCE(nothing_owed_at, ?2) WHERE id = ?1")
-      .bind(visit.appointmentId, now.toISOString()),
-    ...(told === null ? [message.statement] : []),
-  ]);
-}
-
-/**
- * A fitted one visit while online payment is off (docs/decisions/0209-paid-at-the-visit-by-upi.md): no link, but its
- * booking owes the product's price, less the visit's discount code, by UPI at the visit, as a paid visit ops booked
- * then does; ops record it once it is in the account. A code that leaves nothing to pay settles it, as with a link.
- */
-export async function oweAtVisit(db: D1Database, visit: FittedVisit, now: Date): Promise<LinkSent> {
-  const listed = await fittedPrice(db, visit);
-  if (listed === null) return "unpriced";
-  const after = await lessVisitAdvance(db, visit, listed, now);
-  if (after.price.amount === 0) {
-    await settleFree(db, visit, after, now);
-    return "free";
-  }
-  await db.batch([...after.fix, oneVisitOwedAtVisit(db, visit.appointmentId, after.price, now), ...after.offVisit()]);
-  return "at_visit";
 }
 
 /** The visit's link at its close: written once, then asked of Razorpay once; what could not be made waits for the cron. */

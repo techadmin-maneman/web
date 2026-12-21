@@ -12,7 +12,9 @@ import { renderMessage } from "../../../src/config/message-templates.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
-import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
+import { createPaymentsProvider, type PaymentsProvider } from "../../../src/providers/payments/index.ts";
+import { oweAtVisit } from "../../../src/domain/money/one-visit-owed.ts";
+import { createLogger } from "../../../src/log.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import {
@@ -25,8 +27,8 @@ import {
   request,
   deliverRazorpay,
 } from "../helpers.ts";
-import { anAdvance } from "../fixtures/index.ts";
-import { JOB, PERSON } from "../job-fixtures.ts";
+import { aHold, anAdvance } from "../fixtures/index.ts";
+import { IMRAN, JOB, PERSON } from "../job-fixtures.ts";
 import {
   NATURAL,
   linkReference,
@@ -290,5 +292,66 @@ describe("the link of a one visit after an advance", () => {
     const advance = await fitted({ refunded_amount: 600_000 });
     expect(await linkRow()).toMatchObject({ amount: NATURAL.amount });
     expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: null });
+  });
+
+  describe("owed at the visit, its advance given back as the price is written", () => {
+    const VISIT = { appointmentId: JOB, personId: PERSON, tier: NATURAL.tier, day: "2026-09-21" };
+    const atTheVisit = async (advanceAmount: number) => {
+      const job = await oneVisit({ payments: createPaymentsProvider("none", null, { fetch, log: createLogger() }) });
+      await aHold({
+        id: "hold-1",
+        person_id: PERSON,
+        technician_id: IMRAN,
+        type: "first_fit",
+        date: "2026-09-21",
+        state: "booked",
+        appointment_id: JOB,
+        one_visit: 1,
+      });
+      const { advance, payment } = await anAdvance({ person_id: PERSON, amount: advanceAmount });
+      await toThePiece(job, { ...A_PIECE, product: NATURAL.tier });
+      return { advance, payment };
+    };
+    // The refund lands between the read of the advance and the first write net of it.
+    const refundedAsWritten = (paymentId: string | undefined) => {
+      let refunded = false;
+      return new Proxy(env.DB, {
+        get(target, property) {
+          if (property === "batch") {
+            return async (statements: D1PreparedStatement[]) => {
+              if (!refunded) {
+                refunded = true;
+                await target
+                  .prepare("UPDATE payments SET status = 'refunded', refunded_amount = amount WHERE id = ?1")
+                  .bind(paymentId ?? null)
+                  .run();
+              }
+              return target.batch(statements);
+            };
+          }
+          const value: unknown = Reflect.get(target, property);
+          return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+        },
+      });
+    };
+    const hold = () => env.DB.prepare("SELECT pay_at_visit, amount FROM slot_holds WHERE id = 'hold-1'").first();
+
+    it("owes the whole price, and the advance stays off the visit", async () => {
+      const { advance, payment } = await atTheVisit(600_000);
+      expect(await oweAtVisit(refundedAsWritten(payment.id), VISIT, NOW)).toBe("at_visit");
+      expect(await hold()).toEqual({ pay_at_visit: 1, amount: NATURAL.amount });
+      expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: null });
+    });
+
+    it("owes the whole price where the advance would have paid it all, and tells them nothing is owed only then", async () => {
+      const { advance, payment } = await atTheVisit(NATURAL.amount);
+      expect(await oweAtVisit(refundedAsWritten(payment.id), VISIT, NOW)).toBe("at_visit");
+      expect(await hold()).toEqual({ pay_at_visit: 1, amount: NATURAL.amount });
+      expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: null });
+      const settled = await env.DB.prepare("SELECT nothing_owed_at FROM appointments WHERE id = ?1").bind(JOB).first();
+      expect(settled).toEqual({ nothing_owed_at: null });
+      const told = await env.DB.prepare("SELECT 1 FROM outbound_messages WHERE kind = 'nothing_to_pay'").first();
+      expect(told).toBeNull();
+    });
   });
 });
