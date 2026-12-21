@@ -444,7 +444,9 @@ export const tasks = {
       [visit, technician].filter((part) => part !== "").join(" · "),
     /** "Service visit 11:30 am · Imran Qureshi may be 20 min late": tell the next client. */
     late_for_next_visit: (visit: string, technician: string, minutes: number) =>
-      `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${String(minutes)} min ` : ""}late`,
+      keptWhole(
+        `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${String(minutes)} min ` : ""}late`,
+      ),
     /** "Tue 22 Sep · nobody came", or "· not closed" for one begun: give the client a new time, or close it. */
     visit_left_open: (when: string, begun: boolean) => keptWhole(`${when} · ${begun ? "not closed" : "nobody came"}`),
     /** "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */

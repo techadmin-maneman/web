@@ -113,3 +113,22 @@ describe("a low rating's task", () => {
     expect(plain(subOf(low(""), now))).toBe("2 of 5 stars · Service visit Mon 20 Sep");
   });
 });
+
+describe("a task for a visit an add-on may make late", () => {
+  const late = (minutes: number): Task => ({
+    ...task("e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7a81"),
+    facts: {
+      group: "late_for_next_visit",
+      kind: "service",
+      starts_at: "2027-09-22T06:00:00.000Z",
+      technician: "Imran Qureshi",
+      minutes,
+    },
+  });
+
+  it("keeps the next visit's time and the minutes late each on one line", () => {
+    const now = new Date("2027-09-22T05:00:00.000Z");
+    expect(subOf(late(25), now)).toBe("Service visit 11:30\u00a0am · Imran Qureshi may be 25\u00a0min late");
+    expect(subOf(late(0), now)).toBe("Service visit 11:30\u00a0am · Imran Qureshi may be late");
+  });
+});
