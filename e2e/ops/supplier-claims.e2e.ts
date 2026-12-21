@@ -127,9 +127,14 @@ test("opens the claim a link names, as a supplier's page links each of its claim
     "GET /api/supplier-claims": json(CLAIMS),
     "GET /api/supplier-scorecard": json(SCORES),
   });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/purchasing#claim-cl-1");
   const claims = page.getByRole("region", { name: copy.claims.title });
   await expect(claims).toContainText(copy.claims.from("PO-0003"));
+  // Below the orders and the table, it is brought into view as it takes the keyboard.
+  const opened = claims.getByRole("group", { name: copy.claims.number(1) });
+  await expect(opened).toBeFocused();
+  await expect(opened).toBeInViewport();
   await expect(claims.getByLabel(copy.claims.note)).toBeVisible();
   await expect(claims.getByRole("button", { name: copy.claims.open("CL-0001") })).toHaveAttribute(
     "aria-expanded",

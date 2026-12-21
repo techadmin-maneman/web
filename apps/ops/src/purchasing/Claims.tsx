@@ -10,6 +10,7 @@ import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Ta
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
+import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
@@ -208,22 +209,7 @@ export function Claims({ orders }: { orders: Orders }) {
       {current.claims.length > 0 && (
         <Panel titleId="claims" title={copy.claims.title}>
           <ClaimsTable claims={current} supplierOf={supplierOf} opener={opener} />
-          {opened !== null && (
-            <div className={form.group} id={panelId}>
-              <Note>
-                {copy.claims.number(opened.number)} · {copy.claims.from(copy.number(opened.order_number))}
-                {opened.note !== null && ` · ${opened.note}`}
-              </Note>
-              {opened.photo_id !== null && (
-                <Note>
-                  <TextLink href={`/api/stock-photos/${opened.photo_id}`} newTab>
-                    {copy.photo.view}
-                  </TextLink>
-                </Note>
-              )}
-              <ClaimSteps key={opened.id} claim={opened} onAnswer={answered} />
-            </div>
-          )}
+          {opened !== null && <OpenedClaim key={opened.id} claim={opened} id={panelId} onAnswer={answered} />}
         </Panel>
       )}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
@@ -233,5 +219,34 @@ export function Claims({ orders }: { orders: Orders }) {
         </Panel>
       )}
     </>
+  );
+}
+
+/** One claim opened beneath the table, by its row or a link to it: it takes the keyboard as it draws, so is in view. */
+function OpenedClaim(props: { claim: Claim; id: string; onAnswer: (answer: ClaimAnswer, words: string) => void }) {
+  const { claim } = props;
+  const arrived = useFocusOnMount<HTMLDivElement>();
+  return (
+    <div
+      className={form.group}
+      id={props.id}
+      ref={arrived}
+      tabIndex={-1}
+      role="group"
+      aria-label={copy.claims.number(claim.number)}
+    >
+      <Note>
+        {copy.claims.number(claim.number)} · {copy.claims.from(copy.number(claim.order_number))}
+        {claim.note !== null && ` · ${claim.note}`}
+      </Note>
+      {claim.photo_id !== null && (
+        <Note>
+          <TextLink href={`/api/stock-photos/${claim.photo_id}`} newTab>
+            {copy.photo.view}
+          </TextLink>
+        </Note>
+      )}
+      <ClaimSteps claim={claim} onAnswer={props.onAnswer} />
+    </div>
   );
 }
