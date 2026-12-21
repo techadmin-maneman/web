@@ -213,6 +213,48 @@ describe("an advance link", () => {
     await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
     expect((await (await fromConsole()).json<Sent>()).outcome).toBe("sent");
   });
+
+  // Razorpay sends payment.captured and payment_link.paid apart, in either order: the link's notes on the payment keep
+  // it an advance from the first, so the Books sync never takes it for a visit's in between.
+  it("is kind advance from the payment's own capture, heard before the link's paid event", async () => {
+    await recommends("natural");
+    await fromConsole();
+    const [advance] = (await advances()).results;
+    const paid = linkPaid(
+      { id: advance?.razorpay_link_id ?? "", reference_id: advance?.id ?? "" },
+      advance?.amount ?? 0,
+    );
+    const payment = { ...paid.payload.payment.entity, notes: { advance_link_id: advance?.id, person_id: PERSON } };
+    const captured = {
+      entity: "event",
+      event: "payment.captured",
+      contains: ["payment"],
+      payload: { payment: { entity: payment } },
+    };
+    expect((await deliverRazorpay(captured)).status).toBe(200);
+    const kept = () => env.DB.prepare("SELECT kind, advance_link_id FROM payments").all();
+    expect((await kept()).results).toEqual([{ kind: "advance", advance_link_id: advance?.id }]);
+    expect((await deliverRazorpay(paid)).status).toBe(200);
+    expect((await kept()).results).toEqual([{ kind: "advance", advance_link_id: advance?.id }]);
+  });
+
+  it("keeps a payment whose notes name another client's advance link a visit's", async () => {
+    await recommends("natural");
+    await fromConsole();
+    const [advance] = (await advances()).results;
+    const paid = linkPaid({ id: "plink_other", reference_id: "other" }, 100_000);
+    const notes = { advance_link_id: advance?.id, person_id: "99999999-9999-4999-8999-999999999999" };
+    const payment = { ...paid.payload.payment.entity, contact: "+919810000099", notes };
+    const captured = {
+      entity: "event",
+      event: "payment.captured",
+      contains: ["payment"],
+      payload: { payment: { entity: payment } },
+    };
+    expect((await deliverRazorpay(captured)).status).toBe(200);
+    const kept = await env.DB.prepare("SELECT kind, advance_link_id FROM payments").all();
+    expect(kept.results).toEqual([{ kind: "visit", advance_link_id: null }]);
+  });
 });
 
 interface Record {
