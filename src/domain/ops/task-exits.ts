@@ -58,13 +58,22 @@ export const taskCitySql = `COALESCE((SELECT ${clientCityOf("client")} FROM peop
 /** Whether the task's client was erased, as by the very action that cleared it: their exit then keeps no words. */
 const erasedSql = `EXISTS (SELECT 1 FROM people erased WHERE erased.id = ${field("person")} AND erased.erased_at IS NOT NULL)`;
 
+/**
+ * In SQL, that an exit has been written for the task since it opened. Each writer asks it as it writes, so two that
+ * race over one task write one exit.
+ */
+export const exitedSinceSql = (group: string, subject: string, episode: string, since: string): string =>
+  `EXISTS (SELECT 1 FROM task_exits e WHERE e.task_group = ${group} AND e.subject_id = ${subject}
+    AND e.episode = ${episode} AND e.closed_at >= ${since})`;
+
 const EXIT = `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, city, opened_at, facts,
     due, how, reason, closed_by, closed_at)
   SELECT ${field("id")}, ${field("group")}, ${field("subject")}, ${field("episode")}, ${field("person")},
     CASE WHEN ${erasedSql} THEN NULL ELSE ${field("name")} END, ${taskCitySql}, ${field("since")},
     CASE WHEN ${erasedSql} THEN NULL ELSE ${field("facts")} END, ${field("due")}, ?2,
     CASE WHEN ${erasedSql} THEN NULL ELSE ?3 END, ?4, ?5
-  FROM json_each(?1) t`;
+  FROM json_each(?1) t
+  WHERE NOT ${exitedSinceSql(field("group"), field("subject"), field("episode"), field("since"))}`;
 
 /** Each task's open span, closed when its exit is written, so the look that follows finds nothing to write for it. */
 const CLOSE_SPANS = `UPDATE task_spans SET closed_at = ?2 WHERE id IN (

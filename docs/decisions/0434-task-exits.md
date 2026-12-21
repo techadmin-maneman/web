@@ -26,7 +26,8 @@ Tasks could not show what was done, by whom.
    task of the client's the action takes off gets its how, whatever group it is in. An exit that fails to write fails
    nothing of the action; the look writes it. Routes use `clearingTasks`, `decidingTasks` and `tasksBefore`
    (`src/http/task-board.ts`); the Razorpay queue uses `tasksBeforeClearing` (`src/domain/ops/task-clearing.ts`).
-   Closing by hand and marking a written task done write their one exit directly.
+   Closing by hand and marking a written task done write their one exit directly. Every writer, the look too, writes
+   an exit only where none has been written for that task since it opened, so two that race over one task write one.
 3. **The look stays nightly** (`recordTaskSpans`, `src/domain/ops/task-spans.ts`, from 11 pm in India). Each span it
    closes with no exit written since it opened gets 'erased' where its client is erased, else 'other'. A task still on
    the board past the lapse days gets 'lapsed' once; its span stays open, so it gets no second exit when it goes. All

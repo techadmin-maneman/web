@@ -3,7 +3,7 @@
 // counts Care cases opened and closed from them. A task found gone that no action wrote an exit for gets one here, as
 // does a task past the lapse days (docs/decisions/0434-task-exits.md).
 
-import { exitStatement, HIDDEN_BESIDE_ANOTHER, taskCitySql } from "./task-exits.ts";
+import { exitedSinceSql, exitStatement, HIDDEN_BESIDE_ANOTHER, taskCitySql } from "./task-exits.ts";
 import type { Task } from "./tasks.ts";
 import type { Logger } from "../../log.ts";
 import { hasLapsed, lapsesFrom } from "../../policy/tasks.ts";
@@ -28,17 +28,20 @@ const OPEN = `INSERT INTO task_spans (id, task_group, subject_id, episode, perso
   ON CONFLICT DO NOTHING`;
 
 /** Each open span, and whether an exit has been written for its task since it opened. */
-const HELD = `SELECT s.id, s.task_group, s.subject_id, s.episode, s.person_id,
-    EXISTS (SELECT 1 FROM task_exits e WHERE e.task_group = s.task_group AND e.subject_id = s.subject_id
-      AND e.episode = s.episode AND e.closed_at >= s.opened_at) AS exited
+const exitedSql = exitedSinceSql("s.task_group", "s.subject_id", "s.episode", "s.opened_at");
+const HELD = `SELECT s.id, s.task_group, s.subject_id, s.episode, s.person_id, ${exitedSql} AS exited
   FROM task_spans s WHERE s.closed_at IS NULL`;
 
-/** An exit for each span given, as a JSON list of the span and the exit's ID: erased where its client is, else other. */
+/**
+ * An exit for each span given, as a JSON list of the span and the exit's ID: erased where its client is, else other;
+ * none for a task an action wrote one for since the look read.
+ */
 const GONE_EXITS = `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, city, opened_at, how,
     closed_at)
   SELECT ${field("exit")}, s.task_group, s.subject_id, s.episode, s.person_id, p.name, s.city, s.opened_at,
     CASE WHEN p.erased_at IS NOT NULL THEN 'erased' ELSE 'other' END, ?2
-  FROM json_each(?1) t JOIN task_spans s ON s.id = ${field("span")} LEFT JOIN people p ON p.id = s.person_id`;
+  FROM json_each(?1) t JOIN task_spans s ON s.id = ${field("span")} LEFT JOIN people p ON p.id = s.person_id
+  WHERE NOT ${exitedSql}`;
 
 interface OpenSpan {
   readonly id: string;

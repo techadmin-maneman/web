@@ -79,6 +79,39 @@ describe("an exit written by the action that cleared the task", () => {
     expect(await exits()).toHaveLength(2);
   });
 
+  it("is written once where two actions at once clear the same task", async () => {
+    const call = task("lead_to_contact", "p-rohit", "p-rohit");
+    await recordTaskSpans(env.DB, board([call]), look(OPENED));
+
+    await Promise.all([
+      recordTaskExits(env.DB, [call], { how: "call_logged", by: "growth@maneman.in", at: CLEARED }),
+      recordTaskExits(env.DB, [call], { how: "chat_replied", by: "care@maneman.in", at: CLEARED }),
+    ]);
+
+    expect(await exits()).toEqual([expect.objectContaining({ task_group: "lead_to_contact", subject_id: "p-rohit" })]);
+  });
+
+  it("is written once where an action clears the task while the look reads the board", async () => {
+    const call = task("lead_to_contact", "p-rohit", "p-rohit");
+    await recordTaskSpans(env.DB, board([call]), look(OPENED));
+    // The action writes its exit after the look has read the spans, before the look writes.
+    let cleared = false;
+    const racing = {
+      prepare: (sql: string) => env.DB.prepare(sql),
+      batch: async (statements: D1PreparedStatement[]) => {
+        if (!cleared) {
+          cleared = true;
+          await recordTaskExits(env.DB, [call], { how: "call_logged", by: "growth@maneman.in", at: CLEARED });
+        }
+        return env.DB.batch(statements);
+      },
+    } as D1Database;
+
+    await recordTaskSpans(racing, board([]), look(LOOKED));
+
+    expect(await exits()).toEqual([expect.objectContaining({ how: "call_logged", closed_by: "growth@maneman.in" })]);
+  });
+
   it("writes none for a task already past the lapse days, which left when it lapsed", () => {
     const old = task("at_risk_client", "v1", "p-rohit", "2026-06-01T05:00:00.000Z");
 
