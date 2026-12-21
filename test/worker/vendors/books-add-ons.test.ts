@@ -55,7 +55,7 @@ async function paid(amount: number, forAddOn?: string) {
   const payment = await aPayment({ person_id: PERSON, appointment_id: VISIT, amount, kind: "visit" });
   if (forAddOn === undefined) return;
   await aPaymentLink({
-    ...{ appointment_id: VISIT, add_on: forAddOn, tier: "standard", amount, gst_percent: 5 },
+    ...{ add_on_appointment_id: VISIT, add_on: forAddOn, tier: "standard", amount, gst_percent: 5 },
     ...{ razorpay_payment_id: payment.razorpay_payment_id, paid_at: NOW.toISOString() },
   });
 }

@@ -109,7 +109,7 @@ export async function agreeToPrice(
             `INSERT INTO payment_links (id, appointment_id, tier, amount, amount_ex_gst, gst_percent, created_at, updated_at)
              SELECT ?5, c.appointment_id, '${OWN_PATCH_TIER}', ?6, ?7, ?8, ?9, ?9 FROM changed_demos c
              WHERE ${stands} AND ?6 > 0
-             ON CONFLICT (appointment_id) WHERE add_on IS NULL DO NOTHING`,
+             ON CONFLICT (appointment_id) DO NOTHING`,
           )
           .bind(...values, linkId, amount, exGst, gst, at),
         referenceLink(db, linkId, now),

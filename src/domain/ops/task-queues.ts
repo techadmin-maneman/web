@@ -471,7 +471,8 @@ export const QUEUES: readonly Queue[] = [
               WHEN COALESCE(l.closes_at <= ?2, l.sent_at <= ?1) THEN 'closed' ELSE 'sent' END,
            'amount', l.amount, 'url', l.short_url, 'product', COALESCE(o.name, s.name, l.tier), 'visit_id', a.id) AS facts,
          l.created_at AS since, NULL AS due_by, '' AS episode
-    FROM payment_links l JOIN appointments a ON a.id = l.appointment_id JOIN people pe ON pe.id = a.person_id
+    FROM payment_links l JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
+      JOIN people pe ON pe.id = a.person_id
     LEFT JOIN services s ON s.kind = ${LINK_KIND} AND s.tier = l.tier
     LEFT JOIN add_ons o ON o.code = l.add_on
    WHERE l.paid_at IS NULL AND l.cancelled_at IS NULL AND pe.erased_at IS NULL

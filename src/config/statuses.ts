@@ -43,7 +43,7 @@ export const statusNotIn = (column: string, statuses: readonly string[]): string
  */
 export const visitOwnPayment = (alias: string): string =>
   `${alias}.kind = 'visit' AND NOT EXISTS (SELECT 1 FROM payment_links add_on_link
-    WHERE add_on_link.appointment_id = ${alias}.appointment_id AND add_on_link.add_on IS NOT NULL
+    WHERE add_on_link.add_on_appointment_id = ${alias}.appointment_id
       AND add_on_link.razorpay_payment_id = ${alias}.razorpay_payment_id)`;
 
 /** A payment `alias` the visit brought in: for the visit itself or an add-on's own link at it. Not a late fee. */

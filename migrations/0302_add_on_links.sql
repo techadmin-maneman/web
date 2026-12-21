@@ -1,14 +1,17 @@
 -- Migration number: 0302
 -- contract: docs/decisions/0430-add-ons.md
 -- payment_links made again to hold a link per add-on added at a visit beside the visit's own: nothing points at it.
--- A Worker still deployed fails to write a visit's own link until the new one is out: its conflict names the visit alone.
+-- An add-on's link names its visit apart, so appointment_id stays unique for the deployed Worker's upserts to name.
 -- backfill: each payment_links row once, with its six indexes: a few hundred rows at most.
 
 CREATE TABLE payment_links_with_add_ons (
   id TEXT PRIMARY KEY,
-  appointment_id TEXT NOT NULL REFERENCES appointments (id),
+  -- The visit whose own link this is; null on an add-on's link.
+  appointment_id TEXT UNIQUE REFERENCES appointments (id),
   -- The add-on the technician added at the visit, which this link asks for alone; null for the visit's own link.
   add_on TEXT REFERENCES add_ons (code),
+  -- The visit the add-on was added at; null on the visit's own link.
+  add_on_appointment_id TEXT REFERENCES appointments (id),
   -- The visit's service, by its tier.
   tier TEXT NOT NULL,
   -- In paise: the price with GST, and its parts, as the price book gave them.
@@ -38,7 +41,8 @@ CREATE TABLE payment_links_with_add_ons (
   cancelled_at TEXT,
   -- When Razorpay said it closed such a link to payment; null while it may still take one.
   razorpay_cancelled_at TEXT,
-  UNIQUE (appointment_id, add_on)
+  CHECK ((add_on IS NULL) = (appointment_id IS NOT NULL) AND (add_on IS NULL) = (add_on_appointment_id IS NULL)),
+  UNIQUE (add_on_appointment_id, add_on)
 );
 
 INSERT INTO payment_links_with_add_ons (id, appointment_id, tier, amount, amount_ex_gst, gst_percent, razorpay_link_id,
@@ -52,9 +56,6 @@ FROM payment_links ORDER BY rowid;
 DROP TABLE payment_links;
 
 ALTER TABLE payment_links_with_add_ons RENAME TO payment_links;
-
--- A visit keeps one link of its own, however many its add-ons have.
-CREATE UNIQUE INDEX payment_links_visit ON payment_links (appointment_id) WHERE add_on IS NULL;
 
 -- The Tasks board reads the links still unpaid, however many have been paid.
 CREATE INDEX payment_links_unpaid ON payment_links (created_at) WHERE paid_at IS NULL;

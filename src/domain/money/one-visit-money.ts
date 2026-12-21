@@ -124,8 +124,10 @@ function productOf(row: OwedRow): string {
 export async function owedPayments(db: D1Database, personId: string): Promise<OwedPayment[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.appointment_id, a.window_start, l.amount, l.short_url, l.tier, s.name AS product, o.name AS add_on_name
-       FROM appointments a JOIN payment_links l ON l.appointment_id = a.id
+      `SELECT coalesce(l.appointment_id, l.add_on_appointment_id) AS appointment_id, a.window_start, l.amount,
+         l.short_url, l.tier, s.name AS product,
+         o.name AS add_on_name
+       FROM appointments a JOIN payment_links l ON (l.appointment_id = a.id OR l.add_on_appointment_id = a.id)
        LEFT JOIN services s ON s.kind = ${LINK_KIND} AND s.tier = l.tier
        LEFT JOIN add_ons o ON o.code = l.add_on
        WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start IS NOT NULL AND l.paid_at IS NULL

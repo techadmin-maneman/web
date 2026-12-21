@@ -82,9 +82,9 @@ export async function refundIfTakenOff(
   if (linkId === null) return false;
   const paid = await db
     .prepare(
-      `SELECT l.appointment_id, l.razorpay_payment_id, a.person_id, o.name FROM payment_links l
-       JOIN appointment_add_ons d ON d.appointment_id = l.appointment_id AND d.add_on = l.add_on
-       JOIN appointments a ON a.id = l.appointment_id
+      `SELECT l.add_on_appointment_id AS appointment_id, l.razorpay_payment_id, a.person_id, o.name FROM payment_links l
+       JOIN appointment_add_ons d ON d.appointment_id = l.add_on_appointment_id AND d.add_on = l.add_on
+       JOIN appointments a ON a.id = l.add_on_appointment_id
        JOIN add_ons o ON o.code = l.add_on
        WHERE l.id = ?1 AND l.paid_at IS NOT NULL AND l.razorpay_payment_id IS NOT NULL AND d.removed_at IS NOT NULL`,
     )
@@ -126,7 +126,7 @@ export async function takeOffAddOn(
     db
       .prepare(
         `UPDATE payment_links SET cancelled_at = ?3, updated_at = ?3
-         WHERE appointment_id = ?1 AND add_on = ?2 AND paid_at IS NULL AND cancelled_at IS NULL
+         WHERE add_on_appointment_id = ?1 AND add_on = ?2 AND paid_at IS NULL AND cancelled_at IS NULL
            AND EXISTS (SELECT 1 FROM appointment_add_ons
                        WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at = ?3)
          RETURNING razorpay_link_id`,
@@ -150,7 +150,7 @@ export async function takeOffAddOn(
   if (razorpayLinkId !== null) await cancelAtRazorpay(db, deps, { appointmentId, personId, razorpayLinkId }, now);
   // Its link read after the write: one paid since the first read goes back here, one paid later as its payment lands.
   const linkId = await db
-    .prepare("SELECT id FROM payment_links WHERE appointment_id = ?1 AND add_on = ?2")
+    .prepare("SELECT id FROM payment_links WHERE add_on_appointment_id = ?1 AND add_on = ?2")
     .bind(appointmentId, code)
     .first<string>("id");
   if (await refundIfTakenOff(db, deps, linkId, now)) return true;

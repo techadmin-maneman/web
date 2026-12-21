@@ -219,8 +219,9 @@ export async function addOnsGoneWithVisit(
     db
       .prepare(
         `UPDATE payment_links SET cancelled_at = ?2, updated_at = ?2
-         WHERE appointment_id = ?1 AND add_on IS NOT NULL AND paid_at IS NULL AND cancelled_at IS NULL
-         RETURNING razorpay_link_id, (SELECT person_id FROM appointments WHERE id = appointment_id) AS person_id`,
+         WHERE add_on_appointment_id = ?1 AND paid_at IS NULL AND cancelled_at IS NULL
+         RETURNING razorpay_link_id,
+           (SELECT person_id FROM appointments WHERE id = add_on_appointment_id) AS person_id`,
       )
       .bind(appointmentId, at),
   ]);
@@ -232,9 +233,9 @@ export async function addOnsGoneWithVisit(
   const paid = await db
     .prepare(
       `SELECT l.razorpay_payment_id, a.person_id, o.name FROM payment_links l
-       JOIN appointments a ON a.id = l.appointment_id
+       JOIN appointments a ON a.id = l.add_on_appointment_id
        JOIN add_ons o ON o.code = l.add_on
-       WHERE l.appointment_id = ?1 AND l.paid_at IS NOT NULL AND l.razorpay_payment_id IS NOT NULL
+       WHERE l.add_on_appointment_id = ?1 AND l.paid_at IS NOT NULL AND l.razorpay_payment_id IS NOT NULL
        ORDER BY l.created_at`,
     )
     .bind(appointmentId)

@@ -1305,8 +1305,9 @@ export interface Rows {
   };
   readonly payment_links: {
     readonly id: string;
-    readonly appointment_id: string;
+    readonly appointment_id: string | null;
     readonly add_on: string | null;
+    readonly add_on_appointment_id: string | null;
     readonly tier: string;
     readonly amount: number;
     readonly amount_ex_gst: number;

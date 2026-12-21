@@ -233,8 +233,9 @@ async function holdsToAsk(db: D1Database, now: Date): Promise<HoldToAsk[]> {
 async function linksToAsk(db: D1Database, now: Date): Promise<LinkToAsk[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.id, l.appointment_id, a.person_id, l.razorpay_link_id
-       FROM payment_links l JOIN appointments a ON a.id = l.appointment_id
+      `SELECT l.id, coalesce(l.appointment_id, l.add_on_appointment_id) AS appointment_id, a.person_id,
+         l.razorpay_link_id
+       FROM payment_links l JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
        WHERE l.paid_at IS NULL AND l.created_at > ?1 AND l.razorpay_link_id IS NOT NULL AND l.sent_at <= ?2
          AND (l.payment_checked_at IS NULL OR l.payment_checked_at <= ?3)
        ORDER BY l.payment_checked_at IS NOT NULL, l.payment_checked_at, l.created_at

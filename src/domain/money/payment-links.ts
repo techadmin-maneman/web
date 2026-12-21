@@ -122,7 +122,7 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
           `INSERT INTO payment_links (id, appointment_id, tier, amount, amount_ex_gst, gst_percent, created_at,
              updated_at)
            SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7 WHERE ${codeAsRead("?2", "?8")}
-           ON CONFLICT (appointment_id) WHERE add_on IS NULL DO NOTHING`,
+           ON CONFLICT (appointment_id) DO NOTHING`,
         )
         .bind(
           linkId,
@@ -226,7 +226,7 @@ export async function sendAddOnLink(
   const link = await db
     .prepare(
       `SELECT ${LINK_COLUMNS_NAMED}, l.tier FROM payment_links l JOIN add_ons o ON o.code = l.add_on
-       WHERE l.appointment_id = ?1 AND l.add_on = ?2`,
+       WHERE l.add_on_appointment_id = ?1 AND l.add_on = ?2`,
     )
     .bind(visit.appointmentId, visit.addOn)
     .first<LinkRow & { tier: string }>();
@@ -259,8 +259,10 @@ interface UnsentRow extends LinkRow {
 export async function sendUnsentLinks(db: D1Database, deps: LinkDeps, now: Date, budget: CallBudget): Promise<number> {
   const { results } = await db
     .prepare(
-      `SELECT ${LINK_COLUMNS_NAMED}, l.appointment_id, l.tier, a.person_id, a.window_start
-       FROM payment_links l JOIN appointments a ON a.id = l.appointment_id LEFT JOIN add_ons o ON o.code = l.add_on
+      `SELECT ${LINK_COLUMNS_NAMED}, coalesce(l.appointment_id, l.add_on_appointment_id) AS appointment_id, l.tier,
+         a.person_id, a.window_start
+       FROM payment_links l JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
+         LEFT JOIN add_ons o ON o.code = l.add_on
        WHERE l.sent_at IS NULL AND l.refused_at IS NULL AND l.cancelled_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM people p WHERE p.id = a.person_id AND p.erased_at IS NOT NULL)
        ORDER BY l.created_at LIMIT ?1`,
@@ -340,7 +342,9 @@ export async function linkOfVisit(db: D1Database, appointmentId: string): Promis
 /** The visit a payment link is for, by the link's own ID; null for no such link. */
 export async function visitOfOwnLink(db: D1Database, linkId: string): Promise<string | null> {
   const row = await db
-    .prepare("SELECT appointment_id FROM payment_links WHERE id = ?1")
+    .prepare(
+      "SELECT coalesce(appointment_id, add_on_appointment_id) AS appointment_id FROM payment_links WHERE id = ?1",
+    )
     .bind(linkId)
     .first<{ appointment_id: string }>();
   return row?.appointment_id ?? null;
@@ -355,9 +359,11 @@ export async function visitOfOwnLink(db: D1Database, linkId: string): Promise<st
 export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string, now: Date): Promise<Resent> {
   const row = await db
     .prepare(
-      `SELECT ${LINK_COLUMNS_NAMED}, l.paid_at, l.razorpay_link_id, l.appointment_id, l.tier, l.short_url,
-         l.closes_at, l.cancelled_at, a.person_id, a.window_start
-       FROM payment_links l JOIN appointments a ON a.id = l.appointment_id JOIN people pe ON pe.id = a.person_id
+      `SELECT ${LINK_COLUMNS_NAMED}, l.paid_at, l.razorpay_link_id,
+         coalesce(l.appointment_id, l.add_on_appointment_id) AS appointment_id,
+         l.tier, l.short_url, l.closes_at, l.cancelled_at, a.person_id, a.window_start
+       FROM payment_links l JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
+         JOIN people pe ON pe.id = a.person_id
          LEFT JOIN add_ons o ON o.code = l.add_on
        WHERE l.id = ?1 AND pe.erased_at IS NULL`,
     )

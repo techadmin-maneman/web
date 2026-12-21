@@ -8,7 +8,7 @@ const THIS = migrationNamed("_add_on_links.sql");
 const AT = "2026-12-01T06:30:00.000Z";
 const END = "2026-12-01T07:30:00.000Z";
 
-it("keeps each link whole, and takes one of the visit's own and one per add-on", () => {
+it("keeps each link whole, and takes the visit's own as the deployed code writes it, and one per add-on", () => {
   const db = databaseBefore(THIS);
   db.exec(`INSERT INTO people (id, created_at, mobile_e164, name) VALUES ('p1', '${AT}', '+919810000001', 'A Client');
     INSERT INTO appointments (id, fsm_id, person_id, type, status, fsm_status, window_start, window_end, fsm_modified_at,
@@ -26,6 +26,7 @@ it("keeps each link whole, and takes one of the visit's own and one per add-on",
       id: "l1",
       appointment_id: "a1",
       add_on: null,
+      add_on_appointment_id: null,
       tier: "standard",
       amount: 210000,
       amount_ex_gst: 200000,
@@ -51,25 +52,32 @@ it("keeps each link whole, and takes one of the visit's own and one per add-on",
   const link = (id: string, addOn: string | null) =>
     db
       .prepare(
-        `INSERT INTO payment_links (id, appointment_id, add_on, tier, amount, amount_ex_gst, gst_percent, created_at,
-           updated_at) VALUES (?, 'a1', ?, 'standard', 84000, 80000, 5, ?, ?)`,
+        `INSERT INTO payment_links (id, add_on_appointment_id, add_on, tier, amount, amount_ex_gst, gst_percent,
+           created_at, updated_at) VALUES (?, 'a1', ?, 'standard', 84000, 80000, 5, ?, ?)`,
       )
       .run(id, addOn, AT, AT);
   link("l2", "dye");
   link("l3", "scalp_care");
   expect(() => link("l4", "dye")).toThrow(/UNIQUE/);
-  expect(() => link("l5", null)).toThrow(/UNIQUE/);
+  expect(() => link("l5", null)).toThrow(/CHECK/);
   expect(() => link("l6", "no_such")).toThrow(/FOREIGN KEY/);
+  // An add-on's link never names the visit as its own.
+  const both = `INSERT INTO payment_links (id, appointment_id, add_on_appointment_id, add_on, tier, amount,
+    amount_ex_gst, gst_percent, created_at, updated_at)
+    VALUES ('l7', 'a1', 'a1', 'dye', 'standard', 84000, 80000, 5, ?, ?)`;
+  expect(() => db.prepare(both).run(AT, AT)).toThrow(/CHECK/);
 
-  // The visit's own link is written once, however often its close is sent, beside its add-ons' links.
+  // The visit's own link is written once, however often its close is sent, beside its add-ons' links: the upsert of
+  // the code deployed before this migration, which names the visit alone, still finds its key.
   const own = () =>
     db
       .prepare(
         `INSERT INTO payment_links (id, appointment_id, tier, amount, amount_ex_gst, gst_percent, created_at, updated_at)
          SELECT ?, 'a1', 'standard', 210000, 200000, 5, ?, ? WHERE 1
-         ON CONFLICT (appointment_id) WHERE add_on IS NULL DO NOTHING`,
+         ON CONFLICT (appointment_id) DO NOTHING`,
       )
       .run(crypto.randomUUID(), AT, AT);
+  own();
   own();
   expect(db.prepare("SELECT id, add_on FROM payment_links ORDER BY id").all()).toEqual([
     { id: "l1", add_on: null },

@@ -50,7 +50,7 @@ async function theyAgree(code: string, price: number) {
 async function linkPaid(code: string, amount: number) {
   const paid = await aPayment({ appointment_id: JOB, person_id: PERSON, amount });
   await env.DB.prepare(
-    "UPDATE payment_links SET paid_at = ?3, razorpay_payment_id = ?4 WHERE appointment_id = ?1 AND add_on = ?2",
+    "UPDATE payment_links SET paid_at = ?3, razorpay_payment_id = ?4 WHERE add_on_appointment_id = ?1 AND add_on = ?2",
   )
     .bind(JOB, code, NOW.toISOString(), paid.razorpay_payment_id)
     .run();
@@ -77,7 +77,9 @@ const removedAt = (code: string) =>
     .bind(JOB, code)
     .first<string | null>("removed_at");
 const linkOf = (code: string) =>
-  env.DB.prepare("SELECT razorpay_link_id, cancelled_at FROM payment_links WHERE appointment_id = ?1 AND add_on = ?2")
+  env.DB.prepare(
+    "SELECT razorpay_link_id, cancelled_at FROM payment_links WHERE add_on_appointment_id = ?1 AND add_on = ?2",
+  )
     .bind(JOB, code)
     .first<{ razorpay_link_id: string; cancelled_at: string | null }>();
 

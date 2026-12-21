@@ -43,7 +43,10 @@ interface PaidVisit {
  */
 async function visitOfLink(db: D1Database, link: PaidLink): Promise<PaidVisit | null> {
   const made = await db
-    .prepare("SELECT id, appointment_id, add_on FROM payment_links WHERE razorpay_link_id = ?1 OR reference = ?2")
+    .prepare(
+      `SELECT id, coalesce(appointment_id, add_on_appointment_id) AS appointment_id, add_on FROM payment_links
+       WHERE razorpay_link_id = ?1 OR reference = ?2`,
+    )
     .bind(link.razorpayLinkId, link.reference)
     .first<{ id: string; appointment_id: string; add_on: string | null }>();
   const appointmentId = made?.appointment_id ?? link.reference;

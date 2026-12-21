@@ -77,7 +77,7 @@ export async function addedAddOns(db: D1Database, jobId: string): Promise<AddedA
               l.id AS link_id, l.short_url, l.sent_at, l.paid_at
        FROM appointment_add_ons d
        JOIN add_ons o ON o.code = d.add_on
-       LEFT JOIN payment_links l ON l.appointment_id = d.appointment_id AND l.add_on = d.add_on
+       LEFT JOIN payment_links l ON l.add_on_appointment_id = d.appointment_id AND l.add_on = d.add_on
        WHERE d.appointment_id = ?1 AND d.removed_at IS NULL
        ORDER BY o.created_at, o.code`,
     )

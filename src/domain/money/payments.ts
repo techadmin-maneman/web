@@ -198,7 +198,8 @@ async function giveReference(
       .prepare(
         `UPDATE payments SET (reference_year, reference_number, reference) = (
            SELECT l.reference_year, l.reference_number, l.reference FROM payment_links l
-           WHERE l.appointment_id = payments.appointment_id AND l.amount = payments.amount
+           WHERE (l.appointment_id = payments.appointment_id OR l.add_on_appointment_id = payments.appointment_id)
+             AND l.amount = payments.amount
              AND NOT EXISTS (SELECT 1 FROM payments taken WHERE taken.reference = l.reference))
          WHERE razorpay_payment_id = ?1 AND reference IS NULL`,
       )

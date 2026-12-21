@@ -40,13 +40,13 @@ export async function agreeToAddOn(
   const written = await db.batch<{ windowStart: string; amount: number }>([
     db
       .prepare(
-        `INSERT INTO payment_links (id, appointment_id, tier, add_on, amount, amount_ex_gst, gst_percent, created_at,
-           updated_at)
+        `INSERT INTO payment_links (id, add_on_appointment_id, tier, add_on, amount, amount_ex_gst, gst_percent,
+           created_at, updated_at)
          SELECT ?1, d.appointment_id, a.tier, d.add_on, d.amount, d.amount_ex_gst, d.gst_percent, ?6, ?6
          FROM appointment_add_ons d JOIN appointments a ON a.id = d.appointment_id
          WHERE d.appointment_id = ?2 AND d.add_on = ?3 AND d.added_from = 'visit' AND d.removed_at IS NULL
            AND d.agreed_at IS NULL AND d.amount = ?5 AND d.amount > 0 AND ${theirs}
-         ON CONFLICT (appointment_id, add_on) DO NOTHING`,
+         ON CONFLICT (add_on_appointment_id, add_on) DO NOTHING`,
       )
       .bind(linkId, agreed.appointmentId, agreed.code, agreed.personId, agreed.price, at),
     referenceLink(db, linkId, agreed.now),
@@ -106,7 +106,7 @@ export async function addOnsAsked(db: D1Database, personId: string, now: Date): 
       `SELECT d.appointment_id, d.add_on AS code, o.name, d.minutes, d.amount AS price, d.agreed_at,
          CASE WHEN l.closes_at > ?2 AND l.cancelled_at IS NULL THEN l.short_url END AS url, l.paid_at
        FROM appointment_add_ons d JOIN appointments a ON a.id = d.appointment_id JOIN add_ons o ON o.code = d.add_on
-         LEFT JOIN payment_links l ON l.appointment_id = d.appointment_id AND l.add_on = d.add_on
+         LEFT JOIN payment_links l ON l.add_on_appointment_id = d.appointment_id AND l.add_on = d.add_on
        WHERE a.person_id = ?1 AND ${VISIT_UNDER_WAY} AND d.added_from = 'visit' AND d.removed_at IS NULL
          AND ${NO_CHANGE_WAITING}
        ORDER BY o.created_at, o.code`,
@@ -138,7 +138,7 @@ function paymentOf(price: number, url: string | null, paidAt: string | null): (t
 /** The link of an add-on on the visit, by the add-on's code; null where none has been made for it. */
 export async function linkOfAddOn(db: D1Database, appointmentId: string, code: string): Promise<string | null> {
   const row = await db
-    .prepare("SELECT id FROM payment_links WHERE appointment_id = ?1 AND add_on = ?2")
+    .prepare("SELECT id FROM payment_links WHERE add_on_appointment_id = ?1 AND add_on = ?2")
     .bind(appointmentId, code)
     .first<{ id: string }>();
   return row?.id ?? null;

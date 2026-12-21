@@ -45,7 +45,8 @@ export async function addOnLinkPaid(
   paid: { readonly visit: string; readonly code: string; readonly payment: string },
 ): Promise<Response> {
   const link = await env.DB.prepare(
-    "SELECT razorpay_link_id AS id, reference, amount FROM payment_links WHERE appointment_id = ?1 AND add_on = ?2",
+    `SELECT razorpay_link_id AS id, reference, amount FROM payment_links
+     WHERE add_on_appointment_id = ?1 AND add_on = ?2`,
   )
     .bind(paid.visit, paid.code)
     .first<{ id: string; reference: string; amount: number }>();

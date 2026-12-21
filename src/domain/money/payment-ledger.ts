@@ -107,7 +107,8 @@ export async function unpaidLinks(db: D1Database, reached: PlacesReached, cap: n
     .prepare(
       `SELECT l.id, l.reference, a.person_id, pe.name AS person_name, pe.erased_at IS NOT NULL AS erased, l.amount,
          l.created_at, l.sent_at, l.refused_at, l.closes_at
-       FROM payment_links l JOIN appointments a ON a.id = l.appointment_id LEFT JOIN people pe ON pe.id = a.person_id
+       FROM payment_links l JOIN appointments a ON (a.id = l.appointment_id OR a.id = l.add_on_appointment_id)
+         LEFT JOIN people pe ON pe.id = a.person_id
        WHERE l.paid_at IS NULL AND l.cancelled_at IS NULL AND ${withinReach("payment_link", "l", "?1")}
        ORDER BY l.created_at, l.rowid LIMIT ?2`,
     )
