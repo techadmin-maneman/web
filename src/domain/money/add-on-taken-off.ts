@@ -4,7 +4,7 @@
 // sent again gives nothing back twice (docs/decisions/0100-a-refund-is-made-once.md); one Razorpay refuses, or will
 // not say it made, is left to ops, told once.
 
-import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { sha256Hex } from "../../lib/hash.ts";
 import { VISIT_UNDER_WAY } from "../booking/add-ons-on-the-day.ts";
 import type { Asked } from "../booking/demo-to-service.ts";
@@ -39,10 +39,7 @@ function paidWithVisit(db: D1Database, appointmentId: string): Promise<Taken | n
   return db
     .prepare(
       `SELECT ${TAKEN_COLUMNS} FROM payments p
-       WHERE p.appointment_id = ?1 AND p.kind = 'visit' AND ${statusIn("p.status", PAYMENT_TAKEN)}
-         AND p.razorpay_payment_id NOT IN (
-           SELECT l.razorpay_payment_id FROM payment_links l
-           WHERE l.appointment_id = ?1 AND l.add_on IS NOT NULL AND l.razorpay_payment_id IS NOT NULL)
+       WHERE p.appointment_id = ?1 AND ${visitOwnPayment("p")} AND ${statusIn("p.status", PAYMENT_TAKEN)}
        ORDER BY p.created_at LIMIT 1`,
     )
     .bind(appointmentId)

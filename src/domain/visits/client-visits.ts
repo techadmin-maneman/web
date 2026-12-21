@@ -35,6 +35,7 @@ import {
   VISIT_CALLED_OFF,
   VISIT_ENDED,
   VISIT_LIVE,
+  visitOwnPayment,
 } from "../../config/statuses.ts";
 import { creditSpentOn } from "./visit-facts.ts";
 import { clientFitApproval, type ClientFitApproval } from "../money/fit-approvals.ts";
@@ -129,7 +130,7 @@ interface AppointmentRow {
  * Prepaid: a payment for the visit itself that Razorpay captured and has not
  * wholly sent back, or a booking a credit covered. Read here, never written.
  */
-const PREPAID = `(EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND p.kind = 'visit'
+const PREPAID = `(EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND ${visitOwnPayment("p")}
     AND ${statusIn("p.status", PAYMENT_HELD)})
   OR ${creditSpentOn("a.id")})`;
 
@@ -145,7 +146,7 @@ const APPOINTMENT_COLUMNS = `a.id, a.type, a.tier, a.one_visit, a.status, a.wind
      ORDER BY o.created_at, o.code)) AS add_ons,
   ${openProposalJson("a")} AS proposal,
   (SELECT h.amount FROM slot_holds h WHERE h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked'
-     AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND p.kind = 'visit'
+     AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND ${visitOwnPayment("p")}
                        AND ${statusIn("p.status", PAYMENT_HELD)})) AS due_at_visit`;
 const LIVE = `a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start IS NOT NULL AND a.window_end IS NOT NULL`;
 /** A visit cancelled outright, not one a charged move replaced with a new visit, which stands in its place. */

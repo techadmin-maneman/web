@@ -27,7 +27,7 @@ import { spendableCredits } from "./credits.ts";
 import { CODE_COLUMNS, coversOf, standing, termsOf, type CodeRow } from "./discount-codes.ts";
 import { type Price } from "./price-book.ts";
 import { requestedCode } from "./requested-codes.ts";
-import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 
 /** Who entered a code on a booking. */
 type GivenBy = "client" | "technician" | "ops";
@@ -59,7 +59,7 @@ export const openVisit = (visit: string): string =>
   `EXISTS (SELECT 1 FROM appointments open_visit WHERE open_visit.id = ${visit} AND open_visit.deleted_at IS NULL
      AND open_visit.books_invoice_id IS NULL AND open_visit.invoice_issued_at IS NULL
      AND open_visit.one_visit IS NOT 'fitted')
-   AND NOT EXISTS (SELECT 1 FROM payments paid WHERE paid.appointment_id = ${visit} AND paid.kind = 'visit'
+   AND NOT EXISTS (SELECT 1 FROM payments paid WHERE paid.appointment_id = ${visit} AND ${visitOwnPayment("paid")}
      AND ${statusIn("paid.status", PAYMENT_TAKEN)})
    AND NOT EXISTS (SELECT 1 FROM payment_links link WHERE link.appointment_id = ${visit} AND link.add_on IS NULL)
    AND NOT EXISTS (SELECT 1 FROM changed_demos changed WHERE changed.appointment_id = ${visit}

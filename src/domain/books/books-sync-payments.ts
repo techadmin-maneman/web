@@ -1,6 +1,7 @@
 // Payments and refunds written to Books by the sync (./books-sync.ts): each captured payment recorded once, a
 // visit's payment applied to its invoice, and each processed refund of a recorded payment.
 
+import { paidAtVisit, visitOwnPayment } from "../../config/statuses.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { indiaDate } from "../../lib/india-time.ts";
 import { isRefusal } from "../../providers/provider-error.ts";
@@ -116,7 +117,7 @@ export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
       `SELECT p.id, p.person_id, p.books_payment_id, p.amount, a.books_invoice_id
        FROM payments p JOIN appointments a ON a.id = p.appointment_id
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND a.books_invoice_id IS NOT NULL
-         AND p.status = 'captured' AND p.kind = 'visit'
+         AND p.status = 'captured' AND ${paidAtVisit("p")}
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )
@@ -226,7 +227,7 @@ export async function refundsToRecord(pass: Pass, byHand: boolean): Promise<Refu
          CASE WHEN p.refunded_amount > p.amount - COALESCE(
              (SELECT c.kept_amount FROM visit_changes c WHERE c.payment_id = p.id AND c.kind IN ('cancelled', 'replaced')),
              (SELECT n.kept_amount FROM no_show_cases n
-              WHERE n.appointment_id = p.appointment_id AND n.decision = 'charged' AND p.kind = 'visit'),
+              WHERE n.appointment_id = p.appointment_id AND n.decision = 'charged' AND ${visitOwnPayment("p")}),
              p.amount)
            THEN p.books_kept_invoice_id END AS kept_invoice_to_free
        FROM refunds r JOIN payments p ON p.id = r.payment_id

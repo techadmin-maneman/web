@@ -6,6 +6,7 @@
 // dispute window has closed with no dispute open, as a dispute may give it all back. An erased client's is told to ops
 // instead.
 
+import { visitOwnPayment } from "../../config/statuses.ts";
 import { STANDARD_TIER, VISIT_TYPE_NAMES, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { NewBooksInvoice } from "../../providers/books/index.ts";
@@ -66,7 +67,7 @@ export async function keptMoney(pass: Pass): Promise<KeptRow[]> {
        FROM payments p JOIN people pe ON pe.id = p.person_id JOIN appointments a ON a.id = p.appointment_id
        LEFT JOIN services s ON s.kind = a.type AND s.tier = COALESCE(a.tier, ?3)
        LEFT JOIN visit_changes c ON c.payment_id = p.id AND c.kind IN ('cancelled', 'replaced') AND c.kept_amount > 0
-       LEFT JOIN no_show_cases n ON n.appointment_id = p.appointment_id AND p.kind = 'visit'
+       LEFT JOIN no_show_cases n ON n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")}
          AND n.decision = 'charged' AND n.kept_amount > 0
          AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded')
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND p.amount > p.refunded_amount

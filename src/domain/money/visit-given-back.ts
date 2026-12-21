@@ -2,7 +2,7 @@
 // patch of their own too worn to service (docs/decisions/0406-service-your-own-patch.md). Asked for under the visit's
 // own receipt, so a close the phone sends again gives nothing back twice (docs/decisions/0100-a-refund-is-made-once.md).
 
-import { PAYMENT_TAKEN, REFUND_NOT_FAILED, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_TAKEN, REFUND_NOT_FAILED, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { rupees } from "@maneman/web-kit/money";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { queueMessageOnce } from "../messages/queued-messages.ts";
@@ -79,10 +79,7 @@ export async function refundUnserviced(
   const paid = await db
     .prepare(
       `SELECT razorpay_payment_id FROM payments
-       WHERE appointment_id = ?1 AND kind = 'visit' AND ${statusIn("status", PAYMENT_TAKEN)}
-         AND razorpay_payment_id NOT IN (
-           SELECT l.razorpay_payment_id FROM payment_links l
-           WHERE l.appointment_id = ?1 AND l.add_on IS NOT NULL AND l.razorpay_payment_id IS NOT NULL)
+       WHERE appointment_id = ?1 AND ${visitOwnPayment("payments")} AND ${statusIn("status", PAYMENT_TAKEN)}
        ORDER BY status = 'refunded', created_at LIMIT 1`,
     )
     .bind(appointmentId)

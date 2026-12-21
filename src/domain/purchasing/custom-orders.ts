@@ -12,7 +12,7 @@ import { MATCHED_FIELDS } from "../inventory/stock-match.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { resolveAlertStatement } from "../platform/alerts.ts";
-import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 
 /** Where an order stands, as ops and the client read it: its own state, and its purchase order's once paid. */
 type CustomOrderStatus = "awaiting_payment" | "paid" | "ordered" | "arrived" | "refunded" | "cancelled";
@@ -171,10 +171,8 @@ export async function paidFirstFit(db: D1Database, personId: string): Promise<st
     .prepare(
       `SELECT MIN(at) AS at FROM (
          SELECT COALESCE(y.captured_at, y.created_at) AS at FROM appointments a
-         JOIN payments y ON y.appointment_id = a.id AND y.kind = 'visit' AND ${statusIn("y.status", PAYMENT_HELD)}
+         JOIN payments y ON y.appointment_id = a.id AND ${visitOwnPayment("y")} AND ${statusIn("y.status", PAYMENT_HELD)}
          WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled' AND a.type = 'first_fit'
-           AND NOT EXISTS (SELECT 1 FROM payment_links l
-             WHERE l.appointment_id = a.id AND l.add_on IS NOT NULL AND l.razorpay_payment_id = y.razorpay_payment_id)
          UNION ALL
          SELECT COALESCE(f.paid_at, f.updated_at) FROM appointments a
          JOIN fit_approvals f ON f.appointment_id = a.id AND f.state = 'paid'

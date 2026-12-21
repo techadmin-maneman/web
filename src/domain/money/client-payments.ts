@@ -2,6 +2,7 @@
 // the payments mirror and the credit ledger. Ops read the same list on the client's page. The routes are
 // src/routes/client/payments.ts; what an amount means is said there.
 
+import { visitOwnPayment } from "../../config/statuses.ts";
 import { exGst } from "../../config/gst.ts";
 import type { VISIT_TYPES } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -89,7 +90,7 @@ const CODE_QUERY = `SELECT p.id AS payment_id, d.code, u.amount_off, p.amount, p
   JOIN discount_code_uses u ON u.person_id = p.person_id AND u.removed_at IS NULL
   JOIN discount_codes d ON d.id = u.code_id
   LEFT JOIN slot_holds h ON h.id = u.hold_id
-  WHERE p.person_id = ?1 AND p.kind = 'visit' AND p.status != 'failed'
+  WHERE p.person_id = ?1 AND ${visitOwnPayment("p")} AND p.status != 'failed'
     AND (u.appointment_id = p.appointment_id
       OR (h.state = 'booked' AND h.appointment_id = p.appointment_id)
       OR h.razorpay_order_id = p.razorpay_order_id)`;

@@ -1,7 +1,7 @@
 // What a visit was sold for, for its invoice in Books (src/domain/books/books-invoices.ts): the visit's own line, and
 // each add-on's, named, at the GST held with its price (docs/decisions/0430-add-ons.md).
 
-import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { ADD_ON_GST } from "../../config/gst.ts";
 import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -158,9 +158,7 @@ export async function soldVisit(
     .prepare(
       `SELECT
          (SELECT SUM(p.amount) FROM payments p
-           WHERE p.appointment_id = ?1 AND p.kind = 'visit' AND ${statusIn("p.status", PAYMENT_HELD)}
-             AND NOT EXISTS (SELECT 1 FROM payment_links l
-               WHERE l.appointment_id = ?1 AND l.add_on IS NOT NULL AND l.razorpay_payment_id = p.razorpay_payment_id)) AS paid,
+           WHERE p.appointment_id = ?1 AND ${visitOwnPayment("p")} AND ${statusIn("p.status", PAYMENT_HELD)}) AS paid,
          ${creditSpentOn("?1")} AS with_credit,
          EXISTS (SELECT 1 FROM slot_holds WHERE appointment_id = ?1 AND use_credit = 1) AS on_credit`,
     )

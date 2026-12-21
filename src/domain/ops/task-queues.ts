@@ -25,6 +25,7 @@ import {
   VISIT_CALLED_OFF,
   VISIT_LIVE,
   VISIT_NOT_BEGUN,
+  visitOwnPayment,
 } from "../../config/statuses.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { REFUNDS_OWED } from "../money/payment-refunds.ts";
@@ -489,7 +490,7 @@ export const QUEUES: readonly Queue[] = [
     FROM slot_holds h JOIN appointments a ON a.id = h.appointment_id JOIN people pe ON pe.id = a.person_id
    WHERE h.pay_at_visit = 1 AND h.state = 'booked' AND a.status = 'completed' AND a.deleted_at IS NULL
      AND pe.erased_at IS NULL
-     AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND p.kind = 'visit'
+     AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND ${visitOwnPayment("p")}
                        AND ${statusIn("p.status", PAYMENT_HELD)})`,
   },
   // A client's dispute of a no-show's charge, still to rule on: what the charge kept, in paise. It waits from when the

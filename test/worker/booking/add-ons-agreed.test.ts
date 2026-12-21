@@ -10,6 +10,7 @@ import { agreeToAddOn } from "../../../src/domain/money/add-on-links.ts";
 import { paymentLinksOf } from "../../../src/domain/money/client-billing.ts";
 import { owedPayments } from "../../../src/domain/money/one-visit-money.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { paidFor } from "../../../src/domain/visits/visit-paid.ts";
 import { sendUnsentLinks } from "../../../src/domain/money/payment-links.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -280,6 +281,15 @@ describe("its link paid", () => {
       { code: DYE.code, link: { paid: true } },
       { code: SCALP.code, link: { paid: false } },
     ]);
+  });
+
+  it("is not the visit's own payment: the visit reads as unpaid, and its payment as the add-on's alone", async () => {
+    await theVisit(DYE.code);
+    await (await theirApp()).agree(DYE.code, DYE.price.amount);
+    expect((await addOnLinkPaid(payments, { visit: JOB, code: DYE.code, payment: "pay_dye_2" })).status).toBe(200);
+    const recorded = await env.DB.prepare("SELECT kind FROM payments WHERE razorpay_payment_id = 'pay_dye_2'").first();
+    expect(recorded).toEqual({ kind: "visit" });
+    expect(await paidFor(env.DB, JOB)).toBeNull();
   });
 });
 

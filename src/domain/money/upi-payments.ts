@@ -6,7 +6,7 @@
 import { rupees } from "@maneman/web-kit/money";
 import { firstNameOf } from "../../lib/names.ts";
 import { type VisitType, VISIT_TYPE_NAMES } from "../../config/visit-types.ts";
-import { statusIn, PAYMENT_HELD } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { conversionUpkeep } from "../attribution/conversion-upkeep.ts";
 import { usageEventUpkeep } from "../attribution/usage-events.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
@@ -32,7 +32,7 @@ async function dueAt(
     .prepare(
       `SELECT a.person_id, COALESCE(h.amount, l.amount) AS amount,
          COALESCE(h.amount_ex_gst, l.amount_ex_gst) AS amount_ex_gst, COALESCE(h.gst_percent, l.gst_percent) AS gst_percent,
-         EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND p.kind = 'visit'
+         EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND ${visitOwnPayment("p")}
                    AND ${statusIn("p.status", PAYMENT_HELD)}) AS paid
        FROM appointments a
          LEFT JOIN slot_holds h ON h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked'

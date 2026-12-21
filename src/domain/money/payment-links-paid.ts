@@ -1,6 +1,7 @@
 // A payment link paid (./payment-links.ts): the visit it pays for, found by the link or by its reference, the link
 // marked paid with its receipt, a link cancelled once the visit was paid another way, and the receipt's text.
 
+import { visitOwnPayment } from "../../config/statuses.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { firstNameOf } from "../../lib/names.ts";
 import { failureReason } from "../../log.ts";
@@ -219,7 +220,7 @@ export async function composeFitRefunded(db: D1Database, appointmentId: string, 
        LEFT JOIN fit_approvals f
          ON f.appointment_id = pay.appointment_id AND f.razorpay_payment_id = pay.razorpay_payment_id
        JOIN people p ON p.id = pay.person_id
-       WHERE pay.appointment_id = ?1 AND pay.person_id = ?2 AND pay.kind = 'visit' AND pay.razorpay_payment_id IS NOT NULL
+       WHERE pay.appointment_id = ?1 AND pay.person_id = ?2 AND ${visitOwnPayment("pay")} AND pay.razorpay_payment_id IS NOT NULL
        ORDER BY f.appointment_id IS NULL, pay.created_at LIMIT 1`,
     )
     .bind(appointmentId, personId)

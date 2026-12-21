@@ -332,6 +332,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   numbersOfSql,
   onlyWroteSql,
   ownUnpaid,
+  paidAtVisit: STATUSES.paidAtVisit,
   paidNotBooked,
   personOfNumberSql,
   priorityColumns,
@@ -342,6 +343,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   statusNotIn: STATUSES.statusNotIn,
   tierOf,
   visitCity,
+  visitOwnPayment: STATUSES.visitOwnPayment,
   waitsOnUs,
   wroteSince,
 };
