@@ -6,6 +6,8 @@ import { useLatest } from "../useLatest.ts";
 import { keptLink } from "./history.ts";
 
 type Plan = OpenWindows["plan"];
+/** What the days are asked for: a plan, or a service of their own patch with dye, which takes longer and costs more. */
+type Asked = Plan | "own_patch_dye";
 
 /** The id of the line that says nothing is open. */
 export const NONE_OPEN = "none-open";
@@ -16,35 +18,42 @@ export const NONE_OPEN = "none-open";
  * taken, shutting the start booking was refused at, which the next answer, planned on the estimate of the drives,
  * would offer again. `paysInApp`: the one visit's fit is paid for in the client's app before it starts
  * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). `linkWaits`: back from Razorpay unpaid, the link this tab
- * was sent on to still takes payment, as the days last answered had it.
+ * was sent on to still takes payment, as the days last answered had it. `dye`: dye on offer with a service of their own
+ * patch, as the days last answered had it, and `dyed` asks for the days of that service with it
+ * (docs/decisions/0428-dye.md).
  */
-export function useOpenWindows(pincode: string, plan: Plan) {
-  const [answers, setAnswers] = useState<Partial<Record<Plan, OpenDays>>>({});
-  const [failures, setFailures] = useState<Partial<Record<Plan, boolean>>>({});
-  const lastAsked = useRef<Partial<Record<Plan, symbol>>>({});
+export function useOpenWindows(pincode: string, plan: Plan, dyed = false) {
+  const asked: Asked = dyed && plan === "own_patch" ? "own_patch_dye" : plan;
+  const [answers, setAnswers] = useState<Partial<Record<Asked, OpenDays>>>({});
+  const [failures, setFailures] = useState<Partial<Record<Asked, boolean>>>({});
+  const lastAsked = useRef<Partial<Record<Asked, symbol>>>({});
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   // As production takes it, until the API answers.
   const [paysInApp, setPaysInApp] = useState(true);
   const [linkWaits, setLinkWaits] = useState(false);
+  const [dye, setDye] = useState<OpenWindows["dye"]>(null);
 
   const load = useCallback(
     async (fresh: boolean) => {
-      const asking = Symbol(plan);
-      lastAsked.current[plan] = asking;
-      setFailures((known) => ({ ...known, [plan]: false }));
+      const asking = Symbol(asked);
+      lastAsked.current[asked] = asking;
+      setFailures((known) => ({ ...known, [asked]: false }));
       const hold = plan === "own_patch" ? keptLink() : null;
-      const answer = await fetchOpenWindows(pincode, plan, { fresh, hold });
+      const answer = await fetchOpenWindows(pincode, plan, { fresh, hold, dye: asked === "own_patch_dye" });
       if (!answer.ok) {
         // An earlier asking's failure says nothing of one still under way.
-        if (lastAsked.current[plan] === asking) setFailures((known) => ({ ...known, [plan]: true }));
+        if (lastAsked.current[asked] === asking) setFailures((known) => ({ ...known, [asked]: true }));
         return;
       }
       const { body } = answer;
-      setAnswers((known) => ({ ...known, [body.plan]: body.days }));
+      setAnswers((known) => ({ ...known, [asked]: body.days }));
       setPaysInApp(body.pays_in_app);
-      if (body.plan === "own_patch") setLinkWaits(body.link_waits);
+      if (body.plan === "own_patch") {
+        setLinkWaits(body.link_waits);
+        setDye(body.dye);
+      }
     },
-    [pincode, plan],
+    [pincode, plan, asked],
   );
 
   useEffect(() => {
@@ -63,13 +72,14 @@ export function useOpenWindows(pincode: string, plan: Plan) {
     };
   }, [linkWaits, plan, load]);
 
-  const days = withoutRefused(answers[plan] ?? null, refused);
+  const days = withoutRefused(answers[asked] ?? null, refused);
   return {
     days,
     /** The days could not be had, and nothing is asking for them now. */
-    failed: days === null && failures[plan] === true,
+    failed: days === null && failures[asked] === true,
     paysInApp,
     linkWaits,
+    dye,
     refresh: (refusedAt: string | null = null) => {
       if (refusedAt !== null) setRefused((was) => new Set([...was, refusedAt]));
       return load(true);

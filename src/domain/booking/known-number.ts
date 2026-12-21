@@ -127,9 +127,14 @@ export async function answerKnownNumber(
   const standing =
     request.plan === "own_patch" ? await openHoldOf(form, personId) : ({ ok: true, held: null } as const);
   if (!standing.ok) return standing;
-  const { held } = standing;
+  let { held } = standing;
   if (held !== null && request.startsAt?.getTime() === held.startsAt.getTime()) {
-    return askedAgain(form, request, known, held);
+    if (held.dyed === (request.dye === true)) return askedAgain(form, request, known, held);
+    // Dye added or taken off at the same time: its link is for another price, and the time it holds is the one asked
+    // for, so it is let go first (docs/decisions/0428-dye.md).
+    const stands = await letEarlierGo(form, held.id);
+    if (stands !== null) return stands;
+    held = null;
   }
   const notBooked = await notBookedFor(form, request.plan, known, held !== null);
   if (notBooked === null) return { ok: true, state: "may_book", earlier: held?.id ?? null };

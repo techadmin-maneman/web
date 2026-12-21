@@ -4,7 +4,7 @@
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DateStrip } from "@maneman/ui/DateStrip";
-import { Fieldset, Label, TextInput } from "@maneman/ui/Field";
+import { Checkbox, Fieldset, Label, TextInput } from "@maneman/ui/Field";
 import { TextLink } from "@maneman/ui/TextLink";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { referral } from "../../content/referral.ts";
@@ -30,18 +30,33 @@ type WindowOption = (typeof consultation.windows)[number];
 /** Holds the line's room while there is no price: as wide as the prices ops set, and neither seen nor read. */
 const PRICE_TO_COME = 120_000;
 
+/** Dye on offer with a service of their own patch (docs/decisions/0428-dye.md), and whether it is ticked onto it. */
+export interface DyeTick {
+  readonly offer: NonNullable<OpenWindows["dye"]>;
+  readonly checked: boolean;
+  readonly onChange: (checked: boolean) => void;
+}
+
 /**
- * A service of their own patch: how long it takes, what it costs on the day chosen, and when that is paid. Back from
- * Razorpay unpaid, their own time is held and reads as taken, so it says where their link is while that takes payment;
- * before the days load, its room is held.
+ * A service of their own patch: how long it takes, with dye where it is ticked, what it costs on the day chosen, and
+ * when that is paid. Back from Razorpay unpaid, their own time is held and reads as taken, so it says where their link
+ * is while that takes payment; before the days load, its room is held.
  */
-function OwnPatchNote({ price, linkWaits }: { price: number | null; linkWaits: boolean | null }) {
-  const { ownPatchNote, ownPatchPrice, ownPatchLink } = consultation.plan;
+function OwnPatchNote({
+  price,
+  linkWaits,
+  dyeMinutes,
+}: {
+  price: number | null;
+  linkWaits: boolean | null;
+  dyeMinutes: number | null;
+}) {
+  const { ownPatchNote, ownPatchNoteWithDye, ownPatchPrice, ownPatchLink } = consultation.plan;
   const asking = linkWaits === null && keptLink() !== null;
   return (
     <>
       <p class={shared.planNote}>
-        {ownPatchNote}{" "}
+        {dyeMinutes === null ? ownPatchNote : ownPatchNoteWithDye(dyeMinutes)}{" "}
         <span class={price === null ? styles.toCome : undefined}>
           {keptWhole(ownPatchPrice(rupees(price ?? PRICE_TO_COME)))}
         </span>
@@ -55,12 +70,34 @@ function OwnPatchNote({ price, linkWaits }: { price: number | null; linkWaits: b
   );
 }
 
+/** Dye, ticked onto a service of their own patch: how much longer it makes the visit, and its price beside. */
+function DyeChoice({ offer, checked, onChange }: DyeTick) {
+  return (
+    <div class={`${styles.dye ?? ""} ${checked ? (styles.dyeOn ?? "") : ""}`}>
+      <Checkbox
+        className={styles.dyeLine}
+        checked={checked}
+        onChange={(event) => {
+          onChange(event.currentTarget.checked);
+        }}
+        label={
+          <span class={styles.dyeWords}>
+            <span class={shared.windowLabel}>{formLine(consultation.plan.dye(offer.minutes))}</span>
+            <span class={shared.windowLabel}>{rupees(offer.price.amount)}</span>
+          </span>
+        }
+      />
+    </div>
+  );
+}
+
 /**
  * What to book: the consultation alone, the consultation and fit in one visit, which the API refuses while ops offer
  * no hair system, or, where `offersOwnPatch`, a service of their own patch
  * (docs/decisions/0406-service-your-own-patch.md). One paid for says how, and on a laptop the one visit says when it
  * starts. `price`: what the day chosen costs to book; null for nothing, or before the days load. `linkWaits`: the link
- * they were sent on to still takes payment; null before the days load.
+ * they were sent on to still takes payment; null before the days load. `dye`: dye on offer with a service of their own
+ * patch, ticked beneath it; null where none is.
  */
 export function PlanChoice(props: {
   plan: Plan;
@@ -68,6 +105,7 @@ export function PlanChoice(props: {
   paysInApp: boolean;
   price: number | null;
   linkWaits: boolean | null;
+  dye: DyeTick | null;
   onPlanChange: (plan: Plan) => void;
 }) {
   const { plan, onPlanChange } = props;
@@ -97,7 +135,14 @@ export function PlanChoice(props: {
           {props.paysInApp ? choices.oneVisitInAppNote : choices.oneVisitNote}
         </p>
       )}
-      {plan === "own_patch" && <OwnPatchNote price={props.price} linkWaits={props.linkWaits} />}
+      {plan === "own_patch" && (
+        <OwnPatchNote
+          price={props.price}
+          linkWaits={props.linkWaits}
+          dyeMinutes={props.dye?.checked === true ? props.dye.offer.minutes : null}
+        />
+      )}
+      {plan === "own_patch" && props.dye !== null && <DyeChoice {...props.dye} />}
     </Fieldset>
   );
 }

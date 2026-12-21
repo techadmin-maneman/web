@@ -438,6 +438,8 @@ export interface paths {
                     plan: "consultation" | "one_visit" | "own_patch";
                     /** @description A booking's hold_id, to be told whether its payment link still waits. The answer is then not kept. */
                     hold?: string;
+                    /** @description With dye, for a service of their own patch: room and price for the visit with it. */
+                    dye?: "true" | "false";
                 };
                 header?: never;
                 path?: never;
@@ -558,6 +560,11 @@ export interface paths {
                          * @enum {boolean}
                          */
                         own_patch?: true;
+                        /**
+                         * @description true: dye with the service of their own patch (docs/decisions/0428-dye.md), its minutes and price added. Only with own_patch; refused, not_bookable, while dye is not offered.
+                         * @enum {boolean}
+                         */
+                        dye?: true;
                         /**
                          * Format: uuid
                          * @description The WhatsApp code that proved the number (POST /api/number-code/verify) in the last 30 minutes. Every booking needs it, and is refused number_not_proved without it.
@@ -4660,6 +4667,8 @@ export interface components {
             pays_in_app: boolean;
             /** @description Whether the hold asked about still waits to be paid by its link; false with none asked about. */
             link_waits: boolean;
+            /** @description Dye on offer with a service of the visitor's own patch, at its price on the first day offered (docs/decisions/0428-dye.md); null for the other plans, or while dye has no price or length. With dye=true, each day's starts and price are for the service with it. */
+            dye: components["schemas"]["Dye"] | null;
         };
         /** @description The window's hours on its day, India's clock, as ops set them (ADR 0102). */
         WindowHours: {
@@ -4673,6 +4682,17 @@ export interface components {
             /** Format: date-time */
             starts_at: string;
             open: boolean;
+        };
+        Dye: {
+            minutes: number;
+            price: components["schemas"]["Price"];
+        };
+        Price: {
+            /** @description In paise, before GST: the main figure. */
+            amount_ex_gst: number;
+            /** @description In paise, GST included: what the client pays. */
+            amount: number;
+            gst_percent: number;
         };
         Consultation: {
             /**

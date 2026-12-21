@@ -156,6 +156,14 @@ const ConsultationRequestSchema = z
     address: TypedAddressSchema,
     one_visit: OneVisitRequestSchema,
     own_patch: OwnPatchRequestSchema,
+    dye: z
+      .literal(true)
+      .optional()
+      .openapi({
+        description:
+          "true: dye with the service of their own patch (docs/decisions/0428-dye.md), its minutes and price added. " +
+          "Only with own_patch; refused, not_bookable, while dye is not offered.",
+      }),
     number_code_id: NumberCodeSchema,
     discount_code: z
       .string()
@@ -178,6 +186,10 @@ const ConsultationRequestSchema = z
   .refine((body) => body.own_patch !== true || (body.one_visit !== true && body.discount_code === undefined), {
     message: "a service of their own patch is neither one visit nor takes a code",
     path: ["own_patch"],
+  })
+  .refine((body) => body.dye !== true || body.own_patch === true, {
+    message: "dye goes only with a service of their own patch",
+    path: ["dye"],
   });
 
 const WaitlistRequestSchema = z
@@ -380,6 +392,7 @@ export function registerConsultations(app: App): void {
         source: "site_booking",
         notice: body.notice ?? null,
         plan: body.own_patch === true ? "own_patch" : planOf(body.one_visit),
+        dye: body.dye === true,
         discountCode: body.discount_code ?? null,
         numberCodeId: body.number_code_id ?? null,
       }),

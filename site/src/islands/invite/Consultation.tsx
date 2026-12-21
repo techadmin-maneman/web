@@ -29,7 +29,7 @@ import { provedVisitor } from "../../lib/usage.ts";
 import { NumberCodeField, type CodeFieldClasses } from "../NumberCodeField.tsx";
 import { useNumberCode } from "../useNumberCode.ts";
 import { AddressFieldset } from "./AddressFieldset.tsx";
-import { DayStarts, DayStrip, DiscountCode, PlanChoice } from "./ConsultationFields.tsx";
+import { DayStarts, DayStrip, DiscountCode, type DyeTick, PlanChoice } from "./ConsultationFields.tsx";
 import type { Booking } from "./outcomes.ts";
 import { ForPincode, PersonFieldset, RememberedInvite, Send, StepLine, type FormProps } from "./fields.tsx";
 import styles from "./Invite.module.css";
@@ -125,12 +125,13 @@ function useDiscountCode(taken: boolean, refusedFields: readonly string[]) {
   return { sent, field: taken ? { code, refused: refusedFields.includes("discount_code"), onCode: setCode } : null };
 }
 
-/** Who asks, for which visit, and what they agree to. */
-const requestOf = (fields: PersonFields, plan: Plan) => ({
+/** Who asks, for which visit, with dye or not, and what they agree to. */
+const requestOf = (fields: PersonFields, plan: Plan, dyed: boolean) => ({
   name: fields.name.trim(),
   mobile: mobileToSend(fields),
   ...(plan === "one_visit" ? { one_visit: true } : {}),
   ...(plan === "own_patch" ? { own_patch: true as const } : {}),
+  ...(plan === "own_patch" && dyed ? { dye: true as const } : {}),
   ...AGREED,
 });
 
@@ -162,10 +163,11 @@ function failureOf(
 /** Whether a refusal means the strip is out of date: a start taken, or a day closed, since it was drawn. */
 const outOfDate = (code: Code): boolean => code === "taken" || code === "not_bookable";
 
-/** The days and starts open for the plan chosen, and the start the form shows chosen. */
+/** The days and starts open for the plan chosen, with dye where it is ticked, and the start the form shows chosen. */
 function useVisitTime(pincode: string, plan: Plan) {
   const [picked, pick] = useState<Slot>(() => ({ date: indiaTomorrow(), window: "morning", start: null }));
-  const open = useOpenWindows(pincode, plan);
+  const [dyeTicked, tickDye] = useState(false);
+  const open = useOpenWindows(pincode, plan, dyeTicked);
   const windows = referral.consultation.windows.filter((option) => plan !== "one_visit" || oneVisitStartsIn(option.id));
   const windowIds = windows.map((option) => option.id);
   // The visitor's pick while it is open; else the nearest open start.
@@ -179,6 +181,8 @@ function useVisitTime(pincode: string, plan: Plan) {
     pick,
     days: dayStrip(open.days?.[0]?.date ?? indiaTomorrow(), open.days?.length ?? BOOKING_DAYS),
     nothingOpen: !anyOpen(open.days, windowIds),
+    /** Dye on offer with a service of their own patch, and whether it is ticked; null where none is. */
+    dye: plan === "own_patch" && open.dye !== null ? { offer: open.dye, checked: dyeTicked, onChange: tickDye } : null,
   };
 }
 
@@ -192,6 +196,7 @@ function VisitPart(
     price: number | null;
     windows: typeof referral.consultation.windows;
     nothingOpen: boolean;
+    dye: DyeTick | null;
     onPick: (slot: Slot) => void;
   },
 ) {
@@ -222,6 +227,7 @@ function VisitPart(
         paysInApp={props.open.paysInApp}
         price={props.price}
         linkWaits={props.open.days === null ? null : props.open.linkWaits}
+        dye={props.dye}
         onPlanChange={props.onPlanChange}
       />
 
@@ -393,7 +399,7 @@ export function Consultation(props: ConsultationProps) {
   function book(event: Event, start: string, numberCodeId: string) {
     const { fields } = form;
     const request = {
-      ...requestOf(fields, plan),
+      ...requestOf(fields, plan, visit.dye?.checked === true),
       pincode,
       date: slot.date,
       window: slot.window,
@@ -432,18 +438,7 @@ export function Consultation(props: ConsultationProps) {
 
   return (
     <form ref={form.element} class={styles.form} onSubmit={submit} noValidate>
-      {stage !== "address" && (
-        <VisitPart
-          {...props}
-          days={visit.days}
-          slot={slot}
-          open={open}
-          price={price}
-          windows={visit.windows}
-          nothingOpen={nothingOpen}
-          onPick={visit.pick}
-        />
-      )}
+      {stage !== "address" && <VisitPart {...props} {...visit} onPick={visit.pick} />}
 
       {stage !== "visit" && (
         <AddressPart

@@ -651,6 +651,13 @@ Request body:
       ],
       "description": "true: a service of the visitor's own patch, paid for by the link the answer gives before it is booked (docs/decisions/0406-service-your-own-patch.md). Never with one_visit or a discount code."
     },
+    "dye": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "description": "true: dye with the service of their own patch (docs/decisions/0428-dye.md), its minutes and price added. Only with own_patch; refused, not_bookable, while dye is not offered."
+    },
     "number_code_id": {
       "type": "string",
       "format": "uuid",
@@ -6630,13 +6637,25 @@ Frappe HR's webhook: employees and leave
     "link_waits": {
       "type": "boolean",
       "description": "Whether the hold asked about still waits to be paid by its link; false with none asked about."
+    },
+    "dye": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/Dye"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Dye on offer with a service of the visitor's own patch, at its price on the first day offered (docs/decisions/0428-dye.md); null for the other plans, or while dye has no price or length. With dye=true, each day's starts and price are for the service with it."
     }
   },
   "required": [
     "plan",
     "days",
     "pays_in_app",
-    "link_waits"
+    "link_waits",
+    "dye"
   ],
   "additionalProperties": false
 }
@@ -6689,6 +6708,54 @@ Frappe HR's webhook: employees and leave
     "time",
     "starts_at",
     "open"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Dye
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "$ref": "#/components/schemas/Price"
+    }
+  },
+  "required": [
+    "minutes",
+    "price"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Price
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amount_ex_gst": {
+      "type": "integer",
+      "description": "In paise, before GST: the main figure."
+    },
+    "amount": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client pays."
+    },
+    "gst_percent": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "amount_ex_gst",
+    "amount",
+    "gst_percent"
   ],
   "additionalProperties": false
 }

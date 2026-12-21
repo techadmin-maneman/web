@@ -94,9 +94,10 @@ export function openDays(given: Record<string, Windows> = {}, otherwise: Windows
  */
 export async function answerOpen(
   page: Page,
-  daysFor: (plan: string) => ReturnType<typeof openDays>,
+  daysFor: (plan: string, dyed: boolean) => ReturnType<typeof openDays>,
   paysInApp = false,
   linkWaits = false,
+  dye: { readonly minutes: number; readonly price: typeof DYE_PRICE } | null = null,
 ): Promise<URL[]> {
   const asked: URL[] = [];
   await page.route(OPEN_WINDOWS, (route) => {
@@ -104,10 +105,15 @@ export async function answerOpen(
     asked.push(url);
     const plan = url.searchParams.get("plan") ?? "";
     const link_waits = linkWaits && url.searchParams.has("hold");
-    return route.fulfill({ json: { plan, days: daysFor(plan), pays_in_app: paysInApp, link_waits } });
+    const days = daysFor(plan, url.searchParams.get("dye") === "true");
+    const offered = plan === "own_patch" ? dye : null;
+    return route.fulfill({ json: { plan, days, pays_in_app: paysInApp, link_waits, dye: offered } });
   });
   return asked;
 }
+
+/** Dye's made-up price, Rs. 800 with 5% GST in it, as the days answer it with a service of their own patch. */
+export const DYE_PRICE = { amount: 80_000, amount_ex_gst: 76_190, gst_percent: 5 };
 
 /** Mocks the page's calls; returns the bookings and waitlist entries it sent. */
 export async function mockApi(

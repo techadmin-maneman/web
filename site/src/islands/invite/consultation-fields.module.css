@@ -21,6 +21,29 @@ p.linkNote {
   font-weight: var(--weight-semibold);
 }
 
+/* Dye, ticked onto a service of their own patch: edged as a card is, twice over once ticked. */
+.dye {
+  margin-top: var(--sp-12);
+  padding: var(--sp-16);
+  border: var(--hairline) solid var(--line-200);
+}
+
+.dyeOn {
+  padding: calc(var(--sp-16) - var(--rule-strong) + var(--hairline));
+  border: var(--rule-strong) solid var(--ink-900);
+}
+
+.dyeLine > :last-child {
+  flex: 1;
+}
+
+.dyeWords {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  font-weight: var(--weight-semibold);
+}
+
 /* Time, before its times load; the one visit's have no evening. */
 .timesToCome {
   min-height: var(--flow-times-h);

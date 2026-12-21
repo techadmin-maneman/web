@@ -11,10 +11,13 @@ import { lengthWords } from "@maneman/web-kit/visit-length";
 
 export const serviceArea = SERVICE_AREA;
 
+/** How long the site says a service visit takes. */
+const SERVICE_MINUTES = 60;
+
 /** How long each visit takes: "60 minutes", its figure and word kept on one line. */
 export const visitLength = {
   consultation: keptWhole(lengthWords(60)),
-  service: keptWhole(lengthWords(60)),
+  service: keptWhole(lengthWords(SERVICE_MINUTES)),
   firstFit: keptWhole(lengthWords(90)),
   /**
    * The consultation and the fit in one visit (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md), as long as
@@ -27,3 +30,6 @@ export const visitLength = {
 export function capitalised(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/** A service visit with dye, as much longer as dye takes (docs/decisions/0428-dye.md): "90 minutes". */
+export const serviceWithDye = (dyeMinutes: number): string => keptWhole(lengthWords(SERVICE_MINUTES + dyeMinutes));

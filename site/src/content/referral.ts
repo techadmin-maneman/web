@@ -19,7 +19,7 @@ import { CLIENT_WORDS } from "@maneman/web-kit/client-words";
 import { HAIR_QUESTION_WORDS } from "@maneman/web-kit/hair-questions";
 import { rupees } from "@maneman/web-kit/money";
 import { fill } from "../lib/text.ts";
-import { capitalised, serviceArea, visitLength } from "./service.ts";
+import { capitalised, serviceArea, serviceWithDye, visitLength } from "./service.ts";
 import { booking, notices, pageTitles, type Notice, type NoticeWords } from "./site.ts";
 
 /** A one-line notice's line, as the backend records it with the consent (src/config/notices.ts). */
@@ -287,6 +287,10 @@ export const referral = {
       oneVisitInAppNote: "Pay in the app before your fit. Decide against it and pay nothing.",
       /** A service of their own patch (docs/decisions/0406-service-your-own-patch.md), then its price the day chosen. */
       ownPatchNote: `${capitalised(visitLength.service)} at home.`,
+      /** The same with dye ticked onto it (docs/decisions/0428-dye.md), as much longer as dye takes. */
+      ownPatchNoteWithDye: (dyeMinutes: number) => `${capitalised(serviceWithDye(dyeMinutes))} at home.`,
+      /** Dye, ticked onto the service, its price beside: "Dye · 30 min more". */
+      dye: (minutes: number) => `Dye · ${String(minutes)} min more`,
       ownPatchPrice: (price: string) => `${price}, paid online when you book.`,
       /** Back from Razorpay without paying, their own time held. */
       ownPatchLink: "Your payment link is on WhatsApp. Pick another time only to change it.",

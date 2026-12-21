@@ -23,7 +23,7 @@ export const FRONT_PINNED: Readonly<Record<string, { readonly lines?: number; re
   "apps/tech/src/camera/CaptureScreen.tsx": { fn: 96 },
   "apps/tech/src/login/SignIn.tsx": { fn: 121 },
   "scripts/lib/wrangler-config-check.ts": { lines: 419 },
-  "site/src/islands/invite/Consultation.tsx": { fn: 138 },
+  "site/src/islands/invite/Consultation.tsx": { fn: 127 },
   "site/src/islands/invite/Waitlist.tsx": { fn: 95 },
   "site/src/islands/tryon/TryOn.tsx": { fn: 118 },
   "site/src/islands/tryon/useGate.ts": { fn: 136 },
