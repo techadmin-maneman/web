@@ -105,6 +105,19 @@ async function writerKept(context: InboundContext, event: Extract<Inbound, { kin
   }
 }
 
+/**
+ * What writes an exit for each task their message clears (docs/decisions/0434-task-exits.md). A board that cannot be
+ * read stops nothing of the message: the night's look writes the exits.
+ */
+async function clearingBy(context: InboundContext, mobileE164: string, how: TaskExitHow): Promise<() => Promise<void>> {
+  try {
+    return (await context.clearing?.(mobileE164, how)) ?? NOTHING;
+  } catch (error) {
+    context.log?.warn("task_exits_not_written", { how, error: error instanceof Error ? error.name : "unknown" });
+    return NOTHING;
+  }
+}
+
 /** Answers a message: with the menu, where its turn has an answer; otherwise as Care's, outside their hours. */
 async function answer(
   context: InboundContext,
@@ -145,7 +158,7 @@ export async function takeInbound(context: InboundContext, events: readonly Inbo
     // A message reported again, or a captured request replayed, files nothing and answers or stops nothing again.
     const { photoUrl = null } = event;
     const photo = photoUrl === null ? null : { id: crypto.randomUUID(), url: photoUrl };
-    const recordExits = (await context.clearing?.(event.mobileE164, stop ? "other" : "wrote_back")) ?? NOTHING;
+    const recordExits = await clearingBy(context, event.mobileE164, stop ? "other" : "wrote_back");
     if (!(await fileInbound(context.db, { ...event, at: context.now, press, photo }))) continue;
     filed += 1;
     if (!stop) await recordExits();
