@@ -678,25 +678,11 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     erasure: { why: "Kept: when a task comes back to the board, nothing about them." },
   },
   task_exits: {
-    leftOut: [
-      "id",
-      "task_group",
-      "subject_id",
-      "episode",
-      "person_id",
-      "subject",
-      "city",
-      "opened_at",
-      "how",
-      "reason",
-      "closed_by",
-      "closed_at",
-    ],
+    leftOut: "id task_group subject_id episode person_id subject city opened_at how reason closed_by closed_at".split(
+      " ",
+    ),
     whyLeftOut: "Ops' own to-do list.",
-    erasure: {
-      blanks: ["subject", "reason"],
-      why: "Kept: how a task about them left the board; its line and ops' reason go.",
-    },
+    erasure: { blanks: ["subject", "reason"], why: "Kept: how a task about them left the board; its words go." },
   },
   task_spans: {
     leftOut: ["id", "task_group", "subject_id", "episode", "city", "opened_at", "closed_at"],
