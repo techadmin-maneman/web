@@ -318,8 +318,8 @@ describe("payments and refunds", () => {
     it("ends a refusal kept from reading the invoice once it is found void, and closes the refusal's alert", async () => {
       await payment();
       await invoiced("inv-41");
-      let read = () => Promise.reject(new ZohoError(400, "1002", "Invoice does not exist."));
-      const books = { ...createStubBooks(), invoice: () => read() };
+      let read: BooksProvider["invoice"] = () => Promise.reject(new ZohoError(400, "1002", "Invoice does not exist."));
+      const books = { ...createStubBooks(), invoice: (id: string) => read(id) };
       await pass(books, "books-customer-9");
       const refusal = () =>
         env.DB.prepare(
