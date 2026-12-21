@@ -3,13 +3,22 @@
 import { quantity } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
+/** What the people behind a count did, for more than one of them and for one. */
+const STEPS = { leads: "leads", booked: "booked a demo", done: "had the demo", fits: "first fits" } as const;
+const STEP_ONE: Record<keyof typeof STEPS, string> = {
+  leads: "lead",
+  booked: "booked a demo",
+  done: "had the demo",
+  fits: "first fit",
+};
 const count = (n: number, one: string, many: string) => keptWhole(n === 1 ? `1 ${one}` : `${quantity(n)} ${many}`);
 
 export const marketing = {
   days: "Days",
   anyDay: "Since launch",
   /** Under the page's title: what every figure is set against. */
-  against: (days: number, range: string) => keptWhole(`Against the ${quantity(days)} days before, ${range}`),
+  against: (days: number, range: string) =>
+    keptWhole(days === 1 ? `Against the day before, ${range}` : `Against the ${quantity(days)} days before, ${range}`),
   empty: "No spend and no leads in these days.",
   tiles: {
     spend: "Ad spend",
@@ -78,7 +87,7 @@ export const marketing = {
     title: "Spend by day",
     google: "Google Ads",
     meta: "Meta Ads",
-    before: (days: number) => keptWhole(`${quantity(days)} days before`),
+    before: (days: number) => (days === 1 ? "The day before" : keptWhole(`${quantity(days)} days before`)),
     every: "Every day",
     day: "Day",
     leads: "Leads",
@@ -132,8 +141,9 @@ export const marketing = {
   stale: (source: string, at: string) => keptWhole(`${source} was last read on ${at}.`),
   sources: { google_ads: "Google Ads", meta_ads: "Meta Ads", ga4: "GA4" },
   people: {
-    title: (n: number, step: string, row: string) => keptWhole(`${quantity(n)} ${step} from ${row}`),
-    steps: { leads: "leads", booked: "booked a demo", done: "had the demo", fits: "first fits" },
+    title: (n: number, step: keyof typeof STEPS, row: string) =>
+      keptWhole(`${quantity(n)} ${n === 1 ? STEP_ONE[step] : STEPS[step]} from ${row}`),
+    steps: STEPS,
     joinedIn: (range: string) => keptWhole(`Joined ${range}`),
     name: "Name",
     status: "Status",

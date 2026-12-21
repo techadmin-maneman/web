@@ -221,7 +221,7 @@ test("opens a campaign link's people by name, the person it tagged among them", 
   const table = brought(page).getByRole("table");
   await table.getByRole("button", { name: channelNamed("society") }).click();
   await rowOf(table, STALL).getByRole("button", { name: "2", exact: true }).click();
-  const drawer = page.getByRole("dialog", { name: copy.people.title(2, copy.people.steps.leads, STALL) });
+  const drawer = page.getByRole("dialog", { name: copy.people.title(2, "leads", STALL) });
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("rowheader")).toHaveText([/Rohan Mehra/, /Karan Sethi/]);
   // Where each lives, where they stand in Cohorts' words, and the day they joined.

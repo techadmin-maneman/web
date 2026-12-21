@@ -80,12 +80,7 @@ export function MarketingPeople(props: { asked: Asked; range: DayRange; joined: 
     );
   };
   return (
-    <FormDrawer
-      titleId="who"
-      title={words.title(asked.n, words.steps[asked.step], asked.name)}
-      sub={joined}
-      onClose={onClose}
-    >
+    <FormDrawer titleId="who" title={words.title(asked.n, asked.step, asked.name)} sub={joined} onClose={onClose}>
       {body()}
     </FormDrawer>
   );
