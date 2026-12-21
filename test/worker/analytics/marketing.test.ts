@@ -254,6 +254,23 @@ describe("the Marketing page's figures", () => {
     expect(figures.before).toEqual({ from: "2026-09-07", to: "2026-09-13" });
   });
 
+  it("draws no unsplit line for a paisa an ad-day of rounding", async () => {
+    await env.DB.prepare("UPDATE spend_entries SET amount = 30001 WHERE account_campaign_id = 'm-1'").run();
+    const [campaign] = channel(await marketing(), "meta_ads").rows;
+    expect(campaign?.rows.map((row) => [row.kind, row.now.spend])).toEqual([["ad", 30_000]]);
+  });
+
+  it("counts no ad's spend on a day whose campaign's entry was taken away", async () => {
+    await env.DB.prepare(
+      `UPDATE spend_entries SET removed_at = ?1, removed_by = 'growth@maneman.test'
+       WHERE account_campaign_id = 'g-1' AND spent_date = '2026-09-15'`,
+    )
+      .bind(READ)
+      .run();
+    const google = channel(await marketing(), "google_ads");
+    expect(google.now).toMatchObject({ spend: 0, views: 0, clicks: 0 });
+  });
+
   it("matches an ad by its ID or its name, and keeps the people no ad matched on a line of their own", async () => {
     const meta = channel(await marketing(), "meta_ads");
     expect(meta.rows.map((row) => [row.kind, row.now.leads, row.rows.map((ad) => ad.name)])).toEqual([

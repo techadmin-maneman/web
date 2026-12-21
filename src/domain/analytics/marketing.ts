@@ -200,15 +200,20 @@ interface AdFigures {
   readonly spend: number;
   readonly views: number;
   readonly clicks: number;
+  /** The days it ran: each day's spend is rounded to the paisa, by the ad and by its campaign apart. */
+  readonly days: number;
 }
 
+/** The ads' figures on the days their campaign's spend still counts: none on a day whose entry was taken away. */
 async function adFiguresIn(db: D1Database, days: Days): Promise<readonly AdFigures[]> {
   const { results } = await db
     .prepare(
-      `SELECT channel, ad_id, account_campaign_id, SUM(amount) AS spend, SUM(impressions) AS views,
-         SUM(clicks) AS clicks
-       FROM ad_days WHERE spent_date >= ?1 AND spent_date < ?2
-       GROUP BY channel, ad_id, account_campaign_id`,
+      `SELECT a.channel, a.ad_id, a.account_campaign_id, SUM(a.amount) AS spend, SUM(a.impressions) AS views,
+         SUM(a.clicks) AS clicks, COUNT(*) AS days
+       FROM ad_days a WHERE a.spent_date >= ?1 AND a.spent_date < ?2
+         AND EXISTS (SELECT 1 FROM spend_entries e WHERE e.source = 'api' AND e.channel = a.channel
+           AND e.spent_date = a.spent_date AND e.account_campaign_id = a.account_campaign_id AND e.removed_at IS NULL)
+       GROUP BY a.channel, a.ad_id, a.account_campaign_id`,
     )
     .bind(days.fromDate, days.toDate)
     .all<AdFigures>();
@@ -289,10 +294,12 @@ export function placer(names: Names) {
 function spendLines(ads: readonly AdFigures[], entries: readonly CampaignSpend[], names: Names): Line[] {
   const lines: Line[] = [];
   const adSpend = new Map<string, number>();
+  const adDays = new Map<string, number>();
   for (const ad of ads) {
     const channel = channelOf(ad.channel);
     const campaign = `campaign:${ad.account_campaign_id}`;
     adSpend.set(`${channel}>${campaign}`, (adSpend.get(`${channel}>${campaign}`) ?? 0) + ad.spend);
+    adDays.set(`${channel}>${campaign}`, (adDays.get(`${channel}>${campaign}`) ?? 0) + ad.days);
     lines.push({
       path: [channel, campaign, `ad:${ad.ad_id}`],
       kind: "ad",
@@ -305,8 +312,10 @@ function spendLines(ads: readonly AdFigures[], entries: readonly CampaignSpend[]
       const campaign = `campaign:${entry.account_campaign_id}`;
       if (entry.campaign !== null) names.campaigns.set(campaign, entry.campaign);
       const rest = entry.spend - (adSpend.get(`${channel}>${campaign}`) ?? 0);
+      // A paisa an ad-day either way is rounding, not spend the ads leave over.
+      const rounding = adDays.get(`${channel}>${campaign}`) ?? 0;
       lines.push(
-        rest > 0
+        rest > rounding
           ? { path: [channel, campaign, UNSPLIT], kind: "unsplit", figures: { spend: rest } }
           : { path: [channel, campaign], kind: "campaign", figures: {} },
       );
