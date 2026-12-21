@@ -6,12 +6,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { clientInboxOf } from "../../../src/domain/clients/app-alerts.ts";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
 import { askRefund } from "../../../src/domain/money/refunds.ts";
-import { composeUpiReceived } from "../../../src/domain/money/upi-payments.ts";
+import { composeUpiReceived, recordUpiPayment } from "../../../src/domain/money/upi-payments.ts";
+import { recordCustomOrderPayment } from "../../../src/domain/money/custom-order-payments.ts";
+import { indiaDate } from "../../../src/lib/india-time.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
-import { aGenericFirstFit, aPayment, aPaymentLink, aVisit, aPackage } from "../fixtures/index.ts";
+import { aCustomOrder, aGenericFirstFit, aPayment, aPaymentLink, aVisit, aPackage } from "../fixtures/index.ts";
 import { IMRAN, NATURAL, ROHIT, bindings, rohit, technician } from "./ops-visits-fixtures.ts";
 
 /** The console where no payment can be taken online: PAYMENTS_PROVIDER is none. */
@@ -148,6 +150,29 @@ describe("a paid visit booked while online payment is off", () => {
     await env.DB.prepare("UPDATE slot_holds SET pay_at_visit = 0").run();
     const notDue = await post(`/api/visits/${visit}/upi-payment`, { utr: "412345678903" });
     expect(await notDue.json()).toMatchObject({ error: { code: "not_due" } });
+  });
+
+  it.each([
+    ["the visit's", false],
+    ["the custom order's", true],
+  ])("stores a UTR once where a custom order's payment by hand comes at the same moment, %s first", async (_, flip) => {
+    await bookFit();
+    const visit = (await env.DB.prepare("SELECT appointment_id FROM slot_holds").first<string>("appointment_id")) ?? "";
+    const { id: order = "" } = await aCustomOrder({ person_id: ROHIT, state: "awaiting_payment" });
+    const written = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "same-utr", now: NOW } as const;
+    const atVisit = () => recordUpiPayment(env.DB, { visitId: visit, utr: "412345678931" }, written);
+    const byHand = () =>
+      recordCustomOrderPayment(
+        env.DB,
+        { orderId: order, amount: 3_000_000, method: "upi", reference: "412345678931", paidOn: indiaDate(NOW) },
+        written,
+      );
+    const answers = await Promise.all(flip ? [byHand(), atVisit()] : [atVisit(), byHand()]);
+    expect(answers.map((each) => each.kind).sort()).toEqual(["recorded", "reference_used"]);
+    const stored = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM payments WHERE razorpay_payment_id LIKE '%:412345678931'",
+    ).first<number>("n");
+    expect(stored).toBe(1);
   });
 });
 
