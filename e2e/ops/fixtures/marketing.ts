@@ -329,6 +329,12 @@ export const NO_GA4: MarketingRead = {
   reads: READ.reads.map((r) => (r.source === "ga4" ? { ...r, read_at: null, set_up: false } : r)),
 };
 
+/** Meta's last read failed (its sign-in, say): what it gave last stays, with when. */
+export const META_FAILING: MarketingRead = {
+  ...READ,
+  reads: READ.reads.map((r) => (r.source === "meta_ads" ? { ...r, failing: true } : r)),
+};
+
 /** Nothing spent and nobody came. */
 export const NOTHING: MarketingRead = {
   ...READ,
