@@ -199,7 +199,9 @@ const placeRoute = opsRoute({
   },
   responses: {
     ...STEP_ANSWERS,
-    400: errorResponse("invalid_request: fields names delivery_place_id for a place an order may not be delivered to"),
+    400: errorResponse(
+      "invalid_request: fields names delivery_place_id for a place an order may not be delivered to, or an order carrying a custom order",
+    ),
     403: errorResponse("access_required, or not_permitted: once approved, only Operations MANAGE changes it"),
     409: errorResponse("order_state: something of it has arrived, or it was cancelled"),
   },
@@ -213,8 +215,8 @@ const customOrderJson = (order: CustomOrderOf) => ({
   person_name: order.personName,
 });
 
-/** A receipt against an order, as the API names it. */
-const receiptJson = (receipt: Awaited<ReturnType<typeof receiptsOf>>[number]) => ({
+/** A receipt against an order, as the API names it; what each landed at only where costs are shown (`costed`). */
+const receiptJson = (receipt: Awaited<ReturnType<typeof receiptsOf>>[number], costed: boolean) => ({
   id: receipt.id,
   received_by: receipt.receivedBy,
   received_at: receipt.receivedAt,
@@ -228,7 +230,7 @@ const receiptJson = (receipt: Awaited<ReturnType<typeof receiptsOf>>[number]) =>
     qc_failed: line.qcFailed,
     lot_code: line.lotCode,
     expires_on: line.expiresOn,
-    landed_unit_paise: line.landedUnitPaise,
+    landed_unit_paise: costed ? line.landedUnitPaise : null,
   })),
 });
 
@@ -313,7 +315,9 @@ export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null
         needsSecondApproval(order, above, inputs.poRupeesToOne) ||
         (order.state === "drafted" && ownApprovalNeedsSecond(order, order.approvedBy, inputs.poOwnApproval)),
       custom_order: order.customOrder === null ? null : customOrderJson(order.customOrder),
-      receipts: receipts.filter((receipt) => receipt.poId === order.id).map(receiptJson),
+      receipts: receipts
+        .filter((receipt) => receipt.poId === order.id)
+        .map((receipt) => receiptJson(receipt, within === null)),
     })),
     more,
     suppliers: shownSuppliers.map((supplier) =>

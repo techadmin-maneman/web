@@ -34488,8 +34488,15 @@
                               ]
                             },
                             "landed_unit_paise": {
-                              "type": "integer",
-                              "description": "What one cost landed, in paise."
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "What one cost landed, in paise; null to one who sees only their own places."
                             }
                           },
                           "required": [
@@ -90157,7 +90164,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: fields names delivery_place_id for a place an order may not be delivered to",
+            "description": "invalid_request: fields names delivery_place_id for a place an order may not be delivered to, or an order carrying a custom order",
             "content": {
               "application/json": {
                 "schema": {
@@ -90656,7 +90663,7 @@
             }
           },
           "409": {
-            "description": "order_state: the order is not sent or part received",
+            "description": "order_state: the order is not sent or part received, or moved to another place meanwhile",
             "content": {
               "application/json": {
                 "schema": {

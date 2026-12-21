@@ -32657,7 +32657,7 @@ export interface paths {
                         "application/json": components["schemas"]["PurchaseOrders"];
                     };
                 };
-                /** @description invalid_request: fields names delivery_place_id for a place an order may not be delivered to */
+                /** @description invalid_request: fields names delivery_place_id for a place an order may not be delivered to, or an order carrying a custom order */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -32939,7 +32939,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description order_state: the order is not sent or part received */
+                /** @description order_state: the order is not sent or part received, or moved to another place meanwhile */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -44239,8 +44239,8 @@ export interface components {
                         qc_failed: number;
                         lot_code: string | null;
                         expires_on: string | null;
-                        /** @description What one cost landed, in paise. */
-                        landed_unit_paise: number;
+                        /** @description What one cost landed, in paise; null to one who sees only their own places. */
+                        landed_unit_paise: number | null;
                     }[];
                 }[];
             }[];

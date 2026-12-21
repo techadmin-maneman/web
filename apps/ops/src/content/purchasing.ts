@@ -235,7 +235,7 @@ export const purchasing = {
     /** "21 Sep · INV-88" */
     line: (date: string, invoice: string | null) => keptWhole(invoice === null ? date : `${date} · ${invoice}`),
     /** "Solvent: 24 accepted, 2 damaged · Rs. 55 landed" */
-    item: (line: { name: string; received: number; damaged: number; failed: number; landed: string }) =>
+    item: (line: { name: string; received: number; damaged: number; failed: number; landed: string | null }) =>
       keptWhole(
         [
           `${line.name}: ${String(line.received)} accepted`,
@@ -243,7 +243,7 @@ export const purchasing = {
           line.failed > 0 ? `${String(line.failed)} failed check` : null,
         ]
           .filter((part) => part !== null)
-          .join(", ") + ` · ${line.landed} landed`,
+          .join(", ") + (line.landed === null ? "" : ` · ${line.landed} landed`),
       ),
   },
   claims: {

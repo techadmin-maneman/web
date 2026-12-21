@@ -40,7 +40,7 @@ function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
                 damaged: line.damaged,
                 failed: line.qc_failed,
                 // Whole rupees, as every other amount is: what a unit landed at, freight shared, is never to the paisa.
-                landed: roundRupees(line.landed_unit_paise),
+                landed: line.landed_unit_paise === null ? null : roundRupees(line.landed_unit_paise),
               })}
             </Note>
           ))}

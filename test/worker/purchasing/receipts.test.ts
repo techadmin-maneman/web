@@ -10,7 +10,9 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { receiveOrder } from "../../../src/domain/purchasing/receipts.ts";
 import { landedUnitCosts } from "../../../src/policy/purchasing.ts";
+import { racedBy } from "../booking/raced-db.ts";
 import { markDatabase, NOW, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
 import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
@@ -22,7 +24,7 @@ interface Orders {
     id: string;
     state: string;
     lines: { id: string; consumable_code: string; received: number }[];
-    receipts: { lines: { received: number; landed_unit_paise: number }[] }[];
+    receipts: { lines: { received: number; landed_unit_paise: number | null }[] }[];
   }[];
 }
 
@@ -315,6 +317,53 @@ describe("a receipt against an order delivered to a stockroom", () => {
     );
     expect(inBody.status).toBe(400);
     expect(await held("solvent", room)).toBe(24);
+  });
+
+  it("lands nothing where the order was moved after the receipt read its place", async () => {
+    const moved = racedBy(
+      () => env.DB.prepare("UPDATE purchase_orders SET delivery_place_id = 'central' WHERE id = ?1").bind(order.id).run(),
+      "INSERT INTO receipts",
+    );
+    const asked = {
+      poId: order.id,
+      lines: [
+        {
+          poLineId: order.lines[0]?.id ?? "",
+          received: 24,
+          damaged: 0,
+          qcFailed: 0,
+          qcFailedPoints: [],
+          lotCode: null,
+          expiresOn: null,
+        },
+      ],
+      supplierInvoice: null,
+      checks: [],
+      rateMicro: null,
+      extras: { freight: 0, duty: 0, clearing: 0 },
+      note: null,
+      within: null,
+    };
+    const written = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "race", now: NOW } as const;
+    expect(await receiveOrder(moved, asked, written)).toEqual({ ok: false, code: "order_state" });
+    expect(await held("solvent", room)).toBe(0);
+    expect(await held("solvent")).toBe(0);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM receipts").first<number>("n")).toBe(0);
+  });
+
+  it("shows Gurgaon ops what arrived, but not what it landed at", async () => {
+    const gurgaon = opsAs(person("ops.gurgaon@maneman.test"));
+    const taken = await post(
+      gurgaon,
+      `/api/purchase-orders/${order.id}/receipts`,
+      receipt([line(order.lines[0]?.id ?? "", 24)]),
+    );
+    const shown = (await taken.json<Orders>()).orders.find((each) => each.id === order.id);
+    expect(shown?.receipts[0]?.lines[0]).toMatchObject({ received: 24, landed_unit_paise: null });
+    await listStaff("head@maneman.test", ["supply_chain:manage:national"]);
+    const national = await request(opsAs(person("head@maneman.test")), "/api/purchase-orders");
+    const costed = (await national.json<Orders>()).orders.find((each) => each.id === order.id);
+    expect(costed?.receipts[0]?.lines[0]).toMatchObject({ received: 24, landed_unit_paise: 4500 });
   });
 
   it("cannot then be sent elsewhere, something of it having arrived", async () => {

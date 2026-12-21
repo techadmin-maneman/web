@@ -86,7 +86,9 @@ const OrdersSchema = z
                       qc_failed: z.number().int(),
                       lot_code: MaybeText,
                       expires_on: z.union([z.iso.date(), z.null()]),
-                      landed_unit_paise: z.number().int().openapi({ description: "What one cost landed, in paise." }),
+                      landed_unit_paise: z
+                        .union([z.number().int(), z.null()])
+                        .openapi({ description: "What one cost landed, in paise; null to one who sees only their own places." }),
                     })
                     .strict(),
                 ),

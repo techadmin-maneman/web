@@ -44361,7 +44361,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names delivery_place_id for a place an order may not be delivered to
+**400**: invalid_request: fields names delivery_place_id for a place an order may not be delivered to, or an order carrying a custom order
 
 ```json
 {
@@ -44800,7 +44800,7 @@ Request body:
 }
 ```
 
-**409**: order_state: the order is not sent or part received
+**409**: order_state: the order is not sent or part received, or moved to another place meanwhile
 
 ```json
 {
@@ -85678,8 +85678,15 @@ Request body:
                         ]
                       },
                       "landed_unit_paise": {
-                        "type": "integer",
-                        "description": "What one cost landed, in paise."
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What one cost landed, in paise; null to one who sees only their own places."
                       }
                     },
                     "required": [
