@@ -106,6 +106,46 @@ async function giveBack(db: D1Database, deps: ClosingDeps, back: GivenBack, now:
   });
 }
 
+/** All that is left of the payment that paid an add-on's own link, under that payment's own receipt. */
+async function giveBackLink(
+  db: D1Database,
+  deps: ClosingDeps,
+  link: Omit<GivenBack, "payment" | "amount" | "receipt"> & { readonly razorpayPaymentId: string },
+  now: Date,
+): Promise<void> {
+  const payment = await paidByLink(db, link.razorpayPaymentId);
+  if (payment === null) return;
+  const receipt = refundReceipt({ kind: "payment", paymentId: payment.id });
+  await giveBack(db, deps, { ...link, payment, amount: payment.left, receipt }, now);
+}
+
+/**
+ * An add-on's link paid after the add-on was taken off, as one Razorpay would not close, or paid as it closed: what was
+ * paid goes back in full. Nothing for any other link.
+ */
+export async function refundIfTakenOff(
+  db: D1Database,
+  deps: ClosingDeps,
+  linkId: string | null,
+  now: Date,
+): Promise<void> {
+  if (linkId === null) return;
+  const paid = await db
+    .prepare(
+      `SELECT l.appointment_id, l.razorpay_payment_id, a.person_id, o.name FROM payment_links l
+       JOIN appointment_add_ons d ON d.appointment_id = l.appointment_id AND d.add_on = l.add_on
+       JOIN appointments a ON a.id = l.appointment_id
+       JOIN add_ons o ON o.code = l.add_on
+       WHERE l.id = ?1 AND l.paid_at IS NOT NULL AND l.razorpay_payment_id IS NOT NULL AND d.removed_at IS NOT NULL`,
+    )
+    .bind(linkId)
+    .first<{ appointment_id: string; razorpay_payment_id: string; person_id: string; name: string }>();
+  if (paid === null) return;
+  const { appointment_id: appointmentId, person_id: personId } = paid;
+  const what = `${paid.name.toLowerCase()} at visit ${appointmentId}`;
+  await giveBackLink(db, deps, { razorpayPaymentId: paid.razorpay_payment_id, appointmentId, personId, what }, now);
+}
+
 /**
  * The add-on taken off the visit, once: asked again, as a tap after the phone stopped waiting for the first, it is
  * answered as taken off. Its link closes where unpaid; what was paid for it goes back in full. Its minutes stay on the
@@ -146,10 +186,7 @@ export async function takeOffAddOn(
   const razorpayLinkId = closed?.results[0]?.razorpay_link_id ?? null;
   if (razorpayLinkId !== null) await cancelAtRazorpay(db, deps, { appointmentId, personId, razorpayLinkId }, now);
   if (row.razorpay_payment_id !== null) {
-    const payment = await paidByLink(db, row.razorpay_payment_id);
-    if (payment === null) return true;
-    const receipt = refundReceipt({ kind: "payment", paymentId: payment.id });
-    await giveBack(db, deps, { payment, amount: payment.left, receipt, appointmentId, personId, what }, now);
+    await giveBackLink(db, deps, { razorpayPaymentId: row.razorpay_payment_id, appointmentId, personId, what }, now);
     return true;
   }
   if (row.added_from !== "booking" || row.amount === 0) return true;

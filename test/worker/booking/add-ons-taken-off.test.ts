@@ -12,7 +12,7 @@ import { aHold, aPayment } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
 import { openClientSession } from "../referrals/referral-grants-fixtures.ts";
-import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
+import { addOnLinkPaid, addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
 
 let job: Working;
 let payments: StubPayments;
@@ -139,6 +139,19 @@ describe("an add-on taken off", () => {
     expect(await removedAt(DYE.code)).toBe(NOW.toISOString());
     expect(job.deps.alerts).toHaveLength(1);
     expect(job.deps.alerts[0]).toContain("dye at visit");
+  });
+});
+
+describe("an add-on's link paid after it was taken off", () => {
+  it("is refunded in full, as Razorpay's word of the payment lands", async () => {
+    await theVisit(DYE.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    // Taken off while Razorpay would not close its link.
+    await env.DB.prepare("UPDATE appointment_add_ons SET removed_at = ?2 WHERE appointment_id = ?1")
+      .bind(JOB, NOW.toISOString())
+      .run();
+    expect((await addOnLinkPaid(payments, { visit: JOB, code: DYE.code, payment: "pay_dye_late" })).status).toBe(200);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_dye_late", amount: DYE.price.amount }]);
   });
 });
 

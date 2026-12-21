@@ -11,11 +11,11 @@ import { sendUnsentLinks } from "../../../src/domain/money/payment-links.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
-import { aHold } from "../fixtures/index.ts";
+import { aHold, aPaymentLink } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
 import { openClientSession } from "../referrals/referral-grants-fixtures.ts";
-import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
+import { addOnLinkPaid, addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
 
 let job: Working;
 let payments: StubPayments;
@@ -210,5 +210,33 @@ describe("its link at Razorpay", () => {
     const [link] = await links();
     expect(link?.add_on).toBe(DYE.code);
     expect(link?.razorpay_link_id).not.toBeNull();
+  });
+});
+
+describe("its link paid", () => {
+  it("marks that link alone paid, leaves the visit's own link standing, and queues no receipt of the visit's", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    await aPaymentLink({ appointment_id: JOB });
+    const app = await theirApp();
+    await app.agree(DYE.code, DYE.price.amount);
+    await app.agree(SCALP.code, SCALP.price.amount);
+    expect((await addOnLinkPaid(payments, { visit: JOB, code: DYE.code, payment: "pay_dye_1" })).status).toBe(200);
+    const { results } = await env.DB.prepare(
+      "SELECT add_on, razorpay_payment_id, paid_at IS NOT NULL AS paid, cancelled_at FROM payment_links ORDER BY add_on",
+    ).all();
+    expect(results).toEqual([
+      { add_on: null, razorpay_payment_id: null, paid: 0, cancelled_at: null },
+      { add_on: DYE.code, razorpay_payment_id: "pay_dye_1", paid: 1, cancelled_at: null },
+      { add_on: SCALP.code, razorpay_payment_id: null, paid: 0, cancelled_at: null },
+    ]);
+    expect(payments.made.cancelledLinks).toEqual([]);
+    const receipts = await env.DB.prepare("SELECT COUNT(*) AS n FROM outbound_messages WHERE kind = 'link_paid'").first(
+      "n",
+    );
+    expect(receipts).toBe(0);
+    expect(await technicianSees()).toMatchObject([
+      { code: DYE.code, link: { paid: true } },
+      { code: SCALP.code, link: { paid: false } },
+    ]);
   });
 });

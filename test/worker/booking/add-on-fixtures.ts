@@ -3,6 +3,8 @@
 // price and with every kind of visit, priced from before the suite's day. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
+import type { StubPayments } from "../../../src/providers/payments/stub.ts";
+import { deliverRazorpay, fakeDependencies } from "../helpers.ts";
 
 export const DYE = {
   code: "dye",
@@ -35,4 +37,33 @@ export async function addOnsSet(at: Date): Promise<void> {
        VALUES ('add_on:dye', 'standard', 76190, 5, '2026-01-01'), ('add_on:scalp_care', 'standard', 47619, 5, '2026-01-01')`,
     ),
   ]);
+}
+
+/** Razorpay's word that the add-on's own link on the visit is paid, by the payment named. */
+export async function addOnLinkPaid(
+  payments: StubPayments,
+  paid: { readonly visit: string; readonly code: string; readonly payment: string },
+): Promise<Response> {
+  const link = await env.DB.prepare(
+    "SELECT razorpay_link_id AS id, reference, amount FROM payment_links WHERE appointment_id = ?1 AND add_on = ?2",
+  )
+    .bind(paid.visit, paid.code)
+    .first<{ id: string; reference: string; amount: number }>();
+  const amount = link?.amount ?? 0;
+  const entity = { id: link?.id, reference_id: link?.reference, status: "paid", amount, amount_paid: amount };
+  const payment = {
+    ...{ id: paid.payment, entity: "payment", amount, currency: "INR", status: "captured" },
+    ...{
+      order_id: `order_${paid.payment}`,
+      method: "upi",
+      contact: "+919810000001",
+      notes: [],
+      created_at: 1790067435,
+    },
+  };
+  const body = {
+    ...{ entity: "event", event: "payment_link.paid", contains: ["payment_link", "order", "payment"] },
+    payload: { payment_link: { entity }, payment: { entity: payment } },
+  };
+  return deliverRazorpay(body, { eventId: `evt-${paid.payment}`, deps: fakeDependencies({ payments }) });
 }

@@ -26,6 +26,7 @@ import { recordBookingConsents } from "../privacy/booking-consents.ts";
 import { customOrderPaid } from "./custom-order-links.ts";
 import { linkPaid } from "./payment-links-paid.ts";
 import { refundIfUnserviced } from "./visit-given-back.ts";
+import { refundIfTakenOff } from "./add-on-taken-off.ts";
 import { recordPayment } from "./payments.ts";
 import { catchUpSettlements, readSettlementFees } from "./razorpay-settlements.ts";
 import { ASKS } from "./refunds.ts";
@@ -415,6 +416,7 @@ async function askAboutLink(db: D1Database, deps: CatchUpDeps, link: LinkToAsk, 
   if (paid === null) return false;
   const heard = await heardCaptured(db, paid.payment.id);
   await linkPaid(db, { link: paid.link, payment: paid.payment }, deps.hashSalt, now);
+  await refundIfTakenOff(db, deps, link.id, now);
   await refundIfUnserviced(db, deps, link.appointment_id, now);
   if (!heard) {
     const paidFor = `visit ${link.appointment_id}`;
