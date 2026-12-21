@@ -108,7 +108,8 @@ interface PaymentToApply {
 
 /**
  * A visit's payment taken in advance, set against its invoice once Books has sent it. A late fee is not the visit's
- * price, so it is never set against the visit's invoice: it is kept money (below).
+ * price, so it is never set against the visit's invoice: it is kept money (below). A custom order's payment names no
+ * visit, so it stays recorded with nothing set against it: the fit's invoice does not carry the order's price.
  */
 export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
   const { results } = await pass.db
@@ -202,6 +203,8 @@ interface RefundToRecord {
    * nothing left on the payment to refund from; null otherwise, as for the refund of the part not kept.
    */
   kept_invoice_to_free: string | null;
+  /** The account Books takes it from: the bank's for one paid back by hand, Razorpay's refund account otherwise. */
+  from_account_id: string;
 }
 
 /** How a refund went back, for Books' list: Razorpay's ID, or the bank's reference for one paid back by hand. */
@@ -211,15 +214,14 @@ const refundedAs = (refundId: string) =>
 const refundDescription = (refundId: string) =>
   refundId.startsWith(MANUAL_MARK) ? `Bank refund ${referenceOutside(refundId)}` : `Razorpay refund ${refundId}`;
 
-/** Whether a refund was paid back from the bank by hand, so Books takes it from the bank's account. */
-export const refundedByHand = (refund: Pick<RefundToRecord, "razorpay_refund_id">): boolean =>
-  refund.razorpay_refund_id.startsWith(MANUAL_MARK);
-
 /**
  * Refunds Razorpay has processed, and those paid back by hand, of payments Books has. Those paid back by hand are left
  * out while Books has no bank account to take them from, so they never fill the pass ahead of Razorpay's.
  */
-export async function refundsToRecord(pass: Pass, byHand: boolean): Promise<RefundToRecord[]> {
+export async function refundsToRecord(
+  pass: Pass,
+  accounts: { readonly razorpay: string; readonly bank: string | null },
+): Promise<RefundToRecord[]> {
   const { results } = await pass.db
     .prepare(
       `SELECT r.id, p.person_id, r.razorpay_refund_id, r.amount, r.processed_at, r.created_at, p.books_payment_id,
@@ -228,20 +230,21 @@ export async function refundsToRecord(pass: Pass, byHand: boolean): Promise<Refu
              (SELECT n.kept_amount FROM no_show_cases n
               WHERE n.appointment_id = p.appointment_id AND n.decision = 'charged' AND p.kind = 'visit'),
              p.amount)
-           THEN p.books_kept_invoice_id END AS kept_invoice_to_free
+           THEN p.books_kept_invoice_id END AS kept_invoice_to_free,
+         CASE WHEN r.razorpay_refund_id LIKE '${MANUAL_MARK}%' THEN ?3 ELSE ?4 END AS from_account_id
        FROM refunds r JOIN payments p ON p.id = r.payment_id
        WHERE r.status = 'processed' AND r.books_refund_id IS NULL AND p.books_payment_id IS NOT NULL
          AND (r.books_checked_at IS NULL OR r.books_checked_at < ?1)
-         AND (?3 = 1 OR r.razorpay_refund_id NOT LIKE '${MANUAL_MARK}%')
+         AND (?3 IS NOT NULL OR r.razorpay_refund_id NOT LIKE '${MANUAL_MARK}%')
        ORDER BY r.created_at LIMIT ?2`,
     )
-    .bind(pass.recheck, PER_PASS, byHand ? 1 : 0)
+    .bind(pass.recheck, PER_PASS, accounts.bank, accounts.razorpay)
     .all<RefundToRecord>();
   return results;
 }
 
 /** True when Books has it now. */
-export async function recordRefund(pass: Pass, refund: RefundToRecord, fromAccountId: string): Promise<boolean> {
+export async function recordRefund(pass: Pass, refund: RefundToRecord): Promise<boolean> {
   const { db, deps } = pass;
   const claimed = await db
     .prepare(
@@ -273,7 +276,7 @@ export async function recordRefund(pass: Pass, refund: RefundToRecord, fromAccou
         date: indiaDate(new Date(refund.processed_at ?? refund.created_at)),
         reference: refund.razorpay_refund_id,
         description: `${pass.label}${refundDescription(refund.razorpay_refund_id)}`,
-        fromAccountId,
+        fromAccountId: refund.from_account_id,
       }));
     await db.prepare("UPDATE refunds SET books_refund_id = ?1 WHERE id = ?2").bind(booksRefundId, refund.id).run();
   } catch (error) {

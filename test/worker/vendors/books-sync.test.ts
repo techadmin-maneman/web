@@ -12,6 +12,7 @@ import { type BooksProvider } from "../../../src/providers/books/index.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import { ZohoError } from "../../../src/providers/zoho-http.ts";
 import { captureLogs, NOW } from "../helpers.ts";
+import { aCustomOrder, aFittedPiece } from "../fixtures/index.ts";
 import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import {
   PERSON,
@@ -31,6 +32,12 @@ import {
   bothLooking,
   did,
 } from "./books-sync-fixtures.ts";
+
+/** Books' refusal kept on the payment, in its words. */
+const refused = () =>
+  env.DB.prepare("SELECT books_refused FROM payments WHERE id = ?1")
+    .bind(PAYMENT)
+    .first<string | null>("books_refused");
 
 /** What the pass told ops. */
 let told: string[];
@@ -162,8 +169,13 @@ describe("payments and refunds", () => {
           `hour. ${PAYMENTS_TAB}`,
       ]);
 
+      expect(await refused()).toBe("customer inactive");
+
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000));
       expect(told).toHaveLength(1);
+
+      await pass(createStubBooks(), "books-customer-9", later(2 * RECHECK_AFTER_MS + 2000));
+      expect(await refused()).toBeNull();
     });
 
     it("logs any other failure, leaves that payment an hour, and carries on with the next", async () => {
@@ -280,6 +292,8 @@ describe("payments and refunds", () => {
       await pass(books, "books-customer-9");
       expect(await paymentRow()).toMatchObject({ books_applied_at: null, books_checked_at: NOW.toISOString() });
 
+      expect(told).toEqual([]);
+
       invoice = sent();
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS / 2));
       expect(books.made.applied).toEqual([]);
@@ -330,6 +344,18 @@ describe("payments and refunds", () => {
       expect(told).toEqual([
         `Books refused payment ${PAYMENT} against invoice inv-41, saying "amount exceeds balance". Set it against the invoice in Books by hand. ${PAYMENTS_TAB}`,
       ]);
+      expect(await refused()).toBe("amount exceeds balance");
+    });
+
+    it("keeps no refusal on a payment for a failure that is not Books refusing it", async () => {
+      await payment();
+      await invoiced("inv-41");
+      const books = {
+        ...booksWith(sent()),
+        applyToInvoice: () => Promise.reject(new ZohoError(502, "BAD_GATEWAY", "try later")),
+      };
+      await pass(books, "books-customer-9");
+      expect(await refused()).toBeNull();
     });
 
     it("tries again in an hour when Books fails to apply a payment for any other reason", async () => {
@@ -343,12 +369,38 @@ describe("payments and refunds", () => {
       expect(await paymentRow()).toMatchObject({ books_applied_at: null, books_checked_at: NOW.toISOString() });
     });
 
-    it("waits for the invoice", async () => {
+    it("waits for the invoice, and tells ops nothing however long it waits", async () => {
       await payment();
       const books = booksWith(sent());
-      await pass(books, "books-customer-9");
+      for (const hours of [0, 1, 2, 3]) await pass(books, "books-customer-9", later(hours * (RECHECK_AFTER_MS + 1000)));
       expect(books.made.applied).toEqual([]);
       expect((await paymentRow())?.books_applied_at).toBeNull();
+      expect(told).toEqual([]);
+      expect(await openAlerts()).toEqual({ n: 0 });
+    });
+
+    it("records a custom order's payment but sets only the fit visit's own payment against the fit's invoice", async () => {
+      // A custom order's payment names no visit: its order does, through the piece fitted on it.
+      await payment();
+      await env.DB.prepare("UPDATE payments SET appointment_id = NULL WHERE id = ?1").bind(PAYMENT).run();
+      const order = await aCustomOrder({ person_id: PERSON, razorpay_payment_id: "pay_test41" });
+      await secondPayment();
+      await aFittedPiece(order.id ?? "", VISIT);
+      await invoiced("inv-41");
+      const books = booksWith(sent());
+      await pass(books, "books-customer-9");
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000));
+
+      expect(books.made.applied).toEqual([
+        { paymentId: expect.stringMatching(/^stub-payment-/) as string, invoiceId: "inv-41", amount: 3000000 },
+      ]);
+      expect(await paymentRow(SECOND)).toMatchObject({ books_applied_at: expect.any(String) as string });
+      expect(await paymentRow()).toMatchObject({
+        books_payment_id: expect.stringMatching(/^stub-payment-/) as string,
+        books_applied_at: null,
+      });
+      expect(told).toEqual([]);
+      expect(await openAlerts()).toEqual({ n: 0 });
     });
   });
 });

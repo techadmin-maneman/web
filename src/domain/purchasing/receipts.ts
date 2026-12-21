@@ -10,6 +10,7 @@ import { auditStatement, type Written } from "../platform/audit.ts";
 import { deliveryStatements } from "../inventory/stock.ts";
 import { receiptClaimStatements } from "./supplier-claims.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
+import { receiptInBooks, type RECEIPT_IN_BOOKS } from "../books/in-books.ts";
 
 export interface ReceiptLine {
   readonly poLineId: string;
@@ -28,6 +29,10 @@ export interface Receipt {
   readonly receivedBy: string;
   readonly receivedAt: string;
   readonly supplierInvoice: string | null;
+  /** Where Books stands with its bill. */
+  readonly books: (typeof RECEIPT_IN_BOOKS)[number];
+  /** What Books said when it refused the bill, in its own words; null unless `books` is "refused". */
+  readonly booksRefused: string | null;
   readonly lines: readonly (Omit<ReceiptLine, "qcFailedPoints"> & { readonly landedUnitPaise: number })[];
 }
 
@@ -340,6 +345,8 @@ type ReceiptRow = {
   received_by: string;
   received_at: string;
   supplier_invoice: string | null;
+  books: Receipt["books"];
+  books_refused: string | null;
 };
 type LineRow = {
   receipt_id: string;
@@ -357,8 +364,10 @@ export async function receiptsOf(db: D1Database, orders: readonly string[]): Pro
   const [receipts, lines] = await Promise.all([
     db
       .prepare(
-        `SELECT id, po_id, received_by, received_at, supplier_invoice FROM receipts
-         WHERE po_id IN (SELECT value FROM json_each(?1)) ORDER BY received_at, rowid`,
+        `SELECT r.id, r.po_id, r.received_by, r.received_at, r.supplier_invoice, ${receiptInBooks("r", "s")} AS books,
+           r.books_refused
+         FROM receipts r JOIN purchase_orders o ON o.id = r.po_id JOIN suppliers s ON s.id = o.supplier_id
+         WHERE r.po_id IN (SELECT value FROM json_each(?1)) ORDER BY r.received_at, r.rowid`,
       )
       .bind(JSON.stringify(orders))
       .all<ReceiptRow>(),
@@ -377,6 +386,8 @@ export async function receiptsOf(db: D1Database, orders: readonly string[]): Pro
     receivedBy: row.received_by,
     receivedAt: row.received_at,
     supplierInvoice: row.supplier_invoice,
+    books: row.books,
+    booksRefused: row.books === "refused" ? row.books_refused : null,
     lines: lines.results
       .filter((line) => line.receipt_id === row.id)
       .map((line) => ({

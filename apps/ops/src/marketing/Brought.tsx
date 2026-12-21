@@ -74,14 +74,16 @@ type Brought = ReturnType<typeof useBrought>;
 
 function Chooser({ b, then }: { b: Brought; then: string | null }) {
   const box = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   const why = useId();
   // The one column left showing, whose box is off so it cannot go: the foot says why.
   const last = b.cols.length === 1 ? (b.cols[0]?.id ?? null) : null;
   const shown = b.changed || last !== null;
-  // The foot comes as a box is ticked, below a window's edge when the chooser runs past it: the chooser is brought into
-  // view, as the kit brings a refusal (packages/ui/Refusal.tsx).
+  // The foot comes as a box is ticked, below a window's edge when the chooser runs past it: the foot itself is brought
+  // into view, as the kit brings a refusal (packages/ui/Refusal.tsx). The whole chooser, taller than a short window,
+  // would be brought in by its top and leave the foot below.
   useEffect(() => {
-    if (shown) box.current?.scrollIntoView({ block: "nearest" });
+    if (shown) foot.current?.scrollIntoView({ block: "nearest" });
   }, [shown, last]);
   return (
     <div ref={box} className={s.chooser}>
@@ -118,7 +120,7 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
         ))}
       </div>
       {shown && (
-        <div className={s.chooserFoot}>
+        <div ref={foot} className={s.chooserFoot}>
           {last !== null && (
             <p className={s.lastColumn} id={why}>
               {copy.brought.lastColumn}

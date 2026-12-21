@@ -9,7 +9,7 @@ import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
@@ -45,6 +45,7 @@ function OrderEntry(props: {
   wide?: boolean;
   onChange: (text: string) => void;
   error: string | null;
+  box?: Ref<HTMLInputElement>;
 }) {
   return (
     <Field label={props.label} className={classes(form.field, props.wide === true && form.wide)} error={props.error}>
@@ -52,6 +53,7 @@ function OrderEntry(props: {
         <TextInput
           {...control}
           type={props.type ?? "text"}
+          ref={props.box}
           maxLength={200}
           value={props.value}
           onChange={(event) => {
@@ -69,11 +71,13 @@ function OrderBoxes({
   draft,
   edit,
   failure,
+  priceBox,
 }: {
   customOrders: CustomOrders;
   draft: Draft;
   edit: (field: keyof Draft) => (text: string) => void;
   failure: Failure | null;
+  priceBox: Ref<HTMLInputElement>;
 }) {
   const refused = (box: string) => boxError(copy.errors, failure, box);
   const currency = customOrders.suppliers.find((each) => each.id === draft.supplierId)?.currency ?? "";
@@ -108,6 +112,7 @@ function OrderBoxes({
           value={draft.amount}
           onChange={edit("amount")}
           error={refused("amount")}
+          box={priceBox}
         />
       ) : (
         // Free: said in the price's place, so the drawer keeps its shape for every client.
@@ -150,6 +155,12 @@ export function RaiseCustomOrder({
     note: "",
   });
   const [failure, setFailure] = useState<Failure | null>(null);
+  // Set once a free raise is refused and the panel read again, so the price box that comes back takes the focus.
+  const [askPrice, setAskPrice] = useState(false);
+  const priceBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (askPrice) priceBox.current?.focus();
+  }, [askPrice, customOrders.first_fit_paid_at]);
   const edit = (field: keyof Draft) => (text: string) => {
     setDraft((before) => ({ ...before, [field]: text }));
   };
@@ -168,20 +179,25 @@ export function RaiseCustomOrder({
         note: draft.note.trim() === "" ? null : draft.note.trim(),
       });
       if (answer.ok) {
-        onRaised(answer.body, free ? copy.raise.raisedFree : copy.raise.raised);
+        onRaised(answer.body, answer.body.first_fit_paid_at === null ? copy.raise.raised : copy.raise.raisedFree);
       } else if (free && answer.code === "invalid_request" && answer.fields.includes("amount")) {
         // Their first fit was refunded or cancelled since the panel was read: no price box to say it on, so the form
         // says it, and the panel is read again so the price box comes back.
-        setFailure({ code: "fit_unpaid" });
         const reread = await clientsApi.customOrders(clientId);
-        if (reread.ok) onReread(reread.body);
+        if (reread.ok) {
+          setFailure({ code: "fit_unpaid" });
+          setAskPrice(true);
+          onReread(reread.body);
+        } else {
+          setFailure({ code: reread.code, fields: reread.fields });
+        }
       } else {
         setFailure({ code: answer.code, fields: answer.fields });
       }
     });
   return (
     <div>
-      <OrderBoxes customOrders={customOrders} draft={draft} edit={edit} failure={failure} />
+      <OrderBoxes customOrders={customOrders} draft={draft} edit={edit} failure={failure} priceBox={priceBox} />
       <FormActions>
         <Button
           icon={free ? ACTION_ICONS.filePlus : ACTION_ICONS.send}

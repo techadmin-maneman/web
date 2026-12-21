@@ -44,6 +44,7 @@ const ORDER = {
   piece_at: null,
   refund_reason: null,
   raised_at: "2026-09-21T05:12:00.000Z",
+  may_cancel: true,
 };
 
 const BOOK = {
@@ -90,13 +91,17 @@ function type(label: string, value: string) {
 }
 
 /** Answers every read with the book `shown()` gives, and each write in turn with `answers`, the last kept. */
+/** `shown` answers each read: the panel, or a Response for a read that fails. */
 function serve(shown: () => object, answers: ((path: string) => Response)[]) {
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const address = new URL(url, "https://ops.maneman.test");
       if (address.pathname === "/api/whoami") return Promise.resolve(UNKNOWN_CALLER());
-      if (init?.method !== "POST") return Promise.resolve(Response.json(shown()));
+      if (init?.method !== "POST") {
+        const read = shown();
+        return Promise.resolve(read instanceof Response ? read : Response.json(read));
+      }
       posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
       const answer = answers[Math.min(posted.length, answers.length) - 1];
       return Promise.resolve(answer === undefined ? Response.json(shown()) : answer(address.pathname));
@@ -127,7 +132,13 @@ beforeEach(() => {
       if (init?.method === "POST") {
         posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
         const status = address.pathname.endsWith("/cancel") ? "cancelled" : "awaiting_payment";
-        const sent = { ...ORDER, status, short_url: "https://rzp.io/i/abc", link_sent_at: "2026-09-21T05:20:00.000Z" };
+        const sent = {
+          ...ORDER,
+          status,
+          may_cancel: status === "awaiting_payment",
+          short_url: "https://rzp.io/i/abc",
+          link_sent_at: "2026-09-21T05:20:00.000Z",
+        };
         book = { ...BOOK, orders: [sent] };
         return Promise.resolve(Response.json(book));
       }
@@ -208,6 +219,18 @@ describe("the client’s custom orders", () => {
     expect(document.activeElement).toBe(page.querySelector("#custom-orders"));
   });
 
+  it("closes the cancel's ask once the order has moved on, says so, and keeps the focus on the panel", async () => {
+    serve(() => BOOK, [() => Response.json({ error: { code: "order_state", request_id: "r-1" } }, { status: 409 })]);
+    await show();
+    await press(copy.cancelOrder);
+    await press(copy.cancelYes);
+    expect(posted.map((each) => each.path)).toEqual(["/api/custom-orders/co-1/cancel"]);
+    expect(page.querySelector(`[role="group"][aria-label="${copy.cancelAsk}"]`)).toBeNull();
+    expect(document.body.textContent).toContain(copy.errors.order_state);
+    // Cancel order is back where the ask was, and holds the focus.
+    expect(document.activeElement).toBe(button(copy.cancelOrder));
+  });
+
   it("asks a cancel on Keep, brought into view, and Keep gives the focus back to Cancel order", async () => {
     await show();
     act(() => {
@@ -247,6 +270,7 @@ describe("the client’s custom orders", () => {
       paid_by: "razorpay",
       po_number: 3,
       po_id: "po-3",
+      may_cancel: false,
     };
     let shown: object = paid;
     vi.stubGlobal(
@@ -327,6 +351,75 @@ describe("the client’s custom orders", () => {
     expect(button(copy.refundOpen)).toBeUndefined();
   });
 
+  it("says the order was raised free when the answer says so, though the panel was read before their fit was paid", async () => {
+    let shown: object = { ...BOOK, orders: [] };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = { ...shown, first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+          return Response.json(shown);
+        },
+      ],
+    );
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    type(copy.raise.supplierPrice("USD"), "150");
+    type(copy.raise.amount, "45000");
+    await press(copy.raise.send);
+    expect(document.body.textContent).toContain(copy.raise.raisedFree);
+  });
+
+  it("cancels a free order while its purchase order is a draft, asked on a line beneath its row, and not once it is sent", async () => {
+    const free = {
+      ...ORDER,
+      status: "paid",
+      amount: 0,
+      paid_by: "free",
+      paid_at: ORDER.raised_at,
+      po_number: 43,
+      po_id: "po-43",
+    };
+    let shown: object = { ...BOOK, orders: [free] };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = { ...shown, orders: [{ ...free, status: "cancelled", paid_by: null, may_cancel: false }] };
+          return Response.json(shown);
+        },
+      ],
+    );
+    await show();
+    await press(copy.cancelOrder);
+    const ask = page.querySelector(`[role="group"][aria-label="${copy.cancelFreeAsk}"]`);
+    // The ask is a row of its own, beneath the order's, so the order's columns keep their width.
+    expect(ask?.closest("td")?.colSpan).toBe(5);
+    expect(button(copy.cancelOrder)).toBeUndefined();
+    await press(copy.cancelYes);
+    expect(posted.map((each) => each.path)).toEqual(["/api/custom-orders/co-1/cancel"]);
+    await settled();
+    expect(page.textContent).toContain(copy.statuses.cancelled);
+    expect(page.querySelector('[role="group"]')).toBeNull();
+
+    shown = { ...BOOK, orders: [{ ...free, status: "ordered", may_cancel: false }] };
+    await show();
+    expect(button(copy.cancelOrder)).toBeUndefined();
+  });
+
+  it("offers no cancel for a free order whose draft purchase order was cancelled on Purchasing", async () => {
+    // It still reads as paid, but the order may no longer be cancelled: the API says so.
+    serve(
+      () => ({ ...BOOK, orders: [{ ...ORDER, status: "paid", amount: 0, paid_by: "free", may_cancel: false }] }),
+      [],
+    );
+    await show();
+    expect(page.textContent).toContain(copy.paidThus.free);
+    expect(button(copy.cancelOrder)).toBeUndefined();
+  });
+
   it("says so when their first fit stopped counting as paid while the drawer was open, and asks the price again", async () => {
     let shown: object = { ...BOOK, orders: [], first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
     serve(
@@ -350,7 +443,33 @@ describe("the client’s custom orders", () => {
     await settled();
     expect(document.body.textContent).toContain(copy.errors.fit_unpaid);
     expect(boxOf(copy.raise.amount)).not.toBeNull();
+    expect(document.activeElement).toBe(boxOf(copy.raise.amount));
     expect(button(copy.raise.send)?.disabled).toBe(true);
+  });
+
+  it("says the read's own refusal when the panel cannot be read again after a free raise is refused", async () => {
+    let shown: object = { ...BOOK, orders: [], first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = Response.json({ error: { code: "not_found", request_id: "r-2" } }, { status: 404 });
+          return Response.json(
+            { error: { code: "invalid_request", fields: ["amount"], request_id: "r-1" } },
+            { status: 400 },
+          );
+        },
+      ],
+    );
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    type(copy.raise.supplierPrice("USD"), "150");
+    await press(copy.raise.sendFree);
+    await settled();
+    expect(document.body.textContent).toContain(copy.errors.not_found);
+    expect(document.body.textContent).not.toContain(copy.errors.fit_unpaid);
   });
 
   it("records a payment made outside Razorpay once reviewed, and says a reference used already on its box", async () => {

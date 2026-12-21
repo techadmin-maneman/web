@@ -174,6 +174,8 @@ const receiptJson = (receipt: Awaited<ReturnType<typeof receiptsOf>>[number]) =>
   received_by: receipt.receivedBy,
   received_at: receipt.receivedAt,
   supplier_invoice: receipt.supplierInvoice,
+  books: receipt.books,
+  books_refused: receipt.booksRefused,
   lines: receipt.lines.map((line) => ({
     po_line_id: line.poLineId,
     received: line.received,

@@ -4,6 +4,7 @@
 import { z } from "@hono/zod-openapi";
 import { json } from "../../http/openapi.ts";
 import { ORDERS_SHOWN } from "../../domain/purchasing/purchase-orders.ts";
+import { RECEIPT_IN_BOOKS } from "../../domain/books/in-books.ts";
 import { PO_STATES } from "../../policy/purchasing.ts";
 
 const Text = z.string();
@@ -64,6 +65,14 @@ const OrdersSchema = z
                 received_by: Text,
                 received_at: z.iso.datetime(),
                 supplier_invoice: MaybeText,
+                books: z.enum(RECEIPT_IN_BOOKS).openapi({
+                  description:
+                    "Its bill in Books: made; refused by Books; waiting on a Books vendor the sync could not make " +
+                    "for its supplier; or the next sync's to do.",
+                }),
+                books_refused: MaybeText.openapi({
+                  description: "What Books said when it refused the bill; null unless books is refused.",
+                }),
                 lines: z.array(
                   z
                     .object({

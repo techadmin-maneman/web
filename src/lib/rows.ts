@@ -1318,6 +1318,7 @@ export interface Rows {
     readonly gst_percent: number | null;
     readonly books_kept_invoice_id: string | null;
     readonly books_customer_id: string | null;
+    readonly books_refused: string | null;
   };
   readonly people: {
     readonly id: string;
@@ -1615,6 +1616,7 @@ export interface Rows {
     readonly books_bill_id: string | null;
     readonly books_checked_at: string | null;
     readonly rate_micro: number | null;
+    readonly books_refused: string | null;
   };
   readonly referral_attributions: {
     readonly id: string;
@@ -2123,6 +2125,7 @@ export interface Rows {
     readonly books_checked_at: string | null;
     readonly failed_points: string | null;
     readonly failed_point_names: string | null;
+    readonly books_refused: string | null;
   };
   readonly supplier_items: {
     readonly supplier_id: string;

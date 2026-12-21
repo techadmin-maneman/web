@@ -43,7 +43,7 @@ A consultation and fit in one visit is paid by the link its close makes (ADR 010
 
 A one visit's link takes payment until midnight in India at the end of the day it was sent (half an hour at least), since the one visit is paid the same day, or of the days after it ops allow in Settings (Payment links); a console booking's closes with its hold. A one visit's link that closed unpaid stays on Tasks as "link closed unpaid", and reads "Closed unpaid" on the client's Payments tab.
 
-The Worker cancels a link at Razorpay when the client is erased, when the visit is paid by another link, such as one you made by hand, and when a visit changed from a demo can't be serviced. One Razorpay will not cancel raises an alert with the link's ID (`erased_link:<link>`, `paid_elsewhere_link:<link>` or `unserviced_link:<link>`).
+The Worker cancels a link at Razorpay when the client is erased, when the visit is paid by another link, such as one you made by hand, and when a visit changed from a demo can't be serviced. One Razorpay will not cancel raises an alert with the link's ID (`erased_link:<link>`, `paid_elsewhere_link:<link>` or `unserviced_link:<link>`), or, for a visit that can't be serviced whose link Razorpay could not say it had made, with its reference (`unserviced_link:<reference>`). A link that can't be serviced and shows as paid needs nothing: its payment goes back by itself.
 
 By hand, in Razorpay's dashboard, under Payment Links:
 

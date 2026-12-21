@@ -2841,7 +2841,7 @@ Indexes:
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2871,6 +2871,7 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_c
 | `gst_percent` | INTEGER | yes |  |  |  |
 | `books_kept_invoice_id` | TEXT | yes |  |  | The invoice Books raised for the charge a payment kept (src/domain/books/books-kept.ts), so a refund reaching into it can name the invoice to free the payment from, and staging's clean-up can find it. |
 | `books_customer_id` | TEXT | yes |  |  | The customer in Books a payment was recorded under, which its invoice goes to even once its client is another record. |
+| `books_refused` | TEXT | yes |  |  | What Books said when it last refused to record the payment or set it against its invoice; null once it goes through. |
 
 Indexes:
 
@@ -3448,7 +3449,7 @@ Indexes:
 
 Each receipt against a purchase order at the warehouse: who received it, the supplier's invoice, the rupee rate and the freight, duty and clearing (ADR 0167).
 
-Made by `0142_receipts.sql`; changed by `0143_books_bills.sql`, `0178_receipt_rate_micro.sql`.
+Made by `0142_receipts.sql`; changed by `0143_books_bills.sql`, `0178_receipt_rate_micro.sql`, `0300_books_refused.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3465,6 +3466,7 @@ Made by `0142_receipts.sql`; changed by `0143_books_bills.sql`, `0178_receipt_ra
 | `books_bill_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  |  |
 | `rate_micro` | INTEGER | yes |  |  | A receipt's exchange rate in micro-rupees to one whole unit of the order's currency, beside rupee_rate's whole paise: a paisa to the yen, or to the dong, was too coarse a step, and its price in the currency's smallest unit was assumed to be hundredths (src/config/currencies.ts). The code reads rate_micro where it is set, and rupee_rate's paise until then. |
+| `books_refused` | TEXT | yes |  |  | What Books said when it last refused the receipt's bill; null once the bill is made. |
 
 Indexes:
 
@@ -4442,7 +4444,7 @@ Made by `0055_storage_meter.sql`.
 
 Each claim on a supplier: what arrived damaged or failed its check, or a returned piece in warranty, and whether it was sent, credited, replaced, rejected or withdrawn (ADR 0169).
 
-Made by `0144_supplier_claims.sql`; changed by `0145_stock_photos.sql`, `0146_vendor_credits.sql`, `0224_claim_failed_points.sql`, `0226_qc_points.sql`.
+Made by `0144_supplier_claims.sql`; changed by `0145_stock_photos.sql`, `0146_vendor_credits.sql`, `0224_claim_failed_points.sql`, `0226_qc_points.sql`, `0300_books_refused.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4472,6 +4474,7 @@ Made by `0144_supplier_claims.sql`; changed by `0145_stock_photos.sql`, `0146_ve
 | `books_checked_at` | TEXT | yes |  |  |  |
 | `failed_points` | TEXT | yes |  |  | A JSON array of the IDs of the checks failed (src/domain/purchasing/qc-points.ts); null for any other claim, or one made before. |
 | `failed_point_names` | TEXT | yes |  |  | A JSON array of the points' names as they read when the claim was drafted; null where failed_points is. |
+| `books_refused` | TEXT | yes |  |  | What Books said when it last refused the claim's vendor credit; null once the credit is made. |
 
 Indexes:
 

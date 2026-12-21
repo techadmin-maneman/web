@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0428. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0429. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -243,6 +243,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0415](0415-gst-by-what-is-sold.md) Each visit is taxed as what it sells
 - [0418](0418-app-bookings-get-no-razorpay-texts.md) A visit booked in the app gets no text from Razorpay
 - [0427](0427-free-and-hand-recorded-custom-orders.md) Free custom orders, and their payments and refunds recorded by hand
+- [0428](0428-where-books-stands-and-why.md) Where Books stands, and why, on payments, receipts and claims
 
 ### Privacy and accounts
 
@@ -629,13 +630,13 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0165](0165-suppliers.md) | Suppliers | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0166](0166-purchase-orders.md) | Purchase orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0167](0167-receipts-and-landed-cost.md) | Receipts and landed cost | 2026-10-12 | accepted |  |
-| [0168](0168-bills-in-books.md) | Bills in Books | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0378](0378-tools-and-kits.md) |
+| [0168](0168-bills-in-books.md) | Bills in Books | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0378](0378-tools-and-kits.md), [0428](0428-where-books-stands-and-why.md) |
 | [0169](0169-supplier-claims.md) | Supplier claims | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0283](0283-changed-and-deleted-while-unused.md), [0372](0372-skus-and-supplier-gst.md) |
 | [0170](0170-stock-photos.md) | Photographs of stock | 2026-10-12 | accepted |  |
-| [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
+| [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0428](0428-where-books-stands-and-why.md) |
 | [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted |  |
 | [0173](0173-matching-a-client-to-stock.md) | Matching a client to stock | 2026-10-12 | accepted |  |
-| [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0427](0427-free-and-hand-recorded-custom-orders.md) |
+| [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0427](0427-free-and-hand-recorded-custom-orders.md), [0428](0428-where-books-stands-and-why.md) |
 | [0175](0175-custom-pieces-reserved.md) | Custom pieces reserved | 2026-10-12 | accepted |  |
 | [0176](0176-custom-order-refunds.md) | Custom order refunds | 2026-10-12 | accepted | [0427](0427-free-and-hand-recorded-custom-orders.md) |
 | [0177](0177-custom-orders-in-the-app.md) | Custom orders in the app | 2026-10-12 | accepted |  |
@@ -887,4 +888,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0424](0424-a-city-with-no-pincode.md) | A person's city, and a place on the waitlist with no pincode | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
 | [0425](0425-clients-who-wear-their-own-hair-patch.md) | Clients who wear their own hair patch | 2026-12-20 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |
 | [0426](0426-the-marketing-page.md) | The Marketing page, and the site's visits from GA4 | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
-| [0427](0427-free-and-hand-recorded-custom-orders.md) | Free custom orders, and their payments and refunds recorded by hand | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |
+| [0427](0427-free-and-hand-recorded-custom-orders.md) | Free custom orders, and their payments and refunds recorded by hand | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 | [0428](0428-where-books-stands-and-why.md) |
+| [0428](0428-where-books-stands-and-why.md) | Where Books stands, and why, on payments, receipts and claims | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |

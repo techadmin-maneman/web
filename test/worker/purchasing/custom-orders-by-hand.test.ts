@@ -14,11 +14,14 @@ import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.t
 
 interface Order {
   id: string;
+  number: number;
   status: string;
   amount: number;
   paid_by: string | null;
   short_url: string | null;
   po_number: number | null;
+  po_id: string | null;
+  may_cancel: boolean;
 }
 interface Orders {
   orders: Order[];
@@ -121,6 +124,46 @@ describe("a custom order for a client whose first fit is paid", () => {
     expect(JSON.parse((await audited("custom_order.raise"))?.detail ?? "{}")).toMatchObject({ amount: 0, free: true });
   });
 
+  it("is cancelled with its purchase order while that is a draft, approved or not, and not once it is sent", async () => {
+    await fitPaid();
+    const poState = (id: string) =>
+      env.DB.prepare("SELECT state, cancel_reason FROM purchase_orders WHERE id = ?1").bind(id).first();
+    // The read says whether it may be cancelled, as the cancel itself holds it.
+    const mayCancel = async (id: string) => (await orders()).orders.find((each) => each.id === id)?.may_cancel;
+    const drafted = await raised(0);
+    expect(await mayCancel(drafted.id)).toBe(true);
+    expect((await job.opsPost(`/api/custom-orders/${drafted.id}/cancel`)).status).toBe(200);
+    expect(await mayCancel(drafted.id)).toBe(false);
+    expect((await orders()).orders.find((each) => each.id === drafted.id)?.status).toBe("cancelled");
+    expect(await poState(drafted.po_id ?? "")).toEqual({
+      state: "cancelled",
+      cancel_reason: `CU-${String(drafted.number).padStart(4, "0")} cancelled before it was sent`,
+    });
+    expect(await audited("custom_order.cancel")).not.toBeNull();
+
+    const approved = await raised(0);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'approved' WHERE id = ?1").bind(approved.po_id).run();
+    expect(await mayCancel(approved.id)).toBe(true);
+    expect((await job.opsPost(`/api/custom-orders/${approved.id}/cancel`)).status).toBe(200);
+    expect(await poState(approved.po_id ?? "")).toMatchObject({ state: "cancelled" });
+
+    const sent = await raised(0);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'sent' WHERE id = ?1").bind(sent.po_id).run();
+    expect(await mayCancel(sent.id)).toBe(false);
+    const refused = await job.opsPost(`/api/custom-orders/${sent.id}/cancel`);
+    expect(refused.status).toBe(409);
+    expect(await codeOf(refused)).toMatchObject({ code: "order_state" });
+    expect(await poState(sent.po_id ?? "")).toMatchObject({ state: "sent" });
+    expect((await orders()).orders.find((each) => each.id === sent.id)?.status).toBe("ordered");
+
+    // Its draft cancelled on Purchasing, it still reads as paid, and may no longer be cancelled.
+    const dropped = await raised(0);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'cancelled' WHERE id = ?1").bind(dropped.po_id).run();
+    expect((await orders()).orders.find((each) => each.id === dropped.id)?.status).toBe("paid");
+    expect(await mayCancel(dropped.id)).toBe(false);
+    expect((await job.opsPost(`/api/custom-orders/${dropped.id}/cancel`)).status).toBe(409);
+  });
+
   it("is read on the server when it is raised: a fit paid in the app counts, a waived or cancelled one does not", async () => {
     // Its payment refunded in full, or the fit deleted, or cancelled: the order is no longer free.
     await fitPaid("refunded");
@@ -213,6 +256,17 @@ describe("a custom order's payment recorded by hand", () => {
     expect(await codeOf(await pay(another.id, { reference: "utr55555" }))).toMatchObject({ code: "reference_used" });
   });
 
+  it("is refused, not failed, when the same reference comes for two orders at the same time", async () => {
+    const [first, second] = [await raised(), await raised()];
+    const answers = await Promise.all([
+      pay(first.id, { reference: "SAME0001" }),
+      pay(second.id, { reference: "SAME0001" }),
+    ]);
+    expect(answers.map((each) => each.status).sort()).toEqual([200, 409]);
+    const refused = answers.find((each) => each.status === 409);
+    expect(await codeOf(refused ?? answers[0])).toMatchObject({ code: "reference_used" });
+  });
+
   it("and its refund by hand need Money MANAGE", async () => {
     const order = await raised();
     await enforce();
@@ -250,6 +304,33 @@ describe("a custom order's refund", () => {
     expect((await refundByHand(order.id, { reference: "neft000001" })).status).toBe(409);
     expect(payments.made.refunds).toEqual([]);
     expect(await queued("custom_order_refunded")).toHaveLength(1);
+  });
+
+  it("by hand may be dated from the day the money came, not the day it was recorded", async () => {
+    const order = await raised();
+    const daysAgo = (days: number) => indiaDate(new Date(NOW.getTime() - days * 86_400_000));
+    await env.DB.prepare("UPDATE custom_orders SET raised_at = ?2 WHERE id = ?1")
+      .bind(order.id, new Date(NOW.getTime() - 5 * 86_400_000).toISOString())
+      .run();
+    expect((await pay(order.id, { paid_on: daysAgo(3) })).status).toBe(200);
+    expect(await codeOf(await refundByHand(order.id, { refunded_on: daysAgo(4) }))).toMatchObject({
+      fields: ["refunded_on"],
+    });
+    expect((await refundByHand(order.id, { refunded_on: daysAgo(3) })).status).toBe(200);
+  });
+
+  it("through Razorpay tells the client once when two presses come at the same time", async () => {
+    const linked = await raised();
+    const linkId =
+      (await env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
+        .bind(linked.id)
+        .first<string>("razorpay_link_id")) ?? "";
+    await deliverRazorpay(linkPaid({ id: linkId, reference_id: linked.id }), { deps: job.deps });
+    const press = () => job.opsPost(`/api/custom-orders/${linked.id}/refund`, { reason: "not_ordered" });
+    const answers = await Promise.all([press(), press()]);
+    expect(answers.map((each) => each.status)).toContain(200);
+    expect(payments.made.refunds).toHaveLength(1);
+    expect(await queued("custom_order_refunded")).toEqual([linked.id]);
   });
 
   it("never goes through Razorpay for an order paid by hand, nor by hand for one paid through Razorpay", async () => {

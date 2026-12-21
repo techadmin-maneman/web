@@ -8619,7 +8619,7 @@ A custom order's payment link sent again, where it could not be made
 }
 ```
 
-**409**: order_state: the order is paid or cancelled
+**409**: order_state: the order is paid, cancelled, or free with its purchase order sent
 
 ```json
 {
@@ -8657,7 +8657,7 @@ A custom order's payment link sent again, where it could not be made
 
 ### POST /api/custom-orders/{id}/cancel
 
-A custom order not yet paid, cancelled, and its link with it
+A custom order not yet paid cancelled with its link, or a free one with its draft purchase order
 
 **200**: The client's custom orders, and the suppliers one may be raised with
 
@@ -8775,7 +8775,7 @@ A custom order not yet paid, cancelled, and its link with it
 }
 ```
 
-**409**: order_state: the order is paid or cancelled
+**409**: order_state: the order is paid, cancelled, or free with its purchase order sent
 
 ```json
 {
@@ -59649,6 +59649,10 @@ Request body:
           },
           "raised_at": {
             "type": "string"
+          },
+          "may_cancel": {
+            "type": "boolean",
+            "description": "Whether it may still be cancelled: unpaid, or free with its purchase order still a draft."
           }
         },
         "required": [
@@ -59675,7 +59679,8 @@ Request body:
           "po_number",
           "po_id",
           "piece_at",
-          "raised_at"
+          "raised_at",
+          "may_cancel"
         ]
       }
     },
@@ -74545,7 +74550,7 @@ Request body:
     },
     "kind": {
       "type": "string",
-      "description": "What it paid for: a visit, or a late fee."
+      "description": "What it paid for: a visit, a late fee, or a custom order."
     },
     "method": {
       "anyOf": [
@@ -74588,10 +74593,26 @@ Request body:
       "type": "string",
       "enum": [
         "applied",
-        "waiting",
+        "invoice",
+        "not_applied",
+        "customer",
+        "refused",
+        "by_hand",
+        "next_sync",
         "none"
       ],
-      "description": "Applied in Books; captured and still to reach it; or nothing for Books."
+      "description": "All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, or the next sync's to do; or nothing for Books, as it was never taken."
+    },
+    "books_refused": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What Books said when it refused the payment; null unless books is refused."
     }
   },
   "required": [
@@ -74605,7 +74626,8 @@ Request body:
     "refunded_amount",
     "created_at",
     "captured_at",
-    "books"
+    "books",
+    "books_refused"
   ],
   "additionalProperties": false
 }
@@ -83795,6 +83817,27 @@ Request body:
                     }
                   ]
                 },
+                "books": {
+                  "type": "string",
+                  "enum": [
+                    "applied",
+                    "refused",
+                    "vendor",
+                    "next_sync"
+                  ],
+                  "description": "Its bill in Books: made; refused by Books; waiting on a Books vendor the sync could not make for its supplier; or the next sync's to do."
+                },
+                "books_refused": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What Books said when it refused the bill; null unless books is refused."
+                },
                 "lines": {
                   "type": "array",
                   "items": {
@@ -83856,6 +83899,8 @@ Request body:
                 "received_by",
                 "received_at",
                 "supplier_invoice",
+                "books",
+                "books_refused",
                 "lines"
               ],
               "additionalProperties": false
@@ -84478,6 +84523,24 @@ Request body:
               "type": "string"
             },
             "description": "What its pieces failed of the checks on arrival, by name as each read when it was drafted, for a hair system's failed check; null otherwise."
+          },
+          "books": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "refused",
+              "bill",
+              "next_sync",
+              "none"
+            ],
+            "description": "Its vendor credit in Books: made; refused by Books; waiting for its receipt's bill; the next sync's to do; or nothing for Books, as it was not settled as a credit."
+          },
+          "books_refused": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What Books said when it refused the vendor credit; null unless books is refused."
           }
         },
         "required": [
@@ -84500,7 +84563,9 @@ Request body:
           "sent_at",
           "decided_at",
           "photo_id",
-          "failed_points"
+          "failed_points",
+          "books",
+          "books_refused"
         ]
       }
     },

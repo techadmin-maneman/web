@@ -15,7 +15,9 @@ import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { agreeToPrice } from "../../../src/domain/money/changed-demos.ts";
 import { enterOnVisit } from "../../../src/domain/money/discount-code-visits.ts";
 import { composePaymentLink, openPayLink } from "../../../src/domain/money/pay-links.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { erasureBlockers, eraseAndQueue } from "../../../src/domain/privacy/erasure.ts";
+import { closeLinkUnpaid } from "../../../src/domain/money/payment-link-close.ts";
 import { sendUnsentLinks } from "../../../src/domain/money/payment-links.ts";
 import { createPaymentsProvider, type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
@@ -448,6 +450,81 @@ describe("the payment", () => {
     expect(payments.made.cancelledLinks).toHaveLength(1);
     await eraseThem();
     expect(payments.made.cancelledLinks).toHaveLength(1);
+  });
+
+  it("is in their data export, with the price they agreed to", async () => {
+    await agreedTo();
+    const held = (await readPersonData(env.DB, env.BACKUPS, PERSON)) as { changed_demos: unknown[] };
+    expect(held.changed_demos).toHaveLength(1);
+    expect(held.changed_demos[0]).toMatchObject({
+      ...{ visit: "2026-09-21T07:30:00.000Z", changed_at: NOW.toISOString(), minutes: 60, amount: PRICE },
+      agreed_at: NOW.toISOString(),
+    });
+  });
+
+  it("is asked of Razorpay again where a close was cut off before Razorpay answered", async () => {
+    await agreedTo();
+    await photographed();
+    await env.DB.prepare("UPDATE payment_links SET cancelled_at = ?1").bind(NOW.toISOString()).run();
+    expect((await job.post(path("outcome"), CANNOT, "event-close-01")).status).toBe(202);
+    const link = await links().first<{ cancelled_at: string; razorpay_link_id: string }>();
+    expect(payments.made.cancelledLinks).toEqual([link?.razorpay_link_id]);
+    expect(link?.cancelled_at).toBe(NOW.toISOString());
+  });
+
+  /** A link Razorpay made whose answer never came: it has no Razorpay ID here. */
+  const madeUnanswered = () => {
+    const make = payments.createPaymentLink.bind(payments);
+    const made: string[] = [];
+    payments.createPaymentLink = async (link) => {
+      made.push((await make(link)).id);
+      throw new ProviderError(504, "http_504", "Razorpay did not answer");
+    };
+    return { made, restore: () => (payments.createPaymentLink = make) };
+  };
+
+  it("is found by its reference and cancelled where its making never answered", async () => {
+    const unanswered = madeUnanswered();
+    await agreedTo();
+    unanswered.restore();
+    expect(await links().first()).toMatchObject({ razorpay_link_id: null, cancelled_at: null });
+    await photographed();
+    expect((await job.post(path("outcome"), CANNOT, "event-close-01")).status).toBe(202);
+    expect(payments.made.cancelledLinks).toEqual(unanswered.made);
+    expect(unanswered.made).toHaveLength(1);
+  });
+
+  it("is ops' to find by its reference where Razorpay can't say whether it made it", async () => {
+    const unanswered = madeUnanswered();
+    await agreedTo();
+    unanswered.restore();
+    payments.findPaymentLink = () => Promise.reject(new ProviderError(503, "http_503", "Razorpay is down"));
+    await photographed();
+    expect((await job.post(path("outcome"), CANNOT, "event-close-01")).status).toBe(202);
+    expect(payments.made.cancelledLinks).toEqual([]);
+    const reference = await env.DB.prepare("SELECT reference FROM payment_links").first<string>("reference");
+    const alert = env.DB.prepare("SELECT message FROM alerts WHERE key = ?1 AND resolved_at IS NULL");
+    const raised = await alert.bind(`unserviced_link:${String(reference)}`).first<string>("message");
+    expect(raised).toContain(`the payment link with reference ${String(reference)}`);
+  });
+
+  it("is cancelled at Razorpay once where the close found it before it landed", async () => {
+    const make = payments.createPaymentLink.bind(payments);
+    payments.createPaymentLink = async (link) => {
+      const made = await make(link);
+      await env.DB.prepare(
+        `INSERT INTO visit_outcomes (id, appointment_id, started_at, ended_at, outcome, partial_reason, updated_at)
+         VALUES (?1, ?2, ?3, ?3, 'partial', 'cannot_service', ?3)`,
+      )
+        .bind(crypto.randomUUID(), JOB, NOW.toISOString())
+        .run();
+      const deps = { payments, alertOnce: fakeDependencies().alertOnce, log: createLogger() };
+      await closeLinkUnpaid(env.DB, deps, JOB, NOW);
+      return made;
+    };
+    await agreedTo();
+    const link = await links().first<{ razorpay_link_id: string }>();
+    expect(payments.made.cancelledLinks).toEqual([link?.razorpay_link_id]);
   });
 
   it("goes back in full where the paid visit can't be serviced", async () => {

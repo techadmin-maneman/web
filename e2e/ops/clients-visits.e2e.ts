@@ -629,6 +629,7 @@ test.describe("the client’s custom orders", () => {
           piece_at: null,
           refund_reason: null,
           raised_at: "2027-09-22T05:12:00.000Z",
+          may_cancel: true,
         },
       ],
     } satisfies OpsReply<"/api/clients/{id}/custom-orders">;

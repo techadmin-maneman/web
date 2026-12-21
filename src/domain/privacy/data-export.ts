@@ -61,6 +61,12 @@ export const EXPORT_QUERIES = {
     WHERE a.person_id = ?1 AND a.deleted_at IS NULL ORDER BY a.window_start`,
   visit_changes: `SELECT kind, was_start, now_start, notice, ops_terms, refund_amount, kept_amount, created_at
     FROM visit_changes WHERE person_id = ?1 ORDER BY created_at`,
+  // Their demos made a service of their own hair patch, and the price they agreed to
+  // (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
+  changed_demos: `SELECT a.window_start AS visit, c.changed_at, c.minutes, c.amount, c.amount_ex_gst, c.gst_percent,
+      c.agreed_at
+    FROM changed_demos c JOIN appointments a ON a.id = c.appointment_id
+    WHERE a.person_id = ?1 ORDER BY c.changed_at`,
   bookings_started: `SELECT reference, h.type, (${HAIR_SYSTEM("h")}) AS hair_system, minutes, date, window_label, starts_at, pincode, move_kind, one_visit, amount,
       use_credit, pay_by_link, pay_at_visit, change_notice_hours, late_change_charge, no_show_charge, consents_shown, state,
       auto_refund_reason, booked_from, created_at, confirmed_at

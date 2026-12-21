@@ -332,9 +332,9 @@ function endOf(lead: Lead, today: string): string {
   return lead.next === null ? copy.filters.followUps.none : nextTold(lead.next, today);
 }
 
-/** A service of their own hair patch past due with no visit booked. */
-export const isServiceOverdue = ({ patch, visit }: Lead, today: string): boolean =>
-  visit === null && patch !== null && patch.next_service_on !== null && patch.next_service_on < today;
+/** A service of their own hair patch past due with no visit booked, for a lead not lost. */
+export const isServiceOverdue = ({ patch, visit, lost }: Lead, today: string): boolean =>
+  lost === null && visit === null && patch !== null && patch.next_service_on !== null && patch.next_service_on < today;
 
 /** What a phone's row says of a lead, beneath their name. */
 const metaOf = (lead: Lead, first: readonly (string | null)[] = []): string =>

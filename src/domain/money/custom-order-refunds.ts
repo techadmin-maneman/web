@@ -10,7 +10,7 @@ import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import { MANUAL_MARK, paidOutsideRazorpay } from "../../policy/upi.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
-import { queueMessage, queueMessageWhere } from "../messages/queued-messages.ts";
+import { queueMessageOnce, queueMessageWhere } from "../messages/queued-messages.ts";
 import { DESTINATIONS, type Composed } from "../messages/visit-message-text.ts";
 import { auditStatement, auditStatementWhen } from "../platform/audit.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
@@ -150,7 +150,8 @@ export async function refundCustomOrder(
       )
       .bind(asked.orderId, asked.reason, outcome.refundId, at),
     cancelDraftPo(db, order, written),
-    queueMessage(db, {
+    // Once an order, so a second press racing this one sends no second message.
+    queueMessageOnce(db, {
       id: crypto.randomUUID(),
       personId: order.person_id,
       kind: "custom_order_refunded",

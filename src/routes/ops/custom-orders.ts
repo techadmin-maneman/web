@@ -67,6 +67,9 @@ const OrderSchema = z.object({
     description: "Where its piece is held once arrived: the warehouse, a stockroom or a kit; null otherwise.",
   }),
   raised_at: z.string(),
+  may_cancel: z.boolean().openapi({
+    description: "Whether it may still be cancelled: unpaid, or free with its purchase order still a draft.",
+  }),
 });
 
 export const ORDERS = {
@@ -158,7 +161,7 @@ const stepRoute = (step: "send-link" | "cancel", summary: string) =>
       200: ORDERS,
       403: ACCESS,
       404: MISSING,
-      409: errorResponse("order_state: the order is paid or cancelled"),
+      409: errorResponse("order_state: the order is paid, cancelled, or free with its purchase order sent"),
     },
   });
 
@@ -188,6 +191,7 @@ const orderOut = (order: CustomOrder) => ({
   piece_at: order.pieceAt,
   refund_reason: order.refundReason,
   raised_at: order.raisedAt,
+  may_cancel: order.mayCancel,
 });
 
 export async function ordersAnswer(c: Context<AppEnv>, personId: string) {
@@ -324,14 +328,20 @@ export function registerOpsCustomOrders(app: App): void {
     },
   );
 
-  app.openapi(stepRoute("cancel", "A custom order not yet paid, cancelled, and its link with it"), async (c) => {
-    const order = await reachedOrder(c, c.req.valid("param").id);
-    if (order === null) return refuse(c, "not_found");
-    if (!(await cancelCustomOrder(c.env.DB, order.id, written(c)))) return refuse(c, "order_state");
-    const linkId = await c.env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
-      .bind(order.id)
-      .first<string | null>("razorpay_link_id");
-    await cancelLink(c, order, linkId);
-    return c.json(await ordersAnswer(c, order.personId), 200);
-  });
+  app.openapi(
+    stepRoute(
+      "cancel",
+      "A custom order not yet paid cancelled with its link, or a free one with its draft purchase order",
+    ),
+    async (c) => {
+      const order = await reachedOrder(c, c.req.valid("param").id);
+      if (order === null) return refuse(c, "not_found");
+      if (!(await cancelCustomOrder(c.env.DB, order.id, written(c)))) return refuse(c, "order_state");
+      const linkId = await c.env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
+        .bind(order.id)
+        .first<string | null>("razorpay_link_id");
+      await cancelLink(c, order, linkId);
+      return c.json(await ordersAnswer(c, order.personId), 200);
+    },
+  );
 }

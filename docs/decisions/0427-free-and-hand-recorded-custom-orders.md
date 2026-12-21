@@ -37,7 +37,8 @@ drawings on 21 December 2026.
 4. **Money manage records a refund paid back from the bank** (`POST /api/custom-orders/{id}/refund-by-hand`), for an
    order paid by hand, for one of ADR 0176's reasons: the whole price, its reference and the day. It is written as a
    processed refund whose Razorpay ID is the reference marked `manual:`, the payment reads refunded, the order and its
-   purchase order follow ADR 0176, and Books records it. An order paid through Razorpay is refunded through Razorpay.
+   purchase order follow ADR 0176, and Books records it from the settlement bank account (ADR 0261), only while that
+   account is set. An order paid through Razorpay is refunded through Razorpay.
 5. **Every custom-order refund messages the client** (`custom_order_refunded_v1`, in English and Hindi), by Razorpay or
    by hand; it waits in `AWAITING_APPROVAL` until MSG91 approves it.
 6. **Each record is audited,** with who made it.
@@ -46,4 +47,4 @@ drawings on 21 December 2026.
 
 - A payment by hand can never be asked of Razorpay, read back or refunded through it.
 - Tests: `test/worker/purchasing/custom-orders-by-hand.test.ts`, `test/node/policy/console-routes.test.ts`,
-  `test/dom/ops-custom-orders.test.ts`.
+  `test/dom/ops-custom-orders.test.ts`, `test/worker/vendors/books-sync-refunds.test.ts`.

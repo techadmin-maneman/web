@@ -102,8 +102,9 @@ function Pic({ data }: { data: string | null }) {
 
 function Places({ read }: { read: Marketing }) {
   const all = read.meta_places.reduce((n, p) => n + p.spend, 0);
+  // With no places kept from an earlier read, there is no table for "as last read" to point at.
+  if (all === 0) return read.meta_places_failing ? <Note>{copy.meta.placesUnread}</Note> : null;
   const stale = read.meta_places_failing ? <Note>{copy.meta.placesStale}</Note> : null;
-  if (all === 0) return stale;
   return (
     <>
       {stale}

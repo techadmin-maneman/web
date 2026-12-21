@@ -6405,7 +6405,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description order_state: the order is paid or cancelled */
+                /** @description order_state: the order is paid, cancelled, or free with its purchase order sent */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -6440,7 +6440,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A custom order not yet paid, cancelled, and its link with it */
+        /** A custom order not yet paid cancelled with its link, or a free one with its draft purchase order */
         post: {
             parameters: {
                 query?: never;
@@ -6515,7 +6515,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description order_state: the order is paid or cancelled */
+                /** @description order_state: the order is paid, cancelled, or free with its purchase order sent */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -37972,6 +37972,8 @@ export interface components {
                 /** @description Where its piece is held once arrived: the warehouse, a stockroom or a kit; null otherwise. */
                 piece_at: string | null;
                 raised_at: string;
+                /** @description Whether it may still be cancelled: unpaid, or free with its purchase order still a draft. */
+                may_cancel: boolean;
             }[];
             suppliers: {
                 id: string;
@@ -41303,7 +41305,7 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
-            /** @description What it paid for: a visit, or a late fee. */
+            /** @description What it paid for: a visit, a late fee, or a custom order. */
             kind: string;
             /** @description As Razorpay names it, or upi for one at the visit. */
             method: string | null;
@@ -41316,10 +41318,12 @@ export interface components {
             created_at: string;
             captured_at: string | null;
             /**
-             * @description Applied in Books; captured and still to reach it; or nothing for Books.
+             * @description All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, or the next sync's to do; or nothing for Books, as it was never taken.
              * @enum {string}
              */
-            books: "applied" | "waiting" | "none";
+            books: "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
+            /** @description What Books said when it refused the payment; null unless books is refused. */
+            books_refused: string | null;
         };
         UnpaidLink: {
             /** Format: uuid */
@@ -43337,6 +43341,13 @@ export interface components {
                     /** Format: date-time */
                     received_at: string;
                     supplier_invoice: string | null;
+                    /**
+                     * @description Its bill in Books: made; refused by Books; waiting on a Books vendor the sync could not make for its supplier; or the next sync's to do.
+                     * @enum {string}
+                     */
+                    books: "applied" | "refused" | "vendor" | "next_sync";
+                    /** @description What Books said when it refused the bill; null unless books is refused. */
+                    books_refused: string | null;
                     lines: {
                         po_line_id: string;
                         received: number;
@@ -43466,6 +43477,13 @@ export interface components {
                 photo_id: string | null;
                 /** @description What its pieces failed of the checks on arrival, by name as each read when it was drafted, for a hair system's failed check; null otherwise. */
                 failed_points: string[] | null;
+                /**
+                 * @description Its vendor credit in Books: made; refused by Books; waiting for its receipt's bill; the next sync's to do; or nothing for Books, as it was not settled as a credit.
+                 * @enum {string}
+                 */
+                books: "applied" | "refused" | "bill" | "next_sync" | "none";
+                /** @description What Books said when it refused the vendor credit; null unless books is refused. */
+                books_refused: string | null;
             }[];
             /** @description Every open claim and the latest 500 settled are listed; others are left out. */
             more: boolean;
