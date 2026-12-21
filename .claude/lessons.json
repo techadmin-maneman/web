@@ -3773,7 +3773,7 @@
     "tests"
    ],
    "check": "automated",
-   "text": "a read widened to city logins drops cost figures (landed, unit prices) for them, as readsCosts does elsewhere; test a city login's answer has them null",
+   "text": "a read widened to city logins drops landed costs and stock costs (landed_unit_paise, sku_cost) for them, as readsCosts does elsewhere, not the order's own prices (owner-approved); test a city login's answer has them null",
    "source": "FAIL review round 1, PR 17",
    "added": "2026-12-21",
    "ref": "test/worker/purchasing/receipts.test.ts",
@@ -3804,7 +3804,7 @@
     "tests"
    ],
    "check": "automated",
-   "text": "every new refusal a route can give (a place an order awaits cannot close) has its own words on the screen that sends it, read from the code and field; test the words appear",
+   "text": "every new refusal a route can give (a place an order awaits cannot close) has its own words on the screen that sends it, read from the code and field; where one field names two causes, the route names each apart (active, or active and awaited); test each cause's words appear",
    "source": "FAIL review round 1, PR 17",
    "added": "2026-12-21",
    "ref": "e2e/ops/stock.e2e.ts",
