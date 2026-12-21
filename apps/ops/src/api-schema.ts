@@ -39253,6 +39253,8 @@ export interface components {
                 impressions: number;
                 clicks: number;
             }[];
+            /** @description Whether reading where Meta's ads ran has failed since, so they show as last read. */
+            meta_places_failing: boolean;
             reads: {
                 /** @enum {string} */
                 source: "google_ads" | "meta_ads" | "ga4";

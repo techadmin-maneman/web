@@ -209,8 +209,10 @@ export interface SourceRead {
   readonly failing: boolean;
 }
 
-/** When each source last gave figures, and whether its read has since failed. */
-export async function sourceReads(db: D1Database): Promise<readonly SourceRead[]> {
+/** When each source last gave figures, and whether its read has since failed; and whether where Meta's ads ran has. */
+export async function sourceReads(
+  db: D1Database,
+): Promise<{ readonly reads: readonly SourceRead[]; readonly placesFailing: boolean }> {
   const [reads, alerts] = await Promise.all([
     db
       .prepare(
@@ -222,7 +224,8 @@ export async function sourceReads(db: D1Database): Promise<readonly SourceRead[]
     db
       .prepare(
         `SELECT key FROM alerts WHERE resolved_at IS NULL
-           AND key IN ('ad_spend:google', 'ad_figures:google', 'ad_spend:meta', 'ad_figures:meta', 'site_sessions:ga4')`,
+           AND key IN ('ad_spend:google', 'ad_figures:google', 'ad_spend:meta', 'ad_figures:meta', 'site_sessions:ga4',
+             'ad_places:meta')`,
       )
       .all<{ key: string }>(),
   ]);
@@ -233,5 +236,8 @@ export async function sourceReads(db: D1Database): Promise<readonly SourceRead[]
     ga4: ["site_sessions:ga4"],
   };
   const open = new Set(alerts.results.map((alert) => alert.key));
-  return reads.results.map((read) => ({ ...read, failing: ALERTS[read.source].some((key) => open.has(key)) }));
+  return {
+    reads: reads.results.map((read) => ({ ...read, failing: ALERTS[read.source].some((key) => open.has(key)) })),
+    placesFailing: open.has("ad_places:meta"),
+  };
 }

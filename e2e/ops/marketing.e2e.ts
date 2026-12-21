@@ -19,6 +19,7 @@ import {
   NOTE,
   NOTHING,
   NOW,
+  PLACES_FAILING,
   READ,
   REEL,
   SAME_DAY,
@@ -422,6 +423,19 @@ test("says when a failing source was last read, and nothing for those reading we
   await expect(page.getByText(copy.stale(copy.sources.meta_ads, at))).toBeVisible();
   await expect(page.getByText(copy.stale(copy.sources.google_ads, at))).toHaveCount(0);
   await expect(page.getByText(copy.stale(copy.sources.ga4, at))).toHaveCount(0);
+});
+
+test("says on Meta's panel when where its ads ran is as last read, and nothing while it reads well", async ({
+  page,
+}) => {
+  await open(page, READ);
+  const meta = page.getByRole("region", { name: copy.meta.title });
+  await expect(meta.getByRole("columnheader", { name: copy.meta.place })).toBeVisible();
+  await expect(meta.getByText(copy.meta.placesStale)).toHaveCount(0);
+
+  await open(page, PLACES_FAILING);
+  await expect(meta.getByText(copy.meta.placesStale)).toBeVisible();
+  await expect(meta.getByRole("columnheader", { name: copy.meta.place })).toBeVisible();
 });
 
 test("says when nothing was spent and nobody came, and offers another go when the read fails", async ({ page }) => {

@@ -109,6 +109,7 @@ export const marketing = {
     placeShare: "Share of spend",
     placeHeads: ["Spend", "Click rate", "Cost a click"],
     places: { reels: "Reels", feed: "Feed", stories: "Stories", other: "Elsewhere" },
+    placesStale: "Where Meta’s ads ran is shown as last read.",
   },
   heldBy: "Held back by",
   held: {

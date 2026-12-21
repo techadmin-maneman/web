@@ -3,6 +3,7 @@
 
 import { Badge } from "@maneman/ui/Badge";
 import { NoValue } from "@maneman/ui/NoValue";
+import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
@@ -101,40 +102,44 @@ function Pic({ data }: { data: string | null }) {
 
 function Places({ read }: { read: Marketing }) {
   const all = read.meta_places.reduce((n, p) => n + p.spend, 0);
-  if (all === 0) return null;
+  const stale = read.meta_places_failing ? <Note>{copy.meta.placesStale}</Note> : null;
+  if (all === 0) return stale;
   return (
-    <TableScroll labelledBy="meta">
-      <Table className={classes(s.why, s.places)}>
-        <thead>
-          <tr>
-            <th scope="col">{copy.meta.place}</th>
-            <th scope="col">{copy.meta.placeShare}</th>
-            {copy.meta.placeHeads.map((h) => (
-              <th key={h} scope="col" className={FIGURE}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {read.meta_places.map((p) => (
-            <tr key={p.place}>
-              <RowHead>{copy.meta.places[p.place]}</RowHead>
-              <td>
-                <svg className={s.bar} viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
-                  <rect className={s.meta} width={Math.round((p.spend / all) * 100)} height="1" />
-                </svg>
-              </td>
-              <td className={FIGURE}>{whole(p.spend)}</td>
-              <td className={FIGURE}>
-                {p.impressions === 0 ? <NoValue /> : `${((p.clicks / p.impressions) * 100).toFixed(1)}%`}
-              </td>
-              <td className={FIGURE}>{p.clicks === 0 ? <NoValue /> : whole(p.spend / p.clicks)}</td>
+    <>
+      {stale}
+      <TableScroll labelledBy="meta">
+        <Table className={classes(s.why, s.places)}>
+          <thead>
+            <tr>
+              <th scope="col">{copy.meta.place}</th>
+              <th scope="col">{copy.meta.placeShare}</th>
+              {copy.meta.placeHeads.map((h) => (
+                <th key={h} scope="col" className={FIGURE}>
+                  {h}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </Table>
-    </TableScroll>
+          </thead>
+          <tbody>
+            {read.meta_places.map((p) => (
+              <tr key={p.place}>
+                <RowHead>{copy.meta.places[p.place]}</RowHead>
+                <td>
+                  <svg className={s.bar} viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+                    <rect className={s.meta} width={Math.round((p.spend / all) * 100)} height="1" />
+                  </svg>
+                </td>
+                <td className={FIGURE}>{whole(p.spend)}</td>
+                <td className={FIGURE}>
+                  {p.impressions === 0 ? <NoValue /> : `${((p.clicks / p.impressions) * 100).toFixed(1)}%`}
+                </td>
+                <td className={FIGURE}>{p.clicks === 0 ? <NoValue /> : whole(p.spend / p.clicks)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
+    </>
   );
 }
 

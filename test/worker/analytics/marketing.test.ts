@@ -223,6 +223,7 @@ interface Answer {
   }[];
   spend_days: { day: string; google_ads: number; meta_ads: number; leads: number; booked: number }[];
   sources: { day: string; channel: string; clicks: number; sessions: number | null; visitors: number }[];
+  meta_places_failing: boolean;
   reads: { source: string; set_up: boolean; failing: boolean }[];
   limits: Record<string, number>;
 }
@@ -393,6 +394,19 @@ describe("the Marketing page's figures", () => {
       .run();
     const reads = (await marketing()).reads;
     expect(reads.filter((read) => read.failing).map((read) => read.source)).toEqual([source]);
+  });
+
+  it("says where Meta's ads ran is as last read while its read's alert is open, Meta's other figures read well", async () => {
+    expect((await marketing()).meta_places_failing).toBe(false);
+    await env.DB.prepare(
+      `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at)
+       VALUES (?1, 'ad_places:meta', 'Not read', 6, ?2, ?2)`,
+    )
+      .bind(crypto.randomUUID(), READ)
+      .run();
+    const figures = await marketing();
+    expect(figures.meta_places_failing).toBe(true);
+    expect(figures.reads.filter((read) => read.failing)).toEqual([]);
   });
 
   it("sends the limits that mark an ad held back, as Settings hold them", async () => {

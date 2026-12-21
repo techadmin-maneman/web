@@ -302,6 +302,7 @@ export const READ: MarketingRead = {
     { place: "feed", spend: 600_000, impressions: 25_000, clicks: 350 },
     { place: "stories", spend: 200_000, impressions: 6_000, clicks: 50 },
   ],
+  meta_places_failing: false,
   reads: [
     { source: "google_ads", read_at: READ_AT, failing: false, set_up: true },
     { source: "meta_ads", read_at: READ_AT, failing: false, set_up: true },
@@ -335,6 +336,9 @@ export const META_FAILING: MarketingRead = {
   ...READ,
   reads: READ.reads.map((r) => (r.source === "meta_ads" ? { ...r, failing: true } : r)),
 };
+
+/** Where Meta's ads ran has not been read since, its other figures read well. */
+export const PLACES_FAILING: MarketingRead = { ...READ, meta_places_failing: true };
 
 /** Nothing spent and nobody came. */
 export const NOTHING: MarketingRead = {

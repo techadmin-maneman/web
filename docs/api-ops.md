@@ -65319,6 +65319,10 @@ Request body:
         "additionalProperties": false
       }
     },
+    "meta_places_failing": {
+      "type": "boolean",
+      "description": "Whether reading where Meta's ads ran has failed since, so they show as last read."
+    },
     "reads": {
       "type": "array",
       "items": {
@@ -65400,6 +65404,7 @@ Request body:
     "search_shares",
     "meta_ads",
     "meta_places",
+    "meta_places_failing",
     "reads",
     "limits"
   ],

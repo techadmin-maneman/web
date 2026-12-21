@@ -139,6 +139,9 @@ const MarketingSchema = z
         })
         .strict(),
     ),
+    meta_places_failing: z
+      .boolean()
+      .openapi({ description: "Whether reading where Meta's ads ran has failed since, so they show as last read." }),
     reads: z.array(
       z
         .object({
@@ -303,7 +306,8 @@ export function registerOpsMarketing(app: App): void {
           const where = PLACES.find((each) => each === place.place);
           return where === undefined ? [] : [{ ...place, place: where }];
         }),
-        reads: reads.map((read) => ({ ...read, set_up: read.source !== "ga4" || ga4SetUp })),
+        meta_places_failing: reads.placesFailing,
+        reads: reads.reads.map((read) => ({ ...read, set_up: read.source !== "ga4" || ga4SetUp })),
         limits: inputs.adLimits,
       },
       200,
