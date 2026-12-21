@@ -9,6 +9,8 @@ interface Session {
   readonly me: Me;
   readonly offline: boolean;
   readonly refresh: () => void;
+  /** Home fetched again, for a page that waits for it: true if the answer came fresh from the API. */
+  readonly reread: () => Promise<boolean>;
   /** Ends the session, as the API answers: false when the API did not answer, and the client is still in. */
   readonly logOut: () => Promise<boolean>;
 }

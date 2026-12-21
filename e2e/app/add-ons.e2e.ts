@@ -126,7 +126,31 @@ test("one card's yes on its way holds up no other, and one refused reads Home ag
   await agree(page, "Dye").click();
   await expect(agree(page, "Dye")).toHaveAttribute("aria-busy", "true");
   await expect(agree(page, "Scalp care")).not.toHaveAttribute("aria-busy", "true");
+  // Home read again after the refusal is held, to see the card while it is on its way.
+  let arrived: () => void = () => undefined;
+  const asked = new Promise<void>((resolve) => {
+    arrived = resolve;
+  });
+  let reread: () => void = () => undefined;
+  const reading = new Promise<void>((resolve) => {
+    reread = resolve;
+  });
+  await page.route(
+    "**/api/me",
+    async (route) => {
+      arrived();
+      await reading;
+      await route.fallback();
+    },
+    { times: 1 },
+  );
   await agree(page, "Scalp care").click();
+  await asked;
+  await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+  // Nothing said until Home is read again: never "Try again" before the price it changed to.
+  await expect(agree(page, "Scalp care")).toHaveAttribute("aria-busy", "true");
+  await expect(card(page, "Scalp care").getByRole("alert")).toHaveCount(0);
+  reread();
   await expect(card(page, "Scalp care")).toContainText(copy.now(20, "Rs. 900"));
   await expect(card(page, "Scalp care").getByRole("alert")).toHaveText(copy.repriced);
   letGo();

@@ -25,7 +25,7 @@ const keyOf = (asked: AddOnAsked) => `${asked.appointment_id}:${asked.code}`;
 const pricedKeyOf = (asked: AddOnAsked) => `${keyOf(asked)}:${String(asked.price)}`;
 
 export function useAddOnAsks(): AddOnAsks {
-  const { me, refresh, offline } = useSession();
+  const { me, refresh, reread, offline } = useSession();
   // The ref holds a second tap on one card off before its busy reaches the button (docs/decisions/0058-one-tap-per-intent.md).
   const running = useRef(new Set<string>());
   const [sending, setSending] = useState<readonly string[]>([]);
@@ -45,14 +45,18 @@ export function useAddOnAsks(): AddOnAsks {
     void (async () => {
       try {
         const answer = await api.agreeToAddOn(asked.appointment_id, asked.code, asked.price);
+        // Refused where it reached us: no longer waiting at that price. Home is read again before the card says why,
+        // so where the price changed it says so straight away.
+        if (!answer.ok && answer.code !== "offline") await reread();
         const tapped = pricedKeyOf(asked);
         setFailed((before) => [
           ...before.filter((each) => !each.startsWith(`${key}:`)),
           ...(answer.ok ? [] : [tapped]),
         ]);
-        if (answer.ok) setAgreed((before) => [...before, pricedKeyOf(asked)]);
-        // Refused too, where it reached us: no longer waiting at that price, so Home says what is asked now.
-        if (answer.ok || answer.code !== "offline") refresh();
+        if (answer.ok) {
+          setAgreed((before) => [...before, pricedKeyOf(asked)]);
+          refresh();
+        }
       } finally {
         running.current.delete(key);
         setSending((before) => before.filter((each) => each !== key));
