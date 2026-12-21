@@ -19722,6 +19722,7 @@
               "purchase_order.cancel",
               "purchase_order.receive",
               "purchase_order.close",
+              "purchase_order.deliver_to",
               "supplier_claim.send",
               "supplier_claim.withdraw",
               "supplier_claim.decide",
@@ -30715,6 +30716,17 @@
                 "active": {
                   "type": "boolean",
                   "description": "Open; a kit is open while its technician is."
+                },
+                "delivery_address": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's."
                 }
               },
               "required": [
@@ -30724,7 +30736,8 @@
                 "parent_id",
                 "zone",
                 "city",
-                "active"
+                "active",
+                "delivery_address"
               ],
               "additionalProperties": false
             },
@@ -30791,6 +30804,17 @@
                 "active": {
                   "type": "boolean",
                   "description": "Open; a kit is open while its technician is."
+                },
+                "delivery_address": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's."
                 }
               },
               "required": [
@@ -30800,7 +30824,8 @@
                 "parent_id",
                 "zone",
                 "city",
-                "active"
+                "active",
+                "delivery_address"
               ],
               "additionalProperties": false
             },
@@ -31346,6 +31371,15 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "delivery_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 5,
+            "maxLength": 400,
+            "description": "As the lines a purchase order prints; null takes it away."
           }
         },
         "additionalProperties": false
@@ -31509,6 +31543,17 @@
                 "active": {
                   "type": "boolean",
                   "description": "Open; a kit is open while its technician is."
+                },
+                "delivery_address": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's."
                 }
               },
               "required": [
@@ -31518,7 +31563,8 @@
                 "parent_id",
                 "zone",
                 "city",
-                "active"
+                "active",
+                "delivery_address"
               ],
               "additionalProperties": false
             },
@@ -31677,6 +31723,17 @@
                 "active": {
                   "type": "boolean",
                   "description": "Open; a kit is open while its technician is."
+                },
+                "delivery_address": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's."
                 }
               },
               "required": [
@@ -31686,7 +31743,8 @@
                 "parent_id",
                 "zone",
                 "city",
-                "active"
+                "active",
+                "delivery_address"
               ],
               "additionalProperties": false
             },
@@ -31753,6 +31811,17 @@
                 "active": {
                   "type": "boolean",
                   "description": "Open; a kit is open while its technician is."
+                },
+                "delivery_address": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A hub's or stockroom's address for deliveries, as a purchase order prints it; null for the warehouse, whose is the letterhead's."
                 }
               },
               "required": [
@@ -31762,7 +31831,8 @@
                 "parent_id",
                 "zone",
                 "city",
-                "active"
+                "active",
+                "delivery_address"
               ],
               "additionalProperties": false
             },
@@ -34041,6 +34111,10 @@
                     }
                   ]
                 },
+                "delivery_place_id": {
+                  "type": "string",
+                  "description": "The warehouse, hub or stockroom it is delivered to and received at, of delivery_places."
+                },
                 "gst": {
                   "type": "integer",
                   "description": "The GST in the total."
@@ -34316,6 +34390,7 @@
                 "state",
                 "expected_on",
                 "note",
+                "delivery_place_id",
                 "gst",
                 "total",
                 "lines",
@@ -34465,6 +34540,52 @@
               "additionalProperties": false
             }
           },
+          "delivery_places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "warehouse",
+                    "hub",
+                    "stockroom",
+                    "kit"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "delivery_address": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A hub's or stockroom's, as the order prints it; null for the warehouse, whose is deliver_to."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "active",
+                "delivery_address"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The warehouse, hubs and stockrooms within reach, in the tree's order: an order is delivered to the warehouse or an open one with an address."
+          },
           "second_approval_above_rupees": {
             "type": "integer"
           },
@@ -34547,6 +34668,7 @@
           "more",
           "suppliers",
           "consumables",
+          "delivery_places",
           "second_approval_above_rupees",
           "receipt_checks",
           "letterhead"
@@ -34646,6 +34768,13 @@
             "minLength": 1,
             "maxLength": 200,
             "pattern": "^[^\\p{Cc}]+$/u"
+          },
+          "delivery_place_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "default": "central",
+            "description": "The warehouse, or an open hub or stockroom with a delivery address; the warehouse when left out."
           }
         },
         "required": [
@@ -34653,6 +34782,21 @@
           "lines",
           "expected_on",
           "note"
+        ],
+        "additionalProperties": false
+      },
+      "PurchaseOrderPlace": {
+        "type": "object",
+        "properties": {
+          "delivery_place_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+          }
+        },
+        "required": [
+          "delivery_place_id"
         ],
         "additionalProperties": false
       },
@@ -62264,6 +62408,7 @@
                 "purchase_order.cancel",
                 "purchase_order.receive",
                 "purchase_order.close",
+                "purchase_order.deliver_to",
                 "supplier_claim.send",
                 "supplier_claim.withdraw",
                 "supplier_claim.decide",
@@ -84154,7 +84299,7 @@
     },
     "/api/stock/places/{id}": {
       "post": {
-        "summary": "A place renamed, moved under another, or closed or opened again; a kit only moved",
+        "summary": "A place renamed, moved under another, closed or opened again, or a hub's or stockroom's delivery address set; a kit only moved",
         "parameters": [
           {
             "schema": {
@@ -84191,7 +84336,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, or active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place",
+            "description": "invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock, with an open place under it or an order still to be delivered to it, or one under a closed place, or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to",
             "content": {
               "application/json": {
                 "schema": {
@@ -89043,7 +89188,7 @@
             }
           },
           "400": {
-            "description": "invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, or lines for one named twice",
+            "description": "invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, lines.N.unit_price for one with no price yet, lines for one named twice, or delivery_place_id for a place an order may not be delivered to",
             "content": {
               "application/json": {
                 "schema": {
@@ -89588,6 +89733,198 @@
         }
       }
     },
+    "/api/purchase-orders/{id}/place": {
+      "post": {
+        "summary": "Where an order is delivered and received, changed before anything of it arrives",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderPlace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The purchase orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrders"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: fields names delivery_place_id for a place an order may not be delivered to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required, or not_permitted: once approved, only Operations MANAGE changes it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "order_state: something of it has arrived, or it was cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "order_state"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/purchase-orders/{id}/cancel": {
       "post": {
         "summary": "An order cancelled, with why, before anything of it arrived",
@@ -89782,7 +90119,7 @@
     },
     "/api/purchase-orders/{id}/receipts": {
       "post": {
-        "summary": "What arrived of an order at the warehouse, with its lots and landed cost",
+        "summary": "What arrived of an order at the place it is delivered to, with its lots and landed cost",
         "parameters": [
           {
             "schema": {
@@ -89894,7 +90231,7 @@
             }
           },
           "404": {
-            "description": "not_found: no such order",
+            "description": "not_found: no such order, or one delivered outside the caller's places",
             "content": {
               "application/json": {
                 "schema": {

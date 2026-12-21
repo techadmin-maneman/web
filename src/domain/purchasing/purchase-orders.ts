@@ -13,6 +13,7 @@ import { needsSecondApproval, ownApprovalNeedsSecond, CANCELLABLE, type PoState 
 import { auditStatement, auditStatementWhen, type AuditAction, type Written, opsEntry } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { chargesGst } from "../../policy/suppliers.ts";
+import { placeById, type Place } from "../inventory/stock-places.ts";
 
 interface PoLine {
   readonly id: string;
@@ -37,6 +38,8 @@ export interface PurchaseOrder {
   readonly state: PoState;
   readonly expectedOn: string | null;
   readonly note: string | null;
+  /** The warehouse, hub or stockroom it is delivered to and received at. */
+  readonly deliveryPlaceId: Place;
   /** The GST in the total. */
   readonly gst: number;
   readonly total: number;
@@ -69,6 +72,7 @@ type OrderRow = {
   state: PoState;
   expected_on: string | null;
   note: string | null;
+  delivery_place_id: string;
   drafted_by: string;
   drafted_at: string;
   approved_by: string | null;
@@ -95,7 +99,8 @@ type LineRow = {
 export const ORDERS_SHOWN = 500;
 
 // The approver as a printed order names them: a service token by its label on the Staff list, a person by their email.
-const ORDER_COLUMNS = `id, number, supplier_id, currency, state, expected_on, note, drafted_by, drafted_at, approved_by,
+const ORDER_COLUMNS = `id, number, supplier_id, currency, state, expected_on, note,
+  COALESCE(delivery_place_id, 'central') AS delivery_place_id, drafted_by, drafted_at, approved_by,
   COALESCE((SELECT label FROM staff_service_tokens WHERE client_id = approved_by), approved_by) AS approver_name,
   second_approved_by, sent_at, cancel_reason,
   (SELECT json_object('id', k.id, 'number', k.number, 'person_id', k.person_id,
@@ -142,6 +147,7 @@ async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<Pur
       state: row.state,
       expectedOn: row.expected_on,
       note: row.note,
+      deliveryPlaceId: row.delivery_place_id,
       gst,
       total: own.reduce((sum, line) => sum + line.quantity * line.unitPrice, gst),
       lines: own,
@@ -157,22 +163,28 @@ async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<Pur
   });
 }
 
-/** Every open order, then the latest settled, newest first; `more` where settled ones are left out. */
+/**
+ * Every open order, then the latest settled, newest first, of those delivered to a place within reach (null for every
+ * place); `more` where settled ones are left out.
+ */
 export async function purchaseOrders(
   db: D1Database,
+  within: ReadonlySet<Place> | null,
 ): Promise<{ readonly orders: readonly PurchaseOrder[]; readonly more: boolean }> {
   const { results } = await db
     .prepare(
       `SELECT ${ORDER_COLUMNS}
-       FROM purchase_orders ORDER BY state IN ('received', 'closed', 'cancelled'), drafted_at DESC, rowid DESC LIMIT ?1`,
+       FROM purchase_orders
+       WHERE ?2 IS NULL OR COALESCE(delivery_place_id, 'central') IN (SELECT value FROM json_each(?2))
+       ORDER BY state IN ('received', 'closed', 'cancelled'), drafted_at DESC, rowid DESC LIMIT ?1`,
     )
-    .bind(ORDERS_SHOWN + 1)
+    .bind(ORDERS_SHOWN + 1, within === null ? null : JSON.stringify([...within]))
     .all<OrderRow>();
   return { orders: await withLines(db, results.slice(0, ORDERS_SHOWN)), more: results.length > ORDERS_SHOWN };
 }
 
 /** One order with its lines; null for none. */
-async function purchaseOrder(db: D1Database, id: string): Promise<PurchaseOrder | null> {
+export async function purchaseOrder(db: D1Database, id: string): Promise<PurchaseOrder | null> {
   const row = await db.prepare(`SELECT ${ORDER_COLUMNS} FROM purchase_orders WHERE id = ?1`).bind(id).first<OrderRow>();
   return row === null ? null : ((await withLines(db, [row]))[0] ?? null);
 }
@@ -182,13 +194,20 @@ const entry = (written: Written, action: AuditAction, id: string, detail: Record
 
 type Refused = Refusal<"invalid_request">;
 
+/** Whether an order may be delivered to the place: the warehouse, or an open hub or stockroom with an address. */
+async function deliverable(db: D1Database, id: Place): Promise<boolean> {
+  const place = await placeById(db, id);
+  if (!place?.active) return false;
+  return place.kind === "warehouse" || (place.kind !== "kit" && place.deliveryAddress !== null);
+}
+
 type ListedRow = Pick<Rows["supplier_items"], "consumable_code" | "unit_price" | "gst_percent" | "minimum_order"> &
   Pick<Rows["consumables"], "sku_size">;
 
 /**
  * A new order to an active supplier, each line of a stock code it lists, in SKUs, at its listed price and GST, of at
- * least its minimum order. Refused, naming the field, otherwise; a line whose item has no price yet as its
- * `lines.<n>.unit_price`.
+ * least its minimum order, delivered to a place it may be (`deliverable`). Refused, naming the field, otherwise; a line
+ * whose item has no price yet as its `lines.<n>.unit_price`.
  */
 export async function draftOrder(
   db: D1Database,
@@ -197,6 +216,7 @@ export async function draftOrder(
     readonly lines: readonly { readonly code: string; readonly quantity: number }[];
     readonly expectedOn: string | null;
     readonly note: string | null;
+    readonly deliveryPlaceId: Place;
   },
   written: Written,
 ): Promise<{ readonly ok: true; readonly id: string } | Refused> {
@@ -219,6 +239,7 @@ export async function draftOrder(
   if (unpriced >= 0) return refusal("invalid_request", [`lines.${String(unpriced)}.unit_price`]);
   if (new Set(draft.lines.map((line) => line.code)).size !== draft.lines.length)
     return refusal("invalid_request", ["lines"]);
+  if (!(await deliverable(db, draft.deliveryPlaceId))) return refusal("invalid_request", ["delivery_place_id"]);
 
   const id = crypto.randomUUID();
   const at = written.now.toISOString();
@@ -227,8 +248,8 @@ export async function draftOrder(
     db
       .prepare(
         `INSERT INTO purchase_orders (id, number, supplier_id, currency, state, expected_on, note, drafted_by, drafted_at,
-           updated_at)
-         SELECT ?1, ${freshNumber("purchase_orders", "?8")}, ?2, ?3, 'drafted', ?4, ?5, ?6, ?7, ?7`,
+           updated_at, delivery_place_id)
+         SELECT ?1, ${freshNumber("purchase_orders", "?8")}, ?2, ?3, 'drafted', ?4, ?5, ?6, ?7, ?7, ?9`,
       )
       .bind(
         id,
@@ -239,6 +260,7 @@ export async function draftOrder(
         written.actor.id,
         at,
         drawnNumbers(),
+        draft.deliveryPlaceId,
       ),
     ...priced.map(({ line, item }) =>
       db
@@ -283,7 +305,7 @@ interface OrderUpdate {
  */
 async function changed(
   db: D1Database,
-  order: { readonly id: string; readonly action: AuditAction },
+  order: { readonly id: string; readonly action: AuditAction; readonly detail?: Record<string, string> },
   update: OrderUpdate,
   written: Written,
 ): Promise<Changed> {
@@ -294,7 +316,7 @@ async function changed(
   };
   const [result] = await db.batch([
     db.prepare(update.sql).bind(token, order.id, ...update.values),
-    auditStatementWhen(db, entry(written, order.action, order.id), written.now, landed),
+    auditStatementWhen(db, entry(written, order.action, order.id, order.detail), written.now, landed),
   ]);
   if (result?.meta.changes === 1) return { ok: true };
   const exists = await db.prepare("SELECT 1 FROM purchase_orders WHERE id = ?1").bind(order.id).first();
@@ -338,6 +360,26 @@ export async function approveOrder(
           values: [written.actor.id, at],
         };
   return changed(db, { id, action: "purchase_order.approve" }, update, written);
+}
+
+/**
+ * An order delivered somewhere else: while drafted, or, by one who may approve it (`afterApproval`), while approved or
+ * sent, before anything of it arrives. Refused as `delivery_place_id` for a place it may not be delivered to.
+ */
+export async function moveDelivery(
+  db: D1Database,
+  move: { readonly id: string; readonly placeId: Place; readonly afterApproval: boolean },
+  written: Written,
+): Promise<Changed | Refusal<"invalid_request">> {
+  if (!(await deliverable(db, move.placeId))) return refusal("invalid_request", ["delivery_place_id"]);
+  const states = move.afterApproval ? ["drafted", "approved", "sent"] : ["drafted"];
+  const update = {
+    sql: `UPDATE purchase_orders SET change_id = ?1, delivery_place_id = ?3, updated_at = ?4
+          WHERE id = ?2 AND state IN (SELECT value FROM json_each(?5))`,
+    values: [move.placeId, written.now.toISOString(), JSON.stringify(states)],
+  };
+  const order = { id: move.id, action: "purchase_order.deliver_to" as const, detail: { place: move.placeId } };
+  return changed(db, order, update, written);
 }
 
 /** An approved order marked sent, once ops have sent it to the supplier. */

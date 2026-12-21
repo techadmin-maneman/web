@@ -189,6 +189,7 @@ export const placeJson = (place: StockPlace) => ({
   zone: place.zone,
   city: place.city,
   active: place.active,
+  delivery_address: place.deliveryAddress,
 });
 
 export const movementJson = (movement: Movements["movements"][number]) => ({

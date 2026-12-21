@@ -6,6 +6,7 @@ import { json } from "../../http/openapi.ts";
 import { ORDERS_SHOWN } from "../../domain/purchasing/purchase-orders.ts";
 import { RECEIPT_IN_BOOKS } from "../../domain/books/in-books.ts";
 import { PO_STATES } from "../../policy/purchasing.ts";
+import { PLACE_KINDS } from "../../domain/inventory/stock-places.ts";
 
 const Text = z.string();
 const MaybeText = z.union([z.string(), z.null()]);
@@ -22,6 +23,9 @@ const OrdersSchema = z
           state: z.enum(PO_STATES),
           expected_on: z.union([z.iso.date(), z.null()]),
           note: MaybeText,
+          delivery_place_id: Text.openapi({
+            description: "The warehouse, hub or stockroom it is delivered to and received at, of delivery_places.",
+          }),
           gst: z.number().int().openapi({ description: "The GST in the total." }),
           total: z.number().int().openapi({ description: "With GST, in the order's currency, its smallest unit." }),
           lines: z.array(
@@ -139,6 +143,25 @@ const OrdersSchema = z
         })
         .strict(),
     ),
+    delivery_places: z
+      .array(
+        z
+          .object({
+            id: Text,
+            kind: z.enum(PLACE_KINDS),
+            name: Text,
+            active: z.boolean(),
+            delivery_address: MaybeText.openapi({
+              description:
+                "A hub's or stockroom's, as the order prints it; null for the warehouse, whose is deliver_to.",
+            }),
+          })
+          .strict(),
+      )
+      .openapi({
+        description:
+          "The warehouse, hubs and stockrooms within reach, in the tree's order: an order is delivered to the warehouse or an open one with an address.",
+      }),
     second_approval_above_rupees: z.number().int(),
     receipt_checks: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
       description: "The points ops check a hair system against as it arrives, in order.",

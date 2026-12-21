@@ -66,6 +66,7 @@ describe("the tree", () => {
       zone: "NCR",
       city: "Gurgaon",
       active: true,
+      delivery_address: null,
     });
 
     await sendAndReceive(40, "central", id);
