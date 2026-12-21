@@ -90,8 +90,8 @@ test.describe("add-ons in Settings", () => {
   });
 
   test("adds an add-on from the page's head, offered at once", async ({ page }) => {
-    const ADDED = { ...SET, add_ons: [DYE, MASSAGE] };
-    await open(page, "/settings/services", { "GET /api/services": json(SET), "POST /api/add-ons": json(ADDED) });
+    const adding = changedBy(SET, { ...SET, add_ons: [DYE, MASSAGE] });
+    await open(page, "/settings/services", { "GET /api/services": adding.read, "POST /api/add-ons": adding.write });
     await page.getByRole("button", { name: copy.add, exact: true }).click();
     await expect(dialog(page)).toHaveAccessibleName(copy.add);
     await dialogBox(page, copy.name).fill("Head massage");
