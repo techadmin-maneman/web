@@ -58,3 +58,15 @@ export function advanceToFit(
     )
     .bind(booked.visitId, booked.at, booked.holdId);
 }
+
+/**
+ * For the batch that closes the visit `visitId`, after it is moved: the advance taken off it freed where the visit
+ * ended not done (a no-show, or partly done), so it counts against the fit booked next and stays refundable in full.
+ */
+export const advanceFreedFrom = (db: D1Database, visitId: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE advance_links SET fit_id = NULL, updated_at = ?2
+       WHERE fit_id = ?1 AND EXISTS (SELECT 1 FROM appointments WHERE id = ?1 AND status = 'terminated')`,
+    )
+    .bind(visitId, at);
