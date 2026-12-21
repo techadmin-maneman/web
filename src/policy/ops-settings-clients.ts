@@ -24,7 +24,7 @@ export const CLIENT_SETTINGS = [
     // in India (ADR 0105).
     name: "payment_links",
     title: "Payment links",
-    note: "How long a console booking's link holds its time, how close to the visit it closes, how long a custom order's link takes payment, and how many days after the visit a one visit can be paid.",
+    note: "How long a console booking's link holds its time, how close to the visit it closes, how long a custom order's link takes payment, how many days after the visit a one visit can be paid, and the share of the fit price an advance asks for and how long its link takes payment.",
     unit: "hours",
     min: 0,
     max: 72,
@@ -34,6 +34,8 @@ export const CLIENT_SETTINGS = [
       closes_before_hours: { min: 0, max: 24 },
       pay_within_days: { min: 1, max: 30, unit: "days" },
       one_visit_days: { min: 0, max: 30, unit: "days" },
+      advance_percent: { min: 1, max: 100, unit: "per cent" },
+      advance_hours: { min: 1, max: 168 },
     },
     fallback: PAYMENT_LINKS,
   },

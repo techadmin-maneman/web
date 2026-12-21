@@ -173,12 +173,13 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "refunds",
       "razorpay_events",
       "payment_links",
+      "advance_links",
       "fit_approvals",
       "changed_demos",
       "razorpay_settlements",
     ],
     leftAtT:
-      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to",
+      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to; an advance link sent since has no row, so a payment on it is not netted off the fit",
     putBackBy: "Adding the rows since `<T>`, checked against Razorpay's dashboard",
   },
   {

@@ -406,6 +406,8 @@ export const settings = {
         closes_before_hours: "Closes before the visit",
         pay_within_days: "Custom order’s link open for",
         one_visit_days: "Days to pay after a one visit",
+        advance_percent: "Advance, share of the fit price",
+        advance_hours: "Advance link open for",
       },
       credit_reminder_days: { first: "First reminder", last: "Last reminder" },
       ratings: {

@@ -70,6 +70,27 @@ export interface Rows {
     readonly picture: string | null;
     readonly read_at: string;
   };
+  readonly advance_links: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly appointment_id: string | null;
+    readonly tier: string;
+    readonly price: number;
+    readonly share_percent: number;
+    readonly amount: number;
+    readonly amount_ex_gst: number;
+    readonly gst_percent: number;
+    readonly razorpay_link_id: string | null;
+    readonly short_url: string | null;
+    readonly sent_at: string | null;
+    readonly closes_at: string;
+    readonly refused_at: string | null;
+    readonly razorpay_payment_id: string | null;
+    readonly paid_at: string | null;
+    readonly sent_by: string;
+    readonly created_at: string;
+    readonly updated_at: string;
+  };
   readonly alerts: {
     readonly id: string;
     readonly key: string;
@@ -1260,13 +1281,13 @@ export interface Rows {
   readonly pay_links: {
     readonly id: string;
     readonly person_id: string;
-    readonly subject_kind: string;
     readonly subject_id: string;
     readonly url: string;
     readonly amount: number;
     readonly what: string;
     readonly open_until: string;
     readonly made_at: string;
+    readonly subject_kind: string;
   };
   readonly payment_links: {
     readonly id: string;
@@ -1313,12 +1334,13 @@ export interface Rows {
     readonly books_payment_id: string | null;
     readonly books_checked_at: string | null;
     readonly books_applied_at: string | null;
-    readonly kind: string;
     readonly amount_ex_gst: number | null;
     readonly gst_percent: number | null;
     readonly books_kept_invoice_id: string | null;
     readonly books_customer_id: string | null;
     readonly books_refused: string | null;
+    readonly kind: string;
+    readonly advance_link_id: string | null;
   };
   readonly people: {
     readonly id: string;
