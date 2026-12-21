@@ -27,7 +27,7 @@ export const CLIENT_SETTINGS = [
     note: "How long a console booking's link holds its time, how close to the visit it closes, how long a custom order's link takes payment, how many days after the visit a one visit can be paid, and the share of the fit price an advance asks for and how long its link takes payment.",
     unit: "hours",
     min: 0,
-    max: 72,
+    max: 168,
     keys: PAYMENT_LINK_KEYS,
     bounds: {
       holds_hours: { min: 1, max: 72 },
