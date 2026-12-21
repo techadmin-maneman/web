@@ -289,7 +289,7 @@ export function registerClientAvailability(app: App): void {
     if (movingId !== undefined && move === null) return refuse(c, "not_changeable");
     const offered = move === null ? await bookable(c, personId, { type, tier, oneVisit }, start) : null;
     if (typeof offered === "string") return notOffered(c, offered, outside ? "not_served" : null);
-    const service = move === null ? offered : await movedService(c, move.terms.visit);
+    const service = move === null ? offered : await movedService(c, move.terms);
     const price = move === null ? (offered?.price ?? null) : move.terms.move.price;
     if (service === null || price === null) return refuse(c, "not_bookable");
     if (outside) return refuse(c, "not_served");

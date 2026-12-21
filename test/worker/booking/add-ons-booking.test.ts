@@ -103,6 +103,28 @@ describe("add-ons at booking", () => {
     expect((await post(rohit, "/api/holds", { ...AT_4PM, add_ons: ["dye", "scalp_care"] })).status).toBe(422);
   });
 
+  it("moves a visit with its add-ons' minutes, and books a charged move's new visit for the service alone", async () => {
+    await addOnsSet(NOW);
+    const rohit = await client();
+    const plain = (await availability(rohit, "type=service")).service.minutes;
+    await grantCredits(env.DB, { personId: rohit.id, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
+    const both = await held(rohit, { add_ons: ["dye", "scalp_care"] });
+    expect((await post(rohit, "/api/bookings", { hold_id: both.id, terms: true })).status).toBe(201);
+    const booked = await env.DB.prepare("SELECT appointment_id FROM slot_holds WHERE id = ?1")
+      .bind(both.id)
+      .first<{ appointment_id: string }>();
+    const moving = `type=service&moving=${booked?.appointment_id}`;
+    expect((await availability(rohit, moving)).service.minutes).toBe(plain + 50);
+    // Brought inside the 24 hours before it, where moving it is charged.
+    await env.DB.prepare(
+      `UPDATE appointments SET window_start = strftime('%Y-%m-%dT%H:%M:%fZ', window_start, '-3 days'),
+         window_end = strftime('%Y-%m-%dT%H:%M:%fZ', window_end, '-3 days') WHERE id = ?1`,
+    )
+      .bind(booked?.appointment_id)
+      .run();
+    expect((await availability(rohit, moving)).service.minutes).toBe(plain);
+  });
+
   it("is paid for by the credit that pays for the visit", async () => {
     await addOnsSet(NOW);
     const rohit = await client();

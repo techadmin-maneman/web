@@ -323,7 +323,7 @@ export function registerClientBooking(app: App): void {
     const moves = movesOf(move);
     const moveKind = moves?.kind ?? null;
     const [service, sold, useCredit, served, atCheckout] = await Promise.all([
-      move === null ? offered : movedService(c, move.terms.visit),
+      move === null ? offered : movedService(c, move.terms),
       soldAs(c, { type, date, move: move?.terms ?? null, kind: moveKind, personId, oneVisit }, inputs),
       // A one visit takes no credit, and is booked where a consultation is: an address that takes new clients.
       !oneVisit && creditPays(c.env.DB, { personId, type, moveKind }, now),

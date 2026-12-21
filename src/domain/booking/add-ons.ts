@@ -210,3 +210,15 @@ export function addOnsFallAway(db: D1Database, appointmentId: string, at: string
     .prepare("UPDATE appointment_add_ons SET removed_at = COALESCE(removed_at, ?2) WHERE appointment_id = ?1")
     .bind(appointmentId, at);
 }
+
+/**
+ * The minutes the visit's add-ons put on its window, every one it took: one taken off on the day leaves its minutes on
+ * the visit.
+ */
+export async function addOnMinutesOf(db: D1Database, appointmentId: string): Promise<number> {
+  const row = await db
+    .prepare("SELECT COALESCE(SUM(minutes), 0) AS minutes FROM appointment_add_ons WHERE appointment_id = ?1")
+    .bind(appointmentId)
+    .first<{ minutes: number }>();
+  return row?.minutes ?? 0;
+}
