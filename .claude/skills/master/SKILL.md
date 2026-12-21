@@ -67,8 +67,7 @@ any state; the plan keeps the rows of those merged and closed):
 1. Follow `/pr start <n>` steps 1 to 5 in `.claude/skills/pr/SKILL.md` (its step 6 is skipped under `/master`).
 2. `node scripts/dev/planner-workers.ts launch ../web-pr-<n>`. It runs `/pr` there as a headless Claude Code run
    (Opus 5.5, auto mode, any prompt refused rather than waited on, no MCP server) and logs it to `.handoff-logs/`.
-   Each run gets its context budget from its run count (`PLANNER_BUDGET`: 110k, then 165k from run 11, 330k from 21,
-   660k from 31) and hands over when `~/.claude/scripts/context-used.mjs` says it has used it (`/pr` step 6).
+   Each run gets its context budget from its run count (`PLANNER_BUDGET`: 165k, then 330k from run 21, 660k from 31) and hands over when `~/.claude/scripts/context-used.mjs` says it has used it (`/pr` step 6).
 
 If the launch fails because Claude Code refuses the mode or the folder, tell the owner what it printed and stop
 starting workers: never change their settings or permissions yourself.
@@ -76,7 +75,13 @@ starting workers: never change their settings or permissions yourself.
 ## 4. Wait, and report only what needs the owner
 
 Loop on `node scripts/dev/planner-workers.ts wait`, run with a 10-minute Bash timeout (it returns within nine
-minutes, often with nothing). It starts a worker again in a fresh session when it hands over, by itself. Each event it returns:
+minutes, often with nothing). It starts a worker again in a fresh session when it hands over, by itself. Each time it
+returns, run `python ~/.claude/scripts/run-time.py <the running pull requests' numbers>`: a SLOW or LONG RUN line is a
+fault to find the cause of in that worker's transcript, not a worker still busy (owner, 22 Dec 2026, after a run spent
+five hours, over half of it re-running checks, unnoticed). When a worker's pull request opens, start a subagent to
+audit that worker's transcripts (`~/.claude/projects/<its folder>/`) against global CLAUDE.md, `.claude/rules/`, this
+repo's skills and its `HANDOFF.md` Rules, with evidence for each breach; a breach found gets a hook the same day, never
+only a written rule. Each event it returns:
 
 - **pr-open:** look at what it changes, a renamed file's old path too:
   `gh api 'repos/{owner}/{repo}/pulls/<number>/files?per_page=100&page=1' --jq '.[] | .filename, .previous_filename // empty'`

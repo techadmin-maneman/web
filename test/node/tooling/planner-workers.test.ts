@@ -55,9 +55,9 @@ describe("the planner's worktrees", () => {
 });
 
 describe("a run's context budget", () => {
-  it("grows by half after ten runs, doubles after twenty and again after thirty", () => {
+  it("is 165k from run 1, doubles after twenty runs and again after thirty", () => {
     expect([1, 10, 11, 20, 21, 30, 31, 44].map(runBudget)).toEqual([
-      110_000, 110_000, 165_000, 165_000, 330_000, 330_000, 660_000, 660_000,
+      165_000, 165_000, 165_000, 165_000, 330_000, 330_000, 660_000, 660_000,
     ]);
   });
 });
@@ -218,7 +218,7 @@ describe("the workers script", () => {
       const second = readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8");
       expect(second).toContain("run 2");
       for (const each of [log, second]) {
-        expect(each).toContain("budget 110000 connectors false");
+        expect(each).toContain("budget 165000 connectors false");
         expect(each).toContain("strict true");
       }
       expect(log).toContain(",Bash(claude *),PowerShell(claude *),");
