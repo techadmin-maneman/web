@@ -609,6 +609,10 @@ export const clients = {
     refundLabel: (amount: string) => keptWhole(`Refund ${amount} of this payment`),
     refundReason: "Why",
     refundAmount: "Amount, Rs.",
+    /** An advance goes back only in full: its drawer says so where the amount box would be. */
+    refundAdvanceLabel: (amount: string) => keptWhole(`Refund the ${amount} advance`),
+    refundInFullLabel: "Amount",
+    refundInFull: "In full, to the way they paid.",
     /** What is wrong with the amount typed: more than is left, or nothing. */
     refundAmountOver: (left: string) => keptWhole(`No more than ${left}.`),
     refundAmountNone: "Enter an amount.",

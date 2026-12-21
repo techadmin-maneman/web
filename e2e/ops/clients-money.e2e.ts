@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -505,6 +505,29 @@ test("names an advance's payment, with the hair system it is towards", async ({ 
   const payment = page.getByRole("region", { name: opsCopy.clients.payments.title }).getByRole("row").nth(1);
   await expect(payment).toContainText(opsCopy.clients.payments.advance);
   await expect(payment).toContainText("Natural hair patch");
+});
+
+// An advance goes back only whole: its drawer says so where the amount box would be, and names no amount.
+test("refunds an advance in full, with no amount to type", async ({ page }) => {
+  const advance = { ...RECORD.payments[0], amount: 900_000, purpose: "advance" as const, visit: null };
+  const sent: unknown[] = [];
+  await openClient(page, `/clients/${CLIENT.id}/payments`, {
+    [READ_RECORD]: json({ ...RECORD, payments: [advance] }),
+    [`POST /api/payments/${advance.id}/refund`]: (route: Route) => {
+      sent.push(route.request().postDataJSON());
+      return json({ amount: 900_000 })(route);
+    },
+  });
+  const copy = opsCopy.clients.payments;
+  const payment = page.getByRole("region", { name: copy.title }).getByRole("row").nth(1);
+  await payment.getByRole("button", { name: copy.refundAdvanceLabel("Rs. 9,000") }).click();
+  const drawer = page.getByRole("dialog", { name: copy.refundAdvanceLabel("Rs. 9,000") });
+  await expect(drawer).toContainText(`${copy.refundInFullLabel}${copy.refundInFull}`);
+  await expect(drawer.getByRole("spinbutton")).toHaveCount(0);
+  await drawer.getByRole("textbox", { name: copy.refundReason }).fill("Chose not to go ahead");
+  await drawer.getByRole("button", { name: copy.refundConfirm("Rs. 9,000") }).click();
+  await expect(payment.getByRole("status")).toHaveText(copy.refundAsked("Rs. 9,000"));
+  expect(sent).toEqual([{ reason: "Chose not to go ahead" }]);
 });
 
 /** The form that changes a client's free service visits, opened from their panel. */
