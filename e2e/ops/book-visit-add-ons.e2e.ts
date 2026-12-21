@@ -60,8 +60,11 @@ test("offers each add-on under a service visit, asks the times again with those 
   await expect(scalp).not.toBeChecked();
   await expect(booking).toContainText(copy.pays.link("Rs. 2,000"));
   // The ticks stand apart as the kit's list of ticks does, never touching.
-  const labelOf = (box: typeof dye) => booking.locator("label").filter({ has: box });
-  const [first, second] = await Promise.all([labelOf(dye).boundingBox(), labelOf(scalp).boundingBox()]);
+  const labelOf = (name: string) => booking.locator("label").filter({ has: page.getByRole("checkbox", { name }) });
+  const [first, second] = await Promise.all([
+    labelOf(copy.addOn("Dye", "Rs. 800", 30)).boundingBox(),
+    labelOf(copy.addOn("Scalp care", "Rs. 500", 20)).boundingBox(),
+  ]);
   expect((second?.y ?? 0) - ((first?.y ?? 0) + (first?.height ?? 0))).toBeGreaterThanOrEqual(8);
 
   await dye.check();

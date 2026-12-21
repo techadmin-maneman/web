@@ -86,7 +86,7 @@ test("offers each add-on under the visit, unticked, with how much longer it make
     await expect(boxOf(page, addOn.name)).not.toBeChecked();
     const label = visits(page)
       .locator("label")
-      .filter({ has: boxOf(page, addOn.name) });
+      .filter({ has: page.getByRole("checkbox", { name: new RegExp(`^${addOn.name}`) }) });
     await expect(label).toContainText(copy.service.addOnMinutes(addOn.minutes));
     await expect(label).toContainText(rupees(addOn.price.amount));
   }
@@ -118,7 +118,8 @@ test("asks the days and the hold with the add-ons ticked, and prices each on its
 
   const pay = page.getByRole("dialog", { name: copy.pay.title });
   await expect(
-    pay.getByText(copy.pay.withAddOns("Service visit", ["Scalp care", "Dye"]), { exact: true }),
+    // In the order the hold answers them, whatever order they were ticked in.
+    pay.getByText(copy.pay.withAddOns("Service visit", ["Dye", "Scalp care"]), { exact: true }),
   ).toBeVisible();
   await expect(pay.getByText(copy.length(140), { exact: true })).toBeVisible();
   await expect(pay.getByRole("definition").filter({ hasText: rupees(LOCAL_PRICES.service) })).toHaveCount(1);
