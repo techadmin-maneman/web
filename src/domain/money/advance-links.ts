@@ -55,9 +55,20 @@ const KEPT_ADVANCE = `p.kind = 'advance' AND p.razorpay_payment_id = a.razorpay_
  * In SQL over the advance link `a`, a hold not yet booked that a payment may land on is priced net of it: at Checkout,
  * paid, or sent by link. Booking that hold takes it. An unpaid one the client's next hold lets go does not.
  */
-const ON_A_HOLD = `EXISTS (SELECT 1 FROM slot_holds h
-  WHERE h.person_id = a.person_id AND h.advance_link_id = a.id AND h.state = 'held'
+const onAHold = (besides = "") => `EXISTS (SELECT 1 FROM slot_holds h
+  WHERE h.person_id = a.person_id AND h.advance_link_id = a.id AND h.state = 'held' ${besides}
     AND (h.razorpay_order_id IS NOT NULL OR h.confirmed_at IS NOT NULL OR h.pay_by_link = 1))`;
+const ON_A_HOLD = onAHold();
+
+/**
+ * In SQL over the row `hold` of slot_holds, whether the advance its price is net of still counts for it: kept, on no
+ * fit but the one the hold replaces, and on no other hold being paid. A hold net of none passes. Its order, link or
+ * confirmation is written only while it does, so a fit never books short by an advance refunded meanwhile.
+ */
+export const holdAdvanceKept = (hold: string) =>
+  `(${hold}.advance_link_id IS NULL OR EXISTS (SELECT 1 FROM advance_links a WHERE a.id = ${hold}.advance_link_id
+     AND (a.fit_id IS NULL OR a.fit_id = ${hold}.moves_appointment_id) AND NOT ${onAHold(`AND h.id <> ${hold}.id`)}
+     AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})))`;
 
 /** In SQL over the advance link `a`, a kept advance not yet taken off a fit's price. */
 const UNUSED_ADVANCE = `a.fit_id IS NULL AND NOT ${ON_A_HOLD} AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})`;

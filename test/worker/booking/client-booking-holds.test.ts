@@ -33,6 +33,8 @@ import {
 } from "./client-booking-fixtures.ts";
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
 import { holdAtCheckout } from "../../../src/domain/booking/holds.ts";
+import { startBooking } from "../../../src/domain/booking/bookings.ts";
+import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 
 /**
  * The most round trips to D1 a hold may wait on in turn. It waited on 17 when each read waited for the one before; a
@@ -371,6 +373,23 @@ describe("POST /api/holds", () => {
       .bind(held.id)
       .first<string>("advance_link_id");
     expect(named).toBe(advance.id);
+  });
+
+  // An unpaid hold does not hold the advance back from a refund, so paying for it waits on the advance still counting.
+  it("makes no order for a hold net of an advance refunded since it was held", async () => {
+    const lead = await client(true);
+    await essential();
+    const { payment } = await anAdvance({ person_id: lead.id, amount_ex_gst: 600_000, gst_percent: 0 });
+    const wednesday = { type: "first_fit", tier: "essential", date: "2026-09-24", window: "morning" } as const;
+    const held = await (await hold(lead, wednesday)).json<{ id: string }>();
+    await env.DB.prepare("UPDATE payments SET refunded_amount = amount WHERE id = ?1").bind(payment.id).run();
+
+    const payments = createStubPayments();
+    expect(await startBooking({ db: env.DB, payments, now: NOW }, held.id, lead.id)).toBeNull();
+    const order = await env.DB.prepare("SELECT razorpay_order_id FROM slot_holds WHERE id = ?1")
+      .bind(held.id)
+      .first<string | null>("razorpay_order_id");
+    expect(order).toBeNull();
   });
 
   it("holds a second first fit at its full price while a hold at Checkout is net of the advance, not while one is unpaid", async () => {

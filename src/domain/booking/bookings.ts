@@ -36,6 +36,7 @@ import { isAFitting } from "../../config/visit-types.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { bookedAddOns } from "./add-ons.ts";
+import { holdAdvanceKept } from "../money/advance-links.ts";
 
 type Started = { readonly kind: "free" } | { readonly kind: "pay"; readonly orderId: string };
 
@@ -47,8 +48,8 @@ const BOOKING_TRIES = 2;
 
 /**
  * Starts paying for the client's live hold: its Razorpay order, made once, or, for a free visit, the hold
- * confirmed. Null when the hold is not live, when it is paid for by the link ops sent, or when a consultation or first
- * fit like it has been booked since.
+ * confirmed. Null when the hold is not live, when it is paid for by the link ops sent, when a consultation or first
+ * fit like it has been booked since, or when the advance its price is net of no longer counts for it.
  */
 export async function startBooking(basis: BookingBasis, holdId: string, personId: string): Promise<Started | null> {
   const { db, payments, now } = basis;
@@ -104,7 +105,8 @@ async function tryStartBooking({
   const claimed = await db
     .prepare(
       `UPDATE slot_holds SET razorpay_order_id = ?1, updated_at = ?2
-       WHERE id = ?3 AND razorpay_order_id IS NULL AND amount = ?4 RETURNING razorpay_order_id`,
+       WHERE id = ?3 AND razorpay_order_id IS NULL AND amount = ?4 AND ${holdAdvanceKept("slot_holds")}
+       RETURNING razorpay_order_id`,
     )
     .bind(order.id, now.toISOString(), hold.id, hold.amount)
     .first();
@@ -130,6 +132,7 @@ async function confirmFree(
       `UPDATE slot_holds SET confirmed_at = COALESCE(confirmed_at, ?2), queued_at = ?2, updated_at = ?2
        WHERE id = ?3 AND (amount = 0 OR pay_at_visit = 1
          OR (use_credit = 1 AND (confirmed_at IS NOT NULL OR ${SPENDABLE_CREDITS} > 0)))
+         AND ${holdAdvanceKept("slot_holds")}
        RETURNING id`,
     )
     .bind(hold.person_id, now.toISOString(), hold.id);
