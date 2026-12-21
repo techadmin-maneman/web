@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
@@ -200,6 +200,57 @@ test("adds ten items in one go, each blank figure a badge, and fills one through
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("takes the last item off a supplier's list once asked, the list then empty", async ({ page }) => {
+  await open(page, {
+    "POST /api/suppliers/{id}/items/{code}/remove": json({ ...BOOK, suppliers: [{ ...LUMINA, items: [] }] }),
+  });
+  await pageOf(page);
+  await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
+  const item = page.getByRole("dialog", { name: "Solvent (500 ml)" });
+  await item.getByRole("button", { name: copy.item.removing.label("Solvent (500 ml)") }).click();
+  await expect(item.getByText(copy.item.removeQuestion("Solvent (500 ml)", "Lumina Hair Co"))).toBeVisible();
+  const sent = posted(page, `/api/suppliers/${LUMINA_ID}/items/solvent/remove`);
+  await item.getByRole("button", { name: copy.item.removing.confirm, exact: true }).click();
+  await sent;
+  await expect(page.getByText(copy.item.none)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Solvent (500 ml)" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: new RegExp(`^${copy.tabs.items}\\s?0$`) })).toBeVisible();
+});
+
+test("goes back to the list while Add items sends, the write landing and nothing said on the list", async ({
+  page,
+}) => {
+  const book = { ...BOOK, consumables: [...BOOK.consumables, ...TEN] };
+  const added = { ...book, suppliers: [{ ...LUMINA, items: [...LUMINA.items, blank("item_01")] }] };
+  let land: () => void = () => undefined;
+  const landed = new Promise<void>((resolve) => {
+    land = resolve;
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await open(page, {
+    "GET /api/suppliers": json(book),
+    "POST /api/suppliers/{id}/items/add": async (route) => {
+      await landed;
+      await json(added)(route);
+    },
+  });
+  await pageOf(page);
+  await page.getByRole("button", { name: copy.item.addItems }).click();
+  const picker = page.getByRole("dialog", { name: copy.item.addItemsTo("Lumina Hair Co") });
+  await picker.getByRole("checkbox", { name: tables.choose("Item 01 (30 ml)") }).check();
+  const sent = posted(page, `/api/suppliers/${LUMINA_ID}/items/add`);
+  await picker.getByRole("button", { name: copy.item.addCount(1) }).click();
+  await sent;
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
+  land();
+  await page.waitForResponse((response) => response.url().endsWith("/items/add"));
+  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: copy.item.added(1) })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("asks a supplier registered in India what GST each item carries", async ({ page }) => {
   const kesh = {
     ...LUMINA,
@@ -241,6 +292,7 @@ test("drafts a new order from a supplier's page with that supplier chosen", asyn
     ],
     consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
     second_approval_above_rupees: 0,
+    acts_at: null,
     more: false,
     delivery_places: [
       { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
@@ -248,11 +300,59 @@ test("drafts a new order from a supplier's page with that supplier chosen", asyn
     receipt_checks: [],
     letterhead: null,
   } satisfies OpsReply<"/api/purchase-orders">;
-  await open(page, { "GET /api/purchase-orders": json(orders) });
+  const order = {
+    id: "po-1",
+    number: 1,
+    supplier_id: LUMINA_ID,
+    currency: "USD",
+    state: "drafted" as const,
+    expected_on: null,
+    note: null,
+    gst: 0,
+    total: 30_000,
+    lines: [
+      {
+        id: "pl-1",
+        consumable_code: "solvent",
+        quantity: 24,
+        sku_size: 500,
+        unit_price: 1250,
+        gst_percent: 0,
+        received: 0,
+        hair_system: false,
+      },
+    ],
+    drafted_by: "ops@maneman.in",
+    drafted_at: "2026-12-22T06:30:00.000Z",
+    approved_by: null,
+    approved_by_name: null,
+    second_approved_by: null,
+    sent_at: null,
+    cancel_reason: null,
+    needs_second_approval: false,
+    custom_order: null,
+    receipts: [],
+    delivery_place_id: "central",
+  };
+  const drafting = changedBy(orders, { ...orders, orders: [order] });
+  await open(page, { "GET /api/purchase-orders": drafting.read, "POST /api/purchase-orders": drafting.write });
   await pageOf(page);
+  await expect(page.getByRole("link", { name: /^Orders\s?0$/ })).toBeVisible();
   await page.getByRole("button", { name: purchasing.draft.title }).click();
   const draft = page.getByRole("dialog", { name: purchasing.draft.title });
   await expect(draft.getByLabel(purchasing.draft.supplier)).toHaveValue(LUMINA_ID);
+  await draft.getByRole("button", { name: purchasing.draft.send }).click();
+  // The supplier's orders are read again: the tab counts the new one.
+  await expect(page.getByRole("link", { name: /^Orders\s?1$/ })).toBeVisible();
+});
+
+test("keeps a supplier that lists nothing chosen in New order, and says so", async ({ page }) => {
+  const bare = { ...LUMINA, items: [] };
+  await open(page, { "GET /api/suppliers": json({ ...BOOK, suppliers: [bare] }) });
+  await pageOf(page);
+  await page.getByRole("button", { name: purchasing.draft.title }).click();
+  const draft = page.getByRole("dialog", { name: purchasing.draft.title });
+  await expect(draft.getByText(purchasing.draft.noItems)).toBeVisible();
 });
 
 // The redesign's on-time column, from the scorecard (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).

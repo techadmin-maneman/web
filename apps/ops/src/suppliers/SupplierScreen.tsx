@@ -81,6 +81,8 @@ function SupplierHead(props: { supplier: Supplier; orders: Loaded<Orders>; retry
                   orders={orders}
                   chosen={supplier.id}
                   onDrafted={(_, words) => {
+                    // The answer lists every supplier's orders: this page's are read again, the new one among them.
+                    props.retry();
                     say(words);
                     close();
                   }}
