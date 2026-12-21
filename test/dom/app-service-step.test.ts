@@ -14,6 +14,7 @@ import {
   wantedOf,
 } from "../../apps/app/src/booking/steps/ServiceStep.tsx";
 import { booking, home, missing, pricesIncludeGst } from "../../apps/app/src/content.ts";
+import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
 const withGst = (rupees: number) => ({
@@ -129,9 +130,11 @@ describe("add-ons under the visit chosen (docs/decisions/0430-add-ons.md)", () =
     expect(boxOf(page(undefined, [withAddOns, premium]), "Dye")).toBeUndefined();
     const shown = page(undefined, [withAddOns, premium], { service: withAddOns, ticked: [] });
     expect(shown.textContent).toContain(booking.service.addToVisit);
-    expect(boxOf(shown, "Dye")?.closest("label")?.textContent).toBe(`Dye${booking.service.addOnMinutes(30)}Rs. 800`);
+    expect(boxOf(shown, "Dye")?.closest("label")?.textContent).toBe(
+      `Dye${booking.service.addOnMinutes(30)}${keptWhole("Rs. 800")}`,
+    );
     expect(boxOf(shown, "Scalp care")?.closest("label")?.textContent).toBe(
-      `Scalp care${booking.service.addOnMinutes(20)}Rs. 500`,
+      `Scalp care${booking.service.addOnMinutes(20)}${keptWhole("Rs. 500")}`,
     );
     expect(boxOf(shown, "Dye")?.checked).toBe(false);
     const ticked = page(undefined, [withAddOns, premium], { service: withAddOns, ticked: ["scalp_care"] });
