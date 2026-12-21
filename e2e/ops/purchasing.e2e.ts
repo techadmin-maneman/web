@@ -433,6 +433,15 @@ test("receives what arrived of a sent order, and lists the receipt with its land
   await expect(panel).toContainText(booksStatus.refused);
   await expect(panel).toContainText("“Bill number INV-88 already exists for this vendor.”");
   expect(await axeViolations(page)).toEqual([]);
+
+  // Out of a table, Books' words run the width of the receipt's line, not half a line with the rest left empty.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const said = panel.getByText("“Bill number INV-88 already exists for this vendor.”", { exact: true });
+  const [own, line] = await said.evaluate((words) => [
+    words.getBoundingClientRect().width,
+    words.parentElement?.getBoundingClientRect().width ?? 0,
+  ]);
+  expect(own).toBeCloseTo(line, 0);
 });
 
 // A receipt's quality check was one number: the supplier was told how many failed, never what was wrong.

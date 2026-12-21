@@ -1,10 +1,14 @@
 /* Where Books stands with a record (./BooksBadge.tsx). */
 
-/* Books' own words beneath its refusal, at half a short line, so a long one wraps rather than widen its column. */
+/* Books' own words beneath its refusal. */
 .said {
   display: block;
-  max-inline-size: calc(var(--measure-line) / 2);
   white-space: normal;
+}
+
+/* In a table, at half a short line, so a long one wraps rather than widen its column. */
+td .said {
+  max-inline-size: calc(var(--measure-line) / 2);
 }
 
 /* Beneath another column's value, where the table has the least room, the badge's words may take two lines. */
