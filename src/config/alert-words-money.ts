@@ -132,9 +132,14 @@ export const MONEY_ALERT_WORDS = {
   paid_elsewhere_link: (a: { readonly visit: string; readonly link: string; readonly reason: string }) =>
     `Cancel payment link ${a.link} in Razorpay's dashboard, and refund one payment if the client paid both: visit ` +
     `${a.visit} was paid by another link, and this one would not cancel (${a.reason}).`,
-  unserviced_link: (a: { readonly visit: string; readonly link: string; readonly reason: string }) =>
-    `Cancel payment link ${a.link} in Razorpay's dashboard: visit ${a.visit} couldn't be serviced, so nothing is owed, ` +
-    `and the link would not cancel (${a.reason}).`,
+  unserviced_link: (a: {
+    readonly visit: string;
+    readonly link: { readonly id: string } | { readonly reference: string };
+    readonly reason: string;
+  }) =>
+    `Cancel ${"id" in a.link ? `payment link ${a.link.id}` : `the payment link with reference ${a.link.reference}`} ` +
+    `in Razorpay's dashboard: visit ${a.visit} couldn't be serviced, so nothing is owed, and the link could not be ` +
+    `cancelled here (${a.reason}). One that shows as paid needs nothing: its payment goes back by itself.`,
   erased_link: (a: { readonly link: string; readonly reason: string }) =>
     `Cancel payment link ${a.link} in Razorpay's dashboard: its client was erased, and it would not cancel ` +
     `(${a.reason}).`,
