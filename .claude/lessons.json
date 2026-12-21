@@ -3016,6 +3016,104 @@
    "added": "2026-12-20",
    "ref": "test/node/tooling/api-style.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M321",
+   "class": "data",
+   "triggers": [
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "A page that says a source failed reads every alert key the read can open on the way there, the earlier step's included: a sign-in failure stops at the cost read and never reaches the later step's alert.",
+   "source": "PR 11 review round 1 (logic 1)",
+   "added": "2026-12-21",
+   "ref": "test/worker/analytics/marketing.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M322",
+   "class": "async",
+   "triggers": [
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "Several paged lists in one vendor read each get their own page allowance, sized from rows = items x days x breakdowns; an optional list running past its pages leaves its own rows held and the rest kept, never the whole read lost.",
+   "source": "PR 11 review round 1 (logic 2)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/ad-spend-requests.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M323",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "list"
+   ],
+   "check": "automated",
+   "text": "A head offers a sort only where the rows can be sorted: grouped or opened rows get plain heads; a list that sorts at a desk sorts on a phone too, by the kit's phone order select.",
+   "source": "PR 11 review round 1 (UI 4, 5)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/marketing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M324",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "An unlayered min-height on a class passed to a kit control beats the kit's layered tap height: keep it inside :where(table), or use the control's tight, and measure the tap at 390.",
+   "source": "PR 11 review round 1 (UI 6)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/marketing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M325",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "form"
+   ],
+   "check": "automated",
+   "text": "A rule the approved index states (the last column cannot be unticked) has a guard in the control and a test, never only words in the index.",
+   "source": "PR 11 review round 1 (UI 7)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/marketing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M326",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "A new surface with fills from text or tint tokens is pictured and checked in the dark theme (mm-ops-theme=dark): an empty box on --ui-tint vanishes on dark ground without an edge.",
+   "source": "PR 11 review round 1 (UI 8)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/marketing.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M327",
+   "class": "tests",
+   "triggers": [
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "Each state a new drawer, note or picture can show (loading, failed, empty, a source failing, a picture present) has its e2e and its picture at 1440 and 390, on fixture data that makes it visible (a picture that can be seen, failing: true).",
+   "source": "PR 11 review round 1 (logic 3, UI 9)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/marketing.e2e.ts",
+   "automate": "test"
   }
  ]
 }
