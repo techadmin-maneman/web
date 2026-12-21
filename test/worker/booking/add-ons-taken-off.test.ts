@@ -208,6 +208,22 @@ describe("an add-on taken off", () => {
     expect(payments.made.refunds).toEqual([]);
   });
 
+  it("booked with a visit paid at the visit, brought to nothing, leaves nothing to collect there", async () => {
+    // A code of a fixed amount bigger than the visit: Rs. 100 left to pay, of which the add-on's part was more.
+    await theVisit();
+    await aHold({
+      ...{ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, pay_at_visit: 1 },
+      ...{ amount: 10_000, amount_ex_gst: 9_524, gst_percent: 5 },
+    });
+    await booked(SCALP.code, SCALP.price.amount);
+    expect((await takeOff(SCALP.code)).status).toBe(204);
+    const hold = await env.DB.prepare("SELECT amount, pay_at_visit FROM slot_holds WHERE appointment_id = ?1")
+      .bind(JOB)
+      .first<{ amount: number; pay_at_visit: number }>();
+    expect(hold).toEqual({ amount: 0, pay_at_visit: 0 });
+    expect(payments.made.refunds).toEqual([]);
+  });
+
   it("booked on a credit gives nothing back", async () => {
     await theVisit();
     await aHold({ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, use_credit: 1 });

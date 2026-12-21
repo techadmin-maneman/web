@@ -208,6 +208,7 @@ export async function addOnsOwedWithFit(
 /**
  * For the batch that takes a booked add-on off a visit paid at the visit and not yet paid: what is asked for there drops
  * by what the add-on came to, never below nothing, where the add-on was taken off by this batch (`removed_at` = `at`).
+ * Brought to nothing, nothing is collected there: the visit is paid at the visit no more.
  */
 export function payAtVisitLess(
   db: D1Database,
@@ -216,7 +217,8 @@ export function payAtVisitLess(
   const { visitId, code, at, part } = taken;
   return db
     .prepare(
-      `UPDATE slot_holds SET amount = MAX(0, amount - ?4), amount_ex_gst = MAX(0, amount_ex_gst - ?5), updated_at = ?3
+      `UPDATE slot_holds SET amount = MAX(0, amount - ?4), amount_ex_gst = MAX(0, amount_ex_gst - ?5), updated_at = ?3,
+         pay_at_visit = CASE WHEN amount - ?4 <= 0 THEN 0 ELSE pay_at_visit END
        WHERE appointment_id = ?1 AND pay_at_visit = 1 AND state = 'booked' AND ?4 > 0
          AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = ?1 AND ${visitOwnPayment("p")}
                            AND ${statusIn("p.status", PAYMENT_HELD)})
