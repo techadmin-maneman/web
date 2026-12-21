@@ -215,8 +215,11 @@ const refundDescription = (refundId: string) =>
 export const refundedByHand = (refund: Pick<RefundToRecord, "razorpay_refund_id">): boolean =>
   refund.razorpay_refund_id.startsWith(MANUAL_MARK);
 
-/** Refunds Razorpay has processed, and those paid back by hand, of payments Books has. */
-export async function refundsToRecord(pass: Pass): Promise<RefundToRecord[]> {
+/**
+ * Refunds Razorpay has processed, and those paid back by hand, of payments Books has. Those paid back by hand are left
+ * out while Books has no bank account to take them from, so they never fill the pass ahead of Razorpay's.
+ */
+export async function refundsToRecord(pass: Pass, byHand: boolean): Promise<RefundToRecord[]> {
   const { results } = await pass.db
     .prepare(
       `SELECT r.id, p.person_id, r.razorpay_refund_id, r.amount, r.processed_at, r.created_at, p.books_payment_id,
@@ -229,9 +232,10 @@ export async function refundsToRecord(pass: Pass): Promise<RefundToRecord[]> {
        FROM refunds r JOIN payments p ON p.id = r.payment_id
        WHERE r.status = 'processed' AND r.books_refund_id IS NULL AND p.books_payment_id IS NOT NULL
          AND (r.books_checked_at IS NULL OR r.books_checked_at < ?1)
+         AND (?3 = 1 OR r.razorpay_refund_id NOT LIKE '${MANUAL_MARK}%')
        ORDER BY r.created_at LIMIT ?2`,
     )
-    .bind(pass.recheck, PER_PASS)
+    .bind(pass.recheck, PER_PASS, byHand ? 1 : 0)
     .all<RefundToRecord>();
   return results;
 }
