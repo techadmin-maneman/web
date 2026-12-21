@@ -3,10 +3,10 @@
 // rows Razorpay's webhook and the console's own UPI record already write (docs/decisions/0044-payments-mirror.md):
 // nothing here is totalled or kept.
 
-import { visitOwnPayment } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
+import { keptCharge, refundedInPartWithNothingKept } from "./kept-charges.ts";
 
 /**
  * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, a custom order's
@@ -78,24 +78,6 @@ const personOf = (row: { person_id: string | null; person_name: string | null; e
   row.person_id === null || row.person_name === null || row.erased === 1
     ? null
     : { id: row.person_id, name: row.person_name };
-
-/**
- * A charge kept: a late fee, a change's kept charge or a no-show charged and not refunded. The sync raises its own
- * invoice (src/domain/books/books-kept.ts), never waiting for the visit's.
- */
-const keptCharge = `p.appointment_id IS NOT NULL AND (
-    p.kind = 'late_fee'
-    OR EXISTS (SELECT 1 FROM visit_changes c WHERE c.payment_id = p.id AND c.kind IN ('cancelled', 'replaced')
-      AND c.kept_amount > 0)
-    OR EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")}
-      AND n.decision = 'charged' AND n.kept_amount > 0
-      AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded')))`;
-
-/**
- * The sync sets only a payment still whole against its invoice, and keeps a part-refunded one's rest only as a charge
- * kept: any other is ops'.
- */
-export const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (${keptCharge})`;
 
 /** Why a payment Books has recorded is not set against an invoice yet. */
 function unappliedOf(row: PaymentRow): InBooks {

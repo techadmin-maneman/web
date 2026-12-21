@@ -13,7 +13,7 @@ import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { MANUAL_MARK, paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import type { NewBooksPayment } from "../../providers/books/index.ts";
-import { refundedInPartWithNothingKept } from "../money/payment-ledger.ts";
+import { refundedInPartWithNothingKept } from "../money/kept-charges.ts";
 
 // ---------------------------------------------------------------------------
 // Recording a payment
