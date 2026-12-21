@@ -108,3 +108,8 @@
   justify-content: space-between;
   gap: var(--sp-12);
 }
+
+/* The price beside a long name keeps its width and its "Rs." with the figure. */
+.addOnPrice {
+  flex: none;
+}

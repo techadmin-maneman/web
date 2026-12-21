@@ -7,6 +7,7 @@ import { CARD_NOTE } from "@maneman/ui/ChoiceCard";
 import { capsLook } from "@maneman/ui/Caps";
 import { classes } from "@maneman/ui/classes";
 import { Checkbox } from "@maneman/ui/Field";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import type { Hold, OfferedService } from "../../api.ts";
 import { booking } from "../../content.ts";
@@ -54,7 +55,9 @@ export function AddOnChoice({
                     </span>
                   </span>
                   {chosen?.oneVisit !== true && (
-                    <span className={bookingSheet.windowName}>{rupees(addOn.price.amount)}</span>
+                    <span className={classes(bookingSheet.windowName, styles.addOnPrice)}>
+                      {keptWhole(rupees(addOn.price.amount))}
+                    </span>
                   )}
                 </span>
               }

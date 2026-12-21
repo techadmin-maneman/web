@@ -44,6 +44,11 @@ p.linkNote {
   font-weight: var(--weight-semibold);
 }
 
+/* The price beside a long name keeps its width and its "Rs." with the figure. */
+.addOnPrice {
+  flex: none;
+}
+
 /* Time, before its times load; the one visit's have no evening. */
 .timesToCome {
   min-height: var(--flow-times-h);

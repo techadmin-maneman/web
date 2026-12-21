@@ -92,7 +92,9 @@ function AddOnChoice({ offered, ticked, onChange }: AddOnTicks) {
               label={
                 <span class={styles.addOnWords}>
                   <span class={shared.windowLabel}>{formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}</span>
-                  <span class={shared.windowLabel}>{rupees(addOn.price.amount)}</span>
+                  <span class={`${shared.windowLabel ?? ""} ${styles.addOnPrice ?? ""}`}>
+                    {keptWhole(rupees(addOn.price.amount))}
+                  </span>
                 </span>
               }
             />
