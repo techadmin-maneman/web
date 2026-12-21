@@ -3381,6 +3381,21 @@
    "added": "2026-12-21",
    "ref": "test/worker/booking/demo-to-service.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M347",
+   "class": "query",
+   "triggers": [
+    "query",
+    "money",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a row's key moved to a new column (an add-on's link to add_on_appointment_id): every join that reached those rows through the old column, each given a test that fails with the new column taken out",
+   "source": "PR #1143 round 6 logic FAIL",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/add-ons-agreed.test.ts",
+   "automate": "test"
   }
  ]
 }
