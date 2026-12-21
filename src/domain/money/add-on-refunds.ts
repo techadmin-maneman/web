@@ -58,10 +58,10 @@ interface AddOnRow {
 /**
  * The add-ons the client agreed to on the visit, in the order they were added: those kept, and those booked with it
  * and taken off at it after the visit was paid, which the payment still holds. One taken off before, on a visit paid at
- * the visit, was never asked for (./add-on-taken-off.ts). One booked with the visit is sold at its booked price less the share a discount code in percent
- * takes, as the code took it off the whole; one booked with a consultation and fit at its price on the visit's day for
- * the hair system fitted, as the fit charged it. One added at the visit was priced with its code's share already off.
- * A credit made each nothing as it was written.
+ * the visit, was never asked for (./add-on-taken-off.ts). One booked with the visit is sold at its booked price less
+ * the share a discount code in percent takes, as the code took it off the whole; one booked with a consultation and fit
+ * at its price on the visit's day for the hair system fitted, as the fit charged it. One added at the visit was priced
+ * with its code's share already off. A credit made each nothing as it was written.
  */
 export async function addOnsPaid(
   db: D1Database,
