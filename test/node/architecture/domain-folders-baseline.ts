@@ -123,6 +123,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "no-shows -> platform",
   "no-shows -> visits",
   "ops -> booking",
+  "ops -> books",
   "ops -> care",
   "ops -> clients",
   "ops -> dispatch",

@@ -6,6 +6,7 @@
 import type { Logger } from "../../log.ts";
 import { alertKind, alertSubject, type SentAgainKind } from "../../policy/alerts.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
+import { refusalHandled } from "../books/books-pass.ts";
 import { type CrmSyncMessage, type MessagingMessage } from "../../config/pipeline.ts";
 
 /** The most open alerts one look reads: far more than ever wait at once, so the list is whole below it. */
@@ -85,6 +86,8 @@ const closeStatement = (db: D1Database, alert: OpenAlert, now: Date): D1Prepared
  */
 export async function markDone(db: D1Database, alert: OpenAlert, { now, audit }: Acting): Promise<void> {
   const statements = [closeStatement(db, alert, now), auditStatement(db, audit, now)];
+  const refusal = refusalHandled(db, alert.key);
+  if (refusal !== null) statements.push(refusal);
   if (alert.kind === "crm_erasure") {
     statements.push(
       db

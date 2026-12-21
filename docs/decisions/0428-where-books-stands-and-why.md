@@ -19,7 +19,9 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
 ## Decision
 
 1. **Books' refusal is kept** on the payment, the receipt and the claim (`books_refused`, migration 0300): written by the
-   pass when Books refuses, cleared when Books takes it.
+   pass when Books refuses, cleared when Books takes it, when ops mark the refusal's alert done (a refused apply is
+   never asked again), and when a kept charge goes to ops as one with nothing to be set against. A payment Books has,
+   refunded in full, reads Synced whatever was refused before.
 2. **The Ledger names where Books stands** as a badge: Synced; Waiting for the invoice; Waiting for the fit, for a
    custom order's payment before its fit; No Books customer, once the pass has looked; Books refused, with Books' words
    beneath; Next sync, for a record the pass has not reached. A payment not taken shows a dash. The reasons come from
@@ -41,6 +43,7 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
 
 - A custom order's payment whose piece is never fitted stays "Waiting for the fit" until it is refunded.
 - Tests: `test/worker/money/payment-ledger.test.ts`, `test/worker/vendors/books-sync.test.ts`,
-  `test/worker/vendors/books-bills.test.ts`, `test/worker/purchasing/custom-orders-by-hand.test.ts`,
+  `test/worker/vendors/books-bills.test.ts`, `test/worker/vendors/books-sync-kept.test.ts`,
+  `test/worker/ops/ops-alerts.test.ts`, `test/worker/purchasing/custom-orders-by-hand.test.ts`,
   `test/dom/ops-custom-orders.test.ts`, `e2e/ops/ledger.e2e.ts`, `e2e/ops/purchasing.e2e.ts`,
   `e2e/ops/supplier-claims.e2e.ts`.

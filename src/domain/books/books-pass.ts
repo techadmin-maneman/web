@@ -95,7 +95,11 @@ function linkOf(record: FailedRecord): string {
  * Keeps Books' refusal on the record, in Books' words, for the console to quote, or clears it given null; nothing where
  * no screen shows it.
  */
-function keptRefusal(db: D1Database, record: FailedRecord, said: string | null): D1PreparedStatement | null {
+function keptRefusal(
+  db: D1Database,
+  record: Pick<FailedRecord, "kind" | "id">,
+  said: string | null,
+): D1PreparedStatement | null {
   switch (record.kind) {
     case "payment":
     case "apply":
@@ -140,6 +144,21 @@ export async function tellFailure(pass: Pass, record: FailedRecord, error: unkno
     },
     error,
   );
+}
+
+/** The records whose refusal is kept, by the kind their alert's key names. */
+const KEPT_KINDS: ReadonlySet<string> = new Set(["payment", "apply", "kept", "bill", "credit"]);
+const REFUSAL_KEY = /^books_([a-z_]+)_refused:(.+)$/;
+const isKeptKind = (kind: string): kind is FailedRecord["kind"] => KEPT_KINDS.has(kind);
+
+/**
+ * Clears Books' refusal kept on a record once ops mark its alert done, as an apply refusal is never asked again, nor a
+ * kept charge's once refunded in full; null for any other alert. A record Books refuses again keeps the new words.
+ */
+export function refusalHandled(db: D1Database, alertKey: string): D1PreparedStatement | null {
+  const [, kind, id] = REFUSAL_KEY.exec(alertKey) ?? [];
+  if (kind === undefined || id === undefined || !isKeptKind(kind)) return null;
+  return keptRefusal(db, { kind, id }, null);
 }
 
 /** Once a record goes through, whatever was told about it is over, and so is Books' refusal kept on it. */

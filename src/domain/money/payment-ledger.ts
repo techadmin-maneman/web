@@ -83,6 +83,8 @@ function unappliedOf(row: PaymentRow): InBooks {
 
 function booksOf(row: PaymentRow): InBooks {
   if (row.captured_at === null) return "none";
+  // Refunded in full once Books has it, nothing is left to ask again, so a refusal kept from before is over.
+  if (row.recorded === 1 && row.refunded_whole === 1) return "applied";
   if (row.books_refused !== null) return "refused";
   if (row.applied === 1) return "applied";
   if (row.recorded === 1) return unappliedOf(row);

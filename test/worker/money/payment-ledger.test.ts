@@ -144,14 +144,17 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-32")).toMatchObject({ books: "next_sync" });
   });
 
-  it("quotes what Books said when it refused, even once the sync stopped asking", async () => {
+  it("quotes what Books said when it refused, until the payment is refunded in full", async () => {
     await recorded("MM-R-41", "inv-41");
+    await recorded("MM-R-42", "inv-42", { amount: 200_000, refunded_amount: 200_000 });
     await env.DB.prepare(
-      "UPDATE payments SET books_refused = 'Amount exceeds balance.', books_applied_at = ?1 WHERE reference = 'MM-R-41'",
+      `UPDATE payments SET books_refused = 'Amount exceeds balance.', books_applied_at = ?1
+       WHERE reference IN ('MM-R-41', 'MM-R-42')`,
     )
       .bind(NOW.toISOString())
       .run();
     expect(await booksOf("MM-R-41")).toEqual({ kind: "visit", books: "refused", said: "Amount exceeds balance." });
+    expect(await booksOf("MM-R-42")).toMatchObject({ books: "applied" });
   });
 
   it("is done with a payment refunded in full, and has nothing for one never taken", async () => {
