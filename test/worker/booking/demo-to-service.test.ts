@@ -728,10 +728,16 @@ describe("the payment", () => {
     await agreedTo();
     unanswered.restore();
     expect(await links().first()).toMatchObject({ razorpay_link_id: null, cancelled_at: null });
+    const failed = env.DB.prepare("SELECT 1 FROM alerts WHERE key = ?1 AND resolved_at IS NULL").bind(
+      `payment_link_failed:${JOB}`,
+    );
+    expect(await failed.first()).not.toBeNull();
     await photographed();
     expect((await job.post(path("outcome"), CANNOT, "event-close-01")).status).toBe(202);
     expect(payments.made.cancelledLinks).toEqual(unanswered.made);
     expect(unanswered.made).toHaveLength(1);
+    // Closed with its visit, the link is asked for no more, so its failures are over too.
+    expect(await failed.first()).toBeNull();
   });
 
   it("is ops' to find by its reference where Razorpay can't say whether it made it", async () => {
