@@ -3702,6 +3702,35 @@
    "added": "2026-12-21",
    "ref": "e2e/ops/clients-money.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M369",
+   "class": "a message kind added",
+   "triggers": [
+    "messaging",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a message kind added: name it in the app's alert words or in WHATSAPP_ONLY, and run by name app-alert-words and client-alert-kinds, which reads the newest migration that remakes the alert triggers",
+   "source": "CI on #1145",
+   "added": "2026-12-21",
+   "ref": "test/node/policy/client-alert-kinds.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M370",
+   "class": "an answer's field added",
+   "triggers": [
+    "api",
+    "tests",
+    "mocks"
+   ],
+   "check": "automated",
+   "text": "a field added to a client, ops or tech answer, or a setting's key: git grep the route path, the read's name and the setting's name under test/ (test/dom included) and run each file by name; a fake missing a required field is refused by contractChecked, and a key's bounds must sit inside the rule's own",
+   "source": "CI on #1145",
+   "added": "2026-12-21",
+   "ref": "test/dom/contract-fetch.ts",
+   "automate": "test"
   }
  ]
 }
