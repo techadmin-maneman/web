@@ -413,6 +413,8 @@ export function registerOpsVisits(app: App): void {
     const typedName = await nameForBooking(db, { personId: asked.personId, name, ...by, now });
     if (typedName === "missing") return refuse(c, "invalid_request", ["name"]);
     const graceSeconds = inputs.paymentHold.grace * 60;
+    // Read before the hold, whose own batch closes a visit left partly done as its free remake is booked.
+    const recordExits = closesAt ? null : await tasksBefore(c, { person: asked.personId, how: "visit_booked" });
     const hold = await holdForSale({
       db,
       asked,
@@ -438,7 +440,6 @@ export function registerOpsVisits(app: App): void {
       return c.json(bookingBody({ hold, sale, outcome: "awaiting_payment", visitId: null, link, draft }), 201);
     }
 
-    const recordExits = await tasksBefore(c, { person: asked.personId, how: "visit_booked" });
     if (!(await confirmUnpaid(db, hold.id, now, typedName?.keptWith(hold.id)))) {
       await letGo(c, hold.id, "credit_spent");
       return refuse(c, "terms_changed");
