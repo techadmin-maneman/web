@@ -4,10 +4,11 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { PAYMENT_LINKS } from "../../../src/policy/pay-by-link.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { aPackage } from "../fixtures/index.ts";
-import { captureLogs, deliverRazorpay, markDatabase, NOW } from "../helpers.ts";
+import { appFor, captureLogs, deliverRazorpay, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
@@ -184,5 +185,108 @@ describe("an advance link", () => {
     expect((await (await fromConsole()).json<Sent>()).outcome).toBe("open");
     await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
     expect((await (await fromConsole()).json<Sent>()).outcome).toBe("sent");
+  });
+});
+
+interface Record {
+  advance: { state: string; hair_system: string | null; amount: number | null; price: number | null } | null;
+  payment_links: {
+    purpose: string;
+    product: string;
+    amount: number;
+    reference: string | null;
+    short_url: string | null;
+    state: string;
+  }[];
+  payments: { kind: string; purpose?: string; hair_system?: string | null; amount: number }[];
+}
+
+interface Owed {
+  purpose: string;
+  visit_id: string | null;
+  amount: number;
+  product: string;
+  url: string | null;
+}
+
+const record = async () => (await job.opsGet(`/api/clients/${PERSON}`)).json<Record>();
+
+async function owed(): Promise<Owed[]> {
+  const cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: PERSON, deviceLabel: null, now: NOW })}`;
+  const answer = await request(appFor("local", fakeDependencies(), {}, "client"), "/api/payments", {
+    headers: { Cookie: cookie },
+  });
+  expect(answer.status).toBe(200);
+  return (await answer.json<{ owed: Owed[] }>()).owed;
+}
+
+describe("an advance as ops and the client read it", () => {
+  it("is offered on the record for the share of the recommended fit's price, or says why not", async () => {
+    expect((await record()).advance).toEqual({
+      state: "no_system",
+      hair_system: null,
+      price: null,
+      share_percent: null,
+      amount: null,
+      hours: null,
+    });
+    await recommends("natural");
+    const { advance } = await record();
+    expect(advance).toEqual({
+      state: "ready",
+      hair_system: "Mane Man Natural",
+      price: advance?.price,
+      share_percent: 20,
+      amount: Math.round(((advance?.price ?? 0) * 20) / 10_000) * 100,
+      hours: PAYMENT_LINKS.advance_hours,
+    });
+    expect(advance?.price).toBeGreaterThan(0);
+
+    await fromConsole();
+    expect((await record()).advance).toBeNull();
+  });
+
+  it("sent, is a Payment link and owed on To pay until it closes, then lapsed and no longer owed", async () => {
+    await recommends("natural");
+    const { amount } = await (await fromConsole()).json<Sent>();
+    const [link] = (await record()).payment_links;
+    expect(link).toMatchObject({
+      purpose: "advance",
+      product: "Mane Man Natural",
+      amount,
+      reference: null,
+      state: "open",
+    });
+    expect(await owed()).toEqual([
+      {
+        purpose: "advance",
+        visit_id: null,
+        date: "2026-09-21",
+        amount,
+        product: "Mane Man Natural",
+        url: link?.short_url,
+      },
+    ]);
+
+    await env.DB.prepare("UPDATE advance_links SET closes_at = ?1").bind(NOW.toISOString()).run();
+    expect((await record()).payment_links[0]?.state).toBe("lapsed");
+    expect(await owed()).toEqual([]);
+  });
+
+  it("paid, shows its payment's reference and is an entry naming its hair system, owed no longer", async () => {
+    await recommends("natural");
+    await fromConsole();
+    const [advance] = (await advances()).results;
+    await deliverRazorpay(
+      linkPaid({ id: advance?.razorpay_link_id ?? "", reference_id: advance?.id ?? "" }, advance?.amount ?? 0),
+    );
+    const reference = await env.DB.prepare("SELECT reference FROM payments").first<string>("reference");
+    const { payment_links, payments: entries } = await record();
+    expect(payment_links[0]).toMatchObject({ purpose: "advance", state: "paid", reference });
+    expect(reference).not.toBeNull();
+    expect(entries.filter((entry) => entry.kind === "payment")).toMatchObject([
+      { purpose: "advance", hair_system: "Mane Man Natural", amount: advance?.amount },
+    ]);
+    expect(await owed()).toEqual([]);
   });
 });
