@@ -124,7 +124,7 @@ describe("an add-on taken off", () => {
       get(db, key) {
         if (key !== "batch") return Reflect.get(db, key, db) as unknown;
         return async (statements: D1PreparedStatement[]) => {
-          paidId = (await linkPaid(DYE.code, DYE.price.amount)).razorpay_payment_id;
+          paidId = (await linkPaid(DYE.code, DYE.price.amount)).razorpay_payment_id ?? "";
           return db.batch(statements);
         };
       },
