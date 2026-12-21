@@ -480,6 +480,18 @@ test("says why no advance link can be sent, and keeps the drawer open on a refus
   const raced = await advanceForm(page);
   await raced.getByRole("button", { name: advanceCopy.send }).click();
   await expect(raced).toContainText(advanceCopy.refused.open);
+  await expect(raced.getByRole("button", { name: advanceCopy.send })).toBeDisabled();
+
+  // The price went between opening and sending: its figures go with it, as a drawer opened unpriced shows none.
+  await openClient(page, `/clients/${CLIENT.id}/payments`, {
+    [READ_RECORD]: json(READY),
+    [SEND_ADVANCE]: json({ outcome: "unpriced", amount: null }),
+  });
+  const unpriced = await advanceForm(page);
+  await unpriced.getByRole("button", { name: advanceCopy.send }).click();
+  await expect(unpriced).toContainText(advanceCopy.refused.unpriced);
+  await expect(unpriced).not.toContainText(advanceCopy.rows.price);
+  await expect(unpriced.getByRole("button", { name: advanceCopy.send })).toBeDisabled();
 
   await openClient(page, `/clients/${CLIENT.id}/payments`, {
     [READ_RECORD]: json(READY),

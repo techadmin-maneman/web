@@ -57,24 +57,29 @@ function AdvanceForm({
   onCancel: () => void;
 }) {
   const [refused, setRefused] = useState<string | null>(offer.state === "ready" ? null : copy.refused[offer.state]);
+  // A send the server answers as it would have opened the drawer: refused alike, with no figures that no longer hold.
+  const [state, setState] = useState<Offer["state"] | "open">(offer.state);
   const [busy, once] = useOneAtATime();
   const send = () =>
     once(async () => {
       const answer = await clientsApi.sendAdvanceLink(clientId);
       if (!answer.ok) setRefused(errorText(copy.errors, { code: answer.code }));
       else if (answer.body.outcome === "sent") onSent();
-      else setRefused(copy.refused[answer.body.outcome]);
+      else {
+        setState(answer.body.outcome);
+        setRefused(copy.refused[answer.body.outcome]);
+      }
     });
   return (
     <div>
-      <Figures offer={offer} />
+      {state !== "no_system" && state !== "unpriced" && <Figures offer={offer} />}
       <FormActions>
         <Button
           icon={ACTION_ICONS.send}
           variant="primary"
           size="small"
           busy={busy}
-          disabled={offer.state !== "ready"}
+          disabled={state !== "ready"}
           onClick={() => void send()}
         >
           {busy ? copy.sending : copy.send}
