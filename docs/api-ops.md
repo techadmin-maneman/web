@@ -83811,6 +83811,27 @@ Request body:
                     }
                   ]
                 },
+                "books": {
+                  "type": "string",
+                  "enum": [
+                    "applied",
+                    "refused",
+                    "vendor",
+                    "next_sync"
+                  ],
+                  "description": "Its bill in Books: made; refused by Books; waiting on a Books vendor the sync could not make for its supplier; or the next sync's to do."
+                },
+                "books_refused": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What Books said when it refused the bill; null unless books is refused."
+                },
                 "lines": {
                   "type": "array",
                   "items": {
@@ -83872,6 +83893,8 @@ Request body:
                 "received_by",
                 "received_at",
                 "supplier_invoice",
+                "books",
+                "books_refused",
                 "lines"
               ],
               "additionalProperties": false
@@ -84494,6 +84517,24 @@ Request body:
               "type": "string"
             },
             "description": "What its pieces failed of the checks on arrival, by name as each read when it was drafted, for a hair system's failed check; null otherwise."
+          },
+          "books": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "refused",
+              "bill",
+              "next_sync",
+              "none"
+            ],
+            "description": "Its vendor credit in Books: made; refused by Books; waiting for its receipt's bill; the next sync's to do; or nothing for Books, as it was not settled as a credit."
+          },
+          "books_refused": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What Books said when it refused the vendor credit; null unless books is refused."
           }
         },
         "required": [
@@ -84516,7 +84557,9 @@ Request body:
           "sent_at",
           "decided_at",
           "photo_id",
-          "failed_points"
+          "failed_points",
+          "books",
+          "books_refused"
         ]
       }
     },

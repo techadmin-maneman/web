@@ -141,20 +141,28 @@ beforeEach(async () => {
   ]);
 });
 
-/** The order's number as ops and Books read it. */
-/** Books' refusals kept on receipts, in its words. */
-const refusedReceipts = async () =>
+/** Where Books stands with each receipt's bill, as ops read it, and what Books said refusing it. */
+const receiptsInBooks = async () =>
   (
-    await env.DB.prepare("SELECT books_refused FROM receipts WHERE books_refused IS NOT NULL").all<{
-      books_refused: string;
+    await (
+      await job.opsGet("/api/purchase-orders")
+    ).json<{
+      orders: { receipts: { books: string; books_refused: string | null }[] }[];
     }>()
-  ).results.map((row) => row.books_refused);
+  ).orders.flatMap((order) => order.receipts.map((receipt) => [receipt.books, receipt.books_refused]));
 
-const claimRefused = (claim: string) =>
-  env.DB.prepare("SELECT books_refused FROM supplier_claims WHERE id = ?1")
-    .bind(claim)
-    .first<string | null>("books_refused");
+/** Where Books stands with the claim's vendor credit, as ops read it, and what Books said refusing it. */
+const claimInBooks = async (claim: string) => {
+  const { claims } = await (
+    await job.opsGet("/api/supplier-claims")
+  ).json<{
+    claims: { id: string; books: string; books_refused: string | null }[];
+  }>();
+  const found = claims.find((each) => each.id === claim);
+  return [found?.books, found?.books_refused];
+};
 
+/** The order's number as ops and Books read it. */
 const orderNumber = async () =>
   `PO-${String(await env.DB.prepare("SELECT number FROM purchase_orders").first<number>("number"))}`;
 
@@ -253,15 +261,13 @@ describe("a receipt in Books", () => {
     books.refuseNext("createBill", "57");
     await pass(books);
     expect(told).toEqual([expect.stringContaining(`Books refused the bill of ${await orderNumber()}'s receipt`)]);
-    expect(await refusedReceipts()).toEqual(["the stub Books refused createBill"]);
+    expect(await receiptsInBooks()).toEqual([["refused", "the stub Books refused createBill"]]);
 
     expect(await pass(books, new Date(NOW.getTime() + RECHECK_AFTER_MS + 1000))).toMatchObject({ bills: 1 });
-    expect(await refusedReceipts()).toEqual([]);
+    expect(await receiptsInBooks()).toEqual([["applied", null]]);
   });
 
-  it("keeps Books' refusal of a vendor credit on its claim until the credit is made", async () => {
-    const books = createStubBooks();
-    await pass(books);
+  it("waits on a vendor the sync could not make, and a credit waits for its receipt's bill", async () => {
     const claim = await env.DB.prepare("SELECT id FROM supplier_claims WHERE reason = 'qc_failed'").first<string>("id");
     await job.opsPost(`/api/supplier-claims/${claim ?? ""}/send`, { note: null, photo_id: null });
     await job.opsPost(`/api/supplier-claims/${claim ?? ""}/decide`, {
@@ -269,14 +275,34 @@ describe("a receipt in Books", () => {
       credit_amount: 12_000,
       note: null,
     });
+    const books = createStubBooks();
+    books.refuseNext("upsertVendor");
+    await pass(books);
+    expect(await receiptsInBooks()).toEqual([["vendor", null]]);
+    expect(await claimInBooks(claim ?? "")).toEqual(["bill", null]);
+  });
+
+  it("keeps Books' refusal of a vendor credit on its claim until the credit is made", async () => {
+    expect(await receiptsInBooks()).toEqual([["next_sync", null]]);
+    const books = createStubBooks();
+    await pass(books);
+    const claim = await env.DB.prepare("SELECT id FROM supplier_claims WHERE reason = 'qc_failed'").first<string>("id");
+    expect(await claimInBooks(claim ?? "")).toEqual(["none", null]);
+    await job.opsPost(`/api/supplier-claims/${claim ?? ""}/send`, { note: null, photo_id: null });
+    await job.opsPost(`/api/supplier-claims/${claim ?? ""}/decide`, {
+      outcome: "credit",
+      credit_amount: 12_000,
+      note: null,
+    });
+    expect(await claimInBooks(claim ?? "")).toEqual(["next_sync", null]);
 
     books.refuseNext("createVendorCredit");
     const later = new Date(NOW.getTime() + RECHECK_AFTER_MS + 1000);
     expect(await pass(books, later)).toMatchObject({ credits: 0 });
-    expect(await claimRefused(claim ?? "")).toBe("the stub Books refused createVendorCredit");
+    expect(await claimInBooks(claim ?? "")).toEqual(["refused", "the stub Books refused createVendorCredit"]);
 
     expect(await pass(books, new Date(later.getTime() + RECHECK_AFTER_MS + 1000))).toMatchObject({ credits: 1 });
-    expect(await claimRefused(claim ?? "")).toBeNull();
+    expect(await claimInBooks(claim ?? "")).toEqual(["applied", null]);
   });
 
   it("is followed by a vendor credit beside it for a claim the supplier credited, once", async () => {

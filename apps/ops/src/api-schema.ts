@@ -43339,6 +43339,13 @@ export interface components {
                     /** Format: date-time */
                     received_at: string;
                     supplier_invoice: string | null;
+                    /**
+                     * @description Its bill in Books: made; refused by Books; waiting on a Books vendor the sync could not make for its supplier; or the next sync's to do.
+                     * @enum {string}
+                     */
+                    books: "applied" | "refused" | "vendor" | "next_sync";
+                    /** @description What Books said when it refused the bill; null unless books is refused. */
+                    books_refused: string | null;
                     lines: {
                         po_line_id: string;
                         received: number;
@@ -43468,6 +43475,13 @@ export interface components {
                 photo_id: string | null;
                 /** @description What its pieces failed of the checks on arrival, by name as each read when it was drafted, for a hair system's failed check; null otherwise. */
                 failed_points: string[] | null;
+                /**
+                 * @description Its vendor credit in Books: made; refused by Books; waiting for its receipt's bill; the next sync's to do; or nothing for Books, as it was not settled as a credit.
+                 * @enum {string}
+                 */
+                books: "applied" | "refused" | "bill" | "next_sync" | "none";
+                /** @description What Books said when it refused the vendor credit; null unless books is refused. */
+                books_refused: string | null;
             }[];
             /** @description Every open claim and the latest 500 settled are listed; others are left out. */
             more: boolean;

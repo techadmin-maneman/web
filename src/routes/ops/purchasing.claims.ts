@@ -21,6 +21,7 @@ import {
   type ClaimChanged,
 } from "../../domain/purchasing/supplier-claims.ts";
 import type { App, AppEnv } from "../../http/context.ts";
+import { CLAIM_IN_BOOKS } from "../../domain/books/in-books.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { Note, orderPath, written } from "./purchasing.ts";
@@ -56,6 +57,15 @@ const ClaimSchema = z.object({
         "What its pieces failed of the checks on arrival, by name as each read when it was drafted, for a hair system's " +
         "failed check; null otherwise.",
     }),
+  books: z.enum(CLAIM_IN_BOOKS).openapi({
+    description:
+      "Its vendor credit in Books: made; refused by Books; waiting for its receipt's bill; the next sync's to do; or " +
+      "nothing for Books, as it was not settled as a credit.",
+  }),
+  books_refused: z
+    .string()
+    .nullable()
+    .openapi({ description: "What Books said when it refused the vendor credit; null unless books is refused." }),
 });
 
 const ReturnedPieceSchema = z.object({
@@ -218,6 +228,8 @@ async function claimsAnswer(c: Context<AppEnv>) {
       decided_at: claim.decidedAt,
       photo_id: claim.photoId,
       failed_points: claim.failedPoints === null ? null : [...claim.failedPoints],
+      books: claim.books,
+      books_refused: claim.booksRefused,
     })),
     more,
     returns: returns.map((piece) => ({
