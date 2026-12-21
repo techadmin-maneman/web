@@ -4313,6 +4313,120 @@ Accept the service of a patch we did not supply
 }
 ```
 
+### POST /api/me/add-ons/{appointment}/{code}/agree
+
+Agree to an add-on added at the visit
+
+**204**: Agreed, now or before; its payment link sent where there is anything to pay
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: not waiting for them at that price, or the visit closed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/visits/{id}/fit-approval/pay
 
 Approve the hair system the technician chose and pay for it: what Checkout opens with
@@ -10385,6 +10499,13 @@ Request body:
       ],
       "description": "While a service of a patch we did not supply is booked or under way: whether they have accepted that we cannot guarantee it, as Home asks. Null for anyone with none."
     },
+    "add_ons_asked": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOnAsked"
+      },
+      "description": "The add-ons the technician added at their visit under way, none taken off: each to agree to, then to pay for. Empty for none."
+    },
     "questions": {
       "anyOf": [
         {
@@ -11120,6 +11241,7 @@ Request body:
     "consultation",
     "next_visit",
     "own_patch",
+    "add_ons_asked",
     "questions",
     "consulted",
     "being_booked",
@@ -12024,6 +12146,75 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "Whether they have accepted; and, where their demo was changed into the service at the visit, its price, which they agree to with the line, and its payment after (ADR 0425)."
+}
+```
+
+### AddOnAsked
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "appointment_id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer",
+      "description": "How much longer the visit takes for it."
+    },
+    "price": {
+      "type": "integer",
+      "description": "In paise, GST included; 0 where a credit or code covers it."
+    },
+    "agreed": {
+      "type": "boolean"
+    },
+    "payment": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "to_pay",
+            "no_link",
+            "paid",
+            "free"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null until they agree; then to_pay, no_link until Razorpay has made one, paid, or free."
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The link, while it takes payment."
+    }
+  },
+  "required": [
+    "appointment_id",
+    "code",
+    "name",
+    "minutes",
+    "price",
+    "agreed",
+    "payment",
+    "url"
+  ],
+  "additionalProperties": false
 }
 ```
 

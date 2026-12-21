@@ -78,6 +78,7 @@ describe("the session", () => {
       },
       next_visit: null,
       own_patch: null,
+      add_ons_asked: [],
       // No consultation is done yet.
       consulted: null,
       // Nothing paid for or booked in the app is waiting for FSM (docs/decisions/0095-a-booking-fsm-refuses-is-held.md).

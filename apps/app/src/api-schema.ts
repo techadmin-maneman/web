@@ -3336,6 +3336,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/add-ons/{appointment}/{code}/agree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree to an add-on added at the visit */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description The price the app showed, in paise, GST included; 0 where a credit or code covers it. */
+                    price?: number | null;
+                };
+                header?: never;
+                path: {
+                    appointment: string;
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Agreed, now or before; its payment link sent where there is anything to pay */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description session_required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "session_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: not waiting for them at that price, or the visit closed */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/visits/{id}/fit-approval/pay": {
         parameters: {
             query?: never;
@@ -7340,6 +7434,8 @@ export interface components {
             next_visit: components["schemas"]["VisitSummary"] | null;
             /** @description While a service of a patch we did not supply is booked or under way: whether they have accepted that we cannot guarantee it, as Home asks. Null for anyone with none. */
             own_patch: components["schemas"]["OwnPatchAsked"] | null;
+            /** @description The add-ons the technician added at their visit under way, none taken off: each to agree to, then to pay for. Empty for none. */
+            add_ons_asked: components["schemas"]["AddOnAsked"][];
             /** @description Which of the questions before a visit to ask: from the booking of a consultation, a first fit or a service of their own hair patch until it starts, each only where we do not have the answer. Null for none. */
             questions: {
                 /** @description Their hair loss stage. */
@@ -7769,6 +7865,20 @@ export interface components {
                 /** @description The link, while it takes payment. */
                 url: string | null;
             } | null;
+        };
+        AddOnAsked: {
+            appointment_id: string;
+            code: string;
+            name: string;
+            /** @description How much longer the visit takes for it. */
+            minutes: number;
+            /** @description In paise, GST included; 0 where a credit or code covers it. */
+            price: number;
+            agreed: boolean;
+            /** @description Null until they agree; then to_pay, no_link until Razorpay has made one, paid, or free. */
+            payment: ("to_pay" | "no_link" | "paid" | "free") | null;
+            /** @description The link, while it takes payment. */
+            url: string | null;
         };
         /** @description A consultation done: its day, who came, and the hair system recommended there. */
         Consulted: {

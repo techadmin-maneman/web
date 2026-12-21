@@ -1,0 +1,214 @@
+// An add-on the technician added at a visit under way, as the client agrees to it in their app
+// (src/domain/money/add-on-links.ts, src/routes/client/add-ons.ts, docs/decisions/0428-add-ons.md): what Home asks, the
+// agreement written with the add-on's own payment link beside the visit's, the link asked of Razorpay at once or by the
+// cron, and the agreements refused. Run with two add-ons, dye and Scalp care.
+// NOW is Monday 21 September 2026, 12 noon in India. Every name, number and price here is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { agreeToAddOn } from "../../../src/domain/money/add-on-links.ts";
+import { sendUnsentLinks } from "../../../src/domain/money/payment-links.ts";
+import { createCallBudget } from "../../../src/lib/call-budget.ts";
+import { createLogger } from "../../../src/log.ts";
+import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
+import { aHold } from "../fixtures/index.ts";
+import { appFor, captureLogs, fakeDependencies, LOCAL_SETTINGS, markDatabase, NOW, request } from "../helpers.ts";
+import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
+import { openClientSession } from "../referrals/referral-grants-fixtures.ts";
+import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
+
+let job: Working;
+let payments: StubPayments;
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+  payments = createStubPayments();
+});
+
+/** Imran's service visit under way, the two add-ons on sale, and those named added by him. */
+async function theVisit(...added: string[]) {
+  job = await working("service", { payments });
+  await env.DB.prepare("UPDATE appointments SET tier = 'standard' WHERE id = ?1").bind(JOB).run();
+  await addOnsSet(NOW);
+  await job.workTo("checklist");
+  for (const code of added) {
+    expect((await job.post(`/api/tech/jobs/${JOB}/add-ons`, { code }, `event-add-${code}`)).status).toBe(201);
+  }
+}
+
+interface Asked {
+  code: string;
+  agreed: boolean;
+  payment: string | null;
+  url: string | null;
+}
+
+/** The client's own app: what Home asks, and their agreement. */
+async function theirApp() {
+  const app = appFor("local", fakeDependencies({ payments }), {}, "client");
+  const headers = { Cookie: `mm_app=${await openClientSession(PERSON)}`, Origin: "https://maneman.test" };
+  return {
+    asked: async () =>
+      (await (await request(app, "/api/me", { headers })).json<{ add_ons_asked: Asked[] }>()).add_ons_asked,
+    agree: (code: string, price: number, visit = JOB) =>
+      request(app, `/api/me/add-ons/${visit}/${code}/agree?price=${String(price)}`, { method: "POST", headers }),
+  };
+}
+
+const links = () =>
+  env.DB.prepare("SELECT add_on, amount, razorpay_link_id FROM payment_links ORDER BY add_on")
+    .all<{ add_on: string | null; amount: number; razorpay_link_id: string | null }>()
+    .then(({ results }) => results);
+const agreedAt = (code: string) =>
+  env.DB.prepare("SELECT agreed_at FROM appointment_add_ons WHERE appointment_id = ?1 AND add_on = ?2")
+    .bind(JOB, code)
+    .first<string | null>("agreed_at");
+const technicianSees = async () =>
+  (
+    await (
+      await job.get(`/api/tech/jobs/${JOB}/add-ons`)
+    ).json<{
+      added: { code: string; agreed: boolean; link: { sent: boolean; paid: boolean } | null }[];
+    }>()
+  ).added;
+
+const linkDeps = () => ({
+  ...fakeDependencies({ payments }),
+  ...{ log: createLogger(), messagingSettings: LOCAL_SETTINGS.messaging, sendNow: () => Promise.resolve() },
+});
+
+describe("what Home asks", () => {
+  it("is each add-on added at the visit, at its price and length, in the order ops added them", async () => {
+    await theVisit(SCALP.code, DYE.code);
+    const app = await theirApp();
+    const waiting = { appointment_id: JOB, agreed: false, payment: null, url: null };
+    expect(await app.asked()).toEqual([
+      { ...waiting, code: DYE.code, name: DYE.name, minutes: 30, price: DYE.price.amount },
+      { ...waiting, code: SCALP.code, name: SCALP.name, minutes: 20, price: SCALP.price.amount },
+    ]);
+  });
+
+  it("is nothing where none was added, nor once the visit is closed", async () => {
+    await theVisit();
+    const app = await theirApp();
+    expect(await app.asked()).toEqual([]);
+    await job.post(`/api/tech/jobs/${JOB}/add-ons`, { code: DYE.code }, "event-add-dye");
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
+    expect(await app.asked()).toEqual([]);
+  });
+});
+
+describe("the client's agreement", () => {
+  it("writes the add-on's own link, asks Razorpay for it at once, and leaves the other waiting", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    const app = await theirApp();
+    expect((await app.agree(DYE.code, DYE.price.amount)).status).toBe(204);
+    expect(await links()).toMatchObject([{ add_on: DYE.code, amount: DYE.price.amount }]);
+    expect(payments.made.links).toHaveLength(1);
+    expect(payments.made.links[0]).toMatchObject({
+      amount: DYE.price.amount,
+      description: "Mane Man · dye at the visit of Mon 21 Sep",
+    });
+    const [dye, scalp] = await app.asked();
+    expect(dye).toMatchObject({ code: DYE.code, agreed: true, payment: "to_pay" });
+    expect(dye?.url).not.toBeNull();
+    expect(scalp).toMatchObject({ code: SCALP.code, agreed: false, payment: null });
+    expect(await technicianSees()).toMatchObject([
+      { code: DYE.code, agreed: true, link: { sent: true, paid: false } },
+      { code: SCALP.code, agreed: false, link: null },
+    ]);
+  });
+
+  it("gives each add-on a link of its own, none of them the visit's", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    const app = await theirApp();
+    await app.agree(DYE.code, DYE.price.amount);
+    await app.agree(SCALP.code, SCALP.price.amount);
+    expect(await links()).toMatchObject([
+      { add_on: DYE.code, amount: DYE.price.amount },
+      { add_on: SCALP.code, amount: SCALP.price.amount },
+    ]);
+    expect(payments.made.links.map((made) => made.description)).toEqual([
+      "Mane Man · dye at the visit of Mon 21 Sep",
+      "Mane Man · scalp care at the visit of Mon 21 Sep",
+    ]);
+  });
+
+  it("stands as the first when pressed again, with one link", async () => {
+    await theVisit(DYE.code);
+    const app = await theirApp();
+    await app.agree(DYE.code, DYE.price.amount);
+    const first = await agreedAt(DYE.code);
+    expect((await app.agree(DYE.code, DYE.price.amount)).status).toBe(204);
+    expect(await agreedAt(DYE.code)).toBe(first);
+    expect(await links()).toHaveLength(1);
+    expect(payments.made.links).toHaveLength(1);
+  });
+
+  it("is agreed with no link where a credit pays for the visit", async () => {
+    await theVisit();
+    await aHold({ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, use_credit: 1 });
+    await job.post(`/api/tech/jobs/${JOB}/add-ons`, { code: DYE.code }, "event-add-dye");
+    const app = await theirApp();
+    expect((await app.agree(DYE.code, 0)).status).toBe(204);
+    expect(await links()).toEqual([]);
+    expect(payments.made.links).toEqual([]);
+    expect(await app.asked()).toMatchObject([{ code: DYE.code, agreed: true, payment: "free", url: null }]);
+  });
+
+  it("is refused at another price, an add-on not added, a visit not theirs or closed, and writes nothing", async () => {
+    await theVisit(DYE.code);
+    const app = await theirApp();
+    expect((await app.agree(DYE.code, DYE.price.amount - 100)).status).toBe(404);
+    expect((await app.agree(SCALP.code, SCALP.price.amount)).status).toBe(404);
+    const another = "33333333-3333-4333-8333-333333333333";
+    expect((await app.agree(DYE.code, DYE.price.amount, another)).status).toBe(404);
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
+    expect((await app.agree(DYE.code, DYE.price.amount)).status).toBe(404);
+    expect(await agreedAt(DYE.code)).toBeNull();
+    expect(await links()).toEqual([]);
+  });
+
+  it("is refused for an add-on taken off", async () => {
+    await theVisit(DYE.code);
+    await env.DB.prepare("UPDATE appointment_add_ons SET removed_at = ?2 WHERE appointment_id = ?1")
+      .bind(JOB, NOW.toISOString())
+      .run();
+    expect((await (await theirApp()).agree(DYE.code, DYE.price.amount)).status).toBe(404);
+    expect(await links()).toEqual([]);
+  });
+
+  it("is refused once the technician has sent the close, before the visit is marked done", async () => {
+    await theVisit(DYE.code);
+    await env.DB.prepare(
+      `INSERT INTO job_events (id, appointment_id, event_id, technician_id, kind, body, occurred_at, received_at,
+         superseded, updated_at) VALUES ('close-1', ?1, 'close-1', ?2, 'outcome', '{}', ?3, ?3, 0, ?3)`,
+    )
+      .bind(JOB, IMRAN, NOW.toISOString())
+      .run();
+    expect((await (await theirApp()).agree(DYE.code, DYE.price.amount)).status).toBe(404);
+  });
+});
+
+describe("its link at Razorpay", () => {
+  it("is asked for by the cron where nothing was asked after the agreement, naming the add-on", async () => {
+    await theVisit(DYE.code);
+    expect(
+      await agreeToAddOn(env.DB, {
+        personId: PERSON,
+        appointmentId: JOB,
+        code: DYE.code,
+        price: DYE.price.amount,
+        now: NOW,
+      }),
+    ).toMatchObject({ linked: true });
+    expect(await sendUnsentLinks(env.DB, linkDeps(), NOW, createCallBudget(10))).toBe(1);
+    expect(payments.made.links).toMatchObject([
+      { amount: DYE.price.amount, description: "Mane Man · dye at the visit of Mon 21 Sep" },
+    ]);
+    const [link] = await links();
+    expect(link?.add_on).toBe(DYE.code);
+    expect(link?.razorpay_link_id).not.toBeNull();
+  });
+});

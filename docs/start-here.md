@@ -164,7 +164,7 @@ this map, or when the map names something that no longer exists.
   (Razorpay's payouts to the bank), `custom-order-links`,
   `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
-  system approved and paid for in the client's app before the fit, ADR 0358), `fitted-price` (what a one visit's fit costs, with any add-on booked with it), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
+  system approved and paid for in the client's app before the fit, ADR 0358), `fitted-price` (what a one visit's fit costs, with any add-on booked with it), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `add-on-links` (an add-on added at the visit, as the client agrees to it, and its own link), `link-row` (a payment link's row, the visit's own or an add-on's, its alert keys and what it pays for), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
   with nothing done gives back)
 - **Rules** (`src/policy/`): `prices`, `prepayment`, `pay-by-link`, `discount-codes`, `credit-reminders`,
   `fraud-holds`
@@ -195,7 +195,7 @@ this map, or when the map names something that no longer exists.
 - **Rules** (`src/policy/`): `hair-profile`, `address-change`, `number-proof`, `client-notes`, `staff-notes`, `client-record` (the limits on alerts and handoff notes), `home-prompt`,
   `area-names` (what an area may be called, and the name a post office gives it)
 - **Vendor** (`src/providers/`): `geocode/`
-- **Routes** (`src/routes/`): `client/me`, `client/profile`, `client/notes`, `client/hair-questions`, `client/own-patch`, `public/hair-questions`, `ops/clients`, `ops/client-record`,
+- **Routes** (`src/routes/`): `client/me`, `client/profile`, `client/notes`, `client/hair-questions`, `client/own-patch`, `client/add-ons`, `public/hair-questions`, `ops/clients`, `ops/client-record`,
   `ops/client-photos`, `ops/client-consents`, `ops/client-address`, `ops/service-area`, `ops/pincode-directory`, `ops/pincode-launches`, `ops/pincode-reach`, `ops/pincode-demand`, `ops/hair-profile`, `ops/staff-notes`, `ops/client-alerts`, `ops/profile`,
   `public/number-codes`
 - **Screens:** `apps/app/src/home/`, `apps/app/src/profile/`, `apps/app/src/questions/`, `apps/ops/src/clients/`,

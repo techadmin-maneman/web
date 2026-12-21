@@ -17,6 +17,7 @@
 
 import { lookToShow } from "../../domain/try-on/refused-looks.ts";
 import { ownPatchAsked } from "../../domain/clients/own-patch.ts";
+import { addOnsAsked } from "../../domain/money/add-on-links.ts";
 import { usageMeasured } from "../../domain/analytics/usage-choice.ts";
 import { usageKeyOf } from "../../http/usage-key.ts";
 import { z } from "@hono/zod-openapi";
@@ -109,20 +110,22 @@ async function beingBookedBody(db: D1Database, underWay: BookingUnderWay | null)
 
 /**
  * What Home calls the client's attention to: the bell's count, Visits' open issues, a refused look to show, the
- * questions before a visit, and the line on their own patch; and another brand's hair patch, where they wear one.
+ * questions before a visit, the line on their own patch and the add-ons added at their visit; and another brand's hair
+ * patch, where they wear one.
  */
 async function homeAlerts(c: Context<AppEnv>, personId: string, now: Date) {
-  const [unread, issuesOpen, look, questions, ownPatch, theirs] = await Promise.all([
+  const [unread, issuesOpen, look, questions, ownPatch, theirs, addOns] = await Promise.all([
     unreadClientAlerts(c.env.DB, personId, now),
     openIssueCount(c.env.DB, personId),
     lookToShow(c.env.DB, personId, now),
     questionsNow(c.env.DB, personId, now),
     ownPatchAsked(c.env.DB, personId, c.var.deps.now()),
     theirPatchNow(c.env.DB, personId),
+    addOnsAsked(c.env.DB, personId, now),
   ]);
   return {
     ...{ alerts_unread: unread, issues_open: issuesOpen, look_to_show: look, questions },
-    ...{ own_patch: ownPatch, own_hair_patch: theirs },
+    ...{ own_patch: ownPatch, own_hair_patch: theirs, add_ons_asked: addOns },
   };
 }
 

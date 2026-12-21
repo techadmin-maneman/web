@@ -321,6 +321,7 @@ export const CALL_KINDS: readonly Rule<Done>[] = [
   ["POST /api/me/problems", "added"],
   ["POST /api/refer/card", "added"],
   ["POST /api/spend/import", "added"],
+  ["POST /api/tech/jobs/*/add-ons", "added"],
   ["POST /api/*/*", "changed"],
   // What is set rather than added to a list.
   ["POST /api/prices", "changed"],

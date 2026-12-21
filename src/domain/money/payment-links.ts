@@ -20,7 +20,6 @@
 // A visit booked in the client's app is never texted by Razorpay, nor reminded: its link goes on WhatsApp, at once, and
 // shows on its card in the app (docs/decisions/0418-app-bookings-get-no-razorpay-texts.md).
 
-import { shortDate } from "@maneman/web-kit/dates";
 import { payLinkSentAgain, queuePayLink, type SendNow } from "./pay-links.ts";
 import { onAllowlist, type MessagingSettings } from "../../config/settings.ts";
 import type { CallBudget } from "../../lib/call-budget.ts";
@@ -32,6 +31,7 @@ import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { codeAsRead, priceAfterCode } from "./discount-code-uses.ts";
 import { referenceLink } from "./payments.ts";
+import { failedKey, LINK_COLUMNS_NAMED, paidForOf, refusedKey, type LinkRow } from "./link-row.ts";
 import { cancelAtRazorpay } from "./payment-link-close.ts";
 import { fittedPrice } from "./fitted-price.ts";
 import { serviceOf } from "../booking/services.ts";
@@ -64,15 +64,6 @@ export interface FittedVisit {
   readonly day: string;
 }
 
-interface LinkRow {
-  id: string;
-  amount: number;
-  /** Null on a link written before links carried their payment's reference. */
-  reference: string | null;
-  sent_at: string | null;
-  refused_at: string | null;
-}
-
 /** How many unsent links one cron run asks Razorpay for at most. */
 const LINKS_PER_PASS = 5;
 
@@ -81,9 +72,6 @@ const CALLS_PER_LINK = 2;
 
 /** A failure other than a refusal is told once it has happened this many times, five minutes apart. */
 const FAILURES_BEFORE_ALERT = 3;
-
-const refusedKey = (appointmentId: string) => `payment_link:${appointmentId}`;
-const failedKey = (appointmentId: string) => `payment_link_failed:${appointmentId}`;
 
 const LINK_COLUMNS = "id, amount, reference, sent_at, refused_at";
 
@@ -225,6 +213,29 @@ export async function sendPaymentLink(
   return askRazorpay({ db, deps, link, visit, now });
 }
 
+/**
+ * An add-on's link, once the client agreed to it (./add-on-links.ts): its row was written with the agreement, so
+ * Razorpay is asked for it once here; what could not be made waits for the cron, as the visit's own does.
+ */
+export async function sendAddOnLink(
+  db: D1Database,
+  deps: LinkDeps,
+  visit: Omit<FittedVisit, "tier"> & { readonly addOn: string },
+  now: Date,
+): Promise<LinkSent> {
+  const link = await db
+    .prepare(
+      `SELECT ${LINK_COLUMNS_NAMED}, l.tier FROM payment_links l JOIN add_ons o ON o.code = l.add_on
+       WHERE l.appointment_id = ?1 AND l.add_on = ?2`,
+    )
+    .bind(visit.appointmentId, visit.addOn)
+    .first<LinkRow & { tier: string }>();
+  if (link === null) return "unavailable";
+  if (link.sent_at !== null) return "already_sent";
+  if (link.refused_at !== null) return "refused";
+  return askRazorpay({ db, deps, link, visit: { ...visit, tier: link.tier }, now });
+}
+
 /** Tells Finance of a one visit closed by hand whose link may not have been made: no row may stand to ask again from. */
 export const tellLinkStopped = (deps: LinkDeps, visit: { readonly id: string; readonly personId: string }) =>
   deps.alertOnce({
@@ -248,9 +259,8 @@ interface UnsentRow extends LinkRow {
 export async function sendUnsentLinks(db: D1Database, deps: LinkDeps, now: Date, budget: CallBudget): Promise<number> {
   const { results } = await db
     .prepare(
-      `SELECT l.id, l.amount, l.reference, l.sent_at, l.refused_at, l.appointment_id, l.tier, a.person_id,
-         a.window_start
-       FROM payment_links l JOIN appointments a ON a.id = l.appointment_id
+      `SELECT ${LINK_COLUMNS_NAMED}, l.appointment_id, l.tier, a.person_id, a.window_start
+       FROM payment_links l JOIN appointments a ON a.id = l.appointment_id LEFT JOIN add_ons o ON o.code = l.add_on
        WHERE l.sent_at IS NULL AND l.refused_at IS NULL AND l.cancelled_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM people p WHERE p.id = a.person_id AND p.erased_at IS NOT NULL)
        ORDER BY l.created_at LIMIT ?1`,
@@ -310,7 +320,7 @@ async function resendOnWhatsapp(db: D1Database, deps: LinkDeps, row: ResendRow, 
   const sentAgain = await payLinkSentAgain(db, subject, now, deps.sendNow);
   if (!sentAgain) {
     if (row.short_url === null || row.closes_at === null) return "unavailable";
-    const what = `visit of ${shortDate(fittedVisitOf(row).day)}`;
+    const what = paidForOf(row, fittedVisitOf(row).day);
     const paidFor = { personId: row.person_id, subject, amount: row.amount, what, url: row.short_url };
     if (!(await queuePayLink(db, { ...paidFor, openUntil: new Date(row.closes_at) }, now, deps))) return "unavailable";
   }
@@ -345,9 +355,10 @@ export async function visitOfOwnLink(db: D1Database, linkId: string): Promise<st
 export async function resendLink(db: D1Database, deps: LinkDeps, linkId: string, now: Date): Promise<Resent> {
   const row = await db
     .prepare(
-      `SELECT l.id, l.amount, l.reference, l.sent_at, l.refused_at, l.paid_at, l.razorpay_link_id, l.appointment_id,
-         l.tier, l.short_url, l.closes_at, l.cancelled_at, a.person_id, a.window_start
+      `SELECT ${LINK_COLUMNS_NAMED}, l.paid_at, l.razorpay_link_id, l.appointment_id, l.tier, l.short_url,
+         l.closes_at, l.cancelled_at, a.person_id, a.window_start
        FROM payment_links l JOIN appointments a ON a.id = l.appointment_id JOIN people pe ON pe.id = a.person_id
+         LEFT JOIN add_ons o ON o.code = l.add_on
        WHERE l.id = ?1 AND pe.erased_at IS NULL`,
     )
     .bind(linkId)
@@ -405,7 +416,7 @@ async function askRazorpay({
       amount: link.amount,
       reference: referenceOf(link, visit),
       // Razorpay shows it on the page its text opens, so it names no hair system: that is the receipt's and invoice's.
-      description: `Mane Man · visit of ${shortDate(visit.day)}`,
+      description: `Mane Man · ${paidForOf(link, visit.day)}`,
       customer: { name: client?.name ?? "", contact },
       notes: { appointment_id: visit.appointmentId, person_id: visit.personId },
       closesAt,
@@ -418,7 +429,7 @@ async function askRazorpay({
     const reason = failureReason(error);
     deps.log.warn("payment_link_failed", { appointment_id: visit.appointmentId, reason });
     if (isRefusal(error)) return refusedOrMadeBefore(db, deps, { link, visit, reason, closesAt }, now);
-    await tellFailure(deps, visit, reason);
+    await tellFailure(deps, visit, link, reason);
     return "unavailable";
   }
 }
@@ -439,7 +450,7 @@ async function refusedOrMadeBefore(
   try {
     madeBefore = await deps.payments.findPaymentLink(referenceOf(link, visit));
   } catch (error) {
-    await tellFailure(deps, visit, failureReason(error));
+    await tellFailure(deps, visit, link, failureReason(error));
     return "unavailable";
   }
   if (madeBefore !== null) {
@@ -451,7 +462,7 @@ async function refusedOrMadeBefore(
     .bind(link.id, now.toISOString())
     .run();
   await deps.alertOnce({
-    key: refusedKey(visit.appointmentId),
+    key: refusedKey(visit.appointmentId, link),
     message: ALERT_WORDS.payment_link_refused({ visit: visit.appointmentId, amount: link.amount, reason }),
     link: paymentsTab(visit.personId),
   });
@@ -477,7 +488,7 @@ async function keepLink(
     )
     .bind(kept.link.id, kept.made.id, kept.made.shortUrl, now.toISOString(), kept.closesAt.toISOString())
     .first<{ cancelled_at: string | null }>();
-  await deps.resolveAlert(failedKey(kept.visit.appointmentId));
+  await deps.resolveAlert(failedKey(kept.visit.appointmentId, kept.link));
   // Its visit closed, nothing to pay, while Razorpay was making it.
   if (row !== null && row.cancelled_at !== null) {
     const { appointmentId, personId } = kept.visit;
@@ -486,16 +497,16 @@ async function keepLink(
   }
   deps.log.info("payment_link_sent", { appointment_id: kept.visit.appointmentId });
   // The link on WhatsApp, beside Razorpay's SMS or, booked in the app, alone (ADRs 0300 and 0418).
-  const what = `visit of ${shortDate(kept.visit.day)}`;
+  const what = paidForOf(kept.link, kept.visit.day);
   const subject = { kind: "payment_link", id: kept.link.id } as const;
   const paidFor = { personId: kept.visit.personId, subject, amount: kept.link.amount, what };
   await queuePayLink(db, { ...paidFor, url: kept.made.shortUrl, openUntil: kept.closesAt }, now, deps);
 }
 
 /** A failure on the way, which the cron tries again: ops are told once it has happened three times. */
-async function tellFailure(deps: LinkDeps, visit: FittedVisit, reason: string): Promise<void> {
+async function tellFailure(deps: LinkDeps, visit: FittedVisit, link: LinkRow, reason: string): Promise<void> {
   await deps.alertOnce({
-    key: failedKey(visit.appointmentId),
+    key: failedKey(visit.appointmentId, link),
     message: ALERT_WORDS.payment_link_failed({ visit: visit.appointmentId, times: FAILURES_BEFORE_ALERT, reason }),
     link: paymentsTab(visit.personId),
     after: FAILURES_BEFORE_ALERT,

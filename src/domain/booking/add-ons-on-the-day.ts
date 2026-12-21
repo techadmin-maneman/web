@@ -15,7 +15,7 @@ import { addOnsFor, type AddOn } from "./add-ons.ts";
 import { roomFromNow, type Asked, type DemoRow } from "./demo-to-service.ts";
 
 /** A visit under way that takes add-ons, worked and not closed: its own row, as SQL on appointments `a`. */
-const VISIT_UNDER_WAY = `a.type IN (${ADD_ON_VISITS.map((kind) => `'${kind}'`).join(", ")})
+export const VISIT_UNDER_WAY = `a.type IN (${ADD_ON_VISITS.map((kind) => `'${kind}'`).join(", ")})
   AND a.status = 'in_progress' AND a.deleted_at IS NULL AND a.technician_draft = 0
   AND NOT EXISTS (SELECT 1 FROM visit_outcomes o WHERE o.appointment_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM job_events e WHERE e.appointment_id = a.id AND e.kind = 'outcome' AND e.superseded = 0)`;
