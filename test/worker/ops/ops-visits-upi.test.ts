@@ -24,6 +24,7 @@ import {
   aVisit,
   aPackage,
 } from "../fixtures/index.ts";
+import { AT, nextSerial, writeRow } from "../fixtures/rows.ts";
 import { IMRAN, NATURAL, ROHIT, bindings, rohit, technician } from "./ops-visits-fixtures.ts";
 
 /** The console where no payment can be taken online: PAYMENTS_PROVIDER is none. */
@@ -77,6 +78,43 @@ describe("a paid visit booked while online payment is off", () => {
     const told = await composeVisitMessage(env.DB, "payment_receipt", hold?.appointment_id ?? "", ROHIT);
     expect(told).toMatchObject({ template: "visit_booked_at_visit_v1" });
     expect("params" in told ? told.params[5] : null).toBe(`Rs. ${(NATURAL.amount / 100).toLocaleString("en-IN")}`);
+  });
+
+  it("takes a custom piece to fit off the board as the fit is booked, by who booked it, and no one else's", async () => {
+    const heldFor = async (person: string) => {
+      const { id: order = "" } = await aCustomOrder({ person_id: person });
+      const serial = nextSerial();
+      const unit = {
+        code: `MM-TST-${String(serial).padStart(7, "0")}-K`,
+        serial,
+        consumable_code: "custom_order_piece",
+      };
+      const held = { state: "held", place: "central", custom_order_id: order, labelled_at: AT, moved_at: AT };
+      await writeRow("stock_units", { id: crypto.randomUUID(), ...unit, ...held }, {});
+      return order;
+    };
+    const theirs = await heldFor(ROHIT);
+    const other = await heldFor((await aPerson({ name: "Kabir Sood" })).id ?? "");
+    const toFit = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
+        .filter((task) => task.group === "custom_piece_to_fit")
+        .map((task) => task.id)
+        .sort();
+    expect(await toFit()).toEqual([theirs, other].sort());
+
+    expect((await bookFit()).status).toBe(201);
+
+    expect(await toFit()).toEqual([other]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results.filter((exit) => exit.task_group === "custom_piece_to_fit")).toEqual([
+      {
+        ...{ task_group: "custom_piece_to_fit", subject_id: theirs, person_id: ROHIT },
+        ...{ how: "visit_booked", closed_by: "ops@localhost" },
+      },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id !== ROHIT)).toEqual([]);
   });
 
   it("is recorded paid by its UTR, once, with a reference and the client's receipt", async () => {
