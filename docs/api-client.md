@@ -15037,7 +15037,6 @@ Request body:
         "upi_received",
         "custom_order_paid",
         "custom_order_refunded",
-        "advance_link",
         "reschedule_confirmation",
         "cancel_confirmation",
         "visit_cancelled",
