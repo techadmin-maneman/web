@@ -25,7 +25,7 @@ const LATE_MS = 24 * 60 * 60_000;
  * (CRON_STATEMENTS_PER_RUN, scripts/lib/usage-budget.ts). More than a run takes are taken in no order, so one that fails,
  * or holds a thing of its own for good, keeps no other waiting.
  */
-const FILES_PER_RUN = 8;
+const FILES_PER_RUN = 7;
 const MOVES_PER_RUN = 1;
 
 const FROM_MERGES_SINCE = `FROM people m JOIN people k ON k.id = m.merged_into
