@@ -345,9 +345,8 @@
   padding: var(--sp-12) var(--sp-20) var(--sp-20);
 }
 
-/* How often they are serviced, beneath the card's rows. */
+/* How often they are serviced, beneath the card's rows and in line with them. */
 .serviceEvery {
-  padding-inline: var(--sp-20);
   border-block-start: var(--hairline) solid var(--ui-line);
 }
 
