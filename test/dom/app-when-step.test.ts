@@ -149,6 +149,11 @@ describe("the day and time", () => {
     expect(dueRow()?.textContent).toContain(
       copy.dueOn(shortDate(DAY.date), indiaClock(DAY.starts[1]?.starts_at ?? "")),
     );
+    // The due time is the earliest one too, so it is offered once, as the due day.
+    const earliestWords = copy.earliest("", "").replace(/,\s*$/, "");
+    expect(
+      [...page.querySelectorAll("button")].filter((button) => button.textContent.startsWith(earliestWords)),
+    ).toEqual([]);
     // A full due day offers nothing to tap.
     act(() => {
       root.render(step(null, FULL.date));

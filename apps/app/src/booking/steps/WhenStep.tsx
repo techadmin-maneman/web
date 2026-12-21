@@ -85,7 +85,8 @@ export interface LaterDays {
 
 /**
  * "Earliest: Tue 18 Nov, 9:30 am", and beneath it "Due: Fri 28 Nov, 10:00 am" where the day the visit is due on is
- * open, at its first open time in the window offered, else its first open time; each taken at a tap.
+ * open, at its first open time in the window offered, else its first open time; each taken at a tap. Where the two
+ * are the same time, only the due one.
  */
 function Earliest(props: {
   days: readonly Day[];
@@ -101,17 +102,20 @@ function Earliest(props: {
     due === undefined
       ? undefined
       : (firstOpenIn(due, props.offeredWindow) ?? due.starts.find((start) => start.open)?.starts_at);
+  const same = due?.date === earliest.date && dueStart === earliest.start.starts_at;
   return (
     <ListRows className={styles.suggest}>
-      <ListRow
-        icon={GLYPHS.clock}
-        title={copy.earliest(shortDate(earliest.date), indiaClock(earliest.start.starts_at))}
-        meta={copy.tapToChoose}
-        chevron
-        onClick={() => {
-          onChoose(earliest.date, earliest.start.starts_at);
-        }}
-      />
+      {!same && (
+        <ListRow
+          icon={GLYPHS.clock}
+          title={copy.earliest(shortDate(earliest.date), indiaClock(earliest.start.starts_at))}
+          meta={copy.tapToChoose}
+          chevron
+          onClick={() => {
+            onChoose(earliest.date, earliest.start.starts_at);
+          }}
+        />
+      )}
       {due !== undefined && dueStart !== undefined && (
         <ListRow
           icon={CLIENT_ICONS.calendar}
