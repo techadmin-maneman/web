@@ -49,7 +49,7 @@ export interface AdvanceAsked {
  * In SQL, the payment `p` of the advance link `a` that still counts: the one its link was paid by, captured, and
  * nothing of it given back or on its way.
  */
-const KEPT_ADVANCE = `p.kind = 'advance' AND p.razorpay_payment_id = a.razorpay_payment_id AND p.status = 'captured'
+export const KEPT_ADVANCE = `p.kind = 'advance' AND p.razorpay_payment_id = a.razorpay_payment_id AND p.status = 'captured'
   AND ${GIVEN_BACK} = 0`;
 
 /**
@@ -208,12 +208,6 @@ function advanceOffVisit(
 /** At the close of a one visit that fitted nothing: an advance its price was net of is free for the fit to come. */
 export const advanceBackFrom = (db: D1Database, appointmentId: string, at: string) =>
   db.prepare("UPDATE advance_links SET fit_id = NULL, updated_at = ?2 WHERE fit_id = ?1").bind(appointmentId, at);
-
-/** A hold's price less the client's kept advance where the hold is a new first fit's, and the advance it names. */
-export async function heldNetOf(db: D1Database, personId: string, price: Price, firstFit: boolean) {
-  const advance = firstFit ? await unusedAdvanceOf(db, personId) : null;
-  return { price: lessAdvance(price, advance), advanceLinkId: advance?.id ?? null };
-}
 
 /**
  * An advance link for the client's recommended hair system, priced on the day in their city, asked of Razorpay and

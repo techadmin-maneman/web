@@ -412,6 +412,30 @@ describe("POST /api/holds", () => {
     expect(await second.json()).toMatchObject({ price: { amount: 3_000_000 } });
   });
 
+  // The advance is refundable whatever the notice, so it is never kept as a late charge: it goes with the fit moved late
+  // to the one booked in its place.
+  it("holds a first fit moved late net of the advance it carries", async () => {
+    await env.DB.prepare(
+      "INSERT INTO ops_settings (name, value, set_by, set_at) VALUES ('late_change_charge', ?1, 'ops', ?2)",
+    )
+      .bind(
+        JSON.stringify({ consultation: "nothing", first_fit: "visit", service: "visit", replacement: "visit" }),
+        NOW.toISOString(),
+      )
+      .run();
+    const lead = await client(true);
+    await essential();
+    const fit = await visit(lead.id, "first_fit", "scheduled", "2026-09-22T03:30:00.000Z", IMRAN);
+    const { advance } = await anAdvance({ person_id: lead.id, fit_id: fit, amount_ex_gst: 600_000, gst_percent: 0 });
+    const moved = { type: "first_fit", tier: "essential", date: "2026-09-24", window: "morning", moving: fit } as const;
+    const held = await (await hold(lead, moved)).json<{ id: string }>();
+    expect(held).toMatchObject({ late_change_charge: "visit", price: { amount_ex_gst: 2_400_000, amount: 2_400_000 } });
+    const named = await env.DB.prepare("SELECT advance_link_id, move_kind FROM slot_holds WHERE id = ?1")
+      .bind(held.id)
+      .first();
+    expect(named).toEqual({ advance_link_id: advance.id, move_kind: "replace" });
+  });
+
   // The horizon is ops' to set, 45 days from tomorrow to begin with (docs/decisions/0086-the-next-visit-is-offered.md).
   it("carries a first fit's late fee, and refuses a day past the 45 days from tomorrow", async () => {
     const lead = await client(true);
