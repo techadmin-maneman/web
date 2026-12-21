@@ -10,6 +10,7 @@ import { sha256Hex } from "../../lib/hash.ts";
 import { payAtVisitLess } from "../booking/add-ons.ts";
 import { VISIT_UNDER_WAY } from "../booking/add-ons-on-the-day.ts";
 import type { Asked } from "../booking/demo-to-service.ts";
+import { fitOrderLetGo } from "./fit-approvals.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
 import { addOnsPaid, giveBack, giveBackLink, TAKEN_COLUMNS, type Taken } from "./add-on-refunds.ts";
 import { refundReceipt } from "./refunds.ts";
@@ -179,6 +180,10 @@ async function takenOff(
       ...{ visitId: appointmentId, code, at, removalId },
       part: { amount: unpaidPart, amount_ex_gst: exGst(unpaidPart, row.gst_percent), gst_percent: row.gst_percent },
     }),
+    // A one visit's order made for the fit with it: the client's next pay makes one without it.
+    ...(row.added_from === "booking" && row.one_visit !== null
+      ? [fitOrderLetGo(db, { visitId: appointmentId, removalId, at })]
+      : []),
   ]);
   return (taken?.results.length ?? 0) > 0;
 }

@@ -6,6 +6,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { fitPaid, payForFit } from "../../../src/domain/money/fit-approvals.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { aPerson } from "../fixtures/index.ts";
@@ -133,6 +134,26 @@ describe("add-ons on a consultation and fit, at the visit", () => {
     expect(payments.made.links).toEqual([]);
     expect(await linkRow()).toBeNull();
     expect(await removedAt()).toEqual([NOW.toISOString(), NOW.toISOString()]);
+  });
+
+  it("taken off after the client went to pay let the order for them go, so it pays the fit only", async () => {
+    const payments = createStubPayments();
+    const job = await oneVisit({ payments }, { payBeforeFit: true });
+    await dyeSet();
+    await bookedWithDye();
+    await job.workTo("piece");
+    await job.post(`/api/tech/jobs/${JOB}/fit-approval`, { product: NATURAL.tier }, "event-ask-01");
+    const given = { appointmentId: JOB, personId: PERSON, now: NOW };
+    const before = await payForFit(env.DB, payments, given);
+    expect(before).toMatchObject({ kind: "pay", amount: NATURAL.amount + 130_000 });
+    expect((await job.remove(`/api/tech/jobs/${JOB}/add-ons/dye`)).status).toBe(204);
+
+    // A payment on the order with dye in it is not the fit's: it is kept for ops to give back.
+    const oldOrder = typeof before === "object" && before.kind === "pay" ? before.orderId : "";
+    const late = { appointmentId: JOB, orderId: oldOrder, razorpayPaymentId: "pay_old", paidAt: NOW.toISOString() };
+    expect(await fitPaid(env.DB, late, NOW)).toBe("off_its_order");
+    const after = await payForFit(env.DB, payments, given);
+    expect(after).toMatchObject({ kind: "pay", amount: NATURAL.amount + 50_000 });
   });
 
   it("show on the client's approval each on its own line, inside the price they pay", async () => {
