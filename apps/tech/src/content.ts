@@ -963,7 +963,10 @@ export const steps = localised({
     paid: "paid",
     notPaid: "sent · not paid",
     remove: "Remove",
+    removing: "Removing…",
     removeOne: (name: string) => `Remove ${inLine(name)}`,
+    /** Said once it has gone: "Dye is off the visit." */
+    takenOff: (name: string) => `${name} is off the visit.`,
     resend: "Resend",
     resendOne: (name: string) => `Resend the link for ${inLine(name)}`,
     sure: {

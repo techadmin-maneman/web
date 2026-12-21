@@ -130,8 +130,22 @@ test("Remove asks once, saying what goes back, and Keep it sends nothing", async
   await expect(sureOf(page)).toHaveCount(0);
   expect(written(fake, "DELETE")).toEqual([]);
 
+  // Held on its way, so what the row says while it goes can be seen.
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route(`**/api/tech/jobs/${JOB_ID}/add-ons/${DYE.code}`, async (route) => {
+    await held;
+    await route.fallback();
+  });
   await page.getByRole("button", { name: copy.removeOne(DYE.name) }).click();
   await sureOf(page).getByRole("button", { name: copy.sure.yes }).click();
+  const removing = page.getByRole("button", { name: copy.removeOne(DYE.name) });
+  await expect(removing).toHaveText(copy.removing);
+  await expect(removing).toHaveAttribute("aria-busy", "true");
+  letGo();
+  await expect(page.getByRole("status").filter({ hasText: copy.takenOff(DYE.name) })).toBeVisible();
   await expect(page.getByRole("button", { name: copy.removeOne(DYE.name) })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   expect(written(fake, "DELETE").map((write) => write.path)).toEqual([

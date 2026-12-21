@@ -59,6 +59,7 @@
     "Keep it": "रहने दें",
     "Ops will be told.": "ऑप्स को बताया जाएगा।",
     "Remove": "हटाएँ",
+    "Removing…": "हटा रहे हैं…",
     "Take it off": "हटा दें",
     "The client accepts the price in their app before you start it.": "शुरू करने से पहले क्लाइंट अपने ऐप में कीमत मंज़ूर करते हैं।",
     "This can’t be added now. Ops can help.": "इसे अभी नहीं जोड़ा जा सकता। ऑप्स मदद कर सकते हैं।",
@@ -651,6 +652,10 @@
     {
       "match": "^Take (.+) off the visit\\?$",
       "hi": "$1 को विज़िट से हटाएँ?"
+    },
+    {
+      "match": "^(.+) is off the visit\\.$",
+      "hi": "$1 विज़िट से हटा दिया गया।"
     },
     {
       "match": "^(\\d+)\\sto\\s(\\d+)\\sdays\\.$",

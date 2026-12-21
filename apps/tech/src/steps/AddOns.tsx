@@ -167,10 +167,11 @@ function sureBody(addOn: AddedAddOn): string {
 function AddedRow(props: {
   readonly addOn: AddedAddOn;
   readonly busy: boolean;
+  readonly removing: boolean;
   readonly onResend: () => void;
   readonly onRemove: () => void;
 }) {
-  const { addOn, busy } = props;
+  const { addOn, busy, removing } = props;
   return (
     <ListRow
       icon={ICONS.tick}
@@ -183,8 +184,14 @@ function AddedRow(props: {
               {copy.resend}
             </TextButton>
           )}
-          <TextButton tone="plain" aria-label={copy.removeOne(addOn.name)} disabled={busy} onClick={props.onRemove}>
-            {copy.remove}
+          <TextButton
+            tone="plain"
+            aria-label={copy.removeOne(addOn.name)}
+            busy={removing}
+            disabled={busy && !removing}
+            onClick={props.onRemove}
+          >
+            {removing ? copy.removing : copy.remove}
           </TextButton>
         </span>
       }
@@ -196,6 +203,8 @@ function AddedRow(props: {
 function useCalls(jobId: string, readAgain: () => void) {
   const [problem, setProblem] = useState<Failed | null>(null);
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
+  // The one being taken off, whose Remove says so until the answer comes.
+  const [removing, setRemoving] = useState<string | null>(null);
   const [busy, once] = useOneAtATime();
   const say = (words: string) => {
     setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
@@ -213,8 +222,10 @@ function useCalls(jobId: string, readAgain: () => void) {
     });
   const takeOff = (addOn: AddedAddOn) =>
     once(async () => {
+      setRemoving(addOn.code);
       const answer = await api.removeAddOn(jobId, addOn.code);
-      if (!answer.ok) say(copy.failed[failedOf(answer) === "offline" ? "offline" : "unknown"]);
+      setRemoving(null);
+      say(answer.ok ? copy.takenOff(addOn.name) : copy.failed[failedOf(answer) === "offline" ? "offline" : "unknown"]);
       readAgain();
     });
   const resend = (addOn: AddedAddOn) =>
@@ -227,7 +238,7 @@ function useCalls(jobId: string, readAgain: () => void) {
       } else if (answer.code === "rate_limited") say(payment.failed.rate_limited);
       else say(answer.code === "offline" ? payment.failed.offline : payment.failed.unknown);
     });
-  return { busy, problem, setProblem, said, add, takeOff, resend };
+  return { busy, removing, problem, setProblem, said, add, takeOff, resend };
 }
 
 /** Remove, asked once as the change of a demo is: for good, and what goes back or closes. */
@@ -281,6 +292,7 @@ function OnTheVisit({ job }: { readonly job: Job }) {
             key={addOn.code}
             addOn={addOn}
             busy={calls.busy}
+            removing={calls.removing === addOn.code}
             onResend={() => void calls.resend(addOn)}
             onRemove={() => {
               setTaking(addOn);
