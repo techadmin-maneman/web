@@ -237,7 +237,8 @@ async function refusedFields(db: D1Database, place: StockPlace, change: PlaceCha
     fields.push("parent_id");
   }
   const closing = change.active === false && place.active;
-  if (closing && (!(await mayClose(db, place)) || (await awaitedAt(db, place.id)))) fields.push("active");
+  if (closing && !(await mayClose(db, place))) fields.push("active");
+  else if (closing && (await awaitedAt(db, place.id))) fields.push("active", "awaited");
   const reopened = change.active === true && !place.active;
   if (reopened && (place.kind === "kit" || (await parentFor(db, place.parentId ?? "", place.kind)) === null)) {
     fields.push("active");
@@ -301,7 +302,7 @@ export async function changePlace(
     // An order was drafted to the place after `awaitedAt` read it: the write left it neither open nor closed, which
     // fails the batch whole, and nothing is written.
     if (!failedNotNullOn(error, "stock_places.active")) throw error;
-    return refusal("invalid_request", closing ? ["active"] : ["delivery_address"]);
+    return refusal("invalid_request", closing ? ["active", "awaited"] : ["delivery_address"]);
   }
   return { ok: true, id };
 }

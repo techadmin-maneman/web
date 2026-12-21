@@ -29259,7 +29259,7 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock, with an open place under it or an order still to be delivered to it, or one under a closed place, or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to */
+                /** @description invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to */
                 400: {
                     headers: {
                         [name: string]: unknown;

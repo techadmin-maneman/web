@@ -462,7 +462,19 @@ describe("where an order is delivered", () => {
     await ordered(room);
     expect((await addressed(null)).status).toBe(400);
     const closing = await job.opsPost(`/api/stock/places/${room}`, { active: false });
-    expect((await fieldsOf(closing)).fields).toEqual(["active"]);
+    expect((await fieldsOf(closing)).fields).toEqual(["active", "awaited"]);
+  });
+
+  it("keeps a place open when an order is drafted to it after the close read none waiting", async () => {
+    await addressed(ROOM_ADDRESS);
+    const drafted = racedBy(() => ordered(room));
+    expect(await changePlace(drafted, room, { active: false }, WRITTEN)).toEqual({
+      ok: false,
+      code: "invalid_request",
+      fields: ["active", "awaited"],
+    });
+    const kept = await env.DB.prepare("SELECT active FROM stock_places WHERE id = ?1").bind(room).first();
+    expect(kept).toEqual({ active: 1 });
   });
 
   it("changes before approval by whoever drafts, after it only by one who approves, and never once cancelled", async () => {

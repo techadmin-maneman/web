@@ -180,7 +180,7 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
           words={copy.closing}
           send={() => stockApi.changeStockPlace(place.id, { active: false })}
           refusal={(code, fields) =>
-            fields.includes("active") ? copy.closing.awaited : errorText(copy.errors, { code })
+            fields.includes("awaited") ? copy.closing.awaited : errorText(copy.errors, { code, fields })
           }
           onDeleted={props.onChanged}
         />

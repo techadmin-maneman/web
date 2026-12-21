@@ -494,13 +494,25 @@ test("keeps a stockroom's address while an order is still to arrive there", asyn
 test("keeps a stockroom open while an order is still to arrive there", async ({ page }) => {
   await open(page, {
     "GET /api/stock": json(addressed),
-    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["active"]),
+    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["active", "awaited"]),
   });
   const record = await roomRecord(page);
   await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
   await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
   await expect(record).toContainText(stockPlaces.closing.awaited);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps a stockroom open while it still holds stock, and says to empty it", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(addressed),
+    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["active"]),
+  });
+  const record = await roomRecord(page);
+  await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
+  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
+  await expect(record).toContainText(stockPlaces.errors.active);
+  await expect(record).not.toContainText(stockPlaces.closing.awaited);
 });
 
 const SENT = {
