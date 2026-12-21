@@ -48,7 +48,7 @@ const AVAILABILITY: Availability = {
   type: "service",
   service: { tier: "standard", name: "Service visit", minutes: 90 },
   price: PRICE,
-  dye: null,
+  add_ons: [],
   change_notice_hours: 24,
   opens: DAY.date,
   last: FULL.date,

@@ -65,8 +65,8 @@ export interface Wanted {
   readonly type: BookableType;
   readonly tier?: string;
   readonly oneVisit?: true;
-  /** Dye with the visit: its minutes join the starts' room and the time held, its price the amount. */
-  readonly dye?: true;
+  /** Add-ons with the visit, by code: their minutes join the starts' room and the time held, their prices the amount. */
+  readonly addOns?: readonly string[];
 }
 
 /** A service's code, where one is named, and the visit moved, where there is one, as a query or a body takes them. */
@@ -181,7 +181,7 @@ export const api = {
         ...serviceOf(wanted, moving),
         ...(from === undefined ? {} : { from }),
         ...(wanted.oneVisit === true ? { one_visit: "true" as const } : {}),
-        ...(wanted.dye === true ? { dye: "true" as const } : {}),
+        ...(wanted.addOns === undefined || wanted.addOns.length === 0 ? {} : { add_ons: wanted.addOns.join(",") }),
       },
     }),
   /** The start the client chose, on `date` (docs/decisions/0210-booking-by-start-time.md). */
@@ -192,7 +192,7 @@ export const api = {
         date,
         starts_at: startsAt,
         ...(wanted.oneVisit === true ? { one_visit: true } : {}),
-        ...(wanted.dye === true ? { dye: true } : {}),
+        ...(wanted.addOns === undefined || wanted.addOns.length === 0 ? {} : { add_ons: [...wanted.addOns] }),
       },
     }),
   holdById: (id: string) => client.get("/api/holds/{id}", { path: { id } }),

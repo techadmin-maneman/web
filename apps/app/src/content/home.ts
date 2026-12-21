@@ -1,6 +1,6 @@
 // Home (board B) and the tabs beneath every screen, and what a replacement involves.
 
-import { visitLength } from "./common.ts";
+import { addOnNames, visitLength } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const tabs = [
@@ -174,8 +174,8 @@ export const home = {
     labels: { first_fit: "Your first fit", replacement: "Your replacement" },
     /** "Arrives 12–12:30 pm · about 1 hour 30 minutes". */
     arrives: (when: string, minutes: number) => keptWhole(`Arrives ${when} · about ${visitLength(minutes)}`),
-    /** Dye agreed with the visit (docs/decisions/0428-dye.md). */
-    withDye: "With dye",
+    /** Add-ons agreed with the visit (docs/decisions/0428-add-ons.md): "With dye and scalp treatment". */
+    withAddOns: (names: readonly string[]) => keptWhole(`With ${addOnNames(names)}`),
     /** What the visit costs the client now: paid ahead, or nothing. */
     paid: "Paid",
     free: "Free",

@@ -123,7 +123,7 @@ test("Your hair system gives its service visit's price", async ({ page }) => {
     minutes: 90,
     price,
     parts: null,
-    dye: null,
+    add_ons: [],
   };
   const others = me.booking.services.filter((each) => !(each.type === "service" && each.tier === "essential"));
   const body = { ...me, booking: { ...me.booking, services: [...others, essential] } };

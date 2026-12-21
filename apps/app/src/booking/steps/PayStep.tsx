@@ -25,7 +25,7 @@ import { paysNothing } from "../pay.ts";
 import styles from "../booking.module.css";
 import { Frame, LastMinute, LateFee, minutesAndSeconds, useHoldLeft, type StepAt } from "./shared.tsx";
 import { OneVisitPayment } from "./OneVisitPayment.tsx";
-import { DyeParts } from "./DyeChoice.tsx";
+import { AddOnParts } from "./AddOnChoice.tsx";
 import { Fact } from "./Fact.tsx";
 
 /** What the review names: the service booked, or, for a move, the visit moved or its late fee. */
@@ -33,7 +33,12 @@ function itemName(hold: Hold, moving: MoveTerms | undefined): string {
   const what = hold.one_visit ? ONE_VISIT : hold.service.name;
   if (moving?.cost === "free") return change.moveItem(what);
   if (moving?.cost === "late_fee") return change.lateFeeItem(what);
-  return hold.dye === null ? what : booking.pay.withDye(what);
+  return hold.add_ons.length === 0
+    ? what
+    : booking.pay.withAddOns(
+        what,
+        hold.add_ons.map((addOn) => addOn.name),
+      );
 }
 
 /** What Pay says: what is paid, or, with nothing to pay, what is confirmed. */
@@ -220,7 +225,7 @@ function PriceFacts({ hold, moving }: { hold: Hold; moving: MoveTerms | undefine
   const kept = moving === undefined ? null : carriedOver(moving);
   return (
     <>
-      {hold.dye !== null && <DyeParts hold={hold} dye={hold.dye} />}
+      {hold.add_ons.length > 0 && <AddOnParts hold={hold} />}
       {hold.credit !== null && <Fact name={copy.credit.used}>{copy.credit.remaining(hold.credit.remaining)}</Fact>}
       {kept !== null && free ? (
         <Fact name={copy.payment}>{kept}</Fact>
@@ -250,8 +255,8 @@ function HeldFacts(props: {
     <dl className={styles.facts}>
       <Fact name={copy.visit}>
         <span>{itemName(hold, props.moving)}</span>
-        {/* A first fit takes the morning, and dye makes a visit longer: how long, as its service says. */}
-        {(hold.type === "first_fit" || hold.dye !== null) && props.moving === undefined && (
+        {/* A first fit takes the morning, and add-ons make a visit longer: how long, as its service says. */}
+        {(hold.type === "first_fit" || hold.add_ons.length > 0) && props.moving === undefined && (
           <span className={styles.factNote}>{booking.length(hold.service.minutes)}</span>
         )}
       </Fact>

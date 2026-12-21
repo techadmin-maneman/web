@@ -150,15 +150,19 @@ function useAnswers(visitId: string) {
 }
 
 /**
- * What the price is made of, above Approve and pay: the hair system, the code off it, and the service visit; and dye
- * booked with the visit, on its own line.
+ * What the price is made of, above Approve and pay: the hair system, the code off it, and the service visit; and each
+ * add-on booked with the visit, on its own line.
  */
-function Parts({ parts, dye }: { parts: PriceParts; dye: Approval["dye"] }) {
+function Parts({ parts, addOns }: { parts: PriceParts; addOns: Approval["add_ons"] }) {
   return (
     <div>
       <p className={styles.panelNote}>{booking.service.hairSystemPart(rupees(parts.hair_system.amount))}</p>
       <p className={styles.panelNote}>{booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}</p>
-      {dye !== null && <p className={styles.panelNote}>{booking.service.dyePart(rupees(dye.amount))}</p>}
+      {addOns.map((addOn) => (
+        <p key={addOn.code} className={styles.panelNote}>
+          {booking.service.addOnPart(addOn.name, rupees(addOn.price.amount))}
+        </p>
+      ))}
     </div>
   );
 }
@@ -188,7 +192,9 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
           onSending={setCodeSending}
         />
       )}
-      {price !== null && price.amount > 0 && shown.parts !== null && <Parts parts={shown.parts} dye={shown.dye} />}
+      {price !== null && price.amount > 0 && shown.parts !== null && (
+        <Parts parts={shown.parts} addOns={shown.add_ons} />
+      )}
       {price === null ? (
         <p className={styles.panelLine}>{copy.unpriced}</p>
       ) : (

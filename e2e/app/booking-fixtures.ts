@@ -184,7 +184,7 @@ export async function holdAs(page: Page, terms: Hold): Promise<() => Hold> {
       moves_visit_id: null,
       credit: null,
       discount: null,
-      dye: null,
+      add_ons: [],
       ...terms,
     };
     return route.fulfill({ status: 201, json: last });

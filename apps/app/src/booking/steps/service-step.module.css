@@ -86,24 +86,24 @@
   color: var(--ink-500);
 }
 
-/* Dye under the visit chosen (./DyeChoice.tsx): a box edged in the line, in the ink once ticked, as a chosen card is;
-   its words across the box, the price on the name's line. */
-.dye {
+/* Each add-on under the visit chosen (./AddOnChoice.tsx): a box edged in the line, in the ink once ticked, as a chosen
+   card is; its words across the box, the price on the name's line. */
+.addOn {
   margin-top: var(--sp-12);
   padding: var(--sp-16);
   border: var(--hairline) solid var(--line-200);
 }
 
-.dyeOn {
+.addOnOn {
   padding: calc(var(--sp-16) - var(--rule-strong) + var(--hairline));
   border: var(--rule-strong) solid var(--ink-900);
 }
 
-.dyeLine > :last-child {
+.addOnLine > :last-child {
   flex: 1;
 }
 
-.dyeWords {
+.addOnWords {
   display: flex;
   justify-content: space-between;
   gap: var(--sp-12);

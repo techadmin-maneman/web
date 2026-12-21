@@ -33,7 +33,7 @@ import { ConfirmedStep, ExpiredStep, WaitStep } from "./steps/OutcomeSteps.tsx";
 import { LoadingStep, moveLine, stepOf, TITLE_ID } from "./steps/shared.tsx";
 import { PayStep } from "./steps/PayStep.tsx";
 import { ServiceStep, type Recommended, type SheetService, wantedOf } from "./steps/ServiceStep.tsx";
-import type { DyeTicked } from "./steps/DyeChoice.tsx";
+import type { AddOnsTicked } from "./steps/AddOnChoice.tsx";
 import { MadeToOrderStep } from "./steps/MadeToOrderStep.tsx";
 import { TierStep } from "./steps/TierStep.tsx";
 import { WhenStep } from "./steps/WhenStep.tsx";
@@ -49,11 +49,11 @@ function onlyOne(type: BookableType, services: readonly SheetService[], moving: 
 }
 
 /**
- * Whether the visit is picked first: a new one with more than one service open to it, or with dye on offer, where dye
- * is ticked onto it; anything else books the one there is.
+ * Whether the visit is picked first: a new one with more than one service open to it, or with add-ons on offer, which
+ * are ticked onto it; anything else books the one there is.
  */
 const picksFirst = (services: readonly SheetService[], moving: MoveTerms | undefined) =>
-  moving === undefined && (services.length > 1 || services.some((service) => service.dye !== null));
+  moving === undefined && (services.length > 1 || services.some((service) => service.add_ons.length > 0));
 
 /** The day and window a visit is offered on: the sheet opens on its first open start in that window. */
 export interface Offered {
@@ -273,7 +273,7 @@ function BeforeTheDays(props: {
   picked: SheetService | null;
   recommended: Recommended | undefined;
   address: Address | null;
-  dye: DyeTicked;
+  addOns: AddOnsTicked;
   onPick: (service: SheetService) => void;
   onPicked: () => void;
   onAddressSaved: () => void;
@@ -295,7 +295,7 @@ function BeforeTheDays(props: {
             services={props.services}
             chosen={props.picked}
             onChoose={props.onPick}
-            dye={props.dye}
+            addOns={props.addOns}
             onNext={props.onPicked}
             onClose={props.onClose}
           />
@@ -308,7 +308,7 @@ function BeforeTheDays(props: {
           chosen={props.picked}
           recommended={props.recommended}
           onChoose={props.onPick}
-          dye={props.dye}
+          addOns={props.addOns}
           onNext={props.onPicked}
           onClose={props.onClose}
         />
@@ -411,7 +411,7 @@ export function BookingSheet({ type, services = [], tier, recommended, moving, f
           picked={picked}
           recommended={recommended}
           address={address}
-          dye={sheet.dye}
+          addOns={sheet.addOns}
           onPick={setPicked}
           onPicked={() => {
             setProblem(null);

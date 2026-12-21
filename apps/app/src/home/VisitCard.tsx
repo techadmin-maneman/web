@@ -287,7 +287,7 @@ export function VisitCard({
         <Fact icon={GLYPHS.clock}>
           {begun ? whenText(visit) : home.next.arrives(arrivalHours(visit), visit.length_minutes)}
         </Fact>
-        {visit.dye && <Fact icon={ICONS.plus}>{home.next.withDye}</Fact>}
+        {visit.add_ons.length > 0 && <Fact icon={ICONS.plus}>{home.next.withAddOns(visit.add_ons)}</Fact>}
         {(oneVisit !== null || visit.type === "first_fit" || visit.type === "replacement") && (
           <Fact icon={CLIENT_ICONS.layers}>{oneVisit === null ? visitTitle(visit) : what}</Fact>
         )}

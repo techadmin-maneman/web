@@ -1,7 +1,7 @@
 // Booking and changing a visit: the sheet's steps, a note to the technician, a dispute.
 
 import { GUARANTEE } from "@maneman/web-kit/guarantee";
-import { visitLength } from "./common.ts";
+import { visitAndAddOns, visitLength } from "./common.ts";
 import { PAID_IN, TOLD_WHEN_BOOKED } from "./home.ts";
 import { REFUND_TAKES } from "./payments.ts";
 import { VISIT_PHOTOS } from "./profile.ts";
@@ -27,13 +27,12 @@ export const booking = {
     /** A first fit's or a replacement's parts, beneath its price: "Hair patch Rs. 25,000", "Service visit Rs. 1,200". */
     hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
-    /** Dye booked with a consultation and fit, beneath the fit's parts: "Dye Rs. 800". */
-    dyePart: (amount: string) => keptWhole(`Dye ${amount}`),
+    /** An add-on booked with a consultation and fit, beneath the fit's parts: "Dye Rs. 800". */
+    addOnPart: (name: string, amount: string) => keptWhole(`${name} ${amount}`),
     continue: "Continue",
-    /** Dye, ticked onto the visit chosen above it: "Dye", "30 min more". */
+    /** Add-ons, each ticked onto the visit chosen above them, by its name: "Dye", "30 min more". */
     addToVisit: "Add to your visit",
-    dye: "Dye",
-    dyeMinutes: (minutes: number) => keptWhole(`${String(minutes)} min more`),
+    addOnMinutes: (minutes: number) => keptWhole(`${String(minutes)} min more`),
   },
   /**
    * A replacement's choice of hair system (design/client-redesign, "Choose your next hair system"; ADR 0253): keep the
@@ -215,9 +214,8 @@ export const booking = {
     guarantee: GUARANTEE,
     // A free consultation has no payment.
     free: "Free",
-    /** The visit held with dye: "Service visit and dye"; dye's own price on its own line, "Dye". */
-    withDye: (visit: string) => keptWhole(`${visit} and dye`),
-    dye: "Dye",
+    /** The visit held with add-ons: "Service visit and dye"; each add-on's price on its own line, by its name. */
+    withAddOns: (visit: string, names: readonly string[]) => keptWhole(visitAndAddOns(visit, names)),
     confirm: "Confirm visit",
     // A free service visit covers it.
     credit: {

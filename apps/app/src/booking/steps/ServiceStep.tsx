@@ -11,7 +11,7 @@ import { booking, home, missing, ONE_VISIT, pricesIncludeGst, VISIT_TYPES } from
 import bookingSheet from "../booking.module.css";
 import styles from "./service-step.module.css";
 import { Frame, type StepAt } from "./shared.tsx";
-import { DyeChoice, type DyeTicked } from "./DyeChoice.tsx";
+import { AddOnChoice, type AddOnsTicked } from "./AddOnChoice.tsx";
 
 /** A service the sheet offers: one ops offer, or the consultation and fit in one visit, offered beside the consultation. */
 export type SheetService = OfferedService & { readonly oneVisit?: true };
@@ -29,11 +29,8 @@ export const oneVisitService = (offer: NonNullable<Me["booking"]["one_visit"]>):
   minutes: offer.minutes,
   price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 },
   parts: null,
-  // Dye's price is paid with the fit, and told only after the consultation, as the fit's is.
-  dye:
-    offer.dye_minutes === null
-      ? null
-      : { minutes: offer.dye_minutes, price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 } },
+  // An add-on's price is paid with the fit, and told only after the consultation, as the fit's is.
+  add_ons: offer.add_ons.map((addOn) => ({ ...addOn, price: { amount: 0, amount_ex_gst: 0, gst_percent: 0 } })),
   oneVisit: true,
 });
 
@@ -41,10 +38,11 @@ export const oneVisitService = (offer: NonNullable<Me["booking"]["one_visit"]>):
  * What the sheet asks the API for, for a service chosen: a one visit names no hair system, and the API holds it as the
  * first the console offers.
  */
-export const wantedOf = (service: SheetService, dyed = false): Wanted => {
-  const dye = dyed && service.dye !== null ? { dye: true as const } : {};
-  if (service.oneVisit === true) return { type: service.type, oneVisit: true, ...dye };
-  return { type: service.type, tier: service.tier, ...dye };
+export const wantedOf = (service: SheetService, ticked: readonly string[] = []): Wanted => {
+  const offered = ticked.filter((code) => service.add_ons.some((addOn) => addOn.code === code));
+  const addOns = offered.length === 0 ? {} : { addOns: offered };
+  if (service.oneVisit === true) return { type: service.type, oneVisit: true, ...addOns };
+  return { type: service.type, tier: service.tier, ...addOns };
 };
 
 /** The heading a service is listed under: its kind, the one visit's the consultation it begins as. */
@@ -99,8 +97,8 @@ export function ServiceStep(props: {
   /** The hair system the consultation recommended, and who recommended it; marked beside its name. */
   recommended?: Recommended;
   onChoose: (service: SheetService) => void;
-  /** Dye ticked onto the visit chosen, where it is offered with it. */
-  dye: DyeTicked;
+  /** Add-ons ticked onto the visit chosen, where it is offered with some. */
+  addOns: AddOnsTicked;
   onNext: () => void;
 }) {
   const copy = booking.service;
@@ -169,7 +167,7 @@ export function ServiceStep(props: {
           </div>
         </div>
       ))}
-      <DyeChoice chosen={props.chosen} {...props.dye} />
+      <AddOnChoice chosen={props.chosen} {...props.addOns} />
     </Frame>
   );
 }
