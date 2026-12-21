@@ -35,9 +35,9 @@ export const TEMPLATES = {
   // order numbered {{2}}, under reference {{7}}.
   custom_order_paid_v1:
     "Hi {{1}}, thank you: payment received.\n{{6}} for your custom hair patch, order {{2}} (ref {{7}}).",
-  // A custom order refunded in full, through Razorpay or by hand: {{6}} for the order numbered {{2}}, to {{8}}.
+  // A custom order refunded in full, through Razorpay or by hand: {{6}} to {{8}}, for the order numbered {{2}}.
   custom_order_refunded_v1:
-    "Hi {{1}}, your refund is on its way.\nWe've refunded {{6}} for your custom hair patch, order {{2}}, to your {{8}}.",
+    "Hi {{1}}, your refund is on its way.\nWe've refunded {{6}} to your {{8}} for order {{2}}, your custom hair patch.",
   // A payment link ops made (docs/decisions/0300-payment-links-on-whatsapp.md): {{2}} the amount, {{3}} what it pays
   // for, {{4}} until when, {{5}} our address for it, which the approved template draws as its button.
   payment_link_v1: "Hi {{1}}, here's your payment link.\n{{2}} for your {{3}}. Pay by {{4}}: {{5}}",

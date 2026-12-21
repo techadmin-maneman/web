@@ -27,10 +27,10 @@ describe("the templates submitted to WhatsApp", () => {
     }
   });
 
-  it("neither start nor end on a variable, nor have two side by side, which WhatsApp refuses", () => {
+  it("neither start nor end on a variable, a last full stop after it included, nor have two side by side, which WhatsApp refuses", () => {
     for (const template of WRITTEN) {
       expect(template.body, template.name).not.toMatch(/^\{\{\d+\}\}/);
-      expect(template.body, template.name).not.toMatch(/\{\{\d+\}\}$/);
+      expect(template.body, template.name).not.toMatch(/\{\{\d+\}\}[\s.!?।]*$/);
       expect(template.body, template.name).not.toMatch(/\}\}\s*\{\{/);
     }
   });
