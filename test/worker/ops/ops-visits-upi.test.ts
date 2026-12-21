@@ -103,6 +103,26 @@ describe("a paid visit booked while online payment is off", () => {
     expect(await again.json()).toMatchObject({ error: { code: "already_paid" } });
   });
 
+  it("takes the UPI to record off the board once recorded, by whoever recorded it", async () => {
+    await bookFit();
+    const visit = (await env.DB.prepare("SELECT appointment_id FROM slot_holds").first<string>("appointment_id")) ?? "";
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(visit).run();
+
+    expect((await post(`/api/visits/${visit}/upi-payment`, { utr: "412345678921" })).status).toBe(200);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "upi_due",
+        subject_id: visit,
+        person_id: ROHIT,
+        how: "payment_recorded",
+        closed_by: "ops@localhost",
+      },
+    ]);
+  });
+
   it("is refunded by UPI from the bank, not through Razorpay: the console's refund is refused with that said", async () => {
     await bookFit();
     const visit = (await env.DB.prepare("SELECT appointment_id FROM slot_holds").first<string>("appointment_id")) ?? "";

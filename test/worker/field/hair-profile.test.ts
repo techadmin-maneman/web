@@ -3,7 +3,7 @@
 // carries them. None of it reaches FSM, a log line or the audit log. NOW is Monday 21 September 2026, 12 noon in
 // India; the visit is today at 13:00. Every name and number is made up.
 
-import { aGenericFirstFit, aHairProfile } from "../fixtures/index.ts";
+import { aGenericFirstFit, aHairProfile, aVisit } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
@@ -488,6 +488,29 @@ describe("the client's page in the console", () => {
     expect(audit).toMatchObject({ actor: "ops@localhost", subject_kind: "person", subject_id: PERSON });
     const everyEntry = JSON.stringify((await env.DB.prepare("SELECT * FROM audit_log").all()).results);
     for (const word of ["Psoriasis", SKIN, "minoxidil"]) expect(everyEntry).not.toContain(word);
+  });
+
+  it("takes a fit's hair details off the board once corrected whole, by the member of staff", async () => {
+    const job = await working("consultation");
+    const { id: fit = "" } = await aVisit({
+      person_id: PERSON,
+      type: "first_fit",
+      window_start: "2026-09-24T04:00:00.000Z",
+    });
+
+    expect((await job.opsPost(CONSOLE, await fromOps(FIT, null))).status).toBe(200);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "fit_details_missing",
+        subject_id: fit,
+        person_id: PERSON,
+        how: "other",
+        closed_by: "ops@localhost",
+      },
+    ]);
   });
 
   it("records a first profile where none was taken, its history with it", async () => {

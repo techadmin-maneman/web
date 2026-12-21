@@ -303,12 +303,14 @@ export function registerOpsAttribution(app: App): void {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
     const body = c.req.valid("json");
-    await setHeardFrom(c.env.DB, {
-      ...changeOf(c),
-      personId: id,
-      heardFrom: body.heard_from,
-      other: body.heard_from_other ?? null,
-    });
+    await clearingTasks(c, { person: id, how: "other" }, () =>
+      setHeardFrom(c.env.DB, {
+        ...changeOf(c),
+        personId: id,
+        heardFrom: body.heard_from,
+        other: body.heard_from_other ?? null,
+      }),
+    );
     return c.body(null, 204);
   });
 

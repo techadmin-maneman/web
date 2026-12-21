@@ -189,6 +189,31 @@ describe("POST /api/clients/{id}/address", () => {
     expect(await groups()).toEqual([]);
   });
 
+  it("writes the Address to confirm's exit, by the member of staff it was given to", async () => {
+    await env.DB.prepare(
+      `INSERT INTO appointments (id, fsm_id, person_id, type, window_start, window_end, status, synced_at,
+         first_seen_at)
+       VALUES (?1, ?1, ?2, 'consultation', '2026-09-23T04:30:00.000Z', '2026-09-23T05:30:00.000Z', 'scheduled', ?3,
+         ?3)`,
+    )
+      .bind(VISIT, PERSON, NOW.toISOString())
+      .run();
+
+    expect((await save(GIVEN)).status).toBe(200);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "address_to_confirm",
+        subject_id: VISIT,
+        person_id: PERSON,
+        how: "other",
+        closed_by: "ops@localhost",
+      },
+    ]);
+  });
+
   it("shows on the client's page who it was given to, and when", async () => {
     await save(GIVEN);
     const record = await (await request(ops, `/api/clients/${PERSON}`)).json<{ address: unknown }>();

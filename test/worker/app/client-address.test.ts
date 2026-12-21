@@ -124,6 +124,25 @@ describe("PATCH /api/profile/address", () => {
     expect(contactSyncs()).toEqual([]);
   });
 
+  it("takes the address a visit to come waited on off the board, as the client's", async () => {
+    await env.DB.prepare(
+      `INSERT INTO appointments (id, fsm_id, person_id, type, status, window_start, window_end, service_city,
+         service_pincode, synced_at)
+       VALUES ('a1', 'a1', 'p1', 'service', 'scheduled', '2026-09-24T06:30:00.000Z', '2026-09-24T08:30:00.000Z',
+         'Gurgaon', '122018', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+
+    expect((await send(client, "PATCH", "/api/profile/address", address)).status).toBe(200);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      { task_group: "address_to_confirm", subject_id: "a1", person_id: "p1", how: "other", closed_by: "client" },
+    ]);
+  });
+
   describe("while a visit is still to come", () => {
     const inDelhi = { ...address, city: "Delhi", pincode: "110017" };
     const pincodeSaved = async () => ((await profile()).address as { pincode: string }).pincode;
