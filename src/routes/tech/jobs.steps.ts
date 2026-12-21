@@ -28,6 +28,7 @@ import { fitsToday } from "../../policy/one-visit.ts";
 import { progressOf } from "../../domain/field/job-card.ts";
 import { type WorkableJob } from "../../domain/field/workable-job.ts";
 import { refuse } from "../../http/errors.ts";
+import { tasksBefore } from "../../http/task-board.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { timeOfUuidV7 } from "../../lib/uuidv7.ts";
 import { noShowWaitEnds } from "../../policy/no-show.ts";
@@ -134,6 +135,12 @@ function registerArrival(app: App): void {
       return c.json({ passed: false, ...answer, wait_ends_at: null, accepted: null }, 200);
     }
 
+    // The arrival takes the visit not begun off this client's board, by this technician.
+    const recordExits = await tasksBefore(c, {
+      person: job.personId,
+      how: "other",
+      by: `technician:${write.technicianId}`,
+    });
     const checkIn: EventInput = { ...write, body: { at: at.toISOString(), distance_m: measured.distanceM } };
     const landing = await landInOrder(
       c.env.DB,
@@ -149,6 +156,7 @@ function registerArrival(app: App): void {
     }
     const landed = await resultOf(c, checkIn, landing);
     if (!landed.ok) return c.json(refusalOf(c, landed), 409);
+    await recordExits();
     await tellOfArrival(c, { personId: job.personId, appointmentId: job.id, arrivedAt: at });
     const waitEndsAt = noShowWaitEnds({ at, receivedAt: now }, job.windowStart, job.type, inputs.noShowWaitMin);
     return c.json({ passed: true, ...answer, wait_ends_at: waitEndsAt.toISOString(), accepted: landed.accepted }, 200);

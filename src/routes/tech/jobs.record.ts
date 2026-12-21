@@ -58,7 +58,7 @@ export type StepBody =
   | { refused: "not_paid" | "own_patch_not_accepted" };
 
 /** The steps that clear tasks of the client's, and how each exit says it went. */
-const CLEARS_TASKS: Partial<Record<JobEventKind, TaskExitHow>> = { outcome: "visit_done" };
+const CLEARS_TASKS: Partial<Record<JobEventKind, TaskExitHow>> = { start: "other", outcome: "visit_done" };
 
 /**
  * What records the tasks a step clears, by this technician: the client's own, and the task of the next visit's client
@@ -81,7 +81,7 @@ async function tasksBeforeStep(c: Ctx, job: WorkableJob, kind: JobEventKind): Pr
  * One in-job step: check it, land it once, and record what it does with the event.
  * What a step keeps of its own, `afterRecorded` does once it has landed, first time
  * or replayed, told which; called again, it changes nothing it kept the first time.
- * A step that closes the visit records each of the client's tasks it cleared, by this technician.
+ * A step that begins or closes the visit records each of the client's tasks it cleared, by this technician.
  */
 export async function step(
   c: Ctx,
