@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0427. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0428. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -242,6 +242,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0402](0402-the-fee-read-from-the-payouts-payments.md) Razorpay's fee, read from the payments in its payout
 - [0415](0415-gst-by-what-is-sold.md) Each visit is taxed as what it sells
 - [0418](0418-app-bookings-get-no-razorpay-texts.md) A visit booked in the app gets no text from Razorpay
+- [0427](0427-free-and-hand-recorded-custom-orders.md) Free custom orders, and their payments and refunds recorded by hand
 
 ### Privacy and accounts
 
@@ -634,9 +635,9 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted |  |
 | [0173](0173-matching-a-client-to-stock.md) | Matching a client to stock | 2026-10-12 | accepted |  |
-| [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
+| [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0427](0427-free-and-hand-recorded-custom-orders.md) |
 | [0175](0175-custom-pieces-reserved.md) | Custom pieces reserved | 2026-10-12 | accepted |  |
-| [0176](0176-custom-order-refunds.md) | Custom order refunds | 2026-10-12 | accepted |  |
+| [0176](0176-custom-order-refunds.md) | Custom order refunds | 2026-10-12 | accepted | [0427](0427-free-and-hand-recorded-custom-orders.md) |
 | [0177](0177-custom-orders-in-the-app.md) | Custom orders in the app | 2026-10-12 | accepted |  |
 | [0178](0178-stock-at-risk.md) | Stock at risk | 2026-10-12 | accepted | [0408](0408-hair-details-missing.md) |
 | [0179](0179-demand-forecast.md) | Demand forecast | 2026-10-12 | accepted |  |
@@ -669,7 +670,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0206](0206-trusted-types-and-a-nonce-per-page.md) | Trusted Types enforced, and a nonce on every page | 2026-10-15 | accepted |  |
 | [0207](0207-closed-chats-archived.md) | Closed Care threads are archived out of D1 | 2026-10-15 | accepted |  |
 | [0208](0208-the-console-redesigned.md) | The console redesigned: work first, Settings in one place, and two themes | 2026-10-15 | accepted | [0225](0225-the-console-on-a-desk-and-a-phone.md), [0301](0301-the-console-look-to-the-22-november-redesign.md), [0318](0318-care-team-beside-messages.md) |
-| [0209](0209-paid-at-the-visit-by-upi.md) | Paid at the visit by UPI, while online payment is off | 2026-10-15 | accepted | [0257](0257-razorpay-only.md) |
+| [0209](0209-paid-at-the-visit-by-upi.md) | Paid at the visit by UPI, while online payment is off | 2026-10-15 | accepted | [0257](0257-razorpay-only.md), [0427](0427-free-and-hand-recorded-custom-orders.md) |
 | [0210](0210-booking-by-start-time.md) | Booking by start time | 2026-10-18 | accepted | [0223](0223-reach-from-home.md), [0287](0287-a-start-googles-drive-refused-is-not-offered.md), [0289](0289-who-takes-a-visit.md), [0290](0290-allotted-the-evening-before.md), [0370](0370-the-site-books-only-a-start-time.md) |
 | [0211](0211-packages.md) | Packages | 2026-10-18 | accepted | [0348](0348-a-replacement-is-a-new-hair-system.md), [0361](0361-prices-after-the-consultation.md) |
 | [0212](0212-editing-in-place.md) | Editing in place | 2026-10-18 | accepted | [0313](0313-the-settings-screens-to-the-22-november-redesign.md), [0314](0314-change-everywhere-and-forms-in-a-grid.md) |
@@ -886,3 +887,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0424](0424-a-city-with-no-pincode.md) | A person's city, and a place on the waitlist with no pincode | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
 | [0425](0425-clients-who-wear-their-own-hair-patch.md) | Clients who wear their own hair patch | 2026-12-20 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |
 | [0426](0426-the-marketing-page.md) | The Marketing page, and the site's visits from GA4 | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
+| [0427](0427-free-and-hand-recorded-custom-orders.md) | Free custom orders, and their payments and refunds recorded by hand | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |
