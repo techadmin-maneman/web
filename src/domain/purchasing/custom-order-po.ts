@@ -2,7 +2,7 @@
 // or added as ops add one, then a purchase order of its own to its supplier, one piece at the supplier's price, whose
 // line names the custom order, at the GST the supplier charges on what it lists. It is drafted, and approved and sent
 // as any order is (./purchase-orders.ts). Drafted once: a second word of the same payment finds the order drafted
-// already.
+// already, and an order cancelled while its stock code was found is not drafted at all.
 
 import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { drawnNumbers, freshNumber } from "../../lib/references.ts";
@@ -83,7 +83,7 @@ export async function draftCustomOrderPo(db: D1Database, orderId: string, writte
         `INSERT INTO purchase_orders (id, number, supplier_id, currency, state, expected_on, note, drafted_by, drafted_at,
            updated_at)
          SELECT ?1, ${freshNumber("purchase_orders", "?9")}, ?2, ?3, 'drafted', ?4, ?5, ?6, ?7, ?7
-         WHERE NOT EXISTS (SELECT 1 FROM custom_orders WHERE id = ?8 AND po_id IS NOT NULL)`,
+         WHERE EXISTS (SELECT 1 FROM custom_orders WHERE id = ?8 AND po_id IS NULL AND state = 'paid')`,
       )
       .bind(
         poId,
@@ -105,7 +105,7 @@ export async function draftCustomOrderPo(db: D1Database, orderId: string, writte
     db
       .prepare(
         `UPDATE custom_orders SET consumable_code = ?2, po_id = ?3, updated_at = ?4
-         WHERE id = ?1 AND po_id IS NULL AND EXISTS (SELECT 1 FROM purchase_orders WHERE id = ?3)`,
+         WHERE id = ?1 AND po_id IS NULL AND state = 'paid' AND EXISTS (SELECT 1 FROM purchase_orders WHERE id = ?3)`,
       )
       .bind(orderId, code, poId, at),
   ]);

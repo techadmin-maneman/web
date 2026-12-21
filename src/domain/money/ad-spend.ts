@@ -165,7 +165,7 @@ async function placesRead(
   deps.log.warn("ad_places_unread", { platform, error: places.error });
   await deps.alertOnce({
     key,
-    message: ALERT_WORDS.marketing_unread({ what: `where ${NAMES[platform]}'s ads ran`, error: places.error }),
+    message: ALERT_WORDS.marketing_unread({ figures: "places", platform: NAMES[platform], error: places.error }),
     link: "/marketing",
     after: FAILURES_BEFORE_ALERT,
   });
@@ -195,7 +195,7 @@ async function readAds(
     deps.log.warn("ad_figures_unread", { platform, error: answer.error });
     await deps.alertOnce({
       key,
-      message: ALERT_WORDS.marketing_unread({ what: `${NAMES[platform]}'s ads`, error: answer.error }),
+      message: ALERT_WORDS.marketing_unread({ figures: "ads", platform: NAMES[platform], error: answer.error }),
       link: "/marketing",
       after: FAILURES_BEFORE_ALERT,
     });

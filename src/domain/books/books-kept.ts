@@ -137,11 +137,13 @@ export async function invoiceKept(pass: Pass, kept: KeptRow): Promise<boolean> {
   if (kept.erased === 1) {
     await tellUnapplied(pass.deps.alertOnce, kept, "the client was erased before its invoice was raised");
     await markApplied(pass, kept.id);
+    await closeFailures(pass, failed);
     return false;
   }
   if (pass.options.gst.gstin !== null && (kept.gst_percent ?? 0) === 0) {
     await tellUnapplied(pass.deps.alertOnce, kept, "it was taken with no GST in its price");
     await markApplied(pass, kept.id);
+    await closeFailures(pass, failed);
     return false;
   }
   // The hourly item check tells ops of a service Books has no item for.

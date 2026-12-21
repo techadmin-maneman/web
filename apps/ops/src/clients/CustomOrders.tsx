@@ -148,9 +148,26 @@ function RefundForm(props: { order: Order; onAnswer: (answer: Answer, said: stri
   );
 }
 
-function Steps(props: { order: Order; supplier: string; onAnswer: (answer: Answer, said: string) => void }) {
-  const { order, onAnswer } = props;
+/** Whether the order is free and nothing of it ordered yet: its purchase order still a draft, so it may be cancelled. */
+const freeUnsent = (order: Order) => order.paid_by === "free" && order.may_cancel;
+
+function Steps(props: {
+  order: Order;
+  supplier: string;
+  onAnswer: (answer: Answer, said: string) => void;
+  cancel: Cancel;
+}) {
+  const { order, onAnswer, cancel } = props;
   const access = useAccess();
+  const mayCancel = access.mayCall("POST /api/custom-orders/{id}/cancel") && !cancel.asking;
+  if (freeUnsent(order))
+    return (
+      mayCancel && (
+        <RowActions>
+          <CancelOpen cancel={cancel} />
+        </RowActions>
+      )
+    );
   if (order.status !== "awaiting_payment") return <Refund {...props} />;
   return (
     <RowActions>
@@ -167,33 +184,43 @@ function Steps(props: { order: Order; supplier: string; onAnswer: (answer: Answe
         </RowButton>
       )}
       {access.mayCall("POST /api/custom-orders/{id}/payment") && <RecordPayment {...props} />}
-      {access.mayCall("POST /api/custom-orders/{id}/cancel") && <CancelOrder order={order} onAnswer={onAnswer} />}
+      {mayCancel && <CancelOpen cancel={cancel} />}
     </RowActions>
   );
 }
 
-/** Cancel, asked once more: the order's payment link stops working. The ask opens on Keep, and Keep goes back. */
-function CancelOrder({ order, onAnswer }: { order: Order; onAnswer: (answer: Answer, said: string) => void }) {
-  const [asking, setAsking] = useState(false);
+/** The row's cancel: asked, the button gives way to its question on a line of its own beneath the row. */
+interface Cancel {
+  readonly asking: boolean;
+  readonly ask: () => void;
+  readonly opener: ReturnType<typeof useAskFocus>["opener"];
+}
+
+function CancelOpen({ cancel }: { cancel: Cancel }) {
+  return (
+    <RowButton icon={ACTION_ICONS.fileX} ref={cancel.opener} onClick={cancel.ask}>
+      {copy.cancelOrder}
+    </RowButton>
+  );
+}
+
+/**
+ * Cancel, asked once more: an unpaid order's payment link stops working, and a free order's draft purchase order is
+ * cancelled with it. The ask opens on Keep, and Keep goes back.
+ */
+function CancelAsk(props: {
+  order: Order;
+  onAnswer: (answer: Answer, said: string) => void;
+  focus: ReturnType<typeof useAskFocus>;
+  onKeep: () => void;
+}) {
+  const { order, onAnswer, focus } = props;
   // One cancelling per intent: a second press inside the first's round trip asks nothing.
   const [busy, once] = useOneAtATime();
-  const { opener, question, safe } = useAskFocus(asking);
-  if (!asking) {
-    return (
-      <RowButton
-        icon={ACTION_ICONS.fileX}
-        ref={opener}
-        onClick={() => {
-          setAsking(true);
-        }}
-      >
-        {copy.cancelOrder}
-      </RowButton>
-    );
-  }
+  const ask = freeUnsent(order) ? copy.cancelFreeAsk : copy.cancelAsk;
   return (
-    <div ref={question} role="group" aria-label={copy.cancelAsk}>
-      <p className={form.fieldLabel}>{copy.cancelAsk}</p>
+    <div ref={focus.question} role="group" aria-label={ask}>
+      <p className={form.fieldLabel}>{ask}</p>
       <FormActions>
         <Button
           icon={ACTION_ICONS.fileX}
@@ -208,14 +235,7 @@ function CancelOrder({ order, onAnswer }: { order: Order; onAnswer: (answer: Ans
         >
           {busy ? copy.cancelling : copy.cancelYes}
         </Button>
-        <CancelButton
-          ref={safe}
-          keep
-          disabled={busy}
-          onClick={() => {
-            setAsking(false);
-          }}
-        />
+        <CancelButton ref={focus.safe} keep disabled={busy} onClick={props.onKeep} />
       </FormActions>
     </div>
   );
@@ -230,6 +250,82 @@ function statusOf(order: Order): string {
 
 /** The orders' columns by what each holds: the order's number, what it is made to, its price and its state. */
 const WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", undefined, "amount", "state"];
+
+/** One order's row; its cancel asked on a line of its own beneath it, as wide as the table. */
+function OrderRow(props: { order: Order; supplier: string; onAnswer: (answer: Answer, said: string) => void }) {
+  const { order, onAnswer } = props;
+  const [asking, setAsking] = useState(false);
+  const focus = useAskFocus(asking);
+  return (
+    <>
+      <tr>
+        <RowHead>{copy.number(order.number)}</RowHead>
+        <td>{copy.spec(order)}</td>
+        <td className={FIGURE}>{order.paid_by === "free" ? copy.free : rupees(order.amount)}</td>
+        <td>
+          {/* One run of words, so a card keeps the point and what follows it together. */}
+          <span>
+            {statusOf(order)}
+            {order.status === "awaiting_payment" && order.short_url !== null && (
+              <>
+                {" · "}
+                <TextLink href={order.short_url} newTab>
+                  {copy.link}
+                </TextLink>
+              </>
+            )}
+            {(order.status === "paid" || order.status === "ordered") &&
+              order.po_id !== null &&
+              order.po_number !== null && (
+                <>
+                  {" · "}
+                  <OpsLink
+                    className={textLinkLook({ compact: true })}
+                    to={rowPath("/purchasing", "order", order.po_id)}
+                  >
+                    {copy.purchaseOrder(order.po_number)}
+                  </OpsLink>
+                </>
+              )}
+            {order.status === "arrived" && order.piece_at !== null && ` · ${copy.pieceAt(order.piece_at)}`}
+          </span>
+        </td>
+        <td className={ACTIONS}>
+          <Steps
+            order={order}
+            supplier={props.supplier}
+            onAnswer={onAnswer}
+            cancel={{
+              asking,
+              ask: () => {
+                setAsking(true);
+              },
+              opener: focus.opener,
+            }}
+          />
+        </td>
+      </tr>
+      {asking && (order.status === "awaiting_payment" || freeUnsent(order)) && (
+        <tr>
+          <td colSpan={WIDTHS.length + 1}>
+            <CancelAsk
+              order={order}
+              onAnswer={(answer, said) => {
+                // Answered, or refused as the order moved on, the ask is over; any other refusal may be tried again.
+                if (answer.ok || answer.code === "order_state") setAsking(false);
+                onAnswer(answer, said);
+              }}
+              focus={focus}
+              onKeep={() => {
+                setAsking(false);
+              }}
+            />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
 
 function OrdersTable({
   customOrders,
@@ -255,48 +351,12 @@ function OrdersTable({
       </thead>
       <tbody>
         {customOrders.orders.map((order) => (
-          <tr key={order.id}>
-            <RowHead>{copy.number(order.number)}</RowHead>
-            <td>{copy.spec(order)}</td>
-            <td className={FIGURE}>{order.paid_by === "free" ? copy.free : rupees(order.amount)}</td>
-            <td>
-              {/* One run of words, so a card keeps the point and what follows it together. */}
-              <span>
-                {statusOf(order)}
-                {order.status === "awaiting_payment" && order.short_url !== null && (
-                  <>
-                    {" · "}
-                    <TextLink href={order.short_url} newTab>
-                      {copy.link}
-                    </TextLink>
-                  </>
-                )}
-                {(order.status === "paid" || order.status === "ordered") &&
-                  order.po_id !== null &&
-                  order.po_number !== null && (
-                    <>
-                      {" · "}
-                      <OpsLink
-                        className={textLinkLook({ compact: true })}
-                        to={rowPath("/purchasing", "order", order.po_id)}
-                      >
-                        {copy.purchaseOrder(order.po_number)}
-                      </OpsLink>
-                    </>
-                  )}
-                {order.status === "arrived" && order.piece_at !== null && ` · ${copy.pieceAt(order.piece_at)}`}
-              </span>
-            </td>
-            <td className={ACTIONS}>
-              <Steps
-                order={order}
-                supplier={
-                  customOrders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? copy.theSupplier
-                }
-                onAnswer={onAnswer}
-              />
-            </td>
-          </tr>
+          <OrderRow
+            key={order.id}
+            order={order}
+            supplier={customOrders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? copy.theSupplier}
+            onAnswer={onAnswer}
+          />
         ))}
       </tbody>
     </Table>

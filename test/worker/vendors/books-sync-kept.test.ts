@@ -185,13 +185,19 @@ describe("a charge we keep", () => {
     ]);
   });
 
-  it("taken with no GST in its price is told to ops once GST is on, not invoiced", async () => {
+  it("taken with no GST in its price is told to ops once GST is on, not invoiced, and a refusal before is over", async () => {
     await payment();
     await cancelled("cancelled", 400000);
+    await env.DB.prepare("UPDATE payments SET books_payment_id = 'bp-1', books_refused = 'Invalid item.' WHERE id = ?1")
+      .bind(PAYMENT)
+      .run();
     const books = createStubBooks();
     expect(await pass(books, "books-customer-9", NOW, { gst: REGISTERED })).toMatchObject({ kept: 0 });
     expect(books.made.invoices).toEqual([]);
     expect(told).toEqual([expect.stringContaining("it was taken with no GST in its price")]);
+    expect(
+      await env.DB.prepare("SELECT books_refused FROM payments WHERE id = ?1").bind(PAYMENT).first("books_refused"),
+    ).toBeNull();
     await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2), { gst: REGISTERED });
     expect(told).toHaveLength(1);
   });
@@ -241,10 +247,13 @@ describe("a charge we keep", () => {
     });
   });
 
-  it("of a client erased since is told to ops, not invoiced", async () => {
+  it("of a client erased since is told to ops, not invoiced, and a refusal Books gave before is over", async () => {
     await payment();
     await cancelled("cancelled", 400000);
     await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), PERSON).run();
+    await env.DB.prepare("UPDATE payments SET books_payment_id = 'bp-1', books_refused = 'Invalid item.' WHERE id = ?1")
+      .bind(PAYMENT)
+      .run();
     const books = createStubBooks();
     await pass(books, "books-customer-9");
     expect(books.made.invoices).toEqual([]);
@@ -253,6 +262,9 @@ describe("a charge we keep", () => {
         "it has nothing to be set against (the client was erased before its invoice was raised).",
       ),
     ]);
+    expect(
+      await env.DB.prepare("SELECT books_refused FROM payments WHERE id = ?1").bind(PAYMENT).first("books_refused"),
+    ).toBeNull();
   });
 
   it("names what a late change kept", async () => {

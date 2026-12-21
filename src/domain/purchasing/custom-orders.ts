@@ -39,6 +39,7 @@ export interface CustomOrder {
   readonly status: CustomOrderStatus;
   readonly shortUrl: string | null;
   readonly linkSentAt: string | null;
+  /** When the money came: the payment's own time, the day ops gave for one recorded by hand. */
   readonly paidAt: string | null;
   /** Null until it is paid. */
   readonly paidBy: PaidBy | null;
@@ -49,6 +50,8 @@ export interface CustomOrder {
   readonly pieceAt: string | null;
   readonly refundReason: "not_ordered" | "late" | "failed_check" | null;
   readonly raisedAt: string;
+  /** Whether it may still be cancelled, as `cancelCustomOrder` holds it. */
+  readonly mayCancel: boolean;
 }
 
 type OrderRow = {
@@ -83,7 +86,9 @@ type OrderRow = {
 
 const ORDER_SQL = `SELECT k.id, k.number, k.person_id, k.product, k.base_width_in, k.base_length_in, k.colour,
     k.grey_percent, k.density_percent, k.note, k.supplier_id, k.supplier_price, s.currency, k.amount,
-    k.promised_on, k.state, k.short_url, k.link_sent_at, k.paid_at,
+    k.promised_on, k.state, k.short_url, k.link_sent_at,
+    COALESCE((SELECT y.captured_at FROM payments y WHERE y.razorpay_payment_id = k.razorpay_payment_id), k.paid_at)
+      AS paid_at,
     CASE WHEN k.state <> 'paid' THEN NULL WHEN k.amount = 0 THEN 'free'
       WHEN k.razorpay_payment_id LIKE 'manual:%'
         THEN (SELECT y.method FROM payments y WHERE y.razorpay_payment_id = k.razorpay_payment_id)
@@ -101,6 +106,14 @@ function statusOf(row: OrderRow): CustomOrderStatus {
   if (row.po_state === "received") return "arrived";
   return row.po_state === "sent" || row.po_state === "part_received" ? "ordered" : "paid";
 }
+
+/** CANCELLABLE_SQL, read from the row: unpaid, or free and not refunded with its purchase order still a draft. */
+const mayCancel = (row: OrderRow): boolean =>
+  row.state === "awaiting_payment" ||
+  (row.state === "paid" &&
+    row.amount === 0 &&
+    row.refunded_at === null &&
+    (row.po_state === null || row.po_state === "drafted" || row.po_state === "approved"));
 
 const orderOf = (row: OrderRow): CustomOrder => ({
   id: row.id,
@@ -128,6 +141,7 @@ const orderOf = (row: OrderRow): CustomOrder => ({
   pieceAt: row.piece_at,
   refundReason: row.refund_reason,
   raisedAt: row.raised_at,
+  mayCancel: mayCancel(row),
 });
 
 /** The client's custom orders, newest first. */
@@ -249,15 +263,34 @@ export async function raiseCustomOrder(
   return { ok: true, id, free };
 }
 
-/** A custom order not yet paid, cancelled. Whether it was: a paid one is refunded instead, never cancelled. */
+/**
+ * Whether the order may still be cancelled: one not yet paid, or a free one whose purchase order is not sent, as it
+ * then cost nothing and nothing is ordered. A paid one is refunded instead, never cancelled.
+ */
+const CANCELLABLE_SQL = `(k.state = 'awaiting_payment'
+  OR (k.state = 'paid' AND k.amount = 0 AND k.refunded_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM purchase_orders o WHERE o.id = k.po_id AND o.state NOT IN ('drafted', 'approved'))))`;
+
+/**
+ * A custom order cancelled where it still may be, and a free one's draft purchase order with it. Whether it was.
+ */
 export async function cancelCustomOrder(db: D1Database, id: string, written: Written): Promise<boolean> {
   const at = written.now.toISOString();
   const [cancelled] = await db.batch([
     db
       .prepare(
-        "UPDATE custom_orders SET state = 'cancelled', updated_at = ?2 WHERE id = ?1 AND state = 'awaiting_payment'",
+        `UPDATE custom_orders AS k SET state = 'cancelled', updated_at = ?2 WHERE k.id = ?1 AND ${CANCELLABLE_SQL}`,
       )
       .bind(id, at),
+    db
+      .prepare(
+        `UPDATE purchase_orders SET state = 'cancelled', cancelled_by = ?3, cancelled_at = ?2, cancel_reason =
+             (SELECT printf('CU-%04d cancelled before it was sent', number) FROM custom_orders WHERE id = ?1),
+           updated_at = ?2
+         WHERE id = (SELECT po_id FROM custom_orders WHERE id = ?1 AND state = 'cancelled' AND updated_at = ?2)
+           AND state IN ('drafted', 'approved')`,
+      )
+      .bind(id, at, written.actor.id),
     auditStatementWhen(
       db,
       {

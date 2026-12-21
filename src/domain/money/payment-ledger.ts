@@ -7,14 +7,20 @@ import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 
-/** Where Books stands with a payment: recorded and applied, captured and still to reach it, or nothing for it. */
-type InBooks = "applied" | "waiting" | "none";
+/**
+ * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, a custom order's
+ * recorded with nothing set against it, no customer in Books to record it under, refused by Books, refunded in part
+ * with nothing kept and so left for ops to settle by hand, or simply the next hourly sync's to do; or nothing for Books,
+ * as it was never taken.
+ */
+type InBooks = "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
 
 export interface LedgerPayment {
   readonly id: string;
   readonly reference: string | null;
   /** Null for a payment with no client of ours, and for one whose client was erased. */
   readonly person: { readonly id: string; readonly name: string } | null;
+  /** What it paid for: a visit, a late fee, or a custom order. */
   readonly kind: string;
   readonly method: string | null;
   readonly status: string;
@@ -25,6 +31,8 @@ export interface LedgerPayment {
   readonly created_at: string;
   readonly captured_at: string | null;
   readonly books: InBooks;
+  /** What Books said when it refused the payment, in its own words; null unless `books` is "refused". */
+  readonly books_refused: string | null;
 }
 
 export interface UnpaidLink {
@@ -44,7 +52,14 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly person_id: string | null;
   readonly person_name: string | null;
   readonly erased: number;
+  readonly recorded: number;
   readonly applied: number;
+  readonly customer: number;
+  readonly customer_tried: number;
+  readonly refunded_whole: number;
+  readonly by_hand: number;
+  readonly custom_order: number;
+  readonly invoiced: number;
 }
 
 interface LinkRow extends Omit<UnpaidLink, "person"> {
@@ -53,15 +68,47 @@ interface LinkRow extends Omit<UnpaidLink, "person"> {
   readonly erased: number;
 }
 
+/** True for a payment of a custom order, which names no visit: its order names the payment. */
+const paysForCustomOrder = `p.appointment_id IS NULL AND EXISTS (SELECT 1 FROM custom_orders k
+    WHERE k.person_id = p.person_id AND k.razorpay_payment_id = p.razorpay_payment_id)`;
+
 const personOf = (row: { person_id: string | null; person_name: string | null; erased: number }) =>
   row.person_id === null || row.person_name === null || row.erased === 1
     ? null
     : { id: row.person_id, name: row.person_name };
 
-const booksOf = (row: PaymentRow): InBooks => {
+/**
+ * The sync sets only a payment still whole against its invoice, and keeps a part-refunded one's rest only as a late fee,
+ * a change's kept charge or a no-show charged and not refunded (src/domain/books/books-kept.ts): any other is ops'.
+ */
+const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (p.appointment_id IS NOT NULL AND (
+    p.kind = 'late_fee'
+    OR EXISTS (SELECT 1 FROM visit_changes c WHERE c.payment_id = p.id AND c.kind IN ('cancelled', 'replaced')
+      AND c.kept_amount > 0)
+    OR EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = p.appointment_id AND p.kind = 'visit'
+      AND n.decision = 'charged' AND n.kept_amount > 0
+      AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded'))))`;
+
+/** Why a payment Books has recorded is not set against an invoice yet. */
+function unappliedOf(row: PaymentRow): InBooks {
+  if (row.by_hand === 1) return "by_hand";
+  // The sync never sets a custom order's payment against an invoice (src/domain/books/books-sync-payments.ts).
+  if (row.custom_order === 1) return "not_applied";
+  return row.invoiced === 1 ? "next_sync" : "invoice";
+}
+
+function booksOf(row: PaymentRow): InBooks {
+  if (row.captured_at === null) return "none";
+  // Refunded in full once Books has it, nothing is left to ask again, so a refusal kept from before is over.
+  if (row.recorded === 1 && row.refunded_whole === 1) return "applied";
+  if (row.books_refused !== null) return "refused";
   if (row.applied === 1) return "applied";
-  return row.captured_at === null ? "none" : "waiting";
-};
+  if (row.recorded === 1) return unappliedOf(row);
+  // A client's customer is made by the next sync; one it tried for and could not make waits on ops, and none is ever
+  // made for a payment with no client or an erased one.
+  if (row.customer === 0) return row.customer_tried === 1 || personOf(row) === null ? "customer" : "next_sync";
+  return "next_sync";
+}
 
 /** The payments made from the first day to the last, both India's dates and both counted, at most `cap` of them. */
 export async function ledgerPayments(
@@ -72,10 +119,16 @@ export async function ledgerPayments(
 ): Promise<LedgerPayment[]> {
   const { results } = await db
     .prepare(
-      `SELECT p.id, p.reference, p.person_id, pe.name AS person_name, pe.erased_at IS NOT NULL AS erased, p.kind,
+      `SELECT p.id, p.reference, p.person_id, pe.name AS person_name, pe.erased_at IS NOT NULL AS erased,
+         CASE WHEN ${paysForCustomOrder} THEN 'custom_order' ELSE p.kind END AS kind,
          p.method, p.status, p.amount, p.refunded_amount, p.created_at, p.captured_at,
-         p.books_applied_at IS NOT NULL AS applied
+         p.books_payment_id IS NOT NULL AS recorded, p.books_applied_at IS NOT NULL AS applied, p.books_refused,
+         COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL AS customer,
+         pe.books_checked_at IS NOT NULL AS customer_tried, p.refunded_amount >= p.amount AS refunded_whole,
+         ${refundedInPartWithNothingKept} AS by_hand,
+         ${paysForCustomOrder} AS custom_order, f.books_invoice_id IS NOT NULL AS invoiced
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
+         LEFT JOIN appointments f ON f.id = p.appointment_id
        WHERE p.created_at >= ?1 AND p.created_at < ?2 AND ${withinReach("payment", "p", "?3")}
        ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?4`,
     )
@@ -86,19 +139,23 @@ export async function ledgerPayments(
       cap,
     )
     .all<PaymentRow>();
-  return results.map((row) => ({
-    id: row.id,
-    reference: row.reference,
-    person: personOf(row),
-    kind: row.kind,
-    method: row.method,
-    status: row.status,
-    amount: row.amount,
-    refunded_amount: row.refunded_amount,
-    created_at: row.created_at,
-    captured_at: row.captured_at,
-    books: booksOf(row),
-  }));
+  return results.map((row) => {
+    const books = booksOf(row);
+    return {
+      id: row.id,
+      reference: row.reference,
+      person: personOf(row),
+      kind: row.kind,
+      method: row.method,
+      status: row.status,
+      amount: row.amount,
+      refunded_amount: row.refunded_amount,
+      created_at: row.created_at,
+      captured_at: row.captured_at,
+      books,
+      books_refused: books === "refused" ? row.books_refused : null,
+    };
+  });
 }
 
 /** The payment links not yet paid in the places reached, the oldest first, at most `cap` of them. */

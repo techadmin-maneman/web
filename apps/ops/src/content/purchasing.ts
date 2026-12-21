@@ -238,7 +238,7 @@ export const purchasing = {
   },
   claims: {
     title: "Claims",
-    columns: ["Claim", "Supplier", "Item", "Reason", "Status", "Drafted", "Value"] as const,
+    columns: ["Claim", "Supplier", "Item", "Reason", "Status", "In the books", "Drafted", "Value"] as const,
     /** The total's name where some of the claims it is under were rejected or withdrawn. */
     totalOn: "Total, less rejected and withdrawn",
     find: "Find a claim or item",

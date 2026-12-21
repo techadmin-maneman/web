@@ -42,7 +42,8 @@ export function PaymentLink({ job, link }: { job: Job; link: NonNullable<Job["pa
       // A 429 and a 5xx count as unreachable too: what is said turns on the API's own code.
       if (answer.ok) {
         setFoundClosed(answer.body.outcome === "closed");
-        if (answer.body.outcome === "sent") setMadeNow(true);
+        // "resent": the cron made the link after this page read the job, so it was made all the same.
+        if (answer.body.outcome === "sent" || answer.body.outcome === "resent") setMadeNow(true);
         // An outcome this build does not know yet says what no outcome does, never nothing.
         say((copy.payment.said as Partial<Record<string, string>>)[answer.body.outcome] ?? copy.payment.failed.unknown);
       } else if (answer.code === "rate_limited") say(copy.payment.failed.rate_limited);

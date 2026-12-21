@@ -40,6 +40,7 @@ import { useTableView, type Column, type TableView } from "@maneman/ui/useTableV
 import form from "@maneman/ui/forms.module.css";
 import { firstShown } from "../content/common.ts";
 import { ledger as copy } from "../content/ledger.ts";
+import { BooksBadge, booksWords } from "../lib/BooksBadge.tsx";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
 import styles from "./ledger.module.css";
@@ -67,7 +68,7 @@ const cellsOf = (row: Payment): string[] => [
   rupees(row.amount),
   row.refunded_amount === 0 ? GAP : rupees(row.refunded_amount),
   wordOf(copy.statuses, row.status),
-  row.books === "none" ? GAP : copy.books[row.books],
+  booksWords(row.books),
 ];
 
 const FIGURES = new Set([5, 6]);
@@ -80,7 +81,7 @@ function sortOf(at: number): (row: Payment) => string | number {
 }
 
 /** The payments' columns by what each holds: the date, the reference, the client, what it was for, the method, the
- * amount and what was refunded, its state and whether the books have it. */
+ * amount and what was refunded, and its state. Whether the books have it takes the room Books' words need, as they wrap. */
 const PAYMENT_WIDTHS: readonly (ColumnWidth | undefined)[] = [
   "count",
   "amount",
@@ -90,7 +91,7 @@ const PAYMENT_WIDTHS: readonly (ColumnWidth | undefined)[] = [
   "short",
   "count",
   "count",
-  "short",
+  undefined,
 ];
 
 /**
@@ -101,7 +102,7 @@ const PAYMENTS_GIVE_WAY: Readonly<Partial<Record<number, GivesWay>>> = {
   3: "second",
   4: "first",
   6: "first",
-  8: "second",
+  8: "early",
 };
 
 /** Of those, the columns named where they stand: their values alone would not say what they are. */
@@ -130,8 +131,9 @@ const CLIENT = 2;
 const FOR = 3;
 const METHOD = 4;
 
-/** The Status column, a state in its tone; In the books stays in plain words, as the redesign writes it. */
+/** The Status column, a state in its tone, and In the books, the reason Books does not have it yet in its own. */
 const STATUS = 7;
+const BOOKS = 8;
 
 const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = {
   authorized: "attention",
@@ -143,6 +145,7 @@ const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = {
 
 /** A cell as the table shows it: a state as a badge, a gap as NoValue, the rest as the CSV words it. */
 function shown(row: Payment, at: number, words: string): ReactNode {
+  if (at === BOOKS) return <BooksBadge books={row.books} refused={row.books_refused} />;
   if (words === GAP) return <NoValue />;
   if (at === STATUS) return <Badge tone={STATUS_TONES[row.status] ?? "neutral"}>{words}</Badge>;
   return words;
@@ -150,12 +153,27 @@ function shown(row: Payment, at: number, words: string): ReactNode {
 
 /**
  * The next column's value, beneath this one's once that column has given way: beneath the client, what it was for with
- * its method, whose own column has gone by then.
+ * its method, whose own column has gone by then; beneath the status, In the books as its own column draws it.
  */
-function NextBeneath({ cells, at }: { readonly cells: readonly string[]; readonly at: number }) {
+function NextBeneath({
+  row,
+  cells,
+  at,
+}: {
+  readonly row: Payment;
+  readonly cells: readonly string[];
+  readonly at: number;
+}) {
   const words = at === CLIENT ? dotted(cells[FOR], cells[METHOD]) : (cells[at + 1] ?? GAP);
   const once = PAYMENTS_GIVE_WAY[at + 1];
   if (once === undefined || words === GAP) return null;
+  if (at + 1 === BOOKS) {
+    return (
+      <CellDetail once={once}>
+        <BooksBadge books={row.books} refused={row.books_refused} named={copy.payments.columns[BOOKS]} />
+      </CellDetail>
+    );
+  }
   return (
     <CellDetail once={once} name={NAMED_BENEATH.has(at + 1) ? copy.payments.columns[at + 1] : undefined}>
       {keptWhole(words)}
@@ -213,7 +231,7 @@ function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boole
               <tr key={row.id}>
                 <RowHead>
                   {date}
-                  <NextBeneath cells={cells} at={0} />
+                  <NextBeneath row={row} cells={cells} at={0} />
                 </RowHead>
                 {rest.map((cell, at) => (
                   <td
@@ -221,7 +239,7 @@ function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boole
                     className={classes(FIGURES.has(at + 1) && styles.figure, givesWay(PAYMENTS_GIVE_WAY[at + 1]))}
                   >
                     {shown(row, at + 1, cell)}
-                    <NextBeneath cells={cells} at={at + 1} />
+                    <NextBeneath row={row} cells={cells} at={at + 1} />
                   </td>
                 ))}
                 {/* Finance give back what is left of a payment here, without opening the client's page. */}

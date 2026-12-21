@@ -30,26 +30,31 @@ function messages(): { where: string; text: string }[] {
   });
 }
 
-/** Each template in the alerts' own words (src/config/alert-words.ts), with the values it fills in left out. */
+/** Each template in the alerts' own words (src/config/alert-words*.ts, one file an area), with the values it fills in left out. */
 function templates(): { where: string; text: string }[] {
-  const file = "src/config/alert-words.ts";
-  const [, source = ""] = readFileSync(file, "utf8").split("export const ALERT_WORDS");
-  const starts = [...source.matchAll(/^ {2}([a-z_0-9]+): /gm)];
-  return starts.map((start, index) => {
-    const end = starts[index + 1]?.index ?? source.length;
-    const text = source
-      .slice(start.index, end)
-      .replace(/^\s*\/\/.*$/gm, "")
-      .replace(/\$\{[^}]*\}/g, "");
-    return { where: `${file}: ${start[1] ?? ""}`, text };
+  const files = execSync("git ls-files src/config/alert-words*.ts", { encoding: "utf8" }).split("\n").filter(Boolean);
+  return files.flatMap((file) => {
+    const [, source = ""] = readFileSync(file, "utf8").split(/export const [A-Z_]*ALERT_WORDS = /);
+    const starts = [...source.matchAll(/^ {2}([a-z_0-9]+): /gm)];
+    return starts.map((start, index) => {
+      const end = starts[index + 1]?.index ?? source.length;
+      const text = source
+        .slice(start.index, end)
+        .replace(/^\s*\/\/.*$/gm, "")
+        .replace(/^\s*\.\.\.\w+,$/gm, "")
+        .replace(/\$\{[^}]*\}/g, "");
+      return { where: `${file}: ${start[1] ?? ""}`, text };
+    });
   });
 }
 
 describe("what an alert says", () => {
   const found = [...messages(), ...templates()];
 
-  it("reads every alert", () => {
-    expect(templates().length).toBeGreaterThan(60);
+  it("reads every alert, in each area's file", () => {
+    const read = templates();
+    expect(read.length).toBe(Object.keys(ALERT_WORDS).length);
+    expect(new Set(read.map((each) => each.where.split(":")[0])).size).toBeGreaterThan(1);
   });
 
   it.each([
@@ -67,5 +72,17 @@ describe("a launch held", () => {
     const held = (notReady: boolean) => ALERT_WORDS.launch_held({ city: "Pune", day: "2026-10-05", notReady });
     expect(held(true)).toContain("Train a technician to fit or set up a stockroom in Pune");
     expect(held(false)).toContain("Add a technician in Pune");
+  });
+});
+
+// Marketing's three unread alerts share one sentence: each names its figures, and how long they have not come.
+describe("Marketing's figures not read", () => {
+  it("name the figures and the six hours", () => {
+    const unread = ALERT_WORDS.marketing_unread;
+    expect(unread({ figures: "visits", error: "GA4 403" })).toBe(
+      "Marketing shows the site's visits from GA4 as last read: they have not come for six hours (GA4 403).",
+    );
+    expect(unread({ figures: "places", platform: "Meta", error: "e" })).toContain("where Meta's ads ran as last read");
+    expect(unread({ figures: "ads", platform: "Google", error: "e" })).toContain("Google's ads as last read");
   });
 });

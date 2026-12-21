@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0431. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0429. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -120,9 +120,6 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0406](0406-service-your-own-patch.md) Service your own patch
 - [0417](0417-the-form-finds-the-building.md) The booking form inside WhatsApp finds the building on Google
 - [0425](0425-clients-who-wear-their-own-hair-patch.md) Clients who wear their own hair patch
-- [0428](0428-a-clients-own-service-interval.md) A client's own service interval
-- [0429](0429-book-from-today.md) Book from today, with no counts
-- [0430](0430-add-ons.md) Add-ons on a service visit, a first fit or a replacement
 
 ### Field work
 
@@ -246,6 +243,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0415](0415-gst-by-what-is-sold.md) Each visit is taxed as what it sells
 - [0418](0418-app-bookings-get-no-razorpay-texts.md) A visit booked in the app gets no text from Razorpay
 - [0427](0427-free-and-hand-recorded-custom-orders.md) Free custom orders, and their payments and refunds recorded by hand
+- [0428](0428-where-books-stands-and-why.md) Where Books stands, and why, on payments, receipts and claims
 
 ### Privacy and accounts
 
@@ -552,7 +550,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0083](0083-anyone-signed-in-can-refer.md) | Anyone signed in can refer | 2026-09-27 | withdrawn by the owner on 27 September 2026, the day it was made |  |
 | [0084](0084-a-clients-try-on-is-kept.md) | A client's try-on is kept | 2026-09-27 | accepted, on the owner's ruling of 27 September 2026 | [0093](0093-the-storage-meter.md), [0104](0104-the-try-ons-look-on-whatsapp-only.md) |
 | [0085](0085-services-ops-can-edit.md) | Services ops can edit | 2026-09-27 | accepted, on the owner's rulings of 27 September 2026 | [0211](0211-packages.md), [0406](0406-service-your-own-patch.md) |
-| [0086](0086-the-next-visit-is-offered.md) | The next visit is offered, and the client books it | 2026-09-27 | accepted | [0085](0085-services-ops-can-edit.md), [0105](0105-a-consultation-and-fit-in-one-visit.md), [0211](0211-packages.md), [0253](0253-replacement-when-due-and-change-of-hair-system.md), [0429](0429-book-from-today.md) |
+| [0086](0086-the-next-visit-is-offered.md) | The next visit is offered, and the client books it | 2026-09-27 | accepted | [0085](0085-services-ops-can-edit.md), [0105](0105-a-consultation-and-fit-in-one-visit.md), [0211](0211-packages.md), [0253](0253-replacement-when-due-and-change-of-hair-system.md) |
 | [0087](0087-consumables-and-stock.md) | Consumables and their stock, and the job sheet, set in the console | 2026-09-27 | accepted, on the owner's rulings of 27 September 2026 | [0085](0085-services-ops-can-edit.md), [0222](0222-consumables-short-of-expected.md), [0372](0372-skus-and-supplier-gst.md), [0378](0378-tools-and-kits.md) |
 | [0088](0088-every-policy-in-the-console.md) | Every policy in the console | 2026-09-28 | accepted, on the owner's standing rule of 27 September 2026 | [0095](0095-a-booking-fsm-refuses-is-held.md), [0096](0096-a-no-shows-charge-and-its-dispute.md), [0119](0119-blackouts-by-city-and-trained-fitters.md) |
 | [0089](0089-an-invite-is-not-lost.md) | An invite is not lost when the friend books away from its page | 2026-09-28 | accepted |  |
@@ -632,13 +630,13 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0165](0165-suppliers.md) | Suppliers | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0166](0166-purchase-orders.md) | Purchase orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
 | [0167](0167-receipts-and-landed-cost.md) | Receipts and landed cost | 2026-10-12 | accepted |  |
-| [0168](0168-bills-in-books.md) | Bills in Books | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0378](0378-tools-and-kits.md) |
+| [0168](0168-bills-in-books.md) | Bills in Books | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0378](0378-tools-and-kits.md), [0428](0428-where-books-stands-and-why.md) |
 | [0169](0169-supplier-claims.md) | Supplier claims | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0283](0283-changed-and-deleted-while-unused.md), [0372](0372-skus-and-supplier-gst.md) |
 | [0170](0170-stock-photos.md) | Photographs of stock | 2026-10-12 | accepted |  |
-| [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md) |
+| [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0428](0428-where-books-stands-and-why.md) |
 | [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted |  |
 | [0173](0173-matching-a-client-to-stock.md) | Matching a client to stock | 2026-10-12 | accepted |  |
-| [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0427](0427-free-and-hand-recorded-custom-orders.md) |
+| [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0427](0427-free-and-hand-recorded-custom-orders.md), [0428](0428-where-books-stands-and-why.md) |
 | [0175](0175-custom-pieces-reserved.md) | Custom pieces reserved | 2026-10-12 | accepted |  |
 | [0176](0176-custom-order-refunds.md) | Custom order refunds | 2026-10-12 | accepted | [0427](0427-free-and-hand-recorded-custom-orders.md) |
 | [0177](0177-custom-orders-in-the-app.md) | Custom orders in the app | 2026-10-12 | accepted |  |
@@ -675,7 +673,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0208](0208-the-console-redesigned.md) | The console redesigned: work first, Settings in one place, and two themes | 2026-10-15 | accepted | [0225](0225-the-console-on-a-desk-and-a-phone.md), [0301](0301-the-console-look-to-the-22-november-redesign.md), [0318](0318-care-team-beside-messages.md) |
 | [0209](0209-paid-at-the-visit-by-upi.md) | Paid at the visit by UPI, while online payment is off | 2026-10-15 | accepted | [0257](0257-razorpay-only.md), [0427](0427-free-and-hand-recorded-custom-orders.md) |
 | [0210](0210-booking-by-start-time.md) | Booking by start time | 2026-10-18 | accepted | [0223](0223-reach-from-home.md), [0287](0287-a-start-googles-drive-refused-is-not-offered.md), [0289](0289-who-takes-a-visit.md), [0290](0290-allotted-the-evening-before.md), [0370](0370-the-site-books-only-a-start-time.md) |
-| [0211](0211-packages.md) | Packages | 2026-10-18 | accepted | [0348](0348-a-replacement-is-a-new-hair-system.md), [0361](0361-prices-after-the-consultation.md), [0428](0428-a-clients-own-service-interval.md), [0430](0430-add-ons.md) |
+| [0211](0211-packages.md) | Packages | 2026-10-18 | accepted | [0348](0348-a-replacement-is-a-new-hair-system.md), [0361](0361-prices-after-the-consultation.md) |
 | [0212](0212-editing-in-place.md) | Editing in place | 2026-10-18 | accepted | [0313](0313-the-settings-screens-to-the-22-november-redesign.md), [0314](0314-change-everywhere-and-forms-in-a-grid.md) |
 | [0213](0213-the-sites-second-copy-round.md) | The site's second copy round | 2026-10-19 | accepted | [0263](0263-the-home-pages-order-and-bands.md), [0279](0279-one-rule-for-paying-and-the-tagline-as-written.md), [0346](0346-the-sites-visit-lengths.md) |
 | [0214](0214-from-the-site-into-the-app.md) | From the site into the app, and the look on the page | 2026-10-19 | accepted | [0217](0217-the-try-ons-photo-taken-and-looked-at.md), [0285](0285-every-site-booking-is-a-sign-in.md) |
@@ -824,7 +822,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0358](0358-the-fit-is-paid-before-it-starts.md) | The fit is paid before it starts | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 | [0406](0406-service-your-own-patch.md) |
 | [0359](0359-reminder-and-nudges.md) | A reminder before a consultation, and the nudges | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 | [0425](0425-clients-who-wear-their-own-hair-patch.md) |
 | [0360](0360-the-gurgaon-hero-shows-transformations.md) | The Gurgaon hero shows transformations | 2026-12-03 | accepted, on the owner's approval of 3 December 2026 |  |
-| [0361](0361-prices-after-the-consultation.md) | Prices after the consultation, and a first fit in its parts | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 | [0425](0425-clients-who-wear-their-own-hair-patch.md) |
+| [0361](0361-prices-after-the-consultation.md) | Prices after the consultation, and a first fit in its parts | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 |  |
 | [0362](0362-tryon-look-shared.md) | A try-on look shared, a retargeting signal and never a lead | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 | [0398](0398-staging-sends-meta-nothing.md), [0416](0416-the-try-on-notice-tells-of-a-call.md) |
 | [0363](0363-the-number-proved-and-the-area-first.md) | The number proved and the area on /book's first page | 2026-12-06 | accepted, on the owner's approval of 4 December 2026 | [0364](0364-the-form-in-the-city-hero.md) |
 | [0364](0364-the-form-in-the-city-hero.md) | The booking form in a city page's hero | 2026-12-06 | accepted, on the owner's approval of 6 December 2026 | [0371](0371-the-try-on-opens-on-one-screen.md) |
@@ -878,7 +876,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 | [0416](0416-the-try-on-notice-tells-of-a-call.md), [0422](0422-one-profile-one-timeline.md), [0424](0424-a-city-with-no-pincode.md), [0425](0425-clients-who-wear-their-own-hair-patch.md), [0426](0426-the-marketing-page.md) |
 | [0414](0414-instagram-in-the-inbox.md) | Instagram's messages are read and answered in Chats | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
-| [0415](0415-gst-by-what-is-sold.md) | Each visit is taxed as what it sells | 2026-12-15 | accepted, on the CA's answer the owner gave on 15 December 2026 | [0430](0430-add-ons.md) |
+| [0415](0415-gst-by-what-is-sold.md) | Each visit is taxed as what it sells | 2026-12-15 | accepted, on the CA's answer the owner gave on 15 December 2026 |  |
 | [0416](0416-the-try-on-notice-tells-of-a-call.md) | The try-on's notice tells of a call | 2026-12-15 | accepted, on the owner's approval of the words on 15 December 2026 |  |
 | [0417](0417-the-form-finds-the-building.md) | The booking form inside WhatsApp finds the building on Google | 2026-12-15 | accepted, on the owner's approval of the drawings on 15 December 2026 |  |
 | [0418](0418-app-bookings-get-no-razorpay-texts.md) | A visit booked in the app gets no text from Razorpay | 2026-12-15 | accepted, on the owner's ruling of 15 December 2026 |  |
@@ -890,7 +888,5 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0424](0424-a-city-with-no-pincode.md) | A person's city, and a place on the waitlist with no pincode | 2026-12-20 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
 | [0425](0425-clients-who-wear-their-own-hair-patch.md) | Clients who wear their own hair patch | 2026-12-20 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |
 | [0426](0426-the-marketing-page.md) | The Marketing page, and the site's visits from GA4 | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 20 December 2026 |  |
-| [0427](0427-free-and-hand-recorded-custom-orders.md) | Free custom orders, and their payments and refunds recorded by hand | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |
-| [0428](0428-a-clients-own-service-interval.md) | A client's own service interval | 2026-12-21 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |
-| [0429](0429-book-from-today.md) | Book from today, with no counts | 2026-12-21 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |
-| [0430](0430-add-ons.md) | Add-ons on a service visit, a first fit or a replacement | 2026-12-21 | accepted, on the owner's approval of the drawings on 20 and 21 December 2026 |  |
+| [0427](0427-free-and-hand-recorded-custom-orders.md) | Free custom orders, and their payments and refunds recorded by hand | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 | [0428](0428-where-books-stands-and-why.md) |
+| [0428](0428-where-books-stands-and-why.md) | Where Books stands, and why, on payments, receipts and claims | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |

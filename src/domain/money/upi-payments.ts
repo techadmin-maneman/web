@@ -11,7 +11,8 @@ import { conversionUpkeep } from "../attribution/conversion-upkeep.ts";
 import { usageEventUpkeep } from "../attribution/usage-events.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
 import { referencePayment } from "./payments.ts";
-import { UPI_MARK } from "../../policy/upi.ts";
+import { failedUniqueOn } from "../../lib/d1-errors.ts";
+import { MANUAL_MARK, UPI_MARK } from "../../policy/upi.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
 
@@ -65,42 +66,61 @@ export async function recordUpiPayment(
   if (due === null) return { kind: "not_due" };
   if (due.paid) return { kind: "already_paid" };
   const razorpayPaymentId = `${UPI_MARK}${asked.utr}`;
+  // A custom order's payment recorded by hand under the same reference is the same money too.
   const used = await db
-    .prepare("SELECT 1 FROM payments WHERE razorpay_payment_id = ?1")
-    .bind(razorpayPaymentId)
+    .prepare("SELECT 1 FROM payments WHERE razorpay_payment_id IN (?1, ?2)")
+    .bind(razorpayPaymentId, `${MANUAL_MARK}${asked.utr}`)
     .first();
   if (used !== null) return { kind: "reference_used" };
 
   const paymentId = crypto.randomUUID();
   const at = written.now.toISOString();
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, currency, method, status,
+  const recorded = await db
+    .batch([
+      db
+        .prepare(
+          `INSERT INTO payments (id, person_id, appointment_id, razorpay_payment_id, amount, currency, method, status,
            captured_at, created_at, updated_at, kind, amount_ex_gst, gst_percent)
          VALUES (?1, ?2, ?3, ?4, ?5, 'INR', 'upi', 'captured', ?6, ?6, ?6, 'visit', ?7, ?8)`,
-      )
-      .bind(paymentId, due.personId, asked.visitId, razorpayPaymentId, due.amount, at, due.amountExGst, due.gstPercent),
-    referencePayment(db, paymentId, written.now),
-    // A one visit's link it settles is paid, so neither ops nor the client is asked for it again.
-    db
-      .prepare("UPDATE payment_links SET paid_at = ?2 WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL")
-      .bind(asked.visitId, at),
-    queueMessage(db, {
-      id: crypto.randomUUID(),
-      personId: due.personId,
-      kind: "upi_received",
-      subject: { kind: "payment", id: paymentId },
-      at,
-    }),
-    auditStatement(
-      db,
-      opsEntry(written, "payment.upi_record", { kind: "appointment", id: asked.visitId }, { payment_id: paymentId }),
-      written.now,
-    ),
-    ...conversionUpkeep(db, "SELECT value FROM json_each(?1)", JSON.stringify([due.personId]), at),
-    ...usageEventUpkeep(db, "SELECT value FROM json_each(?1)", JSON.stringify([due.personId]), at),
-  ]);
+        )
+        .bind(
+          paymentId,
+          due.personId,
+          asked.visitId,
+          razorpayPaymentId,
+          due.amount,
+          at,
+          due.amountExGst,
+          due.gstPercent,
+        ),
+      referencePayment(db, paymentId, written.now),
+      // A one visit's link it settles is paid, so neither ops nor the client is asked for it again.
+      db
+        .prepare(
+          "UPDATE payment_links SET paid_at = ?2 WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL",
+        )
+        .bind(asked.visitId, at),
+      queueMessage(db, {
+        id: crypto.randomUUID(),
+        personId: due.personId,
+        kind: "upi_received",
+        subject: { kind: "payment", id: paymentId },
+        at,
+      }),
+      auditStatement(
+        db,
+        opsEntry(written, "payment.upi_record", { kind: "appointment", id: asked.visitId }, { payment_id: paymentId }),
+        written.now,
+      ),
+      ...conversionUpkeep(db, "SELECT value FROM json_each(?1)", JSON.stringify([due.personId]), at),
+      ...usageEventUpkeep(db, "SELECT value FROM json_each(?1)", JSON.stringify([due.personId]), at),
+    ])
+    .catch((error: unknown) => {
+      // The same reference recorded a moment before, past the look above.
+      if (failedUniqueOn(error, "payments", "razorpay_payment_id")) return null;
+      throw error;
+    });
+  if (recorded === null) return { kind: "reference_used" };
   return { kind: "recorded", paymentId };
 }
 

@@ -673,7 +673,7 @@
     }
   }
 
-  /* Its name at the left and its value at the right; a value too long for the line runs on to the next, at the right. */
+  /* Its name at the left and its value at the right; a value too wide for the line goes to the next, at the right. */
   .table[data-cards] tbody :is(th, td) {
     position: static;
     display: flex;
@@ -690,6 +690,15 @@
     overflow-wrap: anywhere;
     white-space: normal;
     text-align: right;
+  }
+
+  /* A value of one run of words stays on its name's line, running on beneath itself in a column of its own. A cell with
+     a line of detail or a control keeps the wrap above, so its detail stands beneath and a button goes to the next line
+     whole. */
+  .table[data-cards]
+    tbody
+    td:not(:first-child, .actions):not(:has(> * ~ *, .openerMeta, button, input, select, textarea)) {
+    flex-wrap: nowrap;
   }
 
   /* Words beside a button stand level with its middle. */

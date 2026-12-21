@@ -30,7 +30,7 @@ export async function cancelAtRazorpay(
     deps.log.warn("payment_link_not_cancelled", { appointment_id: appointmentId, reason });
     await deps.alertOnce({
       key: `unserviced_link:${razorpayLinkId}`,
-      message: ALERT_WORDS.unserviced_link({ visit: appointmentId, link: razorpayLinkId, reason }),
+      message: ALERT_WORDS.unserviced_link({ visit: appointmentId, link: { id: razorpayLinkId }, reason }),
       link: paymentsTab(personId),
     });
     return;
@@ -44,7 +44,9 @@ export async function cancelAtRazorpay(
 
 /**
  * The visit's link closed unpaid, as the visit closes with nothing to pay: one couldn't be serviced. Nothing for a visit
- * with no link, or one paid. One still being made is closed as it lands (keepLink).
+ * with no link, one paid, or one Razorpay has cancelled; one closed here but not there yet is asked of Razorpay again.
+ * One with no Razorpay ID is looked for by its reference, as a try whose answer never came may have made it; one still
+ * being made is closed as it lands (keepLink).
  */
 export async function closeLinkUnpaid(
   db: D1Database,
@@ -54,13 +56,36 @@ export async function closeLinkUnpaid(
 ): Promise<void> {
   const link = await db
     .prepare(
-      `UPDATE payment_links SET cancelled_at = ?2, updated_at = ?2
-       WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL AND cancelled_at IS NULL
-       RETURNING razorpay_link_id, (SELECT person_id FROM appointments WHERE id = appointment_id) AS person_id`,
+      `UPDATE payment_links SET cancelled_at = COALESCE(cancelled_at, ?2), updated_at = ?2
+       WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL AND razorpay_cancelled_at IS NULL
+       RETURNING razorpay_link_id, refused_at, COALESCE(reference, appointment_id) AS reference,
+         (SELECT person_id FROM appointments WHERE id = appointment_id) AS person_id`,
     )
     .bind(appointmentId, now.toISOString())
-    .first<{ razorpay_link_id: string | null; person_id: string }>();
-  if (!link?.razorpay_link_id) return;
-  const closed = { appointmentId, personId: link.person_id, razorpayLinkId: link.razorpay_link_id };
-  await cancelAtRazorpay(db, deps, closed, now);
+    .first<{ razorpay_link_id: string | null; refused_at: string | null; reference: string; person_id: string }>();
+  // Refused, Razorpay holds none: it was looked for by its reference then.
+  if (link === null || (link.razorpay_link_id === null && link.refused_at !== null)) return;
+  const razorpayLinkId = link.razorpay_link_id ?? (await madeUnanswered(deps, appointmentId, link));
+  if (razorpayLinkId === null) return;
+  await cancelAtRazorpay(db, deps, { appointmentId, personId: link.person_id, razorpayLinkId }, now);
+}
+
+/** The link a try whose answer never came made under the reference, if any; ops are told where Razorpay can't say. */
+async function madeUnanswered(
+  deps: ClosingDeps,
+  appointmentId: string,
+  link: { readonly reference: string; readonly person_id: string },
+): Promise<string | null> {
+  try {
+    return (await deps.payments.findPaymentLink(link.reference))?.id ?? null;
+  } catch (error) {
+    const reason = failureReason(error);
+    deps.log.warn("payment_link_not_cancelled", { appointment_id: appointmentId, reason });
+    await deps.alertOnce({
+      key: `unserviced_link:${link.reference}`,
+      message: ALERT_WORDS.unserviced_link({ visit: appointmentId, link: { reference: link.reference }, reason }),
+      link: paymentsTab(link.person_id),
+    });
+    return null;
+  }
 }

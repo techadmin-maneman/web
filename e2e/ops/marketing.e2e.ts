@@ -196,6 +196,19 @@ test("never lets the last column showing go", async ({ page }) => {
   await expect(heads(panel.getByRole("table"))).toHaveCount(2);
 });
 
+test("brings the chooser's foot into a window shorter than the chooser", async ({ page }) => {
+  const short = 320;
+  await page.setViewportSize({ width: 1440, height: short });
+  await open(page);
+  await brought(page).getByRole("button", { name: words.columns }).click();
+  const first = page.getByRole("checkbox", { checked: true }).first();
+  const chooser = page.locator("div").filter({ has: first }).filter({ hasText: words.reset }).last();
+  await first.uncheck();
+  await expect(page.getByRole("button", { name: words.reset })).toBeInViewport({ ratio: 1 });
+  const tall = await chooser.boundingBox();
+  expect(tall?.height ?? 0).toBeGreaterThan(short);
+});
+
 test("keeps each person's columns after a reload, and goes back to how it was", async ({ page }) => {
   await open(page);
   const panel = brought(page);
@@ -305,13 +318,16 @@ test("says the people are on their way, that they did not come with another go, 
   const table = brought(page).getByRole("table");
   await table.getByRole("button", { name: channelNamed("society") }).click();
   await rowOf(table, STALL).getByRole("button", { name: "2", exact: true }).click();
-  const drawer = page.getByRole("dialog", { name: copy.people.title(2, "leads", STALL) });
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toHaveAccessibleName(copy.people.title(2, "leads", STALL));
   await expect(drawer.getByText(states.loading)).toBeVisible();
   letGo();
   await expect(drawer.getByRole("alert")).toContainText(states.failed);
   await drawer.getByRole("button", { name: states.retry }).click();
   await expect(drawer.getByText(copy.people.none)).toBeVisible();
   await expect(drawer.getByRole("table")).toHaveCount(0);
+  // Both pressed were erased since: the title counts the none it lists, not the two pressed.
+  await expect(drawer).toHaveAccessibleName(copy.people.title(0, "leads", STALL));
 });
 
 test("shows no revenue, nor offers it, to someone who may not see money", async ({ page }) => {
@@ -446,27 +462,35 @@ test("keeps each Meta ad's row as high at 1024 as at 1440", async ({ page }) => 
   await expect.poll(heights).toEqual(wide);
 });
 
-test("keeps what holds each row back, and Meta's rating, in view at 1024 as the figures scroll", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 900 });
-  await open(page);
-  const kept = { [copy.google.title]: [copy.heldBy], [copy.meta.title]: [copy.meta.rating, copy.heldBy] };
-  for (const [title, names] of Object.entries(kept)) {
-    const table = page.getByRole("region", { name: title }).locator("table").first();
-    await expect(table.getByRole("columnheader", { name: copy.heldBy })).toBeVisible();
-    const cells = [...names.map((name) => table.getByRole("columnheader", { name })), table.locator("tbody td").last()];
-    const inside = () =>
-      Promise.all(
-        cells.map((cell) =>
-          cell.evaluate((c) => {
-            const box = c.closest("[data-table]")?.getBoundingClientRect();
-            const own = c.getBoundingClientRect();
-            return box !== undefined && own.left >= box.left - 1 && own.right <= box.right + 1;
-          }),
-        ),
-      );
-    expect(await inside(), title).toEqual(cells.map(() => true));
-  }
-});
+// 1280: the side menu is in full, and Meta's ads run past their panel.
+for (const width of [1024, 1280]) {
+  test(`keeps what holds each row back, and Meta's rating, in view at ${String(width)} as the figures scroll`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    const kept = { [copy.google.title]: [copy.heldBy], [copy.meta.title]: [copy.meta.rating, copy.heldBy] };
+    for (const [title, names] of Object.entries(kept)) {
+      const table = page.getByRole("region", { name: title }).locator("table").first();
+      await expect(table.getByRole("columnheader", { name: copy.heldBy })).toBeVisible();
+      const cells = [
+        ...names.map((name) => table.getByRole("columnheader", { name })),
+        table.locator("tbody td").last(),
+      ];
+      const inside = () =>
+        Promise.all(
+          cells.map((cell) =>
+            cell.evaluate((c) => {
+              const box = c.closest("[data-table]")?.getBoundingClientRect();
+              const own = c.getBoundingClientRect();
+              return box !== undefined && own.left >= box.left - 1 && own.right <= box.right + 1;
+            }),
+          ),
+        );
+      expect(await inside(), title).toEqual(cells.map(() => true));
+    }
+  });
+}
 
 test("sets the ad platforms' clicks, GA4's sessions and our visitors side by side, or says GA4 is not read", async ({
   page,
@@ -507,6 +531,12 @@ test("says on Meta's panel when where its ads ran is as last read, and nothing w
   await open(page, PLACES_FAILING);
   await expect(meta.getByText(copy.meta.placesStale)).toBeVisible();
   await expect(meta.getByRole("columnheader", { name: copy.meta.place })).toBeVisible();
+
+  // None kept from an earlier read: no table, so nothing is "as last read".
+  await open(page, { ...PLACES_FAILING, meta_places: [] });
+  await expect(meta.getByText(copy.meta.placesUnread)).toBeVisible();
+  await expect(meta.getByText(copy.meta.placesStale)).toHaveCount(0);
+  await expect(meta.getByRole("columnheader", { name: copy.meta.place })).toHaveCount(0);
 });
 
 test("says when nothing was spent and nobody came, and offers another go when the read fails", async ({ page }) => {

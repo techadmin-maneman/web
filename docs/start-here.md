@@ -178,7 +178,7 @@ this map, or when the map names something that no longer exists.
 
 ### Books, the accounts
 
-- **Database work** (`src/domain/books/`): `books-*`, `receipt-supply`, `vendor-pass`
+- **Database work** (`src/domain/books/`): `books-*`, `receipt-supply`, `vendor-pass`, `in-books` (where Books stands with a receipt's bill or a claim's vendor credit)
 - **Vendor** (`src/providers/`): `books/`
 - **Tests:** `test/worker/vendors/books-*`
 

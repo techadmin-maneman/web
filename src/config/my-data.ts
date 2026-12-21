@@ -4,7 +4,7 @@
 import { code, day, money, named, text, time, words, yesNo, type Part } from "./my-data-fields.ts";
 import { CONSENTS_PART, TERMS_PARTS, USAGE_PARTS } from "./my-data-agreements.ts";
 import { CUSTOM_ORDERS_PART, MADE_TO_ORDER_PART } from "./my-data-orders.ts";
-import { CURRENT_PATCH_PART } from "./my-data-patch.ts";
+import { CHANGED_DEMOS_PART, CURRENT_PATCH_PART } from "./my-data-patch.ts";
 import { LEAD_PARTS } from "./my-data-leads.ts";
 import { ATTRIBUTION_PARTS, COOKIE_ANSWERS } from "./my-data-attribution.ts";
 import { CONCERNS_PART, REPORTS_PART } from "./my-data-reports.ts";
@@ -91,6 +91,7 @@ export const MY_DATA = {
         created_at: time("When"),
       },
     },
+    changed_demos: CHANGED_DEMOS_PART,
     bookings_started: {
       title: "Bookings you started",
       fields: {

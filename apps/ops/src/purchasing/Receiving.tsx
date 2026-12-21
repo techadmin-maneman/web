@@ -1,4 +1,5 @@
-// An order's receipts (docs/decisions/0167-receipts-and-landed-cost.md): each one's lines with what one cost landed;
+// An order's receipts (docs/decisions/0167-receipts-and-landed-cost.md): each one's lines with what one cost landed,
+// and where Books stands with its bill (0168-bills-in-books.md);
 // receiving more while the order is sent or part received; and closing it short once part received. Their buttons stand
 // with the order's other steps (./OrderPanel.tsx).
 
@@ -10,6 +11,7 @@ import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
+import { BooksBadge } from "../lib/BooksBadge.tsx";
 import { lineName } from "./order-words.ts";
 import { ReceiveForm } from "./ReceiveForm.tsx";
 import type { Order, Orders } from "./types.ts";
@@ -26,7 +28,10 @@ function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
       <h3 className={form.fieldLabel}>{copy.receipts.title}</h3>
       {order.receipts.map((receipt) => (
         <div key={receipt.id}>
-          <Note>{copy.receipts.line(shortDate(indiaDate(receipt.received_at)), receipt.supplier_invoice)}</Note>
+          <Note>
+            {copy.receipts.line(shortDate(indiaDate(receipt.received_at)), receipt.supplier_invoice)}{" "}
+            <BooksBadge books={receipt.books} refused={receipt.books_refused} />
+          </Note>
           {receipt.lines.map((line) => (
             <Note key={`${receipt.id}-${line.po_line_id}`}>
               {copy.receipts.item({

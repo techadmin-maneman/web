@@ -14,6 +14,15 @@ const aPicture = (bytes: Uint8Array = PICTURE, headers: HeadersInit = { "Content
 const elsewhere = (location: string) => new Response(null, { status: 302, headers: { Location: location } });
 
 /** What the copier keeps, and each address it asked, where Meta answers in turn as given. */
+/** Addresses that are not Meta's, which nothing is asked of. */
+const NOT_METAS = [
+  ["another site", "https://example.com/an-ad.jpg"],
+  ["a name ending like Meta's", "https://notfbcdn.net/an-ad.jpg"],
+  ["Meta's name inside another", "https://fbcdn.net.example.com/an-ad.jpg"],
+  ["plain http", "http://scontent.xx.fbcdn.net/an-ad.jpg"],
+  ["the inside of our own network", "https://169.254.169.254/latest/meta-data"],
+] as const;
+
 async function copied(...answers: (() => Response)[]) {
   const asked: { url: string; redirect: RequestInit["redirect"] }[] = [];
   const deps = {
@@ -57,18 +66,25 @@ describe("copying an ad's picture", () => {
     expect(asked).toEqual([ADDRESS, there]);
   });
 
-  it.each([
-    ["another site", "https://example.com/an-ad.jpg"],
-    ["a name ending like Meta's", "https://notfbcdn.net/an-ad.jpg"],
-    ["Meta's name inside another", "https://fbcdn.net.example.com/an-ad.jpg"],
-    ["plain http", "http://scontent.xx.fbcdn.net/an-ad.jpg"],
-    ["the inside of our own network", "https://169.254.169.254/latest/meta-data"],
-  ])("asks nothing of %s it is redirected to", async (_where, there) => {
+  it.each(NOT_METAS)("asks nothing of %s it is redirected to", async (_where, there) => {
     const { kept, asked } = await copied(
       () => elsewhere(there),
       () => aPicture(),
     );
     expect({ kept, asked }).toEqual({ kept: null, asked: [ADDRESS] });
+  });
+
+  it.each(NOT_METAS)("asks nothing of %s given as the picture's own address", async (_where, first) => {
+    const asked: unknown[] = [];
+    const deps = {
+      log: createLogger(),
+      fetch: (input: RequestInfo | URL) => {
+        asked.push(input);
+        return Promise.resolve(aPicture());
+      },
+    };
+    expect(await copyPictureWith(deps)(first)).toBeNull();
+    expect(asked).toEqual([]);
   });
 
   it("stops after three redirects", async () => {

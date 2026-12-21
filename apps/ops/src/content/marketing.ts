@@ -111,6 +111,7 @@ export const marketing = {
     placeHeads: ["Spend", "Click rate", "Cost a click"],
     places: { reels: "Reels", feed: "Feed", stories: "Stories", other: "Other" },
     placesStale: "Where Meta’s ads ran is shown as last read.",
+    placesUnread: "Where Meta’s ads ran could not be read.",
   },
   heldBy: "Held back by",
   held: {

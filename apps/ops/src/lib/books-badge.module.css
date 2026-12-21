@@ -1,0 +1,26 @@
+/* Where Books stands with a record (./BooksBadge.tsx). */
+
+/* Books' own words beneath its refusal. */
+.said {
+  display: block;
+  white-space: normal;
+}
+
+/* In a table, at half a short line, so a long one wraps rather than widen its column. */
+td .said {
+  max-inline-size: calc(var(--measure-line) / 2);
+}
+
+/* Beneath another column's value, the badge, on one line, goes to the line after its column's name where it does not
+   fit beside it. */
+.named {
+  white-space: normal;
+}
+
+/* Where every column that can has given way, a value beneath another wraps (packages/ui/table.module.css), the badge's
+   words with it. */
+@container table (width < 40rem) {
+  .named > * {
+    white-space: normal;
+  }
+}

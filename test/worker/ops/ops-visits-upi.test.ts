@@ -114,12 +114,16 @@ describe("a paid visit booked while online payment is off", () => {
     expect(await refund.json()).toMatchObject({ error: { code: "paid_by_upi" } });
   });
 
-  it("refuses a UTR already recorded, and a visit not paid at the visit", async () => {
+  it("refuses a UTR already recorded, by UPI or for a custom order, and a visit not paid at the visit", async () => {
     await bookFit();
     const visit = (await env.DB.prepare("SELECT appointment_id FROM slot_holds").first<string>("appointment_id")) ?? "";
     await aPayment({ person_id: ROHIT, razorpay_payment_id: "upi:412345678901", amount: 100 });
     const used = await post(`/api/visits/${visit}/upi-payment`, { utr: "412345678901" });
     expect(await used.json()).toMatchObject({ error: { code: "reference_used" } });
+    // A custom order's payment recorded by hand under the same reference is the same money too.
+    await aPayment({ person_id: ROHIT, razorpay_payment_id: "manual:412345678904", amount: 100 });
+    const usedByHand = await post(`/api/visits/${visit}/upi-payment`, { utr: "412345678904" });
+    expect(await usedByHand.json()).toMatchObject({ error: { code: "reference_used" } });
 
     await env.DB.prepare("UPDATE slot_holds SET pay_at_visit = 0").run();
     const notDue = await post(`/api/visits/${visit}/upi-payment`, { utr: "412345678903" });

@@ -490,15 +490,18 @@ async function keepLink(
   const row = await db
     .prepare(
       `UPDATE payment_links SET razorpay_link_id = ?2, short_url = ?3, sent_at = ?4, updated_at = ?4, closes_at = ?5
-       WHERE id = ?1 RETURNING cancelled_at`,
+       WHERE id = ?1 RETURNING cancelled_at, razorpay_cancelled_at`,
     )
     .bind(kept.link.id, kept.made.id, kept.made.shortUrl, now.toISOString(), kept.closesAt.toISOString())
-    .first<{ cancelled_at: string | null }>();
+    .first<{ cancelled_at: string | null; razorpay_cancelled_at: string | null }>();
   await deps.resolveAlert(failedKey(kept.visit.appointmentId, kept.link));
-  // Its visit closed, nothing to pay, while Razorpay was making it.
+  // Its visit closed, nothing to pay, while Razorpay was making it; the close found it by its reference and cancelled
+  // it there already, or did not.
   if (row !== null && row.cancelled_at !== null) {
     const { appointmentId, personId } = kept.visit;
-    await cancelAtRazorpay(db, deps, { appointmentId, personId, razorpayLinkId: kept.made.id }, now);
+    if (row.razorpay_cancelled_at === null) {
+      await cancelAtRazorpay(db, deps, { appointmentId, personId, razorpayLinkId: kept.made.id }, now);
+    }
     return;
   }
   deps.log.info("payment_link_sent", { appointment_id: kept.visit.appointmentId });

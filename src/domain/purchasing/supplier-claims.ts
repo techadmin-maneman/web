@@ -6,6 +6,7 @@ import { drawnNumbers, freshNumber } from "../../lib/references.ts";
 import { auditStatementWhen, type AuditAction } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
+import { claimInBooks, type CLAIM_IN_BOOKS } from "../books/in-books.ts";
 
 export const CLAIM_REASONS = ["damaged", "qc_failed", "warranty"] as const;
 export const CLAIM_STATES = ["drafted", "sent", "accepted", "rejected", "withdrawn"] as const;
@@ -34,6 +35,10 @@ export interface SupplierClaim {
   readonly photoId: string | null;
   /** What its pieces failed of the checks on arrival, as each read when it was drafted; null for any other claim. */
   readonly failedPoints: readonly string[] | null;
+  /** Where Books stands with its vendor credit. */
+  readonly books: (typeof CLAIM_IN_BOOKS)[number];
+  /** What Books said when it refused the vendor credit, in its own words; null unless `books` is "refused". */
+  readonly booksRefused: string | null;
 }
 
 /**
@@ -111,6 +116,8 @@ type ClaimRow = {
   decided_at: string | null;
   photo_id: string | null;
   failed_points: string | null;
+  books: SupplierClaim["books"];
+  books_refused: string | null;
 };
 
 /** Every open claim, newest first, then the latest settled; `more` where settled ones are left out. */
@@ -119,7 +126,8 @@ export async function supplierClaims(
 ): Promise<{ readonly claims: readonly SupplierClaim[]; readonly more: boolean }> {
   const columns = `k.id, k.number, k.supplier_id, k.consumable_code, c.name, k.quantity, k.reason, o.number AS order_number,
     u.code AS piece_code, k.unit_price, k.currency, k.state, k.outcome, k.credit_amount, k.note, k.drafted_at, k.sent_at,
-    k.decided_at, k.photo_id, COALESCE(k.failed_point_names, ${heldPoints("k.failed_points", "name")}) AS failed_points`;
+    k.decided_at, k.photo_id, COALESCE(k.failed_point_names, ${heldPoints("k.failed_points", "name")}) AS failed_points,
+    ${claimInBooks("k", "r")} AS books, k.books_refused`;
   const joins = `JOIN consumables c ON c.code = k.consumable_code JOIN receipt_lines l ON l.id = k.receipt_line_id
     JOIN receipts r ON r.id = l.receipt_id JOIN purchase_orders o ON o.id = r.po_id
     LEFT JOIN stock_units u ON u.id = k.unit_id`;
@@ -157,6 +165,8 @@ export async function supplierClaims(
     decidedAt: row.decided_at,
     photoId: row.photo_id,
     failedPoints: row.failed_points === null ? null : (JSON.parse(row.failed_points) as string[]),
+    books: row.books,
+    booksRefused: row.books === "refused" ? row.books_refused : null,
   }));
   return { claims, more: latest.length > SETTLED_SHOWN };
 }

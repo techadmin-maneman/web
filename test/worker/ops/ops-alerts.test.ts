@@ -23,7 +23,7 @@ import {
 } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
 import { insertJob, insertPerson } from "../tryon-fixtures.ts";
-import { aTechnician, aVisit } from "../fixtures/index.ts";
+import { aPayment, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { MAX_SYNC_ATTEMPTS } from "../../../src/config/pipeline.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -148,6 +148,20 @@ describe("marking an alert done", () => {
     expect(
       await env.DB.prepare("SELECT crm_erased_at FROM people WHERE id = ?1").bind(PERSON).first("crm_erased_at"),
     ).toBe(NOW.toISOString());
+  });
+
+  it("stops quoting Books' refusal once ops mark it done, as a refused apply is never asked again", async () => {
+    await aPerson({ id: PERSON, name: "Kabir Sethi" });
+    const payment = await aPayment({ person_id: PERSON, books_refused: "Amount exceeds balance." });
+    const other = await aPayment({ person_id: PERSON, books_refused: "Invoice is void." });
+    await alertOnce({ key: `books_apply_refused:${payment.id ?? ""}`, message: "Books refused it." });
+
+    expect((await post(`/api/alerts/${await idOf("books_apply_refused")}/resolve`)).status).toBe(204);
+
+    const refused = (id: string | undefined) =>
+      env.DB.prepare("SELECT books_refused FROM payments WHERE id = ?1").bind(id).first("books_refused");
+    expect(await refused(payment.id)).toBeNull();
+    expect(await refused(other.id)).toBe("Invoice is void.");
   });
 
   it("asks Manage to record an erasure as done in the CRM, as any erasure does", async () => {
