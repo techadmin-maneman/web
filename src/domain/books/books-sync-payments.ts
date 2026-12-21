@@ -13,6 +13,7 @@ import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { MANUAL_MARK, paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import type { NewBooksPayment } from "../../providers/books/index.ts";
+import { refundedInPartWithNothingKept } from "../money/payment-ledger.ts";
 
 // ---------------------------------------------------------------------------
 // Recording a payment
@@ -286,5 +287,27 @@ export async function recordRefund(pass: Pass, refund: RefundToRecord): Promise<
     return false;
   }
   await closeFailures(pass, failed);
+  await tellSettleByHand(pass, refund);
   return true;
+}
+
+/**
+ * Its payment, refunded in part with none of it kept as a charge, is one the sync never sets against an invoice: ops
+ * settle it in Books, told as each refund of it reaches Books.
+ */
+async function tellSettleByHand(pass: Pass, refund: RefundToRecord): Promise<void> {
+  const payment = await pass.db
+    .prepare(
+      `SELECT p.id, p.person_id, p.books_payment_id, p.amount - p.refunded_amount AS left
+       FROM refunds r JOIN payments p ON p.id = r.payment_id
+       WHERE r.id = ?1 AND p.books_applied_at IS NULL AND ${refundedInPartWithNothingKept}`,
+    )
+    .bind(refund.id)
+    .first<{ id: string; person_id: string; books_payment_id: string; left: number }>();
+  if (payment === null) return;
+  await pass.deps.alertOnce({
+    key: `books_unapplied:${payment.id}`,
+    message: ALERT_WORDS.books_by_hand({ payment: payment.id, left: payment.left, books: payment.books_payment_id }),
+    link: paymentsTab(payment.person_id),
+  });
 }

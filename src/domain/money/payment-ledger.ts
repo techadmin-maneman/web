@@ -95,7 +95,7 @@ const keptCharge = `p.appointment_id IS NOT NULL AND (
  * The sync sets only a payment still whole against its invoice, and keeps a part-refunded one's rest only as a charge
  * kept: any other is ops'.
  */
-const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (${keptCharge})`;
+export const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (${keptCharge})`;
 
 /** Why a payment Books has recorded is not set against an invoice yet. */
 function unappliedOf(row: PaymentRow): InBooks {
