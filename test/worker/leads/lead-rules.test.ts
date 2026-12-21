@@ -21,6 +21,7 @@ import {
   inDays,
   type Lead,
   leadOf,
+  lose,
   mobileOf,
   neha,
   NEHA,
@@ -493,20 +494,8 @@ const exitsWritten = async () =>
   (await env.DB.prepare("SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits").all()).results;
 
 describe("a lead's task, as the action that resolves it takes it off the board", () => {
-  it.each([
-    ["lead_follow_up", "call_logged", called],
-    ["lead_follow_up", "chat_replied", replied],
-    ["lead_follow_up", "marked_lost", markedLost],
-    ["consultation_request", "marked_lost", markedLost],
-    ["patch_service_due", "call_logged", called],
-    ["patch_service_due", "chat_replied", replied],
-    ["patch_service_due", "marked_lost", markedLost],
-    ["lead_to_contact", "chat_replied", replied],
-    ["lead_chat", "chat_replied", replied],
-    ["lead_chat", "closed", chatClosed],
-    ["unanswered_chat", "call_logged", called],
-    ["first_fit_to_book", "marked_lost", markedLost],
-  ] as const)("%s leaves as %s, by whoever did it, and no one else's", async (group, how, act) => {
+  /** The lead's task and another lead's of the same kind; the action done for the first takes theirs alone off. */
+  async function leavesAs(group: keyof typeof OWED, how: string, act: (person: string) => Promise<Response>) {
     const chat = how === "chat_replied";
     const [theirs, other] = [await OWED[group](chat), await OWED[group](chat)];
     expect((await tasks(group)).sort()).toEqual([theirs.subject, other.subject].sort());
@@ -521,7 +510,33 @@ describe("a lead's task, as the action that resolves it takes it off the board",
       { task_group: group, subject_id: theirs.subject, person_id: theirs.person, how, closed_by: NEHA },
     ]);
     expect(written.filter((exit) => exit.person_id !== theirs.person)).toEqual([]);
-  });
+  }
+
+  it.each([
+    ["lead_follow_up", "call_logged", called],
+    ["lead_follow_up", "chat_replied", replied],
+    ["lead_follow_up", "marked_lost", markedLost],
+    ["consultation_request", "marked_lost", markedLost],
+    ["patch_service_due", "call_logged", called],
+    ["patch_service_due", "chat_replied", replied],
+    ["patch_service_due", "marked_lost", markedLost],
+    ["lead_to_contact", "chat_replied", replied],
+    ["lead_chat", "chat_replied", replied],
+    ["lead_chat", "closed", chatClosed],
+    ["unanswered_chat", "call_logged", called],
+    ["first_fit_to_book", "marked_lost", markedLost],
+  ] as const)("%s leaves as %s, by whoever did it, and no one else's", (group, how, act) => leavesAs(group, how, act));
+
+  it.each([
+    "lead_to_contact",
+    "lead_follow_up",
+    "consultation_request",
+    "patch_service_due",
+    "first_fit_to_book",
+  ] as const)(
+    "%s leaves as marked_lost on a contact logged not interested, by whoever logged it, and no one else's",
+    (group) => leavesAs(group, "marked_lost", (person) => lose(person)),
+  );
 
   it("gives a follow-up set again on the call no exit, as a task of its own", async () => {
     const { person } = await OWED.lead_follow_up(false);
