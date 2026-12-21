@@ -91,38 +91,41 @@ function linkOf(record: FailedRecord): string {
   return aboutTheCustomer ? `/clients/${record.personId}` : paymentsTab(record.personId);
 }
 
-const ON_PAYMENT = {
-  keep: "UPDATE payments SET books_refused = ?2 WHERE id = ?1",
-  clear: "UPDATE payments SET books_refused = NULL WHERE id = ?1 AND books_refused IS NOT NULL",
-};
-
-/** Where Books' refusal of the record is kept, for the console to quote; null where nothing shows it. */
-const REFUSAL_KEPT: Readonly<Record<FailedRecord["kind"], { readonly keep: string; readonly clear: string } | null>> = {
-  customer: null,
-  customer_update: null,
-  payment: ON_PAYMENT,
-  apply: ON_PAYMENT,
-  refund: null,
-  vendor: null,
-  bill: {
-    keep: "UPDATE receipts SET books_refused = ?2 WHERE id = ?1",
-    clear: "UPDATE receipts SET books_refused = NULL WHERE id = ?1 AND books_refused IS NOT NULL",
-  },
-  credit: {
-    keep: "UPDATE supplier_claims SET books_refused = ?2 WHERE id = ?1",
-    clear: "UPDATE supplier_claims SET books_refused = NULL WHERE id = ?1 AND books_refused IS NOT NULL",
-  },
-  settlement: null,
-  kept: ON_PAYMENT,
-};
+/**
+ * Keeps Books' refusal on the record, in Books' words, for the console to quote, or clears it given null; nothing where
+ * no screen shows it.
+ */
+function keptRefusal(db: D1Database, record: FailedRecord, said: string | null): D1PreparedStatement | null {
+  switch (record.kind) {
+    case "payment":
+    case "apply":
+    case "kept":
+      return db
+        .prepare("UPDATE payments SET books_refused = ?2 WHERE id = ?1 AND books_refused IS NOT ?2")
+        .bind(record.id, said);
+    case "bill":
+      return db
+        .prepare("UPDATE receipts SET books_refused = ?2 WHERE id = ?1 AND books_refused IS NOT ?2")
+        .bind(record.id, said);
+    case "credit":
+      return db
+        .prepare("UPDATE supplier_claims SET books_refused = ?2 WHERE id = ?1 AND books_refused IS NOT ?2")
+        .bind(record.id, said);
+    case "customer":
+    case "customer_update":
+    case "refund":
+    case "vendor":
+    case "settlement":
+      return null;
+  }
+}
 
 /**
  * Tells ops a record did not reach Books: Books' refusal at once, any other failure on its third time. A refusal is
  * also kept on the record, in Books' words.
  */
 export async function tellFailure(pass: Pass, record: FailedRecord, error: unknown): Promise<void> {
-  const kept = REFUSAL_KEPT[record.kind];
-  if (kept !== null && isRefusal(error)) await pass.db.prepare(kept.keep).bind(record.id, error.said).run();
+  if (isRefusal(error)) await keptRefusal(pass.db, record, error.said)?.run();
   await tellPassFailure(
     pass,
     {
@@ -141,8 +144,7 @@ export async function tellFailure(pass: Pass, record: FailedRecord, error: unkno
 
 /** Once a record goes through, whatever was told about it is over, and so is Books' refusal kept on it. */
 export async function closeFailures(pass: Pass, record: FailedRecord): Promise<void> {
-  const kept = REFUSAL_KEPT[record.kind];
-  if (kept !== null) await pass.db.prepare(kept.clear).bind(record.id).run();
+  await keptRefusal(pass.db, record, null)?.run();
   await pass.deps.resolveAlert(`books_${record.kind}_refused:${record.id}`);
   await pass.deps.resolveAlert(`books_${record.kind}_failed:${record.id}`);
 }
