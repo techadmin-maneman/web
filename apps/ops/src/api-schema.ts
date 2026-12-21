@@ -20102,7 +20102,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no such client, or they are erased */
+                /** @description not_found: no such client, or the client has been erased or is outside the caller's cities */
                 404: {
                     headers: {
                         [name: string]: unknown;

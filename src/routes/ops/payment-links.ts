@@ -13,6 +13,7 @@ import { json } from "../../http/openapi.ts";
 import { actorOf } from "../../http/audit.ts";
 import { logIfNothingSent } from "../../http/link-not-sent.ts";
 import { linkDepsOf } from "../../http/queue-message.ts";
+import { clientInReach } from "../../http/staff-access.ts";
 
 const ResentSchema = z
   .object({
@@ -50,7 +51,7 @@ const advanceRoute = opsRoute({
   responses: {
     200: { description: "What sending it came to", ...json(AdvanceSentSchema) },
     403: errorResponse("access_required, or not_permitted"),
-    404: errorResponse("not_found: no such client, or they are erased"),
+    404: errorResponse("not_found: no such client, or the client has been erased or is outside the caller's cities"),
     503: errorResponse("unavailable: Razorpay did not make the link; try again in a minute"),
   },
 });
@@ -58,6 +59,7 @@ const advanceRoute = opsRoute({
 export function registerOpsPaymentLinks(app: App): void {
   app.openapi(advanceRoute, async (c) => {
     const { id } = c.req.valid("param");
+    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
     const asked = { personId: id, appointmentId: null, sentBy: actorOf(c).id };
     const sent = await sendAdvanceLink(c.env.DB, linkDepsOf(c), asked, c.var.deps.now());
     if (sent.kind === "not_found" || sent.kind === "unavailable") return refuse(c, sent.kind);

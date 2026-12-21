@@ -69556,7 +69556,7 @@
             }
           },
           "404": {
-            "description": "not_found: no such client, or they are erased",
+            "description": "not_found: no such client, or the client has been erased or is outside the caller's cities",
             "content": {
               "application/json": {
                 "schema": {

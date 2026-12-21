@@ -26906,7 +26906,7 @@ Send the client an advance link for a share of their recommended hair system's f
 }
 ```
 
-**404**: not_found: no such client, or they are erased
+**404**: not_found: no such client, or the client has been erased or is outside the caller's cities
 
 ```json
 {
