@@ -483,6 +483,39 @@ describe("a discount code or a free service visit", () => {
     expect(await askedOf(app)).toMatchObject([{ code: "dye", price: dye.amount }]);
   });
 
+  // An add-on keeps the price it was added at: a code already on the visit then took its share once, and a credit makes
+  // it free, whether or not it is still offered.
+  const dyeRow = () =>
+    env.DB.prepare("SELECT amount FROM appointment_add_ons WHERE appointment_id = ?1 AND add_on = 'dye'")
+      .bind(JOB)
+      .first<number>("amount");
+  const switchedOff = () => env.DB.prepare("UPDATE add_ons SET offered = 0 WHERE code = 'dye'").run();
+
+  it("entered before an add-on was added takes its share off it once, though it is no longer offered", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    await entered("TENOFF");
+    expect((await job.post(path("add-ons"), { code: "dye" }, "event-add-dye")).status).toBe(201);
+    // Added an hour after the code went on, as the suite's one clock cannot show.
+    const anHourOn = new Date(NOW.getTime() + 3_600_000).toISOString();
+    await env.DB.prepare("UPDATE appointment_add_ons SET added_at = ?1 WHERE add_on = 'dye'").bind(anHourOn).run();
+    const once = discounted(DYE.price, amountOff({ kind: "percent", value: 10, cap: null }, DYE.price.amount_ex_gst));
+    expect(await dyeRow()).toBe(once.amount);
+    await switchedOff();
+    const price = await lessCode((exGst) => amountOff({ kind: "percent", value: 10, cap: null }, exGst));
+    expect((await (await theirApp()).agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(await dyeRow()).toBe(once.amount);
+  });
+
+  it("held by the client makes an add-on added before free, though it is no longer offered", async () => {
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
+    await addedFirst();
+    await switchedOff();
+    expect((await (await theirApp()).agree("&price=0")).status).toBe(204);
+    expect(await dyeRow()).toBe(0);
+  });
+
   it("goes to Books with the code taken off once", async () => {
     await aCode("TENOFF", "percent", 10);
     await change();

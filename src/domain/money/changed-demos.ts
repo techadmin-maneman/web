@@ -6,8 +6,6 @@
 // (./payment-links.ts). With nothing to pay, no link goes.
 
 import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
-import type { VisitType } from "../../config/visit-types.ts";
-import { indiaDate } from "../../lib/india-time.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import {
   acceptanceOf,
@@ -17,7 +15,6 @@ import {
   type OwnPatchAsked,
 } from "../clients/own-patch.ts";
 import { redeemCreditForChange, spendableCredits } from "./credits.ts";
-import { addOnsFor } from "../booking/add-ons.ts";
 import { addOnPriceOnVisit, codeAsRead, priceAfterCode } from "./discount-code-uses.ts";
 import type { Price } from "./price-lookup.ts";
 import { referenceLink } from "./payments.ts";
@@ -139,41 +136,30 @@ export async function agreeToPrice(
 
 /**
  * The add-ons the technician added before the client agreed to the change, priced again as the agreement pays for the
- * visit, as one added after it is: free with the free service visit it uses, else less the code's share. Each is written
- * only where the agreement was, and while the client has not yet agreed to the add-on at its old price.
+ * visit, from the price each was added at: free with the free service visit it uses; less a code's share where the code
+ * went on after it, as one added after the code is priced. Each is written only where the agreement was, and while the
+ * client has not yet agreed to the add-on at its old price.
  */
 async function addOnsAsAgreed(
   db: D1Database,
   agreed: { readonly visitId: string; readonly withCredit: boolean; readonly at: string },
 ): Promise<D1PreparedStatement[]> {
   const { visitId, withCredit, at } = agreed;
-  const [visit, { results: added }] = await Promise.all([
-    db
-      .prepare("SELECT type, tier, window_start, service_city FROM appointments WHERE id = ?1")
-      .bind(visitId)
-      .first<{ type: VisitType; tier: string | null; window_start: string; service_city: string | null }>(),
-    db
-      .prepare(
-        `SELECT add_on, amount, amount_ex_gst, gst_percent FROM appointment_add_ons
-         WHERE appointment_id = ?1 AND added_from = 'visit' AND agreed_at IS NULL AND removed_at IS NULL`,
-      )
-      .bind(visitId)
-      .all<{ add_on: string; amount: number; amount_ex_gst: number; gst_percent: number }>(),
-  ]);
-  const tier = visit?.tier ?? null;
-  if (visit === null || tier === null || added.length === 0) return [];
-  const listed = await addOnsFor(
-    db,
-    { kind: visit.type, tier },
-    { on: indiaDate(new Date(visit.window_start)), city: visit.service_city },
-  );
+  const { results: added } = await db
+    .prepare(
+      `SELECT d.add_on, d.amount, d.amount_ex_gst, d.gst_percent,
+         EXISTS (SELECT 1 FROM discount_code_uses u WHERE u.appointment_id = d.appointment_id AND u.removed_at IS NULL
+                   AND u.created_at >= d.added_at) AS code_after
+       FROM appointment_add_ons d
+       WHERE d.appointment_id = ?1 AND d.added_from = 'visit' AND d.agreed_at IS NULL AND d.removed_at IS NULL`,
+    )
+    .bind(visitId)
+    .all<{ add_on: string; amount: number; amount_ex_gst: number; gst_percent: number; code_after: number }>();
   const statements: D1PreparedStatement[] = [];
   for (const row of added) {
-    // With a credit it is free whatever the list says; a code's share comes off its price as listed now, or as added
-    // where it is listed no more.
-    const listedNow = listed.find((each) => each.code === row.add_on)?.price;
-    const base = listedNow ?? { amount: row.amount, amount_ex_gst: row.amount_ex_gst, gst_percent: row.gst_percent };
-    const price = await addOnPriceOnVisit(db, { id: visitId, withCredit }, base);
+    const asAdded = { amount: row.amount, amount_ex_gst: row.amount_ex_gst, gst_percent: row.gst_percent };
+    const price =
+      withCredit || row.code_after === 1 ? await addOnPriceOnVisit(db, { id: visitId, withCredit }, asAdded) : asAdded;
     if (price.amount === row.amount) continue;
     statements.push(
       db
