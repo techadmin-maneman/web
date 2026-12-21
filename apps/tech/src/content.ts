@@ -1265,7 +1265,7 @@ export const closeOut = localised({
     },
     failed: {
       unavailable: "Razorpay didn’t make the link. Try again in a minute.",
-      rate_limited: "Sent as often as today allows. Ops can send it.",
+      rate_limited: "Sent as often as today allows. Try again tomorrow.",
       offline: "No signal. Try again.",
       unknown: "Couldn’t send. Try again.",
     },
