@@ -36,6 +36,7 @@ const TRANSACTIONAL_TEMPLATES: ReadonlySet<string> = new Set([
   "custom_order_paid_v1",
   "custom_order_refunded_v1",
   "payment_link_v1",
+  "advance_link_v1",
   "visit_cancelled_refund_v1",
   "booking_refunded_v3",
   "move_refunded_v1",

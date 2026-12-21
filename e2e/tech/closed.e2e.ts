@@ -554,3 +554,105 @@ test("a one visit's fit booked for later says ops book it while its close is sti
   await expect(page.getByRole("heading", { level: 1, name: closeOut.titles.closed })).toBeVisible();
   await expect(page.getByText(closeOut.goingAhead("Mane Man Natural"), { exact: true })).toBeVisible({ timeout: 2000 });
 });
+
+/** A demo's advance as the card gives it: one may be sent, for 20% of the hair patch recommended. */
+const ADVANCE = {
+  state: "not_sent" as const,
+  hair_system: "Mane Man Natural",
+  price: 4_500_000,
+  share_percent: 20,
+  amount: 900_000,
+  hours: 24,
+  url: null,
+};
+
+// The amount is the server's: the sheet shows its figures, and the ask sends nothing of its own.
+test("a demo closed sends an advance link from its own section, after the sheet and one question", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.advance = ADVANCE;
+  const asked: (string | null)[] = [];
+  const { promise: answered, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link`, async (route) => {
+    asked.push(route.request().postData());
+    await answered;
+    await route.fulfill({ json: { outcome: "sent", amount: 900_000 } });
+  });
+  await closedGoingAhead(page, fake);
+  const copy = closeOut.advance;
+  const advance = page.getByRole("region", { name: copy.title });
+  await expect(advance).toContainText(copy.notSent);
+  await advance.getByRole("button", { name: copy.send }).click();
+
+  const sheet = page.getByRole("dialog", { name: copy.sheet.title });
+  await expect(sheet).toContainText(`${copy.sheet.system}Mane Man Natural`);
+  await expect(sheet).toContainText(`${copy.sheet.advance}Rs. 9,000 incl. GST (20%)`);
+  await expect(sheet).toContainText(`${copy.sheet.balance}Rs. 36,000, by link before the fit`);
+  await expect(sheet).toContainText(`${copy.sheet.link}Open 24 hours`);
+  await expect(sheet).toContainText(copy.sheet.refundable);
+  // The Close above the sheet stands on the page dimmed behind it, whose colour axe cannot read.
+  expect(await axeViolations(page, (axe) => axe.exclude("dialog > button"))).toEqual([]);
+  await sheet.getByRole("button", { name: copy.sheet.send }).click();
+
+  const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });
+  await expect(sure).toContainText(copy.sure.body);
+  expect(await axeViolations(page)).toEqual([]);
+  await sure.getByRole("button", { name: copy.sheet.send }).click();
+  // Back on the sheet while it sends, as Change to a service is.
+  await expect(sheet.getByRole("button", { name: closeOut.payment.sending })).toBeVisible();
+  answer(undefined);
+  await expect(sheet).toHaveCount(0);
+  await expect(advance.getByRole("status")).toHaveText(copy.said.sent);
+  await expect(advance).toContainText(closeOut.payment.notPaid);
+  await expect(advance.getByRole("button", { name: closeOut.payment.resend })).toBeVisible();
+  expect(asked).toEqual([null]);
+});
+
+test("a send that finds an advance link held already says so aloud, as the section then does", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.advance = ADVANCE;
+  const held = { outcome: "open", amount: null };
+  await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link`, (route) => route.fulfill({ json: held }));
+  await closedGoingAhead(page, fake);
+  const copy = closeOut.advance;
+  const advance = page.getByRole("region", { name: copy.title });
+  await advance.getByRole("button", { name: copy.send }).click();
+  await page.getByRole("dialog", { name: copy.sheet.title }).getByRole("button", { name: copy.sheet.send }).click();
+  const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });
+  await sure.getByRole("button", { name: copy.sheet.send }).click();
+  await expect(advance.getByRole("status")).toHaveText(copy.said.open);
+  // The state's line shows those words already, so the answer is heard and not shown a second time.
+  await expect(advance.getByRole("status").locator("span")).toHaveCSS("clip-path", "inset(50%)");
+});
+
+test("an advance link is texted again while open, and a new one offered once it has closed", async ({ page }) => {
+  const fake = await fakeTech(page);
+  // As the API answers an open link: its own figures, and no hours, since none is offered.
+  fake.advance = { ...ADVANCE, state: "sent", hours: null, url: "https://rzp.io/i/MMadv957" };
+  let outcome = "resent";
+  await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link/resend`, (route) => route.fulfill({ json: { outcome } }));
+  await closedGoingAhead(page, fake);
+  const copy = closeOut.advance;
+  const advance = page.getByRole("region", { name: copy.title });
+  await advance.getByRole("button", { name: closeOut.payment.resend }).click();
+  await expect(advance.getByRole("status")).toHaveText(copy.said.resent);
+
+  // Closed since the card was read: it says so, reads the card again, and a new link may be sent for today's figures.
+  outcome = "not_open";
+  fake.advance = { ...ADVANCE, state: "closed", amount: 1_000_000, price: 5_000_000 };
+  await advance.getByRole("button", { name: closeOut.payment.resend }).click();
+  await expect(advance.getByRole("status")).toHaveText(copy.said.not_open);
+  await expect(advance).toContainText(closeOut.payment.closed);
+  await advance.getByRole("button", { name: copy.sendNew }).click();
+  const sheet = page.getByRole("dialog", { name: copy.sheet.title });
+  await expect(sheet).toContainText(`${copy.sheet.advance}Rs. 10,000 incl. GST (20%)`);
+  await expect(sheet).toContainText(`${copy.sheet.link}Open 24 hours`);
+});
+
+test("an advance says why none can be sent, and offers nothing, with no hair patch recommended", async ({ page }) => {
+  const fake = await fakeTech(page);
+  fake.advance = { ...ADVANCE, state: "no_system", hair_system: null, price: null, amount: null };
+  await closedGoingAhead(page, fake);
+  const advance = page.getByRole("region", { name: closeOut.advance.title });
+  await expect(advance).toContainText(closeOut.advance.no_system);
+  await expect(advance.getByRole("button")).toHaveCount(0);
+});

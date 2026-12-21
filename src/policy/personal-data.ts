@@ -6,6 +6,7 @@
 import { MEASUREMENTS, RETIRED_CENTIMETRES, RETIRED_FIELDS } from "./hair-profile.ts";
 import { AGREEMENTS } from "./personal-data-agreements.ts";
 import { LEAD_TABLES } from "./personal-data-leads.ts";
+import { MONEY_TABLES } from "./personal-data-money.ts";
 
 export interface PersonalTable {
   /** The columns the client's data export leaves out. Every other column of the table is in it. */
@@ -495,35 +496,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       why: "The words go, and those of a message that names them to whoever invited them; that each was sent stays, its kind and dates. Any not yet sent is cancelled.",
     },
   },
-  payments: {
-    leftOut: [
-      "id",
-      "reference_year",
-      "reference_number",
-      "person_id",
-      "appointment_id",
-      "razorpay_order_id",
-      "razorpay_payment_id",
-      "currency",
-      "vpa_hash",
-      "updated_at",
-      "books_payment_id",
-      "books_checked_at",
-      "books_applied_at",
-      "books_kept_invoice_id",
-      "books_customer_id",
-      "books_refused",
-    ],
-    whyLeftOut:
-      "Our, Razorpay's and Books' keys, the currency (always rupees), a one-way hash of the UPI ID, which reads as nothing, and the words Books refused a payment with, which are about our books.",
-    erasure: { why: "Kept for eight years, as the law asks of payments and invoices." },
-  },
-  pay_links: {
-    leftOut: ["id", "person_id", "subject_kind", "subject_id"],
-    whyLeftOut:
-      "The token, which opens the link from our address and so is a key, not about them; and our keys for what it pays for, which `what` says in words.",
-    erasure: { deletes: true, why: "The tokens go: a link of theirs no longer opens from our address." },
-  },
+  ...MONEY_TABLES,
   pieces: {
     leftOut: [
       "id",
@@ -605,6 +578,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "payment_checked_at",
       "tier",
       "technician_chosen",
+      "advance_link_id",
     ],
     whyLeftOut:
       "How each slot was held and placed, by our, Razorpay's and FSM's keys; its price before GST; when we last asked Razorpay about its payment; a one-way hash of the network address, which reads as nothing; the price code, which the hair system's name says; and whether ops chose the technician, which is our scheduling, not about them.",

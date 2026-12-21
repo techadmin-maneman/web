@@ -39,6 +39,7 @@ import frame from "../frame/frame.module.css";
 import light from "../frame/light.module.css";
 import { changedAt } from "./own-patch-standing.ts";
 import { DoneForToday, FinishTheWork, NavigateNext, NextUp, PaymentLink } from "./ClosedParts.tsx";
+import { AdvanceLink } from "./Advance.tsx";
 import { paymentOf } from "./OutcomeParts.tsx";
 import shared from "./steps.module.css";
 import styles from "./close-out.module.css";
@@ -420,6 +421,10 @@ export function CloseOut({ id }: { id: string }) {
         {outcome === "partial" && early !== "not_serviced" && <FinishTheWork job={job} closing={closing} />}
         {/* Asked once the close has reached us, which the offer reads. */}
         {outcome === "done" && !closing && job.type === "consultation" && !job.one_visit && <FitToday job={job} />}
+        {/* The card names an advance on a demo only. */}
+        {outcome === "done" && !closing && job.advance !== null && (
+          <AdvanceLink job={job} advance={job.advance} who={who} />
+        )}
         <WhatsNext later={later} todayLoaded={day.state === "loaded"} names={names} />
       </section>
 

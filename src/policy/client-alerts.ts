@@ -5,9 +5,9 @@ import type { MessageKind } from "../config/message-kinds.ts";
 
 /**
  * Messages that are WhatsApp's alone: the site's notices to a number we know, the waitlist's confirmation, the
- * answer to a STOP, a payment link, which the app's own cards show, the two-hour reminder and the nudges, whose
- * visit and next step the app's Home already shows, and a cohort's message, which asks as a nudge does. Migration
- * 0294's triggers leave out the same kinds.
+ * answer to a STOP, a payment link and an advance link, which the app's own cards show, the two-hour reminder and the
+ * nudges, whose visit and next step the app's Home already shows, and a cohort's message, which asks as a nudge does.
+ * Migration 0304's triggers leave out the same kinds.
  */
 export const WHATSAPP_ONLY = [
   "waitlist_confirmation",
@@ -17,6 +17,7 @@ export const WHATSAPP_ONLY = [
   "address_not_served",
   "messages_stopped",
   "payment_link",
+  "advance_link",
   "consultation_soon",
   "fit_nudge",
   "fit_last_nudge",

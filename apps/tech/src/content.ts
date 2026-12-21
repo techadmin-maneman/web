@@ -1227,6 +1227,49 @@ export const closeOut = localised({
       unknown: "Couldn’t send. Try again.",
     },
   },
+  /** A demo's advance on the client's fit: not sent, sent, paid or closed, and the light sheet that sends it. */
+  advance: {
+    title: "Advance",
+    notSent: "Not sent",
+    send: "Send advance link",
+    sendNew: "Send a new link",
+    /** Why none can be sent, said in the state's place. */
+    no_system: "Record the recommended hair patch first.",
+    unpriced: "The recommended hair patch has no price today. Ops can help.",
+    sheet: {
+      title: "Send an advance link",
+      system: "Hair patch",
+      advance: "Advance",
+      /** "Rs. 9,000 incl. GST (20%)" */
+      amount: (amount: string, share: number) => `${amount} incl. GST (${String(share)}%)`,
+      balance: "Balance",
+      /** "Rs. 36,000, by link before the fit" */
+      balanceBy: (amount: string) => `${amount}, by link before the fit`,
+      link: "Link",
+      openFor: (hours: number) => `Open ${String(hours)} hours`,
+      refundable: "Refunded in full if they cancel before the fit.",
+      send: "Send the link",
+      close: "Close",
+    },
+    sure: {
+      /** "Send Rohit M. a link for Rs. 9,000?" */
+      title: (who: string, amount: string) => `Send ${who} a link for ${amount}?`,
+      body: "They get it on WhatsApp now.",
+      no: "Not now",
+    },
+    said: {
+      sent: "Sent.",
+      resent: "Sent again.",
+      not_open: "This link has closed. Send a new one.",
+      open: "One is open or paid already.",
+    },
+    failed: {
+      unavailable: "Razorpay didn’t make the link. Try again in a minute.",
+      rate_limited: "Sent as often as today allows. Try again tomorrow.",
+      offline: "No signal. Try again.",
+      unknown: "Couldn’t send. Try again.",
+    },
+  },
   /** A visit left partly done, or not fitted: how the technician suggests finishing it. */
   finish: {
     title: "Finish the work",

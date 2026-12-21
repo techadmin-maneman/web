@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0432. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0433. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -247,6 +247,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0418](0418-app-bookings-get-no-razorpay-texts.md) A visit booked in the app gets no text from Razorpay
 - [0427](0427-free-and-hand-recorded-custom-orders.md) Free custom orders, and their payments and refunds recorded by hand
 - [0428](0428-where-books-stands-and-why.md) Where Books stands, and why, on payments, receipts and claims
+- [0432](0432-an-advance-on-the-fit.md) An advance on the fit
 
 ### Privacy and accounts
 
@@ -822,7 +823,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0354](0354-deleting-links-that-converted-no-one.md) | Deleting a campaign link that converted no one | 2026-12-02 | accepted, on the owner's ruling of 2 December 2026 |  |
 | [0355](0355-converted-clients-audiences.md) | Converted clients lists on Google and Meta | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 | [0398](0398-staging-sends-meta-nothing.md) |
 | [0357](0357-whole-rupees-after-a-code.md) | What the client pays after a code is a whole rupee | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 |  |
-| [0358](0358-the-fit-is-paid-before-it-starts.md) | The fit is paid before it starts | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 | [0406](0406-service-your-own-patch.md) |
+| [0358](0358-the-fit-is-paid-before-it-starts.md) | The fit is paid before it starts | 2026-12-02 | accepted, on the owner's rulings of 2 December 2026 | [0406](0406-service-your-own-patch.md), [0432](0432-an-advance-on-the-fit.md) |
 | [0359](0359-reminder-and-nudges.md) | A reminder before a consultation, and the nudges | 2026-12-02 | accepted, on the owner's brief of 2 December 2026 | [0425](0425-clients-who-wear-their-own-hair-patch.md) |
 | [0360](0360-the-gurgaon-hero-shows-transformations.md) | The Gurgaon hero shows transformations | 2026-12-03 | accepted, on the owner's approval of 3 December 2026 |  |
 | [0361](0361-prices-after-the-consultation.md) | Prices after the consultation, and a first fit in its parts | 2026-12-03 | accepted, on the owner's rulings of 3 December 2026 | [0425](0425-clients-who-wear-their-own-hair-patch.md) |
@@ -879,7 +880,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0412](0412-message-alerts-beside-the-theme.md) | Message alerts beside the theme | 2026-12-14 | accepted, on the owner's approval of 14 December 2026 |  |
 | [0413](0413-leads-for-growth.md) | Leads are Growth's until their first fit | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 | [0416](0416-the-try-on-notice-tells-of-a-call.md), [0422](0422-one-profile-one-timeline.md), [0424](0424-a-city-with-no-pincode.md), [0425](0425-clients-who-wear-their-own-hair-patch.md), [0426](0426-the-marketing-page.md) |
 | [0414](0414-instagram-in-the-inbox.md) | Instagram's messages are read and answered in Chats | 2026-12-14 | accepted, on the owner's approval of the drawings on 14 December 2026 |  |
-| [0415](0415-gst-by-what-is-sold.md) | Each visit is taxed as what it sells | 2026-12-15 | accepted, on the CA's answer the owner gave on 15 December 2026 | [0431](0431-add-ons.md) |
+| [0415](0415-gst-by-what-is-sold.md) | Each visit is taxed as what it sells | 2026-12-15 | accepted, on the CA's answer the owner gave on 15 December 2026 | [0431](0431-add-ons.md), [0432](0432-an-advance-on-the-fit.md) |
 | [0416](0416-the-try-on-notice-tells-of-a-call.md) | The try-on's notice tells of a call | 2026-12-15 | accepted, on the owner's approval of the words on 15 December 2026 |  |
 | [0417](0417-the-form-finds-the-building.md) | The booking form inside WhatsApp finds the building on Google | 2026-12-15 | accepted, on the owner's approval of the drawings on 15 December 2026 |  |
 | [0418](0418-app-bookings-get-no-razorpay-texts.md) | A visit booked in the app gets no text from Razorpay | 2026-12-15 | accepted, on the owner's ruling of 15 December 2026 |  |
@@ -896,3 +897,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0429](0429-a-clients-own-service-interval.md) | A client's own service interval | 2026-12-21 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |
 | [0430](0430-book-from-today.md) | Book from today, with no counts | 2026-12-21 | accepted, on the owner's approval of the drawings on 20 December 2026 |  |
 | [0431](0431-add-ons.md) | Add-ons on a service visit, a first fit or a replacement | 2026-12-21 | accepted, on the owner's approval of the drawings on 20 and 21 December 2026 |  |
+| [0432](0432-an-advance-on-the-fit.md) | An advance on the fit | 2026-12-21 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |

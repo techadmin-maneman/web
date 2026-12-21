@@ -64,6 +64,8 @@ export const live = {
     line: (product: string, technician: string) => keptWhole(`${product}, chosen with ${technician}`),
     /** "Approve and pay Rs. 26,200". */
     pay: (amount: string) => keptWhole(`Approve and pay ${amount}`),
+    /** Beneath the parts, the paid advance Approve and pay takes off: "Advance paid Rs. 9,000". */
+    advancePaid: (amount: string) => keptWhole(`Advance paid ${amount}`),
     /** Where a code leaves nothing to pay. */
     approve: "Approve",
     /** Where the hair system has no price that day. */

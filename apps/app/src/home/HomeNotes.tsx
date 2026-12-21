@@ -36,7 +36,9 @@ export function PaymentOwed({ owed }: { owed: NonNullable<Me["payment_owed"]> })
       <h2 className={capsLook(styles.label)} id="owed">
         {copy.label}
       </h2>
-      <p className={styles.owedLine}>{copy.line(owed.product, rupees(owed.amount))}</p>
+      <p className={styles.owedLine}>
+        {copy.line(owed.purpose === "advance" ? copy.advanceFor(owed.product) : owed.product, rupees(owed.amount))}
+      </p>
       {owed.url === null ? (
         <p className={styles.owedWait}>{copy.onItsWay}</p>
       ) : (

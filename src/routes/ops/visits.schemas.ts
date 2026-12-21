@@ -92,6 +92,15 @@ export const OpsAvailabilitySchema = z
       description: "A first fit's hair system as the client's latest profile recommends it, by tier; null for none.",
     }),
     pays: PaysSchema,
+    advance: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({
+        description:
+          "In paise, with GST: the client's paid advance a first fit booked now is net of " +
+          "(docs/decisions/0432-an-advance-on-the-fit.md). Null for none, a one visit and every other kind.",
+      }),
     credits: z.number().int().openapi({ description: "The service-visit credits the client has to spend." }),
     add_ons: z.array(AddOnOfferSchema).openapi({
       description:

@@ -18,7 +18,7 @@ import { fullMonth, listDate, yearInIndia } from "@maneman/web-kit/dates";
 import { apiNow } from "@maneman/web-kit/clock";
 import { rupees } from "@maneman/web-kit/money";
 import { api, type Me, type OwedPayment } from "../api.ts";
-import { empty, includingGst, payments, profile } from "../content.ts";
+import { empty, home, includingGst, payments, profile } from "../content.ts";
 import { Shell } from "../frame/Shell.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { oneVisitOf } from "../lib/visit.ts";
@@ -98,14 +98,15 @@ function byMonth(rows: readonly PaymentsRow[]): [string, PaymentsRow[]][] {
   return [...months];
 }
 
-/** A payment owed: what for, when fitted, and the link to pay by, or that it is on its way. */
+/** A payment owed: what for, when fitted or sent, and the link to pay by, or that it is on its way. */
 function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
   const copy = payments.owed;
+  const advance = owed.purpose === "advance";
   const body = (
     <>
       <span className={styles.entryText}>
-        <span className={styles.what}>{owed.product}</span>
-        <span className={styles.meta}>{copy.meta(listDate(owed.date, thisYear))}</span>
+        <span className={styles.what}>{advance ? home.owed.advanceFor(owed.product) : owed.product}</span>
+        <span className={styles.meta}>{(advance ? copy.sent : copy.meta)(listDate(owed.date, thisYear))}</span>
         {owed.url === null ? (
           <span className={styles.status}>{copy.onItsWay}</span>
         ) : (

@@ -7,6 +7,7 @@ import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import {
   aCustomOrder,
   aFittedPiece,
+  anAdvance,
   aNoShow,
   aPayment,
   aPaymentLink,
@@ -237,6 +238,13 @@ describe("why a payment is not yet in Books", () => {
       .run();
     expect(await booksOf("MM-R-41")).toEqual({ kind: "visit", books: "refused", said: "Amount exceeds balance." });
     expect(await booksOf("MM-R-42")).toEqual({ kind: "visit", books: "applied", said: null });
+  });
+
+  it("waits for Books with an advance on a fit, which the sync leaves alone", async () => {
+    const client = crypto.randomUUID();
+    await aPerson({ id: client, name: "Sanjay Kapoor" });
+    await anAdvance({ person_id: client }, { reference: "MM-R-61", created_at: daysAgo(1) });
+    expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "advance", said: null });
   });
 
   it("is done with a payment refunded in full, and has nothing for one never taken", async () => {

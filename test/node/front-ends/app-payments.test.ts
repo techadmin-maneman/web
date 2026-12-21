@@ -38,6 +38,7 @@ const payment = (overrides: Record<string, unknown>) =>
     visit: { id: "v", date: "2030-09-19", type: "service" },
     booking: null,
     purpose: "visit",
+    hair_system: null,
     charge: null,
     no_show: null,
     ...overrides,
@@ -59,6 +60,14 @@ const refund = (overrides: Record<string, unknown>) =>
     booking: null,
     ...overrides,
   }) as unknown as Extract<Entry, { kind: "refund" }>;
+
+describe("an advance in the list", () => {
+  it("is named an advance, with the hair system it is towards beside the day it was paid", () => {
+    const entry = payment({ purpose: "advance", hair_system: "Mane Man Natural", visit: null, date: "2030-09-19" });
+    expect(entryTitle(entry)).toBe("Advance");
+    expect(entryMeta(entry, 2030)).toBe("19 Sep · Mane Man Natural · UPI");
+  });
+});
 
 // After a refund the list showed two rows, both "Payment" and both "Refunded Rs. 30,000", which read as a charge
 // made twice.

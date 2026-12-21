@@ -1,16 +1,16 @@
 // The technician API's schemas (./jobs.ts): what each call takes and answers.
 
 import { FitApprovalSchema } from "../schemas/fit-approval.ts";
+import { JobAdvanceSchema } from "../schemas/advance-link.ts";
 import { OwnPatchSchema } from "../schemas/own-patch.ts";
 import { SignOffSchema } from "../schemas/sign-off.ts";
 import { RescheduleAskedSchema } from "../schemas/reschedule.ts";
 import { z } from "@hono/zod-openapi";
 import { ANGLES, PHASES } from "../../domain/field/visit-photos.ts";
-import { PatchSeenSchema } from "../../domain/field/job-event-bodies.ts";
 import { BOOKED_VIA, REMINDER_STATES } from "../../domain/field/job-card.ts";
 import { CARD_STEPS, SENT_BACK_KINDS } from "../../policy/in-job-steps.ts";
 import { HairProfileSchema } from "../schemas/hair-profile.ts";
-import { ServiceEverySchema } from "../schemas/current-patch.ts";
+import { JOB_PATCH } from "../schemas/current-patch.ts";
 import { PieceSchema } from "./pieces.ts";
 import { HandoffSchema, TechnicianAlertsSchema } from "../schemas/client-record.ts";
 import { JobSheetItemSchema } from "../schemas/job-sheet.ts";
@@ -263,15 +263,7 @@ export const JobDetailSchema = JobSummarySchema.extend({
       "until the day before this one.",
   }),
   client_alerts: TechnicianAlertsSchema,
-  current_patch: z.union([PatchSeenSchema, z.null()]).openapi({
-    description:
-      "The patch the client wears that we did not supply, as last recorded, for the close to start from " +
-      "(docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day " +
-      "before the visit.",
-  }),
-  service_every: z.union([ServiceEverySchema, z.null()]).openapi({
-    description: "At a service visit, for the close to start from (ADR 0429); null at any other, and while locked.",
-  }),
+  ...JOB_PATCH,
   handoff: HandoffSchema,
   client_visits: z
     .union([
@@ -311,6 +303,7 @@ export const JobDetailSchema = JobSummarySchema.extend({
     description:
       "A demo whose client we have not fitted, which may become a service of their own hair patch (ADR 0425).",
   }),
+  advance: z.union([JobAdvanceSchema, z.null()]).openapi({ description: "On a demo; else null (ADR 0432)." }),
   sign_off: z.union([SignOffSchema, z.null()]).openapi({
     description:
       "A fit's sign-off (ADR 0254): asked, flagged with the client's words, signed or declined. Null before it is " +

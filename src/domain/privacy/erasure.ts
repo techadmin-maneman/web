@@ -109,6 +109,10 @@ const UNPAID_VISIT_LINKS = `FROM payment_links l JOIN appointments a
 const OPEN_BOOKING_LINKS = `FROM slot_holds
   WHERE person_id = ?1 AND state = 'held' AND pay_by_link = 1 AND confirmed_at IS NULL AND expires_at > ?2`;
 
+/** An advance link of the person `?1` not paid, not refused, and still open at `?2` (docs/decisions/0432-an-advance-on-the-fit.md). */
+const OPEN_ADVANCE_LINKS = `FROM advance_links
+  WHERE person_id = ?1 AND paid_at IS NULL AND refused_at IS NULL AND closes_at > ?2`;
+
 /**
  * What ops settle before erasing: the visits still to happen, the bookings paid for or free that are not yet visits,
  * the payments held with no visit behind them, the refunds cancels still owe, and the payment links still unpaid; one
@@ -131,10 +135,13 @@ export async function erasureBlockers(db: D1Database, personId: string, now: Dat
     )
     .bind(personId)
     .all<ErasureBlockers["bookings"][number]>();
+  // An advance taken off a fit's price is that fit's: the fit holds the erasure while it is to come, and its cancel
+  // refunds the advance.
   const { results: held } = await db
     .prepare(
-      `SELECT id, reference, amount FROM payments
+      `SELECT id, reference, amount FROM payments p
        WHERE person_id = ?1 AND appointment_id IS NULL AND status = 'captured'
+         AND NOT EXISTS (SELECT 1 FROM advance_links a WHERE a.id = p.advance_link_id AND a.fit_id IS NOT NULL)
        ORDER BY captured_at`,
     )
     .bind(personId)
@@ -143,7 +150,8 @@ export async function erasureBlockers(db: D1Database, personId: string, now: Dat
   const { results: links } = await db
     .prepare(
       `SELECT l.id, l.reference, l.amount ${UNPAID_VISIT_LINKS} AND l.cancelled_at IS NULL
-       UNION ALL SELECT id, reference, amount ${OPEN_BOOKING_LINKS}`,
+       UNION ALL SELECT id, reference, amount ${OPEN_BOOKING_LINKS}
+       UNION ALL SELECT id, NULL, amount ${OPEN_ADVANCE_LINKS}`,
     )
     .bind(personId, now.toISOString())
     .all<ErasureBlockers["links"][number]>();
@@ -180,7 +188,8 @@ async function openLinkIds(db: D1Database, personId: string, now: Date): Promise
     .prepare(
       `SELECT l.razorpay_link_id AS link_id ${UNPAID_VISIT_LINKS} AND l.razorpay_link_id IS NOT NULL
          AND l.razorpay_cancelled_at IS NULL
-       UNION ALL SELECT payment_link_id ${OPEN_BOOKING_LINKS} AND payment_link_id IS NOT NULL`,
+       UNION ALL SELECT payment_link_id ${OPEN_BOOKING_LINKS} AND payment_link_id IS NOT NULL
+       UNION ALL SELECT razorpay_link_id ${OPEN_ADVANCE_LINKS} AND razorpay_link_id IS NOT NULL`,
     )
     .bind(personId, now.toISOString())
     .all<{ link_id: string }>();

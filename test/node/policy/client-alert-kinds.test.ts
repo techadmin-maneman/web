@@ -1,16 +1,21 @@
 // The messages that have an alert beside them in the client's app (docs/decisions/0255-client-alerts-and-push.md):
 // every kind but WhatsApp's own, the same in the rule and in the trigger that writes them.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MESSAGE_KINDS } from "../../../src/config/message-kinds.ts";
 import { WHATSAPP_ONLY } from "../../../src/policy/client-alerts.ts";
 
 describe("the client's alerts beside messages", () => {
-  // The triggers as they stand: 0211's, made again by 0233 when a payment link became WhatsApp's own, by 0252 for the
-  // two-hour reminder and the nudges, by 0260 for a cohort's message, and by 0294 for those about their own hair patch.
+  // The triggers as they stand: those of the newest migration that makes them again, whichever it is.
   it("leave out, in each of the triggers on messages, exactly the kinds the rule calls WhatsApp's own", () => {
-    const sql = readFileSync("migrations/0294_own_patch_messages.sql", "utf8");
+    const newest = readdirSync("migrations")
+      .filter((name) => name.endsWith(".sql"))
+      .sort()
+      .map((name) => readFileSync(`migrations/${name}`, "utf8"))
+      .filter((text) => text.includes("CREATE TRIGGER client_app_alerts_beside_messages_ready"))
+      .at(-1);
+    const sql = newest ?? "";
     const lists = [...sql.matchAll(/NEW\.kind NOT IN \(([\s\S]*?)\)/g)].map((match) =>
       [...(match[1] ?? "").matchAll(/'(\w+)'/g)].map((kind) => kind[1]).sort(),
     );

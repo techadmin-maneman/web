@@ -28,7 +28,7 @@ import { indiaDate, longDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { rupees } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ClientInvoice, ClientPayment, ClientPaymentLink } from "../api.ts";
 import { clients } from "../content.ts";
 import { ledger } from "../content/ledger.ts";
@@ -39,12 +39,15 @@ import { RefundPayment } from "./RefundPayment.tsx";
 
 const copy = clients.payments;
 const linkCopy = clients.links;
+/** The Payment links panel's heading, where the focus lands when the button that changed it goes. */
+export const LINKS_TITLE_ID = "client-links";
 const invoiceCopy = clients.invoices;
 
 /** What a row was for: the visit it paid for, or the booking that is to be one, with its day; a late fee, or a refund. */
 function whatOf(entry: ClientPayment): { readonly what: string; readonly day: string | null } {
   if (entry.kind === "refund") return { what: copy.refund, day: null };
   if (entry.purpose === "late_fee") return { what: copy.lateFee, day: null };
+  if (entry.purpose === "advance") return { what: copy.advance, day: null };
   const paidFor = entry.visit ?? entry.booking;
   const type = paidFor?.type ?? null;
   if (paidFor === null || type === null) return { what: copy.unlinked, day: null };
@@ -91,6 +94,8 @@ function WhatLines({ entry }: { entry: ClientPayment }) {
         {what}
         {day !== null && <span className={givesWay(METHOD)}> {day}</span>}
       </span>
+      {/* An advance's hair system, on a line of its own. */}
+      {entry.kind === "payment" && entry.hair_system !== null && <CellDetail>{entry.hair_system}</CellDetail>}
       <CellDetail once={METHOD}>{beneath === "" ? <NoValue /> : beneath}</CellDetail>
     </>
   );
@@ -158,7 +163,9 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
                   <td>
                     <StateCell entry={entry} />
                   </td>
-                  <td className={ACTIONS}>{entry.kind === "payment" && <RefundPayment entry={entry} />}</td>
+                  <td className={ACTIONS}>
+                    {entry.kind === "payment" && <RefundPayment entry={entry} inFull={entry.purpose === "advance"} />}
+                  </td>
                 </tr>
               );
             })}
@@ -174,7 +181,9 @@ function PaymentTable({ payments }: { payments: readonly ClientPayment[] }) {
 
 /** "Natural hair patch, visit of 25 Sep 2027". */
 const linkWhatOf = (link: ClientPaymentLink): string =>
-  linkCopy.what(link.product, link.visit_date === null ? null : plainDate(link.visit_date));
+  link.purpose === "advance"
+    ? linkCopy.advance(link.product)
+    : linkCopy.what(link.product, link.visit_date === null ? null : plainDate(link.visit_date));
 
 const LINK_COLUMNS = ["sent", "reference", "for", "amount", "state"] as const;
 const LINK_WIDTHS: Readonly<Partial<Record<(typeof LINK_COLUMNS)[number], ColumnWidth>>> = {
@@ -211,7 +220,7 @@ function LinkTable({ links }: { links: readonly ClientPaymentLink[] }) {
   if (links.length === 0) return <EmptyState look="panel" line={linkCopy.none} />;
   return (
     <>
-      <TableScroll labelledBy="client-links">
+      <TableScroll labelledBy={LINKS_TITLE_ID}>
         <Table>
           <thead>
             <tr>
@@ -300,23 +309,26 @@ function InvoiceTable({ invoices }: { invoices: readonly ClientInvoice[] }) {
   );
 }
 
-/** The payments always; the links and the invoices where there are any. */
+/** The payments always; the links where there are any, or a way to send one; the invoices where there are any. */
 export function MoneyRecords({
   payments,
   links,
   invoices,
+  linkActions,
 }: {
   payments: readonly ClientPayment[];
   links: readonly ClientPaymentLink[];
   invoices: readonly ClientInvoice[];
+  /** The Payment links panel's head button; the panel shows with none while there is one. */
+  linkActions?: ReactNode;
 }) {
   return (
     <>
       <Panel titleId="client-payments" title={copy.title}>
         <PaymentTable payments={payments} />
       </Panel>
-      {links.length > 0 && (
-        <Panel titleId="client-links" title={linkCopy.title}>
+      {(links.length > 0 || linkActions !== undefined) && (
+        <Panel titleId={LINKS_TITLE_ID} title={linkCopy.title} actions={linkActions}>
           <LinkTable links={links} />
         </Panel>
       )}

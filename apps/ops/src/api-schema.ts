@@ -19934,7 +19934,7 @@ export interface paths {
                         "application/json": components["schemas"]["PaymentRefunded"];
                     };
                 };
-                /** @description invalid_request: no reason given, an amount of nothing or above what is left, or a part with no key (fields) */
+                /** @description invalid_request: no reason given, an amount of nothing or above what is left, a part of an advance, or a part with no key (fields) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -19988,7 +19988,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it */
+                /** @description refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19997,7 +19997,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "refund_not_due" | "paid_by_upi";
+                                code: "payment_held" | "refund_not_due" | "paid_by_upi";
                             } & {
                                 [key: string]: unknown;
                             };
@@ -20007,6 +20007,120 @@ export interface paths {
                     };
                 };
                 /** @description unavailable: Razorpay did not make the refund; ops are told to make it by hand */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "unavailable";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clients/{id}/advance-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the client an advance link for a share of their recommended hair system's fit price
+         * @description The amount is worked out here from Settings and the price today; any amount sent is not read.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description The client's ID. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description What sending it came to */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdvanceSent"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required, or not_permitted */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such client, or the client has been erased or is outside the caller's cities */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description unavailable: Razorpay did not make the link; try again in a minute */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -36256,6 +36370,8 @@ export interface components {
                 code: string;
                 name: string;
             }[];
+            /** @description What an advance link sent now would be; null while one of theirs is open, or paid and kept (ADR 0432). */
+            advance: components["schemas"]["AdvanceOffer"] | null;
             /** @description Bookings that refunded their payment by themselves; the latest refund first. */
             auto_refunds: components["schemas"]["AutoRefund"][];
             /** @description What a closed consultation's reason may be set to, as the job sheet lists them (ADR 0149). */
@@ -36589,6 +36705,8 @@ export interface components {
             }[];
             /** @description The discount code on the visit; null for none. */
             code: string | null;
+            /** @description In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0432-an-advance-on-the-fit.md); null for none. */
+            advance: number | null;
         };
         FitPrice: {
             /** @description In paise, before GST. */
@@ -36740,10 +36858,12 @@ export interface components {
             /** @description Paid by UPI at the visit: the bank's reference ops recorded it under. Null for any other payment. */
             utr: string | null;
             /**
-             * @description What it paid for: the visit, or a late fee.
+             * @description What it paid for: the visit, a late fee, or an advance on the fit.
              * @enum {string}
              */
-            purpose: "visit" | "late_fee";
+            purpose: "visit" | "late_fee" | "advance";
+            /** @description An advance's: the hair system it is towards, by its name now. Null on any other. */
+            hair_system: string | null;
             /** @description Kept under the 24-hour rule, with its evidence: "cancelled 9:14 am, visit was 10 am". */
             charge: {
                 /** @enum {string} */
@@ -36847,7 +36967,12 @@ export interface components {
         ClientPaymentLink: {
             /** Format: uuid */
             id: string;
-            /** @description The service it pays for, by its name now. */
+            /**
+             * @description visit: it pays for a visit; advance: an advance on the fit.
+             * @enum {string}
+             */
+            purpose: "visit" | "advance";
+            /** @description The service it pays for, by its name now; an advance's, the hair system it is towards. */
             product: string;
             /** @description India's date of the visit it pays for; null where the visit has no start. */
             visit_date: string | null;
@@ -36931,6 +37056,23 @@ export interface components {
                 /** @description Null once either side is erased. */
                 reason: string | null;
             } | null;
+        };
+        AdvanceOffer: {
+            /**
+             * @description ready: one can be sent, for the amount; no_system: no hair system is recommended yet; unpriced: the one recommended has no price today.
+             * @enum {string}
+             */
+            state: "ready" | "no_system" | "unpriced";
+            /** @description The recommended hair system's name; null when not ready, or no longer sold. */
+            hair_system: string | null;
+            /** @description In paise, with GST: its fit price today. */
+            price: number | null;
+            /** @description The share of the price in Settings. */
+            share_percent: number | null;
+            /** @description In paise, with GST: what the link would ask for. */
+            amount: number | null;
+            /** @description How long the link would stay open. */
+            hours: number | null;
         };
         AutoRefund: {
             /** Format: uuid */
@@ -37774,6 +37916,8 @@ export interface components {
              * @enum {string}
              */
             pays: "nothing" | "credit" | "link" | "at_visit";
+            /** @description In paise, with GST: the client's paid advance a first fit booked now is net of (docs/decisions/0432-an-advance-on-the-fit.md). Null for none, a one visit and every other kind. */
+            advance: number | null;
             /** @description The service-visit credits the client has to spend. */
             credits: number;
             /** @description The add-ons offered with the service on the first day (docs/decisions/0431-add-ons.md): their minutes and prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes. */
@@ -41964,7 +42108,7 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
-            /** @description What it paid for: a visit, a late fee, or a custom order. */
+            /** @description What it paid for: a visit, a late fee, a custom order, or an advance on a fit. */
             kind: string;
             /** @description As Razorpay names it, or upi for one at the visit. */
             method: string | null;
@@ -41977,10 +42121,10 @@ export interface components {
             created_at: string;
             captured_at: string | null;
             /**
-             * @description All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, or the next sync's to do; or nothing for Books, as it was never taken.
+             * @description All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, the next sync's to do, or an advance on a fit, which Books is not sent yet; or nothing for Books, as it was never taken.
              * @enum {string}
              */
-            books: "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
+            books: "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "advance" | "none";
             /** @description What Books said when it refused the payment; null unless books is refused. */
             books_refused: string | null;
         };
@@ -42065,6 +42209,15 @@ export interface components {
              * @description With an amount: the key the console's drawer made once, when it opened. A part refund pressed again from the same drawer shares it, so Razorpay makes it once.
              */
             key?: string;
+        };
+        AdvanceSent: {
+            /**
+             * @description sent: Razorpay made the link and it went to the client, for the amount; no_system: the client has no hair system recommended, so nothing was sent; open: another advance link of theirs is open, or paid and not refunded; unpriced: the recommended hair system has no price today.
+             * @enum {string}
+             */
+            outcome: "sent" | "no_system" | "open" | "unpriced";
+            /** @description In paise, with GST: the share in Settings of the fit's price today. Null when nothing was sent. */
+            amount: number | null;
         };
         PaymentLinkResent: {
             /**
