@@ -256,7 +256,10 @@ test.describe("add-ons in Settings", () => {
       "POST /api/add-ons/dye/services/replacement/standard/minutes": json(SET),
       "POST /api/prices": json({ prices: PRICE_ROWS }),
     });
-    await panelOf(page, "Dye").getByRole("button", { name: copy.addVisit }).click();
+    // Named by its own panel's add-on, as each panel has one.
+    await panelOf(page, "Dye")
+      .getByRole("button", { name: copy.addVisitTo("Dye"), exact: true })
+      .click();
     await expect(dialog(page)).toHaveAccessibleName(copy.addVisitTo("Dye"));
     const visit = dialogBox(page, copy.visit);
     // The offered visits it goes with that have none of their own, in the console's order: a retired one is not offered.

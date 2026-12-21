@@ -967,6 +967,7 @@ export const steps = localised({
     remove: "Remove",
     removing: "Removing…",
     removeOne: (name: string) => `Remove ${inLine(name)}`,
+    removingOne: (name: string) => `Removing ${inLine(name)}…`,
     /** Said once it has gone: "Dye is off the visit." */
     takenOff: (name: string) => `${name} is off the visit.`,
     resend: "Resend",

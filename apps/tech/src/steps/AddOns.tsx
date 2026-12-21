@@ -203,7 +203,7 @@ function AddedRow(props: {
           )}
           <TextButton
             tone="plain"
-            aria-label={copy.removeOne(addOn.name)}
+            aria-label={removing ? copy.removingOne(addOn.name) : copy.removeOne(addOn.name)}
             busy={removing}
             disabled={busy && !removing}
             onClick={props.onRemove}
