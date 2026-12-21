@@ -1,6 +1,6 @@
 // The cron's look at the Tasks board each night, due from 11 pm in India (its slot, src/scheduled/cron.ts): it opens and
 // closes each task's span (docs/decisions/0147-task-spans.md), and writes the exits no action wrote
-// (docs/decisions/0432-task-exits.md). Late in the day, so a task closed that day is dated so.
+// (docs/decisions/0434-task-exits.md). Late in the day, so a task closed that day is dated so.
 
 import { recordTaskSpans } from "../domain/ops/task-spans.ts";
 import { outstandingTasks } from "../domain/ops/tasks.ts";

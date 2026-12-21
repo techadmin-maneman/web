@@ -65,7 +65,7 @@ export interface InboundContext extends QuestionsContext {
   readonly copyPhoto: (photoId: string) => Promise<void>;
   /**
    * Reads the board of whoever wrote from a number before their message is taken, and gives what writes an exit, how
-   * it says, for each task it cleared (docs/decisions/0432-task-exits.md); left out where nothing is recorded.
+   * it says, for each task it cleared (docs/decisions/0434-task-exits.md); left out where nothing is recorded.
    */
   readonly clearing?: (mobileE164: string, how: TaskExitHow) => Promise<() => Promise<void>>;
   readonly log?: Logger;

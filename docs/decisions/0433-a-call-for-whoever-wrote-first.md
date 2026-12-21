@@ -30,7 +30,7 @@ hand. One reply is not a conversation: most never wrote again, and nobody called
 4. **Leads and the board read this from one rule**, `owedACallSql` (`src/domain/leads/lead-steps.ts`), and where each
    stands from `stepSql` beside it. The steps of those who left their details on the site are as they were.
 5. **The exit**: the call task their own message clears is recorded as "They wrote back", and one their STOP clears as
-   other, both by System ([0432](0432-task-exits.md)); one a logged call clears is "Call logged", by whoever logged it.
+   other, both by System ([0434](0434-task-exits.md)); one a logged call clears is "Call logged", by whoever logged it.
 
 ## Consequences
 
@@ -38,5 +38,5 @@ hand. One reply is not a conversation: most never wrote again, and nobody called
   closes the chat task alone; the call stays until they write back or a call reaches them.
 - A WhatsApp lead with a reply from us and nothing since now shows Trying to reach, not In touch.
 - Their messages are read for each Leads look and board read. A look at Leads, with the follow-ups a message answers
-  ([0432](0432-task-exits.md)), measured 53 rows a lead with a full history, and its budget is 56
+  ([0434](0434-task-exits.md)), measured 53 rows a lead with a full history, and its budget is 56
   (`scripts/lib/usage-budget.ts`).

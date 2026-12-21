@@ -11,17 +11,19 @@ import { keptCharge, refundedInPartWithNothingKept } from "./kept-charges.ts";
 /**
  * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, a custom order's
  * recorded with nothing set against it, no customer in Books to record it under, refused by Books, refunded in part
- * with nothing kept and so left for ops to settle by hand, or simply the next hourly sync's to do; or nothing for Books,
- * as it was never taken.
+ * with nothing kept and so left for ops to settle by hand, simply the next hourly sync's to do, or an advance on a fit,
+ * which the sync leaves alone (docs/decisions/0432-an-advance-on-the-fit.md); or nothing for Books, as it was never
+ * taken.
  */
-type InBooks = "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
+type InBooks =
+  "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "advance" | "none";
 
 export interface LedgerPayment {
   readonly id: string;
   readonly reference: string | null;
   /** Null for a payment with no client of ours, and for one whose client was erased. */
   readonly person: { readonly id: string; readonly name: string } | null;
-  /** What it paid for: a visit, a late fee, or a custom order. */
+  /** What it paid for: a visit, a late fee, a custom order, or an advance on a fit. */
   readonly kind: string;
   readonly method: string | null;
   readonly status: string;
@@ -89,6 +91,7 @@ function unappliedOf(row: PaymentRow): InBooks {
 
 function booksOf(row: PaymentRow): InBooks {
   if (row.captured_at === null) return "none";
+  if (row.kind === "advance") return "advance";
   // Refunded in full once Books has it, nothing is left to ask again, so a refusal kept from before is over.
   if (row.recorded === 1 && row.refunded_whole === 1) return "applied";
   if (row.books_refused !== null) return "refused";

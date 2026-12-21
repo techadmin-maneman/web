@@ -147,6 +147,14 @@ describe("payments and refunds", () => {
       });
     });
 
+    it("leaves an advance on a fit alone: Books is not sent advances yet", async () => {
+      await payment("captured", PAYMENT, undefined, "advance");
+      const books = createStubBooks();
+      await pass(books, "books-customer-9");
+      expect(books.made.payments).toEqual([]);
+      expect((await paymentRow())?.books_checked_at).toBeNull();
+    });
+
     it("leaves an authorised payment until it is captured", async () => {
       await payment("authorized");
       const books = createStubBooks();

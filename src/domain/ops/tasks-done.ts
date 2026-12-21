@@ -1,5 +1,5 @@
 // The tasks that left the Tasks board over some days, newest first, for Tasks' Done view
-// (docs/decisions/0432-task-exits.md): each exit written, and each span closed before exits were written, which says
+// (docs/decisions/0434-task-exits.md): each exit written, and each span closed before exits were written, which says
 // only when.
 
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";

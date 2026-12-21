@@ -333,7 +333,7 @@ describe("its link unpaid", () => {
     (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
       .filter((task) => task.group === "payment_owed")
       .map((task) => (task.facts as { product: string }).product);
-  const owedInTheApp = async () => (await owedPayments(env.DB, PERSON)).map((owed) => owed.product);
+  const owedInTheApp = async () => (await owedPayments(env.DB, PERSON, NOW)).map((owed) => owed.product);
 
   it("waits on Home while the visit is under way, then is owed by the add-on's name beside the visit's own", async () => {
     await theVisit(DYE.code);
@@ -346,7 +346,7 @@ describe("its link unpaid", () => {
 
     await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
     expect(await owedInTheApp()).toEqual([own, DYE.name]);
-    const owedDye = (await owedPayments(env.DB, PERSON)).find((owed) => owed.product === DYE.name);
+    const owedDye = (await owedPayments(env.DB, PERSON, NOW)).find((owed) => owed.product === DYE.name);
     expect(owedDye?.visit_id).toBe(JOB);
     expect(await owedTasks()).toEqual(expect.arrayContaining([DYE.name]));
     expect(await owedTasks()).toHaveLength(2);

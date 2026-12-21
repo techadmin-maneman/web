@@ -4,6 +4,8 @@
 export const PURPOSES: Readonly<Record<string, string>> = {
   addresses:
     "Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).",
+  advance_links:
+    "Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0432).",
   alerts: "One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).",
   appointments:
     "Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).",
@@ -346,7 +348,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   task_snoozes:
     "A task on the Tasks board snoozed until a moment, off the board and its counts until then, by the task's group, its row's id and its episode (ADR 0303).",
   task_exits:
-    "Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0432).",
+    "Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0434).",
   task_spans:
     "Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).",
   technician_devices: "The phones technicians work from, each bound to a session and revocable by ops (ADR 0052).",

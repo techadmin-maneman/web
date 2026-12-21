@@ -1,4 +1,4 @@
-// Each task that left the Tasks board, how and who cleared it (docs/decisions/0432-task-exits.md). The action that
+// Each task that left the Tasks board, how and who cleared it (docs/decisions/0434-task-exits.md). The action that
 // clears a task writes its exit, from one client's board read before and after it; the nightly look writes one for each
 // task it finds gone that nothing wrote for, and one for a task past the lapse days. Tasks' Done view lists them.
 

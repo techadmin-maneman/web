@@ -248,7 +248,7 @@ function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boole
                 ))}
                 {/* Finance give back what is left of a payment here, without opening the client's page. */}
                 <td className={ACTIONS}>
-                  <RefundPayment entry={row} />
+                  <RefundPayment entry={row} inFull={row.kind === "advance"} />
                 </td>
               </tr>
             );

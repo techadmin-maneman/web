@@ -1,4 +1,4 @@
-# 0432. Each task that leaves the board is recorded, with how and who
+# 0434. Each task that leaves the board is recorded, with how and who
 
 - Status: accepted
 - Date: 2026-12-21
@@ -15,7 +15,7 @@ Tasks could not show what was done, by whom.
 
 ## Decision
 
-1. **`task_exits` (migration 0304) holds one row for each task that left the board**: its group, row and episode, the
+1. **`task_exits` (migration 0305) holds one row for each task that left the board**: its group, row and episode, the
    client, its line as the board said it, the city, when it opened, how it left (`TASK_EXIT_HOWS`,
    `src/policy/tasks.ts`), the reason where closed by hand, who cleared it and when. Who is a member of staff's e-mail,
    'client', `technician:<id>`, or nobody, which Tasks shows as System. An erased client's exit keeps no name,

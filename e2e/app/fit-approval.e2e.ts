@@ -39,6 +39,7 @@ const ASKED = {
   parts: partsOf(2_500_000),
   add_ons: [],
   code: null,
+  advance: null,
 };
 const CHECKOUT = {
   key_id: "rzp_test_fake",
@@ -186,6 +187,14 @@ test("takes the client's own code off the price, and just approves once it cover
   await page.reload();
   await expect(page.getByText(copy.approved("Imran"))).toBeVisible();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toHaveCount(0);
+});
+
+// docs/decisions/0432-an-advance-on-the-fit.md: the order is made for the price less the paid advance.
+test("takes a paid advance off what Approve and pay asks, and says so", async ({ page }) => {
+  await onTheDay(page, asked({ ...ASKED, advance: 500_000 }));
+  await expect(page.getByText(copy.advancePaid("Rs. 5,000"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 21,200") })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("says a hair system with no price today can't be paid for, and still sends it back", async ({ page }) => {

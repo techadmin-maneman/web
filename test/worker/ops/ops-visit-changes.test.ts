@@ -24,7 +24,7 @@ import {
   savedAddress,
 } from "../helpers.ts";
 import { followedBy, racedBy } from "../booking/raced-db.ts";
-import { aGenericFirstFit, aConsent, aCreditSpent, aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, aConsent, aCreditSpent, aPackage, anAdvance } from "../fixtures/index.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const VISIT = "22222222-2222-4222-8222-222222222222";
@@ -425,6 +425,16 @@ describe("POST /api/visits/:id/close", () => {
     expect(exits.results).toEqual([
       { task_group: "visit_left_open", subject_id: VISIT, how: "visit_done", closed_by: "ops@localhost" },
     ]);
+  });
+
+  // docs/decisions/0432-an-advance-on-the-fit.md: a fit not done frees its advance; a fit done keeps it.
+  it("frees the advance of a first fit closed as partly done", async () => {
+    await visit("first_fit", THIS_MORNING, "in_progress");
+    const { advance } = await anAdvance({ person_id: PERSON, fit_id: VISIT });
+    const partly = { outcome: "partial", started_at: today("09:20"), ended_at: today("10:00"), reason: "Client left" };
+    expect((await close({}, partly)).status).toBe(200);
+    const fit = await env.DB.prepare("SELECT fit_id FROM advance_links WHERE id = ?1").bind(advance.id).first();
+    expect(fit).toEqual({ fit_id: null });
   });
 
   it("closes a one visit as done on the product chosen at its piece step, and sends its payment link", async () => {

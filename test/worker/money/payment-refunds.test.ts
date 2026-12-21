@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
-import { aVisit } from "../fixtures/index.ts";
+import { aHold, anAdvance, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -178,6 +178,42 @@ describe("POST /api/payments/{id}/refund", () => {
       { paymentId: "pay_twice", amount: 500_000 },
       { paymentId: "pay_twice", amount: 2_500_000 },
     ]);
+  });
+
+  it("gives an advance back only in full", async () => {
+    await env.DB.prepare("UPDATE payments SET kind = 'advance' WHERE id = ?1").bind(PAYMENT).run();
+    const part = await refund("Changed their mind", { amount: 500_000, key: DRAWER });
+    expect(part.status).toBe(400);
+    expect(payments.made.refunds).toEqual([]);
+    expect(await (await refund("Changed their mind")).json()).toEqual({ amount: 3_000_000 });
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 3_000_000 }]);
+  });
+
+  // A fit booked net of the advance is at Checkout: refunding it now would book that fit short by the advance.
+  it("waits to give an advance back while a fit is being booked net of it, and gives it once that hold lets go", async () => {
+    const { advance, payment } = await anAdvance({ person_id: PERSON });
+    const technician = await aTechnician();
+    await aHold({
+      person_id: PERSON,
+      technician_id: technician.id ?? "",
+      type: "first_fit",
+      razorpay_order_id: "order_net",
+      advance_link_id: advance.id ?? null,
+    });
+    const refundAdvance = () =>
+      request(appFor("local", fakeDependencies({ payments }), {}, "ops"), `/api/payments/${payment.id ?? ""}/refund`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+        body: JSON.stringify({ reason: "Changed their mind" }),
+      });
+    const held = await refundAdvance();
+    expect(held.status).toBe(409);
+    expect(await held.json()).toMatchObject({ error: { code: "payment_held" } });
+    expect(payments.made.refunds).toEqual([]);
+
+    await env.DB.prepare("UPDATE slot_holds SET state = 'released'").run();
+    expect(await (await refundAdvance()).json()).toEqual({ amount: advance.amount });
+    expect(payments.made.refunds).toEqual([{ paymentId: advance.razorpay_payment_id, amount: advance.amount }]);
   });
 
   // The answer to a part refund was lost and Finance press again from the same drawer: its key keeps the receipt, so

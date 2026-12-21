@@ -40,7 +40,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/dispatch/moves/{id}/told": inOwnPlaces("dispatch", "act"),
   // Each area sees its own groups of tasks, and Act takes one of them or gives it to someone (TASK_AREAS).
   "GET /api/tasks": inOwnAreas("view"),
-  // The tasks that left, each group's where the board's own would be seen (ADR 0432).
+  // The tasks that left, each group's where the board's own would be seen (ADR 0434).
   "GET /api/tasks/done": inOwnAreas("view"),
   "PUT /api/tasks/{group}/{id}/owner": inOwnAreas("act"),
   // Anyone who opens Tasks may write a task, for any department; marking one done asks Act in its own (ADR 0302).
@@ -197,6 +197,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/visits/{id}/discount-code/remove": inOwnPlaces("money", "act"),
   // National Finance only until the route keeps to the caller's cities.
   "POST /api/payment-links/{id}/resend": need("money", "act"),
+  "POST /api/clients/{id}/advance-link": inOwnPlaces("money", "act"),
   "GET /api/prices": readFromAnyPlace("money"),
   "POST /api/prices": need("money", "manage"),
   "POST /api/prices/correct": need("money", "manage"),

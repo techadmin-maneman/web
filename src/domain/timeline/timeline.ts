@@ -15,7 +15,7 @@ import { orderLines, paymentLines, visitLines } from "./visit-lines.ts";
 /**
  * Those of the groups ?2 lists, which the reader's roles see (docs/decisions/0302-tasks-written-by-hand.md). A concern
  * has no span (../ops/task-spans.ts): its own row says when it was raised and answered. One closed has how it left and
- * who cleared it, where an exit was written for it (docs/decisions/0432-task-exits.md); none for one that left before.
+ * who cleared it, where an exit was written for it (docs/decisions/0434-task-exits.md); none for one that left before.
  */
 const TASKS = `SELECT t.*, e.how, e.reason, e.closed_by, h.name AS technician FROM (
   SELECT s.id, s.task_group, s.opened_at, s.closed_at,

@@ -56,7 +56,7 @@ export function handleRazorpayBatch({
         requestId: data.request_id,
         notify: (messageId: string) =>
           notifyMessage(env.MESSAGE_QUEUE, { id: messageId, requestId: data.request_id }, eventLog),
-        // The client paid: what that clears of their tasks is theirs (docs/decisions/0432-task-exits.md).
+        // The client paid: what that clears of their tasks is theirs (docs/decisions/0434-task-exits.md).
         clearing: async (personId: string, how: TaskExitHow) => {
           const fitsSelfBooked = selfServeKinds(config.settings).includes("first_fit");
           // The inputs fall back to the committed defaults where the store cannot be read, so the payment goes on.

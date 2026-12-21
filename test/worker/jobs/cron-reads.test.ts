@@ -94,6 +94,10 @@ const HISTORY = [
   `INSERT INTO pay_links (id, person_id, subject_kind, subject_id, url, amount, what, open_until, made_at)
    SELECT 'pl-' || i, 'p-' || i, 'hold', 'h-' || i, 'https://rzp.io/rzp/x' || i, 200000, 'service visit',
      '${AGO}', '${AGO}' FROM n`,
+  // An advance each, its link long closed unpaid (docs/decisions/0432-an-advance-on-the-fit.md).
+  `INSERT INTO advance_links (id, person_id, tier, price, share_percent, amount, amount_ex_gst, gst_percent, closes_at,
+     sent_by, created_at, updated_at)
+   SELECT 'al-' || i, 'p-' || i, 'natural', 3000000, 20, 600000, 508475, 18, '${AGO}', 'ops', '${AGO}', '${AGO}' FROM n`,
   // A task snoozed each, long woken (docs/decisions/0303-snoozing-a-task.md).
   `INSERT INTO task_snoozes (task_group, subject_id, episode, task_since, until, snoozed_by, snoozed_at)
    SELECT 'staff_task_operations', 'st-' || i, '', '${AGO}', '${AGO}', 'ops@maneman.in', '${AGO}' FROM n`,

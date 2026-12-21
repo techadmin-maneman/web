@@ -1,4 +1,4 @@
--- Each task that left the Tasks board (docs/decisions/0432-task-exits.md): how it left and who cleared it, written by
+-- Each task that left the Tasks board (docs/decisions/0434-task-exits.md): how it left and who cleared it, written by
 -- the action that cleared it or, where none did, by the look that found it gone. Tasks' Done view lists them.
 CREATE TABLE task_exits (
   id TEXT PRIMARY KEY,

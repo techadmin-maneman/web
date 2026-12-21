@@ -94,7 +94,7 @@ this map, or when the map names something that no longer exists.
 
 ### The technician's work in the field
 
-- **Database work** (`src/domain/field/`): `tech-jobs`, `past-jobs` (the technician's own past weeks on Schedule, nothing of the clients), `job-card`, `job-payment-link` (the link a visit is paid by, as the card says it), `client-history` (a client's past visits for the technician), `step-send-backs` (steps ops sent back to the technician), `sign-offs` (the client's sign-off of a fit), `safety` (where the technician is on a visit, and their SOS), `tech-alerts`, `alert-settings` and `alert-sends` (their alerts: the inbox, the kinds on, and what the cron writes and pushes), `workable-job`, `job-events`, `job-event-bodies`,
+- **Database work** (`src/domain/field/`): `tech-jobs`, `past-jobs` (the technician's own past weeks on Schedule, nothing of the clients), `job-card`, `job-payment-link` (the link a visit is paid by, as the card says it), `job-advance` (an advance on the fit, as a demo's close says it), `client-history` (a client's past visits for the technician), `step-send-backs` (steps ops sent back to the technician), `sign-offs` (the client's sign-off of a fit), `safety` (where the technician is on a visit, and their SOS), `tech-alerts`, `alert-settings` and `alert-sends` (their alerts: the inbox, the kinds on, and what the cron writes and pushes), `workable-job`, `job-events`, `job-event-bodies`,
   `job-record`, `job-use`, `consumable-shortfalls` (a job short of what its service expects, and why), `job-sheet-settings`, `tech-photos`, `visit-photos`, `photo-views`, `job-options` (a
   consultation's packages, prices and the client's try-on looks)
 - **Rules** (`src/policy/`): `in-job-steps`, `piece-step`, `job-visibility`, `phone-clock`, `consumable-shortfall`, `tech-alerts`
@@ -155,13 +155,13 @@ this map, or when the map names something that no longer exists.
 
 ### Money
 
-- **Database work** (`src/domain/money/`): `payments`, `payment-links`, `payment-links-paid`, `client-payments`,
+- **Database work** (`src/domain/money/`): `payments`, `payment-links`, `one-visit-owed` (a one visit's price owed with no link), `payment-links-paid`, `client-payments`,
   `client-billing`, `refunds`, `checkout-alerts` (Checkout failing to load), `auto-refunds`, `cancel-refunds`, `credits`, `credit-reminders`, `discount-codes`,
   `discount-code-holds`, `discount-code-uses`, `discount-uses-list`, `discount-code-visits`, `discount-code-figures`,
   `requested-codes`,
   `net-revenue` (revenue, before GST and after refunds, ADR 0393), `day-money`, `payment-ledger` (Finance's ledger of payments and unpaid links), `kept-charges` (a charge kept, and a part refund with none kept, in SQL), `one-visit-money`, `price-book`, `price-lookup` (a price in force, the city's own first), `hair-system-prices` (what each hair patch sells for), `city-prices`,
   `razorpay-catch-up`, `razorpay-events` (Razorpay's events, applied from their queue), `razorpay-settlements`
-  (Razorpay's payouts to the bank), `custom-order-links`, `custom-order-payments` (a custom order's payment made
+  (Razorpay's payouts to the bank), `advance-links` (an advance on the fit, ADR 0432), `advance-fits` (the fit an advance is taken off), `advance-paid` (an advance's link paid), `custom-order-links`, `custom-order-payments` (a custom order's payment made
   outside Razorpay, recorded by ops), `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
   system approved and paid for in the client's app before the fit, ADR 0358), `fitted-price` (what a one visit's fit costs, with any add-on booked with it), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `add-on-links` (an add-on added at the visit, as the client agrees to it, and its own link), `add-on-taken-off` (an add-on the technician takes off, its link closed or its money given back), `add-on-refunds` (an add-on's money going back under a receipt of its own, and every add-on gone with a visit that couldn't be serviced), `link-row` (a payment link's row, the visit's own or an add-on's, its alert keys and what it pays for), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed

@@ -1,4 +1,4 @@
-// Tasks' Done view (docs/decisions/0432-task-exits.md): the tasks that left over some days, newest first, how and who
+// Tasks' Done view (docs/decisions/0434-task-exits.md): the tasks that left over some days, newest first, how and who
 // cleared each; one that left before exits were written by its time alone; narrowed by group, how and who; and a city
 // login sees only its own city's. NOW is Monday 21 September 2026, 12 noon in India. Every name and number is made up.
 

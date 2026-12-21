@@ -75,6 +75,8 @@ export const clientsApi = {
   sendHeldLink: (holdId: string) => client.post("/api/holds/{id}/send-link", { path: { id: holdId } }),
   letHeldBookingGo: (holdId: string) => client.post("/api/holds/{id}/let-go", { path: { id: holdId } }),
   sendCustomOrderLink: (id: string) => client.post("/api/custom-orders/{id}/send-link", { path: { id } }),
+  /** An advance link for the share in Settings of their recommended hair system's fit price, worked out there. */
+  sendAdvanceLink: (id: string) => client.post("/api/clients/{id}/advance-link", { path: { id } }),
   cancelCustomOrder: (id: string) => client.post("/api/custom-orders/{id}/cancel", { path: { id } }),
   refundCustomOrder: (id: string, reason: Sent<paths["/api/custom-orders/{id}/refund"]["post"]>["reason"]) =>
     client.post("/api/custom-orders/{id}/refund", { path: { id }, body: { reason } }),

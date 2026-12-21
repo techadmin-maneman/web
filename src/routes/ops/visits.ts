@@ -24,7 +24,7 @@ import { remakesOwed, type Remake } from "../../domain/booking/remakes.ts";
 import { offeredAmong, servicesOnDay, type PricedService } from "../../domain/booking/services.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
 import { asOneVisit } from "../../domain/booking/site-visit.ts";
-import { addOnsFor } from "../../domain/booking/add-ons.ts";
+import { addOnsFor, withAddOns } from "../../domain/booking/add-ons.ts";
 import {
   atTheVisit,
   bookableRange,
@@ -42,6 +42,7 @@ import { type NoLink, sendHoldLink } from "../../domain/booking/hold-link.ts";
 import { nameForBooking } from "../../domain/clients/client-names.ts";
 import { isWithin, techniciansWithin } from "../../domain/clients/places.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
+import { lessAdvance, unusedAdvanceOf } from "../../domain/money/advance-links.ts";
 import { auditStatement } from "../../domain/platform/audit.ts";
 import { actorOf } from "../../http/audit.ts";
 import { bookHold } from "../../http/book-hold.ts";
@@ -306,10 +307,6 @@ const owedOf = (owed: readonly Remake[], kind: VisitType) =>
     .filter((each) => each.kind === kind)
     .map((each) => ({ id: each.id, why: each.why, piece_code: each.pieceCode, since: each.since }));
 
-/** Whether the client is on our records, not erased, and in the caller's cities. */
-const isClientInReach = async (c: Context<AppEnv>, client: string): Promise<boolean> =>
-  (await clientInReach(c, client)) !== null;
-
 /** A booking outside the caller's cities: a client or a technician elsewhere is not found, as anything elsewhere is. */
 async function refusedElsewhere(c: Context<AppEnv>, asked: VisitAsked) {
   if (!(await withinRouteReach(c, "client", asked.personId))) return { code: "not_found" } as const;
@@ -327,7 +324,8 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
   const { client, kind, tier, from } = query;
   const db = c.env.DB;
   const now = c.var.deps.now();
-  if (!(await isClientInReach(c, client))) return refuse(c, "not_found");
+  // On our records, not erased, and in the caller's cities.
+  if ((await clientInReach(c, client)) === null) return refuse(c, "not_found");
 
   const range = bookableRange(now, await opsInputs(c));
   const start = stripStart(from, range, BOOKING_DAYS);
@@ -356,15 +354,16 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
     addOnsFor(db, { kind, tier: service.tier }, { on: start, city }),
   ]);
   // Add-ons ticked, the visit is held for their minutes too, as booking it holds it.
-  const ticked = new Set(query.add_ons ?? []);
-  const minutes = addOns.reduce((sum, addOn) => sum + (ticked.has(addOn.code) ? addOn.minutes : 0), service.minutes);
-  const held = { ...service, minutes };
-  const [strip, credits, onCredit, owed, measured] = await Promise.all([
+  const ticked = addOns.filter((addOn) => query.add_ons?.includes(addOn.code));
+  const held = { ...service, minutes: withAddOns(service, ticked).minutes };
+  const [strip, credits, onCredit, owed, measured, advance] = await Promise.all([
     windowsOffered({ db, clientId: client, service: held, days: { start, range }, reached, now }),
     spendableCredits(db, client, now),
     paysByCredit(db, client, kind, now),
     remakesOwed(db, client),
     kind === "first_fit" ? isMeasured(db, client) : Promise.resolve(true),
+    // Booking the fit takes it off the price, as saleFor does; a one visit's comes off at its close.
+    kind === "first_fit" && !oneVisit ? unusedAdvanceOf(db, client) : Promise.resolve(null),
   ]);
   return c.json(
     {
@@ -373,7 +372,8 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
       services: services.map((each) => ({ ...serviceBody(each), price: each.price })),
       service: serviceBody(service),
       recommended,
-      pays: paysFor(false, onCredit, service.price, takesPaymentsOnline(c.var.deps.payments)),
+      pays: paysFor(false, onCredit, lessAdvance(service.price, advance), takesPaymentsOnline(c.var.deps.payments)),
+      advance: advance?.amount ?? null,
       credits: credits.visits,
       add_ons: addOns,
       owed: owedOf(owed, kind),

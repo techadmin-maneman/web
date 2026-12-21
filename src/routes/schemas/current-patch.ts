@@ -3,7 +3,7 @@
 
 import { z } from "@hono/zod-openapi";
 import { PATCH_KINDS } from "../../config/patch-kinds.ts";
-import { MonthSchema, PATCH_SAID, WORN_OR_NOTHING } from "../../domain/field/job-event-bodies.ts";
+import { MonthSchema, PATCH_SAID, PatchSeenSchema, WORN_OR_NOTHING } from "../../domain/field/job-event-bodies.ts";
 
 /** A patch as staff say it, its end worked out from its type and the month it was fitted. */
 export const PatchSaidSchema = z
@@ -136,4 +136,17 @@ export const PATCH_CARD = {
     .union([OurPatchSchema, z.null()])
     .openapi({ description: "Ours, which they wear; null until we fit them." }),
   service_every: ServiceEverySchema,
+};
+
+/** The hair patch on a technician's job: theirs as last recorded, and how often they are serviced. */
+export const JOB_PATCH = {
+  current_patch: z.union([PatchSeenSchema, z.null()]).openapi({
+    description:
+      "The patch the client wears that we did not supply, as last recorded, for the close to start from " +
+      "(docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day " +
+      "before the visit.",
+  }),
+  service_every: z.union([ServiceEverySchema, z.null()]).openapi({
+    description: "At a service visit, for the close to start from (ADR 0429); null at any other, and while locked.",
+  }),
 };

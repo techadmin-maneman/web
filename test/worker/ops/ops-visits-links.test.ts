@@ -4,10 +4,12 @@
 // 12 noon in India, so the first bookable day is Tuesday the 22nd. Every name, number and price is made up.
 
 import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
+import { anAdvance } from "../fixtures/payments.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startBooking } from "../../../src/domain/booking/bookings.ts";
 import { holdSlot } from "../../../src/domain/booking/hold-slot.ts";
+import { heldToPayOf } from "../../../src/domain/booking/held-bookings.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
@@ -544,6 +546,65 @@ describe("a payment link for a visit ops booked, paid", () => {
     await deliver(linkPaid({ ...sent, linkId: "plink_unseen" }, paidAt), "evt-7");
 
     expect(await holdOf(sent.holdId)).toMatchObject({ confirmed_at: paidAt.toISOString() });
+  });
+
+  const advanceFit = { client: ROHIT, kind: "first_fit", tier: NATURAL.tier, date: "2026-09-25", window: "morning" };
+
+  // docs/decisions/0432-an-advance-on-the-fit.md: the fit's balance is its price less the kept advance, which booking
+  // the fit then takes off it, so cancelling it refunds the advance.
+  it("offers and asks a first fit's balance after a kept advance, and books the advance against that fit", async () => {
+    await rohit("consulted");
+    const { advance } = await anAdvance({ person_id: ROHIT });
+    const offered = (query: string) => request(opsApp(), `/api/visits/availability?client=${ROHIT}&${query}`);
+    const fit = await offered(`kind=first_fit&tier=${NATURAL.tier}&from=2026-09-25`);
+    expect(await fit.json()).toMatchObject({ pays: "link", advance: 600_000 });
+    const oneVisit = await offered(`kind=first_fit&tier=${NATURAL.tier}&from=2026-09-25&one_visit=true`);
+    expect(await oneVisit.json()).toMatchObject({ advance: null });
+    const answer = await book(advanceFit);
+    expect(answer.status).toBe(201);
+    const { hold_id: holdId } = await answer.json<{ hold_id: string }>();
+    const balance = NATURAL.amount - 600_000;
+    expect(await holdOf(holdId)).toMatchObject({ amount: balance, pay_by_link: 1 });
+    expect(payments.made.links.at(-1)).toMatchObject({ amount: balance });
+    expect(await heldToPayOf(env.DB, ROHIT, NOW)).toMatchObject([{ amount: balance, advance: 600_000 }]);
+
+    const hold = await holdOf(holdId);
+    const sent = { holdId, linkId: hold?.payment_link_id ?? "", reference: hold?.reference ?? "" };
+    expect((await deliver(linkPaid(sent, new Date(NOW.getTime() + 60 * 60_000), balance), "evt-advance")).status).toBe(
+      200,
+    );
+    const tied = await env.DB.prepare(
+      `SELECT h.appointment_id, a.fit_id FROM slot_holds h, advance_links a WHERE h.id = ?1 AND a.id = ?2`,
+    )
+      .bind(holdId, advance.id)
+      .first<{ appointment_id: string | null; fit_id: string | null }>();
+    expect(tied?.appointment_id).not.toBeNull();
+    expect(tied?.fit_id).toBe(tied?.appointment_id);
+  });
+
+  it("keeps no balance link, and books nothing, where the advance is refunded while Razorpay makes it", async () => {
+    await rohit("consulted");
+    const { payment } = await anAdvance({ person_id: ROHIT });
+    const refundedMeanwhile: PaymentsProvider = {
+      ...payments,
+      createPaymentLink: async (link) => {
+        await env.DB.prepare("UPDATE payments SET refunded_amount = amount WHERE id = ?1").bind(payment.id).run();
+        return payments.createPaymentLink(link);
+      },
+    };
+    const answer = await book(advanceFit, { payments: refundedMeanwhile });
+    expect(answer.status).toBe(503);
+    expect(payments.made.cancelledLinks).toHaveLength(1);
+    const kept = await env.DB.prepare("SELECT state, payment_link_id FROM slot_holds").all();
+    expect(kept.results).toEqual([{ state: "released", payment_link_id: null }]);
+  });
+
+  it("asks the full price once the advance is given back", async () => {
+    await rohit("consulted");
+    await anAdvance({ person_id: ROHIT }, { status: "refunded" });
+    const answer = await book(advanceFit);
+    const { hold_id: holdId } = await answer.json<{ hold_id: string }>();
+    expect(await holdOf(holdId)).toMatchObject({ amount: NATURAL.amount });
   });
 });
 

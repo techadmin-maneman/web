@@ -1,8 +1,8 @@
 // A client's payment links and the invoices of their finished visits, as ops read them on the client's Payments tab.
 //
-// A link is one of two kinds: the one a consultation and fit in one visit is paid by once the client is fitted
-// (src/domain/money/payment-links.ts), or the one ops send for a visit they book from the console, kept on its hold
-// (src/domain/booking/visit-booking.ts).
+// A link is one of three kinds: the one a consultation and fit in one visit is paid by once the client is fitted
+// (src/domain/money/payment-links.ts), the one ops send for a visit they book from the console, kept on its hold
+// (src/domain/booking/visit-booking.ts), or an advance on the fit (src/domain/money/advance-links.ts).
 
 import type { VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -15,8 +15,11 @@ type LinkState = (typeof LINK_STATES)[number];
 export const INVOICE_STATES = ["to_raise", "draft", "issued"] as const;
 type InvoiceState = (typeof INVOICE_STATES)[number];
 
+export const LINK_PURPOSES = ["visit", "advance"] as const;
+
 interface LinkRow {
   id: string;
+  purpose: (typeof LINK_PURPOSES)[number];
   product: string;
   /** A one visit's link: when its visit started. */
   visit_start: string | null;
@@ -41,7 +44,7 @@ interface InvoiceRow {
 }
 
 // A one visit's link closes unpaid a set number of days after Razorpay made it. An add-on's link names the add-on.
-const ONE_VISIT_LINKS = `SELECT l.id, COALESCE(o.name, s.name, l.tier) AS product,
+const ONE_VISIT_LINKS = `SELECT l.id, 'visit' AS purpose, COALESCE(o.name, s.name, l.tier) AS product,
     a.window_start AS visit_start, NULL AS visit_date,
     l.amount, l.reference, l.short_url, l.created_at, l.sent_at, l.paid_at, l.refused_at,
     l.cancelled_at IS NOT NULL OR COALESCE(l.closes_at <= ?3, l.sent_at <= ?2, 0) AS lapsed
@@ -52,7 +55,7 @@ const ONE_VISIT_LINKS = `SELECT l.id, COALESCE(o.name, s.name, l.tier) AS produc
   WHERE a.person_id = ?1`;
 
 // A hold's link is made, and texted, as ops book the visit; a hold let go or run out unpaid has lapsed.
-const BOOKING_LINKS = `SELECT h.id, COALESCE(s.name, h.type) AS product,
+const BOOKING_LINKS = `SELECT h.id, 'visit' AS purpose, COALESCE(s.name, h.type) AS product,
     NULL AS visit_start, h.date AS visit_date,
     h.amount, h.reference, h.payment_link_url AS short_url, h.created_at, h.created_at AS sent_at,
     (SELECT MIN(p.created_at) FROM payments p
@@ -61,6 +64,17 @@ const BOOKING_LINKS = `SELECT h.id, COALESCE(s.name, h.type) AS product,
   FROM slot_holds h
   LEFT JOIN services s ON s.kind = h.type AND s.tier = h.tier
   WHERE h.person_id = ?1 AND h.pay_by_link = 1 AND h.payment_link_url IS NOT NULL`;
+
+// An advance's link carries no reference of ours until it is paid, when its payment's is shown; it closes unpaid at
+// the hours it was sent for.
+const ADVANCE_LINKS = `SELECT l.id, 'advance' AS purpose, COALESCE(s.name, l.tier) AS product,
+    NULL AS visit_start, NULL AS visit_date,
+    l.amount, (SELECT p.reference FROM payments p WHERE p.advance_link_id = l.id AND p.status != 'failed'
+      ORDER BY p.created_at LIMIT 1) AS reference,
+    l.short_url, l.created_at, l.sent_at, l.paid_at, l.refused_at, l.closes_at <= ?2 AS lapsed
+  FROM advance_links l
+  LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = l.tier
+  WHERE l.person_id = ?1`;
 
 // The visits the invoice passes bill: finished, sold for a price, and not a one visit the client declined.
 const BILLED_VISITS = `SELECT a.id, a.window_start, a.type, a.books_invoice_id, a.invoice_issued_at
@@ -83,6 +97,7 @@ function visitDateOf(row: LinkRow): string | null {
 
 const linkOf = (row: LinkRow) => ({
   id: row.id,
+  purpose: row.purpose,
   product: row.product,
   visit_date: visitDateOf(row),
   amount: row.amount,
@@ -95,11 +110,14 @@ const linkOf = (row: LinkRow) => ({
 
 /** Every payment link the client was sent or is owed, the newest first. */
 export async function paymentLinksOf(db: D1Database, personId: string, now: Date) {
-  const [oneVisit, booking] = await Promise.all([
+  const [oneVisit, booking, advance] = await Promise.all([
     db.prepare(ONE_VISIT_LINKS).bind(personId, closedIfSentBy(now).toISOString(), now.toISOString()).all<LinkRow>(),
     db.prepare(BOOKING_LINKS).bind(personId).all<LinkRow>(),
+    db.prepare(ADVANCE_LINKS).bind(personId, now.toISOString()).all<LinkRow>(),
   ]);
-  return [...oneVisit.results, ...booking.results].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(linkOf);
+  return [...oneVisit.results, ...booking.results, ...advance.results]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map(linkOf);
 }
 
 function invoiceStateOf(row: InvoiceRow): InvoiceState {

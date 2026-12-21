@@ -1,4 +1,4 @@
-// The tasks that left the board, on a tab of their own (docs/decisions/0432-task-exits.md): what each was, whom it was
+// The tasks that left the board, on a tab of their own (docs/decisions/0434-task-exits.md): what each was, whom it was
 // about, how it left, who cleared it and when, over some days, the newest first. At a desk a table; on a phone a list;
 // a row opens the same, read only, in a drawer. Narrowed as Activity is, each pill applying as it is chosen.
 

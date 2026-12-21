@@ -19,6 +19,20 @@ export const MONEY_PARTS = {
       captured_at: time("Paid"),
     },
   },
+  advance_links: {
+    title: "Advances on a fit",
+    fields: {
+      product_name: text("Hair patch"),
+      price: money("Fit price"),
+      share_percent: text("Share, %"),
+      amount: money("Advance"),
+      short_url: text("Payment link"),
+      sent_at: time("Link sent"),
+      closes_at: time("Open until"),
+      paid_at: time("Paid"),
+      created_at: time("Asked for"),
+    },
+  },
   refunds: {
     title: "Refunds",
     fields: {

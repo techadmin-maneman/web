@@ -1,5 +1,5 @@
 // One client's board read before an action that may clear some of their tasks, and an exit written for each it cleared
-// once the action is done (docs/decisions/0432-task-exits.md). Routes reach it through src/http/task-board.ts; the
+// once the action is done (docs/decisions/0434-task-exits.md). Routes reach it through src/http/task-board.ts; the
 // Razorpay queue, which answers no request, directly.
 
 import type { Logger } from "../../log.ts";

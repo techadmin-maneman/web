@@ -35,7 +35,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | A technician's alerts, the kinds they turned off, and the phones that take their pushes | `tech_alerts`, `tech_alert_kinds_off`, `push_subscriptions` | An alert written since is gone from the inbox, and one read since is new again; a kind turned off since is on, and a phone that allowed pushes since takes none | Nothing: the cron writes the day's alerts again as they fall due, a kind is turned off again in Alerts, and the phone subscribes again when the app next opens |
 | Number changes, deletion requests, grievances | `number_change_requests`, `people`, `deletion_requests`, `grievances` | A client's new number stops working; a request, or its answer, is lost | Deciding each again in the console |
 | Two records of one client merged | `second_numbers`, `people` | A second number added since is nobody's, and one taken off since signs its client in again. Where two records were merged since `<T>`, `people` cannot be left: the file fails, and changes nothing | The number from the client's page in the console. After a merge, carry `people` too, and put right what was damaged in it by hand |
-| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
+| Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
 | Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
@@ -76,6 +76,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [add_ons](#add_ons): Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0431).
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 - [ads](#ads): Each ad's name, ad group and campaign as an ad account last gave them, with our copy of Meta's picture of it (ADR 0400).
+- [advance_links](#advance_links): Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0432).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
 - [appointment_add_ons](#appointment_add_ons): An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
@@ -258,7 +259,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [suppliers](#suppliers): Each supplier we buy stock from: its terms, currency and warranty, retired, never deleted (ADR 0165).
 - [targets](#targets): Each month's target for a city, by measure, as set on the console's Targets page; set again, it is replaced (ADR 0154).
 - [task_closures](#task_closures): A task on the Tasks board ops closed without doing its thing, a visit left partly done alone, with why, who and when, by the task's group and its row's id (ADR 0092).
-- [task_exits](#task_exits): Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0432).
+- [task_exits](#task_exits): Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0434).
 - [task_owners](#task_owners): The member of staff a task on the Tasks board is theirs, by Access e-mail, by the task's group, its row's id and, where that row can be a new task again, its episode; a task with no row for it is nobody's (ADR 0092).
 - [task_snoozes](#task_snoozes): A task on the Tasks board snoozed until a moment, off the board and its counts until then, by the task's group, its row's id and its episode (ADR 0303).
 - [task_spans](#task_spans): Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
@@ -446,6 +447,42 @@ Made by `0297_ad_level.sql`.
 | `picture` | TEXT | yes |  |  |  |
 | `read_at` | TEXT | no |  |  |  |
 
+## advance_links
+
+Each advance link a technician or ops sent a client before the fit: the recommended hair system, the share of its fit price asked, when Razorpay made it and when it closes, and the payment that paid it (ADR 0432).
+
+Made by `0304_advance_links.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `appointment_id` | TEXT | yes |  | → `appointments.id` | The visit a technician sent it from at its close; null when ops sent it from the console. |
+| `tier` | TEXT | no |  |  | The recommended hair system's tier and its fit price with GST when sent, and the share of it the link asks for. |
+| `price` | INTEGER | no |  |  |  |
+| `share_percent` | INTEGER | no |  |  |  |
+| `amount` | INTEGER | no |  |  | In paise: the advance with GST, and its parts, at the fit's rate. |
+| `amount_ex_gst` | INTEGER | no |  |  |  |
+| `gst_percent` | INTEGER | no |  |  |  |
+| `razorpay_link_id` | TEXT | yes |  |  | Razorpay's link and its address, once Razorpay has made it and sent it to the client; NULL until then. |
+| `short_url` | TEXT | yes |  |  |  |
+| `sent_at` | TEXT | yes |  |  |  |
+| `closes_at` | TEXT | no |  |  |  |
+| `refused_at` | TEXT | yes |  |  | When Razorpay refused to make it; NULL while it may still be asked for. |
+| `asked_at` | TEXT | yes |  |  | When a send began asking Razorpay for it; a second send leaves it to that ask until it is answered or a minute on. |
+| `razorpay_payment_id` | TEXT | yes |  |  | The payment that paid it, once Razorpay's webhook says so. |
+| `paid_at` | TEXT | yes |  |  |  |
+| `fit_id` | TEXT | yes |  | → `appointments.id` | The fit whose price it was taken off, once that fit is booked; its cancel refunds the advance in full. |
+| `sent_by` | TEXT | no |  |  |  |
+| `created_at` | TEXT | no |  |  |  |
+| `updated_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `advance_links_by_fit`: on (`fit_id`), where `fit_id IS NOT NULL`
+- `advance_links_by_person`: on (`person_id`, `created_at`)
+- A `UNIQUE` constraint: unique on (`razorpay_link_id`)
+
 ## alerts
 
 One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
@@ -475,7 +512,7 @@ Indexes:
 
 An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).
 
-Made by `0302_add_ons.sql`; changed by `0305_add_on_prices.sql`.
+Made by `0302_add_ons.sql`; changed by `0306_add_on_prices.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2732,7 +2769,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2856,19 +2893,19 @@ Indexes:
 
 Each payment link sent on WhatsApp, under the random token maneman.in/pay/<token> sends on to Razorpay by while it is open: the link, its amount, what it pays for and until when (ADR 0300).
 
-Made by `0233_pay_links.sql`.
+Made by `0233_pay_links.sql`; changed by `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
 | `person_id` | TEXT | no |  | → `people.id` |  |
-| `subject_kind` | TEXT | no |  |  |  |
 | `subject_id` | TEXT | no |  |  |  |
 | `url` | TEXT | no |  |  |  |
 | `amount` | INTEGER | no |  |  |  |
 | `what` | TEXT | no |  |  |  |
 | `open_until` | TEXT | no |  |  |  |
 | `made_at` | TEXT | no |  |  |  |
+| `subject_kind` | TEXT | no | `'hold'` |  |  |
 
 Indexes:
 
@@ -2921,7 +2958,7 @@ Indexes:
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2946,17 +2983,19 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_c
 | `books_payment_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  |  |
 | `books_applied_at` | TEXT | yes |  |  |  |
-| `kind` | TEXT | no | `'visit'` |  | What a payment paid for: the visit, or a late fee for moving it. |
 | `amount_ex_gst` | INTEGER | yes |  |  | What a payment was before GST, and at what rate, as the hold priced it. Null for a payment no hold priced, which the Payments tab splits at GST_PERCENT. |
 | `gst_percent` | INTEGER | yes |  |  |  |
 | `books_kept_invoice_id` | TEXT | yes |  |  | The invoice Books raised for the charge a payment kept (src/domain/books/books-kept.ts), so a refund reaching into it can name the invoice to free the payment from, and staging's clean-up can find it. |
 | `books_customer_id` | TEXT | yes |  |  | The customer in Books a payment was recorded under, which its invoice goes to even once its client is another record. |
 | `books_refused` | TEXT | yes |  |  | What Books said when it last refused to record the payment or set it against its invoice; null once it goes through. |
+| `kind` | TEXT | no | `'visit'` |  | What a payment paid for: the visit, or a late fee for moving it. |
+| `advance_link_id` | TEXT | yes |  | → `advance_links.id` | The advance link an advance paid, so its refund and the fit's balance find it. |
 
 Indexes:
 
 - `payments_books_unapplied`: on (`captured_at`), where `books_payment_id IS NOT NULL AND books_applied_at IS NULL`
 - `payments_books_unrecorded`: on (`captured_at`), where `books_payment_id IS NULL AND captured_at IS NOT NULL`
+- `payments_by_advance_link`: on (`advance_link_id`), where `advance_link_id IS NOT NULL`
 - `payments_by_appointment`: on (`appointment_id`)
 - `payments_by_order`: on (`razorpay_order_id`)
 - `payments_by_person`: on (`person_id`, `created_at`)
@@ -3955,7 +3994,7 @@ Made by `0302_add_ons.sql`.
 
 A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).
 
-Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`.
+Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`, `0304_advance_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4011,6 +4050,7 @@ Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_chan
 | `starts_at` | TEXT | yes |  |  | The start a hold keeps (docs/decisions/0210-booking-by-start-time.md), in place of the window's half-slot, and the claims by their day, which booking reads every technician's lock on. Only a new column and an index; the code deployed neither reads nor writes the column. |
 | `technician_chosen` | INTEGER | no | `0` |  | A technician ops chose when booking in the console: the visit is booked fixed with them, never a draft the re-plan may give another. |
 | `booked_from` | TEXT | yes |  |  | Migration number: 0265 contract: docs/decisions/0376-booking-inside-whatsapp.md slot_holds.booked_from gains 'whatsapp', swapped in place as 0120 did for leads.source; no index reads it. backfill: under 2,000 holds on either database, one write each. |
+| `advance_link_id` | TEXT | yes |  | → `advance_links.id` | The kept advance a first fit's hold is priced net of, so booking it takes that advance off the fit. |
 
 Indexes:
 
@@ -4668,9 +4708,9 @@ Indexes:
 
 ## task_exits
 
-Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0432).
+Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0434).
 
-Made by `0304_task_exits.sql`.
+Made by `0305_task_exits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4734,7 +4774,7 @@ Indexes:
 
 Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 
-Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`, `0304_task_exits.sql`.
+Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`, `0305_task_exits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

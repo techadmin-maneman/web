@@ -325,7 +325,7 @@ export const STAFF_SEEN_WITHIN_DAYS = 90;
 export const mayOwnTasks = (email: string, staff: readonly string[]): boolean => staff.includes(email.toLowerCase());
 
 /**
- * How a task left the board (docs/decisions/0432-task-exits.md), which Tasks' Done view lists: closed by hand with a
+ * How a task left the board (docs/decisions/0434-task-exits.md), which Tasks' Done view lists: closed by hand with a
  * reason, a task written by hand marked done, or what was logged that did its thing. Lapsed: past the lapse days.
  * Erased: its client was. Other: it went with nothing logged that says why.
  */

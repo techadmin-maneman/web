@@ -17,6 +17,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import type { Waits } from "../../policy/no-show.ts";
 import { offeredProducts, serviceOf } from "../booking/services.ts";
 import { fitApprovalOf } from "../money/fit-approvals.ts";
+import { advanceFreedFrom } from "../money/advance-fits.ts";
 import { noShowReadiness, openNoShowCase } from "../no-shows/no-shows.ts";
 import { latestArrival } from "./check-ins.ts";
 import { auditStatementIfClosed, type AuditEntry } from "../platform/audit.ts";
@@ -262,6 +263,7 @@ export async function closeByHand(db: D1Database, deps: LinkDeps, close: HandClo
       ? []
       : [decidedIfClosed(db, { appointmentId: close.appointmentId, by: close.byHand.by, at }, decision)]),
     ...unsigned,
+    advanceFreedFrom(db, close.appointmentId, at),
     ...visitUpkeep(db, { visits: [close.appointmentId] }, at),
   ]);
   if (moved === undefined || moved.meta.changes === 0) {
@@ -298,6 +300,7 @@ async function closeAsNoShow(db: D1Database, close: HandClose, visit: ClosingVis
       byHand: close.byHand,
     }),
     auditStatementIfClosed(db, close.audit, now, close.appointmentId),
+    advanceFreedFrom(db, close.appointmentId, at),
     ...visitUpkeep(db, { visits: [close.appointmentId] }, at),
   ]);
   if (moved === undefined || moved.meta.changes === 0) return { kind: "refused", code: "already_closed" };

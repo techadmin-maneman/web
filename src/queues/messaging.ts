@@ -244,6 +244,7 @@ async function contentOf(
     case "custom_order_refunded":
       return composeCustomOrderRefunded(db, row.subject_id, row.person_id);
     case "payment_link":
+    case "advance_link":
       return composePaymentLink(db, { token: row.subject_id, personId: row.person_id, origin }, now);
     case "friend_fitted":
       return composeFriendFitted(db, row.subject_id, row.person_id);

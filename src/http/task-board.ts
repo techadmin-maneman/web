@@ -48,7 +48,7 @@ type Clearing = Omit<ClearingOf, "by"> & { readonly by?: string | null };
 
 /**
  * Does an action that may clear some of one client's tasks, and writes an exit for each it cleared, how it says and by
- * whoever did it (docs/decisions/0432-task-exits.md): their whole board, every group and place, read before and after.
+ * whoever did it (docs/decisions/0434-task-exits.md): their whole board, every group and place, read before and after.
  * One about nobody known clears nothing of anyone's.
  */
 export async function clearingTasks<T>(c: Context<AppEnv>, cleared: Clearing, work: () => Promise<T>): Promise<T> {

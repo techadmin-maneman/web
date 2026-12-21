@@ -1,7 +1,7 @@
 // Each task's span (docs/decisions/0147-task-spans.md): each night the cron reads the Tasks board, opens a span for each
 // task it has not seen, from the task's own start, and closes the span of each it no longer finds. The reporting copy
 // counts Care cases opened and closed from them. A task found gone that no action wrote an exit for gets one here, as
-// does a task past the lapse days (docs/decisions/0432-task-exits.md).
+// does a task past the lapse days (docs/decisions/0434-task-exits.md).
 
 import { exitStatement, HIDDEN_BESIDE_ANOTHER, taskCitySql } from "./task-exits.ts";
 import type { Task } from "./tasks.ts";

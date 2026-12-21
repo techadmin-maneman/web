@@ -179,6 +179,7 @@ describe("a one visit the client was fitted at", () => {
       amount: NATURAL.amount,
       product: "Mane Man Natural hair patch",
       url: "https://rzp.io/i/made",
+      purpose: "visit",
     };
     expect((await clientGet<Me>("/api/me")).payment_owed).toEqual(owed);
     expect((await clientGet<{ owed: unknown[] }>("/api/payments")).owed).toEqual([owed]);

@@ -1,4 +1,4 @@
-// The tasks that left the board, on a tab of their own (docs/decisions/0432-task-exits.md): how each left, who cleared
+// The tasks that left the board, on a tab of their own (docs/decisions/0434-task-exits.md): how each left, who cleared
 // it and when, narrowed by days, kind, how and who, a row opening it read only. Every name and number here is made up.
 
 import type { Page, Route } from "@playwright/test";

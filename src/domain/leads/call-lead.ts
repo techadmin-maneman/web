@@ -6,7 +6,7 @@
 // they have a visit on the books, the name. Someone marked not a client who then calls is a phone lead too. Both are
 // audited. A lead's call is logged with their contacts, the city they said is kept, and one lost is lost no more
 // (docs/decisions/0413-leads-for-growth.md), each task it clears leaving as a call logged by whoever took it
-// (docs/decisions/0432-task-exits.md); a client's leaves nothing else on their record.
+// (docs/decisions/0434-task-exits.md); a client's leaves nothing else on their record.
 
 import type { DeclaredChannel } from "../../policy/channels.ts";
 import { isLead } from "../clients/leads.ts";

@@ -37,7 +37,7 @@ export const LATE_FOR_NEXT_VISIT = `SELECT 'late_for_next_visit' AS "group", n.i
 
 /**
  * The client whose next visit an add-on added late at the visit under way may make late: whose task it is, and whose
- * board the action that clears it reads (docs/decisions/0432-task-exits.md). Null where it makes no visit late.
+ * board the action that clears it reads (docs/decisions/0434-task-exits.md). Null where it makes no visit late.
  */
 export async function clientMadeLate(db: D1Database, visitId: string, now: Date): Promise<string | null> {
   const today = indiaDate(now);

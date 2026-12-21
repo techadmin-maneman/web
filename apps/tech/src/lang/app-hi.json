@@ -631,7 +631,22 @@
     "The camera’s view of the hair patch": "कैमरे में हेयर पैच",
     "Closed, not serviced": "बंद, सर्विस नहीं हुई",
     "not serviced": "सर्विस नहीं हुई",
-    "Refunded in full": "पूरा रिफ़ंड"
+    "Refunded in full": "पूरा रिफ़ंड",
+    "Advance": "एडवांस",
+    "Balance": "बाकी रकम",
+    "Link": "लिंक",
+    "Send advance link": "एडवांस लिंक भेजें",
+    "Send an advance link": "एडवांस लिंक भेजें",
+    "Send a new link": "नया लिंक भेजें",
+    "Send the link": "लिंक भेजें",
+    "Record the recommended hair patch first.": "पहले सुझाया गया हेयर पैच दर्ज करें।",
+    "The recommended hair patch has no price today. Ops can help.": "सुझाए गए हेयर पैच की आज कोई कीमत नहीं है। ऑप्स मदद कर सकते हैं।",
+    "Refunded in full if they cancel before the fit.": "फ़िट से पहले कैंसल करने पर पूरा पैसा वापस।",
+    "They get it on WhatsApp now.": "उन्हें यह अभी WhatsApp पर मिलेगा।",
+    "One is open or paid already.": "एक लिंक पहले से खुला है या उसका पेमेंट हो चुका है।",
+    "This link has closed. Send a new one.": "यह लिंक बंद हो गया है। नया भेजें।",
+    "Razorpay didn’t make the link. Try again in a minute.": "Razorpay ने लिंक नहीं बनाया। एक मिनट में फिर से कोशिश करें।",
+    "Sent as often as today allows. Try again tomorrow.": "आज जितनी बार भेज सकते थे, भेज दिया। कल फिर से कोशिश करें।"
   },
   "templates": {
     "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।",
@@ -1270,6 +1285,7 @@
       "match": "^Old hair patch, removed ([^·]+)$",
       "hi": "पुराना हेयर पैच, $1 को उतारा"
     },
+    { "match": "^Open (.+) hours$", "hi": "$1 घंटे खुला" },
     {
       "match": "^Open ([^·]+)$",
       "hi": "$1 खोलें"
@@ -1533,7 +1549,10 @@
     {
       "match": "^([^·]+) \\+ ([^·]+)$",
       "hi": "$1 + $2"
-    }
+    },
+    { "match": "^(.+), by link before the fit$", "hi": "$1, फ़िट से पहले लिंक से" },
+    { "match": "^(.+) incl\\. GST \\((.+)%\\)$", "hi": "$1 GST सहित ($2%)" },
+    { "match": "^Send (.+) a link for (.+)\\?$", "hi": "$1 को $2 का लिंक भेजें?" }
   ],
   "dateTokens": {
     "Jan": "जन",

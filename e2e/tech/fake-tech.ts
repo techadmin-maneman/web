@@ -32,6 +32,7 @@ import {
   LOCKED_JOB_ID,
   lockedCard,
   TOMORROW_JOB_ID,
+  relockedOf,
   tomorrowCard,
   type Step,
 } from "./fixtures.ts";
@@ -153,6 +154,8 @@ export interface Fake {
   rescheduleAsked: Card["reschedule_asked"];
   /** A one visit's payment link on the card; none to begin. */
   paymentLink: Card["payment_link"];
+  /** A demo's advance on the client's fit, as the card says it stands; none to begin. */
+  advance?: Card["advance"];
   /** Set to refuse the link texted again with this code, as the API does past three a day. */
   resendRefused: string | null;
   /** What sending the link again comes to: resent, unless a test says otherwise. */
@@ -232,22 +235,6 @@ function reply(route: Route, status: number, body?: unknown): Promise<void> {
 
 /** A piece in our records that is another client's: the API refuses to fit it on this job. */
 const ANOTHER_CLIENTS_PIECE = "MM-STD-9999-Z";
-
-/** A card as the API answers it once the visit has locked again, the day after: nothing of the client's. */
-const relockedOf = (card: Card): Card => ({
-  ...card,
-  day: "past",
-  unlocked: false,
-  address: null,
-  access_notes: null,
-  client: null,
-  pieces: null,
-  last_visit: null,
-  profile: null,
-  birth_year: null,
-  client_alerts: [],
-  handoff: null,
-});
 
 /** Whom a job went to, by first name, and when, as a `409 superseded` names the other technician. */
 type WentTo = { technician: string; at: string | null } | null;
@@ -456,6 +443,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       handoff: fake.handoff,
       sentBack: fake.sentBack,
       paymentLink: fake.paymentLink,
+      advance: fake.advance,
       rescheduleAsked: fake.rescheduleAsked,
       clientVisits: fake.clientVisits,
       bookedVia: fake.bookedVia,

@@ -1,4 +1,4 @@
-// Tasks' Done view (docs/decisions/0432-task-exits.md): the tasks that left the board over some days, how and who
+// Tasks' Done view (docs/decisions/0434-task-exits.md): the tasks that left the board over some days, how and who
 // cleared each, in the groups and places the caller's board is read in.
 
 import { z } from "@hono/zod-openapi";

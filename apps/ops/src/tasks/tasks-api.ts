@@ -38,7 +38,7 @@ export const tasksApi = {
   /** A task snoozed put back on the board now (ADR 0411). */
   unsnoozeTask: (group: TaskGroup["group"], id: string) =>
     client.post("/api/tasks/{group}/{id}/unsnooze", { path: { group, id } }),
-  /** The tasks that left the board over some days, narrowed as asked: how and who cleared each (ADR 0432). */
+  /** The tasks that left the board over some days, narrowed as asked: how and who cleared each (ADR 0434). */
   done: (asked: DoneAsked) => client.get("/api/tasks/done", { query: asked }),
   /** A task written by hand marked done; it leaves the board. */
   markTaskDone: (id: string) => client.post("/api/tasks/staff/{id}/done", { path: { id } }),

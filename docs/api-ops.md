@@ -26723,7 +26723,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: no reason given, an amount of nothing or above what is left, or a part with no key (fields)
+**400**: invalid_request: no reason given, an amount of nothing or above what is left, a part of an advance, or a part with no key (fields)
 
 ```json
 {
@@ -26832,7 +26832,7 @@ Request body:
 }
 ```
 
-**409**: refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it
+**409**: refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go
 
 ```json
 {
@@ -26849,6 +26849,7 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "payment_held",
                 "refund_not_due",
                 "paid_by_upi"
               ]
@@ -26870,6 +26871,163 @@ Request body:
 ```
 
 **503**: unavailable: Razorpay did not make the refund; ops are told to make it by hand
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/clients/{id}/advance-link
+
+Send the client an advance link for a share of their recommended hair system's fit price
+
+**200**: What sending it came to
+
+```json
+{
+  "$ref": "#/components/schemas/AdvanceSent"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, or the client has been erased or is outside the caller's cities
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: Razorpay did not make the link; try again in a minute
 
 ```json
 {
@@ -49910,6 +50068,17 @@ Request body:
       },
       "description": "The packages they may be put on: those sold today, and their own."
     },
+    "advance": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/AdvanceOffer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What an advance link sent now would be; null while one of theirs is open, or paid and kept (ADR 0432)."
+    },
     "auto_refunds": {
       "type": "array",
       "items": {
@@ -49967,6 +50136,7 @@ Request body:
     "invite",
     "package",
     "packages",
+    "advance",
     "auto_refunds",
     "lost_reasons"
   ],
@@ -51441,6 +51611,13 @@ Request body:
         }
       ],
       "description": "The discount code on the visit; null for none."
+    },
+    "advance": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0432-an-advance-on-the-fit.md); null for none."
     }
   },
   "required": [
@@ -51456,7 +51633,8 @@ Request body:
     "list_price",
     "parts",
     "add_ons",
-    "code"
+    "code",
+    "advance"
   ],
   "additionalProperties": false
 }
@@ -52044,9 +52222,21 @@ Request body:
       "type": "string",
       "enum": [
         "visit",
-        "late_fee"
+        "late_fee",
+        "advance"
       ],
-      "description": "What it paid for: the visit, or a late fee."
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
     },
     "charge": {
       "anyOf": [
@@ -52160,6 +52350,7 @@ Request body:
     "refunded_amount",
     "utr",
     "purpose",
+    "hair_system",
     "charge",
     "no_show",
     "discount_code"
@@ -52461,9 +52652,17 @@ Request body:
       "type": "string",
       "format": "uuid"
     },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "visit",
+        "advance"
+      ],
+      "description": "visit: it pays for a visit; advance: an advance on the fit."
+    },
     "product": {
       "type": "string",
-      "description": "The service it pays for, by its name now."
+      "description": "The service it pays for, by its name now; an advance's, the hair system it is towards."
     },
     "visit_date": {
       "anyOf": [
@@ -52539,6 +52738,7 @@ Request body:
   },
   "required": [
     "id",
+    "purpose",
     "product",
     "visit_date",
     "amount",
@@ -52810,6 +53010,69 @@ Request body:
     "grant",
     "since",
     "attached"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AdvanceOffer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "no_system",
+        "unpriced"
+      ],
+      "description": "ready: one can be sent, for the amount; no_system: no hair system is recommended yet; unpriced: the one recommended has no price today."
+    },
+    "hair_system": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The recommended hair system's name; null when not ready, or no longer sold."
+    },
+    "price": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: its fit price today."
+    },
+    "share_percent": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "The share of the price in Settings."
+    },
+    "amount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: what the link would ask for."
+    },
+    "hours": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "How long the link would stay open."
+    }
+  },
+  "required": [
+    "state",
+    "hair_system",
+    "price",
+    "share_percent",
+    "amount",
+    "hours"
   ],
   "additionalProperties": false
 }
@@ -56570,6 +56833,13 @@ Request body:
       ],
       "description": "How the visit is paid for: nothing at booking (free, or a consultation and fit in one visit, paid by a link once fitted), a service-visit credit, a payment link Razorpay texts the client, or, while online payment is off, by UPI at the visit, which ops then record."
     },
+    "advance": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the client's paid advance a first fit booked now is net of (docs/decisions/0432-an-advance-on-the-fit.md). Null for none, a one visit and every other kind."
+    },
     "credits": {
       "type": "integer",
       "description": "The service-visit credits the client has to spend."
@@ -56658,6 +56928,7 @@ Request body:
     "service",
     "recommended",
     "pays",
+    "advance",
     "credits",
     "add_ons",
     "owed",
@@ -75632,7 +75903,7 @@ Request body:
     },
     "kind": {
       "type": "string",
-      "description": "What it paid for: a visit, a late fee, or a custom order."
+      "description": "What it paid for: a visit, a late fee, a custom order, or an advance on a fit."
     },
     "method": {
       "anyOf": [
@@ -75681,9 +75952,10 @@ Request body:
         "refused",
         "by_hand",
         "next_sync",
+        "advance",
         "none"
       ],
-      "description": "All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, or the next sync's to do; or nothing for Books, as it was never taken."
+      "description": "All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, the next sync's to do, or an advance on a fit, which Books is not sent yet; or nothing for Books, as it was never taken."
     },
     "books_refused": {
       "anyOf": [
@@ -76027,6 +76299,38 @@ Request body:
   },
   "required": [
     "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AdvanceSent
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "no_system",
+        "open",
+        "unpriced"
+      ],
+      "description": "sent: Razorpay made the link and it went to the client, for the amount; no_system: the client has no hair system recommended, so nothing was sent; open: another advance link of theirs is open, or paid and not refunded; unpriced: the recommended hair system has no price today."
+    },
+    "amount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the share in Settings of the fit's price today. Null when nothing was sent."
+    }
+  },
+  "required": [
+    "outcome",
+    "amount"
   ],
   "additionalProperties": false
 }

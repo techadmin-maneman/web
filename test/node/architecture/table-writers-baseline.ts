@@ -11,7 +11,7 @@ export const WRITTEN_ELSEWHERE: Readonly<Partial<Record<CoreTable, readonly stri
     "src/domain/clients/client-notes.ts",
     "src/domain/dispatch/dispatch.ts",
     "src/domain/dispatch/technician-roster.ts",
-    "src/domain/money/payment-links.ts",
+    "src/domain/money/one-visit-owed.ts",
     "src/domain/privacy/erasure-statements.ts",
   ],
   visit_outcomes: ["src/domain/privacy/erasure-statements.ts"],
