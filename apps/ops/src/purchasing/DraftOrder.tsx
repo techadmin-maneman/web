@@ -156,18 +156,16 @@ function draftBody(draft: {
 const openPlaces = (orders: Orders) => orders.delivery_places.filter((each) => each.active);
 
 /** Where the supplier delivers, its address beneath as the order will print it. */
-function PlacePick(props: { orders: Orders; placeId: string; onPick: (id: string) => void; failure: Failure | null }) {
+function PlacePick(props: { orders: Orders; placeId: string; onPick: (id: string) => void }) {
   const { placeId, onPick } = props;
   const places = openPlaces(props.orders);
   const place = places.find((each) => each.id === placeId);
-  const errors = { delivery_place_id: copy.draft.noAddress(place?.name ?? "") };
   const address = place?.kind === "warehouse" ? props.orders.letterhead?.deliver_to : place?.delivery_address;
   return (
     <div className={form.fields}>
       <Field
         label={copy.draft.deliveredTo}
         className={form.field}
-        error={boxError(errors, props.failure, "delivery_place_id")}
         hint={place === undefined ? undefined : <span className={styles.address}>{address ?? copy.draft.notSet}</span>}
       >
         {(control) => (
@@ -363,7 +361,7 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
           onPick={pick}
           error={boxError(copy.errors, failure, "supplier_id")}
         />
-        <PlacePick orders={orders} placeId={placeId} onPick={setPlaceId} failure={failure} />
+        <PlacePick orders={orders} placeId={placeId} onPick={setPlaceId} />
         <LinesEditor supplier={supplier} lines={lines} consumable={consumable} onLines={setLines} />
         <WhenAndNote
           expected={expected}
@@ -390,7 +388,7 @@ export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
         className={form.error}
         errors={errors}
         failure={failure}
-        boxes={["supplier_id", "delivery_place_id", "expected_on", "note"]}
+        boxes={["supplier_id", "expected_on", "note"]}
       />
     </div>
   );
