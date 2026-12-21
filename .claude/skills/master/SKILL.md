@@ -21,9 +21,8 @@ Run `node scripts/dev/planner-workers.ts status` and read the plan: `PLAN.md` on
 worker, go to step 4 first, then come back for any new asks. `wait` tells of each thing once, so act on what `status`
 shows as well:
 
-- **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 40, the last: treat that as
-  **stuck**. At each hand-over, look at what the run committed: a run that committed nothing two runs running is going
-  in circles: `stop` it and tell the owner.
+- **ended**, with `handover`: step 4's `wait` starts it again, unless it is on run 40, the last, or two runs in a
+  row have handed over with nothing committed: `wait` reports either as **stuck**.
 - **ended**, with `pr-open`: do step 4's **pr-open** line for it if it is still open, then "Pull requests on their way".
 - **ended**, with `question`, `stuck`, `building` or `unknown`: treat it as step 4's event of that name (the last two are
   **ended**), as an earlier session may have ended before it told the owner.

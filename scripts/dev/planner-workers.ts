@@ -34,6 +34,10 @@ interface Run {
   reported: string;
   /** Ended by `stop`: nothing is reported or started until it is launched again. */
   stopped: boolean;
+  /** The branch's commit when the run began, "" when git could not say; absent in a record from before it was kept. */
+  head?: string;
+  /** Runs in a row before this one that handed over with nothing committed. */
+  idle?: number;
 }
 
 /** Runs a worker may take before the master asks the owner: the budgets grow to 660k from run 31 (`runBudget`). */
@@ -74,15 +78,17 @@ const REFUSED = [
     "* restore*",
     "*--remote*",
   ].flatMap((rest) => [`npx wrangler ${rest}`, `wrangler ${rest}`]),
-  // A Claude Code started from the shell would load the MCP servers this run is kept from (`WORKER_ARGS`).
+  // A Claude Code started from the shell would load the MCP servers this run is kept from (`WORKER_ARGS`). This
+  // catches the usual spelling only: a full path, npx or another shell still gets through.
   "claude *",
 ].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]);
 
 /**
  * Opus 5.5 (a 1M window): a worker hands over when it has added its run's budget (`runBudget`, passed as
  * PLANNER_BUDGET), measured by `~/.claude/scripts/context-used.mjs`. The run loads no MCP server: none from settings
- * (`--strict-mcp-config`), none of claude.ai's connectors (ENABLE_CLAUDEAI_MCP_SERVERS in `start`), and it may not
- * start another session that would (`claude` in the shell, a cloud task through RemoteTrigger). A worker needs none;
+ * (`--strict-mcp-config`), none of claude.ai's connectors (ENABLE_CLAUDEAI_MCP_SERVERS in `start`), and it is
+ * refused a cloud task (RemoteTrigger) and `claude` typed in the shell, the usual ways to start a session that
+ * would (`REFUSED` says what that does not catch). A worker needs none;
  * each adds to every run's start, and some reach production (Razorpay, Books).
  */
 const WORKER_ARGS = [
@@ -181,7 +187,13 @@ function writeRun(dir: string, run: Run): void {
   writeFileSync(runFile(dir), `${JSON.stringify(run)}\n`);
 }
 
-function start(dir: string, runs: number): void {
+/** The worktree's commit, or "" when git cannot say (Windows refuses a process now and then). */
+function headOf(dir: string): string {
+  const { stdout, status } = spawnSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8", windowsHide: true });
+  return status === 0 ? stdout.trim() : "";
+}
+
+function start(dir: string, runs: number, idle = 0): void {
   const logs = join(dir, ".handoff-logs");
   mkdirSync(logs, { recursive: true });
   const out = openSync(join(logs, `worker-${String(runs)}.log`), "a");
@@ -205,7 +217,7 @@ function start(dir: string, runs: number): void {
   });
   child.unref();
   const pid = child.pid ?? 0;
-  const run: Run = { pid, began: 0, runs, reported: "", stopped: false };
+  const run: Run = { pid, began: 0, runs, reported: "", stopped: false, head: headOf(dir), idle };
   // Recorded at once, as reading the start time takes a moment in which a `stop` or a `launch` may look.
   writeRun(dir, run);
   const began = beganAt(pid);
@@ -241,12 +253,16 @@ function sweep(): { dir: string; n: number; action: WorkerAction }[] {
     const { status, detail } = readStatus(text);
     const going = alive(run);
     const moved = statSync(handoff).mtimeMs;
+    // A run counts as idle only when both ends of it are known and the branch has not moved.
+    const now = going ? "" : headOf(dir);
+    const idleRuns = !going && run.head && now && now === run.head ? (run.idle ?? 0) + 1 : 0;
     const action = decide({
       alive: going,
       status,
       detail,
       runs: run.runs,
       maxRuns: MAX_RUNS,
+      idleRuns,
       minutesSinceHandoff: Math.floor((Date.now() - moved) / 60_000),
       quietMinutes: QUIET_MINUTES,
     });
@@ -254,7 +270,7 @@ function sweep(): { dir: string; n: number; action: WorkerAction }[] {
     if (action.kind === "none" || readRun(dir)?.stopped) return [];
     if (action.kind === "relaunch") {
       writeFileSync(handoff, withStatus(text, "building"));
-      start(dir, run.runs + 1);
+      start(dir, run.runs + 1, idleRuns);
       return [];
     }
     const key = reportKey(action, moved);

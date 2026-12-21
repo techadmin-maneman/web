@@ -42,9 +42,14 @@ export function reportKey(action: Extract<WorkerAction, { kind: "report" }>, han
   return `${action.what}:${action.what === "quiet" ? String(handoffMoved) : action.detail}`;
 }
 
+/** Hand-overs in a row with no new commit that stop a worker as going in circles. */
+export const IDLE_RUNS = 2;
+
 /**
  * What to do with one worker: a run still going needs nothing, unless HANDOFF.md has not moved for `quietMinutes`; a run
- * that ended on a hand-over starts again in a fresh session, up to `maxRuns` runs; any other end goes to a person.
+ * that ended on a hand-over starts again in a fresh session, up to `maxRuns` runs and while it commits something at least
+ * every other run (`idleRuns`: the runs in a row, this one included, that ended with the branch where it began); any
+ * other end goes to a person.
  */
 export function decide(worker: {
   alive: boolean;
@@ -52,6 +57,7 @@ export function decide(worker: {
   detail: string;
   runs: number;
   maxRuns: number;
+  idleRuns: number;
   minutesSinceHandoff: number;
   quietMinutes: number;
 }): WorkerAction {
@@ -66,6 +72,12 @@ export function decide(worker: {
   }
   switch (worker.status) {
     case "handover":
+      if (worker.idleRuns >= IDLE_RUNS)
+        return {
+          kind: "report",
+          what: "stuck",
+          detail: `${String(worker.idleRuns)} runs in a row handed over with nothing committed`,
+        };
       return worker.runs < worker.maxRuns
         ? { kind: "relaunch" }
         : { kind: "report", what: "stuck", detail: `handed over ${String(worker.runs)} times without finishing` };
