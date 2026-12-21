@@ -236,6 +236,24 @@ describe("retiring and deleting a package", () => {
     expect((await auditFor("package.delete")).results).toMatchObject([{ subject_id: "essential" }]);
   });
 
+  it("deletes one never sold with an add-on's own minutes and price on its service (docs/decisions/0430-add-ons.md)", async () => {
+    await env.DB.prepare("DELETE FROM price_book WHERE item = 'hair_system'").run();
+    await env.DB.prepare("DELETE FROM hair_systems WHERE product = 'essential'").run();
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO add_on_minutes (add_on, kind, tier, minutes, updated_by, updated_at)
+        VALUES ('dye', 'service', 'essential', 40, 'ops@example.com', '2026-01-01T00:00:00.000Z')`),
+      env.DB.prepare(`INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from)
+        VALUES ('add_on:dye:service', 'essential', 76190, 5, '2026-01-01')`),
+    ]);
+
+    expect((await send("DELETE", "/api/packages/essential")).status).toBe(204);
+    const left = await env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM add_on_minutes WHERE tier = 'essential') AS minutes,
+         (SELECT COUNT(*) FROM price_book WHERE tier = 'essential') AS prices`,
+    ).first();
+    expect(left).toEqual({ minutes: 0, prices: 0 });
+  });
+
   it("refuses to delete one a hair system is in, or a client is on, which is retired instead", async () => {
     const withHairSystem = await send("DELETE", "/api/packages/essential");
     expect(withHairSystem.status).toBe(409);

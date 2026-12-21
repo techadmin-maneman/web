@@ -233,8 +233,8 @@ const IN_USE = `(EXISTS (SELECT 1 FROM appointments WHERE tier = ?1 AND type IN 
   OR EXISTS (SELECT 1 FROM hair_systems WHERE product = ?1))`;
 
 /**
- * Deletes a package added by mistake, with its services, their prices, costs and expected use, while nothing was
- * ever sold under it, no client is on it and no hair system names it. One that has been sold is retired instead.
+ * Deletes a package added by mistake, with its services, their prices, costs and expected use, and an add-on's own
+ * minutes and price on them, while nothing was ever sold under it, no client is on it and no hair system names it. One that has been sold is retired instead.
  */
 export async function deletePackage(
   db: D1Database,
@@ -255,6 +255,8 @@ export async function deletePackage(
     unused(`DELETE FROM city_prices WHERE item IN ${kinds} AND tier = ?1`),
     unused(`DELETE FROM standard_costs WHERE item IN ${kinds} AND tier = ?1`),
     unused(`DELETE FROM consumable_usage WHERE visit_type IN ${kinds} AND tier = ?1`),
+    unused(`DELETE FROM add_on_minutes WHERE kind IN ${kinds} AND tier = ?1`),
+    unused("DELETE FROM price_book WHERE item LIKE 'add_on:%:%' AND tier = ?1"),
     unused(`DELETE FROM services WHERE kind IN ${kinds} AND tier = ?1`),
     unused("DELETE FROM packages WHERE code = ?1"),
   ]);
