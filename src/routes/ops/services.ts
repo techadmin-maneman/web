@@ -14,7 +14,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { VISIT_BLOCKS } from "../../config/scheduling.ts";
 import { STANDARD_TIER, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
-import { serviceDyeMinutes, usualDyeMinutes } from "../../domain/booking/dye.ts";
+import { addOnSettings } from "../../domain/booking/add-on-settings.ts";
 import {
   addService,
   allServices,
@@ -33,12 +33,13 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { LATE_FEES } from "../../policy/moving-a-visit.ts";
-import { DYE_MINUTES_BOUNDS, takesDye } from "../../policy/dye.ts";
+import { ADD_ON_MINUTES_BOUNDS, addOnItem } from "../../policy/add-ons.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { DESCRIPTION_LENGTH, isOffered, PRICE_TIER } from "../../policy/services.ts";
 import { isPackageKind, isPackageService } from "../../policy/packages.ts";
 import { SERVICE_MINUTES } from "../../policy/visit-length.ts";
 import { PriceRowSchema } from "../schemas/prices.ts";
+import { AddOnSettingSchema } from "../schemas/add-ons.ts";
 
 const Kind = z.enum(VISIT_TYPES);
 const Tier = z.string().regex(PRICE_TIER);
@@ -62,36 +63,9 @@ const ServiceSchema = z
     updated_by: z.string(),
     updated_at: z.iso.datetime(),
     prices: z.array(PriceRowSchema).openapi({ description: "Every price it has had and is to have, newest first." }),
-    dye: z
-      .union([
-        z
-          .object({
-            minutes: z.union([z.number().int(), z.null()]).openapi({
-              description: "How long dye adds to it, where that differs from the usual; null to take the usual.",
-            }),
-            prices: z.array(PriceRowSchema).openapi({
-              description: "Its own dye prices (dye_<kind>, under its tier), where they differ; newest first.",
-            }),
-          })
-          .strict(),
-        z.null(),
-      ])
-      .openapi({ description: "Dye on it (docs/decisions/0428-dye.md); null for a kind dye is never added to." }),
   })
   .strict()
   .openapi("OpsService");
-
-const DyeSchema = z
-  .object({
-    minutes: z.union([z.number().int(), z.null()]).openapi({
-      description: "How long dye usually adds to a visit; null until ops set it, and dye is offered nowhere till then.",
-    }),
-    prices: z.array(PriceRowSchema).openapi({ description: "Dye's usual prices (item dye, standard tier)." }),
-    min_minutes: z.number().int(),
-    max_minutes: z.number().int(),
-  })
-  .strict()
-  .openapi("OpsDye");
 
 const ServicesSchema = z
   .object({
@@ -113,7 +87,9 @@ const ServicesSchema = z
       .openapi({
         description: "The two late fees, each one figure for its kind of visit, with every price it has had.",
       }),
-    dye: DyeSchema,
+    add_ons: z.array(AddOnSettingSchema).openapi({ description: "Every add-on, in the order ops added them." }),
+    min_add_on_minutes: z.number().int(),
+    max_add_on_minutes: z.number().int(),
     min_minutes: z.number().int(),
     max_minutes: z.number().int(),
     max_description: z.number().int().openapi({ description: "The most characters a description may have." }),
@@ -271,11 +247,10 @@ const LATE_FEE_KINDS = VISIT_TYPES.flatMap((kind) => {
 /** Every service with its prices, and the late fees with theirs, as they stand today in India. */
 export async function servicesBody(c: Context<AppEnv>) {
   const today = indiaDate(c.var.deps.now());
-  const [services, book, usualDye, ownDye] = await Promise.all([
+  const [services, book, addOns] = await Promise.all([
     allServices(c.env.DB),
     priceBook(c.env.DB, today),
-    usualDyeMinutes(c.env.DB),
-    serviceDyeMinutes(c.env.DB),
+    addOnSettings(c.env.DB),
   ]);
   const pricesOf = (item: string, tier: string): PriceRow[] =>
     book.filter((row) => row.item === item && row.tier === tier);
@@ -286,20 +261,23 @@ export async function servicesBody(c: Context<AppEnv>) {
       ...service,
       offered: isOffered(service.retired_date, today),
       prices: pricesOf(service.kind, service.tier),
-      dye: takesDye(service.kind)
-        ? {
-            minutes: ownDye.get(`${service.kind}/${service.tier}`) ?? null,
-            prices: pricesOf(`dye_${service.kind}`, service.tier),
-          }
-        : null,
     })),
     late_fees: LATE_FEE_KINDS.map(({ kind, item }) => ({ kind, item, prices: pricesOf(item, "standard") })),
-    dye: {
-      minutes: usualDye,
-      prices: pricesOf("dye", STANDARD_TIER),
-      min_minutes: DYE_MINUTES_BOUNDS.min,
-      max_minutes: DYE_MINUTES_BOUNDS.max,
-    },
+    add_ons: addOns.map(({ own_minutes: own, ...addOn }) => ({
+      ...addOn,
+      goes_with: [...addOn.goes_with],
+      prices: pricesOf(addOnItem(addOn.code), STANDARD_TIER),
+      visits: services.flatMap(({ kind, tier }) => {
+        const minutes = own.get(`${kind}/${tier}`) ?? null;
+        const goes = addOn.goes_with.find((each) => each === kind);
+        const prices = goes === undefined ? [] : pricesOf(addOnItem(addOn.code, goes), tier);
+        return goes !== undefined && (minutes !== null || prices.length > 0)
+          ? [{ kind: goes, tier, minutes, prices }]
+          : [];
+      }),
+    })),
+    min_add_on_minutes: ADD_ON_MINUTES_BOUNDS.min,
+    max_add_on_minutes: ADD_ON_MINUTES_BOUNDS.max,
     min_minutes: SERVICE_MINUTES.min,
     max_minutes: SERVICE_MINUTES.max,
     max_description: DESCRIPTION_LENGTH,

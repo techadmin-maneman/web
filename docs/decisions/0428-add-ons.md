@@ -1,0 +1,44 @@
+# 0428. Add-ons on a service visit, a first fit or a replacement
+
+- Status: accepted, on the owner's approval of the drawings on 20 and 21 December 2026
+- Date: 2026-12-21
+- Topic: Booking and visits
+- Amends [0211](0211-packages.md): a visit of any package may carry add-ons, each at a price and length of its own
+- Amends [0415](0415-gst-by-what-is-sold.md): each add-on is a line of its own on the visit's invoice, named, a service
+  at 5% unless ops set another rate with its price
+
+## Context
+
+Clients ask for their hair to be dyed at a visit, and other extras will follow. Nothing could book one, price it, give
+it time on the day or put it on an invoice, and building each extra on its own would repeat the work every time.
+
+## Decision
+
+1. **An add-on is a row** (`add_ons`): a name, the code made from it and never changed, its usual minutes, the kinds
+   of visit it goes with (`add_on_visits`), one consumable it takes from the technician's kit (or none), and whether it
+   is offered. Ops add one and change it in Settings, Services and fees; one no longer wanted is switched off, never
+   deleted, and visits booked with it keep it. Dye is the first, seeded with no minutes and no price.
+2. **Where it goes.** An add-on may be added to the kinds of visit it goes with, of service visits, first fits and
+   replacements, never a demo on its own: at booking by the client in the app or on the site, or by ops; or at the
+   visit by the technician. One visit may take several add-ons, each once.
+3. **Its price is in the price book**, dated as every price is (ADR 0061 keeps prices out of the settings): the usual
+   one under `add_on:<code>`, its standard tier, and a service's own, where it differs, under `add_on:<code>:<kind>`
+   and that service's tier. A city's own price comes before the book's, as for any item. The GST rate is held with each
+   price, 5% (SAC 999721) by default while the CA has still to confirm it.
+4. **Its length** is its usual minutes, or a service's own (`add_on_minutes`) where it differs. While an add-on has no
+   price or no minutes, or is switched off, it is offered nowhere: to clients, ops or technicians.
+5. **Booked with a slot,** the slot grows by its minutes and its price joins the payment; the hold's minutes and amount
+   stay the whole, with each add-on's part beside them (`slot_hold_add_ons`). A visit's add-ons, booked or added there,
+   are rows of `appointment_add_ons`.
+   A demo and fit in one visit grows by an add-on's minutes too, but nothing is paid at its booking: the add-on's price
+   joins the fit's, on its own line, when the client approves and pays for the hair system they chose (ADR 0358), at
+   the price that hair system's add-on has on the day; a visit that fits nothing lets the add-on fall away, with nothing
+   owed. As no price is told before the consultation (ADR 0361), the client's app offers it there by its minutes alone.
+6. **Added at the visit,** it follows the flow of a demo changed into a service (ADR 0425): the client agrees in their
+   app, the payment link (`payment_link_v1`, ADR 0300) goes then, and only the add-on waits for it.
+
+## Consequences
+
+- A discount code and a free visit cover add-ons as they cover the visit.
+- An add-on that names a consumable takes one from the technician's kit each time; technician pay does not change.
+- A new add-on needs no new table, route, screen or wording: it is a row ops add in Settings.

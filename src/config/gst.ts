@@ -15,10 +15,11 @@ export const GST_CODES: Readonly<Record<VisitType, string>> = {
 };
 
 /**
- * Dye, on a line of its own on every visit, first fits and replacements too: a service, by its SAC, at 5%, the one
- * place its rate is held while the CA has still to confirm it (docs/decisions/0428-dye.md).
+ * An add-on, such as dye, on a line of its own on every visit, first fits and replacements too: a service, by its SAC,
+ * at 5% unless ops price it at another rate; the one place that rate is held while the CA has still to confirm it
+ * (docs/decisions/0428-add-ons.md).
  */
-export const DYE_GST = { code: "999721", percent: 5 } as const;
+export const ADD_ON_GST = { code: "999721", percent: 5 } as const;
 
 /** The part of a GST-inclusive amount before GST. */
 export function exGst(amount: number, percent: number): number {

@@ -22,32 +22,29 @@ import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { STANDARD_TIER, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { firstPriceDay } from "../../policy/prices.ts";
-import { DYE_VISITS, type DyeVisit } from "../../policy/dye.ts";
+import { ADD_ON_VISITS, type AddOnItem, type AddOnVisit } from "../../policy/add-ons.ts";
 import { isOffered } from "../../policy/services.ts";
 import { auditStatement, type AuditActor, type AuditEntry } from "../platform/audit.ts";
 import { serviceOf } from "../booking/services.ts";
 import { amountOf, priceFrom, priceInForce, type Price } from "./price-lookup.ts";
 
+/** What the book prices by name: each kind of visit, by its services' tiers, each hair system and the two late fees. */
+export const PRICE_ITEMS = [...VISIT_TYPES, "hair_system", "late_fee_first_fit", "late_fee_replacement"] as const;
+
 /**
- * Dye's prices (docs/decisions/0428-dye.md): the usual one under `dye`, its standard tier, and a service's own, where it
- * differs, under `dye_<kind>` and that service's tier.
+ * Those, and each add-on (docs/decisions/0428-add-ons.md): its usual price under `add_on:<code>`, the standard tier,
+ * and a service's own, where it differs, under `add_on:<code>:<kind>` and that service's tier.
  */
-export const DYE_ITEMS = ["dye", "dye_first_fit", "dye_service", "dye_replacement"] as const satisfies readonly (
-  "dye" | `dye_${DyeVisit}`
-)[];
+export type PriceItem = (typeof PRICE_ITEMS)[number] | AddOnItem;
 
-/** The kind of visit a service's own dye price is for; null for the usual price or anything not dye. */
-const dyeVisitOf = (item: PriceItem): DyeVisit | null => DYE_VISITS.find((kind) => item === `dye_${kind}`) ?? null;
-
-/** What the book prices: each kind of visit, by its services' tiers, each hair system, the two late fees, and dye. */
-export const PRICE_ITEMS = [
-  ...VISIT_TYPES,
-  "hair_system",
-  "late_fee_first_fit",
-  "late_fee_replacement",
-  ...DYE_ITEMS,
-] as const;
-export type PriceItem = (typeof PRICE_ITEMS)[number];
+/** An add-on item's parts: its code, and the kind of visit a service's own price is for; null for anything else. */
+function addOnOf(item: PriceItem): { readonly code: string; readonly kind: AddOnVisit | null } | null {
+  if (!item.startsWith("add_on:")) return null;
+  const [, code = "", kind] = item.split(":");
+  if (kind === undefined) return { code, kind: null };
+  const visit = ADD_ON_VISITS.find((each) => each === kind);
+  return visit === undefined ? null : { code, kind: visit };
+}
 
 export type { Price };
 
@@ -159,11 +156,7 @@ export async function priceRefusal(
     return { field: "item", says: "A replacement costs a new hair patch and its service visit. Price those." };
   }
   if (price.item === "hair_system") return hairSystemRefusal(db, price);
-  if (price.item === "dye") {
-    return price.tier === STANDARD_TIER ? null : { field: "tier", says: "Dye's usual price is the standard tier's." };
-  }
-  const dyeOn = dyeVisitOf(price.item);
-  if (dyeOn !== null) return serviceRefusal(db, dyeOn, price);
+  if (price.item.startsWith("add_on:")) return addOnRefusal(db, price);
   if (!isVisit(price.item)) {
     if (price.tier === STANDARD_TIER) return null;
     return { field: "tier", says: "A late fee has one figure for its kind of visit, the standard tier's." };
@@ -181,6 +174,33 @@ async function serviceRefusal(db: D1Database, kind: VisitType, price: PriceChang
   return null;
 }
 
+/**
+ * Why an add-on's price cannot be set: no add-on of that code; its usual price under another tier than the standard;
+ * or a service's own for a kind it does not go with or a service the table does not hold.
+ */
+async function addOnRefusal(db: D1Database, price: PriceChange): Promise<PriceRefusal | null> {
+  const parts = addOnOf(price.item);
+  const addOn =
+    parts === null
+      ? null
+      : await db
+          .prepare(
+            `SELECT (SELECT group_concat(v.kind) FROM add_on_visits v WHERE v.add_on = a.code) AS goes_with
+             FROM add_ons a WHERE a.code = ?1`,
+          )
+          .bind(parts.code)
+          .first<{ goes_with: string | null }>();
+  if (parts === null || addOn === null) return { field: "item", says: "No add-on has that code." };
+  if (parts.kind === null) {
+    return price.tier === STANDARD_TIER
+      ? null
+      : { field: "tier", says: "An add-on's usual price is the standard tier's." };
+  }
+  if (!(addOn.goes_with ?? "").split(",").includes(parts.kind))
+    return { field: "item", says: "The add-on does not go with that kind of visit." };
+  return serviceRefusal(db, parts.kind, price);
+}
+
 /** Why a hair system's price cannot be set: no such stock code, or one retired by the day it would apply from. */
 async function hairSystemRefusal(db: D1Database, price: PriceChange): Promise<PriceRefusal | null> {
   const held = await db
@@ -194,7 +214,8 @@ async function hairSystemRefusal(db: D1Database, price: PriceChange): Promise<Pr
   return null;
 }
 
-function checkPrice(
+/** Why a price's figures or day cannot be set, or null: in bounds, whole rupees, and from `firstDay` at the earliest. */
+export function checkPrice(
   price: { readonly amount: number; readonly gst_percent: number; readonly valid_from: string },
   firstDay: string,
 ): PriceRefusal | null {
@@ -278,7 +299,8 @@ function takingBack(db: D1Database, row: PriceRowKey, held: HeldPrice, write: Pr
  * Setting a price: its audit entry, from what the item costs today, then the row. A second write for the same day
  * corrects that day's figure rather than adding a row beside it.
  */
-async function setting(db: D1Database, price: PriceChange, write: PriceWrite): Promise<D1PreparedStatement[]> {
+/** A price's writes from its date, with its audit entry, for a batch that does more: an add-on added with its price. */
+export async function setting(db: D1Database, price: PriceChange, write: PriceWrite): Promise<D1PreparedStatement[]> {
   const was = await priceOf(db, price.item, { on: indiaDate(write.now), tier: price.tier });
   const entry: AuditEntry = {
     surface: "ops",
