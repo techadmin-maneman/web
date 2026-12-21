@@ -309,6 +309,10 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('p1', '2026-12-14', '${AT}', '${AT}', 1, 'ap1', 'event-ask-1')`,
   `INSERT INTO changed_demos (appointment_id, changed_at, minutes, amount, amount_ex_gst, gst_percent, agreed_at)
      VALUES ('ap1', '${AT}', 60, 120000, 114286, 5, '${AT}')`,
+  `INSERT INTO appointment_dyes (appointment_id, added_at, added_from, minutes, amount, amount_ex_gst, gst_percent,
+       agreed_at)
+     VALUES ('ap1', '${AT}', 'booking', 30, 80000, 76190, 5, '${AT}')`,
+  `INSERT INTO dye_minutes (id, minutes, updated_by, updated_at) VALUES (1, 30, 'ops@example.com', '${AT}')`,
   `INSERT INTO visit_ratings (appointment_id, person_id, technician_id, stars, low, created_at)
      VALUES ('ap1', 'p1', 't1', 2, 1, '${AT}')`,
   `INSERT INTO made_to_order_asks (id, person_id, kind, tier, requested_at)
