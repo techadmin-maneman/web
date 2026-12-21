@@ -19,6 +19,7 @@ import type { Price } from "./price-lookup.ts";
 import { queuePayLink } from "./pay-links.ts";
 import { GIVEN_BACK } from "./payment-refunds.ts";
 import { recordPayment } from "./payments.ts";
+import { priceAfterCode } from "./discount-code-uses.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
 
 /** What sending an advance came to: sent for its amount, or why not. */
@@ -43,7 +44,7 @@ export interface AdvanceAsked {
 }
 
 /** In SQL, the payment `p` an advance that still counts: captured, and nothing of it given back or on its way. */
-export const KEPT_ADVANCE = `p.kind = 'advance' AND p.status = 'captured' AND ${GIVEN_BACK} = 0`;
+const KEPT_ADVANCE = `p.kind = 'advance' AND p.status = 'captured' AND ${GIVEN_BACK} = 0`;
 
 /** In SQL over the advance link `a`, a kept advance not yet taken off a fit's price. */
 const UNUSED_ADVANCE = `a.fit_id IS NULL AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})`;
@@ -58,7 +59,7 @@ const HELD = `EXISTS (SELECT 1 FROM advance_links a WHERE a.person_id = ?1 AND (
       AND NOT EXISTS (SELECT 1 FROM appointments f WHERE f.id = a.fit_id AND f.status = 'completed'))))`;
 
 /** The share of `amount` an advance asks for, in whole rupees. */
-export const advanceOf = (amount: number, percent: number): number => Math.round((amount * percent) / 10_000) * 100;
+const advanceOf = (amount: number, percent: number): number => Math.round((amount * percent) / 10_000) * 100;
 
 /** A kept advance a first fit's price is net of. */
 export interface AdvanceOff {
@@ -87,6 +88,87 @@ export function lessAdvance(price: Price, advance: AdvanceOff | null): Price {
     amount_ex_gst: Math.max(0, price.amount_ex_gst - advance.amount_ex_gst),
   };
 }
+
+/** The kept advance a one visit's fit is net of: the one taken off it already, else the client's newest unused one. */
+async function advanceForVisit(
+  db: D1Database,
+  visit: { readonly personId: string; readonly appointmentId: string },
+): Promise<AdvanceOff | null> {
+  return db
+    .prepare(
+      `SELECT a.id, a.amount, a.amount_ex_gst FROM advance_links a
+       WHERE a.person_id = ?1 AND (a.fit_id IS NULL OR a.fit_id = ?2)
+         AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})
+       ORDER BY a.fit_id IS NULL, a.created_at DESC LIMIT 1`,
+    )
+    .bind(visit.personId, visit.appointmentId)
+    .first<AdvanceOff>();
+}
+
+/**
+ * In SQL over `advance` (null for none) and `visit`, whether a price net of that advance may be written for the visit:
+ * the advance is still kept and on no other fit.
+ */
+export const advanceStillFor = (advance: string, visit: string) =>
+  `(${advance} IS NULL OR EXISTS (SELECT 1 FROM advance_links a WHERE a.id = ${advance}
+     AND (a.fit_id IS NULL OR a.fit_id = ${visit})
+     AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})))`;
+
+/** A one visit's price after its code and less the kept advance it is net of. */
+export interface VisitNet {
+  readonly price: Price;
+  readonly advance: AdvanceOff | null;
+  /** What fixes the code's part, to run with whatever charges the price. */
+  readonly fix: D1PreparedStatement[];
+  /** The code's use read, for `codeAsRead`; null for none. */
+  readonly useId: string | null;
+  /** For the same batch, after the write of the price: the advance taken off the visit (advanceOffVisit). */
+  readonly offVisit: (written?: NetWritten) => D1PreparedStatement[];
+}
+
+/** A one visit's price on `now`'s close, after its code and less the kept advance it is net of. */
+export async function lessVisitAdvance(
+  db: D1Database,
+  visit: { readonly personId: string; readonly appointmentId: string },
+  listed: Price,
+  now: Date,
+): Promise<VisitNet> {
+  const coded = await priceAfterCode(db, visit.appointmentId, listed);
+  const advance = await advanceForVisit(db, visit);
+  const at = { appointmentId: visit.appointmentId, at: now.toISOString() };
+  const offVisit = (written?: NetWritten) => advanceOffVisit(db, advance, at, written);
+  return { price: lessAdvance(coded.price, advance), advance, fix: coded.fix, useId: coded.useId, offVisit };
+}
+
+/** SQL over ?2 a visit and ?4 its `by`, finding the write a price net of an advance was made by. */
+interface NetWritten {
+  readonly sql: string;
+  readonly by: string;
+}
+
+/**
+ * For the batch that writes a one visit's price net of `advance`, after that write: the advance taken off the visit;
+ * with `written`, only where it finds the write made.
+ */
+function advanceOffVisit(
+  db: D1Database,
+  advance: AdvanceOff | null,
+  visit: { readonly appointmentId: string; readonly at: string },
+  written?: NetWritten,
+): D1PreparedStatement[] {
+  if (advance === null) return [];
+  const set = "UPDATE advance_links SET fit_id = ?2, updated_at = ?3 WHERE id = ?1 AND (fit_id IS NULL OR fit_id = ?2)";
+  const bound = [advance.id, visit.appointmentId, visit.at];
+  return [
+    written === undefined
+      ? db.prepare(set).bind(...bound)
+      : db.prepare(`${set} AND ${written.sql}`).bind(...bound, written.by),
+  ];
+}
+
+/** At the close of a one visit that fitted nothing: an advance its price was net of is free for the fit to come. */
+export const advanceBackFrom = (db: D1Database, appointmentId: string, at: string) =>
+  db.prepare("UPDATE advance_links SET fit_id = NULL, updated_at = ?2 WHERE fit_id = ?1").bind(appointmentId, at);
 
 /** A hold's price less the advance, and the advance it names. */
 export const heldNetOf = (price: Price, advance: AdvanceOff | null) => ({

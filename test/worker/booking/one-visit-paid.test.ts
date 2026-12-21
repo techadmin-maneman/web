@@ -25,6 +25,7 @@ import {
   request,
   deliverRazorpay,
 } from "../helpers.ts";
+import { anAdvance } from "../fixtures/index.ts";
 import { JOB, PERSON } from "../job-fixtures.ts";
 import {
   NATURAL,
@@ -262,5 +263,32 @@ describe("Razorpay's word that a one visit's link is paid", () => {
     expect(terms.status).toBe(409);
     const visits = await (await request(client, "/api/visits", { headers: { Cookie: cookie } })).json();
     expect(visits).toMatchObject({ upcoming: [], past: [{ id: JOB, status: "completed" }] });
+  });
+});
+
+// docs/decisions/0429-an-advance-on-the-fit.md
+describe("the link of a one visit after an advance", () => {
+  const fitted = async (paid: Parameters<typeof anAdvance>[1] = {}) => {
+    const job = await oneVisit({ payments: createStubPayments() });
+    const { advance } = await anAdvance({ person_id: PERSON }, paid);
+    await toThePiece(job, { ...A_PIECE, product: NATURAL.tier });
+    await closeAsDone(job);
+    return advance;
+  };
+  const fitOfAdvance = (id: string | undefined) =>
+    env.DB.prepare("SELECT fit_id FROM advance_links WHERE id = ?1")
+      .bind(id ?? null)
+      .first<{ fit_id: string | null }>();
+
+  it("asks the price less the advance, which is then the visit's", async () => {
+    const advance = await fitted();
+    expect(await linkRow()).toMatchObject({ amount: NATURAL.amount - 600_000 });
+    expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: JOB });
+  });
+
+  it("asks the whole price once the advance is given back", async () => {
+    const advance = await fitted({ refunded_amount: 600_000 });
+    expect(await linkRow()).toMatchObject({ amount: NATURAL.amount });
+    expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: null });
   });
 });

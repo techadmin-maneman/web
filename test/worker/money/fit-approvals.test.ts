@@ -12,7 +12,7 @@ import { composeFitRefunded } from "../../../src/domain/money/payment-links-paid
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { make } from "../booking/discount-code-entries-fixtures.ts";
-import { aHold, anOutcome, aPackage, aVisit } from "../fixtures/index.ts";
+import { aHold, anAdvance, anOutcome, aPackage, aVisit } from "../fixtures/index.ts";
 import { useOnNewHold } from "../../../src/domain/money/discount-code-holds.ts";
 import { catchUpWithRazorpay } from "../../../src/domain/money/razorpay-catch-up.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
@@ -524,6 +524,38 @@ describe("a visit that fitted nothing", () => {
     await toThePiece(job, { declined: true });
     await closeAsDone(job);
     expect(await approval()).toMatchObject({ state: "withdrawn" });
+  });
+});
+
+// docs/decisions/0429-an-advance-on-the-fit.md
+describe("a client who paid an advance", () => {
+  const fitOfAdvance = (id: string | undefined) =>
+    env.DB.prepare("SELECT fit_id FROM advance_links WHERE id = ?1")
+      .bind(id ?? null)
+      .first<{ fit_id: string | null }>();
+
+  it("pays the fit less the advance, which is then the visit's, and freed once they decide against the fit", async () => {
+    const { job, client } = await visit();
+    const { advance } = await anAdvance({ person_id: PERSON });
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    const first = await payNow(client);
+    expect(first.amount).toBe(NATURAL.amount - 600_000);
+    expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: JOB });
+    expect((await payNow(client)).order_id).toBe(first.order_id);
+    await toThePiece(job, { declined: true });
+    await closeAsDone(job);
+    expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: null });
+  });
+
+  it("approves free a fit the advance pays in full", async () => {
+    const { job, client, payments } = await visit();
+    const { advance } = await anAdvance({ person_id: PERSON, amount: NATURAL.amount, amount_ex_gst: NATURAL.amount });
+    await job.workTo("piece");
+    await ask(job, NATURAL.tier);
+    expect(await (await client(`/api/visits/${JOB}/fit-approval/pay`)).json()).toEqual({ kind: "free" });
+    expect(payments.made.orders).toEqual([]);
+    expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: JOB });
   });
 });
 

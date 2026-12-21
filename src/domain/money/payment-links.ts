@@ -30,8 +30,9 @@ import { linkClosed, oneVisitLinkClosesAt } from "../../policy/one-visit.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
-import { codeAsRead, priceAfterCode } from "./discount-code-uses.ts";
+import { codeAsRead } from "./discount-code-uses.ts";
 import { referenceLink } from "./payments.ts";
+import { advanceStillFor, lessVisitAdvance, type VisitNet } from "./advance-links.ts";
 import { priceOf, type Price } from "./price-book.ts";
 import { cancelAtRazorpay } from "./payment-link-close.ts";
 import { partsOf, type PriceParts } from "../../policy/packages.ts";
@@ -123,9 +124,9 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
     if (existing !== null) return { kind: "link", row: existing };
     const listed = await fittedPrice(db, visit);
     if (listed === null) return { kind: "unpriced" };
-    const after = await priceAfterCode(db, visit.appointmentId, listed);
+    const after = await lessVisitAdvance(db, visit, listed, now);
     if (after.price.amount === 0) {
-      await settleFree(db, visit, after.fix, now);
+      await settleFree(db, visit, after, now);
       return { kind: "free" };
     }
     // Another close of the same visit may write it first; either way the row is the visit's one.
@@ -136,7 +137,7 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
         .prepare(
           `INSERT INTO payment_links (id, appointment_id, tier, amount, amount_ex_gst, gst_percent, created_at,
              updated_at)
-           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7 WHERE ${codeAsRead("?2", "?8")}
+           SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7 WHERE ${codeAsRead("?2", "?8")} AND ${advanceStillFor("?9", "?2")}
            ON CONFLICT (appointment_id) DO NOTHING`,
         )
         .bind(
@@ -148,8 +149,10 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
           after.price.gst_percent,
           now.toISOString(),
           after.useId,
+          after.advance?.id ?? null,
         ),
       referenceLink(db, linkId, now),
+      ...after.offVisit({ sql: "EXISTS (SELECT 1 FROM payment_links WHERE id = ?4)", by: linkId }),
     ]);
   }
   const written = await current();
@@ -185,12 +188,7 @@ export async function fittedParts(
  * it within minutes, as it sends any the queue never had. The visit is marked as owing nothing, which settles an
  * invited friend's referral as a payment would (src/domain/referrals/referral-grants.ts).
  */
-async function settleFree(
-  db: D1Database,
-  visit: FittedVisit,
-  fix: readonly D1PreparedStatement[],
-  now: Date,
-): Promise<void> {
+async function settleFree(db: D1Database, visit: FittedVisit, after: VisitNet, now: Date): Promise<void> {
   const told = await db
     .prepare("SELECT 1 FROM outbound_messages WHERE subject_id = ?1 AND kind = 'nothing_to_pay'")
     .bind(visit.appointmentId)
@@ -202,7 +200,8 @@ async function settleFree(
     now,
   });
   await db.batch([
-    ...fix,
+    ...after.fix,
+    ...after.offVisit(),
     db
       .prepare("UPDATE appointments SET nothing_owed_at = COALESCE(nothing_owed_at, ?2) WHERE id = ?1")
       .bind(visit.appointmentId, now.toISOString()),
@@ -218,12 +217,12 @@ async function settleFree(
 export async function oweAtVisit(db: D1Database, visit: FittedVisit, now: Date): Promise<LinkSent> {
   const listed = await fittedPrice(db, visit);
   if (listed === null) return "unpriced";
-  const after = await priceAfterCode(db, visit.appointmentId, listed);
+  const after = await lessVisitAdvance(db, visit, listed, now);
   if (after.price.amount === 0) {
-    await settleFree(db, visit, after.fix, now);
+    await settleFree(db, visit, after, now);
     return "free";
   }
-  await db.batch([...after.fix, oneVisitOwedAtVisit(db, visit.appointmentId, after.price, now)]);
+  await db.batch([...after.fix, oneVisitOwedAtVisit(db, visit.appointmentId, after.price, now), ...after.offVisit()]);
   return "at_visit";
 }
 

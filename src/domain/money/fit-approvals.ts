@@ -5,6 +5,7 @@
 // fit's piece step waits until it is paid or free (src/routes/tech/jobs.piece.ts).
 
 import { recordPayment } from "./payments.ts";
+import { advanceBackFrom, advanceStillFor, lessVisitAdvance } from "./advance-links.ts";
 import { fittedParts, fittedPrice } from "./payment-links.ts";
 import { codeAsRead, codeOnVisit, priceAfterCode, type Entered, type Removed } from "./discount-code-uses.ts";
 import { enterOnVisit, removeFromVisit } from "./discount-code-visits.ts";
@@ -219,7 +220,8 @@ export async function payForFit(
   if (row.state !== "asked" || !visit.open) return "not_asked";
   const listed = await fittedPrice(db, { ...visit, tier: row.tier });
   if (listed === null) return "unpriced";
-  const after = await priceAfterCode(db, given.appointmentId, listed);
+  const after = await lessVisitAdvance(db, given, listed, given.now);
+  const advance = after.advance;
   const at = given.now.toISOString();
   const asRead = `appointment_id = ?1 AND state = 'asked' AND asks = ?2 AND ${codeAsRead("?1", "?3")}`;
   if (after.price.amount === 0) {
@@ -227,11 +229,17 @@ export async function payForFit(
       ...after.fix,
       db
         .prepare(
-          `UPDATE fit_approvals SET state = 'free', answered_at = ?4, ${NO_ORDER}, updated_at = ?4 WHERE ${asRead}`,
+          `UPDATE fit_approvals SET state = 'free', answered_at = ?4, ${NO_ORDER}, updated_at = ?4
+           WHERE ${asRead} AND ${advanceStillFor("?5", "?1")}`,
         )
-        .bind(given.appointmentId, row.asks, after.useId, at),
+        .bind(given.appointmentId, row.asks, after.useId, at, advance?.id ?? null),
+      ...after.offVisit({
+        sql: "EXISTS (SELECT 1 FROM fit_approvals WHERE appointment_id = ?2 AND answered_at = ?4 AND state = 'free')",
+        by: at,
+      }),
     ]);
-    return written.at(-1)?.meta.changes === 1 ? { kind: "free" } : "code_changing";
+    const freed = written.at(advance === null ? -1 : -2);
+    return freed?.meta.changes === 1 ? { kind: "free" } : "code_changing";
   }
   const sameOrder = row.order_amount === after.price.amount && row.order_use_id === after.useId;
   if (row.razorpay_order_id !== null && sameOrder) {
@@ -248,7 +256,7 @@ export async function payForFit(
       .prepare(
         `UPDATE fit_approvals SET razorpay_order_id = ?4, order_amount = ?5, order_amount_ex_gst = ?6,
            order_gst_percent = ?7, order_use_id = ?3, updated_at = ?8
-         WHERE ${asRead} AND razorpay_order_id IS ?9`,
+         WHERE ${asRead} AND razorpay_order_id IS ?9 AND ${advanceStillFor("?10", "?1")}`,
       )
       .bind(
         given.appointmentId,
@@ -260,9 +268,15 @@ export async function payForFit(
         after.price.gst_percent,
         at,
         row.razorpay_order_id,
+        advance?.id ?? null,
       ),
+    ...after.offVisit({
+      sql: "EXISTS (SELECT 1 FROM fit_approvals WHERE appointment_id = ?2 AND razorpay_order_id = ?4)",
+      by: order.id,
+    }),
   ]);
-  if (claimed.at(-1)?.meta.changes === 1) return { kind: "pay", orderId: order.id, amount: after.price.amount };
+  if (claimed.at(advance === null ? -1 : -2)?.meta.changes === 1)
+    return { kind: "pay", orderId: order.id, amount: after.price.amount };
   // Another pay of the same ask at the same moment claimed first, or a code went on or came off meanwhile: Checkout
   // pays only the order the row names.
   const now = await rowOf(db, given.appointmentId);
@@ -409,7 +423,8 @@ export async function checkFitPayment(
 /**
  * At the close of a one visit that fitted nothing today: an ask not paid is withdrawn. A payment made is given back in
  * full where the client decided against the fit; where the fit is booked for another day, the Tasks board asks ops to
- * give it back or keep it against that fit (REFUND_OWED_NOT_FITTED).
+ * give it back or keep it against that fit (REFUND_OWED_NOT_FITTED). An advance the price was net of is freed for the
+ * fit to come, unless the payment is kept for that fit.
  */
 export async function settleUnfitted(
   db: D1Database,
@@ -425,6 +440,7 @@ export async function settleUnfitted(
     .bind(visit.appointmentId, now.toISOString())
     .run();
   const row = await rowOf(db, visit.appointmentId);
+  if (row?.state !== "paid" || !visit.fitLater) await advanceBackFrom(db, visit.appointmentId, now.toISOString()).run();
   if (row?.state !== "paid" || row.razorpay_payment_id === null || visit.fitLater) return;
   await giveBackInFull(
     db,
