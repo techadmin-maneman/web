@@ -3114,6 +3114,34 @@
    "added": "2026-12-21",
    "ref": "e2e/ops/marketing.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M328",
+   "class": "data",
+   "triggers": [
+    "vendor",
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "A part of a vendor read made optional so the rest is kept still raises its own alert key when it fails and resolves it on the next good read; a log line alone leaves the screen thinning out unseen.",
+   "source": "PR 11 review round 2 (logic A)",
+   "added": "2026-12-21",
+   "ref": "test/worker/money/ad-figures.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M329",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "style"
+   ],
+   "check": "automated",
+   "text": "A control added to a wrapping toolbar on a phone gets a line of its own, never a place beside a control the drawing pins: measure that control's top at every level and state (Compare on and off).",
+   "source": "PR 11 review round 2 (UI B)",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/marketing.e2e.ts",
+   "automate": "test"
   }
  ]
 }
