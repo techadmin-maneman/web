@@ -61,7 +61,7 @@ export const openVisit = (visit: string): string =>
      AND open_visit.one_visit IS NOT 'fitted')
    AND NOT EXISTS (SELECT 1 FROM payments paid WHERE paid.appointment_id = ${visit} AND paid.kind = 'visit'
      AND ${statusIn("paid.status", PAYMENT_TAKEN)})
-   AND NOT EXISTS (SELECT 1 FROM payment_links link WHERE link.appointment_id = ${visit})
+   AND NOT EXISTS (SELECT 1 FROM payment_links link WHERE link.appointment_id = ${visit} AND link.add_on IS NULL)
    AND NOT EXISTS (SELECT 1 FROM changed_demos changed WHERE changed.appointment_id = ${visit})`;
 
 // ---------------------------------------------------------------------------

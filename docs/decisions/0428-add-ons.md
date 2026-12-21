@@ -35,10 +35,15 @@ it time on the day or put it on an invoice, and building each extra on its own w
    the price that hair system's add-on has on the day; a visit that fits nothing lets the add-on fall away, with nothing
    owed. As no price is told before the consultation (ADR 0361), the client's app offers it there by its minutes alone.
 6. **Added at the visit,** it follows the flow of a demo changed into a service (ADR 0425): the client agrees in their
-   app, the payment link (`payment_link_v1`, ADR 0300) goes then, and only the add-on waits for it.
+   app, the payment link (`payment_link_v1`, ADR 0300) goes then, and only the add-on waits for it. Each such add-on
+   has a link of its own in `payment_links`, named by its `add_on` (migration 0299), beside the visit's own link
+   (`add_on` null), which a visit still has one of; every read of the visit's own link says so. The link's life
+   (Razorpay's make and send, paid, the catch-up, closing, refunds) serves both alike, keyed by the link.
 
 ## Consequences
 
 - A discount code and a free visit cover add-ons as they cover the visit.
 - An add-on that names a consumable takes one from the technician's kit each time; technician pay does not change.
 - A new add-on needs no new table, route, screen or wording: it is a row ops add in Settings.
+- While the release that rebuilds `payment_links` goes out, the Worker before it cannot write a visit's own link: its
+  conflict names the visit alone. A close it refuses, the technician's app sends again from its outbox (ADR 0038).

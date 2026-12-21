@@ -173,7 +173,7 @@ export async function composeLinkPaid(db: D1Database, appointmentId: string, per
       `SELECT pay.amount, pay.reference, l.tier, p.name FROM payment_links l
        JOIN payments pay ON pay.razorpay_payment_id = l.razorpay_payment_id
        JOIN people p ON p.id = pay.person_id
-       WHERE l.appointment_id = ?1 AND pay.person_id = ?2 AND pay.status = 'captured'
+       WHERE l.appointment_id = ?1 AND l.add_on IS NULL AND pay.person_id = ?2 AND pay.status = 'captured'
        UNION ALL
        SELECT pay.amount, pay.reference, f.tier, p.name FROM fit_approvals f
        JOIN payments pay ON pay.razorpay_payment_id = f.razorpay_payment_id

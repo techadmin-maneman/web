@@ -29,7 +29,7 @@ export async function agreeToPrice(
          FROM changed_demos c JOIN appointments a ON a.id = c.appointment_id
          WHERE a.person_id = ?2 AND a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_LIVE)}
            AND c.agreed_at IS NULL AND c.amount = ?3
-         LIMIT 1 ON CONFLICT (appointment_id) DO NOTHING`,
+         LIMIT 1 ON CONFLICT (appointment_id) WHERE add_on IS NULL DO NOTHING`,
       )
       .bind(linkId, agreed.personId, agreed.price, at),
     referenceLink(db, linkId, agreed.now),

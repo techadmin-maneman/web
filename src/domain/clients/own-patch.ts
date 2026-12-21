@@ -76,7 +76,8 @@ export async function ownPatchAsked(db: D1Database, personId: string, now: Date)
       `SELECT ${ACCEPTED_AT("a.id")} IS NOT NULL AS accepted, c.amount, c.minutes,
          CASE WHEN l.closes_at > ?4 AND l.cancelled_at IS NULL THEN l.short_url END AS url, l.paid_at
        FROM appointments a LEFT JOIN own_patch_acceptances o ON o.person_id = a.person_id
-         LEFT JOIN changed_demos c ON c.appointment_id = a.id LEFT JOIN payment_links l ON l.appointment_id = a.id
+         LEFT JOIN changed_demos c ON c.appointment_id = a.id LEFT JOIN payment_links l
+           ON l.appointment_id = a.id AND l.add_on IS NULL
        WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.type = 'service' AND a.tier = ?2
          AND ${statusIn("a.status", VISIT_LIVE)}
        ORDER BY a.status = ?3 DESC, a.window_start LIMIT 1`,

@@ -2789,13 +2789,14 @@ Indexes:
 
 The Razorpay payment link a consultation and fit in one visit is paid by once the client is fitted: one a visit, the product and its price, when Razorpay made and texted it, and the payment that paid it (ADR 0105).
 
-Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`.
+Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`, `0299_add_on_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `id` | TEXT | no |  | primary key |  |
 | `appointment_id` | TEXT | no |  | → `appointments.id` |  |
-| `tier` | TEXT | no |  |  | The first fit's service the client chose, by its tier. |
+| `add_on` | TEXT | yes |  | → `add_ons.code` | The add-on the technician added at the visit, which this link asks for alone; null for the visit's own link. |
+| `tier` | TEXT | no |  |  | The visit's service, by its tier. |
 | `amount` | INTEGER | no |  |  | In paise: the price with GST, and its parts, as the price book gave them. |
 | `amount_ex_gst` | INTEGER | no |  |  |  |
 | `gst_percent` | INTEGER | no |  |  |  |
@@ -2807,12 +2808,12 @@ Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `00
 | `paid_at` | TEXT | yes |  |  |  |
 | `created_at` | TEXT | no |  |  |  |
 | `updated_at` | TEXT | no |  |  |  |
-| `reference` | TEXT | yes |  |  |  |
+| `reference` | TEXT | yes |  |  | The reference its payment will have, "MM-2026-0841"; null on a link written before references. |
 | `reference_year` | INTEGER | yes |  |  |  |
 | `reference_number` | INTEGER | yes |  |  |  |
-| `payment_checked_at` | TEXT | yes |  |  |  |
-| `closes_at` | TEXT | yes |  |  |  |
-| `cancelled_at` | TEXT | yes |  |  | When a link was closed unpaid with its visit, as one that couldn't be serviced; null on any other. |
+| `payment_checked_at` | TEXT | yes |  |  | When the cron last asked Razorpay whether it was paid. |
+| `closes_at` | TEXT | yes |  |  | When it stops taking a payment, ops' days after it was sent. |
+| `cancelled_at` | TEXT | yes |  |  | When it was closed unpaid, with its visit or its add-on; null on any other. |
 | `razorpay_cancelled_at` | TEXT | yes |  |  | When Razorpay said it closed such a link to payment; null while it may still take one. |
 
 Indexes:
@@ -2821,8 +2822,9 @@ Indexes:
 - `payment_links_reference_number`: unique on (`reference_year`, `reference_number`)
 - `payment_links_unpaid`: on (`created_at`), where `paid_at IS NULL`
 - `payment_links_unsent`: on (`created_at`), where `sent_at IS NULL AND refused_at IS NULL`
-- A `UNIQUE` constraint: unique on (`appointment_id`)
+- `payment_links_visit`: unique on (`appointment_id`), where `add_on IS NULL`
 - A `UNIQUE` constraint: unique on (`razorpay_link_id`)
+- A `UNIQUE` constraint: unique on (`appointment_id`, `add_on`)
 
 ## payments
 

@@ -17,4 +17,5 @@ export const drivenTo = (lat = "lat", lng = "lng"): string =>
 /** Whether the visit is a demo changed into a service that nobody has paid for yet, as SQL. */
 export const changedUnpaidSql = (appointmentId: string): string =>
   `(EXISTS (SELECT 1 FROM changed_demos c WHERE c.appointment_id = ${appointmentId})
-    AND NOT EXISTS (SELECT 1 FROM payment_links pl WHERE pl.appointment_id = ${appointmentId} AND pl.paid_at IS NOT NULL))`;
+    AND NOT EXISTS (SELECT 1 FROM payment_links pl WHERE pl.appointment_id = ${appointmentId} AND pl.add_on IS NULL
+    AND pl.paid_at IS NOT NULL))`;

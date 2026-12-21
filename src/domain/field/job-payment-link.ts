@@ -11,7 +11,10 @@ export interface JobPaymentLink {
 
 export async function paymentLinkOf(db: D1Database, appointmentId: string, now: Date): Promise<JobPaymentLink | null> {
   const link = await db
-    .prepare("SELECT short_url, paid_at, sent_at, closes_at, cancelled_at FROM payment_links WHERE appointment_id = ?1")
+    .prepare(
+      `SELECT short_url, paid_at, sent_at, closes_at, cancelled_at FROM payment_links
+       WHERE appointment_id = ?1 AND add_on IS NULL`,
+    )
     .bind(appointmentId)
     .first<{
       short_url: string | null;

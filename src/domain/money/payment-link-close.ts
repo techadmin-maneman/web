@@ -37,8 +37,8 @@ export async function cancelAtRazorpay(
   }
   deps.log.info("payment_link_cancelled", { appointment_id: appointmentId });
   await db
-    .prepare("UPDATE payment_links SET razorpay_cancelled_at = ?2 WHERE appointment_id = ?1")
-    .bind(appointmentId, now.toISOString())
+    .prepare("UPDATE payment_links SET razorpay_cancelled_at = ?2 WHERE razorpay_link_id = ?1")
+    .bind(razorpayLinkId, now.toISOString())
     .run();
 }
 
@@ -55,7 +55,7 @@ export async function closeLinkUnpaid(
   const link = await db
     .prepare(
       `UPDATE payment_links SET cancelled_at = ?2, updated_at = ?2
-       WHERE appointment_id = ?1 AND paid_at IS NULL AND cancelled_at IS NULL
+       WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL AND cancelled_at IS NULL
        RETURNING razorpay_link_id, (SELECT person_id FROM appointments WHERE id = appointment_id) AS person_id`,
     )
     .bind(appointmentId, now.toISOString())

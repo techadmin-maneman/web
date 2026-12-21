@@ -36,7 +36,8 @@ async function dueAt(
                    AND ${statusIn("p.status", PAYMENT_HELD)}) AS paid
        FROM appointments a
          LEFT JOIN slot_holds h ON h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked'
-         LEFT JOIN payment_links l ON l.appointment_id = a.id AND l.paid_at IS NULL AND l.cancelled_at IS NULL
+         LEFT JOIN payment_links l ON l.appointment_id = a.id AND l.add_on IS NULL AND l.paid_at IS NULL
+           AND l.cancelled_at IS NULL
        WHERE a.id = ?1 AND a.deleted_at IS NULL AND (h.id IS NOT NULL OR l.id IS NOT NULL)`,
     )
     .bind(visitId)
@@ -83,7 +84,7 @@ export async function recordUpiPayment(
     referencePayment(db, paymentId, written.now),
     // A one visit's link it settles is paid, so neither ops nor the client is asked for it again.
     db
-      .prepare("UPDATE payment_links SET paid_at = ?2 WHERE appointment_id = ?1 AND paid_at IS NULL")
+      .prepare("UPDATE payment_links SET paid_at = ?2 WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL")
       .bind(asked.visitId, at),
     queueMessage(db, {
       id: crypto.randomUUID(),

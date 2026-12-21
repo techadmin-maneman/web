@@ -112,7 +112,7 @@ const LINK_TRIES = 3;
 async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<LinkFor> {
   const current = () =>
     db
-      .prepare(`SELECT ${LINK_COLUMNS} FROM payment_links WHERE appointment_id = ?1`)
+      .prepare(`SELECT ${LINK_COLUMNS} FROM payment_links WHERE appointment_id = ?1 AND add_on IS NULL`)
       .bind(visit.appointmentId)
       .first<LinkRow>();
   for (let tries = 0; tries < LINK_TRIES; tries += 1) {
@@ -134,7 +134,7 @@ async function linkFor(db: D1Database, visit: FittedVisit, now: Date): Promise<L
           `INSERT INTO payment_links (id, appointment_id, tier, amount, amount_ex_gst, gst_percent, created_at,
              updated_at)
            SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7 WHERE ${codeAsRead("?2", "?8")}
-           ON CONFLICT (appointment_id) DO NOTHING`,
+           ON CONFLICT (appointment_id) WHERE add_on IS NULL DO NOTHING`,
         )
         .bind(
           linkId,
@@ -321,7 +321,7 @@ async function resendOnWhatsapp(db: D1Database, deps: LinkDeps, row: ResendRow, 
 /** A visit's payment link, by its own ID; null for a visit with none. */
 export async function linkOfVisit(db: D1Database, appointmentId: string): Promise<string | null> {
   const row = await db
-    .prepare("SELECT id FROM payment_links WHERE appointment_id = ?1")
+    .prepare("SELECT id FROM payment_links WHERE appointment_id = ?1 AND add_on IS NULL")
     .bind(appointmentId)
     .first<{ id: string }>();
   return row?.id ?? null;
