@@ -34,3 +34,5 @@ CREATE INDEX task_exits_by_task ON task_exits (task_group, subject_id, episode, 
 
 -- Whose each task is, so a look that finds one gone can say who it was about.
 ALTER TABLE task_spans ADD COLUMN person_id TEXT REFERENCES people (id);
+-- A merge moves a client's spans, and the hourly look for rows come late to a merged record asks after them.
+CREATE INDEX task_spans_by_person ON task_spans (person_id);

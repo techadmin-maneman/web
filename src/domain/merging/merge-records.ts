@@ -49,6 +49,8 @@ const MOVED = [
   "slot_holds",
   "staff_notes",
   "staff_tasks",
+  "task_exits",
+  "task_spans",
   "terms_acceptances",
   "touches",
   "tryon_jobs",

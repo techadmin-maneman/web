@@ -4790,6 +4790,7 @@ Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`, `030
 Indexes:
 
 - `task_spans_by_close`: on (`closed_at`)
+- `task_spans_by_person`: on (`person_id`)
 - `task_spans_by_subject`: on (`subject_id`)
 - `task_spans_open`: unique on (`task_group`, `subject_id`, `episode`), where `closed_at IS NULL`
 
