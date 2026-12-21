@@ -36,8 +36,9 @@ it time on the day or put it on an invoice, and building each extra on its own w
    owed. As no price is told before the consultation (ADR 0361), the client's app offers it there by its minutes alone.
 6. **Added at the visit,** it follows the flow of a demo changed into a service (ADR 0425): the client agrees in their
    app, the payment link (`payment_link_v1`, ADR 0300) goes then, and only the add-on waits for it. Each such add-on
-   has a link of its own in `payment_links`, named by its `add_on` (migration 0302), beside the visit's own link
-   (`add_on` null), which a visit still has one of; every read of the visit's own link says so. The link's life
+   has a link of its own in `payment_links`, named by its `add_on` and its visit's `add_on_appointment_id` (migration
+   0302), beside the visit's own link (`add_on` null, its visit in `appointment_id`), which a visit still has one of;
+   every read of the visit's own link says so, and a read of both kinds takes the visit from either column. The link's life
    (Razorpay's make and send, paid, the catch-up, closing, refunds) serves both alike, keyed by the link.
    One that may run into the technician's next visit is still added, kept as `late`, and Tasks shows ops "May be
    late for the next visit" by that next visit until the visit under way closes, the add-on comes off, or the next
@@ -55,5 +56,7 @@ it time on the day or put it on an invoice, and building each extra on its own w
 - A discount code and a free visit cover add-ons as they cover the visit.
 - Technician pay does not change.
 - A new add-on needs no new table, route, screen or wording: it is a row ops add in Settings.
-- While the release that rebuilds `payment_links` goes out, the Worker before it cannot write a visit's own link: its
-  conflict names the visit alone. A close it refuses, the technician's app sends again from its outbox (ADR 0038).
+- `appointment_id` stays unique, and blank on an add-on's link, so the Worker before the release that rebuilds
+  `payment_links` still writes a visit's own link with its conflict on the visit alone, while the release goes out and
+  after any rollback, and never reads an add-on's link as the visit's own. Rolled back with add-on links unpaid, that
+  Worker leaves them out (it neither sends nor lists them, nor sees them before an erasure) until the release is back.
