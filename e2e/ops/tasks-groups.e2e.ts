@@ -249,7 +249,7 @@ test("names the next visit an add-on may make late, and by how much, and leads t
     ],
   });
   await expect.poll(() => kindsListed(page)).toEqual([opsCopy.tasks.groups.late_for_next_visit]);
-  await expect(row(page, "Vikram Sood")).toContainText("May be late for the next visit");
+  await expect(row(page, "Vikram Sood")).toContainText(opsCopy.tasks.groups.late_for_next_visit);
   await expect(row(page, "Vikram Sood")).toContainText("Service visit 11:30 am · Imran Qureshi may be 20 min late");
   // Late by the drive alone: no minutes to give.
   await expect(row(page, "Karan Bose")).toContainText("Service visit 11:30 am · Imran Qureshi may be late");
