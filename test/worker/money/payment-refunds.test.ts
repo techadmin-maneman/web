@@ -189,6 +189,36 @@ describe("POST /api/payments/{id}/refund", () => {
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 3_000_000 }]);
   });
 
+  // A fit booked net of the advance is at Checkout: refunding it now would book that fit short by the advance.
+  it("waits to give an advance back while a fit is being booked net of it, and gives it once that hold lets go", async () => {
+    const at = NOW.toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO advance_links (id, person_id, tier, price, share_percent, amount, amount_ex_gst, gst_percent,
+           closes_at, razorpay_payment_id, paid_at, sent_by, created_at, updated_at)
+         VALUES ('adv-1', ?1, 'signature', 15_000_000, 20, 3_000_000, 2_542_373, 18, ?2, 'pay_twice', ?2, 'ops', ?2, ?2)`,
+      ).bind(PERSON, at),
+      env.DB.prepare("UPDATE payments SET kind = 'advance', advance_link_id = 'adv-1' WHERE id = ?1").bind(PAYMENT),
+      env.DB.prepare(
+        "INSERT INTO technicians (id, fsm_id, name, initials, active, updated_at) VALUES ('t1', 'resource-1', 'Imran Qureshi', 'IQ', 1, ?1)",
+      ).bind(at),
+      env.DB.prepare(
+        `INSERT INTO slot_holds (id, person_id, type, date, window_label, technician_id, start_unit, amount,
+           amount_ex_gst, gst_percent, state, razorpay_order_id, expires_at, created_at, updated_at, advance_link_id)
+         VALUES ('hold-1', ?1, 'first_fit', '2026-09-24', 'morning', 't1', 0, 12_000_000, 10_169_492, 18, 'held',
+           'order_net', ?2, ?2, ?2, 'adv-1')`,
+      ).bind(PERSON, at),
+    ]);
+    const held = await refund("Changed their mind");
+    expect(held.status).toBe(409);
+    expect(await held.json()).toMatchObject({ error: { code: "payment_held" } });
+    expect(payments.made.refunds).toEqual([]);
+
+    await env.DB.prepare("UPDATE slot_holds SET state = 'released' WHERE id = 'hold-1'").run();
+    expect(await (await refund("Changed their mind")).json()).toEqual({ amount: 3_000_000 });
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 3_000_000 }]);
+  });
+
   // The answer to a part refund was lost and Finance press again from the same drawer: its key keeps the receipt, so
   // Razorpay makes it once.
   it("makes a part refund pressed again from the same drawer once", async () => {

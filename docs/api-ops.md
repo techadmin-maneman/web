@@ -26747,7 +26747,7 @@ Request body:
 }
 ```
 
-**409**: refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it
+**409**: refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go
 
 ```json
 {
@@ -26764,6 +26764,7 @@ Request body:
             "code": {
               "type": "string",
               "enum": [
+                "payment_held",
                 "refund_not_due",
                 "paid_by_upi"
               ]

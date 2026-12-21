@@ -123,6 +123,20 @@ export const advanceStillFor = (advance: string, visit: string) =>
      AND (a.fit_id IS NULL OR a.fit_id = ${visit}) AND NOT ${ON_A_HOLD}
      AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})))`;
 
+/**
+ * Whether the advance the payment paid is on a hold being paid net of it: its refund waits until that hold is booked
+ * (the advance is then the fit's, given back by its cancel) or lets go, or the fit would book short by it.
+ */
+export async function advanceBeingPaidOff(db: D1Database, paymentId: string): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT 1 FROM advance_links a JOIN payments p ON p.advance_link_id = a.id WHERE p.id = ?1 AND ${ON_A_HOLD}`,
+    )
+    .bind(paymentId)
+    .first();
+  return row !== null;
+}
+
 /** A one visit's price after its code and less the kept advance it is net of. */
 export interface VisitNet {
   readonly price: Price;

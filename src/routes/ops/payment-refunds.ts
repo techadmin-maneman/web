@@ -5,6 +5,7 @@
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { MAX_NOTE } from "../../config/consumables.ts";
+import { advanceBeingPaidOff } from "../../domain/money/advance-links.ts";
 import { capturedPayment, refundPayment } from "../../domain/money/payment-refunds.ts";
 import { written } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
@@ -69,7 +70,8 @@ const refundRoute = opsRoute({
     404: errorResponse("not_found: no captured payment, or the client is outside the caller's cities"),
     409: errorResponse(
       "refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by " +
-        "UPI to the bank, which is how ops refund it",
+        "UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at " +
+        "Checkout or by a booking link, until that fit is booked or its hold lets go",
     ),
     503: errorResponse("unavailable: Razorpay did not make the refund; ops are told to make it by hand"),
   },
@@ -83,6 +85,7 @@ export function registerOpsPaymentRefunds(app: App): void {
     // An erased client's too, from the record kept of their money: a refund needs none of their details
     // (docs/decisions/0066-erasure-all-or-nothing.md).
     if (paid === null || (await anyClientInReach(c, paid.person_id)) === null) return refuse(c, "not_found");
+    if (paid.kind === "advance" && (await advanceBeingPaidOff(c.env.DB, id))) return refuse(c, "payment_held");
     const part = amount === undefined || key === undefined ? {} : { part: { amount, key } };
     const refunded = await refundPayment(c.env.DB, c.var.deps, { paymentId: id, reason, ...part }, written(c));
     if (refunded.kind === "missing") return refuse(c, "not_found");

@@ -631,6 +631,7 @@ export const clients = {
     refundErrors: {
       refund_not_due: "Already refunded, or a refund is on its way.",
       paid_by_upi: "Paid by UPI at the visit: refund it by UPI from the bank.",
+      payment_held: "A fit is being booked net of this advance. Refund it once that booking is made or lapses.",
       unavailable: "Razorpay didn’t make the refund. Make it by hand in Razorpay, once.",
       invalid_request: "Say why, and give an amount no more than is left.",
       not_found: "This payment can’t be refunded here.",

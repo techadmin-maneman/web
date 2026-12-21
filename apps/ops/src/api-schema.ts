@@ -19988,7 +19988,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it */
+                /** @description refund_not_due: the payment is refunded already, or its refund is on its way; paid_by_upi: it was paid by UPI to the bank, which is how ops refund it; payment_held: an advance a fit is being booked net of, at Checkout or by a booking link, until that fit is booked or its hold lets go */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -19997,7 +19997,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorResponse"] & ({
                             error: {
                                 /** @enum {string} */
-                                code: "refund_not_due" | "paid_by_upi";
+                                code: "payment_held" | "refund_not_due" | "paid_by_upi";
                             } & {
                                 [key: string]: unknown;
                             };
