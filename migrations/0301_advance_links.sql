@@ -26,6 +26,8 @@ CREATE TABLE advance_links (
   -- The payment that paid it, once Razorpay's webhook says so.
   razorpay_payment_id TEXT,
   paid_at TEXT,
+  -- The fit whose price it was taken off, once that fit is booked; its cancel refunds the advance in full.
+  fit_id TEXT REFERENCES appointments (id),
   sent_by TEXT NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL

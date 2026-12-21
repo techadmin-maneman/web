@@ -20,6 +20,8 @@ export type PaymentRefund =
   | { readonly kind: "nothing_left" }
   /** More was asked than is left of the payment. */
   | { readonly kind: "more_than_left" }
+  /** A part of an advance was asked: an advance goes back only in full. */
+  | { readonly kind: "in_full_only" }
   | { readonly kind: "left_to_ops" }
   | { readonly kind: "by_upi" };
 
@@ -27,6 +29,7 @@ type PaidRow = {
   person_id: string;
   razorpay_payment_id: string;
   amount: number;
+  kind: string;
   /**
    * Refunded, asked for and not yet processed, or owed by a cancel or a no-show ruling and not yet asked for: a ruling's
    * refund comes from the visit's own payment, never its late fee.
@@ -47,7 +50,7 @@ export const GIVEN_BACK = `(p.refunded_amount
 export function capturedPayment(db: D1Database, paymentId: string): Promise<PaidRow | null> {
   return db
     .prepare(
-      `SELECT p.person_id, p.razorpay_payment_id, p.amount, ${GIVEN_BACK} AS refunded
+      `SELECT p.person_id, p.razorpay_payment_id, p.amount, p.kind, ${GIVEN_BACK} AS refunded
        FROM payments p WHERE p.id = ?1 AND p.captured_at IS NOT NULL AND p.person_id IS NOT NULL`,
     )
     .bind(paymentId)
@@ -70,6 +73,7 @@ export async function refundPayment(
   if (paid === null) return { kind: "missing" };
   const left = paid.amount - paid.refunded;
   if (left <= 0) return { kind: "nothing_left" };
+  if (paid.kind === "advance" && asked.part !== undefined) return { kind: "in_full_only" };
   if (asked.part !== undefined && asked.part.amount > left) return { kind: "more_than_left" };
   const amount = asked.part?.amount ?? left;
   // Paid by UPI to the bank, not through Razorpay: ops refund it the same way (docs/decisions/0209).

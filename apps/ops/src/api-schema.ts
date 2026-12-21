@@ -19932,7 +19932,7 @@ export interface paths {
                         "application/json": components["schemas"]["PaymentRefunded"];
                     };
                 };
-                /** @description invalid_request: no reason given, an amount of nothing or above what is left, or a part with no key (fields) */
+                /** @description invalid_request: no reason given, an amount of nothing or above what is left, a part of an advance, or a part with no key (fields) */
                 400: {
                     headers: {
                         [name: string]: unknown;

@@ -63,7 +63,8 @@ const refundRoute = opsRoute({
       ),
     },
     400: errorResponse(
-      "invalid_request: no reason given, an amount of nothing or above what is left, or a part with no key (fields)",
+      "invalid_request: no reason given, an amount of nothing or above what is left, a part of an advance, or a " +
+        "part with no key (fields)",
     ),
     404: errorResponse("not_found: no captured payment, or the client is outside the caller's cities"),
     409: errorResponse(
@@ -86,7 +87,9 @@ export function registerOpsPaymentRefunds(app: App): void {
     const refunded = await refundPayment(c.env.DB, c.var.deps, { paymentId: id, reason, ...part }, written(c));
     if (refunded.kind === "missing") return refuse(c, "not_found");
     if (refunded.kind === "nothing_left") return refuse(c, "refund_not_due");
-    if (refunded.kind === "more_than_left") return refuse(c, "invalid_request", ["amount"]);
+    if (refunded.kind === "more_than_left" || refunded.kind === "in_full_only") {
+      return refuse(c, "invalid_request", ["amount"]);
+    }
     if (refunded.kind === "left_to_ops") return refuse(c, "unavailable");
     if (refunded.kind === "by_upi") return refuse(c, "paid_by_upi");
     return c.json({ amount: refunded.amount }, 200);

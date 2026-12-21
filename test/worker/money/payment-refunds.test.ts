@@ -180,6 +180,15 @@ describe("POST /api/payments/{id}/refund", () => {
     ]);
   });
 
+  it("gives an advance back only in full", async () => {
+    await env.DB.prepare("UPDATE payments SET kind = 'advance' WHERE id = ?1").bind(PAYMENT).run();
+    const part = await refund("Changed their mind", { amount: 500_000, key: DRAWER });
+    expect(part.status).toBe(400);
+    expect(payments.made.refunds).toEqual([]);
+    expect(await (await refund("Changed their mind")).json()).toEqual({ amount: 3_000_000 });
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_twice", amount: 3_000_000 }]);
+  });
+
   // The answer to a part refund was lost and Finance press again from the same drawer: its key keeps the receipt, so
   // Razorpay makes it once.
   it("makes a part refund pressed again from the same drawer once", async () => {

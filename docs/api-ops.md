@@ -26638,7 +26638,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: no reason given, an amount of nothing or above what is left, or a part with no key (fields)
+**400**: invalid_request: no reason given, an amount of nothing or above what is left, a part of an advance, or a part with no key (fields)
 
 ```json
 {
