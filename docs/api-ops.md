@@ -16385,7 +16385,7 @@ The people behind a row's count in the days, the latest to join first
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: from is after to
 
 ```json
 {
@@ -16470,7 +16470,7 @@ What each channel, campaign and ad cost and brought, against as many days before
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: from is after to
 
 ```json
 {

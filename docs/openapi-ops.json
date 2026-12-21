@@ -55743,7 +55743,7 @@
             }
           },
           "400": {
-            "description": "invalid_request",
+            "description": "invalid_request: from is after to",
             "content": {
               "application/json": {
                 "schema": {
@@ -55861,7 +55861,7 @@
             }
           },
           "400": {
-            "description": "invalid_request",
+            "description": "invalid_request: from is after to",
             "content": {
               "application/json": {
                 "schema": {

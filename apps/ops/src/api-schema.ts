@@ -12194,7 +12194,7 @@ export interface paths {
                         "application/json": components["schemas"]["MarketingPeople"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: from is after to */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -12271,7 +12271,7 @@ export interface paths {
                         "application/json": components["schemas"]["Marketing"];
                     };
                 };
-                /** @description invalid_request */
+                /** @description invalid_request: from is after to */
                 400: {
                     headers: {
                         [name: string]: unknown;

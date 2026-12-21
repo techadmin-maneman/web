@@ -287,6 +287,15 @@ describe("the Marketing page's figures", () => {
     expect(campaign?.now).toMatchObject({ leads: 1, spend: 0 });
   });
 
+  it("refuses days whose first comes after their last, for the figures and the people alike", async () => {
+    const app = appFor("local", fakeDependencies(), {}, "ops");
+    for (const path of ["/api/growth/marketing?", "/api/growth/marketing/people?row=meta_ads&step=leads&"]) {
+      const answer = await request(app, `${path}from=2026-09-20&to=2026-09-14`);
+      expect(answer.status).toBe(400);
+      expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["from"] } });
+    }
+  });
+
   it("matches an ad by its ID or its name, and keeps the people no ad matched on a line of their own", async () => {
     const meta = channel(await marketing(), "meta_ads");
     expect(meta.rows.map((row) => [row.kind, row.now.leads, row.rows.map((ad) => ad.name)])).toEqual([
