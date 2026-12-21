@@ -42,7 +42,6 @@ const failedOf = (answer: { readonly status: number; readonly code: string }): F
 /** What the client pays for it: free where a credit or code covers it all. */
 const priceOf = (price: number): string => (price === 0 ? copy.free : facts.inclGst(rupees(price)));
 
-/** Where one on the visit stands: waiting for the client's yes, booked, agreed, or its link paid or not. */
 /** The row's line with where its payment stands kept on one line: "sent · not paid" broken after "not" reads as paid. */
 function StateKept({ line, state }: { readonly line: string; readonly state: string }) {
   if (!line.endsWith(state)) return line;
@@ -54,6 +53,7 @@ function StateKept({ line, state }: { readonly line: string; readonly state: str
   );
 }
 
+/** Where one on the visit stands: waiting for the client's yes, booked, agreed, or its link paid or not. */
 function stateOf(addOn: AddedAddOn): string {
   if (!addOn.agreed) return copy.waiting;
   if (addOn.from === "booking") return copy.booked;
