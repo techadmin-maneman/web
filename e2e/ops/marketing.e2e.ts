@@ -30,7 +30,7 @@ import {
 } from "./fixtures/marketing.ts";
 import { marketing as copy } from "../../apps/ops/src/content/marketing.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
-import { tables as sorts } from "../../packages/ui/words.ts";
+import { states, tables as sorts } from "../../packages/ui/words.ts";
 import { indiaClock, indiaDate, listDate, shortWeekday, yearInIndia } from "../../packages/web-kit/dates.ts";
 import { stepWords } from "../../apps/ops/src/lib/lead-standing.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
@@ -260,6 +260,34 @@ test("opens a campaign link's people by name, the person it tagged among them", 
   );
   expect(asked).toEqual([`society>link:${LINK_ID} leads`]);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says the people are on their way, that they did not come with another go, and when there are none", async ({
+  page,
+}) => {
+  let answered = 0;
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    letGo = done;
+  });
+  await open(page, READ, {
+    "GET /api/growth/marketing/people": async (route: Route) => {
+      answered += 1;
+      if (answered > 1) return json({ people: [] })(route);
+      await held;
+      return fails(503, "unavailable")(route);
+    },
+  });
+  const table = brought(page).getByRole("table");
+  await table.getByRole("button", { name: channelNamed("society") }).click();
+  await rowOf(table, STALL).getByRole("button", { name: "2", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: copy.people.title(2, "leads", STALL) });
+  await expect(drawer.getByText(states.loading)).toBeVisible();
+  letGo();
+  await expect(drawer.getByRole("alert")).toContainText(states.failed);
+  await drawer.getByRole("button", { name: states.retry }).click();
+  await expect(drawer.getByText(copy.people.none)).toBeVisible();
+  await expect(drawer.getByRole("table")).toHaveCount(0);
 });
 
 test("shows no revenue, nor offers it, to someone who may not see money", async ({ page }) => {
