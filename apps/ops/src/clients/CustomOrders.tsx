@@ -342,6 +342,7 @@ export function CustomOrders({ clientId }: { clientId: string }) {
             clientId={clientId}
             customOrders={current}
             onRaised={changed}
+            onReread={setCustomOrders}
             onClose={() => {
               setRaising(false);
             }}

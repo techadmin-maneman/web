@@ -327,6 +327,32 @@ describe("the client’s custom orders", () => {
     expect(button(copy.refundOpen)).toBeUndefined();
   });
 
+  it("says so when their first fit stopped counting as paid while the drawer was open, and asks the price again", async () => {
+    let shown: object = { ...BOOK, orders: [], first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = { ...shown, first_fit_paid_at: null };
+          return Response.json(
+            { error: { code: "invalid_request", fields: ["amount"], request_id: "r-1" } },
+            { status: 400 },
+          );
+        },
+      ],
+    );
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    type(copy.raise.supplierPrice("USD"), "150");
+    await press(copy.raise.sendFree);
+    await settled();
+    expect(document.body.textContent).toContain(copy.errors.fit_unpaid);
+    expect(boxOf(copy.raise.amount)).not.toBeNull();
+    expect(button(copy.raise.send)?.disabled).toBe(true);
+  });
+
   it("records a payment made outside Razorpay once reviewed, and says a reference used already on its box", async () => {
     const paid = {
       ...ORDER,

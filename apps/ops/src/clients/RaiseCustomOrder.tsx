@@ -132,11 +132,14 @@ export function RaiseCustomOrder({
   clientId,
   customOrders,
   onRaised,
+  onReread,
   onClose,
 }: {
   clientId: string;
   customOrders: CustomOrders;
   onRaised: (customOrders: CustomOrders, said: string) => void;
+  /** The panel read again, the drawer left open. */
+  onReread: (customOrders: CustomOrders) => void;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>({
@@ -164,8 +167,17 @@ export function RaiseCustomOrder({
         promised_on: draft.promised === "" ? null : draft.promised,
         note: draft.note.trim() === "" ? null : draft.note.trim(),
       });
-      if (answer.ok) onRaised(answer.body, free ? copy.raise.raisedFree : copy.raise.raised);
-      else setFailure({ code: answer.code, fields: answer.fields });
+      if (answer.ok) {
+        onRaised(answer.body, free ? copy.raise.raisedFree : copy.raise.raised);
+      } else if (free && answer.code === "invalid_request" && answer.fields.includes("amount")) {
+        // Their first fit was refunded or cancelled since the panel was read: no price box to say it on, so the form
+        // says it, and the panel is read again so the price box comes back.
+        setFailure({ code: "fit_unpaid" });
+        const reread = await clientsApi.customOrders(clientId);
+        if (reread.ok) onReread(reread.body);
+      } else {
+        setFailure({ code: answer.code, fields: answer.fields });
+      }
     });
   return (
     <div>
