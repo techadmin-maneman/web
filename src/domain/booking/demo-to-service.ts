@@ -22,7 +22,7 @@ export type ServiceRefusal =
   /** The service would run past the end of their day, or into the drive to their next visit. */
   | "no_room";
 
-interface Asked {
+export interface Asked {
   readonly technicianId: string;
   readonly jobId: string;
   readonly now: Date;
@@ -43,7 +43,7 @@ const DEMO_UNDER_WAY = `a.type = 'consultation' AND a.one_visit IS NULL AND a.st
   AND NOT EXISTS (SELECT 1 FROM visit_outcomes o WHERE o.appointment_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM job_events e WHERE e.appointment_id = a.id AND e.kind = 'outcome' AND e.superseded = 0)`;
 
-interface DemoRow {
+export interface DemoRow {
   readonly person_id: string;
   readonly window_start: string;
   readonly service_pincode: string | null;
@@ -54,7 +54,7 @@ interface DemoRow {
  * Whether the technician, at the door, has room for the service from now: clear of the end of their day, of leave, and
  * of the drive to their next visit. What came before it today is behind them, so it holds nothing back.
  */
-async function roomFromNow(
+export async function roomFromNow(
   db: D1Database,
   visit: DemoRow & { readonly id: string },
   asked: Asked,

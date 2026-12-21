@@ -44,7 +44,7 @@ this map, or when the map names something that no longer exists.
   night from the drives done), `driving-report` (Reports › Driving: drives planned against taken), `packages` (each package and its figures, and when its
   visits fall due), `packages-console` (a package added, changed, ordered or deleted in the console), `client-prices`
   (a first fit priced by the hair system made to the client, and any visit's price from its parts),
-  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch), `add-ons` (add-ons such as dye on a visit: offered, held, booked), `add-on-settings` (adding and changing them)
+  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch), `add-ons` (add-ons such as dye on a visit: offered, held, booked), `add-on-settings` (adding and changing them), `add-ons-on-the-day` (those the technician adds at the visit)
 - **Rules** (`src/policy/`): `booking`, `slot-times`, `site-booking`, `moving-a-visit`, `prepayment`, `services`,
   `visit-length`, `day-plan` (where a visit can start in a technician's day), `learned-drives` (which drives are
   learned from, and the pace a day takes), `packages` (a visit's price from its
@@ -64,7 +64,7 @@ this map, or when the map names something that no longer exists.
   visit keeps up beside it),
   `no-show-notes`, `visit-story` (a visit's steps, for its drawer), `live-visit` (the technician's word and step, for the client), `visit-photo-links` (a visit's photographs with their links), `nudges` (the WhatsApp nudges to book the first fit, to review us on Google and to invite a friend), `hair-questions` (the questions before a visit, ADR 0385), `questions-token` (who answers them on the site's booked page, ADR 0395),
   `own-patch-messages` (the welcome and the nudge to those who wear their own),
-  `demo-becomes-service` (the visit's own row as its demo becomes that service)
+  `demo-becomes-service` (the visit's own row as its demo becomes that service), `add-on-grows-visit` (as an add-on is added at it)
 - **Rules** (`src/policy/`): `check-in`, `next-visit`, `follow-ups`, `one-visit`
 - **Routes** (`src/routes/`): `client/visits`, `ops/visits`, `ops/visit-changes`, `ops/visit-lost-reason`, `ops/visit-story`
 - **Screens:** `apps/app/src/visits/`, `apps/ops/src/clients/`

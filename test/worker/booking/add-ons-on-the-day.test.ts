@@ -1,0 +1,173 @@
+// Add-ons the technician adds at a visit under way (src/domain/booking/add-ons-on-the-day.ts,
+// docs/decisions/0428-add-ons.md): what is offered and at what price to the client, the add-on added once with the
+// visit's end grown by its minutes, and the visits where none may be added. Run with two add-ons, dye and Scalp care.
+// NOW is Monday 21 September 2026, 12 noon in India. Every name, number and price here is made up.
+
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
+import { createLogger } from "../../../src/log.ts";
+import { aHold, aVisit } from "../fixtures/index.ts";
+import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
+import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
+
+const path = `/api/tech/jobs/${JOB}/add-ons`;
+let job: Working;
+
+interface Listed {
+  offered: { code: string; price: number; in_kit: number | null; late: boolean }[];
+  added: { code: string; price: number; from: string; agreed: boolean; link: unknown }[];
+}
+const listed = async () => (await job.get(path)).json<Listed>();
+const add = (code: string, event = "event-add-01") => job.post(path, { code }, event);
+const visitEnd = () =>
+  env.DB.prepare("SELECT window_end FROM appointments WHERE id = ?1").bind(JOB).first<string>("window_end");
+
+/** Imran's service visit under way, the two add-ons on sale. */
+async function theVisit(type = "service", payments?: ReturnType<typeof createPaymentsProvider>) {
+  job = await working(type, payments === undefined ? {} : { payments });
+  await env.DB.prepare("UPDATE appointments SET tier = 'standard' WHERE id = ?1").bind(JOB).run();
+  await addOnsSet(NOW);
+  await job.workTo("checklist");
+}
+
+beforeEach(async () => {
+  captureLogs();
+  await markDatabase();
+});
+
+describe("what is offered", () => {
+  it("is each add-on at its price, in the order ops added them, at a service visit under way", async () => {
+    await theVisit();
+    expect(await listed()).toEqual({
+      offered: [
+        { code: DYE.code, name: DYE.name, minutes: 30, price: DYE.price.amount, in_kit: null, late: false },
+        { code: SCALP.code, name: SCALP.name, minutes: 20, price: SCALP.price.amount, in_kit: null, late: false },
+      ],
+      added: [],
+    });
+  });
+
+  it("is at a first fit and a replacement too", async () => {
+    await theVisit("replacement");
+    expect((await listed()).offered.map((each) => each.code)).toEqual([DYE.code, SCALP.code]);
+  });
+
+  it("says how many are in the kit of the consumable an add-on uses", async () => {
+    await theVisit();
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO consumables (code, name, unit, unit_cost, reorder_kit, created_at, updated_at)
+         VALUES ('hair_dye', 'Hair dye', 'tube', 9000, 1, ?1, ?1)`,
+      ).bind(NOW.toISOString()),
+      env.DB.prepare("UPDATE add_ons SET consumable = 'hair_dye' WHERE code = 'dye'"),
+      env.DB.prepare(
+        `INSERT INTO stock_movements (id, consumable_code, location, technician_id, quantity, reason, actor_kind,
+           actor, created_at)
+         VALUES ('m1', 'hair_dye', 'kit', ?1, 3, 'counted', 'staff', 'ops@example.test', ?2),
+                ('m2', 'hair_dye', 'kit', ?1, -1, 'written_off', 'staff', 'ops@example.test', ?2)`,
+      ).bind(IMRAN, NOW.toISOString()),
+    ]);
+    expect((await listed()).offered.map((each) => each.in_kit)).toEqual([2, null]);
+  });
+
+  it("says one would run into the next visit, which does not stop it, and none while the next is far off", async () => {
+    await theVisit();
+    const next = (start: string, end: string) =>
+      env.DB.prepare("UPDATE appointments SET window_start = ?2, window_end = ?3 WHERE id = ?1")
+        .bind("visit-next", start, end)
+        .run();
+    await aVisit({
+      ...{ id: "visit-next", person_id: PERSON, type: "service", status: "scheduled", technician_id: IMRAN },
+      ...{ window_start: "2026-09-21T09:40:00.000Z", window_end: "2026-09-21T10:40:00.000Z" },
+    });
+    expect((await listed()).offered.map((each) => each.late)).toEqual([true, true]);
+    await next("2026-09-21T11:30:00.000Z", "2026-09-21T12:30:00.000Z");
+    expect((await listed()).offered.map((each) => each.late)).toEqual([false, false]);
+    await next("2026-09-21T09:40:00.000Z", "2026-09-21T10:40:00.000Z");
+    expect((await add(DYE.code)).status).toBe(201);
+  });
+
+  it("is free where a credit pays for the visit", async () => {
+    await theVisit();
+    await aHold({ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, use_credit: 1 });
+    expect((await listed()).offered.map((each) => each.price)).toEqual([0, 0]);
+  });
+
+  it("takes off the share a code took off the visit, and nothing more for a fixed one", async () => {
+    await theVisit();
+    const code = (id: string, kind: string, value: number) =>
+      env.DB.prepare(
+        `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
+           once_per_client, created_by, created_at)
+         VALUES (?1, ?1, ?2, ?3, 1, 1, 1, 0, 'ops@example.test', ?4)`,
+      ).bind(id, kind, value, NOW.toISOString());
+    const use = (id: string, codeId: string, removed: string | null) =>
+      env.DB.prepare(
+        `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at,
+           removed_at)
+         VALUES (?1, ?2, ?3, ?4, 'technician', ?5, ?6, ?7)`,
+      ).bind(id, codeId, PERSON, JOB, IMRAN, NOW.toISOString(), removed);
+    await env.DB.batch([code("TENOFF", "percent", 10), use("u1", "TENOFF", null)]);
+    // 10% off Rs. 761.90 before GST is Rs. 76; Rs. 685.90 with 5% GST comes to Rs. 720.
+    expect((await listed()).offered.map((each) => each.price)).toEqual([72_000, 45_000]);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE discount_code_uses SET removed_at = ?1").bind(NOW.toISOString()),
+      code("FLAT200", "amount", 20_000),
+      use("u2", "FLAT200", null),
+    ]);
+    expect((await listed()).offered.map((each) => each.price)).toEqual([DYE.price.amount, SCALP.price.amount]);
+  });
+});
+
+describe("adding one", () => {
+  beforeEach(() => theVisit());
+
+  it("is kept once, waiting for the client, and the visit ends later by its minutes", async () => {
+    const before = await visitEnd();
+    const first = await add(DYE.code);
+    expect(first.status).toBe(201);
+    const made = { code: DYE.code, name: DYE.name, minutes: 30, price: DYE.price.amount, from: "visit" };
+    expect(await first.json()).toEqual({ ...made, agreed: false, link: null });
+    // A second tap after the phone stopped waiting is answered as made, and grows nothing again.
+    expect(await (await add(DYE.code, "event-add-02")).json()).toEqual({ ...made, agreed: false, link: null });
+    expect(before).toBe("2026-09-21T09:00:00.000Z");
+    expect(await visitEnd()).toBe("2026-09-21T09:30:00.000Z");
+    expect((await add(SCALP.code, "event-add-03")).status).toBe(201);
+    expect(await visitEnd()).toBe("2026-09-21T09:50:00.000Z");
+    const now = await listed();
+    expect(now.offered).toEqual([]);
+    expect(now.added.map((each) => each.code)).toEqual([DYE.code, SCALP.code]);
+  });
+
+  it("is refused for one not offered, switched off, or unknown", async () => {
+    await env.DB.prepare("UPDATE add_ons SET offered = 0 WHERE code = 'scalp_care'").run();
+    expect((await add(SCALP.code)).status).toBe(404);
+    expect((await add("henna")).status).toBe(404);
+    expect((await add("Not a code")).status).toBe(400);
+    expect(await visitEnd()).toBe("2026-09-21T09:00:00.000Z");
+  });
+
+  it("is refused at a visit not started, closed, another technician's, or a demo", async () => {
+    await env.DB.prepare("UPDATE appointments SET status = 'dispatched' WHERE id = ?1").bind(JOB).run();
+    expect((await job.get(path)).status).toBe(404);
+    expect((await add(DYE.code)).status).toBe(404);
+    await env.DB.prepare("UPDATE appointments SET status = 'in_progress', technician_id = ?2 WHERE id = ?1")
+      .bind(JOB, SAMEER)
+      .run();
+    expect((await add(DYE.code)).status).toBe(404);
+    await env.DB.prepare("UPDATE appointments SET technician_id = ?2, type = 'consultation' WHERE id = ?1")
+      .bind(JOB, IMRAN)
+      .run();
+    expect((await add(DYE.code)).status).toBe(404);
+    const rows = await env.DB.prepare("SELECT COUNT(*) AS n FROM appointment_add_ons").first<number>("n");
+    expect(rows).toBe(0);
+  });
+});
+
+it("offers none while no payment is taken online, as each is paid for by a link", async () => {
+  await theVisit("service", createPaymentsProvider("none", null, { fetch, log: createLogger() }));
+  expect((await listed()).offered).toEqual([]);
+  expect((await add(DYE.code)).status).toBe(404);
+});

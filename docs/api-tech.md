@@ -5209,6 +5209,268 @@ Change the demo under way into a service of the client's own hair patch
 }
 ```
 
+### GET /api/tech/jobs/{id}/add-ons
+
+The add-ons that may be added to the visit under way, and those on it
+
+**200**: What may be added, and what is on the visit
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianAddOns"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: not this technician's visit under way, or the add-on is not offered with it, or is on it already
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/add-ons
+
+Add an add-on to the visit under way, for the client to agree to in their app
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201**: The add-on, added now or before
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianAddedAddOn"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: not this technician's visit under way, or the add-on is not offered with it, or is on it already
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/tech/pieces/lookup
 
 The piece a label names
@@ -13707,6 +13969,156 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "changed_at",
     "minutes",
     "price"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianAddOns
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "offered": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TechnicianAddOnOffer"
+      },
+      "description": "What may be added now, in the order ops added them: none while payment online is off."
+    },
+    "added": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TechnicianAddedAddOn"
+      },
+      "description": "Those on the visit, none taken off."
+    }
+  },
+  "required": [
+    "offered",
+    "added"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianAddOnOffer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client pays for it, 0 where a credit or code covers it."
+    },
+    "in_kit": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How many of the consumable it uses are in the technician's kit; null for one that uses none."
+    },
+    "late": {
+      "type": "boolean",
+      "description": "It would run past the end of the day or into the drive to the next visit; it may be added all the same."
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "minutes",
+    "price",
+    "in_kit",
+    "late"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianAddedAddOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client pays for it, 0 where a credit or code covers it."
+    },
+    "from": {
+      "type": "string",
+      "enum": [
+        "booking",
+        "visit"
+      ]
+    },
+    "agreed": {
+      "type": "boolean",
+      "description": "Whether the client has agreed to it: at booking, as it was booked."
+    },
+    "link": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sent": {
+              "type": "boolean"
+            },
+            "paid": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "url",
+            "sent",
+            "paid"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "minutes",
+    "price",
+    "from",
+    "agreed",
+    "link"
   ],
   "additionalProperties": false
 }
