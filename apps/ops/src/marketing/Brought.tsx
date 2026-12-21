@@ -18,7 +18,7 @@ import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { tables as sorts } from "@maneman/ui/words";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { COLS, COUNTS, GROUPS, VIEW_COLS, VIEW_IDS, isTotal, type Col, type Level, type ViewId } from "./figures.ts";
@@ -73,8 +73,9 @@ function useBrought(money: boolean) {
 type Brought = ReturnType<typeof useBrought>;
 
 function Chooser({ b, then }: { b: Brought; then: string | null }) {
+  const box = useRef<HTMLDivElement>(null);
   return (
-    <div className={s.chooser}>
+    <div ref={box} className={s.chooser}>
       {then !== null && (
         <div className={s.compare}>
           <span id="compare">{copy.brought.compare(then)}</span>
@@ -106,11 +107,21 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
           </Fieldset>
         ))}
       </div>
-      <div className={s.chooserFoot}>
-        <TextButton compact tone="muted" disabled={!b.changed} onClick={b.reset}>
-          {copy.brought.reset}
-        </TextButton>
-      </div>
+      {b.changed && (
+        <div className={s.chooserFoot}>
+          <TextButton
+            compact
+            tone="muted"
+            onClick={() => {
+              b.reset();
+              // The button goes with what it undid: the focus moves to the first column's box, not to the page.
+              box.current?.querySelector<HTMLInputElement>("input[type='checkbox']")?.focus();
+            }}
+          >
+            {copy.brought.reset}
+          </TextButton>
+        </div>
+      )}
     </div>
   );
 }

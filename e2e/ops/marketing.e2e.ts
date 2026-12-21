@@ -195,6 +195,8 @@ test("keeps each person's columns after a reload, and goes back to how it was", 
   const table = panel.getByRole("table");
   await panel.getByRole("button", { name: words.columns }).click();
   const chooser = page.getByRole("group", { name: copy.groups.people });
+  await expect(chooser).toBeVisible();
+  await expect(page.getByRole("button", { name: words.reset })).toHaveCount(0);
   await chooser.getByRole("checkbox", { name: cols.booked }).check();
   await expect(heads(table)).toContainText([cols.booked]);
   await expect.poll(keptColumns(page)).toContain('"booked"');
@@ -203,6 +205,8 @@ test("keeps each person's columns after a reload, and goes back to how it was", 
   await brought(page).getByRole("button", { name: words.columns }).click();
   await page.getByRole("button", { name: words.reset }).click();
   await expect(heads(brought(page).getByRole("table"))).not.toContainText([cols.booked]);
+  await expect(page.getByRole("button", { name: words.reset })).toHaveCount(0);
+  await expect(page.getByRole("checkbox").first()).toBeFocused();
 });
 
 test("keeps a choice made before the console knows who is signed in", async ({ page }) => {
