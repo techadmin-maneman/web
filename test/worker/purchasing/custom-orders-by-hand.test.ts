@@ -145,6 +145,14 @@ describe("a custom order for a client whose first fit is paid", () => {
       .run();
     expect((await orders()).first_fit_paid_at).toBeNull();
     await env.DB.prepare("UPDATE fit_approvals SET state = 'paid' WHERE appointment_id = ?1").bind(JOB).run();
+    // Its visit deleted, or cancelled: the fit paid in the app no longer counts either.
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?2 WHERE id = ?1").bind(JOB, NOW.toISOString()).run();
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE appointments SET deleted_at = NULL, status = 'cancelled' WHERE id = ?1")
+      .bind(JOB)
+      .run();
+    expect((await orders()).first_fit_paid_at).toBeNull();
+    await env.DB.prepare("UPDATE appointments SET status = 'scheduled' WHERE id = ?1").bind(JOB).run();
     expect((await raised(0)).paid_by).toBe("free");
   });
 });
