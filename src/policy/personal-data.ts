@@ -35,6 +35,9 @@ const RECORD_MARKS = ["not_client_at", "not_client_by", "merged_into"];
 const CHAT_STANDING = ["state", "opened_at", "last_inbound_at", "closed_by", "updated_at"];
 /** When Care's phones rang for a chat, and for which of its messages. */
 const CHAT_RINGS = ["rang_at", "rang_for", "everyone_rang_at"];
+/** Our keys to the client's record in the CRM, the FSM and Books. */
+const OUTSIDE_KEYS = ["zoho_lead_id", "fsm_contact_id", "books_customer_id", "crm_contact_id"];
+const CLIENT_CONTACT = ["name", "email", "mobile_e164", "contactable", "pincode", "said_city"];
 /** How one of our messages was sent. */
 const MESSAGE_SENDING = ["queued_at", "due_at", "sending_at", "provider_message_id", "attempts", "last_error"];
 const CHAT_MENU = ["language", "asked_for_person_at", "menu_sent", "menu_sent_at"];
@@ -58,16 +61,13 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
   people: {
     leftOut: [
       "id",
-      "zoho_lead_id",
-      "fsm_contact_id",
-      "books_customer_id",
+      ...OUTSIDE_KEYS,
       "erased_at",
       ...ERASURE_REACHES.flatMap((place) => [`${place}_erased_at`, `${place}_erasure_attempts`]),
       "crm_erasure_error",
       "files_erased_at",
       "books_checked_at",
       "books_details_changed_at",
-      "crm_contact_id",
       "client_since",
       "test_record",
       "package",
@@ -77,16 +77,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     whyLeftOut:
       "Our keys to the client's record here and in the CRM and Books, how an erasure of it is going, and when they first had a visit or a payment, which decides how long the record is kept, whether staging made it for a test, the code of the package they are on, whose name the export gives, whether they gave their name with their number proved, whether staff marked them no client to be, and who, and which record of theirs this one was merged into.",
     erasure: {
-      blanks: [
-        "name",
-        "email",
-        "mobile_e164",
-        "contactable",
-        "pincode",
-        "said_city",
-        "birth_year",
-        "service_every_days",
-      ],
+      blanks: [...CLIENT_CONTACT, "birth_year", "service_every_days"],
       why: "The name, e-mail, number, pincode, city, birth year and their own days between service visits go. The row stays, marked erased, for the records that point at it.",
     },
   },
