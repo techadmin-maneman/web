@@ -220,6 +220,7 @@ export const CONSOLE_CALLS: Readonly<Record<string, string>> = {
   "POST /api/suppliers": "added a supplier",
   "POST /api/suppliers/{id}": "changed a supplier",
   "POST /api/suppliers/{id}/items": "added a supplier’s item",
+  "POST /api/suppliers/{id}/items/add": "added items to a supplier’s list",
   "POST /api/suppliers/{id}/items/{code}/remove": "removed a supplier’s item",
   "POST /api/suppliers/{id}/restore": "restored a supplier",
   "POST /api/suppliers/{id}/retire": "retired a supplier",

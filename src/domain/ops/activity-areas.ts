@@ -303,6 +303,7 @@ export const CALL_KINDS: readonly Rule<Done>[] = [
   ["POST */from-directory", "added"],
   ["POST */grades", "added"],
   ["POST */items", "added"],
+  ["POST */items/add", "added"],
   ["POST */kit/requests", "added"],
   ["POST */leave", "added"],
   ["POST */notes", "added"],
