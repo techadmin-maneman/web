@@ -3367,6 +3367,20 @@
    "added": "2026-12-21",
    "ref": "e2e/tech/steps-add-ons.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M346",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a price worked again later from a stored figure: know whether the stored figure already had the code's share off (when the code went on against when the item was priced), and start from the price as it was given, never the price book's newer one",
+   "source": "PR 7 round 3 review FAIL (logic), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/demo-to-service.test.ts",
+   "automate": "test"
   }
  ]
 }
