@@ -268,6 +268,41 @@ describe("the list of orders", () => {
     expect(cut.more).toBe(true);
     expect(cut.orders[0]?.state).toBe("drafted");
   });
+
+  it("lists one supplier's orders alone where the supplier is named", async () => {
+    const other = await job.opsPost("/api/suppliers", {
+      name: "Hairline Supplies",
+      gstin: null,
+      country: "IN",
+      currency: "INR",
+      contact_name: null,
+      contact_phone: null,
+      contact_email: null,
+      payment_terms_days: 30,
+      warranty_days: 0,
+    });
+    const hairline =
+      (await other.json<{ suppliers: { id: string; name: string }[] }>()).suppliers.find(
+        (each) => each.name === "Hairline Supplies",
+      )?.id ?? "";
+    await job.opsPost(`/api/suppliers/${hairline}/items`, {
+      consumable_code: "solvent",
+      their_code: null,
+      unit_price: 4000,
+      pack_size: 1,
+      minimum_order: 1,
+      lead_time_days: 5,
+    });
+    await draft([{ consumable_code: "solvent", quantity: 24 }]);
+    await draft([{ consumable_code: "solvent", quantity: 2 }], hairline);
+    const read = async (path: string) =>
+      (await request(job.ops, path)).json<Orders & { orders: { supplier_id: string }[] }>();
+
+    expect((await read("/api/purchase-orders")).orders).toHaveLength(2);
+    const theirs = await read(`/api/purchase-orders?supplier=${hairline}`);
+    expect(theirs.orders.map((order) => order.supplier_id)).toEqual([hairline]);
+    expect((await read("/api/purchase-orders?supplier=none-such")).orders).toEqual([]);
+  });
 });
 
 describe("the letterhead a printed order carries", () => {

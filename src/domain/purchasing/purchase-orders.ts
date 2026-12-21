@@ -165,20 +165,22 @@ async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<Pur
 
 /**
  * Every open order, then the latest settled, newest first, of those delivered to a place within reach (null for every
- * place); `more` where settled ones are left out.
+ * place) and, where one is named, placed with that supplier; `more` where settled ones are left out.
  */
 export async function purchaseOrders(
   db: D1Database,
   within: ReadonlySet<Place> | null,
+  supplierId: string | null = null,
 ): Promise<{ readonly orders: readonly PurchaseOrder[]; readonly more: boolean }> {
   const { results } = await db
     .prepare(
       `SELECT ${ORDER_COLUMNS}
        FROM purchase_orders
-       WHERE ?2 IS NULL OR COALESCE(delivery_place_id, 'central') IN (SELECT value FROM json_each(?2))
+       WHERE (?2 IS NULL OR COALESCE(delivery_place_id, 'central') IN (SELECT value FROM json_each(?2)))
+         AND (?3 IS NULL OR supplier_id = ?3)
        ORDER BY state IN ('received', 'closed', 'cancelled'), drafted_at DESC, rowid DESC LIMIT ?1`,
     )
-    .bind(ORDERS_SHOWN + 1, within === null ? null : JSON.stringify([...within]))
+    .bind(ORDERS_SHOWN + 1, within === null ? null : JSON.stringify([...within]), supplierId)
     .all<OrderRow>();
   return { orders: await withLines(db, results.slice(0, ORDERS_SHOWN)), more: results.length > ORDERS_SHOWN };
 }

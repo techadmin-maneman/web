@@ -32088,7 +32088,10 @@ export interface paths {
         /** Open orders and the latest settled, with the suppliers to order from */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description One supplier's alone, by its id; every supplier's, left out. */
+                    supplier?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -32102,6 +32105,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PurchaseOrders"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description access_required */
@@ -32950,7 +32971,10 @@ export interface paths {
         /** Open claims on suppliers and the latest settled, and the returned pieces handed in to settle */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description One supplier's alone, by its id; every supplier's, left out. */
+                    supplier?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -32964,6 +32988,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["SupplierClaims"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
                     };
                 };
                 /** @description access_required */

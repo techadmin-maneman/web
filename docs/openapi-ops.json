@@ -89113,6 +89113,20 @@
     "/api/purchase-orders": {
       "get": {
         "summary": "Open orders and the latest settled, with the suppliers to order from",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "One supplier's alone, by its id; every supplier's, left out."
+            },
+            "required": false,
+            "description": "One supplier's alone, by its id; every supplier's, left out.",
+            "name": "supplier",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The purchase orders",
@@ -89120,6 +89134,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PurchaseOrders"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
                 }
               }
             }
@@ -90494,6 +90546,20 @@
     "/api/supplier-claims": {
       "get": {
         "summary": "Open claims on suppliers and the latest settled, and the returned pieces handed in to settle",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "One supplier's alone, by its id; every supplier's, left out."
+            },
+            "required": false,
+            "description": "One supplier's alone, by its id; every supplier's, left out.",
+            "name": "supplier",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The claims on suppliers, and the returned pieces to settle",
@@ -90501,6 +90567,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupplierClaims"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
                 }
               }
             }

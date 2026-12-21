@@ -42,6 +42,13 @@ import { PlaceId } from "../schemas/stock.ts";
 import { ORDERS } from "./purchasing.schemas.ts";
 
 export const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
+/** One supplier's orders or claims alone, as their page lists them. */
+export const SupplierAsked = z
+  .string()
+  .min(1)
+  .max(64)
+  .optional()
+  .openapi({ description: "One supplier's alone, by its id; every supplier's, left out." });
 const ACCESS = errorResponse("access_required");
 const MISSING = errorResponse("not_found: no such order");
 const STATE = errorResponse(
@@ -52,6 +59,7 @@ const listRoute = opsRoute({
   method: "get",
   path: "/api/purchase-orders",
   summary: "Open orders and the latest settled, with the suppliers to order from",
+  request: { query: z.object({ supplier: SupplierAsked }) },
   responses: { 200: ORDERS, 403: ACCESS },
 });
 
@@ -236,10 +244,10 @@ const placeJson = (place: StockPlace) => ({
 const viewedPlaces = async (c: Context<AppEnv>) =>
   placesWithin(c.env.DB, await reachOf(c, { level: "view", area: "supply_chain" }));
 
-export async function ordersAnswer(c: Context<AppEnv>) {
+export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null = null) {
   const within = await viewedPlaces(c);
   const [{ orders, more }, suppliers, consumables, inputs, letterhead, places] = await Promise.all([
-    purchaseOrders(c.env.DB, within),
+    purchaseOrders(c.env.DB, within, supplierId),
     allSuppliers(c.env.DB),
     c.env.DB.prepare(
       `SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size,
@@ -322,7 +330,7 @@ export async function after(c: Context<AppEnv>, changed: Awaited<ReturnType<type
 }
 
 export function registerOpsPurchasing(app: App): void {
-  app.openapi(listRoute, async (c) => c.json(await ordersAnswer(c), 200));
+  app.openapi(listRoute, async (c) => c.json(await ordersAnswer(c, c.req.valid("query").supplier ?? null), 200));
 
   app.openapi(letterheadRoute, async (c) => {
     const body = c.req.valid("json");
