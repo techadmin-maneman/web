@@ -1,6 +1,6 @@
 // The day and the time on it, on one screen, as the design draws them (docs/decisions/0210-booking-by-start-time.md):
 // the earliest open time to take at a tap, and the due day's where it is open, the days in a row that scrolls from
-// today with the due day marked (docs/decisions/0427-book-from-today.md), and the day's times under its morning,
+// today with the due day marked (docs/decisions/0429-book-from-today.md), and the day's times under its morning,
 // afternoon and evening. Who comes is never promised: a technician never takes two of
 // a client's visits in a row (docs/decisions/0111-a-technician-never-takes-two-visits-in-a-row.md).
 

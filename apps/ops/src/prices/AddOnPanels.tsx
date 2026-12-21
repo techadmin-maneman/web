@@ -1,4 +1,4 @@
-// Settings · Services and fees: each add-on's own panel (docs/decisions/0428-add-ons.md), every value changed where it
+// Settings · Services and fees: each add-on's own panel (docs/decisions/0430-add-ons.md), every value changed where it
 // reads, and the visits where its price or length differ. Its prices are the price book's, dated as every price is
 // (./PriceRow.tsx); the rest changes from now on. Until it has both a price and a length, no one is offered it. A new
 // one is added from the page's head (./AddAddOn.tsx), a visit that differs from its panel's head, each in a drawer.

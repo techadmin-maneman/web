@@ -1,4 +1,4 @@
-// A client's own days from one service visit to the next (docs/decisions/0426-a-clients-own-service-interval.md), set
+// A client's own days from one service visit to the next (docs/decisions/0428-a-clients-own-service-interval.md), set
 // on their page or by the technician at a service visit's close. Whether they may be those days is
 // src/policy/packages.ts's to say (`SERVICE_EVERY_DAYS`).
 

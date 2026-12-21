@@ -458,7 +458,7 @@ export const QUEUES: readonly Queue[] = [
   // Razorpay sent it, has still to, refused it or it has closed unpaid; what it asks for in paise; its address, "-"
   // until it has one; and the product, by name, an add-on's own name for its link. It waits from the close that asked
   // for it, and goes once Razorpay's webhook says it is paid. A service of the client's own hair patch (ADR 0425) and an
-  // add-on agreed on the day (ADR 0428) send their link before the close, so one sent is nothing to chase while that
+  // add-on agreed on the day (ADR 0430) send their link before the close, so one sent is nothing to chase while that
   // visit is under way. The index on the links still unpaid reads only those.
   {
     group: "payment_owed",

@@ -248,7 +248,7 @@ describe("the review", () => {
   });
 });
 
-describe("a visit held with add-ons (docs/decisions/0428-add-ons.md)", () => {
+describe("a visit held with add-ons (docs/decisions/0430-add-ons.md)", () => {
   const DYE = {
     code: "dye",
     name: "Dye",

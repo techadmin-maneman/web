@@ -1,4 +1,4 @@
-// Booking from today in the app (docs/decisions/0427-book-from-today.md): a demo, a service and a replacement for later
+// Booking from today in the app (docs/decisions/0429-book-from-today.md): a demo, a service and a replacement for later
 // today, from the lead time ops set, as Booking for today allows; a service on any day however far off its due day; a
 // first fit never for today. NOW is Monday 21 September 2026, 12 noon in India, and the lead time 3 hours, so today's
 // first start is 3 pm. Every name and number here is made up.

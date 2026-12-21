@@ -1,6 +1,6 @@
 // The booking sheet's days (./BookingSheet.tsx): the strip the API answered, the day and start chosen on it, and the
 // later days added on asking (ADR 0086). The first open day is chosen as the sheet opens, as the design does, from
-// today (docs/decisions/0427-book-from-today.md); on the day a visit the app offers is offered on, the first open start
+// today (docs/decisions/0429-book-from-today.md); on the day a visit the app offers is offered on, the first open start
 // in the window offered.
 
 import { useState, type Dispatch } from "react";

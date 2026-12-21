@@ -1,4 +1,4 @@
-# 0428. Add-ons on a service visit, a first fit or a replacement
+# 0430. Add-ons on a service visit, a first fit or a replacement
 
 - Status: accepted, on the owner's approval of the drawings on 20 and 21 December 2026
 - Date: 2026-12-21
@@ -36,7 +36,7 @@ it time on the day or put it on an invoice, and building each extra on its own w
    owed. As no price is told before the consultation (ADR 0361), the client's app offers it there by its minutes alone.
 6. **Added at the visit,** it follows the flow of a demo changed into a service (ADR 0425): the client agrees in their
    app, the payment link (`payment_link_v1`, ADR 0300) goes then, and only the add-on waits for it. Each such add-on
-   has a link of its own in `payment_links`, named by its `add_on` (migration 0299), beside the visit's own link
+   has a link of its own in `payment_links`, named by its `add_on` (migration 0302), beside the visit's own link
    (`add_on` null), which a visit still has one of; every read of the visit's own link says so. The link's life
    (Razorpay's make and send, paid, the catch-up, closing, refunds) serves both alike, keyed by the link.
    One that may run into the technician's next visit is still added, kept as `late`, and Tasks shows ops "May be

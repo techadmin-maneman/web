@@ -95,7 +95,7 @@ export const OpsAvailabilitySchema = z
     credits: z.number().int().openapi({ description: "The service-visit credits the client has to spend." }),
     add_ons: z.array(AddOnOfferSchema).openapi({
       description:
-        "The add-ons offered with the service on the first day (docs/decisions/0428-add-ons.md): their minutes and " +
+        "The add-ons offered with the service on the first day (docs/decisions/0430-add-ons.md): their minutes and " +
         "prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes.",
     }),
     owed: z.array(OwedSchema).openapi({

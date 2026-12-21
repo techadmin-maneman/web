@@ -1,4 +1,4 @@
-// Migration 0299: a visit's payment links, its own and one per add-on added at it (docs/decisions/0428-add-ons.md),
+// Migration 0302: a visit's payment links, its own and one per add-on added at it (docs/decisions/0430-add-ons.md),
 // applied to a database that already holds a link. Every name and number is made up.
 
 import { expect, it } from "vitest";

@@ -1,4 +1,4 @@
-// Add-ons in the booking sheet (docs/decisions/0428-add-ons.md): each ticked onto the visit chosen above them, with how
+// Add-ons in the booking sheet (docs/decisions/0430-add-ons.md): each ticked onto the visit chosen above them, with how
 // much longer it makes the visit and what it costs, drawn only where the visit chosen is offered with some; and at the
 // review, each one's price on its own line. A consultation and fit in one visit shows no price, as none is told before
 // the consultation.

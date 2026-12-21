@@ -35,7 +35,7 @@ export const isPackageService = (kind: VisitType, tier: string): boolean =>
  */
 export const SERVICE_EVERY_DAYS = { min: 7, max: 90, start: 30 } as const;
 
-/** Whether a client's own days between service visits may be these (docs/decisions/0426-a-clients-own-service-interval.md). */
+/** Whether a client's own days between service visits may be these (docs/decisions/0428-a-clients-own-service-interval.md). */
 export const isServiceEveryDays = (days: number): boolean =>
   Number.isInteger(days) && days >= SERVICE_EVERY_DAYS.min && days <= SERVICE_EVERY_DAYS.max;
 

@@ -1,4 +1,4 @@
-// Add-ons with a service of the visitor's own patch, booked from /book (docs/decisions/0428-add-ons.md): offered only
+// Add-ons with a service of the visitor's own patch, booked from /book (docs/decisions/0430-add-ons.md): offered only
 // once each has a price and minutes, they grow the visit and its price on the payment link, and are the visit's once the
 // link is paid. Dye and a second add-on throughout. NOW is Monday 21 September 2026, noon in India. Every name and number
 // here is made up.

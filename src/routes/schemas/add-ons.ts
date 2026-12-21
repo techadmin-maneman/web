@@ -1,4 +1,4 @@
-// Add-ons as Settings, Services and fees reads them (src/routes/ops/services.ts; docs/decisions/0428-add-ons.md).
+// Add-ons as Settings, Services and fees reads them (src/routes/ops/services.ts; docs/decisions/0430-add-ons.md).
 
 import { z } from "@hono/zod-openapi";
 import { ADD_ON_VISITS } from "../../policy/add-ons.ts";

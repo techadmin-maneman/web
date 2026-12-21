@@ -48,7 +48,7 @@ export function packageCoded(db: D1Database, code: string): Promise<Package | nu
 
 /**
  * How often a client's service visit falls due, in SQL: their own days `ownDays`, their people row's
- * (docs/decisions/0426-a-clients-own-service-interval.md), else the package `onPackage` names, their people row's
+ * (docs/decisions/0428-a-clients-own-service-interval.md), else the package `onPackage` names, their people row's
  * package, else the standard package's, else the days a new package starts with. Each is read by its key.
  */
 export const everyDaysSql = (onPackage: string, ownDays: string): string =>

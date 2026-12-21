@@ -133,7 +133,7 @@ const SMALL_TABLES = new Set([
   // A row a package, which grows with what ops sell, as services does (docs/decisions/0211-packages.md).
   "packages",
   // A row an add-on ops offer, the kinds it goes with and a service's own minutes for it, which grow with what ops sell
-  // (docs/decisions/0428-add-ons.md).
+  // (docs/decisions/0430-add-ons.md).
   "add_ons",
   "add_on_visits",
   "add_on_minutes",

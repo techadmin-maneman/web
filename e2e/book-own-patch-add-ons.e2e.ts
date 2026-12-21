@@ -1,4 +1,4 @@
-// Add-ons with a service of the visitor's own patch on /book (docs/decisions/0428-add-ons.md): each ticked beneath the
+// Add-ons with a service of the visitor's own patch on /book (docs/decisions/0430-add-ons.md): each ticked beneath the
 // service in a box of its own, they make the visit longer and its price higher, and go with the booking. Every name,
 // number and price here is made up.
 

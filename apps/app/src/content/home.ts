@@ -174,7 +174,7 @@ export const home = {
     labels: { first_fit: "Your first fit", replacement: "Your replacement" },
     /** "Arrives 12–12:30 pm · about 1 hour 30 minutes". */
     arrives: (when: string, minutes: number) => keptWhole(`Arrives ${when} · about ${visitLength(minutes)}`),
-    /** Add-ons agreed with the visit (docs/decisions/0428-add-ons.md): "With dye and scalp treatment". */
+    /** Add-ons agreed with the visit (docs/decisions/0430-add-ons.md): "With dye and scalp treatment". */
     withAddOns: (names: readonly string[]) => keptWhole(`With ${addOnNames(names)}`),
     /** What the visit costs the client now: paid ahead, or nothing. */
     paid: "Paid",

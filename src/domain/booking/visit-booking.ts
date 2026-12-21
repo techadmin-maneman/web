@@ -61,7 +61,7 @@ export interface VisitAsked {
   readonly code: string | undefined;
   /** What the visit makes good, free: a visit left partly done, or a piece recalled or failed (./remakes.ts). */
   readonly covers: string | undefined;
-  /** The add-ons with the visit, by code (docs/decisions/0428-add-ons.md): their minutes and prices join the visit's. */
+  /** The add-ons with the visit, by code (docs/decisions/0430-add-ons.md): their minutes and prices join the visit's. */
   readonly addOns?: readonly string[];
 }
 

@@ -1,4 +1,4 @@
-// Add-ons booked with a visit from the console (docs/decisions/0428-add-ons.md): offered once each has a price and
+// Add-ons booked with a visit from the console (docs/decisions/0430-add-ons.md): offered once each has a price and
 // minutes, they hold the visit for their minutes too and put their prices on the link; a credit or a free remake pays for
 // them, and a code takes its share off them. Dye and a second add-on throughout. NOW is Monday 21 September 2026, 12 noon
 // in India. Every name, number and price is made up.

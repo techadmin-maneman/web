@@ -1,4 +1,4 @@
--- A client's own days from one service visit to the next (docs/decisions/0426-a-clients-own-service-interval.md), set by
+-- A client's own days from one service visit to the next (docs/decisions/0428-a-clients-own-service-interval.md), set by
 -- ops on their page or by the technician at a service visit's close; null to follow their package.
 ALTER TABLE people ADD COLUMN service_every_days INTEGER CHECK (service_every_days BETWEEN 7 AND 90);
 

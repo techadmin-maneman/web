@@ -1,5 +1,5 @@
 // How often a client is serviced, under Next due on their hair patch card
-// (docs/decisions/0426-a-clients-own-service-interval.md): their own days set, refused outside 7 to 90, and taken off so
+// (docs/decisions/0428-a-clients-own-service-interval.md): their own days set, refused outside 7 to 90, and taken off so
 // the package's days hold again.
 
 import type { Page, Route } from "@playwright/test";

@@ -178,7 +178,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   own_patch_acceptances:
     "That a client accepts we cannot guarantee a patch we did not supply: one row a client, once for every such service, with which wording and when, and the last ask for it from a visit (ADR 0406).",
   changed_demos: "A demo made a service of the client's own hair patch: its price, once agreed (ADR 0425).",
-  appointment_add_ons: "An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0428).",
+  appointment_add_ons: "An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0430).",
   fit_sign_offs:
     "The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).",
   kit_requests:
@@ -253,16 +253,16 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   serviceable_pincodes: "Each NCR pincode, its area and city, whether and since when we serve it (ADR 0048, ADR 0061).",
   services:
     "What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).",
-  add_ons: "Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0428).",
-  add_on_visits: "The kinds of visit each add-on goes with (ADR 0428).",
-  add_on_minutes: "An add-on's minutes on one service, where they differ from its usual (ADR 0428).",
+  add_ons: "Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0430).",
+  add_on_visits: "The kinds of visit each add-on goes with (ADR 0430).",
+  add_on_minutes: "An add-on's minutes on one service, where they differ from its usual (ADR 0430).",
   packages:
     "Each package a client chooses and stays on: how often its service visit falls due and how many months its hair system is worn; its first fit, service visit and replacement are rows of `services` under its code, which its hair systems name as their product (ADR 0211).",
   sessions:
     "The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).",
   slot_claims:
     "What a hold or a visit takes of a technician's day, a row per half-slot and window, so no time is taken twice (ADR 0034, ADR 0069).",
-  slot_hold_add_ons: "Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0428).",
+  slot_hold_add_ons: "Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0430).",
   slot_holds:
     "A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).",
   slot_times: "Each change of the day's half-slot times ops set, from the day it applies; never changed (ADR 0102).",

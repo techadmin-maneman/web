@@ -1,4 +1,4 @@
-// The API's side of add-ons added on the day (src/routes/tech/jobs.add-ons.ts, docs/decisions/0428-add-ons.md): those the
+// The API's side of add-ons added on the day (src/routes/tech/jobs.add-ons.ts, docs/decisions/0430-add-ons.md): those the
 // visit under way may take and those on it, adding one, taking one off, and texting its link again. Registered after
 // ./fake-tech.ts, so it answers first.
 

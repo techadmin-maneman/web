@@ -239,7 +239,7 @@ function opensFor(db: D1Database, personId: string, type: VisitType, at: { tomor
 /**
  * The days a visit of this type may be booked on in the app, for this client: from today, a first fit from tomorrow
  * or the lead time ops set after the consultation, and a replacement from the month its hair system falls due, to the
- * horizon ops set (docs/decisions/0427-book-from-today.md). Today's starts are those Booking for today allows, from
+ * horizon ops set (docs/decisions/0429-book-from-today.md). Today's starts are those Booking for today allows, from
  * the lead time (src/domain/booking/start-offers.ts).
  */
 export async function bookableDays({

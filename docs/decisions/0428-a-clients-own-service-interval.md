@@ -1,4 +1,4 @@
-# 0426. A client's own service interval
+# 0428. A client's own service interval
 
 - Status: accepted, on the owner's approval of the drawings on 20 December 2026
 - Date: 2026-12-21

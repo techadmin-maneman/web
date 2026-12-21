@@ -1,5 +1,5 @@
 // Add-ons, dye the first (src/domain/booking/add-ons.ts, src/domain/booking/add-on-settings.ts,
-// src/routes/ops/services.add-ons.ts, docs/decisions/0428-add-ons.md): each one's usual price and minutes, a service's own
+// src/routes/ops/services.add-ons.ts, docs/decisions/0430-add-ons.md): each one's usual price and minutes, a service's own
 // where they differ, added and changed from the console and audited, and offered nowhere until it has both or once it is
 // switched off. A second add-on is added beside dye throughout. The clock is the suite's, Monday 21 September 2026.
 

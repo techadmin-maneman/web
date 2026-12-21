@@ -1,5 +1,5 @@
 // POST /api/me/add-ons/{appointment}/{code}/agree: the client agrees to an add-on the technician added at their visit
-// under way (docs/decisions/0428-add-ons.md), at the price their app showed, and its payment link then goes, as a demo
+// under way (docs/decisions/0430-add-ons.md), at the price their app showed, and its payment link then goes, as a demo
 // changed into a service is agreed to (./own-patch.ts). Pressed again, the first stands.
 
 import { z } from "@hono/zod-openapi";

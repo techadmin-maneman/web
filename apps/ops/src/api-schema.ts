@@ -35784,7 +35784,7 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
-            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md). */
+            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md). */
             add_ons: string[];
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
@@ -35960,7 +35960,7 @@ export interface components {
             list_price: components["schemas"]["FitPrice"] | null;
             /** @description The price in its parts: the hair system, the code taken off it, and the package's service visit. */
             parts: components["schemas"]["PriceParts"] | null;
-            /** @description The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0428-add-ons.md). */
+            /** @description The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0430-add-ons.md). */
             add_ons: {
                 code: string;
                 name: string;
@@ -36019,7 +36019,7 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
-            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0428-add-ons.md). */
+            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md). */
             add_ons: string[];
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
@@ -37155,7 +37155,7 @@ export interface components {
             pays: "nothing" | "credit" | "link" | "at_visit";
             /** @description The service-visit credits the client has to spend. */
             credits: number;
-            /** @description The add-ons offered with the service on the first day (docs/decisions/0428-add-ons.md): their minutes and prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes. */
+            /** @description The add-ons offered with the service on the first day (docs/decisions/0430-add-ons.md): their minutes and prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes. */
             add_ons: components["schemas"]["AddOnOffer"][];
             /** @description What a visit of this kind may make good for the client, free and with no late fee, oldest first (docs/decisions/0192-free-remakes.md). */
             owed: components["schemas"]["OwedRemake"][];

@@ -935,7 +935,7 @@ export const steps = localised({
     },
   },
   /**
-   * Add-ons added on the day (docs/decisions/0428-add-ons.md), as a demo is changed into a service: added here, agreed
+   * Add-ons added on the day (docs/decisions/0430-add-ons.md), as a demo is changed into a service: added here, agreed
    * to by the client in their app, then paid by a link of its own. Names as ops typed them.
    */
   addOns: {
@@ -1064,7 +1064,7 @@ export const steps = localised({
     nextNoteWhere: "Shown on this client’s next job.",
     alert: "Alert for every visit",
     notePlaceholder: "What should the next technician know?",
-    // At a service visit, the client's own days to their next one (docs/decisions/0426-a-clients-own-service-interval.md).
+    // At a service visit, the client's own days to their next one (docs/decisions/0428-a-clients-own-service-interval.md).
     nextService: "Next service",
     daysFromNow: "Days from now",
     /** "Mon 4 Jan. Their package’s usual." */

@@ -1,6 +1,6 @@
 // What the technician does from a closed visit (docs/decisions/0246-closed-and-sent-back.md): text a one visit's
 // payment link to the client again, three times a day at most, and suggest how to finish a visit left partly done.
-// An add-on's link (docs/decisions/0428-add-ons.md) is texted again the same way, from the visit or its close. Each is
+// An add-on's link (docs/decisions/0430-add-ons.md) is texted again the same way, from the visit or its close. Each is
 // for the technician's own visit alone.
 
 import { z } from "@hono/zod-openapi";

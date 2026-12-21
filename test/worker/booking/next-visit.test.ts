@@ -217,7 +217,7 @@ describe("what the app offers next (GET /api/me)", () => {
       window: "morning",
     });
     expect(home.prompt).toMatchObject({ kind: "next_visit", type: "replacement", due_on: "2026-09-10" });
-    // A strip asked for from before the first day bookable starts on it: today (docs/decisions/0427-book-from-today.md).
+    // A strip asked for from before the first day bookable starts on it: today (docs/decisions/0429-book-from-today.md).
     const strip = await availability("type=replacement&from=2026-09-15");
     expect(strip.days[0]?.date).toBe("2026-09-21");
   });

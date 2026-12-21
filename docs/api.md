@@ -658,7 +658,7 @@ Request body:
         "pattern": "^[a-z][a-z0-9_]*$"
       },
       "maxItems": 20,
-      "description": "The add-ons with the service of their own patch, by code (docs/decisions/0428-add-ons.md), their minutes and prices added. Only with own_patch; refused, not_bookable, where one is not offered."
+      "description": "The add-ons with the service of their own patch, by code (docs/decisions/0430-add-ons.md), their minutes and prices added. Only with own_patch; refused, not_bookable, where one is not offered."
     },
     "number_code_id": {
       "type": "string",
@@ -6645,7 +6645,7 @@ Frappe HR's webhook: employees and leave
       "items": {
         "$ref": "#/components/schemas/AddOn"
       },
-      "description": "The add-ons on offer with a service of the visitor's own patch, at their prices on the first day offered (docs/decisions/0428-add-ons.md); none for the other plans. With add_ons, each day's starts and price are for the service with those asked."
+      "description": "The add-ons on offer with a service of the visitor's own patch, at their prices on the first day offered (docs/decisions/0430-add-ons.md); none for the other plans. With add_ons, each day's starts and price are for the service with those asked."
     }
   },
   "required": [

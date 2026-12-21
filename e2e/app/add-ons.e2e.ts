@@ -1,5 +1,5 @@
 // The add-ons the technician added at the visit under way, as Home asks the client to agree to each, then to pay by its
-// own link (docs/decisions/0428-add-ons.md), copied from a changed demo's (./own-patch.e2e.ts). Home's answer is altered
+// own link (docs/decisions/0430-add-ons.md), copied from a changed demo's (./own-patch.e2e.ts). Home's answer is altered
 // on its way, as no route adds one from outside; what is agreed to, and when it is asked, is
 // test/worker/booking/add-ons-agreed.test.ts's.
 

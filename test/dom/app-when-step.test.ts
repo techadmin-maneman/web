@@ -1,5 +1,5 @@
 // The booking sheet's day and time (apps/app/src/booking/steps/WhenStep.tsx; docs/decisions/0210-booking-by-start-time.md,
-// docs/decisions/0427-book-from-today.md): the earliest open time to take at a tap, and the due day's, the days with no
+// docs/decisions/0429-book-from-today.md): the earliest open time to take at a tap, and the due day's, the days with no
 // count and the due day marked, the day's starts under its morning, afternoon and evening, today's from its first open
 // one, a taken one struck through and not to be chosen, and the time chosen saying when the technician arrives.
 

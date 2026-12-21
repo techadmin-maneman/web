@@ -10941,7 +10941,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
           "type": "null"
         }
       ],
-      "description": "At a service visit, for the close to start from (ADR 0426); null at any other, and while locked."
+      "description": "At a service visit, for the close to start from (ADR 0428); null at any other, and while locked."
     },
     "handoff": {
       "$ref": "#/components/schemas/Handoff"
@@ -13907,7 +13907,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
               "type": "null"
             }
           ],
-          "description": "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0426-a-clients-own-service-interval.md). Kept only from a service visit's close."
+          "description": "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0428-a-clients-own-service-interval.md). Kept only from a service visit's close."
         }
       },
       "required": [
@@ -13983,7 +13983,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
               "type": "null"
             }
           ],
-          "description": "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0426-a-clients-own-service-interval.md). Kept only from a service visit's close."
+          "description": "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0428-a-clients-own-service-interval.md). Kept only from a service visit's close."
         }
       },
       "required": [

@@ -560,7 +560,7 @@ export interface paths {
                          * @enum {boolean}
                          */
                         own_patch?: true;
-                        /** @description The add-ons with the service of their own patch, by code (docs/decisions/0428-add-ons.md), their minutes and prices added. Only with own_patch; refused, not_bookable, where one is not offered. */
+                        /** @description The add-ons with the service of their own patch, by code (docs/decisions/0430-add-ons.md), their minutes and prices added. Only with own_patch; refused, not_bookable, where one is not offered. */
                         add_ons?: string[];
                         /**
                          * Format: uuid
@@ -4664,7 +4664,7 @@ export interface components {
             pays_in_app: boolean;
             /** @description Whether the hold asked about still waits to be paid by its link; false with none asked about. */
             link_waits: boolean;
-            /** @description The add-ons on offer with a service of the visitor's own patch, at their prices on the first day offered (docs/decisions/0428-add-ons.md); none for the other plans. With add_ons, each day's starts and price are for the service with those asked. */
+            /** @description The add-ons on offer with a service of the visitor's own patch, at their prices on the first day offered (docs/decisions/0430-add-ons.md); none for the other plans. With add_ons, each day's starts and price are for the service with those asked. */
             add_ons: components["schemas"]["AddOn"][];
         };
         /** @description The window's hours on its day, India's clock, as ops set them (ADR 0102). */

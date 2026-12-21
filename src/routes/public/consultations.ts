@@ -158,7 +158,7 @@ const ConsultationRequestSchema = z
     own_patch: OwnPatchRequestSchema,
     add_ons: AddOnCodesSchema.optional().openapi({
       description:
-        "The add-ons with the service of their own patch, by code (docs/decisions/0428-add-ons.md), their minutes " +
+        "The add-ons with the service of their own patch, by code (docs/decisions/0430-add-ons.md), their minutes " +
         "and prices added. Only with own_patch; refused, not_bookable, where one is not offered.",
     }),
     number_code_id: NumberCodeSchema,

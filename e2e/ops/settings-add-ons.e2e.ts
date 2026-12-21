@@ -1,5 +1,5 @@
 // Settings · Services and fees: each add-on's panel, a new one added from the page's head, and the visits where its price
-// or length differ (docs/decisions/0428-add-ons.md). Its prices go to the price book as every price does; the rest to its
+// or length differ (docs/decisions/0430-add-ons.md). Its prices go to the price book as every price does; the rest to its
 // own routes (src/routes/ops/services.add-ons.ts). Until it has a price and a length, no visit can differ from it.
 
 import type { Locator, Page } from "@playwright/test";

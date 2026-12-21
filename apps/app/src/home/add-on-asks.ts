@@ -1,5 +1,5 @@
 // The add-ons the technician added at the visit under way, as Home asks the client to agree to each
-// (docs/decisions/0428-add-ons.md), and the tap that agrees: copied from the line on their own patch (./own-patch-ask.ts).
+// (docs/decisions/0430-add-ons.md), and the tap that agrees: copied from the line on their own patch (./own-patch-ask.ts).
 // Only the add-on waits for the yes, never the visit.
 
 import { focusIfLost } from "@maneman/ui/arrival";

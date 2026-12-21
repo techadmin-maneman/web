@@ -650,7 +650,7 @@ export const settings = {
     },
     /**
      * Add-ons, such as dye: each one's price, length, the visits it goes with, what it takes from the kit, whether it
-     * is offered, and the visits where its price or length differ (docs/decisions/0428-add-ons.md).
+     * is offered, and the visits where its price or length differ (docs/decisions/0430-add-ons.md).
      */
     addOns: {
       add: "Add an add-on",

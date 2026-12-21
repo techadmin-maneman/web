@@ -1,4 +1,4 @@
--- Add-ons, such as dye, added to a service visit, a first fit or a replacement (docs/decisions/0428-add-ons.md). An
+-- Add-ons, such as dye, added to a service visit, a first fit or a replacement (docs/decisions/0430-add-ons.md). An
 -- add-on's price is in the price book, as item 'add_on:<code>' under the standard tier and, where a service's differs,
 -- 'add_on:<code>:<kind>' under that service's tier; its minutes are below.
 

@@ -1,5 +1,5 @@
 // Add-ons the technician adds at a visit under way (src/domain/booking/add-ons-on-the-day.ts,
-// docs/decisions/0428-add-ons.md): what is offered and at what price to the client, the add-on added once with the
+// docs/decisions/0430-add-ons.md): what is offered and at what price to the client, the add-on added once with the
 // visit's end grown by its minutes, and the visits where none may be added. Run with two add-ons, dye and Scalp care.
 // NOW is Monday 21 September 2026, 12 noon in India. Every name, number and price here is made up.
 
