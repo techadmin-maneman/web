@@ -89,9 +89,10 @@ test("one no longer offered says so, and the list is read again", async ({ page 
     .getByRole("button", { name: copy.addOne(DYE.name) })
     .click();
   await expect(sheetOf(page, DYE)).toContainText(copy.failed.not_offered);
-  // The list read again offers it no more.
+  // The list read again offers it no more, and the keyboard goes to the screen's heading, its row being gone.
   await page.keyboard.press("Escape");
   await expect(addRow(page)).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 });
 
 test("those on the visit say where each stands, with Resend while a link is out", async ({ page }) => {
@@ -117,6 +118,49 @@ test("those on the visit say where each stands, with Resend while a link is out"
   expect(written(fake, "POST").map((write) => write.path)).toEqual([
     `POST /api/tech/jobs/${JOB_ID}/add-ons/${SCALP.code}/payment-link/resend`,
   ]);
+});
+
+test('keeps each row\'s words clear of Remove at 360 and 390, at 130% text, and "not paid" on one line', async ({
+  page,
+}) => {
+  const waiting: Added = { ...addedOf(DYE), price: 150_000 };
+  const out: Added = {
+    ...addedOf(SCALP),
+    price: 150_000,
+    agreed: true,
+    link: { url: "https://rzp.io/rzp/scalp1", sent: true, paid: false },
+  };
+  await onThePlan(page, [], [waiting, out]);
+  await expect(page.getByText(copy.waiting, { exact: false })).toBeVisible();
+  for (const width of [360, 390]) {
+    for (const zoom of ["1", "1.3"]) {
+      await page.setViewportSize({ width, height: 844 });
+      // The app's policy refuses a style tag; the property set from script is drawn as zoom draws larger text.
+      await page.evaluate((size) => {
+        document.documentElement.style.setProperty("zoom", size);
+      }, zoom);
+      for (const [addOn, words] of [
+        [waiting, copy.waiting],
+        [out, copy.notPaid],
+      ] as const) {
+        const said = `${addOn.name} at ${String(width)} px, zoom ${zoom}`;
+        const remove = page.getByRole("button", { name: copy.removeOne(addOn.name) });
+        const line = page.getByText(words, { exact: false }).filter({ visible: true }).first();
+        // The words' own right edge, as drawn: a box would not show words running out of it.
+        const right = await line.evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return Math.max(...[...range.getClientRects()].map((rect) => rect.right));
+        });
+        const removeBox = await remove.boundingBox();
+        expect(removeBox, said).not.toBeNull();
+        expect(right, said).toBeLessThanOrEqual(removeBox?.x ?? 0);
+      }
+      const notPaid = page.getByText(copy.notPaid, { exact: true });
+      const lines = await notPaid.evaluate((element) => element.getClientRects().length);
+      expect(lines, `"${copy.notPaid}" at ${String(width)} px, zoom ${zoom}`).toBe(1);
+    }
+  }
 });
 
 test("Remove asks once, saying what goes back, and Keep it sends nothing", async ({ page }) => {

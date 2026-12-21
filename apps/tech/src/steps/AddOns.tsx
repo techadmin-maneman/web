@@ -39,16 +39,26 @@ const failedOf = (answer: { readonly status: number; readonly code: string }): F
   return unreachable(answer) ? "unknown" : "not_offered";
 };
 
+/** The next visit's time where the offer would run into it; none from an API before it said so. */
+const nextOf = (offer: AddOnOffer): string | null => (typeof offer.next_at === "string" ? clock(offer.next_at) : null);
+
 /** What the client pays for it: free where a credit or code covers it all. */
 const priceOf = (price: number): string => (price === 0 ? copy.free : facts.inclGst(rupees(price)));
 
-/** The row's line with where its payment stands kept on one line: "sent · not paid" broken after "not" reads as paid. */
-function StateKept({ line, state }: { readonly line: string; readonly state: string }) {
-  if (!line.endsWith(state)) return line;
+/**
+ * The row's line, its price on one line ("Rs. 1,500 incl. GST") and, where its link is not paid, that too: "sent · not
+ * paid" broken after "not" reads as paid. Every other state breaks between its words, beside Remove at any text size.
+ */
+function LineKept({ line, state }: { readonly line: string; readonly state: string }) {
+  const at = line.lastIndexOf(state);
+  const joiner = /\s*·\s*$/u.exec(line.slice(0, at))?.[0];
+  if (at < 0 || at + state.length !== line.length || joiner === undefined) return line;
+  const price = line.slice(0, at - joiner.length);
   return (
     <>
-      {line.slice(0, line.length - state.length)}
-      <span className={own.state}>{state}</span>
+      <span className={own.kept}>{price}</span>
+      {joiner}
+      {state === copy.notPaid ? <span className={own.kept}>{state}</span> : state}
     </>
   );
 }
@@ -124,11 +134,7 @@ function AddSheet(props: {
             />
           )}
         </dl>
-        {offer.late && (
-          <ProblemCard title={copy.late(offer.next_at === null ? null : clock(offer.next_at))}>
-            {copy.lateLine(offer.next_at === null ? null : clock(offer.next_at))}
-          </ProblemCard>
-        )}
+        {offer.late && <ProblemCard title={copy.late(nextOf(offer))}>{copy.lateLine(nextOf(offer))}</ProblemCard>}
         <p className={classes(styles.body, styles.accepts)}>{copy.accepts}</p>
         {problem !== null && <InlineMessage tone="error">{copy.failed[problem]}</InlineMessage>}
         <Button variant="primary" size="action" busy={busy} onClick={props.onAdd}>
@@ -191,7 +197,7 @@ function AddedRow(props: {
     <ListRow
       icon={ICONS.tick}
       title={addOn.name}
-      meta={<StateKept line={copy.addedLine(priceOf(addOn.price), stateOf(addOn))} state={stateOf(addOn)} />}
+      meta={<LineKept line={copy.addedLine(priceOf(addOn.price), stateOf(addOn))} state={stateOf(addOn)} />}
       end={
         <span className={own.ends}>
           {mayResend(addOn) && (
@@ -283,14 +289,15 @@ export function AddOns({ job }: { readonly job: Job }) {
 
 function OnTheVisit({ job }: { readonly job: Job }) {
   const [read, readAgain] = useAddOns(job.id);
-  // Read again after a change: where the row the keyboard was on has gone with it, back to the screen's heading.
+  const [sheet, setSheet] = useState<"list" | AddOnOffer | null>(null);
+  // Read again after a change, or a sheet closed: where the row the keyboard would go back to has gone, the screen's
+  // heading takes it.
   const changed = useRef(false);
   useEffect(() => {
     if (!changed.current) return;
     changed.current = false;
     focusIfLost(document.querySelector("h1"), { preventScroll: true });
-  }, [read]);
-  const [sheet, setSheet] = useState<"list" | AddOnOffer | null>(null);
+  }, [read, sheet]);
   const [taking, setTaking] = useState<AddedAddOn | null>(null);
   const calls = useCalls(job.id, () => {
     changed.current = true;
@@ -299,6 +306,7 @@ function OnTheVisit({ job }: { readonly job: Job }) {
   // Kept while a sheet is open, so a refusal read again with nothing left stays said until it is closed.
   if (read === null || (read.offered.length === 0 && read.added.length === 0 && sheet === null)) return null;
   const close = () => {
+    changed.current = true;
     setSheet(null);
     calls.setProblem(null);
   };
