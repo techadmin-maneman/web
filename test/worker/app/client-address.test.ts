@@ -8,7 +8,7 @@ import type { App } from "../../../src/http/context.ts";
 import { visitAddress } from "../../../src/domain/visits/check-ins.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { checkIn } from "../../../src/policy/check-in.ts";
-import { aHold, aTechnician } from "../fixtures/index.ts";
+import { aHold, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request, type TestDependencies } from "../helpers.ts";
 import { ORIGIN, OLD, servedPincode } from "./client-profile-fixtures.ts";
 
@@ -125,14 +125,16 @@ describe("PATCH /api/profile/address", () => {
   });
 
   it("takes the address a visit to come waited on off the board, as the client's", async () => {
-    await env.DB.prepare(
-      `INSERT INTO appointments (id, fsm_id, person_id, type, status, window_start, window_end, service_city,
-         service_pincode, synced_at)
-       VALUES ('a1', 'a1', 'p1', 'service', 'scheduled', '2026-09-24T06:30:00.000Z', '2026-09-24T08:30:00.000Z',
-         'Gurgaon', '122018', ?1)`,
-    )
-      .bind(NOW.toISOString())
-      .run();
+    await aVisit({
+      id: "a1",
+      person_id: "p1",
+      type: "service",
+      status: "scheduled",
+      window_start: "2026-09-24T06:30:00.000Z",
+      window_end: "2026-09-24T08:30:00.000Z",
+      service_city: "Gurgaon",
+      service_pincode: "122018",
+    });
 
     expect((await send(client, "PATCH", "/api/profile/address", address)).status).toBe(200);
     const exits = await env.DB.prepare(

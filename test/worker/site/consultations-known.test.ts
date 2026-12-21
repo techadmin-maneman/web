@@ -8,7 +8,7 @@ import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { leadFromMessage } from "../../../src/domain/care/leads-from-chats.ts";
 import { stopBeforeKnown } from "../../../src/domain/messages/stop-messages.ts";
 import { fakeQueue, leaseRefused, markDatabase, NOW, request, withProof } from "../helpers.ts";
-import { aLead } from "../fixtures/index.ts";
+import { aLead, aPerson } from "../fixtures/index.ts";
 import {
   ADDRESS,
   pincode,
@@ -311,11 +311,13 @@ describe("a number the site already knows", () => {
   });
 
   it("takes the call it was owed as a lead off the board as booked, by the client", async () => {
-    await env.DB.prepare(
-      "INSERT INTO people (id, created_at, mobile_e164, name, contactable) VALUES ('p-lead', ?1, '+919810000002', 'Karan Bhatia', 1)",
-    )
-      .bind(NOW.toISOString())
-      .run();
+    await aPerson({
+      id: "p-lead",
+      created_at: NOW.toISOString(),
+      mobile_e164: "+919810000002",
+      name: "Karan Bhatia",
+      contactable: 1,
+    });
     await aLead("p-lead", { source: "form", created_at: new Date(NOW.getTime() - 5 * 60_000).toISOString() });
     expect(await (await book({ date: "2026-09-23", window: "morning" })).json()).toMatchObject({ state: "booked" });
 

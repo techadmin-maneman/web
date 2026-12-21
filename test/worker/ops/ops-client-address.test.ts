@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
+import { aVisit } from "../fixtures/index.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const UNKNOWN = "99999999-9999-4999-8999-999999999999";
@@ -170,14 +171,16 @@ describe("POST /api/clients/{id}/address", () => {
 
   // A visit to come with no address waits on the Tasks board; ops confirm it with the client on the phone.
   it("takes the visit's Address to confirm off the Tasks board", async () => {
-    await env.DB.prepare(
-      `INSERT INTO appointments (id, fsm_id, person_id, type, window_start, window_end, status, synced_at,
-         first_seen_at)
-       VALUES (?1, ?1, ?2, 'consultation', '2026-09-23T04:30:00.000Z', '2026-09-23T05:30:00.000Z', 'scheduled', ?3,
-         ?3)`,
-    )
-      .bind(VISIT, PERSON, NOW.toISOString())
-      .run();
+    await aVisit({
+      id: VISIT,
+      person_id: PERSON,
+      type: "consultation",
+      window_start: "2026-09-23T04:30:00.000Z",
+      window_end: "2026-09-23T05:30:00.000Z",
+      status: "scheduled",
+      synced_at: NOW.toISOString(),
+      first_seen_at: NOW.toISOString(),
+    });
     const groups = async () =>
       (await (await request(ops, "/api/tasks")).json<{ groups: { group: string }[] }>()).groups
         .map((g) => g.group)

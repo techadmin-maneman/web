@@ -1,7 +1,8 @@
-# 0432: Each task that leaves the board is recorded, with how and who
+# 0432. Each task that leaves the board is recorded, with how and who
 
 - Status: accepted (draft: finished in this pull request with the map of task kinds)
 - Date: 2026-12-21
+- Topic: The ops console
 - Amends [0147](0147-task-spans.md): its nightly look runs each hour and writes an exit for each span it closes.
 
 ## Context
