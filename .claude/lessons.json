@@ -3328,6 +3328,20 @@
    "added": "2026-12-21",
    "ref": "e2e/ops/ledger.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M343",
+   "class": "tests",
+   "triggers": [
+    "money",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "a fix applied on several paths (each early return that ends a record's failure) gets a test per path asserting the effect, the stored state included; a sibling path's test does not cover it",
+   "source": "PR 13 review round 2 on 006cd05ea (logic FAIL)",
+   "added": "2026-12-21",
+   "ref": "test/worker/vendors/books-sync-kept.test.ts",
+   "automate": "test"
   }
  ]
 }
