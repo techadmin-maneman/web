@@ -679,7 +679,7 @@ export const clients = {
       withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
       advance: (percent: number) => keptWhole(`Advance, ${String(percent)}%`),
       balance: "Balance",
-      byLink: (amount: string) => keptWhole(`${amount}, paid by link before the fit`),
+      byLink: (amount: string) => keptWhole(`${amount}, paid by link before the\u00a0fit`),
       openFor: "Link open for",
       hours: (hours: number) => keptWhole(`${String(hours)} ${hours === 1 ? "hour" : "hours"}`),
     },
