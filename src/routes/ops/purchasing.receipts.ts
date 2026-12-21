@@ -82,7 +82,7 @@ const receiptRoute = opsRoute({
       `invalid_request: fields names lines.N for a line not of the order or more than ${String(MAX_LABELLED)} pieces of a hair system, lines for nothing received, or rate_micro_rupees for none on an order in another currency`,
     ),
     404: errorResponse("not_found: no such order, or one delivered outside the caller's places"),
-    409: errorResponse("order_state: the order is not sent or part received"),
+    409: errorResponse("order_state: the order is not sent or part received, or moved to another place meanwhile"),
   },
 });
 

@@ -4,6 +4,7 @@
 // which never enters stock and is claimed on the supplier (./supplier-claims.ts); and what one cost landed
 // (src/policy/purchasing.ts), kept on the line and on its lot. The order moves on to part received or received.
 
+import { failedNotNullOn } from "../../lib/d1-errors.ts";
 import { MICRO_PER_PAISA, MICRO_PER_RUPEE } from "../../config/currencies.ts";
 import { landedUnitCosts } from "../../policy/purchasing.ts";
 import { auditStatement, type Written } from "../platform/audit.ts";
@@ -174,8 +175,8 @@ function receiptRow(
 /**
  * A receipt against an order sent or part received, its stock landing at the place stored on the order. Refused,
  * naming the field, for a line not of the order, nothing received at all, or an order in another currency with no
- * rupee rate; for an order past receiving; or as not found, for one delivered to a place outside `within` (null for
- * every place).
+ * rupee rate; for an order past receiving, or moved to another place while this was written; or as not found, for one
+ * delivered to a place outside `within` (null for every place).
  */
 export async function receiveOrder(
   db: D1Database,
@@ -237,19 +238,22 @@ export async function receiveOrder(
     receivedAudit(db, { poId: receipt.poId, id, lines: receipt.lines.length }, written),
     receiptRow(db, { id, receipt, rate }, written),
     ...lines,
-    // What arrived settles the order: received once every line has all it ordered, part received until then.
+    // What arrived settles the order: received once every line has all it ordered, part received until then. An order
+    // moved to another place since it was read is left with no state, which fails the batch whole.
     db
       .prepare(
         `UPDATE purchase_orders SET change_id = ?3, updated_at = ?2,
-           state = CASE WHEN EXISTS (SELECT 1 FROM po_lines WHERE po_id = ?1 AND received_quantity < quantity)
+           state = CASE WHEN COALESCE(delivery_place_id, 'central') <> ?4 THEN NULL
+             WHEN EXISTS (SELECT 1 FROM po_lines WHERE po_id = ?1 AND received_quantity < quantity)
              THEN 'part_received' ELSE 'received' END
          WHERE id = ?1 AND state IN ('sent', 'part_received')`,
       )
-      .bind(receipt.poId, written.now.toISOString(), crypto.randomUUID()),
+      .bind(receipt.poId, written.now.toISOString(), crypto.randomUUID(), order.place_id),
   ];
   try {
     await db.batch(batch);
   } catch (error) {
+    if (failedNotNullOn(error, "purchase_orders.state")) return refusal("order_state");
     // A second receipt that landed beside this one took what was owed first.
     const field = refusedField(error);
     if (field === null) throw error;
