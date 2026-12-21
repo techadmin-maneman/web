@@ -47,7 +47,7 @@ export async function spendByDay(db: D1Database, days: Days): Promise<readonly S
 export interface SourcesDay {
   readonly day: string;
   readonly channel: MarketingChannel;
-  /** The ad account's clicks; GA4's sessions, null before GA4 was read; our own site visitors. */
+  /** The ad account's clicks, Meta's on the ad's link; GA4's sessions, null before GA4 was read; our own site visitors. */
   readonly clicks: number;
   readonly sessions: number | null;
   readonly visitors: number;
@@ -58,7 +58,7 @@ export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean)
   const [clicks, sessions, visitors, ga4First] = await Promise.all([
     db
       .prepare(
-        `SELECT spent_date AS day, channel, SUM(clicks) AS n FROM ad_days
+        `SELECT spent_date AS day, channel, SUM(COALESCE(link_clicks, clicks)) AS n FROM ad_days
          WHERE spent_date >= ?1 AND spent_date < ?2 GROUP BY 1, 2`,
       )
       .bind(days.fromDate, days.toDate)

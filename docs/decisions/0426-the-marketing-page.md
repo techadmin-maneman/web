@@ -34,8 +34,8 @@ period, so neither said which ad brought which clients, nor whether the ad accou
    Analytics account and nothing else, with the scope `analytics.readonly`: Google Cloud refuses new keys for the
    project, and one reader with read access alone is no wider than two. `GA4_PROPERTY_ID` names the property, no
    secret. Without it nothing is read, and the page says GA4 is not read yet.
-6. **Whether the sources agree** sets the ad accounts' clicks, GA4's sessions and our own visits side by side per channel
-   and day. None is taken as the truth: a gap is a tag missing or a click that never loaded the page.
+6. **Whether the sources agree** sets the ad accounts' clicks (Meta's on the ad's link, as only those can reach the
+   site), GA4's sessions and our own visits side by side per channel and day. None is taken as the truth: a gap is a tag missing or a click that never loaded the page.
 7. **What holds an ad back** is named beside it, past limits kept in Settings: Google's searches missed to budget or to
    rank, Meta's ad seen too often, a weak opening, few who clicked and arrived. It names the problem and gives no advice.
 8. **Funnel keeps** its steps, revenue after the first fit and its CSV, and loses its first figures and channel table,

@@ -342,6 +342,10 @@ describe("the Marketing page's figures", () => {
       sessions: null,
       visitors: 1,
     });
+    // Meta's clicks beside the visits are those on the ad's link, not every click on the ad.
+    expect(figures.sources).toContainEqual(
+      expect.objectContaining({ day: "2026-09-16", channel: "meta_ads", clicks: 70 }),
+    );
     expect(figures.reads.find((read) => read.source === "ga4")?.set_up).toBe(false);
   });
 
