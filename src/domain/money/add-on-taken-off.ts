@@ -6,14 +6,10 @@
 
 import { PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { sha256Hex } from "../../lib/hash.ts";
-import { indiaDate } from "../../lib/india-time.ts";
 import { VISIT_UNDER_WAY } from "../booking/add-ons-on-the-day.ts";
-import { addOnsFor } from "../booking/add-ons.ts";
 import type { Asked } from "../booking/demo-to-service.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
-import { giveBack, giveBackLink, paidWithBooking, TAKEN_COLUMNS, type Taken } from "./add-on-refunds.ts";
-import { codeOnVisit } from "./discount-code-uses.ts";
-import type { Price } from "./price-book.ts";
+import { addOnsPaid, giveBack, giveBackLink, TAKEN_COLUMNS, type Taken } from "./add-on-refunds.ts";
 import { refundReceipt } from "./refunds.ts";
 
 interface StandingRow {
@@ -26,6 +22,8 @@ interface StandingRow {
   removed_at: string | null;
   window_start: string;
   service_city: string | null;
+  tier: string | null;
+  one_visit: string | null;
   /** The hair system the client chose to be fitted with, on a consultation and fit; null on any other visit. */
   fit_tier: string | null;
 }
@@ -35,7 +33,7 @@ function addOnOnVisit(db: D1Database, asked: Asked & { readonly code: string }):
   return db
     .prepare(
       `SELECT a.person_id, o.name, d.added_from, d.amount, d.amount_ex_gst, d.gst_percent, d.removed_at,
-              a.window_start, a.service_city,
+              a.window_start, a.service_city, a.tier, a.one_visit,
               CASE WHEN a.one_visit IS NOT NULL
                 THEN (SELECT f.tier FROM fit_approvals f WHERE f.appointment_id = a.id) END AS fit_tier
        FROM appointment_add_ons d
@@ -60,15 +58,13 @@ function paidWithVisit(db: D1Database, appointmentId: string): Promise<Taken | n
 }
 
 /**
- * What a booked add-on's price was when it was paid with the visit: as booked, or on a consultation and fit as owed
- * with the fit, at its price on the visit's day for the hair system the client chose (../booking/add-ons.ts).
+ * What a booked add-on was paid for with the visit, as its Books line has it (./add-on-refunds.ts): on a consultation
+ * and fit, at its price on the visit's day for the hair system the client chose.
  */
-async function bookedPrice(db: D1Database, code: string, row: StandingRow): Promise<Price> {
-  const asBooked = { amount: row.amount, amount_ex_gst: row.amount_ex_gst, gst_percent: row.gst_percent };
-  if (row.fit_tier === null) return asBooked;
-  const on = indiaDate(new Date(row.window_start));
-  const today = await addOnsFor(db, { kind: "first_fit", tier: row.fit_tier }, { on, city: row.service_city });
-  return today.find((addOn) => addOn.code === code)?.price ?? asBooked;
+async function paidForBooked(db: D1Database, appointmentId: string, code: string, row: StandingRow): Promise<number> {
+  const tier = row.one_visit === null ? row.tier : row.fit_tier;
+  const visit = { ...row, id: appointmentId, tier };
+  return (await addOnsPaid(db, visit)).find((addOn) => addOn.code === code)?.amount ?? 0;
 }
 
 /**
@@ -155,7 +151,7 @@ export async function takeOffAddOn(
   if (payment === null) return true;
   const key = (await sha256Hex(`${appointmentId}:${code}`)).slice(0, 36);
   const receipt = refundReceipt({ kind: "add_on", key });
-  const amount = paidWithBooking(await bookedPrice(db, code, row), await codeOnVisit(db, appointmentId)).amount;
+  const amount = await paidForBooked(db, appointmentId, code, row);
   await giveBack(db, deps, { payment, amount, receipt, appointmentId, personId, what }, now);
   return true;
 }

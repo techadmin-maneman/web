@@ -8,88 +8,17 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { discounted } from "../../policy/discount-codes.ts";
 import type { SoldVisit } from "../../policy/prepayment.ts";
 import type { BooksAddOnLine, BooksGst, NewBooksInvoice } from "../../providers/books/index.ts";
-import { addOnsFor } from "../booking/add-ons.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
-import { paidWithBooking } from "../money/add-on-refunds.ts";
+import { addOnsPaid, type PaidAddOn } from "../money/add-on-refunds.ts";
 import { codeOnVisit, priceAfterCode } from "../money/discount-code-uses.ts";
 import type { Price } from "../money/price-book.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 
-/** An add-on the client agreed to on the visit, at what it was sold for. Amounts in paise, GST included. */
-export interface InvoicedAddOn {
-  readonly name: string;
-  readonly amount: number;
-  readonly gst_percent: number;
-  /** Booked with the visit, so paid with it; one added at the visit is paid by a link of its own. */
-  readonly withVisit: boolean;
-  /** Booked with the visit and taken off at it, its part of the visit's payment given back: on no line. */
-  readonly takenOff: boolean;
-}
+/** An add-on the client agreed to on the visit, at what it was sold for (../money/add-on-refunds.ts). */
+export type InvoicedAddOn = PaidAddOn;
 
-interface AddOnRow {
-  readonly code: string;
-  readonly name: string;
-  readonly amount: number;
-  readonly amount_ex_gst: number;
-  readonly gst_percent: number;
-  readonly added_from: "booking" | "visit";
-  readonly taken_off: number;
-}
-
-/**
- * The add-ons the client agreed to on the visit, in the order they were added: those kept, and those booked with it
- * and taken off at it. One booked with the visit is sold at its booked price less the share a discount code in percent
- * takes, as the code took it off the whole; one booked with a consultation and fit at its price on the visit's day for
- * the hair system fitted, as the fit charged it. One added at the visit was priced with its code's share already off.
- * A credit made each nothing as it was written.
- */
-export async function addOnsToInvoice(
-  db: D1Database,
-  visit: {
-    readonly id: string;
-    readonly tier: string | null;
-    readonly window_start: string;
-    readonly service_city: string | null;
-    readonly one_visit: string | null;
-  },
-): Promise<InvoicedAddOn[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT x.add_on AS code, o.name, x.amount, x.amount_ex_gst, x.gst_percent, x.added_from,
-              x.removed_at IS NOT NULL AS taken_off
-       FROM appointment_add_ons x JOIN add_ons o ON o.code = x.add_on
-       WHERE x.appointment_id = ?1 AND x.agreed_at IS NOT NULL
-         AND (x.removed_at IS NULL OR x.added_from = 'booking')
-       ORDER BY x.added_at, o.created_at, o.code`,
-    )
-    .bind(visit.id)
-    .all<AddOnRow>();
-  if (results.length === 0) return [];
-  const withFit =
-    visit.one_visit === null || visit.tier === null
-      ? new Map<string, Price>()
-      : new Map(
-          (
-            await addOnsFor(
-              db,
-              { kind: "first_fit", tier: visit.tier },
-              { on: indiaDate(new Date(visit.window_start)), city: visit.service_city },
-            )
-          ).map((addOn) => [addOn.code, addOn.price]),
-        );
-  const code = await codeOnVisit(db, visit.id);
-  return results.map((row) => {
-    const booked = row.added_from === "booking";
-    const price = withFit.get(row.code) ?? row;
-    return {
-      name: row.name,
-      amount: booked ? paidWithBooking(price, code).amount : price.amount,
-      gst_percent: price.gst_percent,
-      withVisit: booked,
-      takenOff: row.taken_off === 1,
-    };
-  });
-}
+/** The add-ons the client agreed to on the visit, each at what it was paid for: the same figures a refund gives back. */
+export const addOnsToInvoice = addOnsPaid;
 
 /**
  * What the add-ons booked with the visit came to, which the visit's own payment holds beside its own price: those

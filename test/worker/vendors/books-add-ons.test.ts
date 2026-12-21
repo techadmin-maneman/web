@@ -134,6 +134,31 @@ describe("an add-on on a visit's invoice", () => {
     expect(invoice?.line).toMatchObject({ rate: 210_000, discount: 20_000 });
   });
 
+  it("takes what a fixed code left over from the visit off one booked with it, never selling the visit below nothing", async () => {
+    // Rs. 2,500 off before GST, more than the visit's Rs. 2,000: the visit is sold for nothing, and the Rs. 275 paid is
+    // dye's.
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
+           once_per_client, created_by, created_at)
+         VALUES ('code-1', 'GOODWILL', 'amount', 250000, 0, 1, 0, 1, 'ops@localhost', ?1)`,
+      ).bind(NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+         VALUES ('use-1', 'code-1', ?1, ?2, 'ops', 'ops@localhost', ?3)`,
+      ).bind(PERSON, VISIT, NOW.toISOString()),
+    ]);
+    await addOn(DYE, "booking");
+    await paid(27_500);
+    const books = createStubBooks();
+
+    expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+    const [invoice] = books.made.invoices;
+    expect(invoice?.addOns?.map((line) => line.rate)).toEqual([27_500]);
+    // The code's whole Rs. 2,000 before GST off the visit's Rs. 2,100: nothing.
+    expect(invoice?.line).toMatchObject({ rate: 210_000, discount: 200_000 });
+  });
+
   it("charges no tax on it while GST is off", async () => {
     await addOn(DYE, "booking");
     await paid(210_000 + DYE.price.amount);
