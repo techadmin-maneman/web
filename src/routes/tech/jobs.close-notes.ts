@@ -62,7 +62,10 @@ export async function keepCloseNotes(
     const most = serviceEveryMost((await opsInputs(c)).nextVisitDays.horizon);
     const days = notes.service_every_days === null ? null : Math.min(notes.service_every_days, most);
     writes.push(
-      ...serviceIntervalStatements(c.env.DB, { ...kept, days, surface: "tech", actor, requestId: c.var.requestId }),
+      ...serviceIntervalStatements(c.env.DB, {
+        ...{ ...kept, days, surface: "tech", actor, requestId: c.var.requestId },
+        saidAt: firstSentAt?.toISOString() ?? null,
+      }),
     );
   }
   // Marked at a demo, they are welcomed to a service of it.

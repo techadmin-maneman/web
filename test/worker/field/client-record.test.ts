@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { captureLogs, markDatabase, NOW } from "../helpers.ts";
 import { alertAtClose } from "../../../src/domain/clients/client-alerts.ts";
 import { noteAtClose } from "../../../src/domain/clients/handoff-notes.ts";
+import { serviceIntervalStatements } from "../../../src/domain/clients/service-interval.ts";
 import { MINUTE_MS } from "../../../src/lib/durations.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { uuidv7 } from "../../../apps/tech/src/store/uuidv7.ts";
@@ -221,6 +222,27 @@ describe("what a close leaves on the client's record", () => {
     ]);
     const event = await env.DB.prepare("SELECT body FROM job_events WHERE kind = 'outcome'").first<{ body: string }>();
     expect(event?.body).not.toContain("service_every");
+  });
+
+  it("keeps the days of a close sent again within the hour, unless they were changed after it reached us", async () => {
+    let now = NOW;
+    const job = await working("service", { now: () => now });
+    await job.workTo("outcome");
+    expect((await outcome(job, { outcome: "done" })).status).toBe(202);
+    const own = async () =>
+      env.DB.prepare("SELECT service_every_days AS days FROM people WHERE id = ?1").bind(PERSON).first();
+
+    now = new Date(NOW.getTime() + 5 * MINUTE_MS);
+    expect((await outcome(job, { outcome: "done", service_every_days: 20 })).status).toBe(202);
+    expect(await own()).toEqual({ days: 20 });
+
+    const opsChange = { surface: "ops", actor: { kind: "staff", id: "ops@localhost" }, requestId: "r-ops" } as const;
+    await env.DB.batch(
+      serviceIntervalStatements(env.DB, { ...opsChange, personId: PERSON, days: 30, now: new Date(now.getTime() + 1) }),
+    );
+    now = new Date(NOW.getTime() + 10 * MINUTE_MS);
+    expect((await outcome(job, { outcome: "done", service_every_days: 15 })).status).toBe(202);
+    expect(await own()).toEqual({ days: 30 });
   });
 
   it("keeps no days from any close but a service visit's", async () => {
