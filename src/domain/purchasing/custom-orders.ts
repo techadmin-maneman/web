@@ -39,6 +39,7 @@ export interface CustomOrder {
   readonly status: CustomOrderStatus;
   readonly shortUrl: string | null;
   readonly linkSentAt: string | null;
+  /** When the money came: the payment's own time, the day ops gave for one recorded by hand. */
   readonly paidAt: string | null;
   /** Null until it is paid. */
   readonly paidBy: PaidBy | null;
@@ -83,7 +84,9 @@ type OrderRow = {
 
 const ORDER_SQL = `SELECT k.id, k.number, k.person_id, k.product, k.base_width_in, k.base_length_in, k.colour,
     k.grey_percent, k.density_percent, k.note, k.supplier_id, k.supplier_price, s.currency, k.amount,
-    k.promised_on, k.state, k.short_url, k.link_sent_at, k.paid_at,
+    k.promised_on, k.state, k.short_url, k.link_sent_at,
+    COALESCE((SELECT y.captured_at FROM payments y WHERE y.razorpay_payment_id = k.razorpay_payment_id), k.paid_at)
+      AS paid_at,
     CASE WHEN k.state <> 'paid' THEN NULL WHEN k.amount = 0 THEN 'free'
       WHEN k.razorpay_payment_id LIKE 'manual:%'
         THEN (SELECT y.method FROM payments y WHERE y.razorpay_payment_id = k.razorpay_payment_id)

@@ -281,6 +281,19 @@ describe("a custom order's refund", () => {
     expect(await queued("custom_order_refunded")).toHaveLength(1);
   });
 
+  it("by hand may be dated from the day the money came, not the day it was recorded", async () => {
+    const order = await raised();
+    const daysAgo = (days: number) => indiaDate(new Date(NOW.getTime() - days * 86_400_000));
+    await env.DB.prepare("UPDATE custom_orders SET raised_at = ?2 WHERE id = ?1")
+      .bind(order.id, new Date(NOW.getTime() - 5 * 86_400_000).toISOString())
+      .run();
+    expect((await pay(order.id, { paid_on: daysAgo(3) })).status).toBe(200);
+    expect(await codeOf(await refundByHand(order.id, { refunded_on: daysAgo(4) }))).toMatchObject({
+      fields: ["refunded_on"],
+    });
+    expect((await refundByHand(order.id, { refunded_on: daysAgo(3) })).status).toBe(200);
+  });
+
   it("through Razorpay tells the client once when two presses come at the same time", async () => {
     const linked = await raised();
     const linkId =
