@@ -105,6 +105,13 @@ describe("what the step says of a full day offered", () => {
     );
   });
 
+  it("to pick another day where the day the sheet opened on comes before it", () => {
+    const fromToday = [day("2026-10-05", true), ...days];
+    expect(plain(offeredFullLine(fromToday, "2026-10-06", "2026-10-05"))).toBe(
+      "Tuesday 6 October is full. Pick another day.",
+    );
+  });
+
   it("nothing once the client has chosen some other day, or where the day offered is open", () => {
     expect(offeredFullLine([...days, day("2026-10-08", true)], "2026-10-06", "2026-10-08")).toBeNull();
     expect(offeredFullLine(days, "2026-10-07", "2026-10-07")).toBeNull();
