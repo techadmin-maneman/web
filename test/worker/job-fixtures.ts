@@ -30,6 +30,8 @@ export interface Working {
   readonly post: (path: string, body: unknown, eventId: string) => Promise<Response>;
   /** A change from the technician's phone, made with signal. */
   readonly patch: (path: string, body: unknown) => Promise<Response>;
+  /** A removal from the technician's phone, made with signal. */
+  readonly remove: (path: string) => Promise<Response>;
   /** A write from the console. */
   readonly opsPost: (path: string, body?: unknown, method?: "PATCH" | "DELETE") => Promise<Response>;
   /** A read from the console. */
@@ -122,6 +124,8 @@ export async function working(
       },
       bindings,
     );
+  const remove = (path: string) =>
+    request(tech, path, { method: "DELETE", headers: { Cookie: cookie, Origin: "https://maneman.test" } }, bindings);
   const opsPost = (path: string, body?: unknown, method: "POST" | "PATCH" | "DELETE" = "POST") =>
     request(
       ops,
@@ -151,5 +155,5 @@ export async function working(
     if (type === "first_fit" || type === "replacement") await clientSignsOff(JOB);
   };
 
-  return { tech, ops, deps, get, post, patch, opsPost, opsGet, workTo };
+  return { tech, ops, deps, get, post, patch, remove, opsPost, opsGet, workTo };
 }

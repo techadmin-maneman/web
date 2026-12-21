@@ -9,6 +9,8 @@ import { startBooking } from "../domain/booking/bookings.ts";
 import { checkoutHold } from "../domain/booking/holds.ts";
 import type { Moving } from "../domain/booking/occupancy.ts";
 import { bookableService } from "../domain/booking/bookable-service.ts";
+import { addOnMinutesOf } from "../domain/booking/add-ons.ts";
+import { bookedLength } from "../policy/visit-length.ts";
 import { oneVisitOn } from "../domain/booking/site-visit.ts";
 import { type PricedService, offeredProducts, serviceOf } from "../domain/booking/services.ts";
 import { type Price, lateFeeOn } from "../domain/money/price-book.ts";
@@ -175,12 +177,24 @@ export async function addressOutsideArea(db: D1Database, personId: string): Prom
   return !(await isServed(db, address.pincode));
 }
 
-/** A moved visit's own service, by its name as it is now, with the length the visit keeps. */
-export async function movedService(c: Context<AppEnv>, visit: ChangeableVisit) {
-  const service = await serviceOf(c.env.DB, visit.type, visit.tier);
+/**
+ * A moved visit's own service, by its name as it is now, with the length the visit keeps. A charged move books the
+ * service alone, its add-ons staying with the visit it replaces, so its new visit is that much shorter.
+ */
+export async function movedService(
+  c: Context<AppEnv>,
+  terms: { readonly visit: ChangeableVisit; readonly move: { readonly cost: string } },
+) {
+  const { visit } = terms;
+  const [service, addOnMinutes] = await Promise.all([
+    serviceOf(c.env.DB, visit.type, visit.tier),
+    terms.move.cost === "charged" ? addOnMinutesOf(c.env.DB, visit.id) : 0,
+  ]);
   // A consultation and fit names no hair system until the client chooses one at the visit.
   const name = visit.oneVisit ? ONE_VISIT_NAME : (service?.name ?? VISIT_TYPE_NAMES[visit.type]);
-  return { tier: visit.tier, name, minutes: visit.minutes };
+  const minutes =
+    addOnMinutes === 0 ? visit.minutes : bookedLength(service?.minutes ?? 0, visit.minutes - addOnMinutes);
+  return { tier: visit.tier, name, minutes };
 }
 
 /**

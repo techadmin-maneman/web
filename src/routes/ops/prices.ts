@@ -5,7 +5,6 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import {
   correctPrice,
-  PRICE_ITEMS,
   priceBook,
   priceRefusal,
   setPrice,
@@ -19,11 +18,11 @@ import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { PRICE_BOUNDS } from "../../policy/ops-settings.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
-import { PriceRowSchema } from "../schemas/prices.ts";
+import { PriceItemSchema, PriceRowSchema } from "../schemas/prices.ts";
 
 /** A price as ops set one: what it prices, the figures, and the day it applies from. */
 const PriceFields = {
-  item: z.enum(PRICE_ITEMS).openapi({ description: "A kind of visit, a hair system, or one of the two late fees." }),
+  item: PriceItemSchema,
   tier: z.string().regex(PRICE_TIER).openapi({
     description:
       "For a visit, the code of one of its kind's services; for a hair system, its stock code; for a late fee, standard.",
@@ -124,7 +123,7 @@ const withdrawPriceRoute = opsRoute({
       required: true,
       ...json(
         z
-          .object({ item: z.enum(PRICE_ITEMS), tier: z.string().regex(PRICE_TIER), valid_from: z.iso.date() })
+          .object({ item: PriceItemSchema, tier: z.string().regex(PRICE_TIER), valid_from: z.iso.date() })
           .strict()
           .openapi("PriceWithdrawal"),
       ),

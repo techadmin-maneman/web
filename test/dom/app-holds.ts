@@ -31,6 +31,7 @@ export function holdOf(over: Partial<Hold> = {}): Hold {
     moves_visit_id: null,
     credit: null,
     discount: null,
+    add_ons: [],
     ...over,
   };
 }

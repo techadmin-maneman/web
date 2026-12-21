@@ -59,21 +59,35 @@ async function oneVisitAnswered(page: Page) {
   return held;
 }
 
-test("books a consultation and fit in one visit, held for both, with nothing to pay before it", async ({ page }) => {
+/**
+ * Home with nothing booked, the consultation and fit offered beside the consultation (its `one_visit` changed by
+ * `offer`), the sheet open on Pick a visit.
+ */
+async function pickAVisit(page: Page, offer = (oneVisit: object) => oneVisit) {
   await signIn(page);
   // The client's address, which places the visit in a city: the strip's technicians are that city's.
   await saveAddress(page);
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
-  expect((me.booking as { one_visit: unknown }).one_visit).toEqual({ minutes: 120 });
-  // Home with nothing booked: the consultation and fit is offered beside the consultation.
-  const nothingBooked = { ...me, state: "nothing_booked", consultation: null, next_visit: null, prompt: null };
+  const booking = me.booking as { one_visit: object };
+  expect(booking.one_visit).toEqual({ minutes: 120, add_ons: [] });
+  const nothingBooked = {
+    ...me,
+    booking: { ...booking, one_visit: offer(booking.one_visit) },
+    state: "nothing_booked",
+    consultation: null,
+    next_visit: null,
+    prompt: null,
+  };
   await page.route("**/api/me", (route) => route.fulfill({ json: nothingBooked }));
   await profileAs(page, { reminders: true });
   await oneVisitAnswered(page);
   await page.reload();
   await page.getByRole("button", { name: appCopy.home.nothing.book }).click();
+  return page.getByRole("dialog", { name: appCopy.booking.service.title });
+}
 
-  const pick = page.getByRole("dialog", { name: appCopy.booking.service.title });
+test("books a consultation and fit in one visit, held for both, with nothing to pay before it", async ({ page }) => {
+  const pick = await pickAVisit(page);
   await expect(pick.getByRole("radio")).toHaveCount(2, { timeout: 30_000 });
   await pick.getByRole("radio", { name: new RegExp(`^${appCopy.ONE_VISIT}`) }).check();
   await pick.getByRole("button", { name: appCopy.booking.service.continue }).click();
@@ -97,4 +111,31 @@ test("books a consultation and fit in one visit, held for both, with nothing to 
   // The day booked in the navy's white: Home's card, which the sheet opens inside, draws only its own lines.
   const day = page.getByRole("dialog").getByRole("status").locator("p").first();
   await expect(day).toHaveCSS("color", "rgb(253, 253, 251)");
+});
+
+test("offers add-ons with the consultation and fit by their minutes alone, and holds the one visit with those ticked", async ({
+  page,
+}) => {
+  const addOns = [
+    { code: "dye", name: "Dye", minutes: 30 },
+    { code: "scalp_care", name: "Scalp care", minutes: 20 },
+  ];
+  const pick = await pickAVisit(page, (oneVisit) => ({ ...oneVisit, add_ons: addOns }));
+  await pick.getByRole("radio", { name: new RegExp(`^${appCopy.ONE_VISIT}`) }).check();
+  const dye = pick.getByRole("checkbox", { name: /^Dye/ });
+  await expect(dye).not.toBeChecked();
+  await expect(pick.getByRole("checkbox", { name: /^Scalp care/ })).not.toBeChecked();
+  await expect(pick).toContainText(appCopy.booking.service.addOnMinutes(30));
+  await expect(pick).toContainText(appCopy.booking.service.addOnMinutes(20));
+  // Its price is paid with the fit, and told only after the consultation, as the fit's is.
+  await expect(pick).not.toContainText("Rs.");
+  await dye.check();
+  await pick.getByRole("button", { name: appCopy.booking.service.continue }).click();
+
+  const free = page.getByRole("dialog", { name: WHEN_STEP }).locator(OPEN_DAYS);
+  await expect(free.first()).toBeAttached({ timeout: 30_000 });
+  await free.nth(Math.min((await free.count()) - 1, 1 + test.info().parallelIndex)).click();
+  const asked = page.waitForRequest((sent) => sent.method() === "POST" && sent.url().endsWith("/api/holds"));
+  await continueToPayment(page);
+  expect((await asked).postDataJSON()).toMatchObject({ type: "first_fit", one_visit: true, add_ons: ["dye"] });
 });

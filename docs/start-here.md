@@ -44,7 +44,7 @@ this map, or when the map names something that no longer exists.
   night from the drives done), `driving-report` (Reports › Driving: drives planned against taken), `packages` (each package and its figures, and when its
   visits fall due), `packages-console` (a package added, changed, ordered or deleted in the console), `client-prices`
   (a first fit priced by the hair system made to the client, and any visit's price from its parts),
-  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch)
+  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch), `add-ons` (add-ons such as dye on a visit: offered, held, booked), `add-on-settings` (adding and changing them), `add-ons-on-the-day` (those the technician adds at the visit)
 - **Rules** (`src/policy/`): `booking`, `slot-times`, `site-booking`, `moving-a-visit`, `prepayment`, `services`,
   `visit-length`, `day-plan` (where a visit can start in a technician's day), `learned-drives` (which drives are
   learned from, and the pace a day takes), `packages` (a visit's price from its
@@ -64,7 +64,7 @@ this map, or when the map names something that no longer exists.
   visit keeps up beside it),
   `no-show-notes`, `visit-story` (a visit's steps, for its drawer), `live-visit` (the technician's word and step, for the client), `visit-photo-links` (a visit's photographs with their links), `nudges` (the WhatsApp nudges to book the first fit, to review us on Google and to invite a friend), `hair-questions` (the questions before a visit, ADR 0385), `questions-token` (who answers them on the site's booked page, ADR 0395),
   `own-patch-messages` (the welcome and the nudge to those who wear their own),
-  `demo-becomes-service` (the visit's own row as its demo becomes that service)
+  `demo-becomes-service` (the visit's own row as its demo becomes that service), `add-on-grows-visit` (as an add-on is added at it)
 - **Rules** (`src/policy/`): `check-in`, `next-visit`, `follow-ups`, `one-visit`
 - **Routes** (`src/routes/`): `client/visits`, `ops/visits`, `ops/visit-changes`, `ops/visit-lost-reason`, `ops/visit-story`
 - **Screens:** `apps/app/src/visits/`, `apps/ops/src/clients/`
@@ -73,7 +73,7 @@ this map, or when the map names something that no longer exists.
 
 ### Dispatch
 
-- **Database work** (`src/domain/dispatch/`): `dispatch`, `not-begun` (a visit not begun past its arrival window, on Tasks and in alerts), `move-proposals`, `reschedule-requests` (a technician's ask that ops move a visit), `dispatch-board`, `board-drives` (the drive to each visit on the board), `day-drives` (what those and the technician's own drives are worked out from), `dispatch-landing`, `dispatch-utilisation`, `unassigned`, `technicians`, `technician-fit`, `technician-roster`,
+- **Database work** (`src/domain/dispatch/`): `dispatch`, `not-begun` (a visit not begun past its arrival window, on Tasks and in alerts), `late-for-next` (a next visit an add-on may make late, on Tasks), `move-proposals`, `reschedule-requests` (a technician's ask that ops move a visit), `dispatch-board`, `board-drives` (the drive to each visit on the board), `day-drives` (what those and the technician's own drives are worked out from), `dispatch-landing`, `dispatch-utilisation`, `unassigned`, `technicians`, `technician-fit`, `technician-roster`,
   `technician-work`, `technician-days` (a technician's own week and home), `leave`, `leave-requests` (a technician's
   ask for leave, decided on Tasks), `blackouts`, `day-route`, `nearest`
 - **Rules** (`src/policy/`): `dispatch`, `technician-work`, `start-times`, `drive-estimate`, `reach` (how far a technician goes from home)
@@ -164,7 +164,7 @@ this map, or when the map names something that no longer exists.
   (Razorpay's payouts to the bank), `custom-order-links`, `custom-order-payments` (a custom order's payment made
   outside Razorpay, recorded by ops), `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
-  system approved and paid for in the client's app before the fit, ADR 0358), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
+  system approved and paid for in the client's app before the fit, ADR 0358), `fitted-price` (what a one visit's fit costs, with any add-on booked with it), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `add-on-links` (an add-on added at the visit, as the client agrees to it, and its own link), `add-on-taken-off` (an add-on the technician takes off, its link closed or its money given back), `add-on-refunds` (an add-on's money going back under a receipt of its own, and every add-on gone with a visit that couldn't be serviced), `link-row` (a payment link's row, the visit's own or an add-on's, its alert keys and what it pays for), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
   with nothing done gives back)
 - **Rules** (`src/policy/`): `prices`, `prepayment`, `pay-by-link`, `discount-codes`, `credit-reminders`,
   `fraud-holds`
@@ -184,7 +184,7 @@ this map, or when the map names something that no longer exists.
 
 ### Clients
 
-- **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-names` (whether a client has a name yet, and one corrected), `find-clients` (part of a name or a number, as staff type it), `number-checked` (a number nobody showed to be theirs, and the record a mistyped one made), `lead-since` (since when someone is a lead, and where from), `not-a-client` (who wrote to us and is no client to be), `leads` (who is a lead, and who in Growth has them), `said-city` (the city staff set for a client), `india-cities` (every city of India, by its district), `birth-year` (the year they were born), `current-patch` (the patch they wear that we did not supply), `fit-blanks` (what a fit leaves blank that no patch can be matched without), `merged-people` (the two rows of a client merged from two records), `merged-outside` (what each had in the CRM and Books), `merged-address` (which of their two addresses is theirs), `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `own-patch` (what a client accepts before we service a patch we did not supply), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
+- **Database work** (`src/domain/clients/`): `people`, `contact-updates` (what a CRM lead is still owed), `client-list`, `client-names` (whether a client has a name yet, and one corrected), `find-clients` (part of a name or a number, as staff type it), `number-checked` (a number nobody showed to be theirs, and the record a mistyped one made), `lead-since` (since when someone is a lead, and where from), `not-a-client` (who wrote to us and is no client to be), `leads` (who is a lead, and who in Growth has them), `said-city` (the city staff set for a client), `india-cities` (every city of India, by its district), `birth-year` (the year they were born), `service-interval` (a client's own days between service visits), `current-patch` (the patch they wear that we did not supply), `fit-blanks` (what a fit leaves blank that no patch can be matched without), `merged-people` (the two rows of a client merged from two records), `merged-outside` (what each had in the CRM and Books), `merged-address` (which of their two addresses is theirs), `client-stage` (how far along a client is: lead, consulted, fitted or active), `active-clients` (each city's, package's and pincode's active clients, for Settings' tables), `client-documents` (their invoices and receipts, kept once viewed), `profile`, `fitted`, `hair-profiles`, `client-package` (the package a client is on), `worn-hair-system` (the hair system a client wears, and when its replacement opens), `own-patch` (what a client accepts before we service a patch we did not supply), `client-notes`, `staff-notes` (staff's notes on a client), `client-alerts` (what every technician reads before they start), `app-alerts` (the client's own alerts in their app, and the pushes telling it), `handoff-notes` (the note left for the next technician),
   `address-change`, `number-change`, `number-codes`, `home-prompt`, `places`, `area-names`, `service-area`, `pincode-delete` (a pincode added by mistake, deleted while nothing names it),
   `pincode-directory` (India Post's pincodes, which ops open a city from), `pincode-launches` (launches scheduled for
   a later day), `launch-runs` (those due, served by the cron on the day), `city-off` (a city switched off in Cities,
@@ -195,7 +195,7 @@ this map, or when the map names something that no longer exists.
 - **Rules** (`src/policy/`): `hair-profile`, `address-change`, `number-proof`, `client-notes`, `staff-notes`, `client-record` (the limits on alerts and handoff notes), `home-prompt`,
   `area-names` (what an area may be called, and the name a post office gives it)
 - **Vendor** (`src/providers/`): `geocode/`
-- **Routes** (`src/routes/`): `client/me`, `client/profile`, `client/notes`, `client/hair-questions`, `client/own-patch`, `public/hair-questions`, `ops/clients`, `ops/client-record`,
+- **Routes** (`src/routes/`): `client/me`, `client/profile`, `client/notes`, `client/hair-questions`, `client/own-patch`, `client/add-ons`, `public/hair-questions`, `ops/clients`, `ops/client-record`,
   `ops/client-photos`, `ops/client-consents`, `ops/client-address`, `ops/service-area`, `ops/pincode-directory`, `ops/pincode-launches`, `ops/pincode-reach`, `ops/pincode-demand`, `ops/hair-profile`, `ops/staff-notes`, `ops/client-alerts`, `ops/profile`,
   `public/number-codes`
 - **Screens:** `apps/app/src/home/`, `apps/app/src/profile/`, `apps/app/src/questions/`, `apps/ops/src/clients/`,

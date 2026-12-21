@@ -5,7 +5,9 @@
 import { PATCH_NAMES } from "../../src/config/patch-kinds.ts";
 import type { Page } from "@playwright/test";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
+import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { currentPatch as copy } from "../../apps/ops/src/content/current-patch.ts";
+import { serviceEvery } from "../../apps/ops/src/content/service-every.ts";
 import { LATEST } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { ownPatchList } from "../../apps/ops/src/content/own-patch-list.ts";
@@ -59,7 +61,9 @@ async function openToSave(page: Page, before: Current | null, after: Current): P
 const fact = (page: Page, term: string) =>
   card(page).getByText(term, { exact: true }).locator("xpath=following-sibling::*[1]");
 
-test("is the same card for one of ours, from its piece, with nothing to change", async ({ page }) => {
+test("is the same card for one of ours, from its piece, with nothing to change but how often it is serviced", async ({
+  page,
+}) => {
   await openClient(page, `/clients/${CLIENT.id}/visits`);
   await expect(card(page)).toContainText(
     [
@@ -67,7 +71,7 @@ test("is the same card for one of ours, from its piece, with nothing to change",
       ...[copy.ends, "1 Mar 2028", copy.lastService, "22 Aug 2027", copy.nextService, "21 Sep 2027"],
     ].join(""),
   );
-  await expect(card(page).getByRole("button")).toHaveCount(0);
+  await expect(card(page).getByRole("button")).toHaveAccessibleName(`${EDITING.change} ${serviceEvery.label}`);
   await expect(page.getByText(clients.ownHairPatch, { exact: true })).toHaveCount(0);
 });
 

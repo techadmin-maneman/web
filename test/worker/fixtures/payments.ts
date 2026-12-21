@@ -34,7 +34,11 @@ export const aRefund = (row: RowOf<"refunds"> & { readonly payment_id: string })
     row,
   );
 
-export const aPaymentLink = (row: RowOf<"payment_links"> & { readonly appointment_id: string }) =>
+/** A visit's own link, by `appointment_id`, or an add-on's, by `add_on_appointment_id` and `add_on`. */
+export const aPaymentLink = (
+  row: RowOf<"payment_links"> &
+    ({ readonly appointment_id: string } | { readonly add_on_appointment_id: string; readonly add_on: string }),
+) =>
   writeRow(
     "payment_links",
     {

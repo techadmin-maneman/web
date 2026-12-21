@@ -135,7 +135,7 @@ describe("a replacement", () => {
     await sold("natural", { held: false });
     await env.DB.prepare("UPDATE people SET package = 'essential' WHERE id = ?1").bind(rohit.id).run();
 
-    expect((await opensOn(rohit)).opens).toBe("2026-09-22");
+    expect((await opensOn(rohit)).opens).toBe("2026-09-21");
     expect((await opensOn(rohit, "&tier=natural")).opens).toBe("2026-10-02");
     // A replacement booked as Natural, moved: its own package, though the move names none.
     const booked = await visit(rohit.id, "replacement", "scheduled", "2026-10-05T04:30:00.000Z", IMRAN);
@@ -184,7 +184,7 @@ describe("a replacement", () => {
     )
       .bind(code, NOW.toISOString())
       .run();
-    expect((await opensOn(rohit)).opens).toBe("2026-09-22");
+    expect((await opensOn(rohit)).opens).toBe("2026-09-21");
   });
 
   it("refuses a hold before the hair system sold can be fitted, of the package named or a move's own", async () => {
@@ -237,7 +237,7 @@ describe("a replacement", () => {
     expect(held.status).toBe(422);
     expect(await held.json()).toMatchObject({ error: { code: "made_to_order" } });
     // Their own package's is made to their size, and opens as usual.
-    expect((await opensOn(rohit)).opens).toBe("2026-09-22");
+    expect((await opensOn(rohit)).opens).toBe("2026-09-21");
     expect((await holdAs("essential")).status).toBe(201);
   });
 
@@ -292,19 +292,19 @@ describe("a replacement", () => {
       firstFit: 3000000,
       spec: { baseWidthIn: 9, baseLengthIn: 10, colour: "1B", greyPercent: 0, densityPercent: 100 },
     });
-    expect((await opensOn(rohit, "&tier=natural")).opens).toBe("2026-09-22");
+    expect((await opensOn(rohit, "&tier=natural")).opens).toBe("2026-09-21");
     await profiled(rohit.id);
     await env.DB.prepare("UPDATE hair_profiles SET density_percent = NULL WHERE person_id = ?1").bind(rohit.id).run();
-    expect((await opensOn(rohit, "&tier=natural")).opens).toBe("2026-09-22");
+    expect((await opensOn(rohit, "&tier=natural")).opens).toBe("2026-09-21");
   });
 
-  it("is offered from tomorrow once its month has begun", async () => {
+  it("is offered from today once its month has begun", async () => {
     await aGenericFirstFit();
     const rohit = await client();
     await wornPiece(rohit.id, "2026-09-28");
 
     const days = await (await replacementDays(rohit)).json<{ days: { date: string }[] }>();
-    expect(days.days[0]?.date).toBe("2026-09-22");
+    expect(days.days[0]?.date).toBe("2026-09-21");
   });
 
   it("names on Home the hair system worn, when it was fitted and when its replacement opens", async () => {

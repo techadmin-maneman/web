@@ -651,6 +651,15 @@ Request body:
       ],
       "description": "true: a service of the visitor's own patch, paid for by the link the answer gives before it is booked (docs/decisions/0406-service-your-own-patch.md). Never with one_visit or a discount code."
     },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "maxItems": 20,
+      "description": "The add-ons with the service of their own patch, by code (docs/decisions/0431-add-ons.md), their minutes and prices added. Only with own_patch; refused, not_bookable, where one is not offered."
+    },
     "number_code_id": {
       "type": "string",
       "format": "uuid",
@@ -6630,13 +6639,21 @@ Frappe HR's webhook: employees and leave
     "link_waits": {
       "type": "boolean",
       "description": "Whether the hold asked about still waits to be paid by its link; false with none asked about."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOn"
+      },
+      "description": "The add-ons on offer with a service of the visitor's own patch, at their prices on the first day offered (docs/decisions/0431-add-ons.md); none for the other plans. With add_ons, each day's starts and price are for the service with those asked."
     }
   },
   "required": [
     "plan",
     "days",
     "pays_in_app",
-    "link_waits"
+    "link_waits",
+    "add_ons"
   ],
   "additionalProperties": false
 }
@@ -6689,6 +6706,62 @@ Frappe HR's webhook: employees and leave
     "time",
     "starts_at",
     "open"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AddOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "$ref": "#/components/schemas/Price"
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "minutes",
+    "price"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Price
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amount_ex_gst": {
+      "type": "integer",
+      "description": "In paise, before GST: the main figure."
+    },
+    "amount": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client pays."
+    },
+    "gst_percent": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "amount_ex_gst",
+    "amount",
+    "gst_percent"
   ],
   "additionalProperties": false
 }

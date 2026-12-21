@@ -14,6 +14,7 @@ import { letEarlierGo, ownPatchOnLink, sameAgain, type WaitingOnLink } from "./o
 import { type FormRequest, queueMessage, type Refusal } from "./public-booking.ts";
 import type { Booked, ConsultationRequest, NotBooked } from "./public-consultation.ts";
 import { siteNotice, type SiteNoticeKind } from "./site-notices.ts";
+import { addOnsKey } from "./add-ons.ts";
 
 /** A client we know by the number proved. */
 interface Known {
@@ -127,9 +128,14 @@ export async function answerKnownNumber(
   const standing =
     request.plan === "own_patch" ? await openHoldOf(form, personId) : ({ ok: true, held: null } as const);
   if (!standing.ok) return standing;
-  const { held } = standing;
+  let { held } = standing;
   if (held !== null && request.startsAt?.getTime() === held.startsAt.getTime()) {
-    return askedAgain(form, request, known, held);
+    if (held.addOns === addOnsKey(request.addOns ?? [])) return askedAgain(form, request, known, held);
+    // An add-on added or taken off at the same time: its link is for another price, and the time it holds is the one
+    // asked for, so it is let go first (docs/decisions/0431-add-ons.md).
+    const stands = await letEarlierGo(form, held.id);
+    if (stands !== null) return stands;
+    held = null;
   }
   const notBooked = await notBookedFor(form, request.plan, known, held !== null);
   if (notBooked === null) return { ok: true, state: "may_book", earlier: held?.id ?? null };

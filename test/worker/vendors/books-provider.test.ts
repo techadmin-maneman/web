@@ -305,6 +305,32 @@ describe("Books: the invoices we raise", () => {
     expect(booksCalls(calls).filter((call) => call.url.includes("/settings/taxes"))).toHaveLength(1);
   });
 
+  it("puts each add-on on a line of its own after the visit's, on no item, under its SAC and the tax of its rate", async () => {
+    const { books, calls } = zohoBooks({
+      [ZOHO_TOKEN_URL]: () => tokenIssued(),
+      [`${BOOKS_API}/settings/taxes`]: () => taxesListed(),
+      [`${BOOKS_API}/invoices`]: () => json(invoiceCreated, 201),
+    });
+    const tax = { percent: 5, intraState: true };
+    await books.createInvoice({
+      ...INVOICE,
+      line: { ...INVOICE.line, tax: { percent: 18, intraState: true } },
+      addOns: [
+        { name: "Dye", description: "Staging test visit", rate: 80_000, gstCode: "999721", tax },
+        { name: "Scalp care", description: "", rate: 50_000, gstCode: "999721", tax: null },
+      ],
+    });
+    const written = booksCalls(calls).find((call) => call.url.includes("/invoices"));
+    expect((sent(written) as { line_items: unknown[] }).line_items).toEqual([
+      { ...INVOICE_SENT.line_items[0], tax_id: "tax-gst18" },
+      {
+        ...{ name: "Dye", description: "Staging test visit", rate: 800, quantity: 1 },
+        ...{ product_type: "service", hsn_or_sac: "999721", tax_id: "tax-gst5" },
+      },
+      { name: "Scalp care", description: "", rate: 500, quantity: 1, product_type: "service", hsn_or_sac: "999721" },
+    ]);
+  });
+
   it("refuses a line whose rate Books has no tax for, raising nothing", async () => {
     const { books, calls } = zohoBooks({
       [ZOHO_TOKEN_URL]: () => tokenIssued(),

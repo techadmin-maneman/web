@@ -21,7 +21,9 @@ const ServiceInsteadSchema = z
         .object({
           minutes: z.number().int(),
           ends_at: z.iso.datetime().openapi({ description: "When it would be done, changed now." }),
-          price: z.number().int().openapi({ description: "In paise, GST included: what the client agrees to." }),
+          price: z.number().int().openapi({
+            description: "In paise, GST included: what the client agrees to; 0 with a free service visit they hold.",
+          }),
         })
         .strict(),
       z.null(),
@@ -85,8 +87,8 @@ export function registerTechServiceInstead(app: App): void {
     const asked = { technicianId: technicianOf(c).technicianId, jobId: c.req.valid("param").id, now: c.var.deps.now() };
     const offered = await serviceInsteadOf(c.env.DB, asked);
     if (!offered.ok) return c.json({ offer: null, refusal: offered.refusal }, 200);
-    const { service, endsAt } = offered.instead;
-    const offer = { minutes: service.minutes, ends_at: endsAt.toISOString(), price: service.price.amount };
+    const { service, owed, endsAt } = offered.instead;
+    const offer = { minutes: service.minutes, ends_at: endsAt.toISOString(), price: owed.amount };
     return c.json({ offer, refusal: null }, 200);
   });
 

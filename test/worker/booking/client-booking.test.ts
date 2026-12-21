@@ -50,7 +50,7 @@ describe("the working day", () => {
 });
 
 describe("GET /api/availability", () => {
-  it("offers 14 days from tomorrow, each window open where a technician is free", async () => {
+  it("offers 14 days from today, each window open where a technician is free", async () => {
     const rohit = await client();
     const answer = await request(app, "/api/availability?type=service", { headers: { Cookie: rohit.cookie } });
     expect(answer.status).toBe(200);
@@ -58,11 +58,13 @@ describe("GET /api/availability", () => {
       price: object;
       days: { date: string; windows: { window: string; open: boolean }[] }[];
     }>();
-    expect(body.price).toEqual({ amount_ex_gst: 200000, amount: 200000, gst_percent: 0 });
+    // The price on the first day, today, under the price book's row before 22 September.
+    expect(body.price).toEqual({ amount_ex_gst: 200000, amount: 210000, gst_percent: 5 });
     // Who would come is never promised.
     expect(body).not.toHaveProperty("regular");
     expect(body.days).toHaveLength(14);
-    expect(body.days[0]).toMatchObject({
+    expect(body.days[0]?.date).toBe("2026-09-21");
+    expect(body.days[1]).toMatchObject({
       date: "2026-09-22",
       price: { amount_ex_gst: 200000, amount: 200000, gst_percent: 0 },
       // Each window with its hours that day (docs/decisions/0102-window-times.md). At noon on Monday, Tuesday's
@@ -87,7 +89,8 @@ describe("GET /api/availability", () => {
     const marks = async () => {
       const answer = await request(later(0), "/api/availability?type=service", { headers: { Cookie: rohit.cookie } });
       const body = await answer.json<Marks>();
-      return { hours: body.change_notice_hours, firstTwoDays: body.days.slice(0, 2).map((day) => day.windows) };
+      // Tuesday and Wednesday, after today.
+      return { hours: body.change_notice_hours, firstTwoDays: body.days.slice(1, 3).map((day) => day.windows) };
     };
 
     await opsSet("change_notice_hours", 48);

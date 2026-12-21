@@ -1,6 +1,7 @@
 // The day and the time on it, on one screen, as the design draws them (docs/decisions/0210-booking-by-start-time.md):
-// the earliest open time to take at a tap, the days in a row that scrolls, each with how many times are left, and the
-// day's times under its morning, afternoon and evening. Who comes is never promised: a technician never takes two of
+// the earliest open time to take at a tap, and the due day's where it is open, the days in a row that scrolls from
+// today with the due day marked (docs/decisions/0430-book-from-today.md), and the day's times under its morning,
+// afternoon and evening. Who comes is never promised: a technician never takes two of
 // a client's visits in a row (docs/decisions/0111-a-technician-never-takes-two-visits-in-a-row.md).
 
 import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
@@ -11,37 +12,49 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { describedBy, Missing } from "@maneman/ui/Missing";
 import { TextButton } from "@maneman/ui/TextLink";
 import { TimeChoice } from "@maneman/ui/TimeChoice";
-import { dayClock, fullMonth, indiaClock, shortDate, weekdayDate } from "@maneman/web-kit/dates";
+import { apiNow } from "@maneman/web-kit/clock";
+import { dayClock, fullMonth, indiaClock, shortDate, todayInIndia, weekdayDate } from "@maneman/web-kit/dates";
 import { Button } from "@maneman/ui/Button";
 import type { ReactNode } from "react";
-import type { Availability } from "../../api.ts";
+import type { Availability, BookingWindow } from "../../api.ts";
 import { arrivalHours, BOOKING_WINDOW_ORDER, booking, missing, WINDOW_NAMES } from "../../content.ts";
-import { earliestOpen, isFull, offeredFullLine, openStarts, type Day } from "../days.ts";
+import { earliestOpen, firstOpenIn, isFull, offeredFullLine, type Day } from "../days.ts";
 import styles from "../booking.module.css";
 import { DAY_NAMES, Frame, type StepAt } from "./shared.tsx";
 
 const copy = booking.when;
 const MONTH_ID = "booking-month";
 
-/** A day as the strip draws it: how many of its times are left, or that it is full, which cannot be chosen. */
-function stripDate(day: Day): StripDate {
-  const left = openStarts(day);
+/** Beneath a day's figure: Full, or Due on the day the visit is due on. */
+function dayNote(day: Day, offered: string | null): string | undefined {
+  if (isFull(day)) return copy.full;
+  return day.date === offered ? copy.due : undefined;
+}
+
+/** A day as the strip draws it, read with its note: full, which cannot be chosen, or the day the visit is due on. */
+function stripDate(day: Day, offered: string | null): StripDate {
+  const note = dayNote(day, offered);
   return {
     date: day.date,
     weekday: DAY_NAMES[new Date(`${day.date}T00:00:00Z`).getUTCDay()] ?? "",
     number: String(Number(day.date.slice(8))),
-    label: left === 0 ? `${weekdayDate(day.date)}, ${copy.full}` : `${weekdayDate(day.date)}, ${copy.left(left)}`,
-    open: left > 0,
-    note: left === 0 ? copy.full : copy.left(left),
+    label: note === undefined ? weekdayDate(day.date) : `${weekdayDate(day.date)}, ${note}`,
+    open: !isFull(day),
+    note,
   };
 }
 
-/** The day's starts under its parts of the day, open or taken. */
+/** The day's starts under its parts of the day, open or taken; today's from its first open one, the rest gone. */
 function periodsOf(day: Day) {
+  const firstOpen = day.date === todayInIndia(apiNow()) ? day.starts.find((start) => start.open) : undefined;
   return BOOKING_WINDOW_ORDER.map((window) => {
     const hours = day.windows.find((each) => each.window === window);
     const inside = day.starts.filter(
-      (start) => hours !== undefined && start.time >= hours.start && start.time < hours.end,
+      (start) =>
+        hours !== undefined &&
+        start.time >= hours.start &&
+        start.time < hours.end &&
+        (firstOpen === undefined || start.starts_at >= firstOpen.starts_at),
     );
     return {
       name: WINDOW_NAMES[window],
@@ -70,21 +83,50 @@ export interface LaterDays {
   readonly onShow: () => void;
 }
 
-/** "Earliest: Tue 18 Nov, 9:30 am", taken at a tap. */
-function Earliest({ days, onChoose }: { days: readonly Day[]; onChoose: (date: string, startsAt: string) => void }) {
+/**
+ * "Earliest: Tue 18 Nov, 9:30 am", and beneath it "Due: Fri 28 Nov, 10:00 am" where the day the visit is due on is
+ * open, at its first open time in the window offered, else its first open time; each taken at a tap. Where the two
+ * are the same time, only the due one.
+ */
+function Earliest(props: {
+  days: readonly Day[];
+  offered: string | null;
+  offeredWindow: BookingWindow | null;
+  onChoose: (date: string, startsAt: string) => void;
+}) {
+  const { days, onChoose } = props;
   const earliest = earliestOpen(days);
   if (earliest === null) return null;
+  const due = days.find((day) => day.date === props.offered && !isFull(day));
+  const dueStart =
+    due === undefined
+      ? undefined
+      : (firstOpenIn(due, props.offeredWindow) ?? due.starts.find((start) => start.open)?.starts_at);
+  const same = due?.date === earliest.date && dueStart === earliest.start.starts_at;
   return (
     <ListRows className={styles.suggest}>
-      <ListRow
-        icon={GLYPHS.clock}
-        title={copy.earliest(shortDate(earliest.date), indiaClock(earliest.start.starts_at))}
-        meta={copy.tapToChoose}
-        chevron
-        onClick={() => {
-          onChoose(earliest.date, earliest.start.starts_at);
-        }}
-      />
+      {!same && (
+        <ListRow
+          icon={GLYPHS.clock}
+          title={copy.earliest(shortDate(earliest.date), indiaClock(earliest.start.starts_at))}
+          meta={copy.tapToChoose}
+          chevron
+          onClick={() => {
+            onChoose(earliest.date, earliest.start.starts_at);
+          }}
+        />
+      )}
+      {due !== undefined && dueStart !== undefined && (
+        <ListRow
+          icon={CLIENT_ICONS.calendar}
+          title={copy.dueOn(shortDate(due.date), indiaClock(dueStart))}
+          meta={copy.tapToChoose}
+          chevron
+          onClick={() => {
+            onChoose(due.date, dueStart);
+          }}
+        />
+      )}
     </ListRows>
   );
 }
@@ -141,6 +183,7 @@ function MoveNotice({ line, charged }: { line: ReactNode; charged: boolean }) {
 /** The month, the days in a row that scrolls, and the times on the day chosen. */
 function DayAndTimes(props: {
   days: readonly Day[];
+  offered: string | null;
   date: string | null;
   chosenStart: string | null;
   later: LaterDays | null;
@@ -169,7 +212,7 @@ function DayAndTimes(props: {
         scrolls
         className={styles.strip}
         labelledBy={MONTH_ID}
-        days={days.map(stripDate)}
+        days={days.map((each) => stripDate(each, props.offered))}
         chosen={props.date}
         onChoose={props.onChooseDate}
       />
@@ -186,7 +229,6 @@ function DayAndTimes(props: {
           periods={periodsOf(day)}
           chosen={props.chosenStart}
           fullWord={copy.fullyBooked}
-          openWord={copy.open}
           takenWord={copy.taken}
           onChoose={props.onChooseStart}
         />
@@ -205,8 +247,9 @@ export function WhenStep(props: {
   moveNotice: { readonly line: ReactNode; readonly charged: boolean } | null;
   /** Why the days open later than the visit's own first day: its hair system not in stock in the client's size. */
   stockNote: string | null;
-  /** The day the visit is offered on. */
+  /** The day the visit is offered on, and the window offered on it. */
   offered: string | null;
+  offeredWindow: BookingWindow | null;
   date: string | null;
   chosenStart: string | null;
   /** Null when no later day may be booked. */
@@ -247,9 +290,10 @@ export function WhenStep(props: {
         </div>
       )}
       {fullLine !== null && <p className={styles.why}>{fullLine}</p>}
-      <Earliest days={days} onChoose={props.onEarliest} />
+      <Earliest days={days} offered={props.offered} offeredWindow={props.offeredWindow} onChoose={props.onEarliest} />
       <DayAndTimes
         days={days}
+        offered={props.offered}
         date={props.date}
         chosenStart={props.chosenStart}
         later={props.later}

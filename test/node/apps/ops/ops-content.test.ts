@@ -242,3 +242,13 @@ describe("a range of days beside a title", () => {
     expect(ledger.counted("1 Nov", "15 Nov")).toBe("1 Nov to 15 Nov");
   });
 });
+
+describe("a visit an add-on differs on", () => {
+  const { kinds } = settings.services.addOns;
+  const visitName = (kind: string, name: string) => settings.services.addOns.visitName(kind, name).replace(/\s/gu, " ");
+
+  it("names its kind and its service, and the kind once where the service is named as its kind", () => {
+    expect(visitName(kinds.first_fit, "Mane Man Premium")).toBe("First fit, Mane Man Premium");
+    expect(visitName(kinds.replacement, "Replacement")).toBe("Replacement");
+  });
+});

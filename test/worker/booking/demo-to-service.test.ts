@@ -1,6 +1,7 @@
 // A demo changed, at the visit, into a service of the hair patch the client came with (src/domain/booking/demo-to-service.ts,
 // docs/decisions/0425-clients-who-wear-their-own-hair-patch.md): what is offered, the change, the client's word on our
-// care line and the price, the payment link that goes with it, and what becomes of it where the work can't be done.
+// care line and the price, the payment link that goes with it, what a discount code or a free service visit takes off
+// it, and what becomes of it where the work can't be done.
 // NOW is Monday 21 September 2026, 12 noon in India. Every name, number and price here is made up.
 
 import { env } from "cloudflare:workers";
@@ -13,6 +14,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createStubBooks } from "../../../src/providers/books/stub.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { agreeToPrice } from "../../../src/domain/money/changed-demos.ts";
+import { grantCredits } from "../../../src/domain/money/credits.ts";
 import { enterOnVisit } from "../../../src/domain/money/discount-code-visits.ts";
 import { composePaymentLink, openPayLink } from "../../../src/domain/money/pay-links.ts";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
@@ -23,8 +25,10 @@ import { createPaymentsProvider, type PaymentsProvider } from "../../../src/prov
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { createLogger } from "../../../src/log.ts";
+import { amountOff, discounted } from "../../../src/policy/discount-codes.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aVisit } from "../fixtures/index.ts";
+import { addOnsSet, DYE } from "./add-on-fixtures.ts";
 import {
   appFor,
   captureLogs,
@@ -86,9 +90,15 @@ async function theirApp() {
   const headers = { Cookie: `mm_app=${await openClientSession(PERSON)}`, Origin: "https://maneman.test" };
   return {
     home: async () =>
-      (await request(app, "/api/me", { headers })).json<{ own_patch: unknown; payments_due?: unknown[] }>(),
+      (await request(app, "/api/me", { headers })).json<{
+        own_patch: unknown;
+        payments_due?: unknown[];
+        add_ons_asked: { code: string; price: number }[];
+      }>(),
     agree: (query: string) =>
       request(app, `/api/me/own-patch/accept?wording=2026-12-20${query}`, { method: "POST", headers, body: "{}" }),
+    agreeToAddOn: (code: string, price: number) =>
+      request(app, `/api/me/add-ons/${JOB}/${code}/agree?price=${String(price)}`, { method: "POST", headers }),
   };
 }
 
@@ -99,14 +109,14 @@ const visitRow = () =>
 const links = () => env.DB.prepare("SELECT tier, amount, paid_at, cancelled_at, razorpay_link_id FROM payment_links");
 
 /** Razorpay's word that the link is paid. */
-async function paid(event = "evt-1") {
+async function paid(event = "evt-1", amount = PRICE) {
   const link = await env.DB.prepare("SELECT razorpay_link_id AS id, reference FROM payment_links").first<{
     id: string;
     reference: string;
   }>();
-  const entity = { id: link?.id, reference_id: link?.reference, status: "paid", amount: PRICE, amount_paid: PRICE };
+  const entity = { id: link?.id, reference_id: link?.reference, status: "paid", amount, amount_paid: amount };
   const payment = {
-    ...{ id: "pay_changed_1", entity: "payment", amount: PRICE, currency: "INR", status: "captured" },
+    ...{ id: "pay_changed_1", entity: "payment", amount, currency: "INR", status: "captured" },
     ...{ order_id: "order_changed_1", method: "upi", contact: "+919810000001", notes: [], created_at: 1790067435 },
   };
   const body = {
@@ -306,20 +316,6 @@ describe("the client's word", () => {
     expect(payments.made.links).toMatchObject([{ amount: PRICE }]);
   });
 
-  it("is to a price no discount code changes", async () => {
-    await env.DB.prepare(
-      `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
-         once_per_client, created_by, created_at)
-       VALUES ('code-1', 'TENOFF', 'percent', 10, 1, 1, 1, 0, 'ops@example.test', ?1)`,
-    )
-      .bind(NOW.toISOString())
-      .run();
-    await change();
-    const by = { kind: "technician", id: IMRAN } as const;
-    const entry = { visitId: JOB, text: "TENOFF", by, requestId: "r1" };
-    expect(await enterOnVisit(env.DB, entry, NOW)).toEqual({ kind: "price_settled" });
-  });
-
   it("stands where Razorpay can't make the link, which is asked for again", async () => {
     payments.createPaymentLink = () => Promise.reject(new ProviderError(503, "http_503", "Razorpay is down"));
     await change();
@@ -350,6 +346,218 @@ describe("the client's word", () => {
     const link = await links().first<{ cancelled_at: string | null; razorpay_link_id: string }>();
     expect(link?.cancelled_at).toBe(NOW.toISOString());
     expect(payments.made.cancelledLinks).toEqual([link?.razorpay_link_id]);
+  });
+});
+
+describe("a discount code or a free service visit", () => {
+  beforeEach(() => theDemo());
+
+  /** A code ops made, of `kind` and `value` (per cent, or paise before GST). */
+  const aCode = (code: string, kind: "percent" | "amount", value: number) =>
+    env.DB.prepare(
+      `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
+         once_per_client, created_by, created_at)
+       VALUES (?1, ?1, ?2, ?3, 1, 1, 1, 0, 'ops@example.test', ?4)`,
+    )
+      .bind(code, kind, value, NOW.toISOString())
+      .run();
+  const entered = (code: string) =>
+    enterOnVisit(env.DB, { visitId: JOB, text: code, by: { kind: "technician", id: IMRAN }, requestId: "r1" }, NOW);
+  /** The service's price as it was changed at, less what the code takes off before GST. */
+  const lessCode = async (off: (exGst: number) => number) => {
+    const listed = await env.DB.prepare("SELECT amount, amount_ex_gst, gst_percent FROM changed_demos").first<{
+      amount: number;
+      amount_ex_gst: number;
+      gst_percent: number;
+    }>();
+    if (listed === null) throw new Error("no changed demo");
+    return discounted(listed, off(listed.amount_ex_gst)).amount;
+  };
+  const changedOf = async (app: Awaited<ReturnType<typeof theirApp>>) =>
+    ((await app.home()).own_patch as { changed: { price: number; payment: string } }).changed;
+
+  it("entered after the change takes its share off, and the link is for what is left", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await change();
+    expect(await entered("TENOFF")).toMatchObject({ kind: "applied" });
+    const price = await lessCode((exGst) => amountOff({ kind: "percent", value: 10, cap: null }, exGst));
+    expect(price).toBeLessThan(PRICE);
+    const app = await theirApp();
+    expect(await changedOf(app)).toMatchObject({ price, payment: "no_link" });
+    expect((await card()).own_patch?.price).toBe(price);
+
+    // An app still showing the price before the code agrees to the line alone.
+    await app.agree(`&price=${String(PRICE)}`);
+    expect((await links().all()).results).toEqual([]);
+    expect((await app.agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(payments.made.links).toMatchObject([{ amount: price }]);
+    expect(await links().first()).toMatchObject({ amount: price });
+    // Agreed to, its price is settled.
+    await env.DB.prepare("UPDATE discount_code_uses SET removed_at = ?1").bind(NOW.toISOString()).run();
+    await aCode("MORE", "percent", 50);
+    expect(await entered("MORE")).toEqual({ kind: "price_settled" });
+  });
+
+  it("of a fixed amount comes off once", async () => {
+    await aCode("FLAT200", "amount", 20_000);
+    await change();
+    await entered("FLAT200");
+    const price = await lessCode(() => 20_000);
+    const app = await theirApp();
+    expect((await app.agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(payments.made.links).toMatchObject([{ amount: price }]);
+  });
+
+  it("that takes it all is agreed to with no link, and is nothing to pay at the visit", async () => {
+    await aCode("ALLOFF", "percent", 100);
+    await change();
+    await entered("ALLOFF");
+    const app = await theirApp();
+    expect(await changedOf(app)).toMatchObject({ price: 0, payment: "no_link" });
+    expect((await app.agree("&price=0")).status).toBe(204);
+    expect(await changedOf(app)).toMatchObject({ price: 0, payment: "free" });
+    expect((await links().all()).results).toEqual([]);
+    expect(payments.made.links).toEqual([]);
+    expect(await card()).toMatchObject({ own_patch: { accepted_at: NOW.toISOString(), price: 0 } });
+    expect((await card()).badge).not.toBe("pay_at_visit");
+    expect((await job.post(path("checklist"), { done: [] }, "event-service-tasks-01")).status).toBe(202);
+  });
+
+  it("held by the client makes it free, used as they agree, and given back where it can't be serviced", async () => {
+    const granted = { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW } as const;
+    await grantCredits(env.DB, granted).run();
+    expect((await offered()).offer).toMatchObject({ price: 0 });
+    expect((await change()).status).toBe(201);
+    const app = await theirApp();
+    expect(await changedOf(app)).toMatchObject({ price: 0, payment: "no_link" });
+    expect((await app.agree("&price=0")).status).toBe(204);
+    expect((await app.agree("&price=0")).status).toBe(204);
+    expect(await changedOf(app)).toMatchObject({ price: 0, payment: "free" });
+    expect(payments.made.links).toEqual([]);
+    const ledger = env.DB.prepare("SELECT kind FROM credit_ledger WHERE source_id = ?1 ORDER BY created_at, kind");
+    expect((await ledger.bind(JOB).all()).results).toEqual([{ kind: "redeem" }]);
+
+    await photographed();
+    expect((await job.post(path("outcome"), CANNOT, "event-close-01")).status).toBe(202);
+    expect((await ledger.bind(JOB).all()).results).toEqual([{ kind: "redeem" }, { kind: "restore" }]);
+  });
+
+  it("held by the client and used as they agree pays for the add-ons the technician adds after", async () => {
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    expect((await (await theirApp()).agree("&price=0")).status).toBe(204);
+
+    const { offered: onTheDay } = await (await job.get(path("add-ons"))).json<{ offered: { price: number }[] }>();
+    expect(onTheDay.map((each) => each.price)).toEqual([0, 0]);
+  });
+
+  // The technician may add one before the client has looked at the change: it is then priced as the change is paid.
+  const addedFirst = async () => {
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    expect((await job.post(path("add-ons"), { code: "dye" }, "event-add-dye")).status).toBe(201);
+  };
+  const askedOf = async (app: Awaited<ReturnType<typeof theirApp>>) => (await app.home()).add_ons_asked;
+
+  it("held by the client and used as they agree pays for an add-on the technician added before", async () => {
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
+    await addedFirst();
+    const app = await theirApp();
+    // Asked for only once the change is agreed, and not agreed to before it.
+    expect(await askedOf(app)).toEqual([]);
+    expect((await app.agreeToAddOn("dye", 80_000)).status).toBe(404);
+    expect(payments.made.links).toEqual([]);
+    expect((await app.agree("&price=0")).status).toBe(204);
+    expect(await askedOf(app)).toMatchObject([{ code: "dye", price: 0 }]);
+    expect((await app.agreeToAddOn("dye", 0)).status).toBe(204);
+    expect(payments.made.links).toEqual([]);
+  });
+
+  it("entered before the client agrees takes its share off an add-on the technician added before", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await addedFirst();
+    await entered("TENOFF");
+    const price = await lessCode((exGst) => amountOff({ kind: "percent", value: 10, cap: null }, exGst));
+    const app = await theirApp();
+    expect((await app.agree(`&price=${String(price)}`)).status).toBe(204);
+    const dye = discounted(DYE.price, amountOff({ kind: "percent", value: 10, cap: null }, DYE.price.amount_ex_gst));
+    expect(await askedOf(app)).toMatchObject([{ code: "dye", price: dye.amount }]);
+  });
+
+  // An add-on keeps the price it was added at: a code already on the visit then took its share once, and a credit makes
+  // it free, whether or not it is still offered.
+  const dyeRow = () =>
+    env.DB.prepare("SELECT amount FROM appointment_add_ons WHERE appointment_id = ?1 AND add_on = 'dye'")
+      .bind(JOB)
+      .first<number>("amount");
+  const switchedOff = () => env.DB.prepare("UPDATE add_ons SET offered = 0 WHERE code = 'dye'").run();
+
+  it("entered before an add-on was added takes its share off it once, though it is no longer offered", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    await entered("TENOFF");
+    expect((await job.post(path("add-ons"), { code: "dye" }, "event-add-dye")).status).toBe(201);
+    // Added an hour after the code went on, as the suite's one clock cannot show.
+    const anHourOn = new Date(NOW.getTime() + 3_600_000).toISOString();
+    await env.DB.prepare("UPDATE appointment_add_ons SET added_at = ?1 WHERE add_on = 'dye'").bind(anHourOn).run();
+    const once = discounted(DYE.price, amountOff({ kind: "percent", value: 10, cap: null }, DYE.price.amount_ex_gst));
+    expect(await dyeRow()).toBe(once.amount);
+    await switchedOff();
+    const price = await lessCode((exGst) => amountOff({ kind: "percent", value: 10, cap: null }, exGst));
+    expect((await (await theirApp()).agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(await dyeRow()).toBe(once.amount);
+  });
+
+  it("taken off and entered again after an add-on was added under it takes no second share", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    await entered("TENOFF");
+    expect((await job.post(path("add-ons"), { code: "dye" }, "event-add-dye")).status).toBe(201);
+    const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000).toISOString();
+    // Added an hour after the code went on; the code taken off at two hours and entered again at three.
+    await env.DB.prepare("UPDATE appointment_add_ons SET added_at = ?1 WHERE add_on = 'dye'").bind(later(1)).run();
+    await env.DB.prepare("UPDATE discount_code_uses SET removed_at = ?1").bind(later(2)).run();
+    await env.DB.prepare(
+      `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+       SELECT 'use-again', code_id, person_id, appointment_id, given_by, given_by_id, ?1 FROM discount_code_uses`,
+    )
+      .bind(later(3))
+      .run();
+    const once = discounted(DYE.price, amountOff({ kind: "percent", value: 10, cap: null }, DYE.price.amount_ex_gst));
+    const price = await lessCode((exGst) => amountOff({ kind: "percent", value: 10, cap: null }, exGst));
+    expect((await (await theirApp()).agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(await dyeRow()).toBe(once.amount);
+  });
+
+  it("held by the client makes an add-on added before free, though it is no longer offered", async () => {
+    await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
+    await addedFirst();
+    await switchedOff();
+    expect((await (await theirApp()).agree("&price=0")).status).toBe(204);
+    expect(await dyeRow()).toBe(0);
+  });
+
+  it("goes to Books with the code taken off once", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await change();
+    await entered("TENOFF");
+    const price = await lessCode((exGst) => amountOff({ kind: "percent", value: 10, cap: null }, exGst));
+    await (await theirApp()).agree(`&price=${String(price)}`);
+    expect((await paid("evt-1", price)).status).toBe(200);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB),
+      env.DB.prepare("UPDATE services SET books_item_id = 'item-own' WHERE tier = 'own_patch'"),
+    ]);
+    const { books, raise, record } = booksPass();
+    expect(await raise()).toMatchObject({ raised: 1, issued: 1 });
+    await record();
+    expect(books.made.applied).toEqual([expect.objectContaining({ amount: price })]);
+    // Its line is the price it was changed at, less the code once: what was paid.
+    const sold = books.made.invoices.map(({ line }) => line.rate - line.discount);
+    expect(sold).toEqual([price]);
   });
 });
 

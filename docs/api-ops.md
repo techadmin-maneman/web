@@ -3431,7 +3431,7 @@ Request body:
 }
 ```
 
-**422**: not_bookable: the day, the kind or the service cannot be booked; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking
+**422**: not_bookable: the day, the kind or the service cannot be booked, or an add-on asked where it is not offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking
 
 ```json
 {
@@ -34841,6 +34841,393 @@ Offer a retired service again, or take back a retirement still to come
 }
 ```
 
+### POST /api/add-ons
+
+A new add-on, offered, with its first price from today
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/NewAddOn"
+}
+```
+
+**200**: Every service as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/OpsServices"
+}
+```
+
+**400**: invalid_request: fields names the box refused
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no add-on has that code, or it does not go with that service
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### PATCH /api/add-ons/{code}
+
+An add-on changed, from now on. A visit held or booked before keeps what it was booked with
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/AddOnChange"
+}
+```
+
+**200**: Every service as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/OpsServices"
+}
+```
+
+**400**: invalid_request: fields names the box refused
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no add-on has that code, or it does not go with that service
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/add-ons/{code}/services/{kind}/{tier}/minutes
+
+How long an add-on adds to one service, from now on; null to take the add-on's own again
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/AddOnServiceMinutes"
+}
+```
+
+**200**: Every service as it now stands
+
+```json
+{
+  "$ref": "#/components/schemas/OpsServices"
+}
+```
+
+**400**: invalid_request: fields names the box refused
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no add-on has that code, or it does not go with that service
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/packages
 
 Every package with its hair systems, service visit and replacement, and every price each has had
@@ -36263,6 +36650,135 @@ Request body:
 ```
 
 **400**: invalid_request: fields names birth_year for one before 1940, or of somebody under 18
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required: no Access identity; not_permitted: the caller's roles do not reach this route, or it asks a member of staff and the caller is a service token
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client within the caller's cities, or they were erased
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/clients/{id}/service-every
+
+Set a client's own days between service visits, or follow their package again
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientServiceEvery"
+}
+```
+
+**200**: How often they are serviced now
+
+```json
+{
+  "$ref": "#/components/schemas/ServiceEvery"
+}
+```
+
+**400**: invalid_request: fields names days for fewer than 7 or more than 90
 
 ```json
 {
@@ -49113,6 +49629,9 @@ Request body:
       ],
       "description": "Ours, which they wear; null until we fit them."
     },
+    "service_every": {
+      "$ref": "#/components/schemas/ServiceEvery"
+    },
     "credits": {
       "anyOf": [
         {
@@ -49352,6 +49871,7 @@ Request body:
     "birth_year",
     "current_patch",
     "our_patch",
+    "service_every",
     "credits",
     "visits",
     "payments",
@@ -49854,6 +50374,41 @@ Request body:
 }
 ```
 
+### ServiceEvery
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "own": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their own days between service visits, 7 to most; null to follow their package."
+    },
+    "package": {
+      "type": "integer",
+      "description": "Their package's days, which they follow while own is null."
+    },
+    "most": {
+      "type": "integer",
+      "description": "The most their own may be: 90, or how far ahead clients may book."
+    }
+  },
+  "required": [
+    "own",
+    "package",
+    "most"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### CreditOrigin
 
 ```json
@@ -49986,6 +50541,13 @@ Request body:
     "not_home": {
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -50377,6 +50939,7 @@ Request body:
     "service",
     "status",
     "not_home",
+    "add_ons",
     "stage",
     "prepaid",
     "technician",
@@ -50759,6 +51322,30 @@ Request body:
       ],
       "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
     },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/FitPrice"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "price"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md)."
+    },
     "code": {
       "anyOf": [
         {
@@ -50783,6 +51370,7 @@ Request body:
     "price",
     "list_price",
     "parts",
+    "add_ons",
     "code"
   ],
   "additionalProperties": false
@@ -50949,6 +51537,13 @@ Request body:
     "not_home": {
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -51167,6 +51762,7 @@ Request body:
     "service",
     "status",
     "not_home",
+    "add_ons",
     "stage",
     "prepaid",
     "technician",
@@ -52759,6 +53355,7 @@ Request body:
             "move_unanswered",
             "reschedule_request",
             "visit_not_begun",
+            "late_for_next_visit",
             "visit_left_open",
             "unassigned_visit",
             "recall_call",
@@ -55856,6 +56453,13 @@ Request body:
       "type": "integer",
       "description": "The service-visit credits the client has to spend."
     },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOnOffer"
+      },
+      "description": "The add-ons offered with the service on the first day (docs/decisions/0431-add-ons.md): their minutes and prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes."
+    },
     "owed": {
       "type": "array",
       "items": {
@@ -55934,6 +56538,7 @@ Request body:
     "recommended",
     "pays",
     "credits",
+    "add_ons",
     "owed",
     "days"
   ],
@@ -56022,6 +56627,35 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "The service the windows are for: the one asked; for a first fit, else the client's recommended one; else the standard one."
+}
+```
+
+### AddOnOffer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "$ref": "#/components/schemas/VisitPrice"
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "minutes",
+    "price"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -56329,6 +56963,15 @@ Request body:
       "minLength": 1,
       "maxLength": 40,
       "description": "A discount code the client gave."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "maxItems": 20,
+      "description": "The add-ons with the visit, by code, from availability's `add_ons`: their minutes and prices added; a one visit's are paid with its fit."
     },
     "name": {
       "type": "string",
@@ -68708,6 +69351,7 @@ Request body:
         "lead.owner",
         "client.city",
         "client.birth_year",
+        "client.service_every",
         "client.heard_from",
         "client.link_tag",
         "client.link_untag",
@@ -68785,6 +69429,9 @@ Request body:
         "service.reorder",
         "service.retire",
         "service.restore",
+        "add_on.add",
+        "add_on.change",
+        "add_on.visit_minutes",
         "package.add",
         "package.change",
         "package.reorder",
@@ -72128,6 +72775,7 @@ Request body:
               "move_unanswered",
               "reschedule_request",
               "visit_not_begun",
+              "late_for_next_visit",
               "visit_left_open",
               "unassigned_visit",
               "recall_call",
@@ -72252,6 +72900,7 @@ Request body:
         "move_unanswered",
         "reschedule_request",
         "visit_not_begun",
+        "late_for_next_visit",
         "visit_left_open",
         "unassigned_visit",
         "recall_call",
@@ -73162,6 +73811,44 @@ Request body:
         "kind",
         "starts_at",
         "technician"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "late_for_next_visit"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement"
+          ]
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "technician": {
+          "type": "string"
+        },
+        "minutes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "group",
+        "kind",
+        "starts_at",
+        "technician",
+        "minutes"
       ],
       "additionalProperties": false
     },
@@ -76407,16 +77094,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement"
-      ]
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string"
@@ -76461,17 +77157,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement"
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
       ],
-      "description": "A kind of visit, a hair system, or one of the two late fees."
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string",
@@ -76512,17 +77216,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement"
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
       ],
-      "description": "A kind of visit, a hair system, or one of the two late fees."
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string",
@@ -76569,16 +77281,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement"
-      ]
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string",
@@ -77018,16 +77739,25 @@ Request body:
       "type": "string"
     },
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement"
-      ]
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string"
@@ -77149,16 +77879,25 @@ Request body:
   "type": "object",
   "properties": {
     "item": {
-      "type": "string",
-      "enum": [
-        "consultation",
-        "first_fit",
-        "service",
-        "replacement",
-        "hair_system",
-        "late_fee_first_fit",
-        "late_fee_replacement"
-      ]
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "consultation",
+            "first_fit",
+            "service",
+            "replacement",
+            "hair_system",
+            "late_fee_first_fit",
+            "late_fee_replacement"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^add_on:[a-z][a-z0-9_]*(:(first_fit|service|replacement))?$"
+        }
+      ],
+      "description": "A kind of visit, a hair system, one of the two late fees, or an add-on (add_on:<code>[:<kind>])."
     },
     "tier": {
       "type": "string",
@@ -77844,6 +78583,39 @@ Request body:
       },
       "description": "The two late fees, each one figure for its kind of visit, with every price it has had."
     },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/OpsAddOn"
+      },
+      "description": "Every add-on, in the order ops added them."
+    },
+    "kit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The consumables an add-on may take one of from the kit: those still offered, by name."
+    },
+    "min_add_on_minutes": {
+      "type": "integer"
+    },
+    "max_add_on_minutes": {
+      "type": "integer"
+    },
     "min_minutes": {
       "type": "integer"
     },
@@ -77866,6 +78638,10 @@ Request body:
     "kinds",
     "services",
     "late_fees",
+    "add_ons",
+    "kit",
+    "min_add_on_minutes",
+    "max_add_on_minutes",
     "min_minutes",
     "max_minutes",
     "max_description",
@@ -77959,6 +78735,137 @@ Request body:
     "updated_by",
     "updated_at",
     "prices"
+  ],
+  "additionalProperties": false
+}
+```
+
+### OpsAddOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Made from its name when it was added; never changed."
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How long it usually adds to a visit; null until ops set it, and it is offered nowhere till then."
+    },
+    "goes_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "first_fit",
+          "service",
+          "replacement"
+        ]
+      },
+      "description": "The kinds of visit it may be added to, in their order."
+    },
+    "consumable": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What each takes one of from the technician's kit; null for nothing."
+    },
+    "offered": {
+      "type": "boolean",
+      "description": "False once switched off: offered no more, never deleted."
+    },
+    "prices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/Price"
+      },
+      "description": "Its usual prices (add_on:<code>, standard tier), newest first."
+    },
+    "visits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "first_fit",
+              "service",
+              "replacement"
+            ]
+          },
+          "tier": {
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How long it adds to this service, where that differs from its own; null to take its own."
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Price"
+            },
+            "description": "This service's own prices for it (add_on:<code>:<kind>, under its tier); newest first."
+          }
+        },
+        "required": [
+          "kind",
+          "tier",
+          "minutes",
+          "prices"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Each service it goes with whose minutes or price differ from its own."
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "minutes",
+    "goes_with",
+    "consumable",
+    "offered",
+    "prices",
+    "visits"
   ],
   "additionalProperties": false
 }
@@ -78092,6 +78999,123 @@ Request body:
   },
   "required": [
     "from"
+  ],
+  "additionalProperties": false
+}
+```
+
+### NewAddOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "amount": {
+      "type": "integer",
+      "description": "In paise, GST included."
+    },
+    "gst_percent": {
+      "type": "integer"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "goes_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "first_fit",
+          "service",
+          "replacement"
+        ]
+      }
+    },
+    "consumable": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A consumable's code; null for none."
+    }
+  },
+  "required": [
+    "name",
+    "amount",
+    "gst_percent",
+    "minutes",
+    "goes_with",
+    "consumable"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AddOnChange
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "type": "integer"
+    },
+    "goes_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "first_fit",
+          "service",
+          "replacement"
+        ]
+      }
+    },
+    "consumable": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "offered": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+### AddOnServiceMinutes
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "minutes"
   ],
   "additionalProperties": false
 }
@@ -78607,6 +79631,31 @@ Request body:
   },
   "required": [
     "birth_year"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientServiceEvery
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "days": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their own days between service visits, 7 to most; null to follow their package."
+    }
+  },
+  "required": [
+    "days"
   ],
   "additionalProperties": false
 }

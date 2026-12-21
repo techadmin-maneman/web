@@ -46,6 +46,35 @@ export const WindowHoursSchema = z
   .object({ start: TIME, end: TIME })
   .strict()
   .openapi("WindowHours", { description: "The window's hours on its day, India's clock, as ops set them (ADR 0102)." });
+/** An add-on on a visit, such as dye: its code and name, how long it adds and what it costs (docs/decisions/0431-add-ons.md). */
+export const AddOnSchema = z
+  .object({ code: z.string(), name: z.string(), minutes: z.number().int(), price: PriceSchema })
+  .strict()
+  .openapi("AddOn");
+
+/** The most add-ons one visit may be asked with. */
+const MOST_ADD_ONS = 20;
+
+/** The add-ons asked for with a visit, by code, each once. */
+export const AddOnCodesSchema = z
+  .array(z.string().regex(/^[a-z][a-z0-9_]*$/))
+  .max(MOST_ADD_ONS)
+  .refine((codes) => new Set(codes).size === codes.length, { message: "each add-on once" });
+
+/** The add-ons asked for in a query, by code, comma-separated: "dye,scalp_care"; as many as a hold takes, each once. */
+export const AddOnsQuery = z
+  .string()
+  // Codes are made up to 40 letters long (src/domain/booking/add-on-settings.ts), each with its comma.
+  .max(MOST_ADD_ONS * 41)
+  .regex(/^[a-z][a-z0-9_]*(,[a-z][a-z0-9_]*)*$/)
+  .transform((codes) => codes.split(","))
+  .pipe(AddOnCodesSchema)
+  .optional()
+  .openapi({
+    type: "string",
+    description: "The add-ons asked with the visit, by code, comma-separated: each start has room for them too.",
+  });
+
 /** A service as a booking names it: its code within its kind, its name, and how long it takes. */
 export const ServiceSchema = z
   .object({
@@ -137,6 +166,11 @@ export const HoldSchema = z
         z.null(),
       ])
       .openapi({ description: "The discount code entered on it (docs/decisions/0108-discount-codes.md); else null." }),
+    add_ons: z.array(AddOnSchema).openapi({
+      description:
+        "The add-ons held with it (docs/decisions/0431-add-ons.md), each its part of service.minutes and price, " +
+        "which are the whole.",
+    }),
   })
   .strict()
   .openapi("Hold");
@@ -193,6 +227,11 @@ export const BookingOfferSchema = z
             parts: z.union([PricePartsSchema, z.null()]).openapi({
               description: "A first fit's and a replacement's price in its parts; null for any other visit.",
             }),
+            add_ons: z.array(AddOnSchema).openapi({
+              description:
+                "The add-ons on offer with it, at their prices tomorrow (docs/decisions/0431-add-ons.md); none for a " +
+                "demo, or while none has a price and minutes.",
+            }),
           })
           .strict()
           .openapi("OfferedService"),
@@ -204,7 +243,18 @@ export const BookingOfferSchema = z
       }),
     one_visit: z
       .union([
-        z.object({ minutes: z.number().int().openapi({ description: "How long it is held: both visits'." }) }).strict(),
+        z
+          .object({
+            minutes: z.number().int().openapi({ description: "How long it is held: both visits'." }),
+            add_ons: z
+              .array(z.object({ code: z.string(), name: z.string(), minutes: z.number().int() }).strict())
+              .openapi({
+                description:
+                  "The add-ons offered with it (docs/decisions/0431-add-ons.md), by their minutes: no price before " +
+                  "the consultation, as theirs are paid with the fit.",
+              }),
+          })
+          .strict(),
         z.null(),
       ])
       .openapi({

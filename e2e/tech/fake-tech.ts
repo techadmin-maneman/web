@@ -120,6 +120,7 @@ export interface Fake {
   /** Whether the demo may become a service of the client's own hair patch (ADR 0425). */
   mayBeService: boolean;
   currentPatch: Card["current_patch"];
+  serviceEvery?: Card["service_every"];
   /** How the visit is paid; null for the fixture's own. */
   badge: Card["badge"] | null;
   /** The fit's sign-off as it stands; none asked for until a test gives one. */
@@ -447,6 +448,7 @@ export async function fakeTech(page: Page, empty = false, on: Page | BrowserCont
       ownPatch: fake.ownPatch,
       mayBeService: fake.mayBeService,
       currentPatch: fake.currentPatch,
+      serviceEvery: fake.serviceEvery,
       badge: fake.badge,
       signOff: fake.signOff,
       kitHairSystems: fake.kitHairSystems,

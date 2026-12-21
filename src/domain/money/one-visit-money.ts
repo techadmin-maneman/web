@@ -109,20 +109,30 @@ interface OwedRow {
   short_url: string | null;
   tier: string;
   product: string | null;
+  add_on_name: string | null;
+}
+
+function productOf(row: OwedRow): string {
+  if (row.add_on_name !== null) return row.add_on_name;
+  return row.tier === OWN_PATCH_TIER && row.product !== null ? row.product : hairSystemName(row.product ?? undefined);
 }
 
 /**
- * The client's payment links not yet paid, the oldest first. One for a service of their own hair patch is on that
- * visit's card while it is under way (../clients/own-patch.ts).
+ * The client's payment links not yet paid, the oldest first. One for a service of their own hair patch, or for an
+ * add-on agreed on the day, is on Home's card while its visit is under way (../clients/own-patch.ts, ./add-on-links.ts).
  */
 export async function owedPayments(db: D1Database, personId: string): Promise<OwedPayment[]> {
   const { results } = await db
     .prepare(
-      `SELECT l.appointment_id, a.window_start, l.amount, l.short_url, l.tier, s.name AS product
-       FROM appointments a JOIN payment_links l ON l.appointment_id = a.id
+      `SELECT coalesce(l.appointment_id, l.add_on_appointment_id) AS appointment_id, a.window_start, l.amount,
+         l.short_url, l.tier, s.name AS product,
+         o.name AS add_on_name
+       FROM appointments a JOIN payment_links l ON (l.appointment_id = a.id OR l.add_on_appointment_id = a.id)
        LEFT JOIN services s ON s.kind = ${LINK_KIND} AND s.tier = l.tier
+       LEFT JOIN add_ons o ON o.code = l.add_on
        WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.window_start IS NOT NULL AND l.paid_at IS NULL
-         AND l.cancelled_at IS NULL AND NOT (l.tier = '${OWN_PATCH_TIER}' AND ${statusIn("a.status", VISIT_LIVE)})
+         AND l.cancelled_at IS NULL
+         AND NOT ((l.tier = '${OWN_PATCH_TIER}' OR l.add_on IS NOT NULL) AND ${statusIn("a.status", VISIT_LIVE)})
        ORDER BY l.created_at`,
     )
     .bind(personId)
@@ -131,8 +141,7 @@ export async function owedPayments(db: D1Database, personId: string): Promise<Ow
     visit_id: row.appointment_id,
     date: indiaDate(new Date(row.window_start)),
     amount: row.amount,
-    product:
-      row.tier === OWN_PATCH_TIER && row.product !== null ? row.product : hairSystemName(row.product ?? undefined),
+    product: productOf(row),
     url: row.short_url,
   }));
 }

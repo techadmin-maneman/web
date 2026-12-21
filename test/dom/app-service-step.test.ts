@@ -11,8 +11,10 @@ import {
   ServiceStep,
   type Recommended,
   type SheetService,
+  wantedOf,
 } from "../../apps/app/src/booking/steps/ServiceStep.tsx";
-import { home, missing, pricesIncludeGst } from "../../apps/app/src/content.ts";
+import { booking, home, missing, pricesIncludeGst } from "../../apps/app/src/content.ts";
+import { keptWhole } from "../../packages/web-kit/kept-whole.ts";
 import { plain } from "../node/front-ends/plain-text.ts";
 
 const withGst = (rupees: number) => ({
@@ -23,20 +25,34 @@ const withGst = (rupees: number) => ({
 const price = withGst(26_200);
 const parts = { hair_system: withGst(25_000), service_visit: withGst(1_200) };
 const SERVICES: OfferedService[] = [
-  { type: "first_fit", tier: "essential", name: "Essential", description: null, minutes: 180, price, parts },
-  { type: "first_fit", tier: "premium", name: "Premium", description: null, minutes: 180, price, parts },
+  {
+    type: "first_fit",
+    tier: "essential",
+    name: "Essential",
+    description: null,
+    minutes: 180,
+    price,
+    parts,
+    add_ons: [],
+  },
+  { type: "first_fit", tier: "premium", name: "Premium", description: null, minutes: 180, price, parts, add_ons: [] },
 ];
 
-const page = (recommended?: Recommended, services: readonly SheetService[] = SERVICES) => {
+const page = (
+  recommended?: Recommended,
+  services: readonly SheetService[] = SERVICES,
+  chosen: { readonly service: SheetService; readonly ticked: readonly string[] } | null = null,
+) => {
   const page = document.createElement("div");
   page.innerHTML = renderToStaticMarkup(
     createElement(ServiceStep, {
       step: { at: 1, of: 2 },
       onClose: () => undefined,
       services,
-      chosen: null,
+      chosen: chosen?.service ?? null,
       recommended,
       onChoose: () => undefined,
+      addOns: { ticked: chosen?.ticked ?? [], onChange: () => undefined },
       onNext: () => undefined,
     }),
   );
@@ -83,8 +99,9 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
       minutes: 60,
       price: free,
       parts: null,
+      add_ons: [],
     };
-    const shown = page(undefined, [consultation, oneVisitService({ minutes: 120 })]);
+    const shown = page(undefined, [consultation, oneVisitService({ minutes: 120, add_ons: [] })]);
     expect([...shown.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual(["Demo"]);
     const [alone, both] = [...shown.querySelectorAll("label")].map((label) => label.textContent);
     expect(alone).toContain("Free");
@@ -94,5 +111,50 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
     expect(shown.textContent).not.toContain(pricesIncludeGst);
     // Nothing chosen yet: Continue waits for a visit, the step's own word.
     expect(shown.textContent).toContain(missing.pickVisit);
+  });
+});
+
+describe("add-ons under the visit chosen (docs/decisions/0431-add-ons.md)", () => {
+  const addOns = [
+    { code: "dye", name: "Dye", minutes: 30, price: withGst(800) },
+    { code: "scalp_care", name: "Scalp care", minutes: 20, price: withGst(500) },
+  ];
+  const [essential, premium] = SERVICES as [OfferedService, OfferedService];
+  const boxOf = (shown: HTMLElement, name: string) =>
+    [...shown.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((box) =>
+      box.closest("label")?.textContent.startsWith(name),
+    );
+
+  it("are offered once a visit offered with them is chosen, each with its minutes and price, unticked", () => {
+    const withAddOns = { ...essential, add_ons: addOns };
+    expect(boxOf(page(undefined, [withAddOns, premium]), "Dye")).toBeUndefined();
+    const shown = page(undefined, [withAddOns, premium], { service: withAddOns, ticked: [] });
+    expect(shown.textContent).toContain(booking.service.addToVisit);
+    expect(boxOf(shown, "Dye")?.closest("label")?.textContent).toBe(
+      `Dye${booking.service.addOnMinutes(30)}${keptWhole("Rs. 800")}`,
+    );
+    expect(boxOf(shown, "Scalp care")?.closest("label")?.textContent).toBe(
+      `Scalp care${booking.service.addOnMinutes(20)}${keptWhole("Rs. 500")}`,
+    );
+    expect(boxOf(shown, "Dye")?.checked).toBe(false);
+    const ticked = page(undefined, [withAddOns, premium], { service: withAddOns, ticked: ["scalp_care"] });
+    expect(boxOf(ticked, "Dye")?.checked).toBe(false);
+    expect(boxOf(ticked, "Scalp care")?.checked).toBe(true);
+  });
+
+  it("are not offered with a visit that has none", () => {
+    const shown = page(undefined, [{ ...essential, add_ons: addOns }, premium], { service: premium, ticked: ["dye"] });
+    expect(shown.textContent).not.toContain(booking.service.addToVisit);
+    expect(boxOf(shown, "Dye")).toBeUndefined();
+  });
+
+  it("send only those ticked that the visit offers", () => {
+    const withAddOns = { ...essential, add_ons: addOns };
+    expect(wantedOf(withAddOns, ["scalp_care", "gone"])).toEqual({
+      type: "first_fit",
+      tier: "essential",
+      addOns: ["scalp_care"],
+    });
+    expect(wantedOf(premium, ["dye"])).toEqual({ type: "first_fit", tier: "premium" });
   });
 });

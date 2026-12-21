@@ -310,12 +310,13 @@ function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, control
       return found === undefined ? null : { ...found, status: issuedOrDraft(found.id) };
     },
     // A draft's total is its rate, GST included, less its discount with the line's GST added, as Books works out a
-    // discount taken before tax off an inclusive line.
+    // discount taken before tax off an inclusive line, and each add-on's rate.
     async createInvoice(invoice) {
       await controls.check("createInvoice");
       made.invoices.push(invoice);
       const id = `stub-invoice-${crypto.randomUUID()}`;
-      const total = invoice.line.rate - withGst(invoice.line.discount, invoice.line.tax?.percent ?? 0);
+      const addOns = (invoice.addOns ?? []).reduce((sum, addOn) => sum + addOn.rate, 0);
+      const total = invoice.line.rate - withGst(invoice.line.discount, invoice.line.tax?.percent ?? 0) + addOns;
       const number = `INV-${String(made.invoices.length).padStart(6, "0")}`;
       const raised = {
         id,
