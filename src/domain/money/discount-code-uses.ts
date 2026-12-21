@@ -51,8 +51,8 @@ export const unpaidHold = (hold: string): string =>
 
 /**
  * A visit, `visit` naming its ID in the query, while its price may change: not invoiced, not paid for, no payment link
- * made for it, and not a demo changed into a service, whose client agrees to the price it was changed at. A refunded
- * payment was a payment. A one visit closed with the client fitted has its price fixed by
+ * made for it, and not a demo changed into a service its client has agreed to the price of. A refunded payment was a
+ * payment. A one visit closed with the client fitted has its price fixed by
  * the close, though a code that left nothing to pay made no link.
  */
 export const openVisit = (visit: string): string =>
@@ -62,7 +62,8 @@ export const openVisit = (visit: string): string =>
    AND NOT EXISTS (SELECT 1 FROM payments paid WHERE paid.appointment_id = ${visit} AND paid.kind = 'visit'
      AND ${statusIn("paid.status", PAYMENT_TAKEN)})
    AND NOT EXISTS (SELECT 1 FROM payment_links link WHERE link.appointment_id = ${visit} AND link.add_on IS NULL)
-   AND NOT EXISTS (SELECT 1 FROM changed_demos changed WHERE changed.appointment_id = ${visit})`;
+   AND NOT EXISTS (SELECT 1 FROM changed_demos changed WHERE changed.appointment_id = ${visit}
+     AND changed.agreed_at IS NOT NULL)`;
 
 // ---------------------------------------------------------------------------
 // Whether a code applies, and the use that records it

@@ -16,7 +16,7 @@
 // each as one of the services ops offer.
 
 import { lookToShow } from "../../domain/try-on/refused-looks.ts";
-import { ownPatchAsked } from "../../domain/clients/own-patch.ts";
+import { ownPatchAsked } from "../../domain/money/changed-demos.ts";
 import { addOnsAsked } from "../../domain/money/add-on-links.ts";
 import { usageMeasured } from "../../domain/analytics/usage-choice.ts";
 import { usageKeyOf } from "../../http/usage-key.ts";

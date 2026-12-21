@@ -9,7 +9,8 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { cardStepsFor, SIGN_OFF_STEP, type CardStep, type JobEventKind } from "../../policy/in-job-steps.ts";
 import { signOffOf, type SignOff } from "./sign-offs.ts";
 import { fitApprovalOf, type FitApproval } from "../money/fit-approvals.ts";
-import { ownPatchOf, type OwnPatchAcceptance } from "../clients/own-patch.ts";
+import type { OwnPatchAcceptance } from "../clients/own-patch.ts";
+import { ownPatchOf } from "../money/changed-demos.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { noShowWaitEnds, type Waits } from "../../policy/no-show.ts";
 import { unlocked } from "../../policy/job-visibility.ts";
@@ -206,7 +207,7 @@ async function ownPatchPartOf(
   now: Date,
 ): Promise<{ own_patch: OwnPatchAcceptance | null; payment_link?: JobPaymentLink | null }> {
   if (!isOwnPatch(row.type, row.tier)) return { own_patch: null };
-  const standing = await ownPatchOf(db, { personId: row.person_id, appointmentId: row.id });
+  const standing = await ownPatchOf(db, { personId: row.person_id, appointmentId: row.id, now });
   if (standing.price === null) return { own_patch: standing };
   return { own_patch: standing, payment_link: await paymentLinkOf(db, row.id, now) };
 }

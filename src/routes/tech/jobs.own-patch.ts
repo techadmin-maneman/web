@@ -5,6 +5,7 @@
 import { z } from "@hono/zod-openapi";
 import { jobChangesSince } from "../../domain/field/job-events.ts";
 import { askOwnPatch } from "../../domain/clients/own-patch.ts";
+import { ownPatchOf } from "../../domain/money/changed-demos.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
@@ -41,12 +42,8 @@ export function registerTechOwnPatch(app: App): void {
     const superseding = await jobChangesSince(c.env.DB, job, technicianOf(c).technicianId, null);
     if (superseding.changed.length > 0) return c.json(refusalOf(c, superseded(superseding)), 409);
     if (await hasClosed(c, job.id)) return refuse(c, "already_closed");
-    const standing = await askOwnPatch(c.env.DB, {
-      personId: job.personId,
-      appointmentId: job.id,
-      eventId: c.req.valid("header")["x-client-event-id"],
-      now: c.var.deps.now(),
-    });
-    return c.json(standing, 200);
+    const visit = { personId: job.personId, appointmentId: job.id, now: c.var.deps.now() };
+    await askOwnPatch(c.env.DB, { ...visit, eventId: c.req.valid("header")["x-client-event-id"] });
+    return c.json(await ownPatchOf(c.env.DB, visit), 200);
   });
 }

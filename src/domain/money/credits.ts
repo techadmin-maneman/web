@@ -3,6 +3,7 @@
 // adjust names the grant it draws on, so credits are spent oldest grant first, and a grant's remaining visits
 // are its own plus everything drawn on it. Ops put a balance right by hand with adjustCredits.
 
+import { statusIn, VISIT_LIVE } from "../../config/statuses.ts";
 import { creditExpiry } from "../../policy/referral-reward.ts";
 import type { RemedyReason } from "../../policy/remedies.ts";
 import { auditStatement, type AuditEntry } from "../platform/audit.ts";
@@ -244,6 +245,30 @@ export function redeemCreditForBooking(
        ON CONFLICT DO NOTHING`,
     )
     .bind(booking.personId, booking.madeAt, crypto.randomUUID(), booking.holdId, now.toISOString());
+}
+
+/**
+ * One credit for a demo changed into a service, as the client agrees to it with a free service visit they hold
+ * (./changed-demos.ts), from the grant that expires soonest: written only while the change still waits for their word,
+ * at the price it was changed at, on their live visit. Once for the visit (credit_ledger_one_use), and nothing where they
+ * have none left as it writes.
+ */
+export function redeemCreditForChange(
+  db: D1Database,
+  change: { readonly personId: string; readonly appointmentId: string; readonly listed: number; readonly now: Date },
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO credit_ledger (id, person_id, kind, visits, grant_id, source_kind, source_id, created_at)
+       SELECT ?3, ?1, 'redeem', -1, soonest.id, 'appointment', ?4, ?2
+       FROM credit_ledger soonest
+       WHERE soonest.id = (${NEXT_GRANT})
+         AND EXISTS (SELECT 1 FROM changed_demos c JOIN appointments a ON a.id = c.appointment_id
+         WHERE c.appointment_id = ?4 AND c.agreed_at IS NULL AND c.amount = ?5 AND a.person_id = ?1
+           AND a.deleted_at IS NULL AND ${statusIn("a.status", VISIT_LIVE)})
+       ON CONFLICT DO NOTHING`,
+    )
+    .bind(change.personId, change.now.toISOString(), crypto.randomUUID(), change.appointmentId, change.listed);
 }
 
 /** Whether a credit was redeemed for the visit. */
