@@ -107,6 +107,16 @@ describe("what each ops route asks of its caller", () => {
     );
   });
 
+  it("asks Money MANAGE of a custom order's refund, and of recording its payment or its refund by hand", () => {
+    for (const route of [
+      "POST /api/custom-orders/{id}/refund",
+      "POST /api/custom-orders/{id}/payment",
+      "POST /api/custom-orders/{id}/refund-by-hand",
+    ] as const) {
+      expect(ROUTE_NEEDS[route], route).toEqual({ area: "money", level: "manage", ownPlaces: true });
+    }
+  });
+
   it("gives the price book to Money, while changing a service stays Settings · Prices'", () => {
     expect(ROUTE_NEEDS["GET /api/services"]).toEqual({ area: "money", level: "view", ownPlaces: true });
     expect(ROUTE_NEEDS["POST /api/services"]).toEqual({ area: "settings_prices", level: "manage" });

@@ -19,6 +19,9 @@ const FAILURES_BEFORE_ALERT = 6;
 /** As long as a source, medium or campaign is kept. */
 const NAME_MAX = 120;
 
+/** Rows written by one statement, as one JSON list: GA4 gives a few thousand for 30 days. */
+const ROWS_A_STATEMENT = 500;
+
 const KEY = "site_sessions:ga4";
 
 interface SiteSessionsDeps {
@@ -51,25 +54,30 @@ export async function readSiteSessions(
     return;
   }
   const readAt = now.toISOString();
+  const rows = answer.rows.map((row) => ({
+    day: row.day,
+    source: row.source.slice(0, NAME_MAX),
+    medium: row.medium.slice(0, NAME_MAX),
+    campaign: row.campaign.slice(0, NAME_MAX),
+    sessions: row.sessions,
+    engaged: row.engaged,
+  }));
+  const chunks = Array.from({ length: Math.ceil(rows.length / ROWS_A_STATEMENT) }, (_, at) =>
+    rows.slice(at * ROWS_A_STATEMENT, (at + 1) * ROWS_A_STATEMENT),
+  );
   await db.batch([
     db.prepare("DELETE FROM site_session_days WHERE session_date BETWEEN ?1 AND ?2").bind(range.from, range.to),
-    ...answer.rows.map((row) =>
+    ...chunks.map((chunk) =>
       db
         .prepare(
           `INSERT INTO site_session_days (session_date, source, medium, campaign, sessions, engaged_sessions, read_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+           SELECT value ->> '$.day', value ->> '$.source', value ->> '$.medium', value ->> '$.campaign',
+             value ->> '$.sessions', value ->> '$.engaged', ?2
+           FROM json_each(?1) WHERE true
            ON CONFLICT (session_date, source, medium, campaign) DO UPDATE SET
              sessions = sessions + excluded.sessions, engaged_sessions = engaged_sessions + excluded.engaged_sessions`,
         )
-        .bind(
-          row.day,
-          row.source.slice(0, NAME_MAX),
-          row.medium.slice(0, NAME_MAX),
-          row.campaign.slice(0, NAME_MAX),
-          row.sessions,
-          row.engaged,
-          readAt,
-        ),
+        .bind(JSON.stringify(chunk), readAt),
     ),
   ]);
   await deps.resolveAlert(KEY);

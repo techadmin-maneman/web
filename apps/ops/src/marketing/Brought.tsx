@@ -18,7 +18,7 @@ import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
 import { tables as sorts } from "@maneman/ui/words";
-import { useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { COLS, COUNTS, GROUPS, VIEW_COLS, VIEW_IDS, isTotal, type Col, type Level, type ViewId } from "./figures.ts";
@@ -73,8 +73,18 @@ function useBrought(money: boolean) {
 type Brought = ReturnType<typeof useBrought>;
 
 function Chooser({ b, then }: { b: Brought; then: string | null }) {
+  const box = useRef<HTMLDivElement>(null);
+  const why = useId();
+  // The one column left showing, whose box is off so it cannot go: the foot says why.
+  const last = b.cols.length === 1 ? (b.cols[0]?.id ?? null) : null;
+  const shown = b.changed || last !== null;
+  // The foot comes as a box is ticked, below a window's edge when the chooser runs past it: the chooser is brought into
+  // view, as the kit brings a refusal (packages/ui/Refusal.tsx).
+  useEffect(() => {
+    if (shown) box.current?.scrollIntoView({ block: "nearest" });
+  }, [shown, last]);
   return (
-    <div className={s.chooser}>
+    <div ref={box} className={s.chooser}>
       {then !== null && (
         <div className={s.compare}>
           <span id="compare">{copy.brought.compare(then)}</span>
@@ -97,7 +107,8 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
                   key={c.id}
                   label={labelOf(c)}
                   checked={b.ids.includes(c.id)}
-                  disabled={b.cols.length === 1 && b.cols[0]?.id === c.id}
+                  disabled={last === c.id}
+                  aria-describedby={last === c.id ? why : undefined}
                   onChange={() => {
                     b.toggle(c.id);
                   }}
@@ -106,11 +117,28 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
           </Fieldset>
         ))}
       </div>
-      <div className={s.chooserFoot}>
-        <TextButton compact tone="muted" disabled={!b.changed} onClick={b.reset}>
-          {copy.brought.reset}
-        </TextButton>
-      </div>
+      {shown && (
+        <div className={s.chooserFoot}>
+          {last !== null && (
+            <p className={s.lastColumn} id={why}>
+              {copy.brought.lastColumn}
+            </p>
+          )}
+          {b.changed && (
+            <TextButton
+              compact
+              tone="muted"
+              onClick={() => {
+                b.reset();
+                // The button goes with what it undid: the focus moves to the first column's box, not to the page.
+                box.current?.querySelector<HTMLInputElement>("input[type='checkbox']")?.focus();
+              }}
+            >
+              {copy.brought.reset}
+            </TextButton>
+          )}
+        </div>
+      )}
     </div>
   );
 }

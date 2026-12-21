@@ -2,6 +2,8 @@
 // stock code is (./stock-match.ts). Ops raise one from the client's page with its supplier, the supplier's price, what
 // the client pays and the date the supplier promised; the client pays it in full by a payment link
 // (src/domain/money/custom-order-links.ts); only then is it ordered, on a purchase order of its own (./custom-order-po.ts).
+// A client whose first fit is paid pays nothing for it: the order is raised paid, at 0, and ordered at once
+// (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 
 import { drawnNumbers, freshNumber } from "../../lib/references.ts";
 import { latestFits } from "../clients/hair-profiles.ts";
@@ -10,9 +12,13 @@ import { MATCHED_FIELDS } from "../inventory/stock-match.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { resolveAlertStatement } from "../platform/alerts.ts";
+import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
 
 /** Where an order stands, as ops and the client read it: its own state, and its purchase order's once paid. */
 type CustomOrderStatus = "awaiting_payment" | "paid" | "ordered" | "arrived" | "refunded" | "cancelled";
+
+/** How a paid order was paid: free with the client's fit, through its Razorpay link, or by hand in the way recorded. */
+type PaidBy = "free" | "razorpay" | "upi" | "bank_transfer" | "cash";
 
 export interface CustomOrder {
   readonly id: string;
@@ -34,6 +40,8 @@ export interface CustomOrder {
   readonly shortUrl: string | null;
   readonly linkSentAt: string | null;
   readonly paidAt: string | null;
+  /** Null until it is paid. */
+  readonly paidBy: PaidBy | null;
   readonly poNumber: number | null;
   /** Its purchase order's ID, to open it on Purchasing; null until it is paid. */
   readonly poId: string | null;
@@ -63,6 +71,7 @@ type OrderRow = {
   short_url: string | null;
   link_sent_at: string | null;
   paid_at: string | null;
+  paid_by: PaidBy | null;
   po_number: number | null;
   po_id: string | null;
   po_state: string | null;
@@ -74,7 +83,12 @@ type OrderRow = {
 
 const ORDER_SQL = `SELECT k.id, k.number, k.person_id, k.product, k.base_width_in, k.base_length_in, k.colour,
     k.grey_percent, k.density_percent, k.note, k.supplier_id, k.supplier_price, s.currency, k.amount,
-    k.promised_on, k.state, k.short_url, k.link_sent_at, k.paid_at, o.number AS po_number, o.id AS po_id,
+    k.promised_on, k.state, k.short_url, k.link_sent_at, k.paid_at,
+    CASE WHEN k.state <> 'paid' THEN NULL WHEN k.amount = 0 THEN 'free'
+      WHEN k.razorpay_payment_id LIKE 'manual:%'
+        THEN (SELECT y.method FROM payments y WHERE y.razorpay_payment_id = k.razorpay_payment_id)
+      ELSE 'razorpay' END AS paid_by,
+    o.number AS po_number, o.id AS po_id,
     o.state AS po_state, k.refunded_at, k.refund_reason, k.raised_at,
     (SELECT COALESCE(sp.name, t.name, u.place) FROM stock_units u INDEXED BY stock_units_reserved
        LEFT JOIN stock_places sp ON sp.id = u.place LEFT JOIN technicians t ON t.id = u.place
@@ -108,6 +122,7 @@ const orderOf = (row: OrderRow): CustomOrder => ({
   shortUrl: row.short_url,
   linkSentAt: row.link_sent_at,
   paidAt: row.paid_at,
+  paidBy: row.paid_by,
   poNumber: row.po_number,
   poId: row.po_id,
   pieceAt: row.piece_at,
@@ -146,14 +161,36 @@ export async function specReady(db: D1Database, personId: string): Promise<boole
 }
 
 /**
- * A custom order raised to the client's latest profile, awaiting payment. Refused, naming the field, for a profile
- * missing any part of the spec, or a supplier retired or gone.
+ * When the client's first fit was paid, or null where they have no paid first fit: a first-fit visit not cancelled
+ * whose visit payment is held, or a one visit whose fit they paid for in the app
+ * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A fit waived by a code is not paid.
+ */
+export async function paidFirstFit(db: D1Database, personId: string): Promise<string | null> {
+  return db
+    .prepare(
+      `SELECT MIN(at) AS at FROM (
+         SELECT COALESCE(y.captured_at, y.created_at) AS at FROM appointments a
+         JOIN payments y ON y.appointment_id = a.id AND y.kind = 'visit' AND ${statusIn("y.status", PAYMENT_HELD)}
+         WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled' AND a.type = 'first_fit'
+         UNION ALL
+         SELECT COALESCE(f.paid_at, f.updated_at) FROM appointments a
+         JOIN fit_approvals f ON f.appointment_id = a.id AND f.state = 'paid'
+         WHERE a.person_id = ?1 AND a.deleted_at IS NULL AND a.status <> 'cancelled')`,
+    )
+    .bind(personId)
+    .first<string | null>("at");
+}
+
+/**
+ * A custom order raised to the client's latest profile: awaiting payment, or, for a client with a paid first fit, paid
+ * at 0 whatever amount was asked. Refused, naming the field, for a profile missing any part of the spec, a supplier
+ * retired or gone, or an amount of 0 for a client who pays.
  */
 export async function raiseCustomOrder(
   db: D1Database,
   raised: NewCustomOrder,
   written: Written,
-): Promise<{ readonly ok: true; readonly id: string } | Refusal<"invalid_request">> {
+): Promise<{ readonly ok: true; readonly id: string; readonly free: boolean } | Refusal<"invalid_request">> {
   const spec = (await latestFits(db, [raised.personId])).get(raised.personId);
   if (spec === undefined || MATCHED_FIELDS.some((field) => spec[field] === null))
     return refusal("invalid_request", ["profile"]);
@@ -162,16 +199,19 @@ export async function raiseCustomOrder(
     .bind(raised.supplierId)
     .first();
   if (supplier === null) return refusal("invalid_request", ["supplier_id"]);
+  const free = (await paidFirstFit(db, raised.personId)) !== null;
+  if (!free && raised.amount === 0) return refusal("invalid_request", ["amount"]);
+  const amount = free ? 0 : raised.amount;
   const id = crypto.randomUUID();
   const at = written.now.toISOString();
   await db.batch([
     db
       .prepare(
         `INSERT INTO custom_orders (id, number, person_id, product, base_width_in, base_length_in, colour, grey_percent,
-           density_percent, note, supplier_id, supplier_price, amount, promised_on, state, raised_by, raised_at,
-           updated_at)
+           density_percent, note, supplier_id, supplier_price, amount, promised_on, state, paid_at, raised_by,
+           raised_at, updated_at)
          SELECT ?1, ${freshNumber("custom_orders", "?16")}, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13,
-           'awaiting_payment', ?14, ?15, ?15`,
+           ?17, CASE WHEN ?17 = 'paid' THEN ?15 END, ?14, ?15, ?15`,
       )
       .bind(
         id,
@@ -185,11 +225,12 @@ export async function raiseCustomOrder(
         raised.note,
         raised.supplierId,
         raised.supplierPrice,
-        raised.amount,
+        amount,
         raised.promisedOn,
         written.actor.id,
         at,
         drawnNumbers(),
+        free ? "paid" : "awaiting_payment",
       ),
     auditStatement(
       db,
@@ -199,12 +240,12 @@ export async function raiseCustomOrder(
         action: "custom_order.raise",
         subject: { kind: "client", id: raised.personId },
         requestId: written.requestId,
-        detail: { custom_order: id, amount: raised.amount },
+        detail: { custom_order: id, amount, free },
       },
       written.now,
     ),
   ]);
-  return { ok: true, id };
+  return { ok: true, id, free };
 }
 
 /** A custom order not yet paid, cancelled. Whether it was: a paid one is refunded instead, never cancelled. */

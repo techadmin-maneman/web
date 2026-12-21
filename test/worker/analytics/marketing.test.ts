@@ -7,6 +7,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { sourcesByDay } from "../../../src/domain/analytics/marketing-sources.ts";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { aPerson } from "../fixtures/index.ts";
@@ -222,6 +223,7 @@ interface Answer {
   }[];
   spend_days: { day: string; google_ads: number; meta_ads: number; leads: number; booked: number }[];
   sources: { day: string; channel: string; clicks: number; sessions: number | null; visitors: number }[];
+  meta_places_failing: boolean;
   reads: { source: string; set_up: boolean; failing: boolean }[];
   limits: Record<string, number>;
 }
@@ -252,6 +254,47 @@ describe("the Marketing page's figures", () => {
     expect(google.now).toMatchObject({ spend: 55_000, views: 1_000, clicks: 50, leads: 1, fits: 1 });
     expect(google.before.spend).toBe(20_000);
     expect(figures.before).toEqual({ from: "2026-09-07", to: "2026-09-13" });
+  });
+
+  it("draws no unsplit line for a paisa an ad-day of rounding", async () => {
+    await env.DB.prepare("UPDATE spend_entries SET amount = 30001 WHERE account_campaign_id = 'm-1'").run();
+    const [campaign] = channel(await marketing(), "meta_ads").rows;
+    expect(campaign?.rows.map((row) => [row.kind, row.now.spend])).toEqual([["ad", 30_000]]);
+  });
+
+  it("counts no ad's spend on a day whose campaign's entry was taken away", async () => {
+    await env.DB.prepare(
+      `UPDATE spend_entries SET removed_at = ?1, removed_by = 'growth@maneman.test'
+       WHERE account_campaign_id = 'g-1' AND spent_date = '2026-09-15'`,
+    )
+      .bind(READ)
+      .run();
+    const google = channel(await marketing(), "google_ads");
+    expect(google.now).toMatchObject({ spend: 0, views: 0, clicks: 0 });
+  });
+
+  it("names a campaign with no spend in the days by the name its ad account last gave it", async () => {
+    await writeRow(
+      "ads",
+      { read_at: READ },
+      { channel: "meta_ads", ad_id: "3001", account_campaign_id: "m-2", name: "Office party", ad_group: null },
+    );
+    const entry = { channel: "meta_ads", month: "2026-08", account_campaign_id: "m-2", amount: 10_000 };
+    await aSpend({ ...entry, spent_date: "2026-08-01", campaign: "Summer looks" });
+    await aSpend({ ...entry, spent_date: "2026-08-20", campaign: "Autumn looks" });
+    await aLead("2026-09-18T06:00:00.000Z", "meta_ads", { utm_content: "3001" });
+    const campaign = channel(await marketing(), "meta_ads").rows.find((row) => row.id === "campaign:m-2");
+    expect(campaign?.name).toBe("Autumn looks");
+    expect(campaign?.now).toMatchObject({ leads: 1, spend: 0 });
+  });
+
+  it("refuses days whose first comes after their last, for the figures and the people alike", async () => {
+    const app = appFor("local", fakeDependencies(), {}, "ops");
+    for (const path of ["/api/growth/marketing?", "/api/growth/marketing/people?row=meta_ads&step=leads&"]) {
+      const answer = await request(app, `${path}from=2026-09-20&to=2026-09-14`);
+      expect(answer.status).toBe(400);
+      expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["from"] } });
+    }
   });
 
   it("matches an ad by its ID or its name, and keeps the people no ad matched on a line of their own", async () => {
@@ -300,7 +343,40 @@ describe("the Marketing page's figures", () => {
       sessions: null,
       visitors: 1,
     });
+    // Meta's clicks beside the visits are those on the ad's link, not every click on the ad.
+    expect(figures.sources).toContainEqual(
+      expect.objectContaining({ day: "2026-09-16", channel: "meta_ads", clicks: 70 }),
+    );
     expect(figures.reads.find((read) => read.source === "ga4")?.set_up).toBe(false);
+  });
+
+  it("gives GA4 no count, not a count of none, for the days before its first day kept", async () => {
+    await writeRow(
+      "site_session_days",
+      { read_at: READ },
+      {
+        session_date: "2026-09-16",
+        source: "google",
+        medium: "cpc",
+        campaign: "delhi",
+        sessions: 7,
+        engaged_sessions: 3,
+      },
+    );
+    const days = {
+      since: "2026-09-13T18:30:00.000Z",
+      until: "2026-09-20T18:30:00.000Z",
+      fromDate: "2026-09-14",
+      toDate: "2026-09-21",
+    };
+    const sources = await sourcesByDay(env.DB, days, true);
+    expect(sources.map((day) => [day.day, day.channel, day.sessions])).toEqual([
+      ["2026-09-18", "google_ads", 0],
+      ["2026-09-17", "meta_ads", 0],
+      ["2026-09-16", "google_ads", 7],
+      ["2026-09-16", "meta_ads", 0],
+      ["2026-09-15", "google_ads", null],
+    ]);
   });
 
   it.each([
@@ -318,6 +394,19 @@ describe("the Marketing page's figures", () => {
       .run();
     const reads = (await marketing()).reads;
     expect(reads.filter((read) => read.failing).map((read) => read.source)).toEqual([source]);
+  });
+
+  it("says where Meta's ads ran is as last read while its read's alert is open, Meta's other figures read well", async () => {
+    expect((await marketing()).meta_places_failing).toBe(false);
+    await env.DB.prepare(
+      `INSERT INTO alerts (id, key, message, count, first_seen_at, last_seen_at)
+       VALUES (?1, 'ad_places:meta', 'Not read', 6, ?2, ?2)`,
+    )
+      .bind(crypto.randomUUID(), READ)
+      .run();
+    const figures = await marketing();
+    expect(figures.meta_places_failing).toBe(true);
+    expect(figures.reads.filter((read) => read.failing)).toEqual([]);
   });
 
   it("sends the limits that mark an ad held back, as Settings hold them", async () => {

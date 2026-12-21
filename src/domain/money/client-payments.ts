@@ -7,7 +7,7 @@ import type { VISIT_TYPES } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { noShowNotes, type NoShowNote } from "../visits/no-show-notes.ts";
 import { undiscounted } from "../../policy/discount-codes.ts";
-import { paidOutsideRazorpay, UPI_MARK } from "../../policy/upi.ts";
+import { paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
 type CreditEvent = (typeof CREDIT_EVENTS)[number];
@@ -184,7 +184,7 @@ const paymentOf = (row: PaymentRow, notes: PaymentNotes) => ({
   method: row.method,
   reference: row.reference,
   refunded_amount: row.refunded_amount,
-  utr: paidOutsideRazorpay(row.razorpay_payment_id) ? row.razorpay_payment_id.slice(UPI_MARK.length) : null,
+  utr: paidOutsideRazorpay(row.razorpay_payment_id) ? referenceOutside(row.razorpay_payment_id) : null,
   purpose: row.kind,
   charge:
     row.charged_change === null || row.charged_at === null || row.charged_visit_start === null

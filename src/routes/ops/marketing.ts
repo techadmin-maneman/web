@@ -16,6 +16,7 @@ import {
   spendByDay,
 } from "../../domain/analytics/marketing-sources.ts";
 import type { App } from "../../http/context.ts";
+import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { opsRoute } from "../../http/session-routes.ts";
@@ -138,6 +139,9 @@ const MarketingSchema = z
         })
         .strict(),
     ),
+    meta_places_failing: z
+      .boolean()
+      .openapi({ description: "Whether reading where Meta's ads ran has failed since, so they show as last read." }),
     reads: z.array(
       z
         .object({
@@ -169,7 +173,10 @@ const marketingRoute = opsRoute({
   request: {
     query: z.object(DAYS_QUERY),
   },
-  responses: { 200: { description: "The figures", ...json(MarketingSchema) } },
+  responses: {
+    200: { description: "The figures", ...json(MarketingSchema) },
+    400: errorResponse("invalid_request: from is after to"),
+  },
 });
 
 const MarketingPeopleSchema = z
@@ -200,7 +207,10 @@ const peopleRoute = opsRoute({
       step: z.enum(["leads", "booked", "done", "fits"]),
     }),
   },
-  responses: { 200: { description: "The people", ...json(MarketingPeopleSchema) } },
+  responses: {
+    200: { description: "The people", ...json(MarketingPeopleSchema) },
+    400: errorResponse("invalid_request: from is after to"),
+  },
 });
 
 /** The earliest day anything could have happened, for days chosen with no start. */
@@ -239,6 +249,7 @@ export function registerOpsMarketing(app: App): void {
   app.openapi(peopleRoute, async (c) => {
     const query = c.req.valid("query");
     const { from, to } = askedDays(query, c.var.deps.now());
+    if (from > to) return refuse(c, "invalid_request", ["from"]);
     const people = await marketingPeople(c.env.DB, {
       days: daysOf(from, to),
       path: query.row.split(">"),
@@ -253,6 +264,7 @@ export function registerOpsMarketing(app: App): void {
   app.openapi(marketingRoute, async (c) => {
     const query = c.req.valid("query");
     const { from, to } = askedDays(query, c.var.deps.now());
+    if (from > to) return refuse(c, "invalid_request", ["from"]);
     const length = Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
     const days = daysOf(from, to);
     const before = query.from === undefined ? null : { from: addDays(from, -length), to: addDays(from, -1) };
@@ -294,7 +306,8 @@ export function registerOpsMarketing(app: App): void {
           const where = PLACES.find((each) => each === place.place);
           return where === undefined ? [] : [{ ...place, place: where }];
         }),
-        reads: reads.map((read) => ({ ...read, set_up: read.source !== "ga4" || ga4SetUp })),
+        meta_places_failing: reads.placesFailing,
+        reads: reads.reads.map((read) => ({ ...read, set_up: read.source !== "ga4" || ga4SetUp })),
         limits: inputs.adLimits,
       },
       200,

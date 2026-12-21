@@ -38,6 +38,7 @@ export const marketing = {
     heads: { open: "Channel", campaign: "Campaign", ad: "Ad" },
     columns: "Columns",
     reset: "Back to how it was",
+    lastColumn: "At least one column must stay.",
     compare: (range: string) => keptWhole(`Compare with ${range}`),
     under: (range: string) => keptWhole(`Beneath each figure: ${range}`),
   },
@@ -108,7 +109,8 @@ export const marketing = {
     place: "Where it ran",
     placeShare: "Share of spend",
     placeHeads: ["Spend", "Click rate", "Cost a click"],
-    places: { reels: "Reels", feed: "Feed", stories: "Stories", other: "Elsewhere" },
+    places: { reels: "Reels", feed: "Feed", stories: "Stories", other: "Other" },
+    placesStale: "Where Meta’s ads ran is shown as last read.",
   },
   heldBy: "Held back by",
   held: {

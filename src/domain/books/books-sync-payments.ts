@@ -10,7 +10,8 @@ import { type Pass, claimToRecord, tellFailure, closeFailures, claimToApply, mar
 import { type PaymentPaidFor, supplyOf } from "./receipt-supply.ts";
 import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
-import { paidOutsideRazorpay, UPI_MARK } from "../../policy/upi.ts";
+import { MANUAL_MARK, paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
+import type { NewBooksPayment } from "../../providers/books/index.ts";
 
 // ---------------------------------------------------------------------------
 // Recording a payment
@@ -21,6 +22,7 @@ interface PaymentToRecord extends PaymentPaidFor {
   razorpay_payment_id: string;
   reference: string | null;
   amount: number;
+  method: string | null;
   captured_at: string;
   books_customer_id: string;
 }
@@ -29,7 +31,7 @@ interface PaymentToRecord extends PaymentPaidFor {
 export async function paymentsToRecord(pass: Pass): Promise<PaymentToRecord[]> {
   const { results } = await pass.db
     .prepare(
-      `SELECT p.id, p.person_id, p.razorpay_payment_id, p.reference, p.amount, p.captured_at,
+      `SELECT p.id, p.person_id, p.razorpay_payment_id, p.reference, p.amount, p.method, p.captured_at,
          COALESCE(p.books_customer_id, pe.books_customer_id) AS books_customer_id, p.kind, COALESCE(a.type, h.type) AS visit_type, a.window_start AS visit_start, h.date AS visit_day
        FROM payments p JOIN people pe ON pe.id = p.person_id
          LEFT JOIN appointments a ON a.id = p.appointment_id
@@ -43,12 +45,20 @@ export async function paymentsToRecord(pass: Pass): Promise<PaymentToRecord[]> {
   return results;
 }
 
+/** How the client paid, as Books names it: a custom order's paid by hand says how it came (ADR 0427). */
+function modeOf(payment: PaymentToRecord): NewBooksPayment["mode"] {
+  if (!paidOutsideRazorpay(payment.razorpay_payment_id)) return "Razorpay";
+  if (!payment.razorpay_payment_id.startsWith(MANUAL_MARK)) return "UPI";
+  if (payment.method === "cash") return "Cash";
+  return payment.method === "bank_transfer" ? "Bank Transfer" : "UPI";
+}
+
 /** True when Books has it now. */
 export async function recordPayment(pass: Pass, payment: PaymentToRecord): Promise<boolean> {
   const { db, deps } = pass;
   if (!(await claimToRecord(pass, payment))) return false;
-  const mode = paidOutsideRazorpay(payment.razorpay_payment_id) ? "UPI" : "Razorpay";
-  const takenAs = payment.razorpay_payment_id.replace(UPI_MARK, "");
+  const mode = modeOf(payment);
+  const takenAs = referenceOutside(payment.razorpay_payment_id);
   const failed = {
     kind: "payment",
     id: payment.id,
@@ -194,8 +204,22 @@ interface RefundToRecord {
   kept_invoice_to_free: string | null;
 }
 
-/** Refunds Razorpay has processed, of payments Books has. */
-export async function refundsToRecord(pass: Pass): Promise<RefundToRecord[]> {
+/** How a refund went back, for Books' list: Razorpay's ID, or the bank's reference for one paid back by hand. */
+const refundedAs = (refundId: string) =>
+  refundId.startsWith(MANUAL_MARK) ? `bank ${referenceOutside(refundId)}` : `Razorpay ${refundId}`;
+
+const refundDescription = (refundId: string) =>
+  refundId.startsWith(MANUAL_MARK) ? `Bank refund ${referenceOutside(refundId)}` : `Razorpay refund ${refundId}`;
+
+/** Whether a refund was paid back from the bank by hand, so Books takes it from the bank's account. */
+export const refundedByHand = (refund: Pick<RefundToRecord, "razorpay_refund_id">): boolean =>
+  refund.razorpay_refund_id.startsWith(MANUAL_MARK);
+
+/**
+ * Refunds Razorpay has processed, and those paid back by hand, of payments Books has. Those paid back by hand are left
+ * out while Books has no bank account to take them from, so they never fill the pass ahead of Razorpay's.
+ */
+export async function refundsToRecord(pass: Pass, byHand: boolean): Promise<RefundToRecord[]> {
   const { results } = await pass.db
     .prepare(
       `SELECT r.id, p.person_id, r.razorpay_refund_id, r.amount, r.processed_at, r.created_at, p.books_payment_id,
@@ -208,9 +232,10 @@ export async function refundsToRecord(pass: Pass): Promise<RefundToRecord[]> {
        FROM refunds r JOIN payments p ON p.id = r.payment_id
        WHERE r.status = 'processed' AND r.books_refund_id IS NULL AND p.books_payment_id IS NOT NULL
          AND (r.books_checked_at IS NULL OR r.books_checked_at < ?1)
+         AND (?3 = 1 OR r.razorpay_refund_id NOT LIKE '${MANUAL_MARK}%')
        ORDER BY r.created_at LIMIT ?2`,
     )
-    .bind(pass.recheck, PER_PASS)
+    .bind(pass.recheck, PER_PASS, byHand ? 1 : 0)
     .all<RefundToRecord>();
   return results;
 }
@@ -231,7 +256,7 @@ export async function recordRefund(pass: Pass, refund: RefundToRecord, fromAccou
     kind: "refund",
     id: refund.id,
     personId: refund.person_id,
-    what: `refund ${refund.id} (Razorpay ${refund.razorpay_refund_id})`,
+    what: `refund ${refund.id} (${refundedAs(refund.razorpay_refund_id)})`,
     // Money set against a kept charge's issued invoice can be refunded from the payment only once it is taken off it.
     then:
       refund.kept_invoice_to_free === null
@@ -247,7 +272,7 @@ export async function recordRefund(pass: Pass, refund: RefundToRecord, fromAccou
         amount: refund.amount,
         date: indiaDate(new Date(refund.processed_at ?? refund.created_at)),
         reference: refund.razorpay_refund_id,
-        description: `${pass.label}Razorpay refund ${refund.razorpay_refund_id}`,
+        description: `${pass.label}${refundDescription(refund.razorpay_refund_id)}`,
         fromAccountId,
       }));
     await db.prepare("UPDATE refunds SET books_refund_id = ?1 WHERE id = ?2").bind(booksRefundId, refund.id).run();

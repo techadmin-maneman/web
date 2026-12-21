@@ -50,6 +50,7 @@ import {
   recordPayment,
   paymentsToApply,
   applyPayment,
+  refundedByHand,
   refundsToRecord,
   recordRefund,
 } from "./books-sync-payments.ts";
@@ -160,9 +161,12 @@ export async function syncBooks({
   for (const paymentId of await keptSinceRefunded(db)) await deps.resolveAlert(`books_unapplied:${paymentId}`);
   if (options.billAccounts !== null && !(await bill(pass, options.billAccounts, budget, summary))) return summary;
   if (options.refundAccountId === null) return summary;
-  for (const refund of await refundsToRecord(pass)) {
+  const bank = options.settlementAccounts?.bank ?? null;
+  for (const refund of await refundsToRecord(pass, bank !== null)) {
+    const fromAccountId = refundedByHand(refund) ? bank : options.refundAccountId;
+    if (fromAccountId === null) continue;
     if (!budget.spend(CALLS_PER_RECORD)) return summary;
-    if (await recordRefund(pass, refund, options.refundAccountId)) summary.refunded += 1;
+    if (await recordRefund(pass, refund, fromAccountId)) summary.refunded += 1;
   }
   if (options.settlementAccounts === null) return summary;
   for (const settlement of await settlementsToRecord(pass)) {

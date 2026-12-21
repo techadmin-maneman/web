@@ -19,6 +19,7 @@ import {
   NOTE,
   NOTHING,
   NOW,
+  PLACES_FAILING,
   READ,
   REEL,
   SAME_DAY,
@@ -185,6 +186,13 @@ test("never lets the last column showing go", async ({ page }) => {
   for (let left = ticked; left > 1; left -= 1) await boxes.first().uncheck();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
   await expect(page.getByRole("checkbox", { checked: true })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveAccessibleDescription(words.lastColumn);
+  // In the window as it stands, not below its foot, and beneath every box rather than over one.
+  await expect(page.getByText(words.lastColumn)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: words.reset })).toBeInViewport({ ratio: 1 });
+  const lastBox = await page.getByRole("checkbox", { checked: true }).boundingBox();
+  const why = await page.getByText(words.lastColumn).boundingBox();
+  expect((lastBox?.y ?? Infinity) + (lastBox?.height ?? 0)).toBeLessThanOrEqual(why?.y ?? -Infinity);
   await expect(heads(panel.getByRole("table"))).toHaveCount(2);
 });
 
@@ -194,7 +202,10 @@ test("keeps each person's columns after a reload, and goes back to how it was", 
   const table = panel.getByRole("table");
   await panel.getByRole("button", { name: words.columns }).click();
   const chooser = page.getByRole("group", { name: copy.groups.people });
+  await expect(chooser).toBeVisible();
+  await expect(page.getByRole("button", { name: words.reset })).toHaveCount(0);
   await chooser.getByRole("checkbox", { name: cols.booked }).check();
+  await expect(page.getByRole("button", { name: words.reset })).toBeInViewport({ ratio: 1 });
   await expect(heads(table)).toContainText([cols.booked]);
   await expect.poll(keptColumns(page)).toContain('"booked"');
   await page.reload();
@@ -202,6 +213,8 @@ test("keeps each person's columns after a reload, and goes back to how it was", 
   await brought(page).getByRole("button", { name: words.columns }).click();
   await page.getByRole("button", { name: words.reset }).click();
   await expect(heads(brought(page).getByRole("table"))).not.toContainText([cols.booked]);
+  await expect(page.getByRole("button", { name: words.reset })).toHaveCount(0);
+  await expect(page.getByRole("checkbox").first()).toBeFocused();
 });
 
 test("keeps a choice made before the console knows who is signed in", async ({ page }) => {
@@ -262,6 +275,17 @@ test("opens a campaign link's people by name, the person it tagged among them", 
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("counts in the people's title only those it lists, never someone since erased", async ({ page }) => {
+  const [kept] = STALL_PEOPLE.people;
+  await open(page, READ, { "GET /api/growth/marketing/people": json({ people: [kept] }) });
+  const table = brought(page).getByRole("table");
+  await table.getByRole("button", { name: channelNamed("society") }).click();
+  await rowOf(table, STALL).getByRole("button", { name: "2", exact: true }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByRole("rowheader")).toHaveText([/Rohan Mehra/]);
+  await expect(drawer).toHaveAccessibleName(copy.people.title(1, "leads", STALL));
+});
+
 test("says the people are on their way, that they did not come with another go, and when there are none", async ({
   page,
 }) => {
@@ -313,6 +337,14 @@ test("says what holds each Google campaign and Meta ad back, against the limits 
   await expect(meta.locator("img").first()).toHaveAttribute("src", /^blob:/);
 });
 
+test("shows no picture the read did not keep as one, an SVG among them", async ({ page }) => {
+  const svg = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')}`;
+  await open(page, { ...READ, meta_ads: READ.meta_ads.map((ad) => ({ ...ad, picture: svg })) });
+  const meta = page.getByRole("region", { name: copy.meta.title });
+  await expect(meta.getByRole("row").filter({ hasText: REEL })).toBeVisible();
+  await expect(meta.locator("img")).toHaveCount(0);
+});
+
 test("edges an ad's empty picture so it shows on the dark theme as on the light", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("mm-ops-theme", "dark");
@@ -332,6 +364,32 @@ test("edges an ad's empty picture so it shows on the dark theme as on the light"
   expect(width).not.toBe("0px");
   expect(edge).not.toBe(ground);
 });
+
+for (const theme of ["light", "dark"]) {
+  test(`edges the days before's mark in the panel's own colour on the ${theme} theme, so it shows on Meta's part`, async ({
+    page,
+  }) => {
+    await page.addInitScript((chosen) => {
+      localStorage.setItem("mm-ops-theme", chosen);
+    }, theme);
+    await open(page);
+    const panel = page.getByRole("region", { name: copy.byDay.title });
+    const marks = panel.locator("svg rect[height='2']");
+    await expect(marks.first()).toBeVisible();
+    const ground = await panel.evaluate((p) => getComputedStyle(p).backgroundColor);
+    const looks = await marks.evaluateAll((all) =>
+      all.map((m) => {
+        const look = getComputedStyle(m);
+        return { stroke: look.stroke, wide: parseFloat(look.strokeWidth) >= 1, fill: look.fill };
+      }),
+    );
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
+    for (const look of looks) {
+      expect(look).toMatchObject({ stroke: ground, wide: true });
+      expect(look.fill).not.toBe(ground);
+    }
+  });
+}
 
 /** The dates beneath the spend chart: each inside the chart, none running into the next, and no bar cut off. */
 async function datesKeptApart(page: Page) {
@@ -388,6 +446,28 @@ test("keeps each Meta ad's row as high at 1024 as at 1440", async ({ page }) => 
   await expect.poll(heights).toEqual(wide);
 });
 
+test("keeps what holds each row back, and Meta's rating, in view at 1024 as the figures scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await open(page);
+  const kept = { [copy.google.title]: [copy.heldBy], [copy.meta.title]: [copy.meta.rating, copy.heldBy] };
+  for (const [title, names] of Object.entries(kept)) {
+    const table = page.getByRole("region", { name: title }).locator("table").first();
+    await expect(table.getByRole("columnheader", { name: copy.heldBy })).toBeVisible();
+    const cells = [...names.map((name) => table.getByRole("columnheader", { name })), table.locator("tbody td").last()];
+    const inside = () =>
+      Promise.all(
+        cells.map((cell) =>
+          cell.evaluate((c) => {
+            const box = c.closest("[data-table]")?.getBoundingClientRect();
+            const own = c.getBoundingClientRect();
+            return box !== undefined && own.left >= box.left - 1 && own.right <= box.right + 1;
+          }),
+        ),
+      );
+    expect(await inside(), title).toEqual(cells.map(() => true));
+  }
+});
+
 test("sets the ad platforms' clicks, GA4's sessions and our visitors side by side, or says GA4 is not read", async ({
   page,
 }) => {
@@ -414,6 +494,19 @@ test("says when a failing source was last read, and nothing for those reading we
   await expect(page.getByText(copy.stale(copy.sources.meta_ads, at))).toBeVisible();
   await expect(page.getByText(copy.stale(copy.sources.google_ads, at))).toHaveCount(0);
   await expect(page.getByText(copy.stale(copy.sources.ga4, at))).toHaveCount(0);
+});
+
+test("says on Meta's panel when where its ads ran is as last read, and nothing while it reads well", async ({
+  page,
+}) => {
+  await open(page, READ);
+  const meta = page.getByRole("region", { name: copy.meta.title });
+  await expect(meta.getByRole("columnheader", { name: copy.meta.place })).toBeVisible();
+  await expect(meta.getByText(copy.meta.placesStale)).toHaveCount(0);
+
+  await open(page, PLACES_FAILING);
+  await expect(meta.getByText(copy.meta.placesStale)).toBeVisible();
+  await expect(meta.getByRole("columnheader", { name: copy.meta.place })).toBeVisible();
 });
 
 test("says when nothing was spent and nobody came, and offers another go when the read fails", async ({ page }) => {

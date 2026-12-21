@@ -600,7 +600,6 @@ export interface Rows {
     readonly note: string | null;
     readonly supplier_id: string;
     readonly supplier_price: number;
-    readonly amount: number;
     readonly promised_on: string | null;
     readonly state: string;
     readonly razorpay_link_id: string | null;
@@ -618,6 +617,7 @@ export interface Rows {
     readonly refunded_at: string | null;
     readonly refund_asked_at: string | null;
     readonly payment_checked_at: string | null;
+    readonly amount: number;
   };
   readonly deletion_requests: {
     readonly id: string;

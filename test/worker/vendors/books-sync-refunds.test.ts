@@ -24,9 +24,14 @@ import {
   openAlerts,
   bothLooking,
   did,
+  SECOND,
+  secondPayment,
 } from "./books-sync-fixtures.ts";
 
 const REFUND = "55555555-5555-4555-8555-555555555555";
+
+/** Where Razorpay's settlements post, the bank's account among them. */
+const ACCOUNTS = { razorpay: "acct-razorpay", bank: "acct-kotak", fees: "acct-fees", feesGst: null };
 
 /** What the pass told ops. */
 let told: string[];
@@ -193,6 +198,83 @@ describe("payments and refunds", () => {
       await Promise.all([pass(books, "books-customer-9"), pass(books, "books-customer-9")]);
       expect(looked.times()).toBe(1);
       expect(stub.made.refunds).toHaveLength(1);
+    });
+  });
+
+  describe("money taken and given back by hand", () => {
+    /** The second payment, recorded by hand as having come `method`, with the bank's reference UTR4471. */
+    async function paidByHand(method: "upi" | "bank_transfer" | "cash") {
+      await secondPayment();
+      await env.DB.prepare("UPDATE payments SET razorpay_payment_id = 'manual:UTR4471', method = ?1 WHERE id = ?2")
+        .bind(method, SECOND)
+        .run();
+    }
+
+    /** A processed refund of `paymentId`, `minutes` after the first, paid back as `refundId`. */
+    async function refundOf(paymentId: string, refundId: string, minutes: number) {
+      const at = new Date(Date.parse("2026-09-20T21:00:00.000Z") + minutes * 60_000).toISOString();
+      await env.DB.prepare(
+        `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, processed_at,
+           updated_at)
+         VALUES (?1, ?2, ?3, 100000, 'processed', 'normal', ?4, ?4, ?4)`,
+      )
+        .bind(crypto.randomUUID(), paymentId, refundId, at)
+        .run();
+    }
+
+    it.each([
+      ["upi", "UPI"],
+      ["bank_transfer", "Bank Transfer"],
+      ["cash", "Cash"],
+    ] as const)(
+      "records a payment taken by hand as %s in Books as %s, kept in no Razorpay account",
+      async (method, mode) => {
+        await paidByHand(method);
+        const books = createStubBooks();
+        await pass(books, "books-customer-9");
+        expect(books.made.payments.find((made) => made.reference === "MM-2026-0842")).toEqual(
+          expect.objectContaining({
+            mode,
+            description: `Staging test: ${mode} payment UTR4471`,
+            depositAccountId: null,
+          }),
+        );
+      },
+    );
+
+    it("records a refund paid back by hand from the bank's account, under the bank's reference", async () => {
+      await paidByHand("bank_transfer");
+      await refundOf(SECOND, "manual:NEFT9902", 0);
+      const books = createStubBooks();
+      expect(await pass(books, "books-customer-9", NOW, { settlementAccounts: ACCOUNTS })).toEqual(
+        did({ recorded: 1, refunded: 1 }),
+      );
+      expect(books.made.refunds).toEqual([
+        expect.objectContaining({
+          amount: 100000,
+          reference: "manual:NEFT9902",
+          description: "Staging test: Bank refund NEFT9902",
+          fromAccountId: "acct-kotak",
+        }),
+      ]);
+    });
+
+    it("leaves refunds paid back by hand out while Books has no bank account, so Razorpay's still go", async () => {
+      await payment();
+      await paidByHand("cash");
+      for (let n = 1; n <= 6; n += 1) await refundOf(SECOND, `manual:NEFT990${String(n)}`, n);
+      await refundOf(PAYMENT, "rfnd_test8", 10);
+      const books = createStubBooks();
+      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 2, refunded: 1 }));
+      expect(books.made.refunds.map((made) => made.reference)).toEqual(["rfnd_test8"]);
+      const unclaimed = await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM refunds WHERE razorpay_refund_id LIKE 'manual:%' AND books_checked_at IS NULL",
+      ).first<{ n: number }>();
+      expect(unclaimed?.n).toBe(6);
+
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2), { settlementAccounts: ACCOUNTS });
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 4), { settlementAccounts: ACCOUNTS });
+      expect(books.made.refunds).toHaveLength(7);
     });
   });
 });

@@ -1,7 +1,8 @@
 // Custom orders, on the client's page in the console (docs/decisions/0174-custom-orders.md).
 //
 // Within the reader's places, as the client's page is: reading with Customer care VIEW, refunding with MANAGE, the rest
-// with ACT. Each write answers the client's whole list.
+// with ACT. Each write answers the client's whole list. Recording a payment or a refund made outside Razorpay is
+// ./custom-orders.record.ts.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -10,11 +11,13 @@ import {
   cancelCustomOrder,
   customOrder,
   customOrdersOf,
+  paidFirstFit,
   raiseCustomOrder,
   specReady,
   type CustomOrder,
 } from "../../domain/purchasing/custom-orders.ts";
 import { sendCustomOrderLink } from "../../domain/money/custom-order-links.ts";
+import { draftCustomOrderPo } from "../../domain/purchasing/custom-order-po.ts";
 import { REFUND_REASONS, refundCustomOrder } from "../../domain/money/custom-order-refunds.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import type { App, AppEnv } from "../../http/context.ts";
@@ -55,6 +58,9 @@ const OrderSchema = z.object({
   short_url: z.string().nullable(),
   link_sent_at: z.string().nullable(),
   paid_at: z.string().nullable(),
+  paid_by: z.enum(["free", "razorpay", "upi", "bank_transfer", "cash"]).nullable().openapi({
+    description: "How it was paid: free with the client's paid first fit, by its link, or by hand; null until paid.",
+  }),
   po_number: z.number().int().nullable(),
   po_id: z.string().nullable().openapi({ description: "Its purchase order, to open on Purchasing; null until paid." }),
   piece_at: z.string().nullable().openapi({
@@ -63,7 +69,7 @@ const OrderSchema = z.object({
   raised_at: z.string(),
 });
 
-const ORDERS = {
+export const ORDERS = {
   description: "The client's custom orders, and the suppliers one may be raised with",
   ...json(
     z
@@ -73,14 +79,18 @@ const ORDERS = {
         profile_ready: z.boolean().openapi({
           description: "Whether the client's hair profile holds every part of the spec an order is made to.",
         }),
+        first_fit_paid_at: z.string().nullable().openapi({
+          description:
+            "When the client's first fit was paid, so an order raised now is free and ordered at once; null for a client who pays.",
+        }),
       })
       .openapi("ClientCustomOrders"),
   ),
 };
 const clientPath = { params: z.object({ id: z.uuid() }) };
-const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
-const ACCESS = errorResponse("access_required");
-const MISSING = errorResponse("not_found: no such client, or custom order, within the reader's places");
+export const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
+export const ACCESS = errorResponse("access_required");
+export const MISSING = errorResponse("not_found: no such client, or custom order, within the reader's places");
 
 const listRoute = opsRoute({
   method: "get",
@@ -93,7 +103,8 @@ const listRoute = opsRoute({
 const raiseRoute = opsRoute({
   method: "post",
   path: "/api/clients/{id}/custom-orders",
-  summary: "A custom order raised to the client's profile, and its payment link sent",
+  summary:
+    "A custom order raised to the client's profile, and its payment link sent; free and ordered at once for a client with a paid first fit",
   request: {
     ...clientPath,
     body: {
@@ -108,9 +119,13 @@ const raiseRoute = opsRoute({
             amount: z
               .number()
               .int()
-              .min(100)
+              .min(0)
               .max(100_000_000)
-              .openapi({ description: "What the client pays, in paise." }),
+              .refine((amount) => amount === 0 || amount >= 100)
+              .openapi({
+                description:
+                  "What the client pays, in paise: at least 100, or 0 for a client with a paid first fit. Kept as 0 for one whatever is sent.",
+              }),
             promised_on: z.iso.date().nullable(),
             wave: z.string().max(20).nullish().openapi({
               deprecated: true,
@@ -126,7 +141,7 @@ const raiseRoute = opsRoute({
   responses: {
     200: ORDERS,
     400: errorResponse(
-      "invalid_request: fields names profile for a hair profile missing part of the spec, or supplier_id for no active supplier",
+      "invalid_request: fields names profile for a hair profile missing part of the spec, supplier_id for no active supplier, or amount for 0 where the client has no paid first fit",
     ),
     403: ACCESS,
     404: MISSING,
@@ -167,6 +182,7 @@ const orderOut = (order: CustomOrder) => ({
   short_url: order.shortUrl,
   link_sent_at: order.linkSentAt,
   paid_at: order.paidAt,
+  paid_by: order.paidBy,
   po_number: order.poNumber,
   po_id: order.poId,
   piece_at: order.pieceAt,
@@ -174,22 +190,55 @@ const orderOut = (order: CustomOrder) => ({
   raised_at: order.raisedAt,
 });
 
-async function ordersAnswer(c: Context<AppEnv>, personId: string) {
-  const [orders, suppliers, profileReady] = await Promise.all([
+export async function ordersAnswer(c: Context<AppEnv>, personId: string) {
+  const [orders, suppliers, profileReady, firstFitPaidAt] = await Promise.all([
     customOrdersOf(c.env.DB, personId),
     c.env.DB.prepare(
       "SELECT id, name, currency FROM suppliers WHERE retired_at IS NULL ORDER BY name COLLATE NOCASE",
     ).all<{ id: string; name: string; currency: string }>(),
     specReady(c.env.DB, personId),
+    paidFirstFit(c.env.DB, personId),
   ]);
-  return { orders: orders.map(orderOut), suppliers: suppliers.results, profile_ready: profileReady };
+  return {
+    orders: orders.map(orderOut),
+    suppliers: suppliers.results,
+    profile_ready: profileReady,
+    first_fit_paid_at: firstFitPaidAt,
+  };
 }
 
 /** The order named, where its client is within the reader's places. */
-async function reachedOrder(c: Context<AppEnv>, id: string): Promise<CustomOrder | null> {
+export async function reachedOrder(c: Context<AppEnv>, id: string): Promise<CustomOrder | null> {
   const order = await customOrder(c.env.DB, id);
   if (order === null || (await clientInReach(c, order.personId)) === null) return null;
   return order;
+}
+
+/** A paid order's purchase order drafted at once, or ops told where it could not be. */
+export async function draftPo(c: Context<AppEnv>, orderId: string, personId: string): Promise<void> {
+  if (await draftCustomOrderPo(c.env.DB, orderId, written(c))) return;
+  const order = await customOrder(c.env.DB, orderId);
+  await c.var.deps.alertOnce({
+    key: `custom_order_po_not_drafted:${orderId}`,
+    message: ALERT_WORDS.custom_order_po_not_drafted({ order: `CU-${String(order?.number ?? 0).padStart(4, "0")}` }),
+    link: `/clients/${personId}/pieces`,
+  });
+}
+
+/** The order's Razorpay link cancelled, where it has one, or ops told it is still open. */
+export async function cancelLink(c: Context<AppEnv>, order: CustomOrder, linkId: string | null): Promise<void> {
+  if (linkId === null) return;
+  try {
+    await c.var.deps.payments.cancelPaymentLink(linkId);
+  } catch (error) {
+    c.var.log.warn("custom_order_link_not_cancelled", { custom_order_id: order.id, error });
+    // Still open, the link can take a payment for an order no longer to be made, or paid already.
+    await c.var.deps.alertOnce({
+      key: `custom_order_link_not_cancelled:${order.id}`,
+      message: ALERT_WORDS.custom_order_link_not_cancelled({ order: order.id, link: linkId }),
+      link: paymentsTab(order.personId),
+    });
+  }
 }
 
 const refundRoute = opsRoute({
@@ -212,7 +261,9 @@ const refundRoute = opsRoute({
     200: ORDERS,
     403: ACCESS,
     404: MISSING,
-    409: errorResponse("refund_not_due: the reason given does not hold, or the order is refunded already"),
+    409: errorResponse(
+      "refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already",
+    ),
     503: errorResponse("unavailable: Razorpay did not make the refund; ops are told to make it by hand"),
   },
 });
@@ -257,7 +308,8 @@ export function registerOpsCustomOrders(app: App): void {
       written(c),
     );
     if (!raised.ok) return refuse(c, "invalid_request", raised.fields);
-    await sendCustomOrderLink(c.env.DB, linkDepsOf(c), raised.id, c.var.deps.now());
+    if (!raised.free) await sendCustomOrderLink(c.env.DB, linkDepsOf(c), raised.id, c.var.deps.now());
+    else await draftPo(c, raised.id, id);
     return c.json(await ordersAnswer(c, id), 200);
   });
 
@@ -279,19 +331,7 @@ export function registerOpsCustomOrders(app: App): void {
     const linkId = await c.env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
       .bind(order.id)
       .first<string | null>("razorpay_link_id");
-    if (linkId !== null) {
-      try {
-        await c.var.deps.payments.cancelPaymentLink(linkId);
-      } catch (error) {
-        c.var.log.warn("custom_order_link_not_cancelled", { custom_order_id: order.id, error });
-        // Still open, the link can take a payment for an order no longer to be made.
-        await c.var.deps.alertOnce({
-          key: `custom_order_link_not_cancelled:${order.id}`,
-          message: ALERT_WORDS.custom_order_link_not_cancelled({ order: order.id, link: linkId }),
-          link: paymentsTab(order.personId),
-        });
-      }
-    }
+    await cancelLink(c, order, linkId);
     return c.json(await ordersAnswer(c, order.personId), 200);
   });
 }

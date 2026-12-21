@@ -45,8 +45,12 @@
   fill: var(--ui-text);
   text-anchor: middle;
 }
+/* The days before's mark, edged in the panel's own colour: on Meta's part of a bar, ink on soft ink, it would not show. */
 .was {
   fill: var(--ui-text);
+  stroke: var(--ui-raised);
+  stroke-width: var(--hairline);
+  paint-order: stroke;
 }
 .floor {
   fill: var(--ui-line-control);
@@ -203,6 +207,11 @@
   padding-top: var(--sp-8);
   border-top: var(--hairline) solid var(--ui-line);
 }
+.lastColumn {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
 
 /* a phone's rows: a name, and the view's figures three to a line */
 .cards {
@@ -333,5 +342,32 @@
   .agree :is(th, td).after {
     padding-left: var(--sp-32);
     white-space: nowrap;
+  }
+}
+
+/* Where a panel's figures scroll sideways, what holds each row back, and Meta's rating beside it, keep in view at the
+   panel's edge, the figures passing beneath, as a scrolled table keeps its rows' buttons (packages/ui/table.module.css). */
+@media (min-width: 601px) and (max-width: 1279px) {
+  .why:not(.places) :is(th, td).after {
+    position: sticky;
+    padding-left: var(--sp-16);
+    background: var(--ui-raised);
+  }
+  .why:not(.places) :is(th, td).after:last-child {
+    right: 0;
+    box-sizing: border-box;
+    width: var(--ops-column-state);
+    min-width: var(--ops-column-state);
+  }
+  .why:not(.places) :is(th, td).after:nth-last-child(2) {
+    right: var(--ops-column-state);
+  }
+  .why:not(.places) thead th.after {
+    background: var(--ui-ground);
+  }
+}
+@media (min-width: 601px) and (max-width: 1279px) and (hover: hover) {
+  .why:not(.places) tbody tr:hover > .after {
+    background: var(--ui-ground);
   }
 }

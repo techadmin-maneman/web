@@ -623,6 +623,7 @@ test.describe("the client’s custom orders", () => {
           short_url: "https://rzp.io/i/abc",
           link_sent_at: "2027-09-22T05:12:00.000Z",
           paid_at: null,
+          paid_by: null,
           po_number: null,
           po_id: null,
           piece_at: null,
@@ -638,12 +639,14 @@ test.describe("the client’s custom orders", () => {
     });
     const section = page.getByRole("region", { name: customCopy.title });
     await section.getByRole("button", { name: customCopy.raise.open }).click();
-    await section.getByLabel(customCopy.raise.supplierPrice("USD")).fill("150");
-    await section.getByLabel(customCopy.raise.amount).fill("45000");
+    // Raising opens in a right drawer, as every adding in the console does.
+    const drawer = page.getByRole("dialog", { name: customCopy.raise.title });
+    await drawer.getByLabel(customCopy.raise.supplierPrice("USD")).fill("150");
+    await drawer.getByLabel(customCopy.raise.amount).fill("45000");
     const sent = page.waitForRequest(
       (request) => request.method() === "POST" && request.url().endsWith("/custom-orders"),
     );
-    await section.getByRole("button", { name: customCopy.raise.send }).click();
+    await drawer.getByRole("button", { name: customCopy.raise.send }).click();
     expect((await sent).postDataJSON()).toEqual({
       supplier_id: "sup-1",
       supplier_price: 15000,

@@ -8179,7 +8179,7 @@ Request body:
 }
 ```
 
-**409**: refund_not_due: the reason given does not hold, or the order is refunded already
+**409**: refund_not_due: the reason given does not hold, the order was free or paid by hand, or it is refunded already
 
 ```json
 {
@@ -8373,7 +8373,7 @@ The client's custom orders, and the suppliers one may be raised with
 
 ### POST /api/clients/{id}/custom-orders
 
-A custom order raised to the client's profile, and its payment link sent
+A custom order raised to the client's profile, and its payment link sent; free and ordered at once for a client with a paid first fit
 
 Request body:
 
@@ -8391,7 +8391,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names profile for a hair profile missing part of the spec, or supplier_id for no active supplier
+**400**: invalid_request: fields names profile for a hair profile missing part of the spec, supplier_id for no active supplier, or amount for 0 where the client has no paid first fit
 
 ```json
 {
@@ -8793,6 +8793,336 @@ A custom order not yet paid, cancelled, and its link with it
               "type": "string",
               "enum": [
                 "order_state"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/custom-orders/{id}/payment
+
+A custom order's payment made outside Razorpay, recorded: its receipt sent and its purchase order drafted
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CustomOrderPayment"
+}
+```
+
+**200**: The client's custom orders, and the suppliers one may be raised with
+
+```json
+{
+  "$ref": "#/components/schemas/ClientCustomOrders"
+}
+```
+
+**400**: invalid_request: fields names amount for any but the order's price, or paid_on for a day ahead or before it was raised
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, or custom order, within the reader's places
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: order_state: the order is not awaiting payment; reference_used: that reference is recorded against another payment
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "order_state",
+                "reference_used"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/custom-orders/{id}/refund-by-hand
+
+A custom order paid by hand, its whole price paid back from the bank, recorded
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/CustomOrderHandRefund"
+}
+```
+
+**200**: The client's custom orders, and the suppliers one may be raised with
+
+```json
+{
+  "$ref": "#/components/schemas/ClientCustomOrders"
+}
+```
+
+**400**: invalid_request: fields names refunded_on for a day ahead or before it was paid
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, or custom order, within the reader's places
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: refund_not_due: the reason given does not hold, the order was not paid by hand, or it is refunded already; reference_used: that reference is recorded against another refund
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "refund_not_due",
+                "reference_used"
               ]
             }
           },
@@ -16055,7 +16385,7 @@ The people behind a row's count in the days, the latest to join first
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: from is after to
 
 ```json
 {
@@ -16140,7 +16470,7 @@ What each channel, campaign and ad cost and brought, against as many days before
 }
 ```
 
-**400**: invalid_request
+**400**: invalid_request: from is after to
 
 ```json
 {
@@ -59282,6 +59612,21 @@ Request body:
               "null"
             ]
           },
+          "paid_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "free",
+              "razorpay",
+              "upi",
+              "bank_transfer",
+              "cash",
+              null
+            ],
+            "description": "How it was paid: free with the client's paid first fit, by its link, or by hand; null until paid."
+          },
           "po_number": {
             "type": [
               "integer",
@@ -59326,6 +59671,7 @@ Request body:
           "short_url",
           "link_sent_at",
           "paid_at",
+          "paid_by",
           "po_number",
           "po_id",
           "piece_at",
@@ -59358,12 +59704,20 @@ Request body:
     "profile_ready": {
       "type": "boolean",
       "description": "Whether the client's hair profile holds every part of the spec an order is made to."
+    },
+    "first_fit_paid_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When the client's first fit was paid, so an order raised now is free and ordered at once; null for a client who pays."
     }
   },
   "required": [
     "orders",
     "suppliers",
-    "profile_ready"
+    "profile_ready",
+    "first_fit_paid_at"
   ]
 }
 ```
@@ -59409,9 +59763,9 @@ Request body:
     },
     "amount": {
       "type": "integer",
-      "minimum": 100,
+      "minimum": 0,
       "maximum": 100000000,
-      "description": "What the client pays, in paise."
+      "description": "What the client pays, in paise: at least 100, or 0 for a client with a paid first fit. Kept as 0 for one whatever is sent."
     },
     "promised_on": {
       "type": [
@@ -59445,6 +59799,79 @@ Request body:
     "amount",
     "promised_on",
     "note"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CustomOrderPayment
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "amount": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 100000000,
+      "description": "What the client paid, in paise: the order's price and no other."
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "upi",
+        "bank_transfer",
+        "cash"
+      ]
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{3,59}$",
+      "description": "The bank's, the UPI app's or the cash receipt's reference, kept in capitals."
+    },
+    "paid_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "amount",
+    "method",
+    "reference",
+    "paid_on"
+  ],
+  "additionalProperties": false
+}
+```
+
+### CustomOrderHandRefund
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "not_ordered",
+        "late",
+        "failed_check"
+      ]
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{3,59}$",
+      "description": "The bank's, the UPI app's or the cash receipt's reference, kept in capitals."
+    },
+    "refunded_on": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "reason",
+    "reference",
+    "refunded_on"
   ],
   "additionalProperties": false
 }
@@ -64892,6 +65319,10 @@ Request body:
         "additionalProperties": false
       }
     },
+    "meta_places_failing": {
+      "type": "boolean",
+      "description": "Whether reading where Meta's ads ran has failed since, so they show as last read."
+    },
     "reads": {
       "type": "array",
       "items": {
@@ -64973,6 +65404,7 @@ Request body:
     "search_shares",
     "meta_ads",
     "meta_places",
+    "meta_places_failing",
     "reads",
     "limits"
   ],
@@ -68419,6 +68851,8 @@ Request body:
         "custom_order.raise",
         "custom_order.cancel",
         "custom_order.refund",
+        "custom_order.payment_record",
+        "custom_order.refund_record",
         "payment.refund",
         "payment.refund_unanswered",
         "payment.upi_record",

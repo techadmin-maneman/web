@@ -1,11 +1,18 @@
 // A custom order refunded in full (docs/decisions/0176-custom-order-refunds.md): before its purchase order went out,
 // once its supplier is late past the grace ops set, or once its piece failed its check. A client who changes their mind
 // after the order has gone has nothing back. The refund is made once, under the order's own receipt
-// (docs/decisions/0100-a-refund-is-made-once.md); a draft order not yet sent is cancelled with it.
+// (docs/decisions/0100-a-refund-is-made-once.md); a draft order not yet sent is cancelled with it. An order paid by hand
+// is paid back from the bank by ops, who record it here (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
+// Either way the client is told.
 
-import { addDays, indiaDate } from "../../lib/india-time.ts";
+import { rupees } from "@maneman/web-kit/money";
+import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
+import { firstNameOf } from "../../lib/names.ts";
+import { MANUAL_MARK, paidOutsideRazorpay } from "../../policy/upi.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
-import { auditStatement } from "../platform/audit.ts";
+import { queueMessage, queueMessageWhere } from "../messages/queued-messages.ts";
+import { DESTINATIONS, type Composed } from "../messages/visit-message-text.ts";
+import { auditStatement, auditStatementWhen } from "../platform/audit.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import type { Written } from "../platform/audit.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
@@ -17,7 +24,8 @@ export type CustomRefund =
   | { readonly kind: "refunded" }
   | { readonly kind: "missing" }
   | { readonly kind: "not_due" }
-  | { readonly kind: "left_to_ops" };
+  | { readonly kind: "left_to_ops" }
+  | { readonly kind: "reference_used" };
 
 type PaidRow = {
   number: number;
@@ -47,14 +55,9 @@ function isDue(order: PaidRow, reason: RefundReason, today: string, graceDays: n
   return order.failed_check === 1;
 }
 
-/** The order refunded in full for the reason given, where it holds; what came of asking Razorpay. */
-export async function refundCustomOrder(
-  db: D1Database,
-  deps: { readonly payments: PaymentsProvider; readonly alertOnce: AlertOnce },
-  asked: { readonly orderId: string; readonly reason: RefundReason; readonly graceDays: number },
-  written: Written,
-): Promise<CustomRefund> {
-  const order = await db
+/** The paid order, with what says whether a refund is due; null for none, or one not paid. */
+function paidOrder(db: D1Database, orderId: string): Promise<PaidRow | null> {
+  return db
     .prepare(
       `SELECT k.number, k.person_id, k.amount, k.promised_on, k.razorpay_payment_id, k.refunded_at,
          k.refund_asked_at, k.po_id,
@@ -65,10 +68,39 @@ export async function refundCustomOrder(
        FROM custom_orders k LEFT JOIN purchase_orders o ON o.id = k.po_id
        WHERE k.id = ?1 AND k.state = 'paid'`,
     )
-    .bind(asked.orderId)
+    .bind(orderId)
     .first<PaidRow>();
-  const paymentId = order?.razorpay_payment_id ?? null;
-  if (order === null || paymentId === null) return { kind: "missing" };
+}
+
+const numberOf = (number: number) => `CU-${String(number).padStart(4, "0")}`;
+
+/** The order's draft purchase order, not yet sent, cancelled with its refund. */
+const cancelDraftPo = (db: D1Database, order: PaidRow, written: Written) =>
+  db
+    .prepare(
+      `UPDATE purchase_orders SET state = 'cancelled', cancelled_by = ?2, cancelled_at = ?3, cancel_reason = ?4,
+         updated_at = ?3
+       WHERE id = ?1 AND state IN ('drafted', 'approved')`,
+    )
+    .bind(
+      order.po_id,
+      written.actor.id,
+      written.now.toISOString(),
+      `${numberOf(order.number)} refunded before it was sent`,
+    );
+
+/** The order refunded in full for the reason given, where it holds; what came of asking Razorpay. */
+export async function refundCustomOrder(
+  db: D1Database,
+  deps: { readonly payments: PaymentsProvider; readonly alertOnce: AlertOnce },
+  asked: { readonly orderId: string; readonly reason: RefundReason; readonly graceDays: number },
+  written: Written,
+): Promise<CustomRefund> {
+  const order = await paidOrder(db, asked.orderId);
+  if (order === null) return { kind: "missing" };
+  // A free order has nothing to give back, and one paid by hand goes back by hand.
+  const paymentId = order.razorpay_payment_id;
+  if (paymentId === null || paidOutsideRazorpay(paymentId)) return { kind: "not_due" };
   if (order.refunded_at !== null || !isDue(order, asked.reason, indiaDate(written.now), asked.graceDays)) {
     return { kind: "not_due" };
   }
@@ -89,7 +121,7 @@ export async function refundCustomOrder(
     },
     { askedBefore, record: { db, now: written.now } },
   );
-  const number = `CU-${String(order.number).padStart(4, "0")}`;
+  const number = numberOf(order.number);
   const entry = {
     surface: "ops" as const,
     actor: written.actor,
@@ -117,14 +149,136 @@ export async function refundCustomOrder(
          WHERE id = ?1 AND refunded_at IS NULL`,
       )
       .bind(asked.orderId, asked.reason, outcome.refundId, at),
-    db
-      .prepare(
-        `UPDATE purchase_orders SET state = 'cancelled', cancelled_by = ?2, cancelled_at = ?3, cancel_reason = ?4,
-           updated_at = ?3
-         WHERE id = ?1 AND state IN ('drafted', 'approved')`,
-      )
-      .bind(order.po_id, written.actor.id, at, `${number} refunded before it was sent`),
+    cancelDraftPo(db, order, written),
+    queueMessage(db, {
+      id: crypto.randomUUID(),
+      personId: order.person_id,
+      kind: "custom_order_refunded",
+      subject: { kind: "custom_order", id: asked.orderId },
+      at,
+    }),
     auditStatement(db, { ...entry, action: "custom_order.refund" }, written.now),
   ]);
   return { kind: "refunded" };
+}
+
+/** A refund by hand as ops record it: the bank's reference, and the day the money left. */
+interface HandRefund {
+  readonly orderId: string;
+  readonly reason: RefundReason;
+  readonly graceDays: number;
+  readonly reference: string;
+  readonly refundedOn: string;
+}
+
+/**
+ * The refund's writes. Each after the first holds only where the order took this refund, so a second press, or one
+ * racing it, writes nothing more.
+ */
+function handRefundWrites(db: D1Database, order: PaidRow & { paymentId: string }, asked: HandRefund, written: Written) {
+  const refundId = `${MANUAL_MARK}${asked.reference}`;
+  const at = written.now.toISOString();
+  // Its day as ops gave it; today's at the moment it was recorded.
+  const processedAt =
+    asked.refundedOn === indiaDate(written.now) ? at : indiaInstant(asked.refundedOn, "12:00").toISOString();
+  const message = {
+    id: crypto.randomUUID(),
+    personId: order.person_id,
+    kind: "custom_order_refunded",
+    subject: { kind: "custom_order", id: asked.orderId },
+    at,
+  } as const;
+  const detail = {
+    custom_order: asked.orderId,
+    reason: asked.reason,
+    amount: order.amount,
+    refunded_on: asked.refundedOn,
+  };
+  return [
+    db
+      .prepare(
+        `UPDATE custom_orders SET refund_reason = ?2, razorpay_refund_id = ?3, refunded_at = ?4,
+           refund_asked_at = COALESCE(refund_asked_at, ?4), updated_at = ?4
+         WHERE id = ?1 AND refunded_at IS NULL`,
+      )
+      .bind(asked.orderId, asked.reason, refundId, at),
+    db
+      .prepare(
+        `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, processed_at, updated_at)
+         SELECT ?1, p.id, ?2, p.amount, 'processed', ?3, ?3, ?4 FROM payments p
+         WHERE p.razorpay_payment_id = ?5
+           AND EXISTS (SELECT 1 FROM custom_orders WHERE id = ?6 AND razorpay_refund_id = ?2)`,
+      )
+      .bind(crypto.randomUUID(), refundId, processedAt, at, order.paymentId, asked.orderId),
+    db
+      .prepare(
+        `UPDATE payments SET status = 'refunded', refunded_amount = amount, updated_at = ?2
+         WHERE razorpay_payment_id = ?1 AND EXISTS (SELECT 1 FROM refunds WHERE razorpay_refund_id = ?3)`,
+      )
+      .bind(order.paymentId, at, refundId),
+    cancelDraftPo(db, order, written),
+    queueMessageWhere(db, message, "EXISTS (SELECT 1 FROM custom_orders WHERE id = ?6 AND refunded_at = ?2)"),
+    auditStatementWhen(
+      db,
+      {
+        surface: "ops",
+        actor: written.actor,
+        action: "custom_order.refund_record",
+        subject: { kind: "client", id: order.person_id },
+        requestId: written.requestId,
+        detail,
+      },
+      written.now,
+      { sql: "EXISTS (SELECT 1 FROM refunds WHERE razorpay_refund_id = ?10)", binds: [refundId] },
+    ),
+  ];
+}
+
+/**
+ * The refund of an order paid by hand, recorded once ops have paid it back from the bank: the whole price, for a reason
+ * that holds, under the bank's reference, on the day it left. The payment shows refunded, a draft purchase order is
+ * cancelled, and the client is told.
+ */
+export async function refundCustomOrderByHand(
+  db: D1Database,
+  asked: HandRefund,
+  written: Written,
+): Promise<CustomRefund> {
+  const order = await paidOrder(db, asked.orderId);
+  if (order === null) return { kind: "missing" };
+  const paymentId = order.razorpay_payment_id;
+  if (paymentId?.startsWith(MANUAL_MARK) !== true) return { kind: "not_due" };
+  if (order.refunded_at !== null || !isDue(order, asked.reason, indiaDate(written.now), asked.graceDays)) {
+    return { kind: "not_due" };
+  }
+  const used = await db
+    .prepare("SELECT 1 FROM refunds WHERE razorpay_refund_id = ?1")
+    .bind(`${MANUAL_MARK}${asked.reference}`)
+    .first();
+  if (used !== null) return { kind: "reference_used" };
+  const [taken] = await db.batch(handRefundWrites(db, { ...order, paymentId }, asked, written));
+  return taken?.meta.changes === 1 ? { kind: "refunded" } : { kind: "not_due" };
+}
+
+/** The client told their custom order is refunded: how much, for which order, and where it went back to. */
+export async function composeCustomOrderRefunded(db: D1Database, orderId: string, personId: string): Promise<Composed> {
+  const refunded = await db
+    .prepare(
+      `SELECT k.number, k.amount, k.razorpay_refund_id, pay.method, p.name FROM custom_orders k
+       JOIN people p ON p.id = k.person_id LEFT JOIN payments pay ON pay.razorpay_payment_id = k.razorpay_payment_id
+       WHERE k.id = ?1 AND k.person_id = ?2 AND k.refunded_at IS NOT NULL`,
+    )
+    .bind(orderId, personId)
+    .first<{
+      number: number;
+      amount: number;
+      razorpay_refund_id: string | null;
+      method: string | null;
+      name: string;
+    }>();
+  if (refunded === null || refunded.amount <= 0) return { skip: "nothing refunded for the order" };
+  const byHand = refunded.razorpay_refund_id?.startsWith(MANUAL_MARK) === true;
+  const refundTo = byHand ? "bank account" : (DESTINATIONS[refunded.method ?? ""] ?? "payment method");
+  const params = [firstNameOf(refunded.name), numberOf(refunded.number), "", "", "", rupees(refunded.amount), ""];
+  return { template: "custom_order_refunded_v1", params: [...params, refundTo] };
 }

@@ -16,6 +16,8 @@ export const MESSAGE_KINDS = [
   "link_paid", // the receipt for a one visit paid by its payment link, once the client is fitted
   "fit_refunded", // a fit paid for in the app and not fitted, given back in full (ADR 0358)
   "upi_received", // the receipt for a visit paid by UPI at the visit, once ops record it; its subject is the payment
+  "custom_order_paid", // the receipt for a custom order ops recorded paid by hand; its subject is the payment (ADR 0427)
+  "custom_order_refunded", // a custom order refunded, through Razorpay or by hand; its subject is the order (ADR 0427)
   "payment_link", // a payment link ops made, beside Razorpay's SMS; its subject is the pay_links token (ADR 0300)
   "reschedule_confirmation",
   "cancel_confirmation",

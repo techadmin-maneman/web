@@ -14706,6 +14706,8 @@ Request body:
         "link_paid",
         "fit_refunded",
         "upi_received",
+        "custom_order_paid",
+        "custom_order_refunded",
         "reschedule_confirmation",
         "cancel_confirmation",
         "visit_cancelled",

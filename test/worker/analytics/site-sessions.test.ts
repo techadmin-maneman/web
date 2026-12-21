@@ -78,6 +78,15 @@ describe("the site's visits from GA4", () => {
     expect(told).toEqual([]);
   });
 
+  it("keep every row of a long answer, and add up rows GA4 gives twice for the same source", async () => {
+    const sources = Array.from({ length: 1_100 }, (_, n) => visit("2026-09-20", `site-${String(n)}`, 2));
+    await hour({ rows: [...sources, visit("2026-09-20", "google", 30), visit("2026-09-20", "google", 11)] });
+    const { results } = await env.DB.prepare(
+      "SELECT COUNT(*) AS n, SUM(sessions) AS sessions, MAX(source = 'google' AND sessions = 41) AS added FROM site_session_days",
+    ).all<{ n: number; sessions: number; added: number }>();
+    expect(results).toEqual([{ n: 1_101, sessions: 2_241, added: 1 }]);
+  });
+
   it("stay as they were when GA4 fails, or answers with nothing for days that had some, and are told of", async () => {
     await hour({ rows: [visit("2026-09-20", "google", 30)] });
     await hour({ error: "403 no access" });

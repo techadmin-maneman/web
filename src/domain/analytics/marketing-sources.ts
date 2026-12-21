@@ -47,7 +47,7 @@ export async function spendByDay(db: D1Database, days: Days): Promise<readonly S
 export interface SourcesDay {
   readonly day: string;
   readonly channel: MarketingChannel;
-  /** The ad account's clicks; GA4's sessions, null before GA4 was read; our own site visitors. */
+  /** The ad account's clicks, Meta's on the ad's link; GA4's sessions, null before GA4 was read; our own site visitors. */
   readonly clicks: number;
   readonly sessions: number | null;
   readonly visitors: number;
@@ -55,10 +55,10 @@ export interface SourcesDay {
 
 /** Per paid channel and day, the three counts of people who came. */
 export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean): Promise<readonly SourcesDay[]> {
-  const [clicks, sessions, visitors] = await Promise.all([
+  const [clicks, sessions, visitors, ga4First] = await Promise.all([
     db
       .prepare(
-        `SELECT spent_date AS day, channel, SUM(clicks) AS n FROM ad_days
+        `SELECT spent_date AS day, channel, SUM(COALESCE(link_clicks, clicks)) AS n FROM ad_days
          WHERE spent_date >= ?1 AND spent_date < ?2 GROUP BY 1, 2`,
       )
       .bind(days.fromDate, days.toDate)
@@ -77,7 +77,11 @@ export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean)
       )
       .bind(days.since, days.until)
       .all<{ day: string; channel: string; n: number }>(),
+    db.prepare("SELECT MIN(session_date) AS day FROM site_session_days").first<{ day: string | null }>(),
   ]);
+  // Before GA4's first day kept, there is no count to give, not a count of none.
+  const first = ga4First?.day ?? null;
+  const counted = (day: string) => ga4Read && first !== null && day >= first;
   const found = new Map<string, { clicks: number; sessions: number; visitors: number }>();
   const add = (day: string, channel: MarketingChannel, field: "clicks" | "sessions" | "visitors", n: number) => {
     if (!PAID.includes(channel)) return;
@@ -92,7 +96,7 @@ export async function sourcesByDay(db: D1Database, days: Days, ga4Read: boolean)
   return [...found.entries()]
     .map(([key, each]) => {
       const [day = "", channel = "direct"] = key.split("|");
-      return { day, channel: channelOf(channel), ...each, sessions: ga4Read ? each.sessions : null };
+      return { day, channel: channelOf(channel), ...each, sessions: counted(day) ? each.sessions : null };
     })
     .sort((a, b) => b.day.localeCompare(a.day) || PAID.indexOf(a.channel) - PAID.indexOf(b.channel));
 }
@@ -205,8 +209,10 @@ export interface SourceRead {
   readonly failing: boolean;
 }
 
-/** When each source last gave figures, and whether its read has since failed. */
-export async function sourceReads(db: D1Database): Promise<readonly SourceRead[]> {
+/** When each source last gave figures, and whether its read has since failed; and whether where Meta's ads ran has. */
+export async function sourceReads(
+  db: D1Database,
+): Promise<{ readonly reads: readonly SourceRead[]; readonly placesFailing: boolean }> {
   const [reads, alerts] = await Promise.all([
     db
       .prepare(
@@ -218,7 +224,8 @@ export async function sourceReads(db: D1Database): Promise<readonly SourceRead[]
     db
       .prepare(
         `SELECT key FROM alerts WHERE resolved_at IS NULL
-           AND key IN ('ad_spend:google', 'ad_figures:google', 'ad_spend:meta', 'ad_figures:meta', 'site_sessions:ga4')`,
+           AND key IN ('ad_spend:google', 'ad_figures:google', 'ad_spend:meta', 'ad_figures:meta', 'site_sessions:ga4',
+             'ad_places:meta')`,
       )
       .all<{ key: string }>(),
   ]);
@@ -229,5 +236,8 @@ export async function sourceReads(db: D1Database): Promise<readonly SourceRead[]
     ga4: ["site_sessions:ga4"],
   };
   const open = new Set(alerts.results.map((alert) => alert.key));
-  return reads.results.map((read) => ({ ...read, failing: ALERTS[read.source].some((key) => open.has(key)) }));
+  return {
+    reads: reads.results.map((read) => ({ ...read, failing: ALERTS[read.source].some((key) => open.has(key)) })),
+    placesFailing: open.has("ad_places:meta"),
+  };
 }

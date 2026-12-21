@@ -1421,7 +1421,7 @@ Indexes:
 
 Each hair system made for one client to their exact spec: the spec, supplier and price, its payment link and payment, and the order it was bought on (ADR 0174).
 
-Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`.
+Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`, `0299_custom_order_free_and_by_hand.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1438,7 +1438,6 @@ Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_cu
 | `note` | TEXT | yes |  |  |  |
 | `supplier_id` | TEXT | no |  | → `suppliers.id` |  |
 | `supplier_price` | INTEGER | no |  |  | One piece's price from the supplier, in its currency's smallest unit; and what the client pays, in paise. |
-| `amount` | INTEGER | no |  |  |  |
 | `promised_on` | TEXT | yes |  |  |  |
 | `state` | TEXT | no |  |  |  |
 | `razorpay_link_id` | TEXT | yes |  |  |  |
@@ -1456,6 +1455,7 @@ Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_cu
 | `refunded_at` | TEXT | yes |  |  |  |
 | `refund_asked_at` | TEXT | yes |  |  |  |
 | `payment_checked_at` | TEXT | yes |  |  |  |
+| `amount` | INTEGER | no | `0` |  | Migration number: 0299 contract: docs/decisions/0427-free-and-hand-recorded-custom-orders.md custom_orders.amount may be 0, swapped in place as 0265 did, since po_lines reference custom_orders; a `manual:` payment or refund sits in the Razorpay ID columns already. backfill: under 100 custom orders on either database, one write each. |
 
 Indexes:
 
