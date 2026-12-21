@@ -8,7 +8,7 @@ import { dispatch } from "./dispatch.ts";
 import { tasks } from "./tasks.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
-import { DYE_MINUTES_BOUNDS } from "@rules/policy/dye.ts";
+import { ADD_ON_MINUTES_BOUNDS, ADD_ON_NAME_MAX } from "@rules/policy/add-ons.ts";
 import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 
 /** A unit's noun in the plural, its end left out of the groups: one of it is "1 visit", "1 hair patch". */
@@ -648,15 +648,33 @@ export const settings = {
       unconfirmed: UNCONFIRMED,
       unknown: FAILED,
     },
-    /** Dye's price and length, and the visits where they differ (docs/decisions/0428-dye.md). */
-    dye: {
-      title: "Dye",
+    /**
+     * Add-ons, such as dye: each one's price, length, the visits it goes with, what it takes from the kit, whether it
+     * is offered, and the visits where its price or length differ (docs/decisions/0428-add-ons.md).
+     */
+    addOns: {
+      add: "Add an add-on",
+      create: "Add",
+      added: "Add-on added.",
+      name: "Name",
       notSet: "Not set",
+      rows: { goesWith: "Goes with", kit: "Uses from the kit", offered: "Offered" },
+      nothing: "Nothing",
+      on: "On",
+      off: "Off",
+      /** Offered reads so until it has both a price and a length. */
+      waiting: "No, until it has a price and a length",
+      /** The visits it may go with, as a box names them and as a row lists them: "First fits, service visits". */
+      kindsOf: { first_fit: "First fits", service: "Service visits", replacement: "Replacements" },
+      goesWith: (kinds: readonly string[]) =>
+        kinds.map((kind, at) => (at === 0 ? kind : kind.toLowerCase())).join(", "),
       differentFor: "Different for",
-      add: "Add a visit",
+      addVisit: "Add a visit",
+      /** "Dye: add a visit" */
+      addVisitTo: (name: string) => keptWhole(`${name}: add a visit`),
+      visitAdded: "Visit added.",
       visit: "Visit",
       choose: "Choose a visit",
-      amount: "Price, Rs. incl. GST",
       minutes: "Length, min",
       kinds: { first_fit: "First fit", service: "Service visit", replacement: "Replacement" },
       /** "First fit, Mane Man Celebrity" */
@@ -664,7 +682,10 @@ export const settings = {
       /** "Rs. 1,200 incl. 5% GST · 45 min" */
       both: (price: string, minutes: string) => `${price} · ${keptWhole(minutes)}`,
       errors: {
-        minutes: `Between ${String(DYE_MINUTES_BOUNDS.min)} and ${String(DYE_MINUTES_BOUNDS.max)} minutes.`,
+        name: `Up to ${String(ADD_ON_NAME_MAX)} characters, a name no other add-on has.`,
+        minutes: `Between ${String(ADD_ON_MINUTES_BOUNDS.min)} and ${String(ADD_ON_MINUTES_BOUNDS.max)} minutes.`,
+        goes_with: "Tick a visit it goes with.",
+        consumable: "Choose an item in the kit.",
         visit: "Choose a visit.",
         not_found: changed("No longer exists."),
       },

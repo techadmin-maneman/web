@@ -76767,6 +76767,26 @@ Request body:
       },
       "description": "Every add-on, in the order ops added them."
     },
+    "kit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The consumables an add-on may take one of from the kit: those still offered, by name."
+    },
     "min_add_on_minutes": {
       "type": "integer"
     },
@@ -76796,6 +76816,7 @@ Request body:
     "services",
     "late_fees",
     "add_ons",
+    "kit",
     "min_add_on_minutes",
     "max_add_on_minutes",
     "min_minutes",

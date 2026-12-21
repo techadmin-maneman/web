@@ -58,6 +58,17 @@ export async function addOnSettings(db: D1Database): Promise<AddOnSetting[]> {
   });
 }
 
+/** The consumables an add-on may take one of from the kit: those still offered today, by name. */
+export async function kitItems(db: D1Database, today: string): Promise<{ code: string; name: string }[]> {
+  const rows = await db
+    .prepare(
+      "SELECT code, name FROM consumables WHERE retired_date IS NULL OR retired_date > ?1 ORDER BY name COLLATE NOCASE",
+    )
+    .bind(today)
+    .all<{ code: string; name: string }>();
+  return rows.results.map(({ code, name }) => ({ code, name }));
+}
+
 /** Why an add-on was not added or changed: a field that cannot take what was sent, or no such add-on or service. */
 export type AddOnRefusal =
   { readonly refused: "invalid"; readonly field: string; readonly says: string } | { readonly refused: "not_found" };

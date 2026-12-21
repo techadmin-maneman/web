@@ -41767,6 +41767,11 @@ export interface components {
             }[];
             /** @description Every add-on, in the order ops added them. */
             add_ons: components["schemas"]["OpsAddOn"][];
+            /** @description The consumables an add-on may take one of from the kit: those still offered, by name. */
+            kit: {
+                code: string;
+                name: string;
+            }[];
             min_add_on_minutes: number;
             max_add_on_minutes: number;
             min_minutes: number;

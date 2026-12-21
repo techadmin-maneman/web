@@ -132,6 +132,25 @@ describe("add-ons in Settings, Services and fees", () => {
     });
   });
 
+  it("names the kit's items an add-on may use: those still offered, by name", async () => {
+    const add = (code: string, name: string, retired: string | null) =>
+      env.DB.prepare(
+        `INSERT INTO consumables (code, name, unit, unit_cost, reorder_kit, retired_date, created_at, updated_at)
+         VALUES (?1, ?2, 'piece', 1, 0, ?3, '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z')`,
+      ).bind(code, name, retired);
+    await env.DB.batch([
+      add("zz_serum", "Zz scalp serum", null),
+      add("aa_dye", "Aa hair dye", "2026-10-01"),
+      add("old_dye", "Old hair dye", "2026-09-21"),
+    ]);
+    const { kit } = await (await request(ops, "/api/services")).json<{ kit: { code: string; name: string }[] }>();
+    const ours = kit.filter((item) => ["zz_serum", "aa_dye", "old_dye"].includes(item.code));
+    expect(ours).toEqual([
+      { code: "aa_dye", name: "Aa hair dye" },
+      { code: "zz_serum", name: "Zz scalp serum" },
+    ]);
+  });
+
   it("adds one with its first price from today, audited", async () => {
     const answer = await send("/api/add-ons", "POST", SCALP);
     expect(answer.status).toBe(200);

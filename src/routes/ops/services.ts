@@ -14,7 +14,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { VISIT_BLOCKS } from "../../config/scheduling.ts";
 import { STANDARD_TIER, VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
-import { addOnSettings } from "../../domain/booking/add-on-settings.ts";
+import { addOnSettings, kitItems } from "../../domain/booking/add-on-settings.ts";
 import {
   addService,
   allServices,
@@ -88,6 +88,11 @@ const ServicesSchema = z
         description: "The two late fees, each one figure for its kind of visit, with every price it has had.",
       }),
     add_ons: z.array(AddOnSettingSchema).openapi({ description: "Every add-on, in the order ops added them." }),
+    kit: z
+      .array(z.object({ code: z.string(), name: z.string() }).strict())
+      .openapi({
+        description: "The consumables an add-on may take one of from the kit: those still offered, by name.",
+      }),
     min_add_on_minutes: z.number().int(),
     max_add_on_minutes: z.number().int(),
     min_minutes: z.number().int(),
@@ -247,10 +252,11 @@ const LATE_FEE_KINDS = VISIT_TYPES.flatMap((kind) => {
 /** Every service with its prices, and the late fees with theirs, as they stand today in India. */
 export async function servicesBody(c: Context<AppEnv>) {
   const today = indiaDate(c.var.deps.now());
-  const [services, book, addOns] = await Promise.all([
+  const [services, book, addOns, kit] = await Promise.all([
     allServices(c.env.DB),
     priceBook(c.env.DB, today),
     addOnSettings(c.env.DB),
+    kitItems(c.env.DB, today),
   ]);
   const pricesOf = (item: string, tier: string): PriceRow[] =>
     book.filter((row) => row.item === item && row.tier === tier);
@@ -276,6 +282,7 @@ export async function servicesBody(c: Context<AppEnv>) {
           : [];
       }),
     })),
+    kit,
     min_add_on_minutes: ADD_ON_MINUTES_BOUNDS.min,
     max_add_on_minutes: ADD_ON_MINUTES_BOUNDS.max,
     min_minutes: SERVICE_MINUTES.min,
