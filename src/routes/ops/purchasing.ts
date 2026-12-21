@@ -315,9 +315,7 @@ export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null
         needsSecondApproval(order, above, inputs.poRupeesToOne) ||
         (order.state === "drafted" && ownApprovalNeedsSecond(order, order.approvedBy, inputs.poOwnApproval)),
       custom_order: order.customOrder === null ? null : customOrderJson(order.customOrder),
-      receipts: receipts
-        .filter((receipt) => receipt.poId === order.id)
-        .map((receipt) => receiptJson(receipt, within === null)),
+      receipts: receipts.filter((each) => each.poId === order.id).map((each) => receiptJson(each, within === null)),
     })),
     more,
     suppliers: shownSuppliers.map((supplier) =>
