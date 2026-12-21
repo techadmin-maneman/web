@@ -3,6 +3,7 @@
 // rows Razorpay's webhook and the console's own UPI record already write (docs/decisions/0044-payments-mirror.md):
 // nothing here is totalled or kept.
 
+import { visitOwnPayment } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
@@ -85,7 +86,7 @@ const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (
     p.kind = 'late_fee'
     OR EXISTS (SELECT 1 FROM visit_changes c WHERE c.payment_id = p.id AND c.kind IN ('cancelled', 'replaced')
       AND c.kept_amount > 0)
-    OR EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = p.appointment_id AND p.kind = 'visit'
+    OR EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")}
       AND n.decision = 'charged' AND n.kept_amount > 0
       AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded'))))`;
 
