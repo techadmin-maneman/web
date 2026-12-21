@@ -1,7 +1,7 @@
 // Booking and changing a visit: the sheet's steps, a note to the technician, a dispute.
 
 import { GUARANTEE } from "@maneman/web-kit/guarantee";
-import { visitLength } from "./common.ts";
+import { visitAndAddOns, visitLength } from "./common.ts";
 import { PAID_IN, TOLD_WHEN_BOOKED } from "./home.ts";
 import { REFUND_TAKES } from "./payments.ts";
 import { VISIT_PHOTOS } from "./profile.ts";
@@ -27,7 +27,12 @@ export const booking = {
     /** A first fit's or a replacement's parts, beneath its price: "Hair patch Rs. 25,000", "Service visit Rs. 1,200". */
     hairSystemPart: (amount: string) => keptWhole(`Hair patch ${amount}`),
     serviceVisitPart: (amount: string) => keptWhole(`Service visit ${amount}`),
+    /** An add-on booked with a consultation and fit, beneath the fit's parts: "Dye Rs. 800". */
+    addOnPart: (name: string, amount: string) => keptWhole(`${name} ${amount}`),
     continue: "Continue",
+    /** Add-ons, each ticked onto the visit chosen above them, by its name: "Dye", "30 min more". */
+    addToVisit: "Add to your visit",
+    addOnMinutes: (minutes: number) => keptWhole(`${String(minutes)} min more`),
   },
   /**
    * A replacement's choice of hair system (design/client-redesign, "Choose your next hair system"; ADR 0253): keep the
@@ -124,8 +129,8 @@ export const booking = {
   },
   /**
    * The day and the time on it, on one screen (design/client-redesign, "Pick a time"): the earliest open time to take
-   * at a tap, the days in a row that scrolls, each with how many times are left, then the day's times under its
-   * parts.
+   * at a tap, and the due day's, the days in a row that scrolls from today with the due day marked, then the day's
+   * times under its parts.
    */
   when: {
     title: "Pick a time",
@@ -134,12 +139,12 @@ export const booking = {
     titleMove: "Move your visit",
     /** "Earliest: Tue 18 Nov, 9:30 am" */
     earliest: (day: string, time: string) => keptWhole(`Earliest: ${day}, ${time}`),
+    /** "Due: Fri 28 Nov, 10:00 am", the day the visit is due on, taken at a tap. */
+    dueOn: (day: string, time: string) => keptWhole(`Due: ${day}, ${time}`),
     tapToChoose: "Tap to choose it",
-    /** Beneath a day's figure: how many of its times are open. */
-    left: (count: number) => keptWhole(`${String(count)} left`),
     full: "Full",
-    /** Beside a part of the day: how many of its times are open. */
-    open: (count: number) => keptWhole(`${String(count)} open`),
+    /** Beneath the figure of the day the visit is due on. */
+    due: "Due",
     fullyBooked: "Fully booked",
     // Our words: the design marks no time; under the day's times that cost least.
     recommended: "Recommended",
@@ -209,6 +214,8 @@ export const booking = {
     guarantee: GUARANTEE,
     // A free consultation has no payment.
     free: "Free",
+    /** The visit held with add-ons: "Service visit and dye"; each add-on's price on its own line, by its name. */
+    withAddOns: (visit: string, names: readonly string[]) => keptWhole(visitAndAddOns(visit, names)),
     confirm: "Confirm visit",
     // A free service visit covers it.
     credit: {

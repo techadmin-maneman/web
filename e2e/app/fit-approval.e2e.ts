@@ -37,6 +37,7 @@ const ASKED = {
   price: PRICE,
   list_price: PRICE,
   parts: partsOf(2_500_000),
+  add_ons: [],
   code: null,
 };
 const CHECKOUT = {
@@ -103,6 +104,21 @@ test("asks the client to approve and pay for the hair system chosen with the tec
   await recordedOnward(page, usage);
   expectNothingPersonalSent(usage, ["Rohit Malhotra", CHECKOUT.prefill.contact]);
   expectNoPictureRecorded(usage);
+});
+
+test("names each add-on booked with the demo as its own part of the price, paid with the fit", async ({ page }) => {
+  const whole = { amount_ex_gst: 2_750_000, amount: 2_750_000, gst_percent: 0 };
+  const addOns = [
+    { code: "dye", name: "Dye", price: rupeesOf(80_000) },
+    { code: "scalp_care", name: "Scalp care", price: rupeesOf(50_000) },
+  ];
+  await onTheDay(page, asked({ ...ASKED, price: whole, list_price: whole, add_ons: addOns }));
+  await expect(page.getByText(parts.hairSystemPart("Rs. 25,000"), { exact: true })).toBeVisible();
+  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toBeVisible();
+  await expect(page.getByText(parts.addOnPart("Dye", "Rs. 800"), { exact: true })).toBeVisible();
+  await expect(page.getByText(parts.addOnPart("Scalp care", "Rs. 500"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 27,500") })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("says a payment that didn't go through, and offers it again", async ({ page, usage }) => {

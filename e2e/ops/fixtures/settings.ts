@@ -399,6 +399,24 @@ export const SERVICES = {
       ],
     },
   ],
+  add_ons: [
+    {
+      code: "dye",
+      name: "Dye",
+      minutes: null,
+      goes_with: ["first_fit", "service", "replacement"],
+      consumable: null,
+      offered: true,
+      prices: [],
+      visits: [],
+    },
+  ],
+  kit: [
+    { code: "hair_dye", name: "Hair dye" },
+    { code: "tape_roll", name: "Tape, 1 roll" },
+  ],
+  min_add_on_minutes: 5,
+  max_add_on_minutes: 240,
   min_minutes: 30,
   max_minutes: 360,
   max_description: 160,
@@ -462,7 +480,7 @@ export const SERVICE_AREA = {
 
 /** A price row of the book, in force or still to come. */
 const priceRow = (item: string, tier: string, amountExGst: number, validFrom: string, inForce: boolean) => ({
-  item: item as PriceRow["item"],
+  item,
   tier,
   amount_ex_gst: amountExGst,
   amount: amountExGst,

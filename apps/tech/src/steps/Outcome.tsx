@@ -19,6 +19,7 @@ import { put } from "../store/db.ts";
 import type { Queued } from "../store/outbox.ts";
 import { CurrentPatch, usePatchPicked, type PatchPicked } from "./CurrentPatch.tsx";
 import { DiscountCode } from "./DiscountCode.tsx";
+import { useNextService } from "./NextServiceIn.tsx";
 import { forgetDraft, useDraft, type Draft } from "./drafts.ts";
 import { OptionsList } from "./OptionsList.tsx";
 import { outcomeSent } from "./sent-before.ts";
@@ -165,14 +166,21 @@ function doneOf(
 
 /**
  * What the close leaves on the client's record (docs/prompts/tech-redesign.md, "Outcome"): a note for whoever takes the
- * client's next visit, and an alert read before every visit. Each goes with the close only when written; a refused
- * close starts from what it said. `patch`: the one they wear, where the close asks it.
+ * client's next visit, an alert read before every visit, and at a service visit their days to the next
+ * (./NextServiceIn.tsx). Each goes with the close only when written; a refused close starts from what it said.
+ * `patch`: the one they wear, where the close asks it.
  */
-function useCloseNotes(sent: { readonly note: string; readonly alert: string } | null, patch: PatchPicked) {
+function useCloseNotes(
+  job: Job,
+  refused: Queued | null,
+  sent: { readonly note: string; readonly alert: string } | null,
+  patch: PatchPicked,
+) {
   const [note, setNote] = useState(sent?.note ?? "");
   const [alert, setAlert] = useState(sent?.alert ?? "");
+  const next = useNextService(job, refused);
   const add = (body: OutcomeRequest): OutcomeRequest => ({
-    ...body,
+    ...next.add(body),
     ...(note.trim() === "" ? {} : { handoff_note: note.trim() }),
     ...(alert.trim() === "" ? {} : { client_alert: alert.trim() }),
     ...(patch === null ? {} : { current_patch: patch }),
@@ -213,7 +221,7 @@ function useCloseNotes(sent: { readonly note: string; readonly alert: string } |
       </Field>
     </div>
   );
-  return { add, fields };
+  return { add, fields, held: next.held, nextService: next.section };
 }
 
 /** A consultation's question, asked at once, and with a yes, what the client picked on Options. */
@@ -292,14 +300,14 @@ function Choosing({
   const { closesOneVisit, declined, asksWhy } = closeShape(job, choice, clientChoice);
   const notGoingAhead = asksWhy && (declined || goingAhead === false);
   // Whoever leaves without one of ours is asked what they wear.
-  const notes = useCloseNotes(sent, notGoingAhead ? patchToSend : null);
+  const notes = useCloseNotes(job, refused, sent, notGoingAhead ? patchToSend : null);
   const patchWaits = notGoingAhead && patchToSend === null;
   // Not now asks why; a fit the client declined offers the reasons, to pick or leave.
   const mustSayWhy = notGoingAhead && !declined;
-  const whyWaits = mustSayWhy && lost === null;
   // After a consultation the question must be answered: an unanswered one is never recorded as a yes.
   const unanswered = asksWhy && !job.one_visit && goingAhead === null;
   const ready = readyToClose({ choice, reason, codeChecking, signOffWaits, unanswered, mustSayWhy, lost, patchWaits });
+  const waits = { unanswered, signOffWaits, whyWaits: mustSayWhy && lost === null, wearsUnsaid: patch.wears === null };
   // The words follow the choice: a one visit closed as done sends the client its payment link.
   const sendsLink = closesOneVisit && !declined && !bookedLater(clientChoice) && !job.pay_before_fit;
   return (
@@ -307,8 +315,7 @@ function Choosing({
       job={job}
       title={copy.titles.outcome}
       action={sendsLink ? copy.outcome.sendLinkAndClose : undefined}
-      ready={ready}
-      unfinished={stillToChoose(choice, { unanswered, signOffWaits, whyWaits, wearsUnsaid: patch.wears === null })}
+      {...notes.held(ready, stillToChoose(choice, waits))}
       notice={stoppedOf(refused, copy.corrected.other)}
       onBack={onBack}
       onAction={() =>
@@ -342,6 +349,7 @@ function Choosing({
       {notGoingAhead && <ReasonList reasons={job.lost_reasons} picked={lost} onPick={setLost} />}
       {notGoingAhead && <CurrentPatch form={patch} onChange={setPatch} />}
       {choice === "partial" && <ReasonList reasons={job.partial_reasons} picked={reason} onPick={setReason} />}
+      {notes.nextService}
       {!consultation && <Summary job={job} />}
       {notes.fields}
     </StepFrame>

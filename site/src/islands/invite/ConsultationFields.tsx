@@ -4,7 +4,7 @@
 import { messageLook } from "@maneman/ui/InlineMessage";
 import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { DateStrip } from "@maneman/ui/DateStrip";
-import { Fieldset, Label, TextInput } from "@maneman/ui/Field";
+import { Checkbox, Fieldset, Label, TextInput } from "@maneman/ui/Field";
 import { TextLink } from "@maneman/ui/TextLink";
 import { whatsappChat } from "@maneman/web-kit/whatsapp";
 import { referral } from "../../content/referral.ts";
@@ -31,17 +31,36 @@ type WindowOption = (typeof consultation.windows)[number];
 const PRICE_TO_COME = 120_000;
 
 /**
- * A service of their own patch: how long it takes, what it costs on the day chosen, and when that is paid. Back from
- * Razorpay unpaid, their own time is held and reads as taken, so it says where their link is while that takes payment;
- * before the days load, its room is held.
+ * The add-ons on offer with a service of their own patch (docs/decisions/0431-add-ons.md), those ticked onto it by
+ * code, and ticking one.
  */
-function OwnPatchNote({ price, linkWaits }: { price: number | null; linkWaits: boolean | null }) {
-  const { ownPatchNote, ownPatchPrice, ownPatchLink } = consultation.plan;
+export interface AddOnTicks {
+  readonly offered: OpenWindows["add_ons"];
+  readonly ticked: readonly string[];
+  readonly onChange: (ticked: readonly string[]) => void;
+}
+
+/**
+ * A service of their own patch: how long it takes, with the add-ons ticked, what it costs on the day chosen, and
+ * when that is paid. Back from Razorpay unpaid, their own time is held and reads as taken, so it says where their link
+ * is while that takes payment; before the days load, its room is held.
+ */
+function OwnPatchNote({
+  price,
+  linkWaits,
+  addedMinutes,
+}: {
+  price: number | null;
+  linkWaits: boolean | null;
+  /** How much longer the add-ons ticked make it; 0 for none. */
+  addedMinutes: number;
+}) {
+  const { ownPatchNote, ownPatchNoteWithAddOns, ownPatchPrice, ownPatchLink } = consultation.plan;
   const asking = linkWaits === null && keptLink() !== null;
   return (
     <>
       <p class={shared.planNote}>
-        {ownPatchNote}{" "}
+        {addedMinutes === 0 ? ownPatchNote : ownPatchNoteWithAddOns(addedMinutes)}{" "}
         <span class={price === null ? styles.toCome : undefined}>
           {keptWhole(ownPatchPrice(rupees(price ?? PRICE_TO_COME)))}
         </span>
@@ -55,12 +74,48 @@ function OwnPatchNote({ price, linkWaits }: { price: number | null; linkWaits: b
   );
 }
 
+/** Each add-on, ticked onto a service of their own patch: how much longer it makes the visit, and its price beside. */
+function AddOnChoice({ offered, ticked, onChange }: AddOnTicks) {
+  return (
+    <>
+      {offered.map((addOn) => {
+        const checked = ticked.includes(addOn.code);
+        return (
+          <div key={addOn.code} class={`${styles.addOn ?? ""} ${checked ? (styles.addOnOn ?? "") : ""}`}>
+            <Checkbox
+              className={styles.addOnLine}
+              checked={checked}
+              onChange={(event) => {
+                const others = ticked.filter((code) => code !== addOn.code);
+                onChange(event.currentTarget.checked ? [...others, addOn.code] : others);
+              }}
+              label={
+                <span class={styles.addOnWords}>
+                  <span class={shared.windowLabel}>{formLine(consultation.plan.addOn(addOn.name, addOn.minutes))}</span>
+                  <span class={`${shared.windowLabel ?? ""} ${styles.addOnPrice ?? ""}`}>
+                    {keptWhole(rupees(addOn.price.amount))}
+                  </span>
+                </span>
+              }
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** How much longer the add-ons ticked make the visit. */
+const addedMinutesOf = ({ offered, ticked }: AddOnTicks) =>
+  offered.filter((addOn) => ticked.includes(addOn.code)).reduce((sum, addOn) => sum + addOn.minutes, 0);
+
 /**
  * What to book: the consultation alone, the consultation and fit in one visit, which the API refuses while ops offer
  * no hair system, or, where `offersOwnPatch`, a service of their own patch
  * (docs/decisions/0406-service-your-own-patch.md). One paid for says how, and on a laptop the one visit says when it
  * starts. `price`: what the day chosen costs to book; null for nothing, or before the days load. `linkWaits`: the link
- * they were sent on to still takes payment; null before the days load.
+ * they were sent on to still takes payment; null before the days load. `addOns`: the add-ons on offer with a service
+ * of their own patch, ticked beneath it; null where none is.
  */
 export function PlanChoice(props: {
   plan: Plan;
@@ -68,6 +123,7 @@ export function PlanChoice(props: {
   paysInApp: boolean;
   price: number | null;
   linkWaits: boolean | null;
+  addOns: AddOnTicks | null;
   onPlanChange: (plan: Plan) => void;
 }) {
   const { plan, onPlanChange } = props;
@@ -97,7 +153,14 @@ export function PlanChoice(props: {
           {props.paysInApp ? choices.oneVisitInAppNote : choices.oneVisitNote}
         </p>
       )}
-      {plan === "own_patch" && <OwnPatchNote price={props.price} linkWaits={props.linkWaits} />}
+      {plan === "own_patch" && (
+        <OwnPatchNote
+          price={props.price}
+          linkWaits={props.linkWaits}
+          addedMinutes={props.addOns === null ? 0 : addedMinutesOf(props.addOns)}
+        />
+      )}
+      {plan === "own_patch" && props.addOns !== null && <AddOnChoice {...props.addOns} />}
     </Fieldset>
   );
 }

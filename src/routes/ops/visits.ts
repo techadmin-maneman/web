@@ -8,7 +8,7 @@ import { pricedFor } from "../../domain/booking/client-prices.ts";
 import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { opsRoute } from "../../http/session-routes.ts";
-import { FormStartSchema, startOnDate } from "../schemas/booking.ts";
+import { AddOnCodesSchema, FormStartSchema, startOnDate } from "../schemas/booking.ts";
 import { isMeasured, recommendedProduct } from "../../domain/clients/hair-profiles.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
@@ -24,6 +24,7 @@ import { remakesOwed, type Remake } from "../../domain/booking/remakes.ts";
 import { offeredAmong, servicesOnDay, type PricedService } from "../../domain/booking/services.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
 import { asOneVisit } from "../../domain/booking/site-visit.ts";
+import { addOnsFor } from "../../domain/booking/add-ons.ts";
 import {
   atTheVisit,
   bookableRange,
@@ -105,6 +106,11 @@ const VisitToBookSchema = z
       .optional()
       .openapi({ description: "A consultation and fit in one visit: a first fit, morning or afternoon." }),
     code: z.string().min(1).max(40).optional().openapi({ description: "A discount code the client gave." }),
+    add_ons: AddOnCodesSchema.optional().openapi({
+      description:
+        "The add-ons with the visit, by code, from availability's `add_ons`: their minutes and prices added; a one " +
+        "visit's are paid with its fit.",
+    }),
     name: PersonNameSchema.optional().openapi({
       description: "The client's name, which a booking needs: for one who has given none, as they may on WhatsApp.",
     }),
@@ -136,7 +142,7 @@ const bookRoute = opsRoute({
         "terms_changed: the client's last credit went on another booking a moment before",
     ),
     422: errorResponse(
-      "not_bookable: the day, the kind or the service cannot be booked; no_product: a first fit, with no hair " +
+      "not_bookable: the day, the kind or the service cannot be booked, or an add-on asked where it is not offered; no_product: a first fit, with no hair " +
         "system on sale that day; no_profile: a first fit, for a client with no hair profile; " +
         "code_not_applicable: the code does not apply to this booking",
     ),
@@ -291,6 +297,7 @@ const askedOf = (body: Omit<z.infer<typeof VisitToBookSchema>, "name">): VisitAs
   oneVisit: body.one_visit === true,
   code: body.code,
   covers: body.covers,
+  addOns: body.add_ons ?? [],
 });
 
 /** What a visit of the kind may make good, as availability answers it. */
@@ -344,9 +351,16 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
     const refusal = kind === "first_fit" && services.length === 0 ? "no_product" : "not_bookable";
     return c.json(errorBody(refusal, c.var.requestId), 422);
   }
-  const reached = await techniciansWithin(db, await routeReach(c));
+  const [reached, addOns] = await Promise.all([
+    routeReach(c).then((reach) => techniciansWithin(db, reach)),
+    addOnsFor(db, { kind, tier: service.tier }, { on: start, city }),
+  ]);
+  // Add-ons ticked, the visit is held for their minutes too, as booking it holds it.
+  const ticked = new Set(query.add_ons ?? []);
+  const minutes = addOns.reduce((sum, addOn) => sum + (ticked.has(addOn.code) ? addOn.minutes : 0), service.minutes);
+  const held = { ...service, minutes };
   const [strip, credits, onCredit, owed, measured] = await Promise.all([
-    windowsOffered({ db, clientId: client, service, days: { start, range }, reached, now }),
+    windowsOffered({ db, clientId: client, service: held, days: { start, range }, reached, now }),
     spendableCredits(db, client, now),
     paysByCredit(db, client, kind, now),
     remakesOwed(db, client),
@@ -361,6 +375,7 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
       recommended,
       pays: paysFor(false, onCredit, service.price, takesPaymentsOnline(c.var.deps.payments)),
       credits: credits.visits,
+      add_ons: addOns,
       owed: owedOf(owed, kind),
       days: strip,
     },

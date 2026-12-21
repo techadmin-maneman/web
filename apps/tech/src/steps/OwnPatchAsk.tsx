@@ -74,16 +74,21 @@ export function OwnPatchAsk(props: {
       </TextButton>
       <h2 className={styles.title}>{copy.accepts}</h2>
       <p className={styles.line}>{copy.line}</p>
-      {price !== null && <p className={styles.line}>{copy.price(rupees(price))}</p>}
+      {price !== null && <p className={styles.line}>{price === 0 ? copy.free : copy.price(rupees(price))}</p>}
     </div>
   );
 }
 
-/** Over the first task of a demo changed into the service: the client agreed, and where the payment link stands. */
+/**
+ * Over the first task of a demo changed into the service: the client agreed, and where the payment link stands, or
+ * that there is nothing to pay.
+ */
 export function Agreed({ job }: { readonly job: Job }) {
-  if (changedAt(job) === null) return null;
+  const price = changedAt(job);
+  if (price === null) return null;
   const link = job.payment_link;
-  const sent = (link?.url ?? null) === null ? copy.linkNotMade : copy.linkSent;
+  const unsent = price === 0 && link === null ? copy.free : copy.linkNotMade;
+  const sent = (link?.url ?? null) === null ? unsent : copy.linkSent;
   return (
     <div className={styles.agreed} role="status">
       <AskWaiting jobId={job.id} title={copy.agreed} line={link?.paid === true ? copy.linkPaid : sent} unsent={null} />

@@ -5,7 +5,7 @@
 // fit's piece step waits until it is paid or free (src/routes/tech/jobs.piece.ts).
 
 import { recordPayment } from "./payments.ts";
-import { fittedParts, fittedPrice } from "./payment-links.ts";
+import { fittedParts, fittedPrice } from "./fitted-price.ts";
 import { codeAsRead, codeOnVisit, priceAfterCode, type Entered, type Removed } from "./discount-code-uses.ts";
 import { enterOnVisit, removeFromVisit } from "./discount-code-visits.ts";
 import type { Price } from "./price-book.ts";
@@ -157,6 +157,8 @@ export interface ClientFitApproval extends NamedFitApproval {
   readonly list_price: Price | null;
   /** The price in its parts: the hair system, the code off it, and the package's service visit. */
   readonly parts: PriceParts | null;
+  /** The add-ons booked with the visit, each at its own price, which `price` holds. */
+  readonly add_ons: { readonly code: string; readonly name: string; readonly price: Price }[];
   readonly code: string | null;
 }
 
@@ -178,9 +180,13 @@ export async function clientFitApproval(db: D1Database, appointmentId: string): 
   const visit = await visitOf(db, appointmentId, null);
   const listed = visit === null ? null : await fittedPrice(db, { ...visit, tier: approval.product });
   const code = (await codeOnVisit(db, appointmentId))?.code ?? null;
-  if (visit === null || listed === null) return { ...approval, price: null, list_price: null, parts: null, code };
+  if (visit === null || listed === null) {
+    return { ...approval, price: null, list_price: null, parts: null, add_ons: [], code };
+  }
   const { price } = await priceAfterCode(db, appointmentId, listed);
-  return { ...approval, price, list_price: listed, parts: await fittedParts(db, visit, approval.product, price), code };
+  const { parts, addOns } = await fittedParts(db, visit, approval.product, price);
+  const add_ons = addOns.map(({ code: addOn, name, price: its }) => ({ code: addOn, name, price: its }));
+  return { ...approval, price, list_price: listed, parts, add_ons, code };
 }
 
 /** Whom Checkout's window is for: the client's name and number, and the hair system asked, by its tier. */

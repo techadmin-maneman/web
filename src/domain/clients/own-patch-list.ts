@@ -20,13 +20,16 @@ const lastServiceSql = (person: string): string => `NULLIF(MAX(
   COALESCE((SELECT theirs.last_service_date FROM current_patches theirs
     WHERE theirs.person_id = ${person} AND theirs.replaced_at IS NULL), '')), '')`;
 
-/** India's day the service after one on the day `lastOn` falls due, for the package `onPackage` names. As SQL. */
-export const serviceDueSql = (lastOn: string, onPackage: string): string =>
-  `date(${lastOn}, '+' || ${everyDaysSql(onPackage)} || ' days')`;
+/**
+ * India's day the service after one on the day `lastOn` falls due, by the client's own days `ownDays`, else the package
+ * `onPackage` names. As SQL.
+ */
+export const serviceDueSql = (lastOn: string, onPackage: string, ownDays: string): string =>
+  `date(${lastOn}, '+' || ${everyDaysSql(onPackage, ownDays)} || ' days')`;
 
 /** India's day its next service falls due, for the package `onPackage` names; null with no last one known. As SQL. */
-export const nextServiceSql = (person: string, onPackage: string): string =>
-  serviceDueSql(lastServiceSql(person), onPackage);
+export const nextServiceSql = (person: string, onPackage: string, ownDays: string): string =>
+  serviceDueSql(lastServiceSql(person), onPackage, ownDays);
 
 export interface ListedOwnPatch {
   readonly brand: string | null;
@@ -51,7 +54,7 @@ const OWN_PATCHES = `SELECT p.id, now.brand, now.kind, now.ends_month, first.rec
          AND b.action = 'visit.book' AND json_extract(b.detail, '$.hold_id') = h.id
        WHERE h.appointment_id = first.appointment_id ORDER BY b.at LIMIT 1), NULL)) AS added_by,
     (SELECT COUNT(*) FROM appointments a WHERE a.person_id = p.id AND ${servicedSql("a")}) AS services_done,
-    ${lastServiceSql("p.id")} AS last_service_on, ${everyDaysSql("p.package")} AS every
+    ${lastServiceSql("p.id")} AS last_service_on, ${everyDaysSql("p.package", "p.service_every_days")} AS every
   FROM people p
     JOIN current_patches now ON now.person_id = p.id AND now.replaced_at IS NULL
     JOIN current_patches first ON first.id = (SELECT f.id FROM current_patches f

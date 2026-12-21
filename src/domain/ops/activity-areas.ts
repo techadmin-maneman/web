@@ -57,6 +57,7 @@ const GROUP_AREAS: Readonly<Record<GroupOf<OwnAction>, ActivityArea>> = {
   consumable: "stock",
   count_task: "stock",
   credit: "clients",
+  add_on: "prices",
   custom_order: "stock",
   data: "clients",
   deletion: "clients",
@@ -216,6 +217,7 @@ export const CALL_AREAS: readonly Rule<ActivityArea>[] = [
   ["/api/demand-events*", "stock"],
   ["/api/discount-codes*", "discount_codes"],
   ["/api/dispatch*", "visits"],
+  ["/api/add-ons*", "prices"],
   ["/api/grievances*", "clients"],
   ["/api/gst-registrations*", "cities"],
   ["/api/hair-systems*", "stock"],
@@ -319,6 +321,7 @@ export const CALL_KINDS: readonly Rule<Done>[] = [
   ["POST /api/me/problems", "added"],
   ["POST /api/refer/card", "added"],
   ["POST /api/spend/import", "added"],
+  ["POST /api/tech/jobs/*/add-ons", "added"],
   ["POST /api/*/*", "changed"],
   // What is set rather than added to a list.
   ["POST /api/prices", "changed"],

@@ -43,6 +43,7 @@ const availability = (days: Day[], last: string): Availability => ({
   type: "service",
   service: { tier: "standard", name: "Service visit", minutes: 90 },
   price: PRICE,
+  add_ons: [],
   change_notice_hours: 24,
   opens: days[0]?.date ?? last,
   last,
@@ -100,6 +101,13 @@ describe("what the step says of a full day offered", () => {
 
   it("to pick another day where none after it is open", () => {
     expect(plain(offeredFullLine(days.slice(0, 1), "2026-10-06", null))).toBe(
+      "Tuesday 6 October is full. Pick another day.",
+    );
+  });
+
+  it("to pick another day where the day the sheet opened on comes before it", () => {
+    const fromToday = [day("2026-10-05", true), ...days];
+    expect(plain(offeredFullLine(fromToday, "2026-10-06", "2026-10-05"))).toBe(
       "Tuesday 6 October is full. Pick another day.",
     );
   });

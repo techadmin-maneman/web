@@ -49,6 +49,8 @@ import { RemakeCard } from "./RemakeCard.tsx";
 import { Missed, PaymentOwed } from "./HomeNotes.tsx";
 import { useOwnPatchAsk, type OwnPatchAsk } from "./own-patch-ask.ts";
 import { OwnPatchCard } from "./OwnPatchCard.tsx";
+import { useAddOnAsks } from "./add-on-asks.ts";
+import { AddOnCards } from "./AddOnCards.tsx";
 import { HairSystemBlock } from "./HairSystemBlock.tsx";
 import { HomeRows } from "./HomeRows.tsx";
 import { QuestionsRow } from "./QuestionsRow.tsx";
@@ -72,6 +74,7 @@ export function HomeScreen() {
   const fitBooked = next !== null && (next.type === "first_fit" || next.type === "replacement");
   const recallFirst = me.remake?.why === "recall" && booked ? me.remake : null;
   const ownPatch = useOwnPatchAsk();
+  const addOns = useAddOnAsks();
   return (
     <Shell header={{ kind: "home" }} tab="/" kept>
       <div className={styles.home}>
@@ -80,6 +83,7 @@ export function HomeScreen() {
         {me.missed_visit !== null && <Missed missed={me.missed_visit} />}
         <HomeBody me={me} offline={offline} ownPatch={ownPatch} />
         {ownPatch !== null && !leadsWithOwnPatch(next) && <OwnPatchCard ask={ownPatch} />}
+        <AddOnCards asks={addOns} />
         {owed !== null && <PaymentOwed owed={owed} />}
         {me.prompt !== null && <Prompt prompt={me.prompt} />}
         <HeldBookingCard />

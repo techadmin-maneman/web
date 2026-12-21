@@ -3342,6 +3342,161 @@
    "added": "2026-12-21",
    "ref": "test/worker/vendors/books-sync-kept.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M344",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a part priced when it is added (an add-on on the day) and the terms that pay for the whole settled later (a credit or code agreed on the change): price every unagreed part again when the terms land, in the same batch; test the part added before and after",
+   "source": "PR 7 round 1 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/demo-to-service.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M345",
+   "class": "money",
+   "triggers": [
+    "money",
+    "code"
+   ],
+   "check": "automated",
+   "text": "a fixed-amount code taken off a whole that is split into lines (visit and add-ons): a code worth more than one line must come off the others, never leave a line below nothing; test a code larger than the first line",
+   "source": "PR 7 round 1 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/vendors/books-add-ons.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M346",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a part taken off an order not yet paid (paid at the visit): lower what is asked for at its source in the same batch, and have every later reader (Books, refunds) tell a part taken off before payment from one taken off after",
+   "source": "PR 7 round 1 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/add-ons-taken-off.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M347",
+   "class": "words",
+   "triggers": [
+    "copy",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a label joined from two names that can be the same (a kind and a service named as its kind): say it once; test with the seeded names",
+   "source": "PR 7 round 1 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/node/apps/ops/ops-content.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M348",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a row added inside a card that already pads its rows: measure its label's left against the rows above it in the e2e",
+   "source": "PR 7 round 1 review FAIL (UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/client-service-every.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M349",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "two agreements the client makes on one visit where the first decides the second's price (a changed demo, then an add-on on it): hold the second back, on screen and in the write, until the first is agreed; test agreeing in the wrong order",
+   "source": "PR 7 round 2 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/demo-to-service.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M350",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "an amount owed lowered by a change (a take-off): at nothing, settle it as nothing to collect, so no screen, flag or task asks for Rs. 0",
+   "source": "PR 7 round 2 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/add-ons-taken-off.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M351",
+   "class": "layout",
+   "triggers": [
+    "style",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a no-wrap added to keep two words together (\"not paid\"): only on those words, never the whole state or line; measure the longest state's right edge against what stands beside it at 360 and at 130% text",
+   "source": "PR 7 round 2 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "e2e/tech/steps-add-ons.e2e.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M352",
+   "class": "focus",
+   "triggers": [
+    "focus",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a sheet closed after a refusal emptied the list it came from: the row it hands the keyboard back to is gone, so focus goes to the screen's heading; test the last item refused",
+   "source": "PR 7 round 2 review FAIL (logic, UI), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "e2e/tech/steps-add-ons.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M353",
+   "class": "money",
+   "triggers": [
+    "money",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a price worked again later from a stored figure: know whether the stored figure already had the code's share off (when the code went on against when the item was priced), and start from the price as it was given, never the price book's newer one",
+   "source": "PR 7 round 3 review FAIL (logic), 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/demo-to-service.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M354",
+   "class": "query",
+   "triggers": [
+    "query",
+    "money",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a row's key moved to a new column (an add-on's link to add_on_appointment_id): every join that reached those rows through the old column, each given a test that fails with the new column taken out",
+   "source": "PR #1143 round 6 logic FAIL",
+   "added": "2026-12-21",
+   "ref": "test/worker/booking/add-ons-agreed.test.ts",
+   "automate": "test"
   }
  ]
 }

@@ -27,6 +27,7 @@ export const todayInIndia = (at: Date = apiDate()): string => indiaToday(at.getT
 
 export const dayAfter = (isoDate: string): string => addDays(isoDate, 1);
 export const dayBefore = (isoDate: string): string => addDays(isoDate, -1);
+export const daysAfter = (isoDate: string, days: number): string => addDays(isoDate, days);
 
 /** "22 Aug", as the job card dates the last visit. */
 export { dayMonth } from "@maneman/web-kit/dates";

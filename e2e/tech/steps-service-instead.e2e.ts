@@ -13,10 +13,8 @@ import { ago, startedThrough, stepAction, writesTo } from "./steps-fixtures.ts";
 
 const copy = steps.serviceInstead;
 const PRICE = 120_000;
-const OFFER: Instead["answer"] = {
-  offer: { minutes: 60, ends_at: "2026-12-21T05:10:00.000Z", price: PRICE },
-  refusal: null,
-};
+const OFFERED = { minutes: 60, ends_at: "2026-12-21T05:10:00.000Z", price: PRICE };
+const OFFER: Instead["answer"] = { offer: OFFERED, refusal: null };
 const LINK = { url: "https://rzp.io/rzp/abc123", paid: false, closed: false };
 
 async function atTheDemo(page: Page, screen = "checklist"): Promise<{ fake: Fake; instead: Instead }> {
@@ -183,6 +181,31 @@ test.describe("not changed", () => {
     await sheetOf(page).getByRole("button", { name: copy.dismiss }).click();
     await expect(opens(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  });
+});
+
+test.describe("with a free service visit the client holds", () => {
+  test("says it is free, asks with nothing to pay, and says so once they agree", async ({ page }) => {
+    const { fake, instead } = await atTheDemo(page);
+    instead.answer = { offer: { ...OFFERED, price: 0 }, refusal: null };
+    await opens(page).click();
+    const sheet = sheetOf(page);
+    await expect(sheet).toContainText(copy.free);
+    await expect(sheet).not.toContainText(copy.byLink);
+    await expect(sheet.getByText(copy.payment, { exact: true })).toHaveCount(0);
+    await sheet.getByRole("button", { name: copy.change }).click();
+    await expect(sureOf(page)).toContainText(copy.sure.free);
+    await sureOf(page).getByRole("button", { name: copy.change }).click();
+    await expect(page.getByText(ownPatch.waiting).first()).toBeVisible();
+    await expect(page.getByText(ownPatch.free, { exact: true })).toBeVisible();
+
+    fake.ownPatch = { accepted_at: ago(0), asked_at: ago(0), asks: 1, price: 0 };
+    await expect(page.getByText(ownPatch.agreed)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(ownPatch.free, { exact: true })).toBeVisible();
+    await expect(page.getByText(ownPatch.linkNotMade)).toHaveCount(0);
+    await page.goto(`/jobs/${JOB_ID}/plan`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(link(page)).toHaveCount(0);
   });
 });
 

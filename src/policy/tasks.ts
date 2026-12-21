@@ -82,6 +82,7 @@ export const TASK_GROUPS = [
   "move_unanswered",
   "reschedule_request",
   "visit_not_begun",
+  "late_for_next_visit",
   "visit_left_open",
   "unassigned_visit",
   "recall_call",
@@ -183,6 +184,8 @@ export const TASK_SLA_HOURS: Slas = {
   // A visit its technician has not begun past its arrival window: the client is waiting, so a call within the hour
   // (docs/decisions/0277-alerts-that-come-sooner.md).
   visit_not_begun: 1,
+  // A next visit an add-on on the day may make late: its client is told before they wait, so within the hour.
+  late_for_next_visit: 1,
   // A visit nobody attended, or never closed, whose day has passed: the client is owed a new time the next day.
   visit_left_open: 24,
   // A visit with no technician: never later than the day before it (src/domain/ops/tasks.ts).

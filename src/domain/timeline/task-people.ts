@@ -24,10 +24,14 @@ const PEOPLES_RECORDS: readonly { readonly rows: string; readonly person: string
     "no_show_disputes",
   ].map((table) => ({ rows: `${table} r`, person: "r.person_id" })),
   { rows: "referral_attributions r", person: "r.referred_person_id" },
-  ...["dispatch_moves", "reschedule_requests", "no_show_cases", "payment_links"].map((table) => ({
+  ...["dispatch_moves", "reschedule_requests", "no_show_cases"].map((table) => ({
     rows: `${table} r JOIN appointments v ON v.id = r.appointment_id`,
     person: "v.person_id",
   })),
+  {
+    rows: "payment_links r JOIN appointments v ON (v.id = r.appointment_id OR v.id = r.add_on_appointment_id)",
+    person: "v.person_id",
+  },
 ];
 
 /**

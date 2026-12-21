@@ -27,6 +27,7 @@
 // Read from Books' documentation and not yet tried on the org: writing a discount onto a draft (docs/open-points.md,
 // item 181). scripts/release/zoho-contract-probe.ts tries every read on the org.
 
+import { invoiceLines } from "./zoho-invoice-lines.ts";
 import { purchaseCalls } from "./zoho-purchases.ts";
 import { settlementCalls } from "./zoho-settlements.ts";
 import { taxFinder } from "./zoho-taxes.ts";
@@ -380,9 +381,8 @@ function customerCalls({ request, at, read }: BooksApi): Customers {
 
 const InvoicesFound = z.object({ invoices: z.array(Invoice.extend({ reference_number: z.string() })) });
 
-/** One line on the visit's item, its rate GST-inclusive, its discount taken before tax, and its tax's ID. */
-function invoiceBody(invoice: NewBooksInvoice, taxId: string | null) {
-  const { line } = invoice;
+/** The invoice's place of supply and branch where it has them, its rates GST-inclusive, each discount before tax. */
+function invoiceBody(invoice: NewBooksInvoice, lineItems: readonly Record<string, unknown>[]) {
   const place = invoice.placeOfSupply;
   return {
     customer_id: invoice.customerId,
@@ -393,17 +393,7 @@ function invoiceBody(invoice: NewBooksInvoice, taxId: string | null) {
     is_inclusive_tax: true,
     is_discount_before_tax: true,
     discount_type: "item_level",
-    line_items: [
-      {
-        item_id: line.itemId,
-        name: line.name,
-        description: line.description,
-        rate: rupees(line.rate),
-        quantity: 1,
-        discount: rupees(line.discount),
-        ...(taxId === null ? {} : { tax_id: taxId }),
-      },
-    ],
+    line_items: lineItems,
   };
 }
 
@@ -424,7 +414,7 @@ function invoiceCalls({ at, read }: BooksApi, taxOf: (gst: BooksGst) => Promise<
     },
 
     async createInvoice(invoice) {
-      const taxId = invoice.line.tax === null ? null : await taxOf(invoice.line.tax);
+      const lineItems = await invoiceLines(invoice, taxOf);
       const made = await read({
         step: "create_invoice",
         path: at("/invoices"),
@@ -432,7 +422,7 @@ function invoiceCalls({ at, read }: BooksApi, taxOf: (gst: BooksGst) => Promise<
         under: ["invoice"],
         write: {
           method: "POST",
-          body: invoiceBody(invoice, taxId),
+          body: invoiceBody(invoice, lineItems),
         },
       });
       return booksInvoiceOf(made);

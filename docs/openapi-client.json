@@ -595,6 +595,13 @@
             ],
             "description": "While a service of a patch we did not supply is booked or under way: whether they have accepted that we cannot guarantee it, as Home asks. Null for anyone with none."
           },
+          "add_ons_asked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddOnAsked"
+            },
+            "description": "The add-ons the technician added at their visit under way, none taken off: each to agree to, then to pay for. Empty for none."
+          },
           "questions": {
             "anyOf": [
               {
@@ -1026,10 +1033,35 @@
                       "minutes": {
                         "type": "integer",
                         "description": "How long it is held: both visits'."
+                      },
+                      "add_ons": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "minutes": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "name",
+                            "minutes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "The add-ons offered with it (docs/decisions/0431-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit."
                       }
                     },
                     "required": [
-                      "minutes"
+                      "minutes",
+                      "add_ons"
                     ],
                     "additionalProperties": false
                   },
@@ -1305,6 +1337,7 @@
           "consultation",
           "next_visit",
           "own_patch",
+          "add_ons_asked",
           "questions",
           "consulted",
           "being_booked",
@@ -1457,6 +1490,13 @@
           "not_home": {
             "type": "boolean",
             "description": "Closed because nobody was home: a no-show."
+          },
+          "add_ons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
           },
           "stage": {
             "anyOf": [
@@ -1675,6 +1715,7 @@
           "service",
           "status",
           "not_home",
+          "add_ons",
           "stage",
           "prepaid",
           "technician",
@@ -1967,6 +2008,30 @@
             ],
             "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
           },
+          "add_ons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "price": {
+                  "$ref": "#/components/schemas/FitPrice"
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "price"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md)."
+          },
           "code": {
             "anyOf": [
               {
@@ -1991,6 +2056,7 @@
           "price",
           "list_price",
           "parts",
+          "add_ons",
           "code"
         ],
         "additionalProperties": false
@@ -2069,7 +2135,7 @@
                 "properties": {
                   "price": {
                     "type": "integer",
-                    "description": "In paise, GST included."
+                    "description": "In paise, GST included; 0 where a free service visit or a code covers it."
                   },
                   "minutes": {
                     "type": "integer",
@@ -2080,9 +2146,10 @@
                     "enum": [
                       "to_pay",
                       "no_link",
-                      "paid"
+                      "paid",
+                      "free"
                     ],
-                    "description": "Its payment link: to_pay, no_link until Razorpay has made one, or paid."
+                    "description": "Its payment link: to_pay, no_link until Razorpay has made one, paid, or free where there was nothing to pay."
                   },
                   "url": {
                     "anyOf": [
@@ -2116,6 +2183,70 @@
         ],
         "additionalProperties": false,
         "description": "Whether they have accepted; and, where their demo was changed into the service at the visit, its price, which they agree to with the line, and its payment after (ADR 0425)."
+      },
+      "AddOnAsked": {
+        "type": "object",
+        "properties": {
+          "appointment_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "How much longer the visit takes for it."
+          },
+          "price": {
+            "type": "integer",
+            "description": "In paise, GST included; 0 where a credit or code covers it."
+          },
+          "agreed": {
+            "type": "boolean"
+          },
+          "payment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "to_pay",
+                  "no_link",
+                  "paid",
+                  "free"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until they agree; then to_pay, no_link until Razorpay has made one, paid, or free."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The link, while it takes payment."
+          }
+        },
+        "required": [
+          "appointment_id",
+          "code",
+          "name",
+          "minutes",
+          "price",
+          "agreed",
+          "payment",
+          "url"
+        ],
+        "additionalProperties": false
       },
       "Consulted": {
         "type": "object",
@@ -2295,6 +2426,13 @@
               }
             ],
             "description": "A first fit's and a replacement's price in its parts; null for any other visit."
+          },
+          "add_ons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddOn"
+            },
+            "description": "The add-ons on offer with it, at their prices tomorrow (docs/decisions/0431-add-ons.md); none for a demo, or while none has a price and minutes."
           }
         },
         "required": [
@@ -2304,7 +2442,8 @@
           "description",
           "minutes",
           "price",
-          "parts"
+          "parts",
+          "add_ons"
         ],
         "additionalProperties": false
       },
@@ -2330,6 +2469,30 @@
         ],
         "additionalProperties": false,
         "description": "Its price tomorrow, the first day it can be booked."
+      },
+      "AddOn": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Price"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "minutes",
+          "price"
+        ],
+        "additionalProperties": false
       },
       "TheirPatchNow": {
         "type": "object",
@@ -3515,6 +3678,13 @@
             "type": "boolean",
             "description": "Closed because nobody was home: a no-show."
           },
+          "add_ons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
+          },
           "stage": {
             "anyOf": [
               {
@@ -3879,6 +4049,7 @@
           "service",
           "status",
           "not_home",
+          "add_ons",
           "stage",
           "prepaid",
           "technician",
@@ -6267,6 +6438,13 @@
               }
             ]
           },
+          "add_ons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddOn"
+            },
+            "description": "The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0431-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked."
+          },
           "change_notice_hours": {
             "type": "integer",
             "description": "The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it."
@@ -6362,6 +6540,7 @@
           "type",
           "service",
           "price",
+          "add_ons",
           "change_notice_hours",
           "opens",
           "last",
@@ -6656,6 +6835,13 @@
               }
             ],
             "description": "The discount code entered on it (docs/decisions/0108-discount-codes.md); else null."
+          },
+          "add_ons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddOn"
+            },
+            "description": "The add-ons held with it (docs/decisions/0431-add-ons.md), each its part of service.minutes and price, which are the whole."
           }
         },
         "required": [
@@ -6682,7 +6868,8 @@
           "visit_id",
           "moves_visit_id",
           "credit",
-          "discount"
+          "discount",
+          "add_ons"
         ],
         "additionalProperties": false
       },
@@ -12140,12 +12327,15 @@
           },
           {
             "schema": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "description": "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent. One that is not the visit's price agrees to the line alone"
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent, or none where it is 0. One that is not what the visit costs them agrees to the line alone"
             },
             "required": false,
-            "description": "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent. One that is not the visit's price agrees to the line alone",
+            "description": "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the line, and the payment link sent, or none where it is 0. One that is not what the visit costs them agrees to the line alone",
             "name": "price",
             "in": "query"
           }
@@ -12211,6 +12401,164 @@
                               "type": "string",
                               "enum": [
                                 "session_required"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/add-ons/{appointment}/{code}/agree": {
+      "post": {
+        "summary": "Agree to an add-on added at the visit",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "appointment",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "required": true,
+            "name": "code",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "The price the app showed, in paise, GST included; 0 where a credit or code covers it."
+            },
+            "required": false,
+            "description": "The price the app showed, in paise, GST included; 0 where a credit or code covers it.",
+            "name": "price",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Agreed, now or before; its payment link sent where there is anything to pay"
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "session_required"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: not waiting for them at that price, or the visit closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
                               ]
                             }
                           },
@@ -15477,6 +15825,16 @@
             "description": "A consultation and fit in one visit, asked as a first fit by a client who may book a consultation: held for both, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).",
             "name": "one_visit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The add-ons asked with the visit, by code, comma-separated: each start has room for them too."
+            },
+            "required": false,
+            "description": "The add-ons asked with the visit, by code, comma-separated: each start has room for them too.",
+            "name": "add_ons",
+            "in": "query"
           }
         ],
         "responses": {
@@ -15699,6 +16057,15 @@
                   "one_visit": {
                     "type": "boolean",
                     "description": "A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md)."
+                  },
+                  "add_ons": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]*$"
+                    },
+                    "maxItems": 20,
+                    "description": "The add-ons with the visit, by code (docs/decisions/0431-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move."
                   }
                 },
                 "required": [
@@ -15839,7 +16206,7 @@
             }
           },
           "422": {
-            "description": "not_bookable: this kind of visit, this service, or that day, is not open to the client; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to",
+            "description": "not_bookable: this kind of visit, this service, or that day, is not open to the client, or an add-on is asked for where it is not offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to",
             "content": {
               "application/json": {
                 "schema": {

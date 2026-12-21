@@ -24,12 +24,13 @@ const AcceptQuery = z
     price: z.coerce
       .number()
       .int()
-      .positive()
+      .nonnegative()
       .optional()
       .openapi({
         description:
           "The price the app showed with it, in paise, where a demo was changed into the service: agreed to with the " +
-          "line, and the payment link sent. One that is not the visit's price agrees to the line alone",
+          "line, and the payment link sent, or none where it is 0. One that is not what the visit costs them agrees " +
+          "to the line alone",
       }),
   })
   .strict();
@@ -53,7 +54,7 @@ export function registerClientOwnPatch(app: App): void {
     const now = c.var.deps.now();
     await acceptOwnPatch(c.env.DB, { personId, wording, now });
     const visit = price === undefined ? null : await agreeToPrice(c.env.DB, { personId, price, now });
-    if (visit !== null) {
+    if (visit?.linked === true) {
       const { appointmentId, windowStart } = visit;
       // The link was written with the agreement, so both stand whatever happens here: the cron asks Razorpay again.
       const paidFor = { appointmentId, personId, tier: OWN_PATCH_TIER, day: indiaDate(new Date(windowStart)) };

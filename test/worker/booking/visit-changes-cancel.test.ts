@@ -22,6 +22,7 @@ import {
   visitRow,
   changes,
 } from "./visit-changes-fixtures.ts";
+import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
 
 let cookie: string;
 
@@ -60,6 +61,21 @@ const post = (app: ReturnType<typeof appFor>, path: string, body: object, bindin
   );
 
 const get = (app: ReturnType<typeof appFor>, path: string) => request(app, path, { headers: { Cookie: cookie } });
+
+const ADD_ONS = DYE.price.amount + SCALP.price.amount;
+
+/** The visit booked with dye and Scalp care, their prices paid with it, as a hold writes them. */
+async function bookedWithAddOns(type: string, visitAmount: number) {
+  await addOnsSet(NOW);
+  await booked(type, TUESDAY_MORNING, visitAmount + ADD_ONS);
+  await env.DB.prepare(
+    `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+       gst_percent, agreed_at)
+     VALUES (?1, 'dye', ?2, 'booking', 30, ?3, ?3, 5, ?2), (?1, 'scalp_care', ?2, 'booking', 20, ?4, ?4, 5, ?2)`,
+  )
+    .bind(VISIT, NOW.toISOString(), DYE.price.amount, SCALP.price.amount)
+    .run();
+}
 
 describe("POST /api/appointments/:id/cancel", () => {
   it("shows a free cancel's full refund first, then cancels the visit and refunds to the source", async () => {
@@ -171,6 +187,23 @@ describe("POST /api/appointments/:id/cancel", () => {
       purpose: "visit",
       charge: { change: "cancelled", at: NOW.toISOString(), visit_started_at: TUESDAY_MORNING, amount: 200000 },
     });
+  });
+
+  it("keeps the add-ons booked with a service visit with its payment inside 24 hours", async () => {
+    await bookedWithAddOns("service", 200000);
+    const payments = createStubPayments();
+    const done = await post(client({ payments }), `/api/appointments/${VISIT}/cancel`, {
+      confirm: true,
+      notice: "late",
+    });
+    expect(await done.json()).toMatchObject({ notice: "late", refund: 0, kept: 200000 + ADD_ONS });
+    expect(payments.made.refunds).toEqual([]);
+  });
+
+  it("refunds the add-ons booked with a first fit with it, less its late fee alone, inside 24 hours", async () => {
+    await bookedWithAddOns("first_fit", 3000000);
+    const shown = await (await post(client(), `/api/appointments/${VISIT}/cancel`, { confirm: false })).json();
+    expect(shown).toMatchObject({ notice: "late", refund: 2600000 + ADD_ONS, kept: 400000 });
   });
 
   it("refunds a first fit less its late fee inside 24 hours", async () => {

@@ -76,6 +76,12 @@ export const SENSITIVE_PATHS = [
   "src/domain/booking/demo-to-service",
   "src/domain/visits/demo-becomes-service",
   "src/routes/client/own-patch",
+  // An add-on to a visit, such as dye: its price, booked with the visit or added there, agreed to and paid by a link of
+  // its own, and given back when taken off (docs/decisions/0431-add-ons.md)
+  "src/routes/tech/jobs.add-ons",
+  "src/routes/client/add-ons",
+  "src/routes/ops/services.add-ons",
+  "src/domain/booking/add-on",
   // A one visit's hair system approved and paid for in the client's app before the fit, the fit waiting on it, and
   // the card that says so (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)
   "src/routes/tech/jobs.fit-approval",

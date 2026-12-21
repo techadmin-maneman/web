@@ -217,6 +217,7 @@ async function shortfallOfStep(
   catalogue: readonly { readonly code: string; readonly name: string }[],
 ): Promise<Shortfall> {
   const expected = await offeredForJob(db, await serviceOfJob(db, { id: job.id, type: job.type }), {
+    id: job.id,
     today: indiaDate(job.windowStart),
     kit: job.technicianId,
   });

@@ -9,6 +9,7 @@ import { indiaClock } from "@maneman/web-kit/dates";
 import type { AlertOnce } from "../platform/alerts.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
+import { LATE_FOR_NEXT_VISIT } from "./late-for-next.ts";
 import { UNASSIGNED_VISITS, VISITS_LEFT_OPEN } from "./unassigned.ts";
 
 /** An alert's key for a visit not begun; its kind is "visit_not_begun". */
@@ -35,16 +36,18 @@ const VISITS_NOT_BEGUN = `SELECT 'visit_not_begun' AS "group", a.id AS id, pe.id
                         AND e.superseded = 0)
      AND NOT EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id)`;
 
-/** What the board's visit queues are read at: now, the start of today, and the arrival window's minutes. */
+/** What the board's visit queues are read at: now, the start of today and of tomorrow, and the arrival window's minutes. */
 interface VisitsReadAt {
   readonly now: string;
   readonly todayStarts: string;
+  readonly tomorrowStarts: string;
   readonly arrival: number;
 }
 
 /**
  * The Tasks board's queues of the day's visits: one with no technician, due the day before it; one not begun past its
- * arrival window; and one still open once its day is over (./unassigned.ts).
+ * arrival window; one an add-on may make late (./late-for-next.ts); and one still open once its day is over
+ * (./unassigned.ts).
  */
 export const VISIT_QUEUES: readonly {
   readonly group: TaskGroup;
@@ -53,6 +56,7 @@ export const VISIT_QUEUES: readonly {
 }[] = [
   { group: "unassigned_visit", sql: UNASSIGNED_VISITS, binds: (at) => [at.now] },
   { group: "visit_not_begun", sql: VISITS_NOT_BEGUN, binds: (at) => [at.now, at.arrival, at.todayStarts] },
+  { group: "late_for_next_visit", sql: LATE_FOR_NEXT_VISIT, binds: (at) => [at.todayStarts, at.tomorrowStarts] },
   { group: "visit_left_open", sql: VISITS_LEFT_OPEN, binds: (at) => [at.todayStarts] },
 ];
 

@@ -140,7 +140,7 @@ function Owed({ owed, thisYear }: { owed: readonly OwedPayment[]; thisYear: numb
       </h2>
       <ul className={styles.list}>
         {owed.map((each) => (
-          <OwedRow key={each.visit_id} owed={each} thisYear={thisYear} />
+          <OwedRow key={`${each.visit_id} ${each.product}`} owed={each} thisYear={thisYear} />
         ))}
       </ul>
     </section>

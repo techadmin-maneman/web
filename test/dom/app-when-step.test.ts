@@ -1,16 +1,16 @@
-// The booking sheet's day and time (apps/app/src/booking/steps/WhenStep.tsx; docs/decisions/0210-booking-by-start-time.md):
-// the earliest open time to take at a tap, each day with how many times are left, the day's starts under its morning,
-// afternoon and evening with how many are open, a taken one struck through and not to be chosen, and the time chosen
-// saying when the technician arrives.
+// The booking sheet's day and time (apps/app/src/booking/steps/WhenStep.tsx; docs/decisions/0210-booking-by-start-time.md,
+// docs/decisions/0430-book-from-today.md): the earliest open time to take at a tap, and the due day's, the days with no
+// count and the due day marked, the day's starts under its morning, afternoon and evening, today's from its first open
+// one, a taken one struck through and not to be chosen, and the time chosen saying when the technician arrives.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WhenStep } from "../../apps/app/src/booking/steps/WhenStep.tsx";
 import { lengthWords } from "@maneman/web-kit/visit-length";
-import { shortDate } from "@maneman/web-kit/dates";
-import type { Availability } from "../../apps/app/src/api.ts";
+import { indiaClock, shortDate } from "@maneman/web-kit/dates";
+import type { Availability, BookingWindow } from "../../apps/app/src/api.ts";
 import type { Day } from "../../apps/app/src/booking/days.ts";
 import { arrivalHours, booking } from "../../apps/app/src/content.ts";
 
@@ -48,6 +48,7 @@ const AVAILABILITY: Availability = {
   type: "service",
   service: { tier: "standard", name: "Service visit", minutes: 90 },
   price: PRICE,
+  add_ons: [],
   change_notice_hours: 24,
   opens: DAY.date,
   last: FULL.date,
@@ -59,7 +60,7 @@ let root: Root;
 let chosen: string[];
 let earliest: string[];
 
-const step = (picked: string | null) =>
+const step = (picked: string | null, offered: string | null = null, offeredWindow: BookingWindow | null = null) =>
   createElement(WhenStep, {
     title: copy.title,
     step: { at: 1, of: 2 },
@@ -68,7 +69,8 @@ const step = (picked: string | null) =>
     availability: AVAILABILITY,
     moveNotice: null,
     stockNote: null,
-    offered: null,
+    offered,
+    offeredWindow,
     date: DAY.date,
     chosenStart: picked,
     later: null,
@@ -98,6 +100,7 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  vi.useRealTimers();
 });
 
 /** The day's times, as their labels read. */
@@ -118,16 +121,60 @@ describe("the day and time", () => {
     expect(earliest).toEqual([`${DAY.date} ${DAY.starts[1]?.starts_at ?? ""}`]);
   });
 
-  it("says how many times each day has left, a full one not to be chosen", () => {
+  it("says no count under a day, a full one Full and not to be chosen, and marks the day the visit is due on", () => {
     act(() => {
-      root.render(step(null));
+      root.render(step(null, DAY.date));
     });
     const days = [...page.querySelectorAll<HTMLInputElement>('input[name="booking-date"]')];
-    expect(days.map((day) => day.closest("label")?.textContent)).toEqual(["Tue22" + copy.left(2), "Wed23" + copy.full]);
+    expect(days.map((day) => day.closest("label")?.textContent)).toEqual(["Tue22" + copy.due, "Wed23" + copy.full]);
     expect(days.map((day) => day.disabled)).toEqual([false, true]);
   });
 
-  it("sits the times under the parts of the day, with how many are open, a taken one not to be chosen", () => {
+  it("offers the due day at a tap, at its first open time in the window offered, else its first open time", () => {
+    // "Due: " and no day or time.
+    const dueWords = copy.dueOn("", "").replace(/,\s*$/, "");
+    const dueRow = () => [...page.querySelectorAll("button")].find((button) => button.textContent.startsWith(dueWords));
+    act(() => {
+      root.render(step(null, DAY.date, "evening"));
+    });
+    const evening = DAY.starts[3]?.starts_at ?? "";
+    expect(dueRow()?.textContent).toContain(copy.dueOn(shortDate(DAY.date), indiaClock(evening)));
+    act(() => {
+      dueRow()?.click();
+    });
+    expect(earliest).toEqual([`${DAY.date} ${evening}`]);
+    act(() => {
+      root.render(step(null, DAY.date, "afternoon"));
+    });
+    expect(dueRow()?.textContent).toContain(
+      copy.dueOn(shortDate(DAY.date), indiaClock(DAY.starts[1]?.starts_at ?? "")),
+    );
+    // The due time is the earliest one too, so it is offered once, as the due day.
+    const earliestWords = copy.earliest("", "").replace(/,\s*$/, "");
+    expect(
+      [...page.querySelectorAll("button")].filter((button) => button.textContent.startsWith(earliestWords)),
+    ).toEqual([]);
+    // A full due day offers nothing to tap.
+    act(() => {
+      root.render(step(null, FULL.date));
+    });
+    expect(dueRow()).toBeUndefined();
+  });
+
+  it("leaves out today's times before its first open one", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-22T10:00:00+05:30"));
+    act(() => {
+      root.render(step(null));
+    });
+    expect(times().map((label) => label?.textContent)).toEqual([
+      `11:30 am, ${copy.recommended}`,
+      "12 pm, taken",
+      "4 pm",
+    ]);
+  });
+
+  it("sits the times under the parts of the day, with no count, a taken one not to be chosen", () => {
     act(() => {
       root.render(step(null));
     });
@@ -139,7 +186,7 @@ describe("the day and time", () => {
       "4 pm",
     ]);
     expect(times().map((label) => label?.querySelector("input")?.disabled)).toEqual([true, false, true, false]);
-    expect(page.textContent).toContain(`Morning${copy.open(1)}`);
+    expect(page.textContent).not.toMatch(/\d+ (open|left)/);
     expect(page.textContent).toContain(`Afternoon${copy.fullyBooked}`);
     expect(page.textContent).toContain(copy.arrival(30));
   });

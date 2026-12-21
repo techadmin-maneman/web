@@ -247,3 +247,64 @@ describe("the review", () => {
     }
   });
 });
+
+describe("a visit held with add-ons (docs/decisions/0431-add-ons.md)", () => {
+  const DYE = {
+    code: "dye",
+    name: "Dye",
+    minutes: 30,
+    price: { amount: 80_000, amount_ex_gst: 76_190, gst_percent: 5 },
+  };
+  const SCALP = {
+    code: "scalp_care",
+    name: "Scalp care",
+    minutes: 20,
+    price: { amount: 50_000, amount_ex_gst: 47_619, gst_percent: 5 },
+  };
+  const dyed = (over: Partial<Hold> = {}) =>
+    holdOf({
+      service: { tier: "standard", name: "Service visit", minutes: 140 },
+      price: { amount: 250_000, amount_ex_gst: 233_809, gst_percent: 18 },
+      add_ons: [DYE, SCALP],
+      ...over,
+    });
+  const DISCOUNT = {
+    code: "WINTER10",
+    amount_ex_gst: 23_381,
+    list_price: { amount: 250_000, amount_ex_gst: 233_809, gst_percent: 18 },
+  };
+  const fact = (name: string) =>
+    [...page.querySelectorAll("dt")].find((term) => term.textContent === name)?.nextElementSibling?.textContent;
+
+  it("names the visit with its add-ons and its whole length, then each part's price on its line", () => {
+    draw(dyed());
+    expect(fact(copy.visit)).toBe(`Service visit, dye and scalp care${booking.length(140)}`);
+    expect(fact("Service visit")).toBe(rupees(120_000));
+    expect(fact("Dye")).toBe(rupees(80_000));
+    expect(fact("Scalp care")).toBe(rupees(50_000));
+    expect(payButton().textContent).toBe(copy.pay(rupees(250_000)));
+  });
+
+  it("names one add-on alone as the visit and it", () => {
+    draw(dyed({ add_ons: [DYE], price: { amount: 200_000, amount_ex_gst: 186_190, gst_percent: 18 } }));
+    expect(fact(copy.visit)).toBe(`${copy.withAddOns("Service visit", ["Dye"])}${booking.length(140)}`);
+    expect(fact(copy.visit)).toContain("Service visit and dye");
+    expect(fact("Scalp care")).toBeUndefined();
+  });
+
+  it("says every part free where a free service visit covers the visit", () => {
+    draw(dyed({ credit: { remaining: 2 } }));
+    expect(fact("Service visit")).toBe(copy.free);
+    expect(fact("Dye")).toBe(copy.free);
+    expect(fact("Scalp care")).toBe(copy.free);
+    expect(payButton().textContent).toBe(copy.confirm);
+  });
+
+  it("prices the parts before a code, the code coming off the whole", () => {
+    draw(dyed({ price: { amount: 225_000, amount_ex_gst: 210_428, gst_percent: 18 }, discount: DISCOUNT }));
+    expect(fact("Service visit")).toBe(rupees(120_000));
+    expect(fact("Dye")).toBe(rupees(80_000));
+    expect(fact("Scalp care")).toBe(rupees(50_000));
+    expect(payButton().textContent).toBe(copy.pay(rupees(225_000)));
+  });
+});
