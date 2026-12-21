@@ -292,6 +292,8 @@ describe("payments and refunds", () => {
       await pass(books, "books-customer-9");
       expect(await paymentRow()).toMatchObject({ books_applied_at: null, books_checked_at: NOW.toISOString() });
 
+      expect(told).toEqual([]);
+
       invoice = sent();
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS / 2));
       expect(books.made.applied).toEqual([]);
@@ -367,12 +369,14 @@ describe("payments and refunds", () => {
       expect(await paymentRow()).toMatchObject({ books_applied_at: null, books_checked_at: NOW.toISOString() });
     });
 
-    it("waits for the invoice", async () => {
+    it("waits for the invoice, and tells ops nothing however long it waits", async () => {
       await payment();
       const books = booksWith(sent());
-      await pass(books, "books-customer-9");
+      for (const hours of [0, 1, 2, 3]) await pass(books, "books-customer-9", later(hours * (RECHECK_AFTER_MS + 1000)));
       expect(books.made.applied).toEqual([]);
       expect((await paymentRow())?.books_applied_at).toBeNull();
+      expect(told).toEqual([]);
+      expect(await openAlerts()).toEqual({ n: 0 });
     });
 
     it("sets a custom order's payment against its fit's invoice once its piece is fitted, and waits till then", async () => {
@@ -384,6 +388,7 @@ describe("payments and refunds", () => {
       const books = booksWith(sent());
       expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1 }));
       expect(books.made.applied).toEqual([]);
+      expect(told).toEqual([]);
 
       await aFittedPiece(order.id ?? "", VISIT);
       expect(await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000))).toEqual(did({ applied: 1 }));

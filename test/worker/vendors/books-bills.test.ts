@@ -280,6 +280,8 @@ describe("a receipt in Books", () => {
     await pass(books);
     expect(await receiptsInBooks()).toEqual([["vendor", null]]);
     expect(await claimInBooks(claim ?? "")).toEqual(["bill", null]);
+    // Ops hear of the vendor Books refused, not of the receipt and the claim waiting on it.
+    expect(told).toEqual([expect.stringContaining("Books refused supplier")]);
   });
 
   it("keeps Books' refusal of a vendor credit on its claim until the credit is made", async () => {
@@ -300,6 +302,7 @@ describe("a receipt in Books", () => {
     const later = new Date(NOW.getTime() + RECHECK_AFTER_MS + 1000);
     expect(await pass(books, later)).toMatchObject({ credits: 0 });
     expect(await claimInBooks(claim ?? "")).toEqual(["refused", "the stub Books refused createVendorCredit"]);
+    expect(told).toEqual([expect.stringContaining("Books refused the credit of claim")]);
 
     expect(await pass(books, new Date(later.getTime() + RECHECK_AFTER_MS + 1000))).toMatchObject({ credits: 1 });
     expect(await claimInBooks(claim ?? "")).toEqual(["applied", null]);
