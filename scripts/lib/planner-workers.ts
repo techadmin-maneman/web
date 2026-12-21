@@ -78,3 +78,18 @@ export function decide(worker: {
       return { kind: "report", what: "ended", detail: `the run ended with Status ${worker.status}` };
   }
 }
+
+/** The context a worker's first ten runs may add to what a run holds when it starts, before it hands over. */
+export const FIRST_BUDGET = 110_000;
+
+/**
+ * How much context run `runs` (counted from 1) may add before it hands over: the first budget for runs 1 to 10, half as
+ * much again for 11 to 20, twice that for 21 to 30, and twice again from 31. A pull request that has needed many runs
+ * pays its start-up cost less often; the largest stays inside Opus 5.5's 1M window with room to hand over.
+ */
+export function runBudget(runs: number): number {
+  if (runs <= 10) return FIRST_BUDGET;
+  if (runs <= 20) return FIRST_BUDGET * 1.5;
+  if (runs <= 30) return FIRST_BUDGET * 3;
+  return FIRST_BUDGET * 6;
+}

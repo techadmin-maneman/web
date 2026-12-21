@@ -7,7 +7,14 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { decide, plannerWorktrees, readStatus, reportKey, withStatus } from "../../../scripts/lib/planner-workers.ts";
+import {
+  decide,
+  plannerWorktrees,
+  readStatus,
+  reportKey,
+  runBudget,
+  withStatus,
+} from "../../../scripts/lib/planner-workers.ts";
 
 describe("a worker's Status line", () => {
   it("reads its word and the rest of the line, and unknown when there is none or the word is not ours", () => {
@@ -43,6 +50,14 @@ describe("the planner's worktrees", () => {
     expect(plannerWorktrees(porcelain)).toEqual([
       { dir: "/home/a/web-pr-3", n: 3 },
       { dir: "C:\\Users\\a\\web-pr-12", n: 12 },
+    ]);
+  });
+});
+
+describe("a run's context budget", () => {
+  it("grows by half after ten runs, doubles after twenty and again after thirty", () => {
+    expect([1, 10, 11, 20, 21, 30, 31, 44].map(runBudget)).toEqual([
+      110_000, 110_000, 165_000, 165_000, 330_000, 330_000, 660_000, 660_000,
     ]);
   });
 });

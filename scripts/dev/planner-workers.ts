@@ -20,6 +20,7 @@ import {
   plannerWorktrees,
   readStatus,
   reportKey,
+  runBudget,
   withStatus,
   type WorkerAction,
 } from "../lib/planner-workers.ts";
@@ -74,12 +75,17 @@ const REFUSED = [
   ].flatMap((rest) => [`npx wrangler ${rest}`, `wrangler ${rest}`]),
 ].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]);
 
-/** Opus 5.5 at its standard context, so a worker hands over well before a 1M window would let it grow. */
+/**
+ * Opus 5.5 (a 1M window): a worker hands over when it has added its run's budget (`runBudget`, passed as
+ * PLANNER_BUDGET), measured by `~/.claude/scripts/context-used.mjs`. No MCP server, claude.ai's connectors included:
+ * a worker needs none, each adds to every run's start, and some reach production (Razorpay, Books).
+ */
 const WORKER_ARGS = [
   "-p",
   "/pr",
   "--model",
   "claude-opus-5-5",
+  "--strict-mcp-config",
   "--permission-mode",
   "auto",
   "--permission-prompts",
@@ -183,7 +189,13 @@ function start(dir: string, runs: number): void {
     detached: true,
     stdio: ["ignore", out, out],
     // A run that ends its turn to wait for its reviewers is closed on them past this ceiling: half an hour outlasts one.
-    env: { ...process.env, PLANNER_HEADLESS: "1", CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "1800000" },
+    env: {
+      ...process.env,
+      PLANNER_HEADLESS: "1",
+      PLANNER_BUDGET: String(runBudget(runs)),
+      ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+      CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "1800000",
+    },
     windowsHide: true,
   });
   child.unref();

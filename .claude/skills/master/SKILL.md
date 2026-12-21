@@ -63,8 +63,9 @@ any state; the plan keeps the rows of those merged and closed):
 
 1. Follow `/pr start <n>` steps 1 to 5 in `.claude/skills/pr/SKILL.md` (its step 6 is skipped under `/master`).
 2. `node scripts/dev/planner-workers.ts launch ../web-pr-<n>`. It runs `/pr` there as a headless Claude Code run
-   (Opus 5.5 at its standard context, auto mode, any prompt refused rather than waited on) and logs it to
-   `.handoff-logs/`.
+   (Opus 5.5, auto mode, any prompt refused rather than waited on, no MCP server) and logs it to `.handoff-logs/`.
+   Each run gets its context budget from its run count (`PLANNER_BUDGET`: 110k, then 165k from run 11, 330k from 21,
+   660k from 31) and hands over when `~/.claude/scripts/context-used.mjs` says it has used it (`/pr` step 6).
 
 If the launch fails because Claude Code refuses the mode or the folder, tell the owner what it printed and stop
 starting workers: never change their settings or permissions yourself.
