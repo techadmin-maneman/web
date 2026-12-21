@@ -63,14 +63,15 @@ beforeEach(async () => {
   copied = [];
 });
 
-async function hour(ads: AdsRead): Promise<void> {
-  const google = { read: () => Promise.resolve(COSTS), readAds: () => Promise.resolve(ads) };
+/** An hour's read of one ad account, Google's unless named, answering `ads`. */
+async function hour(ads: AdsRead, platform: "google" | "meta" = "google"): Promise<void> {
+  const account = { read: () => Promise.resolve(COSTS), readAds: () => Promise.resolve(ads) };
   await readAdSpend(
     env.DB,
     {
       accounts: {
-        google,
-        meta: null,
+        google: platform === "google" ? account : null,
+        meta: platform === "meta" ? account : null,
         ga4: null,
         copyPicture: (url) => {
           copied.push(url);
@@ -92,11 +93,11 @@ async function hour(ads: AdsRead): Promise<void> {
   );
 }
 
-const days = async () =>
+const days = async (channel = "google_ads") =>
   (
-    await env.DB.prepare(
-      "SELECT spent_date, ad_id, amount FROM ad_days WHERE channel = 'google_ads' ORDER BY spent_date, ad_id",
-    ).all()
+    await env.DB.prepare("SELECT spent_date, ad_id, amount FROM ad_days WHERE channel = ?1 ORDER BY spent_date, ad_id")
+      .bind(channel)
+      .all()
   ).results;
 
 describe("each ad's figures", () => {
@@ -139,24 +140,25 @@ describe("each ad's figures", () => {
   it("write the places again from the first day read, and keep them as they were, ops told, where the places were not read", async () => {
     const places = async () =>
       (await env.DB.prepare("SELECT spent_date, place FROM ad_places ORDER BY spent_date, place").all()).results;
-    await hour({
-      ...FOUND,
-      places: { from: "2026-09-18", rows: [place("2026-09-18", "reels"), place("2026-09-20", "reels")] },
-    });
-    await hour({ ...FOUND, places: { from: "2026-09-20", rows: [place("2026-09-20", "feed")] } });
+    // Only Meta says where its ads ran.
+    await hour(
+      { ...FOUND, places: { from: "2026-09-18", rows: [place("2026-09-18", "reels"), place("2026-09-20", "reels")] } },
+      "meta",
+    );
+    await hour({ ...FOUND, places: { from: "2026-09-20", rows: [place("2026-09-20", "feed")] } }, "meta");
     expect(await places()).toEqual([
       { spent_date: "2026-09-18", place: "reels" },
       { spent_date: "2026-09-20", place: "feed" },
     ]);
 
-    await hour({ ...FOUND, days: [adDay("71", 6_500), adDay("72", 3_000)], places: { error: "more pages" } });
+    await hour({ ...FOUND, days: [adDay("71", 6_500), adDay("72", 3_000)], places: { error: "more pages" } }, "meta");
     expect(await places()).toHaveLength(2);
-    expect(await days()).toHaveLength(2);
+    expect(await days("meta_ads")).toHaveLength(2);
     // Ops are told the places are not read, the rest of the read still kept; a good read of them puts it right.
-    expect(told).toEqual(["ad_places:google"]);
-    expect(closed.filter((key) => key === "ad_places:google")).toHaveLength(2);
-    await hour(FOUND);
-    expect(closed.filter((key) => key === "ad_places:google")).toHaveLength(3);
+    expect(told).toEqual(["ad_places:meta"]);
+    expect(closed.filter((key) => key === "ad_places:meta")).toHaveLength(2);
+    await hour(FOUND, "meta");
+    expect(closed.filter((key) => key === "ad_places:meta")).toHaveLength(3);
   });
 
   it("stay as they were when the read fails, or answers nothing after some, and ops are told", async () => {
