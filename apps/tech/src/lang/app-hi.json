@@ -635,6 +635,7 @@
   },
   "templates": {
     "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।",
+    "Between {first} and {last} days.": "{first} से {last} दिन के बीच।",
     "Between {first} and {last}": "{first} से {last} के बीच"
   },
   "patterns": [
@@ -657,10 +658,6 @@
     {
       "match": "^(.+) is off the visit\\.$",
       "hi": "$1 विज़िट से हटा दिया गया।"
-    },
-    {
-      "match": "^(\\d+)\\sto\\s(\\d+)\\sdays\\.$",
-      "hi": "$1 से $2 दिन के बीच।"
     },
     {
       "match": "^(.+)\\. Their package’s usual\\.$",
