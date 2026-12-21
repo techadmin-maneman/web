@@ -295,6 +295,7 @@ function opsWordsAbout(db: D1Database, personId: string): D1PreparedStatement[] 
                   SELECT 1 FROM outbound_messages m WHERE m.id = task_closures.subject_id AND m.person_id = ?1))`,
       )
       .bind(personId),
+    db.prepare("UPDATE task_exits SET subject = NULL, reason = NULL WHERE person_id = ?1").bind(personId),
     // What they wear (docs/decisions/0407-the-patch-they-wear.md), once the words its calls were closed with are gone.
     db.prepare("DELETE FROM current_patches WHERE person_id = ?1").bind(personId),
     db

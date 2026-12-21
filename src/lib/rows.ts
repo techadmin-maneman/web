@@ -2217,6 +2217,20 @@ export interface Rows {
     readonly closed_by: string;
     readonly closed_at: string;
   };
+  readonly task_exits: {
+    readonly id: string;
+    readonly task_group: string;
+    readonly subject_id: string;
+    readonly episode: string;
+    readonly person_id: string | null;
+    readonly subject: string | null;
+    readonly city: string | null;
+    readonly opened_at: string | null;
+    readonly how: string;
+    readonly reason: string | null;
+    readonly closed_by: string | null;
+    readonly closed_at: string;
+  };
   readonly task_owners: {
     readonly task_group: string;
     readonly subject_id: string;

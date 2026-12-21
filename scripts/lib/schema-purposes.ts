@@ -345,6 +345,8 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "The member of staff a task on the Tasks board is theirs, by Access e-mail, by the task's group, its row's id and, where that row can be a new task again, its episode; a task with no row for it is nobody's (ADR 0092).",
   task_snoozes:
     "A task on the Tasks board snoozed until a moment, off the board and its counts until then, by the task's group, its row's id and its episode (ADR 0303).",
+  task_exits:
+    "Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0432).",
   task_spans:
     "Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).",
   technician_devices: "The phones technicians work from, each bound to a session and revocable by ops (ADR 0052).",

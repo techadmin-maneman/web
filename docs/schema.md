@@ -48,7 +48,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links`, `ad_days`, `ads`, `ad_weeks`, `ad_places`, `search_share_days`, `site_session_days` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears; an ad's or the site's figures for a day come back at the next read | The rows since `<T>`. `credit_ledger` is only ever added to |
 | Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `add_ons`, `add_on_visits`, `add_on_minutes`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
 | Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a role taken back, is let in again | Setting it again on the Staff page, before anything else |
-| Tasks | `task_owners`, `task_closures`, `task_spans`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
+| Tasks | `task_owners`, `task_closures`, `task_spans`, `task_exits`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
 | The audit log | `audit_log` | Who did what since `<T>` | Adding the rows since `<T>`: they are only ever added |
 | New people, leads, addresses and try-ons | `people`, `leads`, `addresses`, `tryon_jobs`, `crm_contact_updates` | Bookings and leads made since are lost here; the CRM has the leads | The rows since `<T>` |
 | Technicians, and the old catalogue table | `technicians`, `technician_grades`, `fsm_items` | A technician added or changed since, or a grade given them, goes back | The rows since `<T>`; ops can add one again on the Technicians page |
@@ -258,6 +258,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [suppliers](#suppliers): Each supplier we buy stock from: its terms, currency and warranty, retired, never deleted (ADR 0165).
 - [targets](#targets): Each month's target for a city, by measure, as set on the console's Targets page; set again, it is replaced (ADR 0154).
 - [task_closures](#task_closures): A task on the Tasks board ops closed without doing its thing, a visit left partly done alone, with why, who and when, by the task's group and its row's id (ADR 0092).
+- [task_exits](#task_exits): Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0432).
 - [task_owners](#task_owners): The member of staff a task on the Tasks board is theirs, by Access e-mail, by the task's group, its row's id and, where that row can be a new task again, its episode; a task with no row for it is nobody's (ADR 0092).
 - [task_snoozes](#task_snoozes): A task on the Tasks board snoozed until a moment, off the board and its counts until then, by the task's group, its row's id and its episode (ADR 0303).
 - [task_spans](#task_spans): Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
@@ -4660,6 +4661,32 @@ Made by `0056_task_owners.sql`.
 Indexes:
 
 - A `UNIQUE` constraint: unique on (`task_group`, `subject_id`)
+
+## task_exits
+
+Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0432).
+
+Made by `0304_task_exits.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `task_group` | TEXT | no |  |  |  |
+| `subject_id` | TEXT | no |  |  | The task's row and episode, as the board names it; with the group, which task it was. |
+| `episode` | TEXT | no |  |  |  |
+| `person_id` | TEXT | yes |  | → `people.id` | The client it was about; NULL for a task about nobody. |
+| `subject` | TEXT | yes |  |  | The task's line as the board said it: the client's name, or what a task about nobody named. Blanked on erasure. |
+| `city` | TEXT | yes |  |  | The client's city, or a hand-written task's; NULL where none is known. Done is kept to the places a login sees. |
+| `opened_at` | TEXT | yes |  |  |  |
+| `how` | TEXT | no |  |  |  |
+| `reason` | TEXT | yes |  |  | Closed by hand: the reason given. |
+| `closed_by` | TEXT | yes |  |  | A member of staff's e-mail; 'client' where the client did it; NULL where nobody did. |
+| `closed_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `task_exits_by_close`: on (`closed_at`)
+- `task_exits_by_person`: on (`person_id`, `closed_at`)
 
 ## task_owners
 
