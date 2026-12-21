@@ -104,7 +104,7 @@ export interface AdAccount {
 }
 
 /** The site's visits on one day from one source, medium and campaign, as GA4 counts them. */
-export interface SiteSessionDay {
+interface SiteSessionDay {
   readonly day: string;
   readonly source: string;
   readonly medium: string;

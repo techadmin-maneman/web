@@ -37,7 +37,7 @@ const add = (days: readonly Counts[]): Counts => ({
 });
 
 /** Whether GA4 has been read at all: until then its column is a dash. */
-export const ga4Read = (read: Marketing): boolean => {
+const ga4Read = (read: Marketing): boolean => {
   const ga4 = read.reads.find((r) => r.source === "ga4");
   return ga4 !== undefined && ga4.set_up && ga4.read_at !== null;
 };

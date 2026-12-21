@@ -37,7 +37,7 @@ export interface Figures {
  * A line of the table: a channel; a campaign, a campaign link, or the people no ad matched; an ad, or the spend an
  * account does not split by ad.
  */
-export type RowKind = "channel" | "campaign" | "link" | "unmatched" | "ad" | "unsplit";
+type RowKind = "channel" | "campaign" | "link" | "unmatched" | "ad" | "unsplit";
 
 export interface MarketingRow {
   readonly id: string;
@@ -58,7 +58,7 @@ export interface Days {
   readonly toDate: string;
 }
 
-export const noFigures = (): Figures => ({
+const noFigures = (): Figures => ({
   spend: 0,
   views: 0,
   clicks: 0,
@@ -78,12 +78,6 @@ function addInto(into: Figures, more: Partial<Figures>): void {
   for (const key of FIGURE_KEYS) into[key] += more[key] ?? 0;
 }
 
-export function sumOf(all: readonly Figures[]): Figures {
-  const total = noFigures();
-  for (const each of all) addInto(total, each);
-  return total;
-}
-
 export function channelOf(code: string | null): MarketingChannel {
   const found = CHANNELS.find((each) => each.code === code)?.code ?? "direct";
   return found === "reddit_ads" || found === "chatgpt_ads" ? "other_ads" : found;
@@ -98,7 +92,7 @@ interface Ad {
 }
 
 /** Finds the ad a visit names: by its ID, a WhatsApp ad's by the chat's, else by a name no other ad of the channel has. */
-export function adFinder(ads: readonly Ad[]) {
+function adFinder(ads: readonly Ad[]) {
   const byId = new Map(ads.map((ad) => [`${ad.channel}:${ad.ad_id}`, ad]));
   const named = new Map<string, Ad | null>();
   for (const ad of ads) {

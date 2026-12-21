@@ -21,7 +21,7 @@ const TALLEST = 160;
 const spendOf = (d: SpendDay) => d.google_ads + d.meta_ads;
 
 /** Every day from the first to the last, a day the read has nothing for at nought. */
-export function everyDay(read: Marketing): SpendDay[] {
+function everyDay(read: Marketing): SpendDay[] {
   const from = read.days.from ?? read.spend_days[0]?.day ?? read.days.to;
   const kept = new Map(read.spend_days.map((d) => [d.day, d]));
   const days: SpendDay[] = [];

@@ -72,7 +72,7 @@ const actionOf = (actions: z.infer<typeof Actions>, type: string): number | null
   actions?.find((action) => action.action_type === type)?.value ?? null;
 
 /** Meta's many places grouped in four. */
-export function placeOf(position: string): AdPlaceName {
+function placeOf(position: string): AdPlaceName {
   if (position.includes("reels")) return "reels";
   if (position.includes("stor")) return "stories";
   if (position.includes("feed")) return "feed";

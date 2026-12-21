@@ -90,7 +90,7 @@ const ads = (channels: readonly MarketingRow[], clicks: boolean): Line[] =>
 const totalLine = (total: Total): Line => ({ row: total, name: copy.totals[total.id], level: 0, path: null });
 
 /** The total a level's list adds up to. */
-export function totalShown(asked: Pick<Asked, "view" | "level">): Total["id"] {
+function totalShown(asked: Pick<Asked, "view" | "level">): Total["id"] {
   if (asked.level === "ad" || asked.view === "ads") return "ads";
   return asked.level === "campaign" ? "listed" : "all";
 }
