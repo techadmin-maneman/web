@@ -90,13 +90,17 @@ function type(label: string, value: string) {
 }
 
 /** Answers every read with the book `shown()` gives, and each write in turn with `answers`, the last kept. */
+/** `shown` answers each read: the panel, or a Response for a read that fails. */
 function serve(shown: () => object, answers: ((path: string) => Response)[]) {
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const address = new URL(url, "https://ops.maneman.test");
       if (address.pathname === "/api/whoami") return Promise.resolve(UNKNOWN_CALLER());
-      if (init?.method !== "POST") return Promise.resolve(Response.json(shown()));
+      if (init?.method !== "POST") {
+        const read = shown();
+        return Promise.resolve(read instanceof Response ? read : Response.json(read));
+      }
       posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
       const answer = answers[Math.min(posted.length, answers.length) - 1];
       return Promise.resolve(answer === undefined ? Response.json(shown()) : answer(address.pathname));
@@ -327,6 +331,27 @@ describe("the client’s custom orders", () => {
     expect(button(copy.refundOpen)).toBeUndefined();
   });
 
+  it("says the order was raised free when the answer says so, though the panel was read before their fit was paid", async () => {
+    let shown: object = { ...BOOK, orders: [] };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = { ...shown, first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+          return Response.json(shown);
+        },
+      ],
+    );
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    type(copy.raise.supplierPrice("USD"), "150");
+    type(copy.raise.amount, "45000");
+    await press(copy.raise.send);
+    expect(document.body.textContent).toContain(copy.raise.raisedFree);
+  });
+
   it("cancels a free order while its purchase order is a draft, asked on a line beneath its row, and not once it is sent", async () => {
     const free = {
       ...ORDER,
@@ -387,7 +412,33 @@ describe("the client’s custom orders", () => {
     await settled();
     expect(document.body.textContent).toContain(copy.errors.fit_unpaid);
     expect(boxOf(copy.raise.amount)).not.toBeNull();
+    expect(document.activeElement).toBe(boxOf(copy.raise.amount));
     expect(button(copy.raise.send)?.disabled).toBe(true);
+  });
+
+  it("says the read's own refusal when the panel cannot be read again after a free raise is refused", async () => {
+    let shown: object = { ...BOOK, orders: [], first_fit_paid_at: "2026-09-12T06:30:00.000Z" };
+    serve(
+      () => shown,
+      [
+        () => {
+          shown = Response.json({ error: { code: "not_found", request_id: "r-2" } }, { status: 404 });
+          return Response.json(
+            { error: { code: "invalid_request", fields: ["amount"], request_id: "r-1" } },
+            { status: 400 },
+          );
+        },
+      ],
+    );
+    await show();
+    act(() => {
+      button(copy.raise.open)?.click();
+    });
+    type(copy.raise.supplierPrice("USD"), "150");
+    await press(copy.raise.sendFree);
+    await settled();
+    expect(document.body.textContent).toContain(copy.errors.not_found);
+    expect(document.body.textContent).not.toContain(copy.errors.fit_unpaid);
   });
 
   it("records a payment made outside Razorpay once reviewed, and says a reference used already on its box", async () => {
