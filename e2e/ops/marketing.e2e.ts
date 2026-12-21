@@ -318,13 +318,16 @@ test("says the people are on their way, that they did not come with another go, 
   const table = brought(page).getByRole("table");
   await table.getByRole("button", { name: channelNamed("society") }).click();
   await rowOf(table, STALL).getByRole("button", { name: "2", exact: true }).click();
-  const drawer = page.getByRole("dialog", { name: copy.people.title(2, "leads", STALL) });
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toHaveAccessibleName(copy.people.title(2, "leads", STALL));
   await expect(drawer.getByText(states.loading)).toBeVisible();
   letGo();
   await expect(drawer.getByRole("alert")).toContainText(states.failed);
   await drawer.getByRole("button", { name: states.retry }).click();
   await expect(drawer.getByText(copy.people.none)).toBeVisible();
   await expect(drawer.getByRole("table")).toHaveCount(0);
+  // Both pressed were erased since: the title counts the none it lists, not the two pressed.
+  await expect(drawer).toHaveAccessibleName(copy.people.title(0, "leads", STALL));
 });
 
 test("shows no revenue, nor offers it, to someone who may not see money", async ({ page }) => {

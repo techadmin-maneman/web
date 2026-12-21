@@ -79,9 +79,9 @@ export function MarketingPeople(props: { asked: Asked; range: DayRange; joined: 
       </TableScroll>
     );
   };
-  // The count pressed holds people since erased, whom the list leaves out: once some are listed, the title counts those.
-  const listed = loaded.state === "loaded" ? loaded.value.people.length : 0;
-  const n = listed > 0 ? listed : asked.n;
+  // The count pressed holds people since erased, whom the list leaves out: once the list is read, the title counts those
+  // it lists, none included.
+  const n = loaded.state === "loaded" ? loaded.value.people.length : asked.n;
   return (
     <FormDrawer titleId="who" title={words.title(n, asked.step, asked.name)} sub={joined} onClose={onClose}>
       {body()}
