@@ -68,6 +68,11 @@ export const EXPORT_QUERIES = {
       c.agreed_at
     FROM changed_demos c JOIN appointments a ON a.id = c.appointment_id
     WHERE a.person_id = ?1 ORDER BY c.changed_at`,
+  // The add-ons on their visits, such as dye: the price, when they agreed to it and when it was taken off
+  // (docs/decisions/0431-add-ons.md).
+  visit_add_ons: `SELECT a.window_start AS visit, o.name, v.amount, v.agreed_at, v.removed_at
+    FROM appointment_add_ons v JOIN appointments a ON a.id = v.appointment_id JOIN add_ons o ON o.code = v.add_on
+    WHERE a.person_id = ?1 AND a.deleted_at IS NULL ORDER BY a.window_start, v.added_at`,
   bookings_started: `SELECT reference, h.type, (${HAIR_SYSTEM("h")}) AS hair_system, minutes, date, window_label, starts_at, pincode, move_kind, one_visit, amount,
       use_credit, pay_by_link, pay_at_visit, change_notice_hours, late_change_charge, no_show_charge, consents_shown, state,
       auto_refund_reason, booked_from, created_at, confirmed_at

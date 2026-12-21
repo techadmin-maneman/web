@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { acceptOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { takeOffAddOn } from "../../../src/domain/money/add-on-taken-off.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
@@ -105,6 +106,21 @@ describe("an add-on taken off", () => {
     expect(payments.made.cancelledLinks).toEqual([dye?.razorpay_link_id]);
     expect((await linkOf(SCALP.code))?.cancelled_at).toBeNull();
     expect(payments.made.refunds).toEqual([]);
+  });
+
+  it("stays in the client's data export, with its price, when they agreed and when it came off", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    const held = (await readPersonData(env.DB, env.BACKUPS, PERSON)) as { visit_add_ons: unknown[] };
+    expect(held.visit_add_ons).toHaveLength(2);
+    expect(held.visit_add_ons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: DYE.name, amount: DYE.price.amount, removed_at: NOW.toISOString() }),
+        expect.objectContaining({ name: SCALP.name, amount: SCALP.price.amount, agreed_at: null, removed_at: null }),
+      ]),
+    );
+    expect(held.visit_add_ons).toContainEqual(expect.objectContaining({ agreed_at: NOW.toISOString() }));
   });
 
   it("paid by its link is refunded in full, once however often it is tapped, the visit's own payment untouched", async () => {
