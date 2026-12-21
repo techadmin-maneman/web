@@ -441,7 +441,7 @@ export const tasks = {
     recall_call: (pieces: string) => keptWhole(`${pieces} · recalled, replacement free`),
     /** "Service visit 11:00 am · Imran", or the start alone where no technician is named. */
     visit_not_begun: (visit: string, technician: string) =>
-      [visit, technician].filter((part) => part !== "").join(" · "),
+      keptWhole([visit, technician].filter((part) => part !== "").join(" · ")),
     /** "Service visit 11:30 am · Imran Qureshi may be 20 min late": tell the next client. */
     late_for_next_visit: (visit: string, technician: string, minutes: number) =>
       keptWhole(

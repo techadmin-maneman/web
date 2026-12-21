@@ -132,3 +132,16 @@ describe("a task for a visit an add-on may make late", () => {
     expect(subOf(late(0), now)).toBe("Service visit 11:30\u00a0am · Imran Qureshi may be late");
   });
 });
+
+describe("a task for a visit not begun", () => {
+  const notBegun = (technician: string): Task => ({
+    ...task("f6a7b8c9-d0e1-4f2a-8b3c-4d5e6f7a8b92"),
+    facts: { group: "visit_not_begun", kind: "service", starts_at: "2027-09-22T05:30:00.000Z", technician },
+  });
+
+  it("keeps the visit's start on one line", () => {
+    const now = new Date("2027-09-22T06:00:00.000Z");
+    expect(subOf(notBegun("Imran Qureshi"), now)).toBe("Service visit 11\u00a0am · Imran Qureshi");
+    expect(subOf(notBegun(""), now)).toBe("Service visit 11\u00a0am");
+  });
+});
