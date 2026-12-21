@@ -53,6 +53,7 @@ export type BookableType = Me["booking"]["types"][number];
 export type OfferedService = Me["booking"]["services"][number];
 export type Issue = Schemas["Issue"];
 export type ClientAlert = Schemas["ClientAlert"];
+export type AddOnAsked = Schemas["AddOnAsked"];
 export type ProblemAbout = Schemas["ProblemReport"]["about"];
 export type BookingWindow = Hold["window"];
 
@@ -240,6 +241,12 @@ export const api = {
    */
   acceptOwnPatch: (wording: OwnPatchWording, price: number | null) =>
     client.post("/api/me/own-patch/accept", { query: { wording, ...(price !== null && { price }) } }),
+  /**
+   * An add-on the technician added at the visit under way, agreed to at the price shown: its payment link goes on
+   * WhatsApp, and none where it is free (docs/decisions/0428-add-ons.md).
+   */
+  agreeToAddOn: (appointment: string, code: string, price: number) =>
+    client.post("/api/me/add-ons/{appointment}/{code}/agree", { path: { appointment, code }, query: { price } }),
   /**
    * The hair system the technician sent, approved and paid for before the fit starts: Checkout's order, or nothing to
    * pay (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).

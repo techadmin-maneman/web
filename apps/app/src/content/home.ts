@@ -248,6 +248,21 @@ export const home = {
     noLink: (amount: string) => keptWhole(`To pay: ${amount}. We’ll message you to settle this.`),
     paid: (technician: string) => keptWhole(`Paid. ${technician} is servicing your hair patch.`),
   },
+  /**
+   * An add-on the technician added at the visit under way, agreed to here as a changed demo's service is; its payment
+   * takes the place of "I agree" (the add-ons ADR, cited above).
+   */
+  addOns: {
+    now: (minutes: number, amount: string) =>
+      keptWhole(
+        `Your technician can add it now, about ${visitLength(minutes)} more. ${amount} with GST. You’ll get a payment link once you agree.`,
+      ),
+    nowFree: (minutes: number) =>
+      keptWhole(`Your technician can add it now, about ${visitLength(minutes)} more. Nothing to pay.`),
+    sent: "We’ve sent the link on WhatsApp too.",
+    paid: "Paid.",
+    free: "Agreed. Nothing to pay.",
+  },
   /** A one visit the client was fitted at and has not paid for yet. */
   owed: {
     label: "To pay",
