@@ -38,6 +38,7 @@ export const WINDOWS = {
   service: { tier: "standard", name: "Service visit", minutes: 90 },
   recommended: null,
   pays: "link",
+  advance: null,
   credits: 0,
   owed: [],
   days: [

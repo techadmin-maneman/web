@@ -344,6 +344,12 @@ export const clients = {
         link: (amount: string) => keptWhole(`${amount}, by payment link.`),
         /** While online payment is off: nothing now, and ops record the UPI payment once it arrives. */
         atVisit: (amount: string) => keptWhole(`${amount}, by UPI at the visit. Record it when it arrives.`),
+        /** A first fit after a paid advance: its price, the advance, then the balance. */
+        withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
+        advancePaid: (amount: string) => keptWhole(`Advance paid ${amount}`),
+        balance: (amount: string) => keptWhole(`Balance ${amount}, by link before the fit`),
+        balanceAtVisit: (amount: string) =>
+          keptWhole(`Balance ${amount}, by UPI at the visit. Record it when it arrives.`),
       },
       book: "Book",
       booking: "Booking…",

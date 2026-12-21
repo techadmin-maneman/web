@@ -56,16 +56,33 @@ const replacesLine = (choice: Choice, prefill: Prefill): string =>
 const shownRefusal = (failed: string | null, choice: Choice, offered: VisitAvailability): string | null =>
   failed ?? (choice === "first_fit" && offered.needs_profile ? "no_profile" : null);
 
+/** How the visit is paid, in lines, the first after what it replaces. */
+function payLines(choice: Choice, offered: VisitAvailability, covered: boolean, replaces: string): readonly string[] {
+  const [first = "", ...rest] = paidBy(choice, offered, covered);
+  return [replaces + first, ...rest];
+}
+
 /** "Wed 23 Sep, 9 am": when the link closes. */
 const whenOf = (instant: string) => `${shortDate(indiaDate(instant))}, ${indiaClock(instant)}`;
 
-function payLine(choice: Choice, offered: VisitAvailability, covered: boolean): string {
-  if (covered) return copy.pays.covered;
-  if (choice === "one_visit") return copy.pays.oneVisit;
-  if (offered.pays === "credit") return copy.pays.credit(offered.credits - 1);
-  if (offered.pays === "nothing") return copy.pays.nothing;
+function paidBy(choice: Choice, offered: VisitAvailability, covered: boolean): readonly string[] {
+  if (covered) return [copy.pays.covered];
+  if (choice === "one_visit") return [copy.pays.oneVisit];
+  if (offered.pays === "credit") return [copy.pays.credit(offered.credits - 1)];
+  if (offered.pays === "nothing") return [copy.pays.nothing];
   const price = offered.services.find((service) => service.tier === offered.service.tier)?.price.amount ?? 0;
-  return offered.pays === "at_visit" ? copy.pays.atVisit(rupees(price)) : copy.pays.link(rupees(price));
+  if (offered.advance !== null) return advanceLines(offered.pays, price, offered.advance);
+  return [offered.pays === "at_visit" ? copy.pays.atVisit(rupees(price)) : copy.pays.link(rupees(price))];
+}
+
+/** A first fit after a paid advance: its price, the advance, and the balance still to pay. */
+function advanceLines(pays: VisitAvailability["pays"], price: number, advance: number): readonly string[] {
+  const balance = rupees(Math.max(0, price - advance));
+  return [
+    copy.pays.withGst(rupees(price)),
+    copy.pays.advancePaid(rupees(advance)),
+    pays === "at_visit" ? copy.pays.balanceAtVisit(balance) : copy.pays.balance(balance),
+  ];
 }
 
 /** What came of the booking: booked, on its way, or a link sent and the slot held until it closes. */
@@ -231,7 +248,7 @@ function CodeBox({ code, busy, onCode }: { code: string; busy: boolean; onCode: 
 
 /** The panel's foot: what is paid, and Book, which names the day and time once a time is chosen. */
 function BookFoot(props: {
-  line: string;
+  lines: readonly string[];
   day: string | undefined;
   chosen: string | null;
   busy: boolean;
@@ -242,7 +259,17 @@ function BookFoot(props: {
     day === undefined || chosen === null ? copy.chooseTime : copy.bookAt(shortDate(day), indiaClock(chosen));
   return (
     <div className={shared.foot}>
-      <p className={shared.pays}>{props.line}</p>
+      {props.lines.length === 1 ? (
+        <p className={shared.pays}>{props.lines[0]}</p>
+      ) : (
+        <div>
+          {props.lines.map((line) => (
+            <p key={line} className={shared.pays}>
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
       <SubmitButton icon={ACTION_ICONS.calendarPlus} busy={props.busy} disabled={chosen === null || props.blocked}>
         {props.busy ? copy.booking : label}
       </SubmitButton>
@@ -368,7 +395,7 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
       }}
       foot={
         <BookFoot
-          line={reading.slow ? copy.loading : replacesLine(choice, prefill) + payLine(choice, offered, cover !== "")}
+          lines={reading.slow ? [copy.loading] : payLines(choice, offered, cover !== "", replacesLine(choice, prefill))}
           day={day?.date}
           chosen={chosen}
           busy={busy}

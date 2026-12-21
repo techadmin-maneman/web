@@ -523,9 +523,14 @@ describe("a payment link for a visit ops booked, paid", () => {
 
   // docs/decisions/0429-an-advance-on-the-fit.md: the fit's balance is its price less the kept advance, which booking
   // the fit then takes off it, so cancelling it refunds the advance.
-  it("asks a first fit's balance after a kept advance, and books the advance against that fit", async () => {
+  it("offers and asks a first fit's balance after a kept advance, and books the advance against that fit", async () => {
     await rohit("consulted");
     const { advance } = await anAdvance({ person_id: ROHIT });
+    const offered = (query: string) => request(opsApp(), `/api/visits/availability?client=${ROHIT}&${query}`);
+    const fit = await offered(`kind=first_fit&tier=${NATURAL.tier}&from=2026-09-25`);
+    expect(await fit.json()).toMatchObject({ pays: "link", advance: 600_000 });
+    const oneVisit = await offered(`kind=first_fit&tier=${NATURAL.tier}&from=2026-09-25&one_visit=true`);
+    expect(await oneVisit.json()).toMatchObject({ advance: null });
     const answer = await book({
       client: ROHIT,
       kind: "first_fit",
@@ -544,13 +549,13 @@ describe("a payment link for a visit ops booked, paid", () => {
     expect((await deliver(linkPaid(sent, new Date(NOW.getTime() + 60 * 60_000), balance), "evt-advance")).status).toBe(
       200,
     );
-    const fit = await env.DB.prepare(
+    const tied = await env.DB.prepare(
       `SELECT h.appointment_id, a.fit_id FROM slot_holds h, advance_links a WHERE h.id = ?1 AND a.id = ?2`,
     )
       .bind(holdId, advance.id)
       .first<{ appointment_id: string | null; fit_id: string | null }>();
-    expect(fit?.appointment_id).not.toBeNull();
-    expect(fit?.fit_id).toBe(fit?.appointment_id);
+    expect(tied?.appointment_id).not.toBeNull();
+    expect(tied?.fit_id).toBe(tied?.appointment_id);
   });
 
   it("asks the full price once the advance is given back", async () => {

@@ -56106,6 +56106,13 @@ Request body:
       ],
       "description": "How the visit is paid for: nothing at booking (free, or a consultation and fit in one visit, paid by a link once fitted), a service-visit credit, a payment link Razorpay texts the client, or, while online payment is off, by UPI at the visit, which ops then record."
     },
+    "advance": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the client's paid advance a first fit booked now is net of (docs/decisions/0429-an-advance-on-the-fit.md). Null for none, a one visit and every other kind."
+    },
     "credits": {
       "type": "integer",
       "description": "The service-visit credits the client has to spend."
@@ -56187,6 +56194,7 @@ Request body:
     "service",
     "recommended",
     "pays",
+    "advance",
     "credits",
     "owed",
     "days"

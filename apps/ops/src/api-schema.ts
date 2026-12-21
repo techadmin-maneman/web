@@ -37274,6 +37274,8 @@ export interface components {
              * @enum {string}
              */
             pays: "nothing" | "credit" | "link" | "at_visit";
+            /** @description In paise, with GST: the client's paid advance a first fit booked now is net of (docs/decisions/0429-an-advance-on-the-fit.md). Null for none, a one visit and every other kind. */
+            advance: number | null;
             /** @description The service-visit credits the client has to spend. */
             credits: number;
             /** @description What a visit of this kind may make good for the client, free and with no late fee, oldest first (docs/decisions/0192-free-remakes.md). */

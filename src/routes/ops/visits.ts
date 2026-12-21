@@ -41,6 +41,7 @@ import { type NoLink, sendHoldLink } from "../../domain/booking/hold-link.ts";
 import { nameForBooking } from "../../domain/clients/client-names.ts";
 import { isWithin, techniciansWithin } from "../../domain/clients/places.ts";
 import { spendableCredits } from "../../domain/money/credits.ts";
+import { lessAdvance, unusedAdvanceOf } from "../../domain/money/advance-links.ts";
 import { auditStatement } from "../../domain/platform/audit.ts";
 import { actorOf } from "../../http/audit.ts";
 import { bookHold } from "../../http/book-hold.ts";
@@ -345,12 +346,14 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
     return c.json(errorBody(refusal, c.var.requestId), 422);
   }
   const reached = await techniciansWithin(db, await routeReach(c));
-  const [strip, credits, onCredit, owed, measured] = await Promise.all([
+  const [strip, credits, onCredit, owed, measured, advance] = await Promise.all([
     windowsOffered({ db, clientId: client, service, days: { start, range }, reached, now }),
     spendableCredits(db, client, now),
     paysByCredit(db, client, kind, now),
     remakesOwed(db, client),
     kind === "first_fit" ? isMeasured(db, client) : Promise.resolve(true),
+    // Booking the fit takes it off the price, as saleFor does; a one visit's comes off at its close.
+    kind === "first_fit" && !oneVisit ? unusedAdvanceOf(db, client) : Promise.resolve(null),
   ]);
   return c.json(
     {
@@ -359,7 +362,8 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
       services: services.map((each) => ({ ...serviceBody(each), price: each.price })),
       service: serviceBody(service),
       recommended,
-      pays: paysFor(false, onCredit, service.price, takesPaymentsOnline(c.var.deps.payments)),
+      pays: paysFor(false, onCredit, lessAdvance(service.price, advance), takesPaymentsOnline(c.var.deps.payments)),
+      advance: advance?.amount ?? null,
       credits: credits.visits,
       owed: owedOf(owed, kind),
       days: strip,
