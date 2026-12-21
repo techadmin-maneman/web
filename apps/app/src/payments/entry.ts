@@ -13,6 +13,7 @@ type PaymentDetail = Extract<EntryDetail, { kind: "payment" }>;
 
 /** The visit's kind, else the kind being booked while there is no visit yet, else only that it was a payment. */
 function paidFor(entry: Entry): string {
+  if (entry.kind === "payment" && entry.purpose === "advance") return payments.advance;
   if (entry.visit !== null) return visitName(entry.visit.type);
   if (entry.booking !== null) return VISIT_TYPES[entry.booking.type];
   return payments.payment;
@@ -59,7 +60,7 @@ export function entryMeta(entry: Entry, thisYear: number): string {
     entry.visit !== null && entry.visit.date !== entry.date
       ? payments.forVisit(listDate(entry.visit.date, thisYear))
       : null;
-  return [date, method, forVisit].filter((part) => part !== null).join(" · ");
+  return [date, entry.hair_system, method, forVisit].filter((part) => part !== null).join(" · ");
 }
 
 /** The main figure: what was paid, GST included, or for a refund the money coming back, "+ Rs. 1,000". */
