@@ -211,6 +211,7 @@ test("Home and Payments show a payment owed once fitted, with the link to pay by
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
   const owed = {
+    purpose: "visit",
     visit_id: client.firstFit.id,
     date: client.firstFit.date,
     amount: 4_500_000,

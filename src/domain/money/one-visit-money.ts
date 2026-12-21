@@ -89,14 +89,16 @@ export async function requestedOneVisitPrice(
   return priceOn(db, day, pricingCodeOf(code));
 }
 
-/** A one visit's payment the client still owes, once fitted. */
+/** A one visit's payment the client still owes, once fitted, or an advance on the fit sent and not yet paid. */
 interface OwedPayment {
-  readonly visit_id: string;
-  /** India's date of the visit. */
+  readonly purpose: "visit" | "advance";
+  /** The one visit's; null for an advance. */
+  readonly visit_id: string | null;
+  /** India's date of the visit, or the day an advance was sent. */
   readonly date: string;
   /** In paise, GST included, after any code: what the link asks for. */
   readonly amount: number;
-  /** The hair system fitted: "Mane Man Natural hair patch". */
+  /** The hair system fitted: "Mane Man Natural hair patch"; an advance's, the one it is towards: "Mane Man Natural". */
   readonly product: string;
   /** The link Razorpay texted; null until it has made one. */
   readonly url: string | null;
@@ -111,11 +113,23 @@ interface OwedRow {
   product: string | null;
 }
 
+interface AdvanceOwedRow {
+  created_at: string;
+  amount: number;
+  short_url: string | null;
+  product: string;
+}
+
 /**
- * The client's payment links not yet paid, the oldest first. One for a service of their own hair patch is on that
- * visit's card while it is under way (../clients/own-patch.ts).
+ * The client's payment links not yet paid, the oldest first, then an advance link of theirs still open. One for a
+ * service of their own hair patch is on that visit's card while it is under way (../clients/own-patch.ts).
  */
-export async function owedPayments(db: D1Database, personId: string): Promise<OwedPayment[]> {
+export async function owedPayments(db: D1Database, personId: string, now: Date): Promise<OwedPayment[]> {
+  const [visits, advance] = await Promise.all([oneVisitsOwed(db, personId), advanceOwed(db, personId, now)]);
+  return advance === null ? visits : [...visits, advance];
+}
+
+async function oneVisitsOwed(db: D1Database, personId: string): Promise<OwedPayment[]> {
   const { results } = await db
     .prepare(
       `SELECT l.appointment_id, a.window_start, l.amount, l.short_url, l.tier, s.name AS product
@@ -128,6 +142,7 @@ export async function owedPayments(db: D1Database, personId: string): Promise<Ow
     .bind(personId)
     .all<OwedRow>();
   return results.map((row) => ({
+    purpose: "visit" as const,
     visit_id: row.appointment_id,
     date: indiaDate(new Date(row.window_start)),
     amount: row.amount,
@@ -135,4 +150,26 @@ export async function owedPayments(db: D1Database, personId: string): Promise<Ow
       row.tier === OWN_PATCH_TIER && row.product !== null ? row.product : hairSystemName(row.product ?? undefined),
     url: row.short_url,
   }));
+}
+
+/** The client's advance link sent, unpaid and not yet closed; null for none (one at a time). */
+async function advanceOwed(db: D1Database, personId: string, now: Date): Promise<OwedPayment | null> {
+  const row = await db
+    .prepare(
+      `SELECT l.created_at, l.amount, l.short_url, COALESCE(s.name, l.tier) AS product
+       FROM advance_links l LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = l.tier
+       WHERE l.person_id = ?1 AND l.paid_at IS NULL AND l.refused_at IS NULL AND l.closes_at > ?2
+       ORDER BY l.created_at DESC LIMIT 1`,
+    )
+    .bind(personId, now.toISOString())
+    .first<AdvanceOwedRow>();
+  if (row === null) return null;
+  return {
+    purpose: "advance",
+    visit_id: null,
+    date: indiaDate(new Date(row.created_at)),
+    amount: row.amount,
+    product: row.product,
+    url: row.short_url,
+  };
 }

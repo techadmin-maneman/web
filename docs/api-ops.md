@@ -49463,6 +49463,17 @@ Request body:
       },
       "description": "The packages they may be put on: those sold today, and their own."
     },
+    "advance": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/AdvanceOffer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What an advance link sent now would be; null while one of theirs is open, or paid and kept (ADR 0429)."
+    },
     "auto_refunds": {
       "type": "array",
       "items": {
@@ -49519,6 +49530,7 @@ Request body:
     "invite",
     "package",
     "packages",
+    "advance",
     "auto_refunds",
     "lost_reasons"
   ],
@@ -51520,9 +51532,21 @@ Request body:
       "type": "string",
       "enum": [
         "visit",
-        "late_fee"
+        "late_fee",
+        "advance"
       ],
-      "description": "What it paid for: the visit, or a late fee."
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
     },
     "charge": {
       "anyOf": [
@@ -51636,6 +51660,7 @@ Request body:
     "refunded_amount",
     "utr",
     "purpose",
+    "hair_system",
     "charge",
     "no_show",
     "discount_code"
@@ -51937,9 +51962,17 @@ Request body:
       "type": "string",
       "format": "uuid"
     },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "visit",
+        "advance"
+      ],
+      "description": "visit: it pays for a visit; advance: an advance on the fit."
+    },
     "product": {
       "type": "string",
-      "description": "The service it pays for, by its name now."
+      "description": "The service it pays for, by its name now; an advance's, the hair system it is towards."
     },
     "visit_date": {
       "anyOf": [
@@ -52015,6 +52048,7 @@ Request body:
   },
   "required": [
     "id",
+    "purpose",
     "product",
     "visit_date",
     "amount",
@@ -52286,6 +52320,69 @@ Request body:
     "grant",
     "since",
     "attached"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AdvanceOffer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "no_system",
+        "unpriced"
+      ],
+      "description": "ready: one can be sent, for the amount; no_system: no hair system is recommended yet; unpriced: the one recommended has no price today."
+    },
+    "hair_system": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The recommended hair system's name; null when not ready, or no longer sold."
+    },
+    "price": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: its fit price today."
+    },
+    "share_percent": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "The share of the price in Settings."
+    },
+    "amount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: what the link would ask for."
+    },
+    "hours": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "How long the link would stay open."
+    }
+  },
+  "required": [
+    "state",
+    "hair_system",
+    "price",
+    "share_percent",
+    "amount",
+    "hours"
   ],
   "additionalProperties": false
 }

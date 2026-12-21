@@ -191,15 +191,9 @@ export async function sendAdvanceLink(
     .bind(asked.personId)
     .first<number>("found");
   if (client === null) return { kind: "not_found" };
-  const tier = await recommendedProduct(db, asked.personId);
-  if (tier === null) return { kind: "no_system" };
-  const held = await db.prepare(`SELECT ${HELD} AS held`).bind(asked.personId, now.toISOString()).first<number>("held");
-  if (held === 1) return { kind: "open" };
-  const city = await cityOfPerson(db, asked.personId);
-  const price = await visitPriceOf(db, { type: "first_fit", tier, on: indiaDate(now), city, personId: asked.personId });
-  if (price === null) return { kind: "unpriced" };
-  const { advance_percent: percent, advance_hours: hours } = (await readOpsInputs(db, now)).paymentLinks;
-  const amount = advanceOf(price.amount, percent);
+  const quote = await advanceQuoteOf(db, asked.personId, now);
+  if (quote.kind !== "quote") return quote;
+  const { tier, price, percent, amount, hours } = quote;
   const advance: Advance = {
     id: crypto.randomUUID(),
     ...asked,
@@ -211,6 +205,39 @@ export async function sendAdvanceLink(
   };
   if (!(await written(db, advance, now))) return { kind: "open" };
   return (await askRazorpay(db, deps, advance, now)) ? { kind: "sent", amount } : { kind: "unavailable" };
+}
+
+/** What an advance sent to the client now would ask for, or why none can be sent. */
+export type AdvanceQuote =
+  | {
+      readonly kind: "quote";
+      readonly tier: string;
+      /** The hair system's name as sold now; null for a tier no longer sold. */
+      readonly name: string | null;
+      readonly price: Price;
+      readonly percent: number;
+      readonly amount: number;
+      readonly hours: number;
+    }
+  | { readonly kind: "no_system" }
+  | { readonly kind: "open" }
+  | { readonly kind: "unpriced" };
+
+/** The share in Settings of the recommended hair system's fit price today, while none of the client's is held. */
+export async function advanceQuoteOf(db: D1Database, personId: string, now: Date): Promise<AdvanceQuote> {
+  const tier = await recommendedProduct(db, personId);
+  if (tier === null) return { kind: "no_system" };
+  const held = await db.prepare(`SELECT ${HELD} AS held`).bind(personId, now.toISOString()).first<number>("held");
+  if (held === 1) return { kind: "open" };
+  const city = await cityOfPerson(db, personId);
+  const price = await visitPriceOf(db, { type: "first_fit", tier, on: indiaDate(now), city, personId });
+  if (price === null) return { kind: "unpriced" };
+  const { advance_percent: percent, advance_hours: hours } = (await readOpsInputs(db, now)).paymentLinks;
+  const name = await db
+    .prepare("SELECT name FROM services WHERE kind = 'first_fit' AND tier = ?1")
+    .bind(tier)
+    .first<string>("name");
+  return { kind: "quote", tier, name, price, percent, amount: advanceOf(price.amount, percent), hours };
 }
 
 interface Advance extends AdvanceAsked {

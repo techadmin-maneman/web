@@ -12035,14 +12035,30 @@ Request body:
 {
   "type": "object",
   "properties": {
-    "visit_id": {
+    "purpose": {
       "type": "string",
-      "format": "uuid"
+      "enum": [
+        "visit",
+        "advance"
+      ],
+      "description": "visit: a one visit's fit; advance: an advance on the fit, its link still open."
+    },
+    "visit_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The one visit's; null for an advance."
     },
     "date": {
       "type": "string",
       "format": "date",
-      "description": "India's date of the visit."
+      "description": "India's date of the visit, or the day an advance was sent."
     },
     "amount": {
       "type": "integer",
@@ -12050,7 +12066,7 @@ Request body:
     },
     "product": {
       "type": "string",
-      "description": "The hair system fitted: \"Mane Man Natural hair patch\"."
+      "description": "The hair system fitted: \"Mane Man Natural hair patch\"; an advance's, the one it is towards."
     },
     "url": {
       "anyOf": [
@@ -12065,6 +12081,7 @@ Request body:
     }
   },
   "required": [
+    "purpose",
     "visit_id",
     "date",
     "amount",
@@ -15320,9 +15337,21 @@ Request body:
       "type": "string",
       "enum": [
         "visit",
-        "late_fee"
+        "late_fee",
+        "advance"
       ],
-      "description": "What it paid for: the visit, or a late fee."
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
     },
     "charge": {
       "anyOf": [
@@ -15436,6 +15465,7 @@ Request body:
     "refunded_amount",
     "utr",
     "purpose",
+    "hair_system",
     "charge",
     "no_show",
     "discount_code"
@@ -15932,9 +15962,21 @@ Request body:
       "type": "string",
       "enum": [
         "visit",
-        "late_fee"
+        "late_fee",
+        "advance"
       ],
-      "description": "What it paid for: the visit, or a late fee."
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
     },
     "charge": {
       "anyOf": [
@@ -16082,6 +16124,7 @@ Request body:
     "refunded_amount",
     "utr",
     "purpose",
+    "hair_system",
     "charge",
     "no_show",
     "discount_code",

@@ -270,7 +270,7 @@ export function registerClientMe(app: App): void {
         cityOfPerson(db, personId).then(async (city) => ({ city, services: await servicesOnDay(db, tomorrow, city) })),
         homeFactsOf(c, personId, now),
         pendingInviteOf(db, personId, now, nameOnInvite),
-        owedPayments(db, personId),
+        owedPayments(db, personId, now),
         consultationRecap(db, personId),
         clientPackage(db, personId),
         wornHairSystem(db, personId),

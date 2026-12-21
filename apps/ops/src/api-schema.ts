@@ -35748,6 +35748,8 @@ export interface components {
                 code: string;
                 name: string;
             }[];
+            /** @description What an advance link sent now would be; null while one of theirs is open, or paid and kept (ADR 0429). */
+            advance: components["schemas"]["AdvanceOffer"] | null;
             /** @description Bookings that refunded their payment by themselves; the latest refund first. */
             auto_refunds: components["schemas"]["AutoRefund"][];
             /** @description What a closed consultation's reason may be set to, as the job sheet lists them (ADR 0149). */
@@ -36214,10 +36216,12 @@ export interface components {
             /** @description Paid by UPI at the visit: the bank's reference ops recorded it under. Null for any other payment. */
             utr: string | null;
             /**
-             * @description What it paid for: the visit, or a late fee.
+             * @description What it paid for: the visit, a late fee, or an advance on the fit.
              * @enum {string}
              */
-            purpose: "visit" | "late_fee";
+            purpose: "visit" | "late_fee" | "advance";
+            /** @description An advance's: the hair system it is towards, by its name now. Null on any other. */
+            hair_system: string | null;
             /** @description Kept under the 24-hour rule, with its evidence: "cancelled 9:14 am, visit was 10 am". */
             charge: {
                 /** @enum {string} */
@@ -36321,7 +36325,12 @@ export interface components {
         ClientPaymentLink: {
             /** Format: uuid */
             id: string;
-            /** @description The service it pays for, by its name now. */
+            /**
+             * @description visit: it pays for a visit; advance: an advance on the fit.
+             * @enum {string}
+             */
+            purpose: "visit" | "advance";
+            /** @description The service it pays for, by its name now; an advance's, the hair system it is towards. */
             product: string;
             /** @description India's date of the visit it pays for; null where the visit has no start. */
             visit_date: string | null;
@@ -36405,6 +36414,23 @@ export interface components {
                 /** @description Null once either side is erased. */
                 reason: string | null;
             } | null;
+        };
+        AdvanceOffer: {
+            /**
+             * @description ready: one can be sent, for the amount; no_system: no hair system is recommended yet; unpriced: the one recommended has no price today.
+             * @enum {string}
+             */
+            state: "ready" | "no_system" | "unpriced";
+            /** @description The recommended hair system's name; null when not ready, or no longer sold. */
+            hair_system: string | null;
+            /** @description In paise, with GST: its fit price today. */
+            price: number | null;
+            /** @description The share of the price in Settings. */
+            share_percent: number | null;
+            /** @description In paise, with GST: what the link would ask for. */
+            amount: number | null;
+            /** @description How long the link would stay open. */
+            hours: number | null;
         };
         AutoRefund: {
             /** Format: uuid */

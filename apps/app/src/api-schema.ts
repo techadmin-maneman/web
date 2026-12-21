@@ -7771,16 +7771,21 @@ export interface components {
             why: "partial" | "recall";
         };
         OwedPayment: {
-            /** Format: uuid */
-            visit_id: string;
+            /**
+             * @description visit: a one visit's fit; advance: an advance on the fit, its link still open.
+             * @enum {string}
+             */
+            purpose: "visit" | "advance";
+            /** @description The one visit's; null for an advance. */
+            visit_id: string | null;
             /**
              * Format: date
-             * @description India's date of the visit.
+             * @description India's date of the visit, or the day an advance was sent.
              */
             date: string;
             /** @description In paise, GST included, after any code: what the link asks for. */
             amount: number;
-            /** @description The hair system fitted: "Mane Man Natural hair patch". */
+            /** @description The hair system fitted: "Mane Man Natural hair patch"; an advance's, the one it is towards. */
             product: string;
             /** @description The payment link Razorpay texted the client; null until it has made one. */
             url: string | null;
@@ -8502,10 +8507,12 @@ export interface components {
             /** @description Paid by UPI at the visit: the bank's reference ops recorded it under. Null for any other payment. */
             utr: string | null;
             /**
-             * @description What it paid for: the visit, or a late fee.
+             * @description What it paid for: the visit, a late fee, or an advance on the fit.
              * @enum {string}
              */
-            purpose: "visit" | "late_fee";
+            purpose: "visit" | "late_fee" | "advance";
+            /** @description An advance's: the hair system it is towards, by its name now. Null on any other. */
+            hair_system: string | null;
             /** @description Kept under the 24-hour rule, with its evidence: "cancelled 9:14 am, visit was 10 am". */
             charge: {
                 /** @enum {string} */
@@ -8661,10 +8668,12 @@ export interface components {
             /** @description Paid by UPI at the visit: the bank's reference ops recorded it under. Null for any other payment. */
             utr: string | null;
             /**
-             * @description What it paid for: the visit, or a late fee.
+             * @description What it paid for: the visit, a late fee, or an advance on the fit.
              * @enum {string}
              */
-            purpose: "visit" | "late_fee";
+            purpose: "visit" | "late_fee" | "advance";
+            /** @description An advance's: the hair system it is towards, by its name now. Null on any other. */
+            hair_system: string | null;
             /** @description Kept under the 24-hour rule, with its evidence: "cancelled 9:14 am, visit was 10 am". */
             charge: {
                 /** @enum {string} */

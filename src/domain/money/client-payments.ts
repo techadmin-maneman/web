@@ -45,7 +45,9 @@ interface PaymentRow extends VisitColumns, RateColumns, HeldColumns {
   method: string | null;
   invoice_issued_at: string | null;
   books_payment_id: string | null;
-  kind: "visit" | "late_fee";
+  kind: "visit" | "late_fee" | "advance";
+  /** An advance's: the hair system it is towards, by its name now. */
+  hair_system: string | null;
   charged_change: "moved" | "replaced" | "cancelled" | null;
   charged_at: string | null;
   charged_visit_start: string | null;
@@ -72,7 +74,10 @@ const PAYMENT_QUERY = `SELECT p.id, p.reference, p.created_at, p.amount, p.amoun
     p.refunded_amount, p.razorpay_payment_id, p.status, p.method,
     p.books_payment_id, p.kind, a.id AS appointment_id, a.window_start, a.type, a.invoice_issued_at,
     c.kind AS charged_change, c.created_at AS charged_at, c.was_start AS charged_visit_start,
-    c.kept_amount AS charged_amount, ${HELD_COLUMNS}
+    c.kept_amount AS charged_amount, ${HELD_COLUMNS},
+    (SELECT COALESCE(s.name, al.tier) FROM advance_links al
+      LEFT JOIN services s ON s.kind = 'first_fit' AND s.tier = al.tier
+      WHERE al.id = p.advance_link_id) AS hair_system
   FROM payments p ${VISIT_JOIN}
   LEFT JOIN visit_changes c ON c.payment_id = p.id AND c.notice = 'late' AND c.kept_amount > 0
   WHERE p.person_id = ?1 AND p.status != 'failed'`;
@@ -186,6 +191,7 @@ const paymentOf = (row: PaymentRow, notes: PaymentNotes) => ({
   refunded_amount: row.refunded_amount,
   utr: paidOutsideRazorpay(row.razorpay_payment_id) ? referenceOutside(row.razorpay_payment_id) : null,
   purpose: row.kind,
+  hair_system: row.hair_system,
   charge:
     row.charged_change === null || row.charged_at === null || row.charged_visit_start === null
       ? null

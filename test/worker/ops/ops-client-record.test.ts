@@ -392,6 +392,7 @@ describe("GET /api/clients/{id}, its payment links and invoices", () => {
     expect(body.payment_links).toEqual([
       {
         id: PAID_HOLD,
+        purpose: "visit",
         product: "Service visit",
         visit_date: "2026-09-25",
         amount: 200000,
@@ -403,6 +404,7 @@ describe("GET /api/clients/{id}, its payment links and invoices", () => {
       },
       {
         id: ONE_VISIT_LINK,
+        purpose: "visit",
         product: "Natural hair patch",
         visit_date: "2026-09-18",
         amount: 3540000,

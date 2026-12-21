@@ -92,6 +92,7 @@ const ERASED: ErasedClientRecord = {
       refunded_amount: 0,
       utr: null,
       purpose: "visit",
+      hair_system: null,
       charge: null,
       no_show: null,
       discount_code: null,
