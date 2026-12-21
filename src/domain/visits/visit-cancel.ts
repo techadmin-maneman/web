@@ -72,8 +72,8 @@ export async function cancelVisit({
   if (messageId === null) return { kind: "not_changeable" };
   const owed = refundOwed(terms, change);
   const settled = owed === null || (await refundAtOnce({ db, deps, owed, now, log: options.log }));
-  // The fit's advance goes back in full. One this request cannot reach stays kept on the cancelled fit, where ops
-  // refund it from the Payments tab; the cancel stands.
+  // The fit's advance goes back in full. One this request cannot reach stays kept on the cancelled fit, for the cron's
+  // cancel_refunds job; the cancel stands.
   try {
     await refundAdvancesOfFit(db, deps, terms.visit.id, now);
   } catch (error) {

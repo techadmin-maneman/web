@@ -47,7 +47,7 @@ import {
   messagesOf,
   changes,
 } from "./booking-in-request-fixtures.ts";
-import { aCreditSpent } from "../fixtures/index.ts";
+import { aCreditSpent, anAdvance } from "../fixtures/index.ts";
 
 beforeEach(async () => {
   await markDatabase();
@@ -251,6 +251,23 @@ describe("a visit cancelled, when something fails after it is cancelled", () => 
     expect(payments.made.refunds).toHaveLength(1);
     expect(deps.alerts).toEqual([]);
     expect(await settled()).toEqual({ refund_settled_at: at(11 * 60).toISOString() });
+    expect(await refundPass(deps, 16)).toBe(0);
+  });
+
+  it("leaves the job the fit's advance when D1 is lost once it is cancelled, and the job refunds it once", async () => {
+    await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
+    const payments = createStubPayments();
+    const deps = fakeDependencies({ payments });
+
+    expect((await cancelFree(deps, failingAfterTheFirstBatch(env.DB))).status).toBe(202);
+    expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 200000 }]);
+
+    expect(await refundPass(deps, 11)).toBe(2);
+    expect(payments.made.refunds).toEqual([
+      { paymentId: "pay_visit", amount: 200000 },
+      { paymentId: "pay_advance", amount: 600_000 },
+    ]);
+    expect(deps.alerts).toEqual([]);
     expect(await refundPass(deps, 16)).toBe(0);
   });
 

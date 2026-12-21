@@ -21,7 +21,8 @@ import { queuePayLink } from "./pay-links.ts";
 import { GIVEN_BACK } from "./payment-refunds.ts";
 import { recordPayment } from "./payments.ts";
 import { priceAfterCode } from "./discount-code-uses.ts";
-import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
+import { ASKS, askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
+import type { CallBudget } from "../../lib/call-budget.ts";
 
 /** What sending an advance came to: sent for its amount, or why not. */
 export type AdvanceSent =
@@ -487,4 +488,36 @@ export async function refundAdvancesOfFit(
       link: paymentsTab(paid.person_id),
     });
   }
+}
+
+/**
+ * Cancelled fits whose kept advance the request that cancelled them did not give back, ten minutes on, asked again as
+ * that request would have, while the run's budget has the calls. One ops were told of is theirs and is not asked
+ * again. Returns how many fits were asked for.
+ */
+export async function refundLeftAdvances(
+  db: D1Database,
+  deps: { readonly payments: PaymentsProvider; readonly alertOnce: AlertOnce; readonly budget: CallBudget },
+  now: Date,
+): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT a.fit_id FROM advance_links a
+         JOIN payments p ON p.advance_link_id = a.id
+         JOIN appointments f ON f.id = a.fit_id
+       WHERE f.status = 'cancelled' AND ${KEPT_ADVANCE}
+         AND EXISTS (SELECT 1 FROM visit_changes c
+           WHERE c.appointment_id = f.id AND c.kind = 'cancelled' AND c.created_at <= ?1)
+         AND NOT EXISTS (SELECT 1 FROM alerts WHERE key = 'payment_refund:' || p.id)
+       LIMIT ?2`,
+    )
+    .bind(new Date(now.getTime() - 10 * 60_000).toISOString(), 10)
+    .all<{ fit_id: string }>();
+  let asked = 0;
+  for (const { fit_id: fitId } of results) {
+    if (!deps.budget.spend(ASKS)) break;
+    await refundAdvancesOfFit(db, deps, fitId, now);
+    asked += 1;
+  }
+  return asked;
 }
