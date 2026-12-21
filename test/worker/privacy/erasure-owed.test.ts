@@ -385,8 +385,7 @@ describe("erasure while a booking is not yet a visit, or a payment link is unpai
   it("refuses a client with an advance link open, and erasing anyway cancels it at Razorpay and blanks its address", async () => {
     const personId = await book();
     const open = { closes_at: new Date(NOW.getTime() + 3_600_000).toISOString(), paid_at: null };
-    await writeRow("advance_links", {
-      ...ADVANCE_LINK,
+    await writeRow("advance_links", ADVANCE_LINK, {
       ...open,
       id: "advance-open",
       person_id: personId,
@@ -411,10 +410,9 @@ describe("erasure while a booking is not yet a visit, or a payment link is unpai
 
   it("is not held up by an advance link that has closed or that Razorpay refused", async () => {
     const personId = await book();
-    await writeRow("advance_links", { ...ADVANCE_LINK, id: "advance-closed", person_id: personId, paid_at: null });
+    await writeRow("advance_links", ADVANCE_LINK, { id: "advance-closed", person_id: personId, paid_at: null });
     const later = new Date(NOW.getTime() + 3_600_000).toISOString();
-    await writeRow("advance_links", {
-      ...ADVANCE_LINK,
+    await writeRow("advance_links", ADVANCE_LINK, {
       id: "advance-refused",
       person_id: personId,
       closes_at: later,
