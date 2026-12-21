@@ -9,7 +9,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import type { AddOnAsked } from "../api.ts";
 import { home } from "../content.ts";
-import { failedHere, type AddOnAsks } from "./add-on-asks.ts";
+import { failedHere, sendingHere, type AddOnAsks } from "./add-on-asks.ts";
 import styles from "./home.module.css";
 
 const copy = home.addOns;
@@ -57,7 +57,7 @@ function AddOnCard({ asks, asked }: { readonly asks: AddOnAsks; readonly asked: 
             variant="primary"
             size="action"
             className={styles.accept}
-            busy={asks.busy}
+            busy={sendingHere(asks, asked)}
             disabled={asks.offline}
             onClick={() => {
               asks.agree(asked);

@@ -103,6 +103,37 @@ test("each add-on is agreed to at its length and price beneath the visit, then p
   await expect(payLink(page, "Dye")).toHaveCount(0);
 });
 
+test("one card's yes on its way holds up no other, and one refused reads Home again at the price asked now", async ({
+  page,
+}) => {
+  let dye: Standing = { agreed: false };
+  let scalp: Standing = { agreed: false };
+  await withAddOns(page, () => ({ dye, scalp }));
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route(AGREE, async (route) => {
+    if (route.request().url().includes("/scalp_care/")) {
+      // The technician changed it meanwhile: no longer waiting at the price the card showed.
+      scalp = { agreed: false, price: 90000 };
+      return route.fulfill({ status: 404, json: { error: { code: "not_found", request_id: "test", fields: [] } } });
+    }
+    await held;
+    dye = { agreed: true, payment: "to_pay" };
+    return route.fulfill({ status: 204 });
+  });
+  await agree(page, "Dye").click();
+  await expect(agree(page, "Dye")).toHaveAttribute("aria-busy", "true");
+  await expect(agree(page, "Scalp care")).not.toHaveAttribute("aria-busy", "true");
+  await agree(page, "Scalp care").click();
+  await expect(card(page, "Scalp care")).toContainText(copy.now(20, "Rs. 900"));
+  await expect(card(page, "Scalp care").getByRole("alert")).toHaveText(line.failed);
+  letGo();
+  await expect(card(page, "Dye")).toContainText(copy.sent);
+  await expect(agree(page, "Scalp care")).toBeEnabled();
+});
+
 test("an add-on agreed to goes at once, and says nothing of paying until Home is read again", async ({ page }) => {
   await withAddOns(page, () => ({ dye: { agreed: false }, scalp: { agreed: false } }));
   await page.route(AGREE, (route) => route.fulfill({ status: 204 }));
