@@ -230,6 +230,8 @@ function useCalls(jobId: string, readAgain: () => void) {
       const answer = await api.addAddOn(jobId, offer.code);
       if (!answer.ok) {
         setProblem(failedOf(answer));
+        // Refused as no longer offered: the list is read again, so it offers it no more.
+        if (!unreachable(answer)) readAgain();
         return;
       }
       added();
@@ -294,7 +296,8 @@ function OnTheVisit({ job }: { readonly job: Job }) {
     changed.current = true;
     readAgain();
   });
-  if (read === null || (read.offered.length === 0 && read.added.length === 0)) return null;
+  // Kept while a sheet is open, so a refusal read again with nothing left stays said until it is closed.
+  if (read === null || (read.offered.length === 0 && read.added.length === 0 && sheet === null)) return null;
   const close = () => {
     setSheet(null);
     calls.setProblem(null);

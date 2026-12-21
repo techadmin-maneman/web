@@ -89,6 +89,9 @@ test("one no longer offered says so, and the list is read again", async ({ page 
     .getByRole("button", { name: copy.addOne(DYE.name) })
     .click();
   await expect(sheetOf(page, DYE)).toContainText(copy.failed.not_offered);
+  // The list read again offers it no more.
+  await page.keyboard.press("Escape");
+  await expect(addRow(page)).toHaveCount(0);
 });
 
 test("those on the visit say where each stands, with Resend while a link is out", async ({ page }) => {

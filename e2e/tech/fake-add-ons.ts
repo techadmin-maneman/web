@@ -62,7 +62,14 @@ export async function fakeAddOns(page: Page, fake: Fake, offered: Offered[], add
     if (method === "GET") return reply(200, { offered: state.offered, added: state.added });
     const body = request.postDataJSON() as unknown;
     fake.writes.push({ path: `${method} ${path}`, eventId: null, startsAt: null, body });
-    if (state.refused !== null) return refuse();
+    if (state.refused !== null) {
+      // Refused as no longer offered: the API's next read offers it no more.
+      if (method === "POST" && path === PATH) {
+        const code = (body as { code: string }).code;
+        state.offered = state.offered.filter((one) => one.code !== code);
+      }
+      return refuse();
+    }
     if (method === "POST" && path === PATH) {
       const offer = state.offered.find((one) => one.code === (body as { code: string }).code);
       if (offer === undefined) return refuse();
