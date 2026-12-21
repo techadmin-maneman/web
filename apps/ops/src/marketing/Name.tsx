@@ -31,7 +31,7 @@ export function Name(props: {
       </span>
     );
   return (
-    <TextButton tone="plain" quiet className={s.opener} data-level={level} aria-expanded={open} onClick={onFlip}>
+    <TextButton tone="plain" quiet tight className={s.opener} data-level={level} aria-expanded={open} onClick={onFlip}>
       <span className={s.turn} data-open={open}>
         <Icon d={GLYPHS.chevron} size="sm" />
       </span>

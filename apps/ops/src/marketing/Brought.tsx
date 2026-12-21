@@ -3,7 +3,7 @@
 // at a desk; on a phone a name and the view's figures three to a line.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Checkbox, Fieldset } from "@maneman/ui/Field";
+import { Checkbox, Field, Fieldset, Select } from "@maneman/ui/Field";
 import { Icon } from "@maneman/ui/Icon";
 import { IconButton } from "@maneman/ui/IconButton";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -17,6 +17,7 @@ import { CellDetail, FIGURE, SortButton, Table, TableScroll } from "@maneman/ui/
 import { TabButton, Tabs } from "@maneman/ui/Tabs";
 import { TextButton } from "@maneman/ui/TextLink";
 import { classes } from "@maneman/ui/classes";
+import { tables as sorts } from "@maneman/ui/words";
 import { useState, type ReactNode } from "react";
 import { marketing as copy } from "../content/marketing.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -66,6 +67,7 @@ function useBrought(money: boolean) {
     sortBy: (id: string) => {
       setBy(by?.id === id ? { id, down: !by.down } : { id, down: true });
     },
+    sortTo: setBy,
   };
 }
 type Brought = ReturnType<typeof useBrought>;
@@ -95,6 +97,7 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
                   key={c.id}
                   label={labelOf(c)}
                   checked={b.ids.includes(c.id)}
+                  disabled={b.cols.length === 1 && b.cols[0]?.id === c.id}
                   onChange={() => {
                     b.toggle(c.id);
                   }}
@@ -109,6 +112,36 @@ function Chooser({ b, then }: { b: Brought; then: string | null }) {
         </TextButton>
       </div>
     </div>
+  );
+}
+
+/** A phone's order of a flat list, where no head is shown: the kit's own words, as its tables' order on a phone. */
+function PhoneSort({ b }: { b: Brought }) {
+  const value = b.by === null ? "" : `${b.by.id}:${b.by.down ? "down" : "up"}`;
+  return (
+    <Field label={sorts.sortBy} labelHidden>
+      {(control) => (
+        <Select
+          {...control}
+          width="choice"
+          pill
+          value={value}
+          onChange={(event) => {
+            const [id = "", way] = event.currentTarget.value.split(":");
+            b.sortTo(id === "" ? null : { id, down: way === "down" });
+          }}
+        >
+          <option value="">{sorts.asListed}</option>
+          {b.cols.flatMap((c) =>
+            (["up", "down"] as const).map((way) => (
+              <option key={`${c.id}:${way}`} value={`${c.id}:${way}`}>
+                {sorts.sortedAs(labelOf(c), way === "up")}
+              </option>
+            )),
+          )}
+        </Select>
+      )}
+    </Field>
   );
 }
 
@@ -221,18 +254,24 @@ function Grid({ b, rows, onPeople }: { b: Brought; rows: Rows; onPeople: OnPeopl
         <thead>
           <tr>
             <th scope="col">{copy.brought.heads[b.level]}</th>
-            {b.cols.map((c) => (
-              <th key={c.id} scope="col" className={FIGURE} aria-sort={sorted(c) ?? "none"}>
-                <SortButton
-                  direction={sorted(c)}
-                  onSort={() => {
-                    b.sortBy(c.id);
-                  }}
-                >
+            {b.cols.map((c) =>
+              b.level === "open" ? (
+                <th key={c.id} scope="col" className={FIGURE}>
                   {labelOf(c)}
-                </SortButton>
-              </th>
-            ))}
+                </th>
+              ) : (
+                <th key={c.id} scope="col" className={FIGURE} aria-sort={sorted(c) ?? "none"}>
+                  <SortButton
+                    direction={sorted(c)}
+                    onSort={() => {
+                      b.sortBy(c.id);
+                    }}
+                  >
+                    {labelOf(c)}
+                  </SortButton>
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -302,6 +341,7 @@ export function Brought(props: { rows: Rows; then: string | null; note?: ReactNo
         <Segmented label={copy.brought.rows} options={LEVELS} value={b.level} onChange={b.setLevel} />
         {shown.compare && then !== null && <p className={s.under}>{copy.brought.under(then)}</p>}
         <span className={s.end}>
+          {phone && b.level !== "open" && <PhoneSort b={b} />}
           <ColumnsPanel b={b} then={then} />
         </span>
       </div>

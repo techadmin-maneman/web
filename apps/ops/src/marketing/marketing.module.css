@@ -75,9 +75,12 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-4);
-  min-height: var(--sp-24);
   padding: 0;
   text-align: left;
+}
+/* In a table a row stands as high with an opener as without one; on a phone's card the opener's tap is the kit's. */
+:where(table) .opener {
+  min-height: var(--sp-24);
 }
 .opener[data-level="1"] {
   margin-left: var(--sp-24);
@@ -153,6 +156,9 @@
   border-top: var(--hairline) solid var(--ui-line);
 }
 .end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
   margin-left: auto;
 }
 .under {

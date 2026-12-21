@@ -14,6 +14,7 @@ import {
   HAIRLINE,
   LAST_MONTH,
   LINK_ID,
+  META_FAILING,
   NO_GA4,
   NOTE,
   NOTHING,
@@ -29,6 +30,8 @@ import {
 } from "./fixtures/marketing.ts";
 import { marketing as copy } from "../../apps/ops/src/content/marketing.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
+import { tables as sorts } from "../../packages/ui/words.ts";
+import { indiaClock, indiaDate, listDate, shortWeekday, yearInIndia } from "../../packages/web-kit/dates.ts";
 import { stepWords } from "../../apps/ops/src/lib/lead-standing.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 import { channelNamed } from "../../src/policy/channels.ts";
@@ -156,6 +159,33 @@ test("lists every ad in one list that sorts, the dearest lead first", async ({ p
     new RegExp(`^${copy.rows.unmatched}`),
   ]);
   await expect(table.locator("tfoot").getByRole("rowheader")).toHaveText(copy.totals.ads);
+});
+
+test("sorts only a flat list: channels opened down to ads keep their order, and no head offers one", async ({
+  page,
+}) => {
+  await open(page);
+  const panel = brought(page);
+  const levels = panel.getByRole("radiogroup", { name: words.rows });
+  await levels.getByRole("radio", { name: words.levels.ad }).click();
+  await panel.getByRole("table").getByRole("button", { name: cols.cost_lead }).click();
+  await levels.getByRole("radio", { name: words.levels.open }).click();
+  const table = panel.getByRole("table");
+  await expect(table.getByRole("button", { name: cols.cost_lead })).toHaveCount(0);
+  await expect(table.locator("th[aria-sort]")).toHaveCount(0);
+  await expect(table.getByRole("columnheader", { name: cols.cost_lead })).toBeVisible();
+});
+
+test("never lets the last column showing go", async ({ page }) => {
+  await open(page);
+  const panel = brought(page);
+  await panel.getByRole("button", { name: words.columns }).click();
+  const boxes = page.getByRole("checkbox", { checked: true });
+  const ticked = await boxes.count();
+  for (let left = ticked; left > 1; left -= 1) await boxes.first().uncheck();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+  await expect(page.getByRole("checkbox", { checked: true })).toBeDisabled();
+  await expect(heads(panel.getByRole("table"))).toHaveCount(2);
 });
 
 test("keeps each person's columns after a reload, and goes back to how it was", async ({ page }) => {
@@ -327,6 +357,17 @@ test("sets the ad platforms' clicks, GA4's sessions and our visitors side by sid
   await expect(page.getByRole("region", { name: copy.agree.title }).getByText(copy.agree.notRead)).toBeVisible();
 });
 
+test("says when a failing source was last read, and nothing for those reading well", async ({ page }) => {
+  await open(page, META_FAILING);
+  const readAt = META_FAILING.reads[0]?.read_at ?? "";
+  // The page's clock is NOW's, in the same year as the read, so the day has no year.
+  const day = indiaDate(readAt);
+  const at = `${shortWeekday(day)} ${listDate(day, yearInIndia(Date.parse(NOW)))} at ${indiaClock(readAt)}`;
+  await expect(page.getByText(copy.stale(copy.sources.meta_ads, at))).toBeVisible();
+  await expect(page.getByText(copy.stale(copy.sources.google_ads, at))).toHaveCount(0);
+  await expect(page.getByText(copy.stale(copy.sources.ga4, at))).toHaveCount(0);
+});
+
 test("says when nothing was spent and nobody came, and offers another go when the read fails", async ({ page }) => {
   await open(page, NOTHING);
   await expect(page.getByText(copy.empty)).toBeVisible();
@@ -347,5 +388,26 @@ test.describe("on a phone", () => {
     );
     await panel.getByRole("button", { name: words.columns }).click();
     await expect(page.getByRole("dialog", { name: words.columns })).toBeVisible();
+  });
+
+  test("sorts the flat list by any column shown, and opens a channel by a finger's square", async ({ page }) => {
+    await open(page);
+    const panel = brought(page);
+    await expect(panel.getByRole("combobox", { name: sorts.sortBy })).toHaveCount(0);
+    const opener = panel.getByRole("button", { name: channelNamed("google_ads") });
+    const box = await opener.evaluate((el) => {
+      const after = getComputedStyle(el, "::after");
+      const rect = el.getBoundingClientRect();
+      return { height: rect.height, top: parseFloat(after.top), bottom: parseFloat(after.bottom) };
+    });
+    // The tap reaches past the words to a finger's 44 px, as the kit's tight words do.
+    expect(Math.round(box.height - box.top - box.bottom)).toBeGreaterThanOrEqual(44);
+
+    await panel.getByRole("radiogroup", { name: words.rows }).getByRole("radio", { name: words.levels.ad }).click();
+    await panel
+      .getByRole("combobox", { name: sorts.sortBy })
+      .selectOption({ label: sorts.sortedAs(cols.cost_lead, false) });
+    await expect(panel.getByRole("listitem").first()).toContainText(NOTE);
+    await expect(panel.getByRole("listitem").nth(1)).toContainText(SAME_DAY);
   });
 });
