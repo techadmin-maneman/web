@@ -1,9 +1,12 @@
 // What a D1 error says, read in one place. D1 gives no codes, only SQLite's and its own words, so these are the only
 // readers of an error's message (eslint.config.js holds every other file to that).
 
-/** Whether a write failed on one of this table's unique keys, as SQLite words it: "UNIQUE constraint failed: t.c". */
-export const failedUniqueOn = (error: unknown, table: string): boolean =>
-  error instanceof Error && error.message.includes(`UNIQUE constraint failed: ${table}.`);
+/**
+ * Whether a write failed on one of this table's unique keys, or on this column's when one is named, as SQLite words
+ * it: "UNIQUE constraint failed: t.c".
+ */
+export const failedUniqueOn = (error: unknown, table: string, column = ""): boolean =>
+  error instanceof Error && error.message.includes(`UNIQUE constraint failed: ${table}.${column}`);
 
 /** Whether a write failed because a row still points at the one written: "FOREIGN KEY constraint failed". */
 export const failedForeignKey = (error: unknown): boolean =>

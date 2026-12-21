@@ -242,6 +242,17 @@ describe("a custom order's payment recorded by hand", () => {
     expect(await codeOf(await pay(another.id, { reference: "utr55555" }))).toMatchObject({ code: "reference_used" });
   });
 
+  it("is refused, not failed, when the same reference comes for two orders at the same time", async () => {
+    const [first, second] = [await raised(), await raised()];
+    const answers = await Promise.all([
+      pay(first.id, { reference: "SAME0001" }),
+      pay(second.id, { reference: "SAME0001" }),
+    ]);
+    expect(answers.map((each) => each.status).sort()).toEqual([200, 409]);
+    const refused = answers.find((each) => each.status === 409);
+    expect(await codeOf(refused ?? answers[0])).toMatchObject({ code: "reference_used" });
+  });
+
   it("and its refund by hand need Money MANAGE", async () => {
     const order = await raised();
     await enforce();

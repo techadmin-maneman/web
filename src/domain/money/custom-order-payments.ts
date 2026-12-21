@@ -7,6 +7,7 @@
 import { rupees } from "@maneman/web-kit/money";
 import { firstNameOf } from "../../lib/names.ts";
 import { indiaDate, indiaInstant } from "../../lib/india-time.ts";
+import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { MANUAL_MARK, UPI_MARK } from "../../policy/upi.ts";
 import { conversionUpkeep } from "../attribution/conversion-upkeep.ts";
 import { usageEventUpkeep } from "../attribution/usage-events.ts";
@@ -60,48 +61,55 @@ export async function recordCustomOrderPayment(
   const capturedAt = paid.paidOn === indiaDate(written.now) ? at : indiaInstant(paid.paidOn, "12:00").toISOString();
   const whose = ["SELECT value FROM json_each(?1)", JSON.stringify([order.person_id]), at] as const;
   // The order is taken first, so a payment by its link a moment before leaves this one unwritten.
-  const [taken] = await db.batch([
-    db
-      .prepare(
-        `UPDATE custom_orders SET state = 'paid', razorpay_payment_id = ?2, paid_at = ?3, updated_at = ?3
+  const recorded = await db
+    .batch([
+      db
+        .prepare(
+          `UPDATE custom_orders SET state = 'paid', razorpay_payment_id = ?2, paid_at = ?3, updated_at = ?3
          WHERE id = ?1 AND state = 'awaiting_payment'`,
-      )
-      .bind(paid.orderId, razorpayPaymentId, at),
-    db
-      .prepare(
-        `INSERT INTO payments (id, person_id, razorpay_payment_id, amount, currency, method, status, captured_at,
+        )
+        .bind(paid.orderId, razorpayPaymentId, at),
+      db
+        .prepare(
+          `INSERT INTO payments (id, person_id, razorpay_payment_id, amount, currency, method, status, captured_at,
            created_at, updated_at)
          SELECT ?1, ?2, ?3, ?4, 'INR', ?5, 'captured', ?6, ?7, ?7
          WHERE EXISTS (SELECT 1 FROM custom_orders WHERE id = ?8 AND razorpay_payment_id = ?3)`,
-      )
-      .bind(paymentId, order.person_id, razorpayPaymentId, order.amount, paid.method, capturedAt, at, paid.orderId),
-    referencePayment(db, paymentId, written.now),
-    queueMessageWhere(
-      db,
-      {
-        id: crypto.randomUUID(),
-        personId: order.person_id,
-        kind: "custom_order_paid",
-        subject: { kind: "payment", id: paymentId },
-        at,
-      },
-      "EXISTS (SELECT 1 FROM payments WHERE id = ?6)",
-    ),
-    auditStatementWhen(
-      db,
-      opsEntry(
-        written,
-        "custom_order.payment_record",
-        { kind: "client", id: order.person_id },
-        { custom_order: paid.orderId, payment_id: paymentId, method: paid.method, paid_on: paid.paidOn },
+        )
+        .bind(paymentId, order.person_id, razorpayPaymentId, order.amount, paid.method, capturedAt, at, paid.orderId),
+      referencePayment(db, paymentId, written.now),
+      queueMessageWhere(
+        db,
+        {
+          id: crypto.randomUUID(),
+          personId: order.person_id,
+          kind: "custom_order_paid",
+          subject: { kind: "payment", id: paymentId },
+          at,
+        },
+        "EXISTS (SELECT 1 FROM payments WHERE id = ?6)",
       ),
-      written.now,
-      { sql: "EXISTS (SELECT 1 FROM payments WHERE id = ?10)", binds: [paymentId] },
-    ),
-    ...conversionUpkeep(db, ...whose),
-    ...usageEventUpkeep(db, ...whose),
-  ]);
-  if (taken?.meta.changes !== 1) return { kind: "order_state" };
+      auditStatementWhen(
+        db,
+        opsEntry(
+          written,
+          "custom_order.payment_record",
+          { kind: "client", id: order.person_id },
+          { custom_order: paid.orderId, payment_id: paymentId, method: paid.method, paid_on: paid.paidOn },
+        ),
+        written.now,
+        { sql: "EXISTS (SELECT 1 FROM payments WHERE id = ?10)", binds: [paymentId] },
+      ),
+      ...conversionUpkeep(db, ...whose),
+      ...usageEventUpkeep(db, ...whose),
+    ])
+    .catch((error: unknown) => {
+      // The same reference recorded for another order a moment before, past the look above.
+      if (failedUniqueOn(error, "payments", "razorpay_payment_id")) return null;
+      throw error;
+    });
+  if (recorded === null) return { kind: "reference_used" };
+  if (recorded[0]?.meta.changes !== 1) return { kind: "order_state" };
   return { kind: "recorded", paymentId, linkId: order.razorpay_link_id };
 }
 
