@@ -40,6 +40,7 @@ import { REMAKE_TERMS, remakeBookedStatement, remakesOwed, type Remake } from ".
 import { packageWanted } from "../clients/client-package.ts";
 import { pricedFor } from "./client-prices.ts";
 import { asOneVisit } from "./site-visit.ts";
+import { dyeFor, withDye, type Dye } from "./dye.ts";
 import { cityOfPerson } from "../cities/cities.ts";
 import type { DriveCheck } from "./drive-check.ts";
 
@@ -60,6 +61,8 @@ export interface VisitAsked {
   readonly code: string | undefined;
   /** What the visit makes good, free: a visit left partly done, or a piece recalled or failed (./remakes.ts). */
   readonly covers: string | undefined;
+  /** Dye with the visit (docs/decisions/0428-dye.md): its minutes and price join the visit's. Never on a one visit. */
+  readonly dye?: boolean;
 }
 
 export const PAYS = ["nothing", "credit", "link", "at_visit"] as const;
@@ -84,6 +87,8 @@ export interface Sale {
   readonly pays: Pays;
   readonly code: AppliedCode | null;
   readonly covers: Remake | null;
+  /** The dye sold with it, whose minutes and price `service` and `price` already hold; null for none. */
+  readonly dye: Dye | null;
 }
 
 /** Why a booking was refused, as the route answers it. */
@@ -197,7 +202,7 @@ async function remakeAsked(db: D1Database, asked: VisitAsked): Promise<Remake | 
 }
 
 /** A remake: nothing to pay, no late fee, and free to move. */
-const remakeSale = (service: PricedService, covers: Remake): Sale => ({
+const remakeSale = (service: PricedService, covers: Remake, dye: Dye | null): Sale => ({
   service,
   price: nothingPaid(service.price),
   lateFee: null,
@@ -205,7 +210,22 @@ const remakeSale = (service: PricedService, covers: Remake): Sale => ({
   pays: "nothing",
   code: null,
   covers,
+  dye,
 });
+
+/** The service with dye's minutes and price added, and the dye; false where dye is asked for and none is offered. */
+async function withDyeAsked(
+  db: D1Database,
+  asked: VisitAsked,
+  service: PricedService,
+  city: string | null,
+): Promise<{ service: PricedService; dye: Dye | null } | false> {
+  if (asked.dye !== true) return { service, dye: null };
+  const dye = await dyeFor(db, { kind: asked.kind, tier: service.tier, on: asked.date, city });
+  if (dye === null) return false;
+  const { minutes, price } = withDye(service, dye);
+  return { service: { ...service, minutes, price }, dye };
+}
 
 /** How it is paid: nothing for a one visit or a free one, a credit where one pays, else a link, or UPI offline. */
 export function paysFor(oneVisit: boolean, onCredit: boolean, price: Price, online = true): Pays {
@@ -233,6 +253,7 @@ export async function saleFor(
 ): Promise<{ ok: true; sale: Sale } | Refused> {
   if (!(await isClient(db, asked.personId))) return refused({ code: "not_found" });
   if (asked.oneVisit && asked.kind !== "first_fit") return refused({ code: "invalid_request", fields: ["one_visit"] });
+  if (asked.oneVisit && asked.dye === true) return refused({ code: "invalid_request", fields: ["dye"] });
   if (asked.oneVisit && !(ONE_VISIT_WINDOWS as readonly BookingWindow[]).includes(asked.window)) {
     return refused({ code: "invalid_request", fields: ["window"] });
   }
@@ -250,11 +271,13 @@ export async function saleFor(
     return refused({ code: "already_booked" });
   }
   const priced = (await pricedFor(db, [offered], { personId: asked.personId, on: asked.date, city }))[0] ?? offered;
-  const service = asked.oneVisit ? await asOneVisit(db, priced, asked.date) : priced;
+  const dyed = await withDyeAsked(db, asked, asked.oneVisit ? await asOneVisit(db, priced, asked.date) : priced, city);
+  if (dyed === false) return refused({ code: "not_bookable" });
+  const { service, dye } = dyed;
   if (asked.covers !== undefined) {
     const covers = await remakeAsked(db, asked);
     if (covers === false) return refused({ code: "invalid_request", fields: ["covers"] });
-    return { ok: true, sale: remakeSale(service, covers) };
+    return { ok: true, sale: remakeSale(service, covers, dye) };
   }
   const onCredit = !asked.oneVisit && (await paysByCredit(db, asked.personId, asked.kind, now));
   const code = await codeFor(db, asked, { onCredit, priceExGst: service.price.amount_ex_gst }, now);
@@ -265,7 +288,7 @@ export async function saleFor(
   const lateFee = lateFeeItem === undefined ? null : await lateFeeOn(db, lateFeeItem, asked.date, city);
   const terms = asked.oneVisit ? ONE_VISIT_TERMS : termsInForce(inputs, asked.kind);
   const pays = paysFor(asked.oneVisit, onCredit, price);
-  return { ok: true, sale: { service, price, lateFee, terms, pays, code, covers: null } };
+  return { ok: true, sale: { service, price, lateFee, terms, pays, code, covers: null, dye } };
 }
 
 /** When the window starts on its day, by the times in force then: the earliest the visit can start. */
@@ -310,6 +333,7 @@ function bookingAudit(db: D1Database, booked: Booked, now: Date): D1PreparedStat
     pays: sale.pays,
   };
   if (asked.code !== undefined) detail.code = asked.code.toUpperCase();
+  if (sale.dye !== null) detail.dye = String(sale.dye.minutes);
   if (sale.covers !== null) {
     detail.covers = sale.covers.id;
     detail.covers_why = sale.covers.why;
@@ -391,6 +415,7 @@ export async function holdForSale({
       window: asked.window,
       ...(asked.startsAt === null ? {} : { startsAt: asked.startsAt }),
       price: sale.price,
+      ...(sale.dye === null ? {} : { dye: soldDye(sale.dye, sale.price) }),
       lateFee: sale.lateFee,
       terms: sale.terms,
       pincode: address?.pincode ?? null,
@@ -412,6 +437,9 @@ export async function holdForSale({
     graceSeconds: hold.graceSeconds,
   });
 }
+
+/** The dye as the hold keeps its part: nothing of it paid where nothing of the visit is, as a remake or a whole code. */
+const soldDye = (dye: Dye, price: Price): Dye => (price.amount === 0 ? { ...dye, price: nothingPaid(dye.price) } : dye);
 
 function remakeClosing(db: D1Database, sale: Sale, by: BookedBy, now: Date): D1PreparedStatement[] {
   const closing = sale.covers === null ? null : remakeBookedStatement(db, sale.covers, { actor: by.actor.id, now });

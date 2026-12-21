@@ -59,11 +59,15 @@ function useHeld(on: boolean, asked: string): boolean {
  * answer stays drawn, so nothing jumps; each answer is marked with what it was asked for. `refuse` shuts a start
  * the booking was refused at, offered no more, and reads the days afresh, the panel drawn as it was meanwhile.
  */
-export function useAvailability(clientId: string, choice: Choice, tier: string | undefined, from: string | undefined) {
+export function useAvailability(
+  clientId: string,
+  choice: Choice,
+  { tier, from, dyed }: { tier: string | undefined; from: string | undefined; dyed: boolean },
+) {
   const [round, setRound] = useState(0);
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   const kind = kindOf(choice);
-  const asked = `${choice}|${tier ?? ""}|${from ?? ""}|${String(round)}`;
+  const asked = `${choice}|${tier ?? ""}|${from ?? ""}|${String(dyed)}|${String(round)}`;
   const load = useCallback(
     () =>
       clientsApi
@@ -74,9 +78,11 @@ export function useAvailability(clientId: string, choice: Choice, tier: string |
           ...(from === undefined ? {} : { from }),
           // A one visit is held for its consultation and its fit: its times are its own.
           ...(choice === "one_visit" ? { one_visit: "true" as const } : {}),
+          // With dye, each time is held for its minutes too.
+          ...(dyed ? { dye: "true" as const } : {}),
         })
         .then((answer) => (answer.ok ? { ...answer, body: { ...answer.body, asked, askedKind: kind } } : answer)),
-    [clientId, kind, choice, tier, from, asked],
+    [clientId, kind, choice, tier, from, dyed, asked],
   );
   const [loaded, retry] = useLoad(load);
   const finding = loaded.state === "loaded" && loaded.value.asked !== asked;

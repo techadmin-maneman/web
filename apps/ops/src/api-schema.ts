@@ -2435,6 +2435,8 @@ export interface paths {
                     from?: string;
                     /** @description A first fit booked as a consultation and fit in one visit: held for both. */
                     one_visit?: "true" | "false";
+                    /** @description Dye with the visit: each window is for the visit and the dye's minutes together. */
+                    dye?: "true" | "false";
                 };
                 header?: never;
                 path?: never;
@@ -2565,7 +2567,7 @@ export interface paths {
                         "application/json": components["schemas"]["OpsBooking"];
                     };
                 };
-                /** @description invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or with a one visit or a code; name, for a client who has given none */
+                /** @description invalid_request: a one visit that is not a first fit, or in the evening, or with dye; covers for nothing owed of the kind, or with a one visit or a code; name, for a client who has given none */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -2637,7 +2639,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_bookable: the day, the kind or the service cannot be booked; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking */
+                /** @description not_bookable: the day, the kind or the service cannot be booked, or dye asked where none is offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -37049,6 +37051,8 @@ export interface components {
             pays: "nothing" | "credit" | "link" | "at_visit";
             /** @description The service-visit credits the client has to spend. */
             credits: number;
+            /** @description Dye offered with the service on the first day (docs/decisions/0428-dye.md): its minutes and price; null for a demo, a one visit, or while dye's price or minutes are not set. */
+            dye: components["schemas"]["DyeOffer"] | null;
             /** @description What a visit of this kind may make good for the client, free and with no late fee, oldest first (docs/decisions/0192-free-remakes.md). */
             owed: components["schemas"]["OwedRemake"][];
             days: {
@@ -37087,6 +37091,10 @@ export interface components {
             name: string;
             /** @description How long the visit is booked for. */
             minutes: number;
+        };
+        DyeOffer: {
+            minutes: number;
+            price: components["schemas"]["VisitPrice"];
         };
         OwedRemake: {
             /** @description The visit left partly done, or the piece to replace: what `covers` names. */
@@ -37177,6 +37185,8 @@ export interface components {
             one_visit?: boolean;
             /** @description A discount code the client gave. */
             code?: string;
+            /** @description Dye with the visit: availability's `dye`, its minutes and price added. Not with a one visit. */
+            dye?: boolean;
             /** @description The client's name, which a booking needs: for one who has given none, as they may on WhatsApp. */
             name?: string;
             /** @description One of availability's `owed`, which the visit makes good: free, with no late fee. Not with a one visit or a code. */

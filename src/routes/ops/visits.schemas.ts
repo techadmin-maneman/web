@@ -21,6 +21,10 @@ export const AvailabilityQuerySchema = z.object({
     .enum(["true", "false"])
     .optional()
     .openapi({ description: "A first fit booked as a consultation and fit in one visit: held for both." }),
+  dye: z
+    .enum(["true", "false"])
+    .optional()
+    .openapi({ description: "Dye with the visit: each window is for the visit and the dye's minutes together." }),
 });
 export type AvailabilityQuery = z.infer<typeof AvailabilityQuerySchema>;
 
@@ -33,6 +37,9 @@ const PriceSchema = z
   })
   .strict()
   .openapi("VisitPrice");
+
+/** Dye offered with the visit: the minutes it adds, and its price. */
+const DyeOfferSchema = z.object({ minutes: z.number().int(), price: PriceSchema }).strict().openapi("DyeOffer");
 
 const TechnicianSchema = z.object({ id: z.string(), name: z.string() }).strict().openapi("FreeTechnician");
 
@@ -86,6 +93,11 @@ export const OpsAvailabilitySchema = z
     }),
     pays: PaysSchema,
     credits: z.number().int().openapi({ description: "The service-visit credits the client has to spend." }),
+    dye: z.union([DyeOfferSchema, z.null()]).openapi({
+      description:
+        "Dye offered with the service on the first day (docs/decisions/0428-dye.md): its minutes and price; null for a " +
+        "demo, a one visit, or while dye's price or minutes are not set.",
+    }),
     owed: z.array(OwedSchema).openapi({
       description:
         "What a visit of this kind may make good for the client, free and with no late fee, oldest first " +

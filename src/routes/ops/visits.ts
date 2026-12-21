@@ -24,6 +24,7 @@ import { remakesOwed, type Remake } from "../../domain/booking/remakes.ts";
 import { offeredAmong, servicesOnDay, type PricedService } from "../../domain/booking/services.ts";
 import { loadSlotSchedule } from "../../domain/booking/slot-times.ts";
 import { asOneVisit } from "../../domain/booking/site-visit.ts";
+import { dyeFor } from "../../domain/booking/dye.ts";
 import {
   atTheVisit,
   bookableRange,
@@ -105,6 +106,9 @@ const VisitToBookSchema = z
       .optional()
       .openapi({ description: "A consultation and fit in one visit: a first fit, morning or afternoon." }),
     code: z.string().min(1).max(40).optional().openapi({ description: "A discount code the client gave." }),
+    dye: z.boolean().optional().openapi({
+      description: "Dye with the visit: availability's `dye`, its minutes and price added. Not with a one visit.",
+    }),
     name: PersonNameSchema.optional().openapi({
       description: "The client's name, which a booking needs: for one who has given none, as they may on WhatsApp.",
     }),
@@ -125,7 +129,7 @@ const bookRoute = opsRoute({
   responses: {
     201: { description: "Booked, on its way, or waiting for the link to be paid", ...json(OpsBookingSchema) },
     400: errorResponse(
-      "invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or " +
+      "invalid_request: a one visit that is not a first fit, or in the evening, or with dye; covers for nothing owed of the kind, or " +
         "with a one visit or a code; name, for a client who has given none",
     ),
     404: errorResponse("not_found: no such client in the caller's cities, or one who has been erased"),
@@ -136,7 +140,7 @@ const bookRoute = opsRoute({
         "terms_changed: the client's last credit went on another booking a moment before",
     ),
     422: errorResponse(
-      "not_bookable: the day, the kind or the service cannot be booked; no_product: a first fit, with no hair " +
+      "not_bookable: the day, the kind or the service cannot be booked, or dye asked where none is offered; no_product: a first fit, with no hair " +
         "system on sale that day; no_profile: a first fit, for a client with no hair profile; " +
         "code_not_applicable: the code does not apply to this booking",
     ),
@@ -291,6 +295,7 @@ const askedOf = (body: Omit<z.infer<typeof VisitToBookSchema>, "name">): VisitAs
   oneVisit: body.one_visit === true,
   code: body.code,
   covers: body.covers,
+  dye: body.dye === true,
 });
 
 /** What a visit of the kind may make good, as availability answers it. */
@@ -344,9 +349,14 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
     const refusal = kind === "first_fit" && services.length === 0 ? "no_product" : "not_bookable";
     return c.json(errorBody(refusal, c.var.requestId), 422);
   }
-  const reached = await techniciansWithin(db, await routeReach(c));
+  const [reached, dye] = await Promise.all([
+    routeReach(c).then((reach) => techniciansWithin(db, reach)),
+    oneVisit ? null : dyeFor(db, { kind, tier: service.tier, on: start, city }),
+  ]);
+  // Dye ticked, the visit is held for its minutes too, as booking it holds it.
+  const held = query.dye === "true" && dye !== null ? { ...service, minutes: service.minutes + dye.minutes } : service;
   const [strip, credits, onCredit, owed, measured] = await Promise.all([
-    windowsOffered({ db, clientId: client, service, days: { start, range }, reached, now }),
+    windowsOffered({ db, clientId: client, service: held, days: { start, range }, reached, now }),
     spendableCredits(db, client, now),
     paysByCredit(db, client, kind, now),
     remakesOwed(db, client),
@@ -361,6 +371,7 @@ async function availability(c: Context<AppEnv>, query: AvailabilityQuery) {
       recommended,
       pays: paysFor(false, onCredit, service.price, takesPaymentsOnline(c.var.deps.payments)),
       credits: credits.visits,
+      dye,
       owed: owedOf(owed, kind),
       days: strip,
     },

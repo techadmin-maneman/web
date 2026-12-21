@@ -39,6 +39,7 @@ export const WINDOWS = {
   recommended: null,
   pays: "link",
   credits: 0,
+  dye: null,
   owed: [],
   days: [
     {

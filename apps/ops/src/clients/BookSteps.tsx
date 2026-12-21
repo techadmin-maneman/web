@@ -8,6 +8,8 @@ import { ChoiceCard } from "@maneman/ui/ChoiceCard";
 import { classes } from "@maneman/ui/classes";
 import { DateStrip } from "@maneman/ui/DateStrip";
 import { InlineMessage } from "@maneman/ui/InlineMessage";
+import { Checkbox } from "@maneman/ui/Field";
+import { rupees } from "@maneman/web-kit/money";
 import { TimeChoice, type TimePeriod } from "@maneman/ui/TimeChoice";
 import { typeLook } from "@maneman/ui/type";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
@@ -69,7 +71,35 @@ function Step({ id, number, name }: { id: string; number: number; name: string }
   );
 }
 
-/** What is booked: the kind of visit, a card each; the service or hair system; a word where it is not recommended. */
+/** Where dye is offered with the visit: whether it is ticked, whether the visit is free, and ticking it. */
+interface DyeTick {
+  readonly checked: boolean;
+  /** A free remake, whose dye is free too, as a credit's is. */
+  readonly free: boolean;
+  readonly onDye: (dyed: boolean) => void;
+}
+
+/** "Add dye: Rs. 800 · 30 min more", or free where the visit is. */
+function DyeBox({ tick, offered, busy }: { tick: DyeTick; offered: VisitAvailability; busy: boolean }) {
+  if (offered.dye === null) return null;
+  const free = tick.free || offered.pays === "credit" || offered.pays === "nothing";
+  return (
+    <Checkbox
+      className={styles.field}
+      checked={tick.checked}
+      disabled={busy}
+      label={copy.dye(free ? null : rupees(offered.dye.price.amount), offered.dye.minutes)}
+      onChange={(event) => {
+        tick.onDye(event.target.checked);
+      }}
+    />
+  );
+}
+
+/**
+ * What is booked: the kind of visit, a card each; dye, where offered; the service or hair system; a word where it is
+ * not recommended.
+ */
 export function WhatIsBooked(props: {
   choice: Choice;
   offered: VisitAvailability;
@@ -79,6 +109,8 @@ export function WhatIsBooked(props: {
    * they are, but none can be chosen, dimming once the read is seen to take a while.
    */
   reading: Reading;
+  /** Null where no dye is offered with the visit. */
+  dye: DyeTick | null;
   onChoice: (choice: Choice) => void;
   onTier: (tier: string) => void;
 }) {
@@ -102,6 +134,7 @@ export function WhatIsBooked(props: {
           </ChoiceCard>
         ))}
       </div>
+      {props.dye !== null && !otherKind && <DyeBox tick={props.dye} offered={offered} busy={busy} />}
       {offered.services.length > 1 && (
         <div inert={otherKind} className={otherKind && reading.slow ? styles.finding : undefined}>
           <Choose

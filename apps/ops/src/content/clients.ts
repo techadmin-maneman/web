@@ -357,6 +357,9 @@ export const clients = {
       full: "Full",
       taken: "Taken",
       addCode: "Add a discount code",
+      /** Dye with the visit: "Add dye: Rs. 800 · 30 min more"; null for the price where the visit is free. */
+      dye: (price: string | null, minutes: number) =>
+        keptWhole(`Add dye: ${price ?? "free, with their free visit"} · ${String(minutes)} min more`),
       /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2 pm", the hour and its am or pm on one line. */
       bookAt: (day: string, time: string) => keptWhole(`Book ${day}, ${time.replace(" ", "\u00a0")}`),
       chooseTime: "Choose a time",

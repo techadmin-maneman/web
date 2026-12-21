@@ -3284,7 +3284,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: a one visit that is not a first fit, or in the evening; covers for nothing owed of the kind, or with a one visit or a code; name, for a client who has given none
+**400**: invalid_request: a one visit that is not a first fit, or in the evening, or with dye; covers for nothing owed of the kind, or with a one visit or a code; name, for a client who has given none
 
 ```json
 {
@@ -3431,7 +3431,7 @@ Request body:
 }
 ```
 
-**422**: not_bookable: the day, the kind or the service cannot be booked; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking
+**422**: not_bookable: the day, the kind or the service cannot be booked, or dye asked where none is offered; no_product: a first fit, with no hair system on sale that day; no_profile: a first fit, for a client with no hair profile; code_not_applicable: the code does not apply to this booking
 
 ```json
 {
@@ -55787,6 +55787,17 @@ Request body:
       "type": "integer",
       "description": "The service-visit credits the client has to spend."
     },
+    "dye": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/DyeOffer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Dye offered with the service on the first day (docs/decisions/0428-dye.md): its minutes and price; null for a demo, a one visit, or while dye's price or minutes are not set."
+    },
     "owed": {
       "type": "array",
       "items": {
@@ -55865,6 +55876,7 @@ Request body:
     "recommended",
     "pays",
     "credits",
+    "dye",
     "owed",
     "days"
   ],
@@ -55953,6 +55965,27 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "The service the windows are for: the one asked; for a first fit, else the client's recommended one; else the standard one."
+}
+```
+
+### DyeOffer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "$ref": "#/components/schemas/VisitPrice"
+    }
+  },
+  "required": [
+    "minutes",
+    "price"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -56260,6 +56293,10 @@ Request body:
       "minLength": 1,
       "maxLength": 40,
       "description": "A discount code the client gave."
+    },
+    "dye": {
+      "type": "boolean",
+      "description": "Dye with the visit: availability's `dye`, its minutes and price added. Not with a one visit."
     },
     "name": {
       "type": "string",
