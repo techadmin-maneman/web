@@ -53506,6 +53506,40 @@ Request body:
         "opened_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "how": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "closed",
+            "done",
+            "call_logged",
+            "chat_replied",
+            "wrote_back",
+            "visit_booked",
+            "visit_done",
+            "marked_lost",
+            "follow_up_moved",
+            "payment_recorded",
+            "lapsed",
+            "erased",
+            "other",
+            null
+          ],
+          "description": "Of one closed, how it left; null for one opened, or one that left before exits."
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of one closed by hand, why."
         }
       },
       "required": [
@@ -53516,7 +53550,9 @@ Request body:
         "event",
         "group",
         "text",
-        "opened_at"
+        "opened_at",
+        "how",
+        "reason"
       ],
       "additionalProperties": false
     },

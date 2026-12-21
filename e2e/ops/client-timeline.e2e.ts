@@ -8,7 +8,14 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { openClient, READ_RECORD, READ_TIMELINE } from "./clients-fixtures.ts";
 import { CLIENT, fails, json, NEW_RECORD, type Answers } from "./fixtures.ts";
-import { LEAD_STORY, longStory, MONEY_STORY, STORY, TIMELINE_READ_AT } from "./fixtures/timeline.ts";
+import {
+  LEAD_STORY,
+  longStory,
+  MONEY_STORY,
+  STORY,
+  TASKS_CLOSED_STORY,
+  TIMELINE_READ_AT,
+} from "./fixtures/timeline.ts";
 
 const HERE = `/clients/${CLIENT.id}`;
 
@@ -74,6 +81,18 @@ test("opens on everything that has happened with them, newest first, each line o
     ["Try-on made · RohitCrown, black9:12 pm", `${HERE}/photos`],
   ]);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says how each task closed and who cleared it, the system where nobody did", async ({ page }) => {
+  await openStory(page, { [READ_TIMELINE]: json(TASKS_CLOSED_STORY) });
+  await expect(lines(page)).toHaveCount(TASKS_CLOSED_STORY.lines.length);
+  expect((await told(page)).map(([words]) => words)).toEqual([
+    "Task closed: Recall call · Farah AliCall logged · Opened Mon 20 Sep, 11:30 am9:15 am",
+    "Task closed: Address to confirm · SystemLapsed · Opened Mon 20 Sep, 11:30 am12 pm",
+    "Task closed: UPI to record · RohitPayment recorded · Opened Mon 20 Sep, 11:30 am11 am",
+    "Task closed: Address to confirm · NehaClosed by hand: Wrong number · Opened Mon 20 Sep, 11:30 am10 am",
+    "Task closed: Address to confirmOpened Mon 20 Sep, 11:30 am4:05 pm",
+  ]);
 });
 
 test("tells a lead’s calls, follow-ups, losses and how they reached us", async ({ page }) => {

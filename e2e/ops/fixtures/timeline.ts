@@ -19,7 +19,7 @@ const VISIT = { kind: "visit", visit_id: "v-1", type: "service", was_start: null
 const FOR_NOTHING = { late_fee: false, visit_type: null, order: null, order_refunded: null } as const;
 const PAID = { ...FOR_NOTHING, kind: "payment", method: null, reference: null, text: null } as const;
 const ORDER = { kind: "order", number: 7, product: "Mane Man Essential", width_in: 8, length_in: 10 } as const;
-const TASK = { kind: "task", by: NOBODY, group: "address_to_confirm", text: null } as const;
+const TASK = { kind: "task", by: NOBODY, group: "address_to_confirm", text: null, how: null, reason: null } as const;
 
 const SPAN = "2027-09-20T06:00:00.000Z";
 
@@ -152,3 +152,26 @@ export const longStory = (count: number): Timeline => ({
     at: new Date(Date.parse("2027-09-21T06:00:00.000Z") - nth * 86_400_000).toISOString(),
   })),
 });
+
+/** Tasks closed, each saying how it left and who cleared it; the last left before that was kept. */
+export const TASKS_CLOSED_STORY: Timeline = {
+  lines: [
+    {
+      ...{ ...TASK, id: "closed t-4", at: "2027-09-22T03:45:00.000Z", event: "closed", opened_at: SPAN },
+      ...{ by: FARAH, group: "recall_call", how: "call_logged" },
+    },
+    {
+      ...{ ...TASK, id: "closed t-3", at: "2027-09-21T06:30:00.000Z", event: "closed", opened_at: SPAN },
+      how: "lapsed",
+    },
+    {
+      ...{ ...TASK, id: "closed t-2", at: "2027-09-21T05:30:00.000Z", event: "closed", opened_at: SPAN },
+      ...{ by: THEIRS, group: "upi_due", how: "payment_recorded" },
+    },
+    {
+      ...{ ...TASK, id: "closed t-1", at: "2027-09-21T04:30:00.000Z", event: "closed", opened_at: SPAN },
+      ...{ by: NEHA, how: "closed", reason: "Wrong number" },
+    },
+    { ...TASK, id: "closed t-0", at: "2027-09-20T10:35:00.000Z", event: "closed", opened_at: SPAN },
+  ],
+};
