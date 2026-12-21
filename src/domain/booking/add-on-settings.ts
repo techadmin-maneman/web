@@ -2,6 +2,7 @@
 // the writes that add one with its first price and change it. Every write is audited with it (ADR 0031).
 
 import { STANDARD_TIER } from "../../config/visit-types.ts";
+import { failedUniqueOn } from "../../lib/d1-errors.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { freshCode } from "../../lib/slug.ts";
 import {
@@ -108,6 +109,8 @@ export interface NewAddOn {
   readonly consumable: string | null;
 }
 
+const nameTaken = { refused: "invalid", field: "name", says: "An add-on has that name already." } as const;
+
 /** A new add-on, offered, with its first price from today; its code is made from its name. */
 export async function addAddOn(
   db: D1Database,
@@ -120,9 +123,7 @@ export async function addAddOn(
     return { refused: "invalid", field: "name", says: `A name runs to ${String(ADD_ON_NAME_MAX)} letters.` };
   }
   const { results: taken } = await db.prepare("SELECT code, name FROM add_ons").all<{ code: string; name: string }>();
-  if (taken.some((row) => row.name.toLowerCase() === name.toLowerCase())) {
-    return { refused: "invalid", field: "name", says: "An add-on has that name already." };
-  }
+  if (taken.some((row) => row.name.toLowerCase() === name.toLowerCase())) return nameTaken;
   const priced = checkPrice({ ...addOn, valid_from: today }, today);
   if (priced !== null) return { refused: "invalid", field: priced.field, says: priced.says };
   if (!isMinutes(addOn.minutes)) return minutesRefused;
@@ -133,7 +134,7 @@ export async function addAddOn(
   const at = now.toISOString();
   const write = { actor, requestId, now };
   const price = { item: addOnItem(code), tier: STANDARD_TIER, ...addOn, valid_from: today };
-  await db.batch([
+  const statements = [
     auditStatement(
       db,
       {
@@ -154,7 +155,14 @@ export async function addAddOn(
       .bind(code, name, addOn.minutes, addOn.consumable, at, actor.id),
     ...goesWithRows(db, code, addOn.goes_with),
     ...(await setting(db, price, write)),
-  ]);
+  ];
+  try {
+    await db.batch(statements);
+  } catch (error) {
+    // Another add took the name between the look and the write.
+    if (failedUniqueOn(error, "add_ons")) return nameTaken;
+    throw error;
+  }
   return { code };
 }
 

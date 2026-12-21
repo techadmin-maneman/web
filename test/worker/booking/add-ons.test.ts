@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { addOnsFor } from "../../../src/domain/booking/add-ons.ts";
+import { addAddOn } from "../../../src/domain/booking/add-on-settings.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { auditFor, POST } from "../ops/ops-settings-fixtures.ts";
 
@@ -179,6 +180,24 @@ describe("add-ons in Settings, Services and fees", () => {
       expect(answer.status, field).toBe(400);
       expect(await answer.json()).toMatchObject({ error: { fields: [field] } });
     }
+    expect(await details("add_on.add")).toHaveLength(1);
+  });
+
+  it("refuses the name where another add took it after the look and before the write", async () => {
+    const addedFirst = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          await send("/api/add-ons", "POST", SCALP);
+          return db.batch(statements);
+        };
+      },
+    });
+    const write = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "r-1", now: new Date() } as const;
+    expect(await addAddOn(addedFirst, { ...write, addOn: { ...SCALP, goes_with: ["service"] } })).toMatchObject({
+      refused: "invalid",
+      field: "name",
+    });
     expect(await details("add_on.add")).toHaveLength(1);
   });
 
