@@ -282,5 +282,7 @@ describe("Done on Tasks", () => {
     await openDone();
     expect(page.querySelector("table")).toBeNull();
     expect(page.textContent).toMatch(new RegExp(`Kabir Suri\\s·\\s${copy.hows.chat_replied}`));
+    // The table's dash where how was not kept, on the phone too.
+    expect(page.textContent).toMatch(new RegExp(`Dev Malhotra\\s·\\s—${states.none}`));
   });
 });

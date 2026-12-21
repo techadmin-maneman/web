@@ -192,6 +192,19 @@ function DoneTable({ shown, me, onOpen }: Shown) {
   );
 }
 
+/** Whom it was about and how it left; the table's dash where how was not kept. */
+function listMeta(done: DoneTask): ReactNode {
+  const how = howWords(done);
+  if (how !== null) return <WholeWords text={dotted(subjectWords(done), how)} />;
+  return (
+    <>
+      <WholeWords text={dotted(subjectWords(done), "")} />
+      {"\u00a0· "}
+      <NoValue />
+    </>
+  );
+}
+
 /** On a phone: Snoozed's list. */
 function DoneList({ shown, onOpen }: Shown) {
   return (
@@ -200,7 +213,7 @@ function DoneList({ shown, onOpen }: Shown) {
         <ListRow
           key={done.id}
           title={groups[done.group]}
-          meta={<WholeWords text={dotted(subjectWords(done), howWords(done) ?? "")} />}
+          meta={listMeta(done)}
           end={whenWords(done.closed_at)}
           endTone="muted"
           onClick={() => {
