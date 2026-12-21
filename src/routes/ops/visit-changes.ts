@@ -10,6 +10,7 @@ import type { Context } from "hono";
 import { VISIT_TYPES } from "../../config/visit-types.ts";
 import type { AuditEntry } from "../../domain/platform/audit.ts";
 import { waiveCheckIn } from "../../domain/visits/check-ins.ts";
+import { clientMadeLate } from "../../domain/dispatch/late-for-next.ts";
 import { closeByHand, fitAskedOf, personOfVisit } from "../../domain/visits/hand-close.ts";
 import {
   changeableVisitFor,
@@ -359,7 +360,12 @@ async function closeForTechnician(c: Context<AppEnv>, visitId: string, asked: z.
     person: await personOfVisit(c.env.DB, visitId),
     how: asked.outcome === "no_show" ? "other" : "visit_done",
   } as const;
-  const closed = await clearingTasks(c, cleared, () => closeByHand(c.env.DB, linkDepsOf(c), close, deps.now()));
+  // The task of the next visit's client that an add-on added late made, where that is another client.
+  const late = await clientMadeLate(c.env.DB, visitId, deps.now());
+  const theirs = { ...cleared, person: late === cleared.person ? null : late };
+  const closed = await clearingTasks(c, cleared, () =>
+    clearingTasks(c, theirs, () => closeByHand(c.env.DB, linkDepsOf(c), close, deps.now())),
+  );
   if (closed.kind === "closed") {
     log.info("visit_closed_by_hand", { appointment_id: visitId, outcome: asked.outcome });
     return c.json({ visit_id: visitId, status: closed.status, duration_minutes: closed.durationMinutes }, 200);

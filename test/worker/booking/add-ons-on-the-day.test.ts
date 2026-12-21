@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { addOnTheDay } from "../../../src/domain/booking/add-ons-on-the-day.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createLogger } from "../../../src/log.ts";
-import { aHold, aVisit } from "../fixtures/index.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
+import { aHold, aPerson, aVisit } from "../fixtures/index.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
@@ -170,6 +172,71 @@ describe("what is offered", () => {
       use("u2", "FLAT200", null),
     ]);
     expect((await listed()).offered.map((each) => each.price)).toEqual([DYE.price.amount, SCALP.price.amount]);
+  });
+});
+
+// The task is the next visit's client's, so the action that clears it writes its exit from their board.
+describe("the next visit's task, as the action that clears it takes it off the board", () => {
+  const NEXT = "44444444-4444-4444-8444-444444444441";
+  const steps = async () => {
+    for (const [step, body] of [
+      ["checklist", { done: [] }],
+      ["consumables", { items: [], short_reason: "other" }],
+      ["photos", { phase: "after" }],
+    ] as const)
+      await job.post(`/api/tech/jobs/${JOB}/${step}`, body, `event-${step}-02`);
+  };
+
+  it.each([
+    ["the add-on taken off", "other", `technician:${IMRAN}`, () => job.remove(`${path}/${DYE.code}`)],
+    [
+      "the visit closed",
+      "visit_done",
+      `technician:${IMRAN}`,
+      async () => {
+        await steps();
+        return job.post(`/api/tech/jobs/${JOB}/outcome`, { outcome: "done" }, "event-outcome-01");
+      },
+    ],
+    [
+      "the visit closed for the technician",
+      "visit_done",
+      "ops@localhost",
+      async () => {
+        // Its phone lost after the add-on went, the visit is closed once its window has begun.
+        await env.DB.prepare("UPDATE appointments SET window_start = ?2 WHERE id = ?1")
+          .bind(JOB, "2026-09-21T05:00:00.000Z")
+          .run();
+        return job.opsPost(`/api/visits/${JOB}/close`, {
+          ...{ outcome: "done", reason: "Phone lost" },
+          ...{ started_at: "2026-09-21T05:00:00.000Z", ended_at: "2026-09-21T06:20:00.000Z" },
+        });
+      },
+    ],
+  ] as const)("goes with %s, as %s, by whoever did it, and no one else's", async (_action, how, by, act) => {
+    await theVisit();
+    await aPerson({ id: NEXT, name: "Kabir Sood" });
+    await aVisit({
+      ...{ id: "visit-next", person_id: NEXT, type: "service", status: "scheduled", technician_id: IMRAN },
+      ...{ window_start: "2026-09-21T09:40:00.000Z", window_end: "2026-09-21T10:40:00.000Z" },
+    });
+    expect((await add(DYE.code)).status).toBe(201);
+    const late = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.filter(
+        (task) => task.group === "late_for_next_visit",
+      );
+    expect((await late()).map((task) => task.person?.id)).toEqual([NEXT]);
+
+    expect((await act()).status).toBeLessThan(300);
+
+    expect(await late()).toEqual([]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results.filter((exit) => exit.task_group === "late_for_next_visit")).toEqual([
+      { task_group: "late_for_next_visit", subject_id: "visit-next", person_id: NEXT, how, closed_by: by },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id === NEXT)).toHaveLength(1);
   });
 });
 

@@ -20,6 +20,7 @@ import { jobRecordOf, type LandingStep } from "../../domain/field/job-record.ts"
 import { type PieceField } from "../../domain/inventory/pieces.ts";
 import { progressOf } from "../../domain/field/job-card.ts";
 import { workableJob, type WorkableJob } from "../../domain/field/workable-job.ts";
+import { clientMadeLate } from "../../domain/dispatch/late-for-next.ts";
 import { errorBody, type ErrorResponse, refuse } from "../../http/errors.ts";
 import { tasksBefore } from "../../http/task-board.ts";
 import { technicianOf } from "../../http/technician-session.ts";
@@ -60,6 +61,23 @@ export type StepBody =
 const CLEARS_TASKS: Partial<Record<JobEventKind, TaskExitHow>> = { outcome: "visit_done" };
 
 /**
+ * What records the tasks a step clears, by this technician: the client's own, and the task of the next visit's client
+ * that an add-on added late made, where that is another client.
+ */
+async function tasksBeforeStep(c: Ctx, job: WorkableJob, kind: JobEventKind): Promise<() => Promise<void>> {
+  const how = CLEARS_TASKS[kind];
+  if (how === undefined) return () => Promise.resolve();
+  const by = `technician:${technicianOf(c).technicianId}`;
+  const own = await tasksBefore(c, { person: job.personId, how, by });
+  const late = await clientMadeLate(c.env.DB, job.id, c.var.deps.now());
+  const theirs = late === null || late === job.personId ? null : await tasksBefore(c, { person: late, how, by });
+  return async () => {
+    await own();
+    if (theirs !== null) await theirs();
+  };
+}
+
+/**
  * One in-job step: check it, land it once, and record what it does with the event.
  * What a step keeps of its own, `afterRecorded` does once it has landed, first time
  * or replayed, told which; called again, it changes nothing it kept the first time.
@@ -83,10 +101,7 @@ export async function step(
   if ("refused" in built && (built.refused === "not_paid" || built.refused === "own_patch_not_accepted")) {
     return refuse(c, built.refused);
   }
-  const by = `technician:${technicianOf(c).technicianId}`;
-  const clears = CLEARS_TASKS[kind];
-  const cleared = clears === undefined ? null : { person: job.personId, how: clears, by };
-  const recordExits = cleared === null ? () => Promise.resolve() : await tasksBefore(c, cleared);
+  const recordExits = await tasksBeforeStep(c, job, kind);
   const landing = await recordStep(c, job, kind, built);
   if (!landing.ok) return c.json(refusalOf(c, landing), 409);
   if (afterRecorded !== undefined) await afterRecorded(job, landing.accepted);

@@ -4,12 +4,14 @@
 
 import { z } from "@hono/zod-openapi";
 import { addedAddOns, addOnsOnTheDay, addOnTheDay, type AddOnOffer } from "../../domain/booking/add-ons-on-the-day.ts";
+import { clientMadeLate } from "../../domain/dispatch/late-for-next.ts";
 import { takeOffAddOn } from "../../domain/money/add-on-taken-off.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { linkDepsOf } from "../../http/queue-message.ts";
 import { techRoute } from "../../http/session-routes.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
 import { jobId } from "./jobs.schemas.ts";
@@ -135,7 +137,14 @@ export function registerTechAddOns(app: App): void {
   app.openapi(takeOffRoute, async (c) => {
     const { id, code } = c.req.valid("param");
     const asked = { technicianId: technicianOf(c).technicianId, jobId: id, now: c.var.deps.now(), code };
-    if (!(await takeOffAddOn(c.env.DB, linkDepsOf(c), asked))) return refuse(c, "not_found");
+    // The last add-on added late taken off, the next visit's client is told of no delay.
+    const cleared = {
+      person: await clientMadeLate(c.env.DB, id, asked.now),
+      how: "other",
+      by: `technician:${asked.technicianId}`,
+    } as const;
+    const taken = await clearingTasks(c, cleared, () => takeOffAddOn(c.env.DB, linkDepsOf(c), asked));
+    if (!taken) return refuse(c, "not_found");
     c.var.log.info("add_on_taken_off", { appointment_id: id, add_on: code });
     return c.body(null, 204);
   });
