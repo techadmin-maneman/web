@@ -88,11 +88,9 @@ const ServicesSchema = z
         description: "The two late fees, each one figure for its kind of visit, with every price it has had.",
       }),
     add_ons: z.array(AddOnSettingSchema).openapi({ description: "Every add-on, in the order ops added them." }),
-    kit: z
-      .array(z.object({ code: z.string(), name: z.string() }).strict())
-      .openapi({
-        description: "The consumables an add-on may take one of from the kit: those still offered, by name.",
-      }),
+    kit: z.array(z.object({ code: z.string(), name: z.string() }).strict()).openapi({
+      description: "The consumables an add-on may take one of from the kit: those still offered, by name.",
+    }),
     min_add_on_minutes: z.number().int(),
     max_add_on_minutes: z.number().int(),
     min_minutes: z.number().int(),
