@@ -7,6 +7,7 @@
 // Each change is a conditional write with its audit entry, so two managers approving at once approve once.
 
 import { gstOn } from "../../config/gst.ts";
+import { failedNotNullOn } from "../../lib/d1-errors.ts";
 import { drawnNumbers, freshNumber } from "../../lib/references.ts";
 import type { Rows } from "../../lib/rows.ts";
 import { needsSecondApproval, ownApprovalNeedsSecond, CANCELLABLE, type PoState } from "../../policy/purchasing.ts";
@@ -203,6 +204,14 @@ async function deliverable(db: D1Database, id: Place): Promise<boolean> {
   return place.kind === "warehouse" || (place.kind !== "kit" && place.deliveryAddress !== null);
 }
 
+/**
+ * `deliverable` as a write reads it as it writes: the place `param` names is still open and addressed. A draft or a
+ * move holds to it, so a place closed or emptied of its address after `deliverable` read it takes no order.
+ */
+const stillDeliverable = (param: string) =>
+  `EXISTS (SELECT 1 FROM stock_places WHERE id = ${param} AND active = 1
+     AND (kind = 'warehouse' OR (kind <> 'kit' AND delivery_address IS NOT NULL)))`;
+
 type ListedRow = Pick<Rows["supplier_items"], "consumable_code" | "unit_price" | "gst_percent" | "minimum_order"> &
   Pick<Rows["consumables"], "sku_size">;
 
@@ -245,13 +254,41 @@ export async function draftOrder(
 
   const id = crypto.randomUUID();
   const at = written.now.toISOString();
-  await db.batch([
+  try {
+    await db.batch(draftStatements(db, { id, at, draft, supplier, priced }, written));
+  } catch (error) {
+    // The place was closed or emptied of its address after `deliverable` read it: the order's supplier was left
+    // unset, which fails the batch whole, and nothing is written.
+    if (failedNotNullOn(error, "purchase_orders.supplier_id")) return refusal("invalid_request", ["delivery_place_id"]);
+    throw error;
+  }
+  return { ok: true, id };
+}
+
+/** A draft's writes: its audit, the order, to a place still deliverable as it is written, and its lines. */
+function draftStatements(
+  db: D1Database,
+  made: {
+    readonly id: string;
+    readonly at: string;
+    readonly draft: Parameters<typeof draftOrder>[1];
+    readonly supplier: Pick<Rows["suppliers"], "currency" | "gstin" | "country">;
+    readonly priced: readonly {
+      readonly line: { readonly code: string; readonly quantity: number };
+      readonly item: ListedRow | undefined;
+    }[];
+  },
+  written: Written,
+): D1PreparedStatement[] {
+  const { id, at, draft, supplier, priced } = made;
+  return [
     auditStatement(db, entry(written, "purchase_order.draft", id, { lines: draft.lines.length }), written.now),
     db
       .prepare(
         `INSERT INTO purchase_orders (id, number, supplier_id, currency, state, expected_on, note, drafted_by, drafted_at,
            updated_at, delivery_place_id)
-         SELECT ?1, ${freshNumber("purchase_orders", "?8")}, ?2, ?3, 'drafted', ?4, ?5, ?6, ?7, ?7, ?9`,
+         SELECT ?1, ${freshNumber("purchase_orders", "?8")}, CASE WHEN ${stillDeliverable("?9")} THEN ?2 END, ?3,
+           'drafted', ?4, ?5, ?6, ?7, ?7, ?9`,
       )
       .bind(
         id,
@@ -280,8 +317,7 @@ export async function draftOrder(
           chargesGst(supplier) ? (item?.gst_percent ?? 0) : 0,
         ),
     ),
-  ]);
-  return { ok: true, id };
+  ];
 }
 
 /** An order's change, written only where its state still allows it: refused as gone, or as no longer allowed. */
@@ -377,11 +413,14 @@ export async function moveDelivery(
   const states = move.afterApproval ? ["drafted", "approved", "sent"] : ["drafted"];
   const update = {
     sql: `UPDATE purchase_orders SET change_id = ?1, delivery_place_id = ?3, updated_at = ?4
-          WHERE id = ?2 AND state IN (SELECT value FROM json_each(?5))`,
+          WHERE id = ?2 AND state IN (SELECT value FROM json_each(?5)) AND ${stillDeliverable("?3")}`,
     values: [move.placeId, written.now.toISOString(), JSON.stringify(states)],
   };
   const order = { id: move.id, action: "purchase_order.deliver_to" as const, detail: { place: move.placeId } };
-  return changed(db, order, update, written);
+  const done = await changed(db, order, update, written);
+  // Nothing written: the place may have closed or lost its address since it was read, before the order changed.
+  if (!done.ok && !(await deliverable(db, move.placeId))) return refusal("invalid_request", ["delivery_place_id"]);
+  return done;
 }
 
 /** An approved order marked sent, once ops have sent it to the supplier. */
