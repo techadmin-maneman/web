@@ -310,7 +310,11 @@ function OrderRow(props: { order: Order; supplier: string; onAnswer: (answer: An
           <td colSpan={WIDTHS.length + 1}>
             <CancelAsk
               order={order}
-              onAnswer={onAnswer}
+              onAnswer={(answer, said) => {
+                // Answered, or refused as the order moved on, the ask is over; any other refusal may be tried again.
+                if (answer.ok || answer.code === "order_state") setAsking(false);
+                onAnswer(answer, said);
+              }}
               focus={focus}
               onKeep={() => {
                 setAsking(false);

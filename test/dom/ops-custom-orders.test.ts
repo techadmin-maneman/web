@@ -212,6 +212,18 @@ describe("the client’s custom orders", () => {
     expect(document.activeElement).toBe(page.querySelector("#custom-orders"));
   });
 
+  it("closes the cancel's ask once the order has moved on, says so, and keeps the focus on the panel", async () => {
+    serve(() => BOOK, [() => Response.json({ error: { code: "order_state", request_id: "r-1" } }, { status: 409 })]);
+    await show();
+    await press(copy.cancelOrder);
+    await press(copy.cancelYes);
+    expect(posted.map((each) => each.path)).toEqual(["/api/custom-orders/co-1/cancel"]);
+    expect(page.querySelector(`[role="group"][aria-label="${copy.cancelAsk}"]`)).toBeNull();
+    expect(document.body.textContent).toContain(copy.errors.order_state);
+    // Cancel order is back where the ask was, and holds the focus.
+    expect(document.activeElement).toBe(button(copy.cancelOrder));
+  });
+
   it("asks a cancel on Keep, brought into view, and Keep gives the focus back to Cancel order", async () => {
     await show();
     act(() => {
