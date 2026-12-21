@@ -51,6 +51,7 @@ import { errorBody, errorResponse, refuse } from "../../http/errors.ts";
 import { json, PersonNameSchema } from "../../http/openapi.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
 import { clientInReach, routeReach, withinRouteReach } from "../../http/staff-access.ts";
+import { tasksBefore } from "../../http/task-board.ts";
 import { stripStart } from "../../policy/next-visit.ts";
 import { PRICE_TIER } from "../../policy/services.ts";
 import { windowTimesOf } from "../../policy/slot-times.ts";
@@ -188,9 +189,8 @@ function givenBack(c: Context<AppEnv>, holdId: string, reason: string, now: Date
 /** Lets a hold ops made go, with why in their audit entry, since the booking could not go ahead. */
 async function letGo(c: Context<AppEnv>, holdId: string, reason: string): Promise<void> {
   const now = c.var.deps.now();
-  await giveBack({ db: c.env.DB, payments: c.var.deps.payments, now }, holdId, reason, {
-    alongside: [givenBack(c, holdId, reason, now)],
-  });
+  const alongside = [givenBack(c, holdId, reason, now)];
+  await giveBack({ db: c.env.DB, payments: c.var.deps.payments, now }, holdId, reason, { alongside });
 }
 
 /**
@@ -438,11 +438,12 @@ export function registerOpsVisits(app: App): void {
       return c.json(bookingBody({ hold, sale, outcome: "awaiting_payment", visitId: null, link, draft }), 201);
     }
 
+    const recordExits = await tasksBefore(c, { person: asked.personId, how: "visit_booked" });
     if (!(await confirmUnpaid(db, hold.id, now, typedName?.keptWith(hold.id)))) {
       await letGo(c, hold.id, "credit_spent");
       return refuse(c, "terms_changed");
     }
-    await bookHold(c, hold.id);
+    await bookHold(c, hold.id).then(recordExits);
     const visitId = await visitOfHold(db, hold.id);
     const outcome = visitId === null ? "being_booked" : "booked";
     const draft = await holdDraft(db, hold.id, now);

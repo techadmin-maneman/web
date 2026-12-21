@@ -7,11 +7,12 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LEGAL_VERSIONS } from "../../../src/config/legal-versions.ts";
+import type { Settings } from "../../../src/config/settings.ts";
 import type { Dependencies } from "../../../src/dependencies.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { markDatabase } from "../helpers.ts";
-import { aHold, aPackage, aVisit } from "../fixtures/index.ts";
+import { aHold, aPackage, aVisit, keepUpVisits } from "../fixtures/index.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 /** 2 pm in India, the consultation closed half an hour early. */
@@ -84,11 +85,11 @@ async function ready() {
   await inKitOf(IMRAN);
 }
 
-/** Imran's consultation today, with the vendors a test gives: the client's pincode served, Natural on sale. */
-async function setUp(vendors: Partial<Dependencies> = {}) {
+/** Imran's consultation today, with the vendors and settings a test gives: the client's pincode served, Natural on sale. */
+async function setUp(vendors: Partial<Dependencies> = {}, settings: Partial<Settings> = {}) {
   await markDatabase();
   now = TWO_PM;
-  job = await working("consultation", { now: () => now, ...vendors });
+  job = await working("consultation", { now: () => now, ...vendors }, settings);
   // Both in Gurgaon, where the client's pincode is served, and trained to fit (ADR 0117).
   await env.DB.prepare("UPDATE technicians SET city = 'Gurgaon', fits_trained = 1").run();
   await env.DB.prepare(
@@ -365,5 +366,22 @@ describe("Fit today, while online payment is off", () => {
   it("says the client pays by UPI once fitted", async () => {
     await ready();
     expect(await offered()).toMatchObject({ offer: { pays_by: "at_visit" } });
+  });
+});
+
+describe("Fit today, while only ops book first fits", () => {
+  beforeEach(async () => {
+    await setUp({}, { selfServeBooking: false });
+  });
+
+  it("takes the client's first fit to book off the board as booked, by this technician", async () => {
+    await ready();
+    // As the close keeps up the client's last visits (src/domain/visits/visit-upkeep.ts).
+    await keepUpVisits();
+    expect((await booked()).status).toBe(201);
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "first_fit_to_book", subject_id: PERSON, how: "visit_booked", closed_by: `technician:${IMRAN}` },
+    ]);
   });
 });

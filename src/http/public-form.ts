@@ -18,6 +18,7 @@ import { bookHold } from "./book-hold.ts";
 import { queueContactSync } from "./contact-sync.ts";
 import type { AppEnv } from "./context.ts";
 import { provedNumber } from "./number-proof.ts";
+import { tasksBefore } from "./task-board.ts";
 import { checkTurnstile, visitorOf } from "./visitor.ts";
 import { driveCheckOf } from "./drive-check.ts";
 import { linkDepsOf } from "./queue-message.ts";
@@ -72,6 +73,7 @@ function linksOf(c: Context<AppEnv>): FormLinks | null {
 
 /** What src/domain/booking/public-booking.ts needs of this request. */
 export function formRequest(c: Context<AppEnv>): FormRequest {
+  let recordExits = () => Promise.resolve();
   return {
     db: c.env.DB,
     queues: { crm: c.env.CRM_QUEUE, messages: c.env.MESSAGE_QUEUE },
@@ -86,7 +88,13 @@ export function formRequest(c: Context<AppEnv>): FormRequest {
     pinOf: (address, session) => pinFor(c, address, session),
     syncContact: (personId) => queueContactSync(c, personId),
     links: linksOf(c),
-    bookHold: (holdId) => bookHold(c, holdId),
+    bookHold: async (holdId) => {
+      await bookHold(c, holdId);
+      await recordExits();
+    },
+    tasksBefore: async (personId) => {
+      recordExits = await tasksBefore(c, { person: personId, how: "visit_booked", by: "client" });
+    },
     drives: driveCheckOf(c),
     visit: visitContextOf(c),
     via: "site",

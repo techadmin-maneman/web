@@ -28,6 +28,7 @@ import {
 import { type SoldTerms, LATE_FEES } from "../policy/moving-a-visit.ts";
 import { ONE_VISIT_TERMS } from "../policy/one-visit.ts";
 import { bookHold } from "./book-hold.ts";
+import { tasksBefore } from "./task-board.ts";
 import type { AppEnv } from "./context.ts";
 import { errorBody, refuse } from "./errors.ts";
 import { opsInputs } from "./ops-inputs.ts";
@@ -67,10 +68,12 @@ export async function moveTermsFor({
 /** Starts paying for a live hold: what Checkout opens with, or null for one that is free and sent to be booked. */
 export async function startCheckout(c: Context<AppEnv>, holdId: string, personId: string) {
   const { deps } = c.var;
+  const recordExits = await tasksBefore(c, { person: personId, how: "visit_booked", by: "client" });
   const started = await startBooking({ db: c.env.DB, payments: deps.payments, now: deps.now() }, holdId, personId);
   if (started === null) return null;
   if (started.kind === "free") {
     await bookHold(c, holdId);
+    await recordExits();
     return { hold_id: holdId, checkout: null };
   }
   const row = await checkoutHold(c.env.DB, holdId);

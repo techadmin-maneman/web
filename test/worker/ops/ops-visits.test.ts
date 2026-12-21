@@ -3,7 +3,7 @@
 // credit pays for, and a consultation and fit in one visit are booked at once. NOW is Monday 21 September 2026,
 // 12 noon in India, so the first bookable day is Tuesday the 22nd. Every name, number and price is made up.
 
-import { aGenericFirstFit, aHold, aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, aHold, aLead, aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { nameForBooking } from "../../../src/domain/clients/client-names.ts";
@@ -106,6 +106,18 @@ describe("POST /api/visits: what is booked at once", () => {
       window: "morning",
       pays: "nothing",
     });
+  });
+
+  it("takes the call a lead was owed off the board as booked, by whoever booked them", async () => {
+    await rohit();
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(ROHIT).run();
+    await aLead(ROHIT, { source: "form", created_at: new Date(NOW.getTime() - 5 * 60_000).toISOString() });
+    const answer = await book({ client: ROHIT, kind: "consultation", date: WEDNESDAY, window: "morning" });
+    expect(answer.status).toBe(201);
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "lead_to_contact", subject_id: ROHIT, how: "visit_booked", closed_by: "ops@localhost" },
+    ]);
   });
 
   it("books with the technician ops chose, and refuses them in a window they are busy in", async () => {

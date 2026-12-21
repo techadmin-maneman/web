@@ -8,6 +8,7 @@ import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { leadFromMessage } from "../../../src/domain/care/leads-from-chats.ts";
 import { stopBeforeKnown } from "../../../src/domain/messages/stop-messages.ts";
 import { fakeQueue, leaseRefused, markDatabase, NOW, request, withProof } from "../helpers.ts";
+import { aLead } from "../fixtures/index.ts";
 import {
   ADDRESS,
   pincode,
@@ -307,6 +308,21 @@ describe("a number the site already knows", () => {
       expect(answer.status).toBe(400);
       expect(await answer.json()).toMatchObject({ error: { code: "invalid_request", fields: ["starts_at"] } });
     }
+  });
+
+  it("takes the call it was owed as a lead off the board as booked, by the client", async () => {
+    await env.DB.prepare(
+      "INSERT INTO people (id, created_at, mobile_e164, name, contactable) VALUES ('p-lead', ?1, '+919810000002', 'Karan Bhatia', 1)",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    await aLead("p-lead", { source: "form", created_at: new Date(NOW.getTime() - 5 * 60_000).toISOString() });
+    expect(await (await book({ date: "2026-09-23", window: "morning" })).json()).toMatchObject({ state: "booked" });
+
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "lead_to_contact", subject_id: "p-lead", how: "visit_booked", closed_by: "client" },
+    ]);
   });
 
   it("is never renamed by the form", async () => {

@@ -20,6 +20,7 @@ import {
   withProof,
 } from "../helpers.ts";
 import { technician } from "../clients.ts";
+import { aLead } from "../fixtures/index.ts";
 import {
   PERSON,
   at,
@@ -132,6 +133,23 @@ describe("a free booking", () => {
     expect(await visitOf(booked?.appointment_id)).toMatchObject({ type: "consultation" });
     expect((await messagesOf(NEWCOMER)).results).toEqual([
       { kind: "consultation_confirmation", subject_id: booked?.appointment_id },
+    ]);
+  });
+
+  it("takes the call a lead was owed off the board as booked, by the client", async () => {
+    await signedInClient(NEWCOMER, "+919810000005", "Karan Bhatia");
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(NEWCOMER).run();
+    await aLead(NEWCOMER, { source: "form", created_at: new Date(NOW.getTime() - 5 * 60_000).toISOString() });
+    const held = await call(NEWCOMER, "/api/holds", {
+      method: "POST",
+      body: { type: "consultation", date: "2026-09-24", window: "morning" },
+    });
+    const hold = await held.json<{ id: string }>();
+    await call(NEWCOMER, "/api/bookings", { method: "POST", body: { hold_id: hold.id, terms: true } });
+
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "lead_to_contact", subject_id: NEWCOMER, how: "visit_booked", closed_by: "client" },
     ]);
   });
 
