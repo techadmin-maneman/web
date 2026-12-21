@@ -213,6 +213,44 @@ describe("adding one", () => {
     expect(await visitEnd()).toBe("2026-09-21T09:50:00.000Z");
   });
 
+  it("is written with the code it was priced under, and not at all where a code went on after its price was read", async () => {
+    await env.DB.prepare(
+      `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
+         once_per_client, created_by, created_at)
+       VALUES ('TENOFF', 'TENOFF', 'percent', 10, 1, 1, 1, 0, 'ops@example.test', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const use = (id: string) =>
+      env.DB.prepare(
+        `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+         VALUES (?1, 'TENOFF', ?2, ?3, 'technician', ?4, ?5)`,
+      ).bind(id, PERSON, JOB, IMRAN, NOW.toISOString());
+    let entered = false;
+    const codeBetween = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          if (!entered) await use("u1").run();
+          entered = true;
+          return db.batch(statements);
+        };
+      },
+    });
+    const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: DYE.code };
+    expect(await addOnTheDay(codeBetween, asked)).toEqual({ ok: false, refusal: "not_offered" });
+    expect(await visitEnd()).toBe("2026-09-21T09:00:00.000Z");
+
+    // Asked again, it is priced under the code and kept with it, and its price before the code.
+    expect(await addOnTheDay(env.DB, asked)).toMatchObject({ ok: true, added: { price: 72_000 } });
+    const row = await env.DB.prepare(
+      "SELECT amount, listed_amount, code_use_id FROM appointment_add_ons WHERE appointment_id = ?1",
+    )
+      .bind(JOB)
+      .first();
+    expect(row).toEqual({ amount: 72_000, listed_amount: DYE.price.amount, code_use_id: "u1" });
+  });
+
   it("is refused for one not offered, switched off, or unknown", async () => {
     await env.DB.prepare("UPDATE add_ons SET offered = 0 WHERE code = 'scalp_care'").run();
     expect((await add(SCALP.code)).status).toBe(404);

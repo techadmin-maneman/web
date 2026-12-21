@@ -475,7 +475,7 @@ Indexes:
 
 An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).
 
-Made by `0302_add_ons.sql`.
+Made by `0302_add_ons.sql`; changed by `0305_add_on_prices.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -490,6 +490,10 @@ Made by `0302_add_ons.sql`.
 | `agreed_at` | TEXT | yes |  |  | When the client agreed to it; at booking, when the slot was booked. Null until they have. |
 | `removed_at` | TEXT | yes |  |  | When the technician took it off; null while it stands. |
 | `late` | INTEGER | no | `0` |  | 1 where the technician added it on the day told it may run into their next visit: ops are told on Tasks. |
+| `listed_amount` | INTEGER | yes |  |  | In paise: its price before any code or credit, which a code that changes later is taken off again; null on one booked with the slot. |
+| `listed_amount_ex_gst` | INTEGER | yes |  |  |  |
+| `code_use_id` | TEXT | yes |  | → `discount_code_uses.id` | The visit's code it was priced under; null where none stood, a credit paid for the visit, or it was booked. |
+| `removal_id` | TEXT | yes |  |  | The take-off that ended it, so what that take-off gives back is given once; null while it stands, or where it fell away with its visit. |
 
 Indexes:
 

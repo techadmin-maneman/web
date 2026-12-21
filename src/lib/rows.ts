@@ -116,6 +116,10 @@ export interface Rows {
     readonly agreed_at: string | null;
     readonly removed_at: string | null;
     readonly late: number;
+    readonly listed_amount: number | null;
+    readonly listed_amount_ex_gst: number | null;
+    readonly code_use_id: string | null;
+    readonly removal_id: string | null;
   };
   readonly appointments: {
     readonly id: string;
