@@ -189,7 +189,7 @@ describe("why a payment is not yet in Books", () => {
       .bind(NOW.toISOString())
       .run();
     expect(await booksOf("MM-R-41")).toEqual({ kind: "visit", books: "refused", said: "Amount exceeds balance." });
-    expect(await booksOf("MM-R-42")).toMatchObject({ books: "applied" });
+    expect(await booksOf("MM-R-42")).toEqual({ kind: "visit", books: "applied", said: null });
   });
 
   it("is done with a payment refunded in full, and has nothing for one never taken", async () => {

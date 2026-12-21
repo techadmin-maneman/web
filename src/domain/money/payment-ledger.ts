@@ -91,8 +91,6 @@ const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (
 
 /** Why a payment Books has recorded is not set against an invoice yet. */
 function unappliedOf(row: PaymentRow): InBooks {
-  // Refunded in full, there is nothing left to set against an invoice: the refund follows it into Books on its own.
-  if (row.refunded_whole === 1) return "applied";
   if (row.by_hand === 1) return "by_hand";
   // The sync never sets a custom order's payment against an invoice (src/domain/books/books-sync-payments.ts).
   if (row.custom_order === 1) return "not_applied";
@@ -141,20 +139,23 @@ export async function ledgerPayments(
       cap,
     )
     .all<PaymentRow>();
-  return results.map((row) => ({
-    id: row.id,
-    reference: row.reference,
-    person: personOf(row),
-    kind: row.kind,
-    method: row.method,
-    status: row.status,
-    amount: row.amount,
-    refunded_amount: row.refunded_amount,
-    created_at: row.created_at,
-    captured_at: row.captured_at,
-    books: booksOf(row),
-    books_refused: row.books_refused,
-  }));
+  return results.map((row) => {
+    const books = booksOf(row);
+    return {
+      id: row.id,
+      reference: row.reference,
+      person: personOf(row),
+      kind: row.kind,
+      method: row.method,
+      status: row.status,
+      amount: row.amount,
+      refunded_amount: row.refunded_amount,
+      created_at: row.created_at,
+      captured_at: row.captured_at,
+      books,
+      books_refused: books === "refused" ? row.books_refused : null,
+    };
+  });
 }
 
 /** The payment links not yet paid in the places reached, the oldest first, at most `cap` of them. */
