@@ -95,6 +95,8 @@ async function theirApp() {
       }>(),
     agree: (query: string) =>
       request(app, `/api/me/own-patch/accept?wording=2026-12-20${query}`, { method: "POST", headers, body: "{}" }),
+    agreeToAddOn: (code: string, price: number) =>
+      request(app, `/api/me/add-ons/${JOB}/${code}/agree?price=${String(price)}`, { method: "POST", headers }),
   };
 }
 
@@ -460,9 +462,14 @@ describe("a discount code or a free service visit", () => {
     await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
     await addedFirst();
     const app = await theirApp();
-    expect(await askedOf(app)).toMatchObject([{ code: "dye", price: 80_000 }]);
+    // Asked for only once the change is agreed, and not agreed to before it.
+    expect(await askedOf(app)).toEqual([]);
+    expect((await app.agreeToAddOn("dye", 80_000)).status).toBe(404);
+    expect(payments.made.links).toEqual([]);
     expect((await app.agree("&price=0")).status).toBe(204);
     expect(await askedOf(app)).toMatchObject([{ code: "dye", price: 0 }]);
+    expect((await app.agreeToAddOn("dye", 0)).status).toBe(204);
+    expect(payments.made.links).toEqual([]);
   });
 
   it("entered before the client agrees takes its share off an add-on the technician added before", async () => {

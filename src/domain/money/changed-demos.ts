@@ -154,11 +154,11 @@ async function addOnsAsAgreed(
       .first<{ type: VisitType; tier: string | null; window_start: string; service_city: string | null }>(),
     db
       .prepare(
-        `SELECT add_on, amount FROM appointment_add_ons
+        `SELECT add_on, amount, amount_ex_gst, gst_percent FROM appointment_add_ons
          WHERE appointment_id = ?1 AND added_from = 'visit' AND agreed_at IS NULL AND removed_at IS NULL`,
       )
       .bind(visitId)
-      .all<{ add_on: string; amount: number }>(),
+      .all<{ add_on: string; amount: number; amount_ex_gst: number; gst_percent: number }>(),
   ]);
   const tier = visit?.tier ?? null;
   if (visit === null || tier === null || added.length === 0) return [];
@@ -169,9 +169,11 @@ async function addOnsAsAgreed(
   );
   const statements: D1PreparedStatement[] = [];
   for (const row of added) {
-    const addOn = listed.find((each) => each.code === row.add_on);
-    if (addOn === undefined) continue;
-    const price = await addOnPriceOnVisit(db, { id: visitId, withCredit }, addOn.price);
+    // With a credit it is free whatever the list says; a code's share comes off its price as listed now, or as added
+    // where it is listed no more.
+    const listedNow = listed.find((each) => each.code === row.add_on)?.price;
+    const base = listedNow ?? { amount: row.amount, amount_ex_gst: row.amount_ex_gst, gst_percent: row.gst_percent };
+    const price = await addOnPriceOnVisit(db, { id: visitId, withCredit }, base);
     if (price.amount === row.amount) continue;
     statements.push(
       db

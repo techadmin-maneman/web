@@ -14,6 +14,12 @@ export interface AgreedAddOn {
 }
 
 /**
+ * A demo changed to a service waits for the client's yes before any add-on on it: what pays for the change (a free
+ * service visit, a code) decides what the add-ons cost, so they are asked for, and agreed to, only after it.
+ */
+const NO_CHANGE_WAITING = `NOT EXISTS (SELECT 1 FROM changed_demos c WHERE c.appointment_id = a.id AND c.agreed_at IS NULL)`;
+
+/**
  * The client agrees to an add-on added at their visit under way: once, and only at the price their app showed, with the
  * link it is paid by where there is anything to pay. Null where nothing was agreed: not theirs, not waiting for them,
  * the visit closed, or the price not the one shown.
@@ -30,7 +36,7 @@ export async function agreeToAddOn(
 ): Promise<AgreedAddOn | null> {
   const linkId = crypto.randomUUID();
   const at = agreed.now.toISOString();
-  const theirs = `a.id = ?2 AND a.person_id = ?4 AND ${VISIT_UNDER_WAY}`;
+  const theirs = `a.id = ?2 AND a.person_id = ?4 AND ${VISIT_UNDER_WAY} AND ${NO_CHANGE_WAITING}`;
   const written = await db.batch<{ windowStart: string; amount: number }>([
     db
       .prepare(
@@ -102,6 +108,7 @@ export async function addOnsAsked(db: D1Database, personId: string, now: Date): 
        FROM appointment_add_ons d JOIN appointments a ON a.id = d.appointment_id JOIN add_ons o ON o.code = d.add_on
          LEFT JOIN payment_links l ON l.appointment_id = d.appointment_id AND l.add_on = d.add_on
        WHERE a.person_id = ?1 AND ${VISIT_UNDER_WAY} AND d.added_from = 'visit' AND d.removed_at IS NULL
+         AND ${NO_CHANGE_WAITING}
        ORDER BY o.created_at, o.code`,
     )
     .bind(personId, now.toISOString())
