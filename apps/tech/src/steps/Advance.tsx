@@ -141,8 +141,10 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
   };
   const send = () =>
     once(async () => {
-      setStep(null);
+      // Back to the sheet, its button saying it is sending, until the answer comes.
+      setStep("offer");
       const answer = await api.sendAdvance(job.id);
+      setStep(null);
       if (!answer.ok) {
         failed(answer.code);
         return;

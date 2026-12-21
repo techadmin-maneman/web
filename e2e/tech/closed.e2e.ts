@@ -571,9 +571,11 @@ test("a demo closed sends an advance link from its own section, after the sheet 
   const fake = await fakeTech(page);
   fake.advance = ADVANCE;
   const asked: (string | null)[] = [];
-  await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link`, (route) => {
+  const { promise: answered, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link`, async (route) => {
     asked.push(route.request().postData());
-    return route.fulfill({ json: { outcome: "sent", amount: 900_000 } });
+    await answered;
+    await route.fulfill({ json: { outcome: "sent", amount: 900_000 } });
   });
   await closedGoingAhead(page, fake);
   const copy = closeOut.advance;
@@ -595,6 +597,10 @@ test("a demo closed sends an advance link from its own section, after the sheet 
   await expect(sure).toContainText(copy.sure.body);
   expect(await axeViolations(page)).toEqual([]);
   await sure.getByRole("button", { name: copy.sheet.send }).click();
+  // Back on the sheet while it sends, as Change to a service is.
+  await expect(sheet.getByRole("button", { name: closeOut.payment.sending })).toBeVisible();
+  answer(undefined);
+  await expect(sheet).toHaveCount(0);
   await expect(advance.getByRole("status")).toHaveText(copy.said.sent);
   await expect(advance).toContainText(closeOut.payment.notPaid);
   await expect(advance.getByRole("button", { name: closeOut.payment.resend })).toBeVisible();
