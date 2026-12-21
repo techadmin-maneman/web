@@ -127,11 +127,12 @@ const buttonOf: Partial<Record<Standing, string>> = {
 };
 
 export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance; who: string }) {
+  const [card, setCard] = useState(advance);
   const [standing, setStanding] = useState<Standing>(advance.state);
   const [step, setStep] = useState<"offer" | "sure" | null>(null);
   const [said, setSaid] = useState<{ readonly words: string; readonly time: number } | null>(null);
   const [busy, once] = useOneAtATime();
-  const offer = offerOf(advance);
+  const offer = offerOf(card);
   const say = (words: string) => {
     setSaid((last) => ({ words, time: (last?.time ?? 0) + 1 }));
   };
@@ -150,6 +151,13 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
       setStanding(outcome === "open" ? "held" : outcome);
       if (outcome === "sent") say(copy.said.sent);
     });
+  // A link that closed is read again, for the figures a new one would ask for today; an open one has none of them.
+  const readAgain = async () => {
+    const read = await api.job(job.id);
+    const fresh = read.ok ? read.body.advance : null;
+    setStanding(fresh?.state ?? "closed");
+    if (fresh !== null) setCard(fresh);
+  };
   const resend = () =>
     once(async () => {
       const answer = await api.resendAdvance(job.id);
@@ -157,10 +165,11 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
         failed(answer.code);
         return;
       }
-      if (answer.body.outcome === "not_open") setStanding("closed");
       say(answer.body.outcome === "resent" ? copy.said.resent : copy.said.not_open);
+      if (answer.body.outcome === "not_open") await readAgain();
     });
-  const button = offer === null ? undefined : buttonOf[standing];
+  // Texting an open link again needs none of the figures; sending one does.
+  const button = standing === "sent" || offer !== null ? buttonOf[standing] : undefined;
   const paid = standing === "paid";
   const blocked = standing === "no_system" || standing === "unpriced";
   return (

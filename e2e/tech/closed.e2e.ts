@@ -603,7 +603,8 @@ test("a demo closed sends an advance link from its own section, after the sheet 
 
 test("an advance link is texted again while open, and a new one offered once it has closed", async ({ page }) => {
   const fake = await fakeTech(page);
-  fake.advance = { ...ADVANCE, state: "sent", url: "https://rzp.io/i/MMadv957" };
+  // As the API answers an open link: its own figures, and no hours, since none is offered.
+  fake.advance = { ...ADVANCE, state: "sent", hours: null, url: "https://rzp.io/i/MMadv957" };
   let outcome = "resent";
   await page.route(`**/api/tech/jobs/${JOB_ID}/advance-link/resend`, (route) => route.fulfill({ json: { outcome } }));
   await closedGoingAhead(page, fake);
@@ -612,12 +613,16 @@ test("an advance link is texted again while open, and a new one offered once it 
   await advance.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(advance.getByRole("status")).toHaveText(copy.said.resent);
 
-  // Closed since the card was read: it says so, and a new link may be sent.
+  // Closed since the card was read: it says so, reads the card again, and a new link may be sent for today's figures.
   outcome = "not_open";
+  fake.advance = { ...ADVANCE, state: "closed", amount: 1_000_000, price: 5_000_000 };
   await advance.getByRole("button", { name: closeOut.payment.resend }).click();
   await expect(advance.getByRole("status")).toHaveText(copy.said.not_open);
   await expect(advance).toContainText(closeOut.payment.closed);
-  await expect(advance.getByRole("button", { name: copy.sendNew })).toBeVisible();
+  await advance.getByRole("button", { name: copy.sendNew }).click();
+  const sheet = page.getByRole("dialog", { name: copy.sheet.title });
+  await expect(sheet).toContainText(`${copy.sheet.advance}Rs. 10,000 incl. GST (20%)`);
+  await expect(sheet).toContainText(`${copy.sheet.link}Open 24 hours`);
 });
 
 test("an advance says why none can be sent, and offers nothing, with no hair patch recommended", async ({ page }) => {
