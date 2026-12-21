@@ -472,6 +472,9 @@ function opensAt(unlocksAt: string, now: Date = apiDate()): string {
   return `Open since ${timeAndDay(unlocksAt, now)}. Go back and open the job again.`;
 }
 
+/** A name ops typed, inside a sentence: its first capital lowered where the word goes on in small letters ("UV" kept). */
+const inLine = (name: string) => (/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name);
+
 /** A length as the board writes it, the visit's booked length and the time a job took alike: "45 min", "3 h", "1 h 30 min". */
 function lengthOf(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -926,6 +929,54 @@ export const steps = localised({
       unsent: "Part of this visit hasn’t been sent yet. Try again once it has.",
       no_room: "Your day has no room for it now. Ops can book it for another day.",
       not_offered: "This demo can’t be changed now. Ops can help.",
+    },
+  },
+  /**
+   * Add-ons added on the day (docs/decisions/0428-add-ons.md), as a demo is changed into a service: added here, agreed
+   * to by the client in their app, then paid by a link of its own. Names as ops typed them.
+   */
+  addOns: {
+    label: "Add-ons",
+    add: "Add to the visit",
+    /** "Add scalp treatment" */
+    addOne: (name: string) => `Add ${inLine(name)}`,
+    adding: "Adding…",
+    free: "Free, with their free visit",
+    inKit: "In your kit",
+    noneInKit: "None",
+    /** "Rs. 800 incl. GST · 30 min · 2 in your kit", the kit's count only for one that uses something from it. */
+    offerLine: (price: string, minutes: number, inKit: number | null) =>
+      [price, lengthOf(minutes), inKit === null ? null : `${inKit <= 0 ? "None" : String(inKit)} in your kit`]
+        .filter((part) => part !== null)
+        .join(" · "),
+    /** "Rs. 800 incl. GST · paid" */
+    addedLine: (price: string, state: string) => `${price} · ${state}`,
+    late: "You may be late for your next visit",
+    lateLine: "Ops will be told.",
+    accepts: "The client accepts the price in their app before you start it.",
+    waiting: "waiting for the client to accept",
+    agreed: "the client agreed",
+    booked: "booked with the visit",
+    paid: "paid",
+    notPaid: "sent · not paid",
+    remove: "Remove",
+    removeOne: (name: string) => `Remove ${inLine(name)}`,
+    resend: "Resend",
+    resendOne: (name: string) => `Resend the link for ${inLine(name)}`,
+    sure: {
+      title: (name: string) => `Take ${inLine(name)} off the visit?`,
+      /** What taking it off does to the money: "Rs. 800 goes back to the client." */
+      paid: (price: string) => `It can’t be added again. ${price} goes back to the client.`,
+      unpaid: "It can’t be added again. Its payment link closes.",
+      none: "It can’t be added again.",
+      yes: "Take it off",
+      no: "Keep it",
+    },
+    dismiss: "Cancel",
+    failed: {
+      offline: "No signal. Try again once there is.",
+      unknown: "That didn’t go through. Try again.",
+      not_offered: "This can’t be added now. Ops can help.",
     },
   },
   piece: {

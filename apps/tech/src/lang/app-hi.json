@@ -48,6 +48,21 @@
     "Takes": "समय",
     "Price": "कीमत",
     "By link, when they agree": "लिंक से, उनकी मंज़ूरी के बाद",
+    "Add to the visit": "विज़िट में जोड़ें",
+    "Add-ons": "ऐड-ऑन",
+    "Adding…": "जोड़ रहे हैं…",
+    "Free, with their free visit": "मुफ़्त, उनकी फ़्री विज़िट के साथ",
+    "In your kit": "आपकी किट में",
+    "It can’t be added again.": "इसे दोबारा नहीं जोड़ा जा सकता।",
+    "It can’t be added again. Its payment link closes.": "इसे दोबारा नहीं जोड़ा जा सकता। इसका पेमेंट लिंक बंद हो जाएगा।",
+    "Keep it": "रहने दें",
+    "Ops will be told.": "ऑप्स को बताया जाएगा।",
+    "Remove": "हटाएँ",
+    "Take it off": "हटा दें",
+    "The client accepts the price in their app before you start it.": "शुरू करने से पहले क्लाइंट अपने ऐप में कीमत मंज़ूर करते हैं।",
+    "This can’t be added now. Ops can help.": "इसे अभी नहीं जोड़ा जा सकता। ऑप्स मदद कर सकते हैं।",
+    "You may be late for your next visit": "आपको अगली विज़िट के लिए देर हो सकती है",
+    "booked with the visit": "विज़िट के साथ बुक",
     "The client accepts our care line and the price in their app before you start.": "आपके शुरू करने से पहले क्लाइंट अपने ऐप में हमारी देखभाल की शर्त और कीमत मंज़ूर करते हैं।",
     "Change to a service": "सर्विस में बदलें",
     "Changing…": "बदल रहे हैं…",
@@ -620,6 +635,22 @@
     "Between {first} and {last}": "{first} से {last} के बीच"
   },
   "patterns": [
+    {
+      "match": "^It can’t be added again\\. (.+) goes back to the client\\.$",
+      "hi": "इसे दोबारा नहीं जोड़ा जा सकता। $1 क्लाइंट को वापस जाएँगे।"
+    },
+    {
+      "match": "^Remove (.+)$",
+      "hi": "$1 हटाएँ"
+    },
+    {
+      "match": "^Resend the link for (.+)$",
+      "hi": "$1 का लिंक फिर भेजें"
+    },
+    {
+      "match": "^Take (.+) off the visit\\?$",
+      "hi": "$1 को विज़िट से हटाएँ?"
+    },
     {
       "match": "^(.+)\\. Their package’s usual\\.$",
       "hi": "$1। उनके पैकेज के हिसाब से।"

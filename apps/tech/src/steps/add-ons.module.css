@@ -1,0 +1,22 @@
+.rows {
+  margin: var(--sp-16) var(--screen-gutter) var(--sp-24);
+}
+
+.ends {
+  display: flex;
+  gap: var(--sp-16);
+}
+
+.none {
+  color: var(--ui-error);
+}
+
+.said {
+  margin: var(--sp-8) 0 0;
+  font-size: var(--fs-15);
+  color: var(--ui-text);
+}
+
+.said:empty {
+  margin: 0;
+}
