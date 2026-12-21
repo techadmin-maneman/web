@@ -3,6 +3,8 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { CLIENT_ICONS } from "@maneman/brand/icons";
+import { alertIcon } from "../../../../apps/app/src/alerts/alert-icons.ts";
 import { ALERTS, alertWords } from "../../../../apps/app/src/content/alerts.ts";
 import { plain } from "../../front-ends/plain-text.ts";
 
@@ -15,6 +17,12 @@ describe("the alerts' words", () => {
   it("word every kind the inbox can hold, a technician's word by its own kind", () => {
     expect(KINDS.filter((kind) => kind !== "technician_update" && ALERTS[kind] === undefined)).toEqual([]);
     expect(Object.keys(ALERTS).filter((kind) => !KINDS.includes(kind))).toEqual([]);
+  });
+
+  it("show the receipt beside every kind that opens Payments", () => {
+    const toPayments = KINDS.filter((kind) => ALERTS[kind]?.page === "/profile/payments");
+    expect(toPayments.length).toBeGreaterThan(0);
+    expect(toPayments.filter((kind) => alertIcon(kind as never) !== CLIENT_ICONS.receipt)).toEqual([]);
   });
 
   it("open the visit an alert is about, else the page its kind belongs to", () => {
