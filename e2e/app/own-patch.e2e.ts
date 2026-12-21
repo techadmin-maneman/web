@@ -129,6 +129,7 @@ test("Home has the payment link ops sent for the next one, and no other way to b
     date: day,
     starts_at: `${day}T05:30:00.000Z`,
     amount: 120_000,
+    advance: null,
     pay_url: "https://rzp.io/i/made-up",
     open_until: `${day}T01:30:00.000Z`,
   };
@@ -148,6 +149,24 @@ test("Home has the payment link ops sent for the next one, and no other way to b
   await expect(ownPatchButton(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Book/ })).toHaveText([appCopy.home.nothing.book]);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// docs/decisions/0432-an-advance-on-the-fit.md: a fit ops book after an advance asks only the balance.
+test("Home names the link of a fit held after an advance its balance", async ({ page }) => {
+  const day = todayInIndia(Date.now() + 3 * 24 * 60 * 60_000);
+  const held = {
+    type: "first_fit",
+    date: day,
+    starts_at: `${day}T04:30:00.000Z`,
+    amount: 3_600_000,
+    advance: 900_000,
+    pay_url: "https://rzp.io/i/made-up",
+    open_until: `${day}T01:30:00.000Z`,
+  };
+  await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));
+  await nothingBooked(page, () => ({}));
+  const balance = page.getByRole("link", { name: appCopy.home.heldBooking.payBalance("Rs. 36,000") });
+  await expect(balance).toHaveAttribute("href", held.pay_url);
 });
 
 test("Home offers it beneath the first fit too, once the consultation is done", async ({ page }) => {

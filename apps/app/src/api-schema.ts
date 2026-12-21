@@ -9183,6 +9183,8 @@ export interface components {
                 starts_at: string | null;
                 /** @description What it costs them, in paise. */
                 amount: number;
+                /** @description The advance taken off its price, in paise; null for none. */
+                advance: number | null;
                 /** @description The link to pay by. */
                 pay_url: string;
                 /** @description When it is held until; then its time goes back. */

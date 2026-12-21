@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startBooking } from "../../../src/domain/booking/bookings.ts";
 import { holdSlot } from "../../../src/domain/booking/hold-slot.ts";
+import { heldToPayOf } from "../../../src/domain/booking/held-bookings.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
@@ -539,6 +540,7 @@ describe("a payment link for a visit ops booked, paid", () => {
     const balance = NATURAL.amount - 600_000;
     expect(await holdOf(holdId)).toMatchObject({ amount: balance, pay_by_link: 1 });
     expect(payments.made.links.at(-1)).toMatchObject({ amount: balance });
+    expect(await heldToPayOf(env.DB, ROHIT, NOW)).toMatchObject([{ amount: balance, advance: 600_000 }]);
 
     const hold = await holdOf(holdId);
     const sent = { holdId, linkId: hold?.payment_link_id ?? "", reference: hold?.reference ?? "" };

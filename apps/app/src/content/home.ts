@@ -119,6 +119,8 @@ export const home = {
     /** "7 am that day": a hold ending on its visit's own day. */
     thatDay: (clock: string) => keptWhole(`${clock} that day`),
     pay: (amount: string) => keptWhole(`Pay ${amount} to confirm`),
+    /** A fit whose price is net of the advance paid. */
+    payBalance: (amount: string) => keptWhole(`Pay the balance, ${amount}, to confirm`),
     newTab: "opens in a new tab",
   },
   /** A hair system made to their profile, as it comes to them (docs/decisions/0177-custom-orders-in-the-app.md). */

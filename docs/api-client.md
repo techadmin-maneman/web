@@ -17699,6 +17699,13 @@ Request body:
             "type": "integer",
             "description": "What it costs them, in paise."
           },
+          "advance": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The advance taken off its price, in paise; null for none."
+          },
           "pay_url": {
             "type": "string",
             "description": "The link to pay by."
@@ -17713,6 +17720,7 @@ Request body:
           "date",
           "starts_at",
           "amount",
+          "advance",
           "pay_url",
           "open_until"
         ],
