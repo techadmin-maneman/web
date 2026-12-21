@@ -5,7 +5,7 @@
 // fit's piece step waits until it is paid or free (src/routes/tech/jobs.piece.ts).
 
 import { recordPayment } from "./payments.ts";
-import { advanceBackFrom, advanceStillFor, lessVisitAdvance } from "./advance-links.ts";
+import { advanceBackFrom, advanceForVisit, advanceStillFor, lessVisitAdvance } from "./advance-links.ts";
 import { fittedParts, fittedPrice } from "./payment-links.ts";
 import { codeAsRead, codeOnVisit, priceAfterCode, type Entered, type Removed } from "./discount-code-uses.ts";
 import { enterOnVisit, removeFromVisit } from "./discount-code-visits.ts";
@@ -159,6 +159,8 @@ export interface ClientFitApproval extends NamedFitApproval {
   /** The price in its parts: the hair system, the code off it, and the package's service visit. */
   readonly parts: PriceParts | null;
   readonly code: string | null;
+  /** In paise, with GST: the paid advance Approve and pay takes off `price`; null for none. */
+  readonly advance: number | null;
 }
 
 /** The visit's approval with its hair system's name, as the client and ops read it; null while none was asked for. */
@@ -179,9 +181,13 @@ export async function clientFitApproval(db: D1Database, appointmentId: string): 
   const visit = await visitOf(db, appointmentId, null);
   const listed = visit === null ? null : await fittedPrice(db, { ...visit, tier: approval.product });
   const code = (await codeOnVisit(db, appointmentId))?.code ?? null;
-  if (visit === null || listed === null) return { ...approval, price: null, list_price: null, parts: null, code };
+  if (visit === null || listed === null) {
+    return { ...approval, price: null, list_price: null, parts: null, code, advance: null };
+  }
   const { price } = await priceAfterCode(db, appointmentId, listed);
-  return { ...approval, price, list_price: listed, parts: await fittedParts(db, visit, approval.product, price), code };
+  const parts = await fittedParts(db, visit, approval.product, price);
+  const advance = (await advanceForVisit(db, visit))?.amount ?? null;
+  return { ...approval, price, list_price: listed, parts, code, advance };
 }
 
 /** Whom Checkout's window is for: the client's name and number, and the hair system asked, by its tier. */

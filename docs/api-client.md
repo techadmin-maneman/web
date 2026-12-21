@@ -11798,6 +11798,13 @@ Request body:
         }
       ],
       "description": "The discount code on the visit; null for none."
+    },
+    "advance": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0429-an-advance-on-the-fit.md); null for none."
     }
   },
   "required": [
@@ -11812,7 +11819,8 @@ Request body:
     "price",
     "list_price",
     "parts",
-    "code"
+    "code",
+    "advance"
   ],
   "additionalProperties": false
 }

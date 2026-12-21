@@ -171,6 +171,8 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   }, []);
   if (answered !== null) return <Answer answered={answered} technician={technician} />;
   const price = shown.price;
+  // What Approve and pay charges: the price less the paid advance, as the order is made.
+  const due = price === null ? 0 : Math.max(0, price.amount - (shown.advance ?? 0));
   const held = busy || codeSending;
   // The one tapped is drawn working and the other unavailable, so the client sees which is under way.
   const working = (answer: typeof tapped) => busy && tapped === answer;
@@ -185,6 +187,9 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
         />
       )}
       {price !== null && price.amount > 0 && shown.parts !== null && <Parts parts={shown.parts} />}
+      {price !== null && shown.advance !== null && (
+        <p className={styles.panelNote}>{copy.advancePaid(rupees(shown.advance))}</p>
+      )}
       {price === null ? (
         <p className={styles.panelLine}>{copy.unpriced}</p>
       ) : (
@@ -195,7 +200,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
           busy={working("approve")}
           onClick={() => void approve()}
         >
-          {price.amount === 0 ? copy.approve : copy.pay(rupees(price.amount))}
+          {due === 0 ? copy.approve : copy.pay(rupees(due))}
         </Button>
       )}
       {price !== null && price.amount > 0 && <p className={styles.panelNote}>{copy.refund}</p>}

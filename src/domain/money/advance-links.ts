@@ -90,7 +90,7 @@ export function lessAdvance(price: Price, advance: AdvanceOff | null): Price {
 }
 
 /** The kept advance a one visit's fit is net of: the one taken off it already, else the client's newest unused one. */
-async function advanceForVisit(
+export async function advanceForVisit(
   db: D1Database,
   visit: { readonly personId: string; readonly appointmentId: string },
 ): Promise<AdvanceOff | null> {

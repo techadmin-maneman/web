@@ -7715,6 +7715,8 @@ export interface components {
             parts: components["schemas"]["PriceParts"] | null;
             /** @description The discount code on the visit; null for none. */
             code: string | null;
+            /** @description In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0429-an-advance-on-the-fit.md); null for none. */
+            advance: number | null;
         };
         FitPrice: {
             /** @description In paise, before GST. */

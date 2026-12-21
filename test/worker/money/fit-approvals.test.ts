@@ -539,6 +539,8 @@ describe("a client who paid an advance", () => {
     const { advance } = await anAdvance({ person_id: PERSON });
     await job.workTo("piece");
     await ask(job, NATURAL.tier);
+    const visits = await (await client("/api/visits", "GET")).json<{ upcoming: { fit_approval: unknown }[] }>();
+    expect(visits.upcoming[0]?.fit_approval).toMatchObject({ price: { amount: NATURAL.amount }, advance: 600_000 });
     const first = await payNow(client);
     expect(first.amount).toBe(NATURAL.amount - 600_000);
     expect(await fitOfAdvance(advance.id)).toEqual({ fit_id: JOB });
