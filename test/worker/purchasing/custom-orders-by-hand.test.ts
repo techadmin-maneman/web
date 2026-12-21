@@ -281,6 +281,20 @@ describe("a custom order's refund", () => {
     expect(await queued("custom_order_refunded")).toHaveLength(1);
   });
 
+  it("through Razorpay tells the client once when two presses come at the same time", async () => {
+    const linked = await raised();
+    const linkId =
+      (await env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
+        .bind(linked.id)
+        .first<string>("razorpay_link_id")) ?? "";
+    await deliverRazorpay(linkPaid({ id: linkId, reference_id: linked.id }), { deps: job.deps });
+    const press = () => job.opsPost(`/api/custom-orders/${linked.id}/refund`, { reason: "not_ordered" });
+    const answers = await Promise.all([press(), press()]);
+    expect(answers.map((each) => each.status)).toContain(200);
+    expect(payments.made.refunds).toHaveLength(1);
+    expect(await queued("custom_order_refunded")).toEqual([linked.id]);
+  });
+
   it("never goes through Razorpay for an order paid by hand, nor by hand for one paid through Razorpay", async () => {
     const byHand = await raised();
     await pay(byHand.id);
