@@ -31,7 +31,7 @@ import { registerOpsConversations } from "./conversations.ts";
 import { registerOpsCountTasks } from "./count-tasks.ts";
 import { registerOpsCredits } from "./credits.ts";
 import { registerOpsCustomOrders } from "./custom-orders.ts";
-import { registerOpsCustomOrdersByHand } from "./custom-orders-by-hand.ts";
+import { registerOpsCustomOrdersByHand } from "./custom-orders.record.ts";
 import { registerOpsDemandEvents } from "./demand-events.ts";
 import { registerOpsDiscountCodes } from "./discount-codes.ts";
 import { registerOpsDiscountCodeUses } from "./discount-code-uses.ts";

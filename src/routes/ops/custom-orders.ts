@@ -2,7 +2,7 @@
 //
 // Within the reader's places, as the client's page is: reading with Customer care VIEW, refunding with MANAGE, the rest
 // with ACT. Each write answers the client's whole list. Recording a payment or a refund made outside Razorpay is
-// ./custom-orders-by-hand.ts.
+// ./custom-orders.record.ts.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
