@@ -70,6 +70,26 @@ describe("the Growth team", () => {
   });
 });
 
+describe("a lead's chat waiting on us", () => {
+  it("leaves the board when a call with them is logged after their last message, with how and who", async () => {
+    const id = await aFormLead(400);
+    await giveLeadOwners(env.DB, NOW);
+    const chat = await aChatWith(id, [300, THEIRS]);
+    await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?1").bind(ago(300)).run();
+    expect(await tasks("lead_chat")).toEqual([chat]);
+
+    expect((await contact(id, { outcome: "no_answer" })).status).toBe(200);
+
+    expect(await tasks("lead_chat")).toEqual([]);
+    const exit = await env.DB.prepare(
+      "SELECT how, closed_by, person_id FROM task_exits WHERE task_group = 'lead_chat' AND subject_id = ?1",
+    )
+      .bind(chat)
+      .first();
+    expect(exit).toEqual({ how: "call_logged", closed_by: NEHA, person_id: id });
+  });
+});
+
 describe("where a lead stands", () => {
   it("is not booked by a visit deleted", async () => {
     const gone = await aFormLead();

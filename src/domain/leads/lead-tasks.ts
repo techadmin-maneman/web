@@ -71,13 +71,17 @@ const CONSULTATIONS_ASKED = `SELECT 'consultation_request' AS "group", r.id AS i
         WHERE fit.person_id = r.person_id AND fit.type = 'first_fit' AND fit.deleted_at IS NULL
           AND ${statusNotIn("fit.status", VISIT_CALLED_OFF)}))`;
 
-/** The chats waiting on us whose client is a lead of somebody's in Growth. */
+/**
+ * The chats waiting on us whose client is a lead of somebody's in Growth, until a contact with them is logged after
+ * their last message: a call answers it as a reply would.
+ */
 const LEAD_CHATS = `SELECT 'lead_chat' AS "group", c.id AS id, c.person_id AS person_id, p.name AS person_name,
     c.mobile_e164 AS detail, json_object('mobile', c.mobile_e164, 'instagram', ${accountNameSql("c")}) AS facts,
     c.last_inbound_at AS since, NULL AS due_by,
     '' AS episode
   FROM conversations c JOIN people p ON p.id = c.person_id
- WHERE ${waitsOnUs("c")} AND ${growthHasSql("c.person_id")}`;
+ WHERE ${waitsOnUs("c")} AND ${growthHasSql("c.person_id")}
+   AND NOT EXISTS (SELECT 1 FROM lead_contacts lc WHERE lc.person_id = c.person_id AND lc.at >= c.last_inbound_at)`;
 
 export const LEAD_QUEUES: readonly {
   readonly group: TaskGroup;

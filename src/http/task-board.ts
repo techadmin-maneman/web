@@ -4,15 +4,18 @@
 
 import type { Context } from "hono";
 import type { AppEnv } from "./context.ts";
+import { actorOf } from "./audit.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { callerAccess } from "./staff-access.ts";
 import { cityOf } from "../domain/clients/places.ts";
+import { exitActorOf, recordTaskExits, tasksGone } from "../domain/ops/task-exits.ts";
 import { outstandingTasks, type Task } from "../domain/ops/tasks.ts";
+import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { narrowedTo, reachesCity, type Level } from "../policy/access.ts";
 import { taskNeed } from "../policy/console-routes.ts";
 import { boardDays } from "../policy/next-visit.ts";
 import { selfServeKinds } from "../policy/self-serve.ts";
-import { hasLapsed, lapsesFrom, TASK_GROUPS, type TaskGroup } from "../policy/tasks.ts";
+import { hasLapsed, lapsesFrom, TASK_GROUPS, type TaskExitHow, type TaskGroup } from "../policy/tasks.ts";
 import { meetsNeed, reached } from "../policy/decide.ts";
 
 /**
@@ -21,8 +24,18 @@ import { meetsNeed, reached } from "../policy/decide.ts";
  */
 export async function readTheBoard(c: Context<AppEnv>, level: Level, person?: string, city?: string) {
   const [inputs, access] = await Promise.all([opsInputs(c), callerAccess(c)]);
-  const fitsSelfBooked = selfServeKinds(c.var.config.settings).includes("first_fit");
   return outstandingTasks(c.env.DB, c.var.deps.now(), inputs.taskSlaHours, {
+    ...figuresOf(c, inputs),
+    reach: (group: TaskGroup) => narrowedTo(reached(access, taskNeed(group, level)), city),
+    person,
+    awake: true,
+  });
+}
+
+/** The figures ops set that the board is counted by. */
+function figuresOf(c: Context<AppEnv>, inputs: OpsInputs) {
+  const fitsSelfBooked = selfServeKinds(c.var.config.settings).includes("first_fit");
+  return {
     days: boardDays(inputs.nextVisitDays, fitsSelfBooked),
     hours: inputs.careHours,
     lostAfter: inputs.lostAfterDays,
@@ -30,10 +43,32 @@ export async function readTheBoard(c: Context<AppEnv>, level: Level, person?: st
     leadRules: inputs.leadRules,
     arrival: inputs.bookingRules.arrival,
     lapseDays: inputs.taskLapseDays,
-    reach: (group: TaskGroup) => narrowedTo(reached(access, taskNeed(group, level)), city),
-    person,
-    awake: true,
-  });
+  };
+}
+
+/**
+ * Does an action that may clear some of one client's tasks, and writes an exit for each it cleared, how it says and by
+ * whoever did it (docs/decisions/0432-task-exits.md): their whole board, every group and place, read before and after.
+ */
+export async function clearingTasks<T>(
+  c: Context<AppEnv>,
+  cleared: { readonly person: string; readonly how: TaskExitHow; readonly by?: string | null },
+  work: () => Promise<T>,
+): Promise<T> {
+  const inputs = await opsInputs(c);
+  const read = () =>
+    outstandingTasks(c.env.DB, c.var.deps.now(), inputs.taskSlaHours, {
+      ...figuresOf(c, inputs),
+      person: cleared.person,
+    });
+  const before = await read();
+  const done = await work();
+  const after = await read();
+  const now = c.var.deps.now();
+  const gone = tasksGone(before.tasks, after.tasks, { now, lapseDays: inputs.taskLapseDays });
+  const by = cleared.by === undefined ? exitActorOf(actorOf(c)) : cleared.by;
+  await recordTaskExits(c.env.DB, gone, { how: cleared.how, by, at: now });
+  return done;
 }
 
 /** The groups of the caller's own departments; every group while the Staff list is not enforced. */
