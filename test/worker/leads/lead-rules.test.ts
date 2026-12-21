@@ -92,6 +92,21 @@ describe("a lead's chat waiting on us", () => {
   });
 });
 
+describe("a call taken from a lead", () => {
+  it("takes the call they were owed off the board as logged, by whoever took it, and nobody else's", async () => {
+    const [id, other] = [await aFormLead(400), await aFormLead(300)];
+    const call = { name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), channel: "partner" };
+
+    expect((await post(neha(), "/api/leads/call", call)).status).toBe(200);
+
+    expect(await tasks("lead_to_contact")).toEqual([other]);
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "lead_to_contact", subject_id: id, how: "call_logged", closed_by: NEHA },
+    ]);
+  });
+});
+
 describe("a lead marked lost", () => {
   it("takes their tasks off the board as marked lost, by whoever marked them", async () => {
     const id = await aFormLead(400);

@@ -277,6 +277,7 @@ export function registerOpsAttribution(app: App): void {
       pincode: body.pincode,
       city,
       testRecord: testRecordAtCreation(c.var.config.environment, body.name),
+      clearing: (person, work) => clearingTasks(c, { person, how: "call_logged" }, work),
     });
     if (taken.leadId !== null) {
       const toCrm = { lead_id: taken.leadId, request_id: c.var.requestId };

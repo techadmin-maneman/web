@@ -5,7 +5,8 @@
 // theirs, their first touch left as it was; one whose name came with no proof of the number takes the pincode and, until
 // they have a visit on the books, the name. Someone marked not a client who then calls is a phone lead too. Both are
 // audited. A lead's call is logged with their contacts, the city they said is kept, and one lost is lost no more
-// (docs/decisions/0413-leads-for-growth.md); a client's leaves nothing else on their record.
+// (docs/decisions/0413-leads-for-growth.md), each task it clears leaving as a call logged by whoever took it
+// (docs/decisions/0432-task-exits.md); a client's leaves nothing else on their record.
 
 import type { DeclaredChannel } from "../../policy/channels.ts";
 import { isLead } from "../clients/leads.ts";
@@ -38,6 +39,8 @@ export interface CallLead {
   readonly actor: AuditActor;
   readonly requestId: string;
   readonly now: Date;
+  /** Does the write that logs a lead's call, recording each task of theirs it clears (src/http/task-board.ts). */
+  readonly clearing: <T>(personId: string, work: () => Promise<T>) => Promise<T>;
 }
 
 /**
@@ -112,11 +115,13 @@ async function callLogged(db: D1Database, call: CallLead, personId: string): Pro
   if (!(await isLead(db, personId))) return;
   const { actor, requestId, now, city } = call;
   const by = { personId, actor, requestId, now };
-  await db.batch([
-    ...(city === undefined ? [] : saidCityStatements(db, { ...by, city })),
-    ...contactStatements(db, { ...by, way: "call", outcome: "spoke", note: null, followUpAt: "as_set" }),
-    lostWhoCalled(db, personId, now.toISOString()),
-  ]);
+  await call.clearing(personId, () =>
+    db.batch([
+      ...(city === undefined ? [] : saidCityStatements(db, { ...by, city })),
+      ...contactStatements(db, { ...by, way: "call", outcome: "spoke", note: null, followUpAt: "as_set" }),
+      lostWhoCalled(db, personId, now.toISOString()),
+    ]),
+  );
 }
 
 /** Takes the call: the person it is, and the lead it made, which the CRM is to hear of; none for one we know. */
