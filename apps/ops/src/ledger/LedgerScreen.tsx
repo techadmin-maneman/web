@@ -236,7 +236,11 @@ function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boole
                 {rest.map((cell, at) => (
                   <td
                     key={copy.payments.columns[at + 1]}
-                    className={classes(FIGURES.has(at + 1) && styles.figure, givesWay(PAYMENTS_GIVE_WAY[at + 1]))}
+                    className={classes(
+                      FIGURES.has(at + 1) && styles.figure,
+                      at + 1 === CLIENT && styles.client,
+                      givesWay(PAYMENTS_GIVE_WAY[at + 1]),
+                    )}
                   >
                     {shown(row, at + 1, cell)}
                     <NextBeneath row={row} cells={cells} at={at + 1} />
