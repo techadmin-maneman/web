@@ -89,19 +89,20 @@ const PLACES_DAYS = 7;
 interface Reader {
   readonly account: MetaAccount;
   readonly deps: VendorFetchDependencies;
+  /** The most pages this list may take. */
+  readonly pages: number;
 }
 
-/** Every page of one list, or why there is none: each page a call of the budget, `pages` at most. */
+/** Every page of one list, or why there is none: each page a call of the budget. */
 async function all<T>(
   reader: Reader,
-  pages: number,
   path: string,
   params: Record<string, string>,
   row: z.ZodType<T>,
 ): Promise<readonly T[] | { readonly error: string }> {
   const rows: T[] = [];
   let after: string | null = null;
-  const { account, deps } = reader;
+  const { account, deps, pages } = reader;
   for (let page = 0; page < pages; page += 1) {
     const query = new URLSearchParams({ ...params, limit: String(PAGE_ROWS), ...(after === null ? {} : { after }) });
     const answer = await vendorFetch(
@@ -129,12 +130,11 @@ export async function readMetaAds(
   deps: VendorFetchDependencies,
   { from, to }: DayRange,
 ): Promise<AdsRead> {
-  const reader: Reader = { account, deps };
+  const reader = { account, deps };
   const range = JSON.stringify({ since: from, until: to });
   const byDay = { level: "ad", time_increment: "1", time_range: range, filtering: ANY_STATUS_FILTER };
   const days = await all(
-    reader,
-    META_PAGES.days,
+    { ...reader, pages: META_PAGES.days },
     "insights",
     {
       ...byDay,
@@ -148,8 +148,7 @@ export async function readMetaAds(
   if (other !== undefined) return { error: `the account is in ${other.account_currency}, not rupees` };
   const week = JSON.stringify({ since: addDays(to, -6), until: to });
   const weeks = await all(
-    reader,
-    META_PAGES.weeks,
+    { ...reader, pages: META_PAGES.weeks },
     "insights",
     {
       level: "ad",
@@ -163,8 +162,7 @@ export async function readMetaAds(
   const weekBack = addDays(to, -(PLACES_DAYS - 1));
   const placesFrom = weekBack > from ? weekBack : from;
   const places = await all(
-    reader,
-    META_PAGES.places,
+    { ...reader, pages: META_PAGES.places },
     "insights",
     {
       ...byDay,
@@ -179,8 +177,7 @@ export async function readMetaAds(
     seen.length === 0
       ? []
       : await all(
-          reader,
-          META_PAGES.ads,
+          { ...reader, pages: META_PAGES.ads },
           "ads",
           {
             fields: "id,name,campaign_id,adset{name},creative{thumbnail_url}",
