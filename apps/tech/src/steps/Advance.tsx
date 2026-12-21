@@ -9,6 +9,7 @@ import { SectionHead } from "@maneman/ui/SectionHead";
 import { Sheet, SheetClose, SheetPanel } from "@maneman/ui/Sheet";
 import { classes } from "@maneman/ui/classes";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import { useId, useState } from "react";
 import { api, type Job } from "../api.ts";
@@ -81,6 +82,24 @@ const lineOf = (standing: Standing): string => {
   if (standing === "not_sent") return copy.notSent;
   return copy[standing];
 };
+
+/**
+ * Here before anything is said, so a screen reader hears each answer, the same words again included; words the state's
+ * line already shows are heard and not shown twice.
+ */
+function SaidLine({ said, shown }: { said: { readonly words: string; readonly time: number } | null; shown: string }) {
+  const quiet = said !== null && said.words === shown;
+  return (
+    <p className={classes(styles.said, quiet && styles.quiet)} role="status">
+      {said !== null &&
+        (quiet ? (
+          <VisuallyHidden key={said.time}>{said.words}</VisuallyHidden>
+        ) : (
+          <span key={said.time}>{said.words}</span>
+        ))}
+    </p>
+  );
+}
 
 /** The sheet, then its one question, as Change to a service asks. */
 function AdvanceAsk(props: {
@@ -194,10 +213,7 @@ export function AdvanceLink({ job, advance, who }: { job: Job; advance: Advance;
           </Button>
         )}
       </div>
-      {/* Here before anything is said, so a screen reader hears each answer, the same words again included. */}
-      <p className={styles.said} role="status">
-        {said !== null && <span key={said.time}>{said.words}</span>}
-      </p>
+      <SaidLine said={said} shown={lineOf(standing)} />
       {offer !== null && step !== null && (
         <AdvanceAsk step={step} offer={offer} who={who} busy={busy} onStep={setStep} onSend={() => void send()} />
       )}

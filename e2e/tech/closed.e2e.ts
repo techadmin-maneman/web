@@ -620,6 +620,8 @@ test("a send that finds an advance link held already says so aloud, as the secti
   const sure = page.getByRole("dialog", { name: copy.sure.title("Rohit M.", "Rs. 9,000") });
   await sure.getByRole("button", { name: copy.sheet.send }).click();
   await expect(advance.getByRole("status")).toHaveText(copy.said.open);
+  // The state's line shows those words already, so the answer is heard and not shown a second time.
+  await expect(advance.getByRole("status").locator("span")).toHaveCSS("clip-path", "inset(50%)");
 });
 
 test("an advance link is texted again while open, and a new one offered once it has closed", async ({ page }) => {
