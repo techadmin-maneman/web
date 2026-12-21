@@ -384,6 +384,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/suppliers/{id}/retire": need("supply_chain", "manage"),
   "POST /api/suppliers/{id}/restore": need("supply_chain", "manage"),
   "POST /api/suppliers/{id}/items": need("supply_chain", "manage"),
+  "POST /api/suppliers/{id}/items/add": need("supply_chain", "manage"),
   "POST /api/suppliers/{id}/items/{code}/remove": need("supply_chain", "manage"),
   "GET /api/consumables": need("supply_chain", "view"),
   "POST /api/consumables": need("supply_chain", "manage"),

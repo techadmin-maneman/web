@@ -30467,6 +30467,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/suppliers/{id}/items/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stock codes put on a supplier's list together, their figures left to fill in */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SupplierItemsAdded"];
+                };
+            };
+            responses: {
+                /** @description Every supplier */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Suppliers"];
+                    };
+                };
+                /** @description invalid_request: fields names name for one another supplier has, id for no such supplier, or consumable_code for none */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/suppliers/{id}/items/{code}/remove": {
         parameters: {
             query?: never;
@@ -43471,12 +43549,12 @@ export interface components {
                 items: {
                     consumable_code: string;
                     their_code: string | null;
-                    /** @description One SKU's, before GST, in the supplier's currency, its smallest unit. */
-                    unit_price: number;
+                    /** @description One SKU's, before GST, in the supplier's currency, its smallest unit; null till filled. */
+                    unit_price: number | null;
                     gst_percent: number;
                     pack_size: number;
                     minimum_order: number;
-                    lead_time_days: number;
+                    lead_time_days: number | null;
                 }[];
             }[];
             /** @description Every stock code, by name, for a supplier's items to name. */
@@ -43509,8 +43587,8 @@ export interface components {
         SupplierItem: {
             consumable_code: string;
             their_code: string | null;
-            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. */
-            unit_price: number;
+            /** @description One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is. */
+            unit_price: number | null;
             /**
              * @description The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN.
              * @default 0
@@ -43518,8 +43596,12 @@ export interface components {
             gst_percent: number;
             pack_size: number;
             minimum_order: number;
-            /** @description As the supplier promises. */
-            lead_time_days: number;
+            /** @description As the supplier promises; null until filled in. */
+            lead_time_days: number | null;
+        };
+        SupplierItemsAdded: {
+            /** @description Stock codes put on the list with their price and lead time left to fill in. */
+            consumable_codes: string[];
         };
         Tools: {
             /** @description Every tool we ever had, by name and then by label. */
@@ -43851,12 +43933,13 @@ export interface components {
                     consumable_code: string;
                     /** @description The supplier's own code for it, which the order prints. */
                     their_code: string | null;
-                    unit_price: number;
+                    /** @description Null until filled in; an order refuses the item until it is. */
+                    unit_price: number | null;
                     /** @description Nought where the supplier charges none. */
                     gst_percent: number;
                     pack_size: number;
                     minimum_order: number;
-                    lead_time_days: number;
+                    lead_time_days: number | null;
                 }[];
             }[];
             consumables: {

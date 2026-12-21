@@ -41379,6 +41379,98 @@ Request body:
 }
 ```
 
+### POST /api/suppliers/{id}/items/add
+
+Stock codes put on a supplier's list together, their figures left to fill in
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/SupplierItemsAdded"
+}
+```
+
+**200**: Every supplier
+
+```json
+{
+  "$ref": "#/components/schemas/Suppliers"
+}
+```
+
+**400**: invalid_request: fields names name for one another supplier has, id for no such supplier, or consumable_code for none
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/suppliers/{id}/items/{code}/remove
 
 A stock code taken off a supplier's list
@@ -83318,8 +83410,15 @@ Request body:
                   ]
                 },
                 "unit_price": {
-                  "type": "integer",
-                  "description": "One SKU's, before GST, in the supplier's currency, its smallest unit."
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "One SKU's, before GST, in the supplier's currency, its smallest unit; null till filled."
                 },
                 "gst_percent": {
                   "type": "integer"
@@ -83331,7 +83430,14 @@ Request body:
                   "type": "integer"
                 },
                 "lead_time_days": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -83515,10 +83621,13 @@ Request body:
       "pattern": "^[^\\p{Cc}]+$/u"
     },
     "unit_price": {
-      "type": "integer",
+      "type": [
+        "integer",
+        "null"
+      ],
       "minimum": 0,
       "maximum": 100000000,
-      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees."
+      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is."
     },
     "gst_percent": {
       "type": "number",
@@ -83536,10 +83645,13 @@ Request body:
       "maximum": 100000
     },
     "lead_time_days": {
-      "type": "integer",
+      "type": [
+        "integer",
+        "null"
+      ],
       "minimum": 0,
       "maximum": 365,
-      "description": "As the supplier promises."
+      "description": "As the supplier promises; null until filled in."
     }
   },
   "required": [
@@ -83549,6 +83661,31 @@ Request body:
     "pack_size",
     "minimum_order",
     "lead_time_days"
+  ],
+  "additionalProperties": false
+}
+```
+
+### SupplierItemsAdded
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "consumable_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "minItems": 1,
+      "maxItems": 200,
+      "description": "Stock codes put on the list with their price and lead time left to fill in."
+    }
+  },
+  "required": [
+    "consumable_codes"
   ],
   "additionalProperties": false
 }
@@ -85022,7 +85159,15 @@ Request body:
                   "description": "The supplier's own code for it, which the order prints."
                 },
                 "unit_price": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null until filled in; an order refuses the item until it is."
                 },
                 "gst_percent": {
                   "type": "integer",
@@ -85035,7 +85180,14 @@ Request body:
                   "type": "integer"
                 },
                 "lead_time_days": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [

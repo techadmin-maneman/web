@@ -110,11 +110,13 @@ const OrdersSchema = z
                   their_code: MaybeText.openapi({
                     description: "The supplier's own code for it, which the order prints.",
                   }),
-                  unit_price: z.number().int(),
+                  unit_price: z.union([z.number().int(), z.null()]).openapi({
+                    description: "Null until filled in; an order refuses the item until it is.",
+                  }),
                   gst_percent: z.number().int().openapi({ description: "Nought where the supplier charges none." }),
                   pack_size: z.number().int(),
                   minimum_order: z.number().int(),
-                  lead_time_days: z.number().int(),
+                  lead_time_days: z.union([z.number().int(), z.null()]),
                 })
                 .strict(),
             ),

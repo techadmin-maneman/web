@@ -59,13 +59,14 @@ function LineBoxes(props: {
     const each = consumable(code);
     return each === undefined ? code : sizedName(each.name, each);
   };
-  const times =
-    item === undefined || listed === undefined || listed.sku_cost === 0 ? 0 : item.unit_price / listed.sku_cost;
-  const questioned = currency === "INR" && times >= FAR_ABOVE && item !== undefined && listed !== undefined;
+  const price = item?.unit_price ?? null;
+  const times = price === null || listed === undefined || listed.sku_cost === 0 ? 0 : price / listed.sku_cost;
+  const questioned =
+    price !== null && currency === "INR" && times >= FAR_ABOVE && item !== undefined && listed !== undefined;
   const minimum =
-    item === undefined
+    item === undefined || price === null
       ? undefined
-      : copy.draft.minimum(item.minimum_order, item.pack_size, sku, inCurrency(item.unit_price, currency));
+      : copy.draft.minimum(item.minimum_order, item.pack_size, sku, inCurrency(price, currency));
   return (
     <ItemLine
       words={copy.draft}
@@ -88,7 +89,7 @@ function LineBoxes(props: {
         <Refusal
           className={form.error}
           said={copy.draft.farAbove(
-            inCurrency(item.unit_price, currency),
+            inCurrency(price, currency),
             sku,
             Math.round(times),
             inCurrency(listed.sku_cost, "INR"),

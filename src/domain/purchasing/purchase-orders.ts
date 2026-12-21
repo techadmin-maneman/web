@@ -187,7 +187,8 @@ type ListedRow = Pick<Rows["supplier_items"], "consumable_code" | "unit_price" |
 
 /**
  * A new order to an active supplier, each line of a stock code it lists, in SKUs, at its listed price and GST, of at
- * least its minimum order. Refused, naming the field, otherwise.
+ * least its minimum order. Refused, naming the field, otherwise; a line whose item has no price yet as its
+ * `lines.<n>.unit_price`.
  */
 export async function draftOrder(
   db: D1Database,
@@ -214,6 +215,8 @@ export async function draftOrder(
   const priced = draft.lines.map((line) => ({ line, item: listed.find((each) => each.consumable_code === line.code) }));
   const refused = priced.findIndex(({ line, item }) => item === undefined || line.quantity < item.minimum_order);
   if (refused >= 0) return refusal("invalid_request", [`lines.${String(refused)}`]);
+  const unpriced = priced.findIndex(({ item }) => item?.unit_price === null);
+  if (unpriced >= 0) return refusal("invalid_request", [`lines.${String(unpriced)}.unit_price`]);
   if (new Set(draft.lines.map((line) => line.code)).size !== draft.lines.length)
     return refusal("invalid_request", ["lines"]);
 
