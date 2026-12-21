@@ -49,6 +49,7 @@ export const withRoom = {
       zone: "NCR",
       city: "Gurgaon",
       active: true,
+      delivery_address: null,
     },
   ],
 } satisfies OpsReply<"/api/stock">;

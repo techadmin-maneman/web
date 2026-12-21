@@ -24,6 +24,7 @@ interface Orders {
   orders: {
     id: string;
     number: number;
+    supplier_id: string;
     state: string;
     total: number;
     currency: string;
@@ -295,8 +296,7 @@ describe("the list of orders", () => {
     });
     await draft([{ consumable_code: "solvent", quantity: 24 }]);
     await draft([{ consumable_code: "solvent", quantity: 2 }], hairline);
-    const read = async (path: string) =>
-      (await request(job.ops, path)).json<Orders & { orders: { supplier_id: string }[] }>();
+    const read = async (path: string) => (await request(job.ops, path)).json<Orders>();
 
     expect((await read("/api/purchase-orders")).orders).toHaveLength(2);
     const theirs = await read(`/api/purchase-orders?supplier=${hairline}`);
