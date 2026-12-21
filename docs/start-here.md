@@ -44,7 +44,7 @@ this map, or when the map names something that no longer exists.
   night from the drives done), `driving-report` (Reports › Driving: drives planned against taken), `packages` (each package and its figures, and when its
   visits fall due), `packages-console` (a package added, changed, ordered or deleted in the console), `client-prices`
   (a first fit priced by the hair system made to the client, and any visit's price from its parts),
-  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch), `dye` (dye's minutes and price on a service)
+  `demo-to-service` (a demo changed, at the visit, into a service of the client's own hair patch), `add-ons` (add-ons such as dye on a visit: offered, held, booked), `add-on-settings` (adding and changing them)
 - **Rules** (`src/policy/`): `booking`, `slot-times`, `site-booking`, `moving-a-visit`, `prepayment`, `services`,
   `visit-length`, `day-plan` (where a visit can start in a technician's day), `learned-drives` (which drives are
   learned from, and the pace a day takes), `packages` (a visit's price from its
@@ -164,7 +164,7 @@ this map, or when the map names something that no longer exists.
   (Razorpay's payouts to the bank), `custom-order-links`,
   `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
   `pay-links` (a payment link sent on WhatsApp under a token of ours, ADR 0300), `fit-approvals` (a one visit's hair
-  system approved and paid for in the client's app before the fit, ADR 0358), `fitted-price` (what a one visit's fit costs, with any dye booked with it), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
+  system approved and paid for in the client's app before the fit, ADR 0358), `fitted-price` (what a one visit's fit costs, with any add-on booked with it), `changed-demos` (what a demo changed into a service costs, and whether it is paid), `payment-link-close` (a link closed unpaid with its visit), `visit-given-back` (what a visit closed
   with nothing done gives back)
 - **Rules** (`src/policy/`): `prices`, `prepayment`, `pay-by-link`, `discount-codes`, `credit-reminders`,
   `fraud-holds`

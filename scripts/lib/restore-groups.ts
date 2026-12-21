@@ -175,11 +175,11 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "payment_links",
       "fit_approvals",
       "changed_demos",
-      "appointment_dyes",
+      "appointment_add_ons",
       "razorpay_settlements",
     ],
     leftAtT:
-      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and dye booked or added since is gone from its visit",
+      "Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit",
     putBackBy: "Adding the rows since `<T>`, checked against Razorpay's dashboard",
   },
   {
@@ -194,6 +194,7 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
     tables: [
       "appointments",
       "slot_holds",
+      "slot_hold_add_ons",
       "slot_claims",
       "dispatch_moves",
       "move_proposals",
@@ -318,7 +319,9 @@ export const RESTORE_GROUPS: readonly RestoreGroup[] = [
       "standard_costs",
       "targets",
       "services",
-      "dye_minutes",
+      "add_ons",
+      "add_on_visits",
+      "add_on_minutes",
       "packages",
       "slot_times",
       "serviceable_pincodes",

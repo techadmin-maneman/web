@@ -64,8 +64,8 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     `DELETE FROM own_patch_acceptances WHERE person_id IN (${persons});`,
     // A demo changed into that service (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
     `DELETE FROM changed_demos WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
-    // Dye on their visits (docs/decisions/0428-dye.md).
-    `DELETE FROM appointment_dyes WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
+    // Add-ons on their visits (docs/decisions/0428-add-ons.md).
+    `DELETE FROM appointment_add_ons WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // A client's rating of the visit (docs/decisions/0260-ratings.md).
     `DELETE FROM visit_ratings WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // Where they were on a visit, and any SOS they tried (docs/decisions/0248-safety.md).
@@ -125,6 +125,7 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     // An active technician is one the booking availability offers, so something
     // else on staging can take a slot on them while the fixture stands.
     `DELETE FROM slot_claims WHERE technician_id IN (${ids});`,
+    `DELETE FROM slot_hold_add_ons WHERE hold_id IN (SELECT id FROM slot_holds WHERE technician_id IN (${ids}));`,
     `DELETE FROM slot_holds WHERE technician_id IN (${ids});`,
     `UPDATE technicians SET active = 0 WHERE id IN (${ids});`,
     // Their kit goes with them, as they do.

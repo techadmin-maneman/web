@@ -4,6 +4,28 @@
 // query takes its row type from here, whole or in part: `.all<Pick<Rows["people"], "id" | "name">>()`.
 
 export interface Rows {
+  readonly add_on_minutes: {
+    readonly add_on: string;
+    readonly kind: string;
+    readonly tier: string;
+    readonly minutes: number;
+    readonly updated_by: string;
+    readonly updated_at: string;
+  };
+  readonly add_on_visits: {
+    readonly add_on: string;
+    readonly kind: string;
+  };
+  readonly add_ons: {
+    readonly code: string;
+    readonly name: string;
+    readonly minutes: number | null;
+    readonly consumable: string | null;
+    readonly offered: number;
+    readonly created_at: string;
+    readonly updated_by: string;
+    readonly updated_at: string;
+  };
   readonly addresses: {
     readonly id: string;
     readonly person_id: string;
@@ -40,8 +62,9 @@ export interface Rows {
     readonly told_at: string | null;
     readonly last_told_at: string | null;
   };
-  readonly appointment_dyes: {
+  readonly appointment_add_ons: {
     readonly appointment_id: string;
+    readonly add_on: string;
     readonly added_at: string;
     readonly added_from: string;
     readonly minutes: number;
@@ -672,12 +695,6 @@ export interface Rows {
     readonly factor_pct: number;
     readonly drives: number;
     readonly learned_at: string;
-  };
-  readonly dye_minutes: {
-    readonly id: number;
-    readonly minutes: number;
-    readonly updated_by: string;
-    readonly updated_at: string;
   };
   readonly erasure_follow_ups: {
     readonly person_id: string;
@@ -1735,7 +1752,6 @@ export interface Rows {
     readonly updated_at: string;
     readonly books_item_id: string | null;
     readonly description: string | null;
-    readonly dye_minutes: number | null;
   };
   readonly sessions: {
     readonly id: string;
@@ -1760,6 +1776,14 @@ export interface Rows {
     readonly claim: string;
     readonly hold_id: string | null;
     readonly move_id: string | null;
+  };
+  readonly slot_hold_add_ons: {
+    readonly hold_id: string;
+    readonly add_on: string;
+    readonly minutes: number;
+    readonly amount: number;
+    readonly amount_ex_gst: number;
+    readonly gst_percent: number;
   };
   readonly slot_holds: {
     readonly id: string;
@@ -1814,10 +1838,6 @@ export interface Rows {
     readonly starts_at: string | null;
     readonly technician_chosen: number;
     readonly booked_from: string | null;
-    readonly dye_minutes: number | null;
-    readonly dye_amount: number | null;
-    readonly dye_amount_ex_gst: number | null;
-    readonly dye_gst_percent: number | null;
   };
   readonly slot_times: {
     readonly id: string;

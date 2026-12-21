@@ -68,9 +68,12 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 
 ## Tables
 
+- [add_on_minutes](#add_on_minutes): 
+- [add_on_visits](#add_on_visits): 
+- [add_ons](#add_ons): 
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
-- [appointment_dyes](#appointment_dyes): Dye on a visit, booked with it or added there, and when the client agreed to it (ADR 0428).
+- [appointment_add_ons](#appointment_add_ons): 
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
@@ -122,7 +125,6 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [discount_codes](#discount_codes): The discount codes ops make: a percentage with an optional cap or an amount, the kinds of visit each covers, its last day and limits, and whether it is switched off (ADR 0108).
 - [dispatch_moves](#dispatch_moves): Every move ops make on the dispatch board: from where to where, by whom, why, what FSM said, and whether the client was told (ADR 0069).
 - [drive_factors](#drive_factors): Each city's drive times learned from its technicians' drives, a row a weekday or the weekend and hour: the middle drive's time as a per cent of its estimate and how many drives stand behind it, written afresh each night (ADR 0294).
-- [dye_minutes](#dye_minutes): How long dye usually adds to a visit; no row until ops set it (ADR 0428).
 - [erasure_follow_ups](#erasure_follow_ups): Each erasure Care still finish by hand in the CRM, which the Tasks board lists until they close it (ADR 0066).
 - [events](#events): What happened, for analysis, with no personal data in its payload.
 - [failure_reasons](#failure_reasons): Why a hair system failed, as ops set them, one they took off kept as retired; none means the committed list (ADR 0273).
@@ -219,6 +221,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [sessions](#sessions): The client app's and the technician app's sessions: whose, from which device, and when each ends or was revoked (ADR 0029, ADR 0052).
 - [site_word_publishes](#site_word_publishes): Each publish of the site's words from the Words page: the changed lines as they stood, which each build of the site lays over its copy (ADR 0127).
 - [slot_claims](#slot_claims): What a hold or a visit takes of a technician's day, a row per half-slot and window, so no time is taken twice (ADR 0034, ADR 0069).
+- [slot_hold_add_ons](#slot_hold_add_ons): 
 - [slot_holds](#slot_holds): A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).
 - [slot_times](#slot_times): Each change of the day's half-slot times ops set, from the day it applies; never changed (ADR 0102).
 - [sos_alerts](#sos_alerts): A technician's SOS, kept until ops mark it handled: whose, the visit, when, said safe, and where they were while it is open (ADR 0248).
@@ -282,6 +285,49 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [zoho_access_tokens](#zoho_access_tokens): Each Zoho client's access token, the CRM's, FSM's and Books', and the lease one caller holds while it asks for a new one (ADR 0070, ADR 0110).
 - [zones](#zones): A region made of cities, as NCR is, which a grant of staff access may name (ADR 0109).
 
+## add_on_minutes
+
+
+
+Made by `0298_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `add_on` | TEXT | no |  | primary key; → `add_ons.code` |  |
+| `kind` | TEXT | no |  | primary key; → `services.kind` |  |
+| `tier` | TEXT | no |  | primary key; → `services.tier` |  |
+| `minutes` | INTEGER | no |  |  |  |
+| `updated_by` | TEXT | no |  |  |  |
+| `updated_at` | TEXT | no |  |  |  |
+
+## add_on_visits
+
+
+
+Made by `0298_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `add_on` | TEXT | no |  | primary key; → `add_ons.code` |  |
+| `kind` | TEXT | no |  | primary key |  |
+
+## add_ons
+
+
+
+Made by `0298_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `code` | TEXT | no |  | primary key | Made from the name when the add-on is added and never changed, so a visit booked with it keeps meaning it. |
+| `name` | TEXT | no |  |  |  |
+| `minutes` | INTEGER | yes |  |  | How long it usually adds to a visit; null until ops set it. It is offered nowhere until it has minutes and a price. |
+| `consumable` | TEXT | yes |  | → `consumables.code` | The consumable one of which each takes from the technician's kit; null for none. |
+| `offered` | INTEGER | no | `1` |  | 0 once switched off: offered no more, never deleted, and visits booked with it keep it. |
+| `created_at` | TEXT | no |  |  |  |
+| `updated_by` | TEXT | no |  |  | The Access identity that last changed it, and when; the audit log holds each change. |
+| `updated_at` | TEXT | no |  |  |  |
+
 ## addresses
 
 Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
@@ -344,15 +390,16 @@ Indexes:
 - `alerts_open_told`: on (`told_at`), where `resolved_at IS NULL AND told_at IS NOT NULL`
 - `alerts_resolved`: on (`resolved_at`), where `resolved_at IS NOT NULL`
 
-## appointment_dyes
+## appointment_add_ons
 
-Dye on a visit, booked with it or added there, and when the client agreed to it (ADR 0428).
 
-Made by `0298_dye.sql`.
+
+Made by `0298_add_ons.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `appointment_id` | TEXT | no |  | primary key; → `appointments.id` |  |
+| `add_on` | TEXT | no |  | primary key; → `add_ons.code` |  |
 | `added_at` | TEXT | no |  |  |  |
 | `added_from` | TEXT | no |  |  | 'booking' when it came with the slot, 'visit' when the technician added it there. |
 | `minutes` | INTEGER | no |  |  | How long it adds, from then. |
@@ -1576,19 +1623,6 @@ Made by `0231_drive_factors.sql`.
 | `factor_pct` | INTEGER | no |  |  |  |
 | `drives` | INTEGER | no |  |  |  |
 | `learned_at` | TEXT | no |  |  |  |
-
-## dye_minutes
-
-How long dye usually adds to a visit; no row until ops set it (ADR 0428).
-
-Made by `0298_dye.sql`.
-
-| Column | Type | May be empty | Default | Key | What it holds |
-| --- | --- | --- | --- | --- | --- |
-| `id` | INTEGER | no |  | primary key | There is only ever the one row. |
-| `minutes` | INTEGER | no |  |  |  |
-| `updated_by` | TEXT | no |  |  | The Access identity that last set it, and when; the audit log holds each change. |
-| `updated_at` | TEXT | no |  |  |  |
 
 ## erasure_follow_ups
 
@@ -3694,7 +3728,7 @@ Triggers: `serviceable_pincodes_in_a_city`, `serviceable_pincodes_moved_to_a_cit
 
 What clients may book: each kind of visit's services, their names, the line clients read under each, lengths and order, when each is retired, and its item in FSM's catalogue and in Books; the price book prices each by its kind and tier (ADR 0085, ADR 0110).
 
-Made by `0050_services.sql`; changed by `0070_field_record_ours.sql`, `0092_service_description.sql`, `0298_dye.sql`.
+Made by `0050_services.sql`; changed by `0070_field_record_ours.sql`, `0092_service_description.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3709,7 +3743,6 @@ Made by `0050_services.sql`; changed by `0070_field_record_ours.sql`, `0092_serv
 | `updated_at` | TEXT | no |  |  |  |
 | `books_item_id` | TEXT | yes |  |  | The service's item in Zoho Books, once found by name or made. |
 | `description` | TEXT | yes |  |  |  |
-| `dye_minutes` | INTEGER | yes |  |  | How long dye adds to this service, where it differs from the usual; null to take that. |
 
 Indexes:
 
@@ -3776,11 +3809,26 @@ Indexes:
 - `slot_claims_by_hold`: on (`hold_id`)
 - `slot_claims_by_move`: on (`move_id`), where `move_id IS NOT NULL`
 
+## slot_hold_add_ons
+
+
+
+Made by `0298_add_ons.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `hold_id` | TEXT | no |  | primary key; → `slot_holds.id` |  |
+| `add_on` | TEXT | no |  | primary key; → `add_ons.code` |  |
+| `minutes` | INTEGER | no |  |  |  |
+| `amount` | INTEGER | no |  |  | In paise: its price with GST, and its parts. |
+| `amount_ex_gst` | INTEGER | no |  |  |  |
+| `gst_percent` | INTEGER | no |  |  |  |
+
 ## slot_holds
 
 A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).
 
-Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`, `0298_dye.sql`.
+Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_changes.sql`, `0022_credit_bookings.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0050_services.sql`, `0053_balances_and_last_visits.sql`, `0054_policies_in_the_console.sql`, `0058_held_bookings.sql`, `0061_one_visit.sql`, `0075_pay_by_link.sql`, `0078_consents_shown.sql`, `0080_payment_link_references.sql`, `0086_automatic_refunds.sql`, `0091_razorpay_catch_up.sql`, `0181_pay_at_visit.sql`, `0188_hold_starts_at.sql`, `0217_booked_from.sql`, `0230_drafts_untold_and_chosen.sql`, `0265_booked_in_whatsapp.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3836,10 +3884,6 @@ Made by `0016_booking.sql`; changed by `0017_hold_refunds.sql`, `0020_visit_chan
 | `starts_at` | TEXT | yes |  |  | The start a hold keeps (docs/decisions/0210-booking-by-start-time.md), in place of the window's half-slot, and the claims by their day, which booking reads every technician's lock on. Only a new column and an index; the code deployed neither reads nor writes the column. |
 | `technician_chosen` | INTEGER | no | `0` |  | A technician ops chose when booking in the console: the visit is booked fixed with them, never a draft the re-plan may give another. |
 | `booked_from` | TEXT | yes |  |  | Migration number: 0265 contract: docs/decisions/0376-booking-inside-whatsapp.md slot_holds.booked_from gains 'whatsapp', swapped in place as 0120 did for leads.source; no index reads it. backfill: under 2,000 holds on either database, one write each. |
-| `dye_minutes` | INTEGER | yes |  |  | Dye booked with a slot, as part of the hold's minutes and amount, which stay the whole: null when none was. |
-| `dye_amount` | INTEGER | yes |  |  | In paise: dye's price with GST, and its parts. |
-| `dye_amount_ex_gst` | INTEGER | yes |  |  |  |
-| `dye_gst_percent` | INTEGER | yes |  |  |  |
 
 Indexes:
 
