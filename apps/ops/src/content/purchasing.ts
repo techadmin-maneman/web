@@ -108,7 +108,7 @@ export const purchasing = {
     note: "Note (optional)",
     send: "Draft order",
     drafted: "Drafted.",
-    noItems: "This supplier lists nothing yet. Add its items in Settings, Suppliers.",
+    noItems: "This supplier lists nothing yet. Add its items in Suppliers.",
     /** A line's hint where the supplier's item has no price yet. */
     noPrice: "No price",
     deliveredTo: "Delivered to",
