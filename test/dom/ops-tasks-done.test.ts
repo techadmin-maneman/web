@@ -80,12 +80,15 @@ const EACH: DoneTask[] = [
   }),
   left("7", { group: "recall_call", person: { id: "p-7", name: "Dev Malhotra" }, how: null, by: null, due: null }),
   left("8", { group: "lead_chat", person: null, erased: true, how: "erased", by: { kind: "system" } }),
+  // A span from before spans kept their client, and the look's exit for one: the API names nobody.
+  left("9", { group: "address_to_confirm", person: null, how: null, by: null, due: null }),
+  left("10", { group: "at_risk_client", person: null, how: "other", by: { kind: "system" }, due: null }),
 ];
 
 let page: HTMLDivElement;
 let root: Root;
 let reads: string[];
-let answer: "each" | "none" | "refused";
+let answer: "each" | "none" | "refused" | "forbidden" | "cut";
 let phone: boolean;
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -101,8 +104,13 @@ function answered(url: string): Promise<Response> {
     if (answer === "refused") {
       return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
     }
-    const shown = answer === "each" ? EACH : [];
-    return Promise.resolve(Response.json({ tasks: shown, truncated: false, staff: [ASHA] }));
+    if (answer === "forbidden") {
+      return Promise.resolve(Response.json({ error: { code: "not_permitted", request_id: "r-2" } }, { status: 403 }));
+    }
+    // Nothing matches a narrowing by what, how or who; the days alone find each.
+    const narrowed = ["group", "how", "by"].some((name) => address.searchParams.has(name));
+    const shown = answer === "none" || narrowed ? [] : EACH;
+    return Promise.resolve(Response.json({ tasks: shown, truncated: answer === "cut", staff: [ASHA] }));
   }
   return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
 }
@@ -199,6 +207,8 @@ describe("Done on Tasks", () => {
       "Meera Iyer",
       "Dev Malhotra",
       copy.erased,
+      `—${states.none}`,
+      `—${states.none}`,
     ]);
     expect(how).toEqual([
       copy.hows.call_logged,
@@ -209,6 +219,8 @@ describe("Done on Tasks", () => {
       copy.closed("Wrong number"),
       `—${states.none}`,
       copy.hows.erased,
+      `—${states.none}`,
+      copy.hows.other,
     ]);
     expect(by).toEqual([
       "You",
@@ -217,6 +229,8 @@ describe("Done on Tasks", () => {
       "Imran Khan",
       "System",
       "You",
+      `—${states.none}`,
+      "System",
       `—${states.none}`,
       "System",
     ]);
@@ -236,6 +250,14 @@ describe("Done on Tasks", () => {
     expect(drawer?.textContent).toContain("Asha Verma");
     // Nothing to do in it: its one button closes it.
     expect([...(drawer?.querySelectorAll("button") ?? [])]).toHaveLength(1);
+  });
+
+  it("titles the drawer of one about nobody kept by what it was, Who a dash", async () => {
+    await openDone();
+    await press(button(tasks.groups.address_to_confirm));
+    const drawer = document.querySelector("dialog[open]");
+    expect(drawer?.querySelector("h2")?.textContent).toBe(tasks.groups.address_to_confirm);
+    expect(drawer?.textContent).toContain(`${tasks.columns.who}—${states.none}`);
   });
 
   it("sends each choice as it is made, and Clear goes back to the last seven days", async () => {
@@ -277,6 +299,35 @@ describe("Done on Tasks", () => {
     expect(rows()).toHaveLength(EACH.length);
   });
 
+  it("says the same when nothing matches what was chosen, with Clear to go back", async () => {
+    await openDone();
+    await choose(copy.how, "wrote_back");
+    expect(page.querySelector("tbody")).toBeNull();
+    expect(page.textContent).toContain(copy.none);
+    await press(button(tables.clear));
+    expect(rows()).toHaveLength(EACH.length);
+  });
+
+  it("shows the refusal of a login with no View on Tasks as a read that failed, listing nothing", async () => {
+    answer = "forbidden";
+    await openDone();
+    expect(page.querySelector("tbody")).toBeNull();
+    expect(page.textContent).toContain(states.failed);
+    expect(page.textContent).not.toContain(copy.none);
+  });
+
+  it("says counts may be incomplete where more left than are listed", async () => {
+    await openDone();
+    expect(page.textContent).not.toContain(tasks.truncated);
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    answer = "cut";
+    await openDone();
+    expect(page.textContent).toContain(tasks.truncated);
+  });
+
   it("lists them on a phone: whom it was about and how", async () => {
     phone = true;
     await openDone();
@@ -284,5 +335,12 @@ describe("Done on Tasks", () => {
     expect(page.textContent).toMatch(new RegExp(`Kabir Suri\\s·\\s${copy.hows.chat_replied}`));
     // The table's dash where how was not kept, on the phone too.
     expect(page.textContent).toMatch(new RegExp(`Dev Malhotra\\s·\\s—${states.none}`));
+    // Whom it was about, where nobody was kept, as a dash too.
+    expect(page.textContent).toMatch(
+      new RegExp(`${tasks.groups.address_to_confirm}—${states.none}\\s·\\s—${states.none}`),
+    );
+    expect(page.textContent).toMatch(
+      new RegExp(`${tasks.groups.at_risk_client}—${states.none}\\s·\\s${copy.hows.other}`),
+    );
   });
 });

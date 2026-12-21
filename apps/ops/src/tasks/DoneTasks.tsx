@@ -69,11 +69,14 @@ function howWords(done: DoneTask): string | null {
   return copy.hows[done.how];
 }
 
-/** Whom it was about, the way to their page; erased for one erased since; what a task about nobody named. */
-const subjectWords = (done: DoneTask): string => done.person?.name ?? (done.erased ? copy.erased : (done.detail ?? ""));
+/**
+ * Whom it was about, the way to their page; erased for one erased since; what a task about nobody named; null for a span
+ * that kept nobody.
+ */
+const subjectWords = (done: DoneTask): string | null => done.person?.name ?? (done.erased ? copy.erased : done.detail);
 
 function Subject({ done }: { readonly done: DoneTask }) {
-  if (done.person === null) return subjectWords(done);
+  if (done.person === null) return said(subjectWords(done));
   return <OpsLink to={taskClientPath(done.group, done.person.id)}>{done.person.name}</OpsLink>;
 }
 
@@ -192,15 +195,15 @@ function DoneTable({ shown, me, onOpen }: Shown) {
   );
 }
 
-/** Whom it was about and how it left; the table's dash where how was not kept. */
+/** Whom it was about and how it left; the table's dash for either not kept. */
 function listMeta(done: DoneTask): ReactNode {
-  const how = howWords(done);
-  if (how !== null) return <WholeWords text={dotted(subjectWords(done), how)} />;
+  const [who, how] = [subjectWords(done), howWords(done)];
+  if (who !== null && how !== null) return <WholeWords text={dotted(who, how)} />;
   return (
     <>
-      <WholeWords text={dotted(subjectWords(done), "")} />
+      {who === null ? <NoValue /> : <WholeWords text={dotted(who)} />}
       {"\u00a0· "}
-      <NoValue />
+      {how === null ? <NoValue /> : <WholeWords text={how} />}
     </>
   );
 }
@@ -229,7 +232,13 @@ function DoneList({ shown, onOpen }: Shown) {
 function DoneDrawer({ done, me, onDismiss }: { done: DoneTask; me: string | null; onDismiss: () => void }) {
   const titleId = useId();
   return createPortal(
-    <Drawer titleId={titleId} title={subjectWords(done)} sub={subWords(done)} close={CLOSE} onDismiss={onDismiss}>
+    <Drawer
+      titleId={titleId}
+      title={subjectWords(done) ?? groups[done.group]}
+      sub={subWords(done)}
+      close={CLOSE}
+      onDismiss={onDismiss}
+    >
       <DescriptionList
         layout="list"
         items={[
