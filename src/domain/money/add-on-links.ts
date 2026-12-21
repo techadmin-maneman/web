@@ -1,4 +1,4 @@
-// An add-on the technician added at the visit, as the client agrees to it in their app (docs/decisions/0430-add-ons.md),
+// An add-on the technician added at the visit, as the client agrees to it in their app (docs/decisions/0431-add-ons.md),
 // as a demo changed into a service is agreed to (./changed-demos.ts): at the price it was added at, whatever the price
 // book says since. The agreement and the add-on's own payment link are written together, so neither stands without the
 // other; Razorpay is then asked for the link (./payment-links.ts). One a credit or a discount code leaves free is agreed

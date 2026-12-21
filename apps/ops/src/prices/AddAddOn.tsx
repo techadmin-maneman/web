@@ -1,4 +1,4 @@
-// A new add-on (docs/decisions/0430-add-ons.md), in a drawer of its own from the page's head, laid out as a new
+// A new add-on (docs/decisions/0431-add-ons.md), in a drawer of its own from the page's head, laid out as a new
 // package is (../packages/AddPackage.tsx): its name alone, its price, GST and length side by side, the visits it goes
 // with, and what it takes from the kit. Added, it is offered at once, its first price from today.
 

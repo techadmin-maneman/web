@@ -41,7 +41,7 @@ export type JobSummary = Schema["TechnicianDayJob"];
 export type FitTodayOffer = NonNullable<Schema["TechnicianFitToday"]["offer"]>;
 /** A demo changed into a service of the client's own hair patch: how long it takes, when it would be done, its price. */
 export type ServiceInsteadOffer = NonNullable<Schema["TechnicianServiceInstead"]["offer"]>;
-/** An add-on the visit under way may take (docs/decisions/0430-add-ons.md): its price, length, kit count, and lateness. */
+/** An add-on the visit under way may take (docs/decisions/0431-add-ons.md): its price, length, kit count, and lateness. */
 export type AddOnOffer = Schema["TechnicianAddOnOffer"];
 /** An add-on on the visit: whether the client has agreed to it, and where its payment link stands. */
 export type AddedAddOn = Schema["TechnicianAddedAddOn"];

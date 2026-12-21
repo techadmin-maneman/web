@@ -38,7 +38,7 @@ export const statusNotIn = (column: string, statuses: readonly string[]): string
 
 /**
  * A payment `alias` for the visit itself: not a late fee, nor an add-on's own link paid at the visit, which is recorded
- * against the visit too (docs/decisions/0430-add-ons.md). No query reads `kind = 'visit'` but through this or
+ * against the visit too (docs/decisions/0431-add-ons.md). No query reads `kind = 'visit'` but through this or
  * `paidAtVisit` (test/node/architecture/visit-payments.test.ts).
  */
 export const visitOwnPayment = (alias: string): string =>

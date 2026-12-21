@@ -1,5 +1,5 @@
 // A payment link's row as its making and sending read it (./payment-links.ts): the visit's own link, or one of its
-// add-ons' (docs/decisions/0430-add-ons.md), with the keys its alerts are told under and the words naming what it pays
+// add-ons' (docs/decisions/0431-add-ons.md), with the keys its alerts are told under and the words naming what it pays
 // for.
 
 import { shortDate } from "@maneman/web-kit/dates";

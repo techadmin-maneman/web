@@ -58,7 +58,7 @@ export interface WaitingOnLink {
   readonly date: string;
   readonly window: BookingWindow;
   readonly startsAt: Date;
-  /** The add-ons held with it, as `addOnsKey` writes them (docs/decisions/0430-add-ons.md): "" for none. */
+  /** The add-ons held with it, as `addOnsKey` writes them (docs/decisions/0431-add-ons.md): "" for none. */
   readonly addOns: string;
 }
 

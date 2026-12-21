@@ -1,5 +1,5 @@
 // The client's word on a patch we did not supply (docs/decisions/0406-service-your-own-patch.md), as the technician's
-// card and the client's Home read it; and on an add-on added at their visit (docs/decisions/0430-add-ons.md).
+// card and the client's Home read it; and on an add-on added at their visit (docs/decisions/0431-add-ons.md).
 
 import { z } from "@hono/zod-openapi";
 import { CHANGED_PAYMENTS } from "../../domain/clients/own-patch.ts";

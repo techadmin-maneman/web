@@ -70,7 +70,7 @@ const OpenWindowsSchema = z
     add_ons: z.array(AddOnSchema).openapi({
       description:
         "The add-ons on offer with a service of the visitor's own patch, at their prices on the first day offered " +
-        "(docs/decisions/0430-add-ons.md); none for the other plans. With add_ons, each day's starts and price are " +
+        "(docs/decisions/0431-add-ons.md); none for the other plans. With add_ons, each day's starts and price are " +
         "for the service with those asked.",
     }),
   })

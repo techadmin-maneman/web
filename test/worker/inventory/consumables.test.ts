@@ -262,7 +262,7 @@ describe("deleting a consumable", () => {
     ]);
   });
 
-  it("refuses one an add-on uses, keeps it, and audits nothing (docs/decisions/0430-add-ons.md)", async () => {
+  it("refuses one an add-on uses, keeps it, and audits nothing (docs/decisions/0431-add-ons.md)", async () => {
     await add(SOLVENT);
     await env.DB.prepare("UPDATE add_ons SET consumable = 'solvent' WHERE code = 'dye'").run();
 

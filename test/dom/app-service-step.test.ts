@@ -114,7 +114,7 @@ describe("the consultation and fit in one visit (docs/decisions/0105-a-consultat
   });
 });
 
-describe("add-ons under the visit chosen (docs/decisions/0430-add-ons.md)", () => {
+describe("add-ons under the visit chosen (docs/decisions/0431-add-ons.md)", () => {
   const addOns = [
     { code: "dye", name: "Dye", minutes: 30, price: withGst(800) },
     { code: "scalp_care", name: "Scalp care", minutes: 20, price: withGst(500) },

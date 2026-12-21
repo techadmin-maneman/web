@@ -1,5 +1,5 @@
 // At a service visit's close, the client's own days to their next service, with that day beneath
-// (docs/decisions/0428-a-clients-own-service-interval.md): the same count as a consumable's (./Consumables.tsx).
+// (docs/decisions/0429-a-clients-own-service-interval.md): the same count as a consumable's (./Consumables.tsx).
 import { ICONS } from "@maneman/brand/icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, NumberInput } from "@maneman/ui/Field";

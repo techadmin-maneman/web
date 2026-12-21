@@ -23,7 +23,7 @@ export const NONE_OPEN = "none-open";
  * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). `linkWaits`: back from Razorpay unpaid, the link this tab
  * was sent on to still takes payment, as the days last answered had it. `addOns`: the add-ons on offer with a service
  * of their own patch, as the days last answered had it, and `ticked` asks for the days of that service with those
- * (docs/decisions/0430-add-ons.md).
+ * (docs/decisions/0431-add-ons.md).
  */
 export function useOpenWindows(pincode: string, plan: Plan, ticked: readonly string[] = []) {
   const codes = plan === "own_patch" ? ticked.join(",") : "";

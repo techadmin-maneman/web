@@ -218,7 +218,7 @@ test("names a draft invoice’s visit", async ({ page }) => {
   await expect(row(page, "Sanjay Arora")).toContainText("Visit of Mon 20 Sep · draft in Books");
 });
 
-// An add-on the technician added on the day that may run into their next visit (docs/decisions/0430-add-ons.md): the
+// An add-on the technician added on the day that may run into their next visit (docs/decisions/0431-add-ons.md): the
 // task names that next visit, its time and its client, so ops can tell them, and leads to it in Dispatch.
 test("names the next visit an add-on may make late, and by how much, and leads to it in Dispatch", async ({ page }) => {
   const late = (minutes: number, id: string, name: string) => ({

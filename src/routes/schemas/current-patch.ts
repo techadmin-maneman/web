@@ -108,7 +108,7 @@ export const ListedOwnPatchSchema = z
   .strict()
   .openapi("ListedOwnPatch");
 
-/** A client's own days from one service visit to the next (docs/decisions/0428-a-clients-own-service-interval.md). */
+/** A client's own days from one service visit to the next (docs/decisions/0429-a-clients-own-service-interval.md). */
 export const ServiceEveryDaysSchema = z.union([z.number().int(), z.null()]).openapi({
   description: "Their own days between service visits, 7 to most; null to follow their package.",
 });

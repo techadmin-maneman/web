@@ -10,7 +10,7 @@ import type { FittedVisit } from "./payment-links.ts";
 
 /**
  * What a fitted one visit costs on its day: the hair system made to the client and the package's service visit, and
- * any add-ons booked with it (docs/decisions/0430-add-ons.md). A demo changed into a service has its link already, at the price
+ * any add-ons booked with it (docs/decisions/0431-add-ons.md). A demo changed into a service has its link already, at the price
  * its client agreed to (./changed-demos.ts).
  */
 export async function fittedPrice(db: D1Database, visit: FittedVisit): Promise<Price | null> {

@@ -236,7 +236,7 @@ describe("retiring and deleting a package", () => {
     expect((await auditFor("package.delete")).results).toMatchObject([{ subject_id: "essential" }]);
   });
 
-  it("deletes one never sold with an add-on's own minutes and price on its service (docs/decisions/0430-add-ons.md)", async () => {
+  it("deletes one never sold with an add-on's own minutes and price on its service (docs/decisions/0431-add-ons.md)", async () => {
     await env.DB.prepare("DELETE FROM price_book WHERE item = 'hair_system'").run();
     await env.DB.prepare("DELETE FROM hair_systems WHERE product = 'essential'").run();
     await env.DB.batch([

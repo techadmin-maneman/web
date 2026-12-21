@@ -63,7 +63,7 @@ interface VisitSummary {
   readonly status: AppointmentStatus;
   /** Closed because nobody was home: a no-show. */
   readonly not_home: boolean;
-  /** The names of the add-ons agreed with it and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md). */
+  /** The names of the add-ons agreed with it and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md). */
   readonly add_ons: string[];
   /** Null for a closed visit. */
   readonly stage: VisitStage | null;

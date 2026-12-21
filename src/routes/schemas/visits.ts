@@ -92,7 +92,7 @@ export const VisitSummarySchema = z
     add_ons: z.array(z.string()).openapi({
       description:
         "The names of the add-ons agreed with the visit and not taken off, in the order ops added them " +
-        "(docs/decisions/0430-add-ons.md).",
+        "(docs/decisions/0431-add-ons.md).",
     }),
     stage: z.union([z.enum(["booked", "arrived", "in_progress", "done", "closing", "missed"]), z.null()]).openapi({
       description:

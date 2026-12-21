@@ -1,5 +1,5 @@
 // How often a client is serviced, under Next due on their hair patch card
-// (docs/decisions/0428-a-clients-own-service-interval.md): their own days set, refused outside 7 to as far ahead as
+// (docs/decisions/0429-a-clients-own-service-interval.md): their own days set, refused outside 7 to as far ahead as
 // clients may book, and taken off so
 // the package's days hold again.
 

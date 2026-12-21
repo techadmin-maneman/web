@@ -58,7 +58,7 @@ export async function oneVisitOn(
 /**
  * A service of the client's own patch on a day in a city (docs/decisions/0406-service-your-own-patch.md), at its price
  * and under a service visit's terms, grown by the minutes and prices of the add-ons `addOns` asks for
- * (docs/decisions/0430-add-ons.md). Null while ops offer none or charge nothing for it, and where an add-on asked for is
+ * (docs/decisions/0431-add-ons.md). Null while ops offer none or charge nothing for it, and where an add-on asked for is
  * not offered. Whether the number's own client may book it is ./known-number.ts's.
  */
 async function ownPatchVisit(

@@ -1,4 +1,4 @@
-// Add-ons booked with a consultation and fit in one visit (docs/decisions/0430-add-ons.md): they grow the time held,
+// Add-ons booked with a consultation and fit in one visit (docs/decisions/0431-add-ons.md): they grow the time held,
 // nothing is paid at booking, and their prices join the fit's, at the hair system's own add-on price where it has one, on
 // the client's approval and on the link; a visit that fits nothing lets them fall away. Dye and a second add-on
 // throughout. NOW is Monday 21 September 2026, 12 noon in India; the visit is today. Every name, number and price is made

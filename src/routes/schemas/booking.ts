@@ -46,7 +46,7 @@ export const WindowHoursSchema = z
   .object({ start: TIME, end: TIME })
   .strict()
   .openapi("WindowHours", { description: "The window's hours on its day, India's clock, as ops set them (ADR 0102)." });
-/** An add-on on a visit, such as dye: its code and name, how long it adds and what it costs (docs/decisions/0430-add-ons.md). */
+/** An add-on on a visit, such as dye: its code and name, how long it adds and what it costs (docs/decisions/0431-add-ons.md). */
 export const AddOnSchema = z
   .object({ code: z.string(), name: z.string(), minutes: z.number().int(), price: PriceSchema })
   .strict()
@@ -168,7 +168,7 @@ export const HoldSchema = z
       .openapi({ description: "The discount code entered on it (docs/decisions/0108-discount-codes.md); else null." }),
     add_ons: z.array(AddOnSchema).openapi({
       description:
-        "The add-ons held with it (docs/decisions/0430-add-ons.md), each its part of service.minutes and price, " +
+        "The add-ons held with it (docs/decisions/0431-add-ons.md), each its part of service.minutes and price, " +
         "which are the whole.",
     }),
   })
@@ -229,7 +229,7 @@ export const BookingOfferSchema = z
             }),
             add_ons: z.array(AddOnSchema).openapi({
               description:
-                "The add-ons on offer with it, at their prices tomorrow (docs/decisions/0430-add-ons.md); none for a " +
+                "The add-ons on offer with it, at their prices tomorrow (docs/decisions/0431-add-ons.md); none for a " +
                 "demo, or while none has a price and minutes.",
             }),
           })
@@ -250,7 +250,7 @@ export const BookingOfferSchema = z
               .array(z.object({ code: z.string(), name: z.string(), minutes: z.number().int() }).strict())
               .openapi({
                 description:
-                  "The add-ons offered with it (docs/decisions/0430-add-ons.md), by their minutes: no price before " +
+                  "The add-ons offered with it (docs/decisions/0431-add-ons.md), by their minutes: no price before " +
                   "the consultation, as theirs are paid with the fit.",
               }),
           })

@@ -1,5 +1,5 @@
 // A payment recorded against a visit may be for the visit itself or for an add-on's own link paid at it
-// (docs/decisions/0430-add-ons.md). Each query says which it means, through visitOwnPayment or paidAtVisit in
+// (docs/decisions/0431-add-ons.md). Each query says which it means, through visitOwnPayment or paidAtVisit in
 // src/config/statuses.ts: one asking `kind = 'visit'` by hand would read an add-on's payment as the visit paid.
 
 import { execFileSync } from "node:child_process";

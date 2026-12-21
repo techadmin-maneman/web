@@ -110,7 +110,7 @@ export interface ConsultationRequest {
    */
   readonly plan: Plan;
   /**
-   * The add-ons asked with a service of their own patch, by code (docs/decisions/0430-add-ons.md): a longer visit, their
+   * The add-ons asked with a service of their own patch, by code (docs/decisions/0431-add-ons.md): a longer visit, their
    * prices on the link.
    */
   readonly addOns?: readonly string[];

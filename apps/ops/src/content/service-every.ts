@@ -1,4 +1,4 @@
-// How often a client is serviced, on their hair patch card (docs/decisions/0428-a-clients-own-service-interval.md).
+// How often a client is serviced, on their hair patch card (docs/decisions/0429-a-clients-own-service-interval.md).
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 

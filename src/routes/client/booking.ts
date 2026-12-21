@@ -117,7 +117,7 @@ const holdRoute = selfServeRoute({
                 }),
               add_ons: AddOnCodesSchema.optional().openapi({
                 description:
-                  "The add-ons with the visit, by code (docs/decisions/0430-add-ons.md): their minutes join the time " +
+                  "The add-ons with the visit, by code (docs/decisions/0431-add-ons.md): their minutes join the time " +
                   "held and their prices the amount, at the prices they have on `date`. Never with a move.",
               }),
             })

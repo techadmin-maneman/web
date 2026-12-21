@@ -1,5 +1,5 @@
 // How often a client is serviced, under Next due on their hair patch card: their own days where set, else their
-// package's (docs/decisions/0428-a-clients-own-service-interval.md). Left empty, it follows the package.
+// package's (docs/decisions/0429-a-clients-own-service-interval.md). Left empty, it follows the package.
 
 import { EditableRow } from "@maneman/ui/EditableRow";
 import { NumberInput } from "@maneman/ui/Field";

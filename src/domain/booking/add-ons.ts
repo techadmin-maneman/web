@@ -1,4 +1,4 @@
-// Add-ons on a service, such as dye (docs/decisions/0430-add-ons.md): each one offered with it, by its minutes and its
+// Add-ons on a service, such as dye (docs/decisions/0431-add-ons.md): each one offered with it, by its minutes and its
 // price, the service's own where they differ, else the add-on's usual ones (add_ons.minutes, and the price book's
 // `add_on:<code>`). An add-on switched off, or still without minutes or a price, is offered nowhere.
 

@@ -5565,7 +5565,7 @@ export interface paths {
                         moving?: string;
                         /** @description A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md). */
                         one_visit?: boolean;
-                        /** @description The add-ons with the visit, by code (docs/decisions/0430-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move. */
+                        /** @description The add-ons with the visit, by code (docs/decisions/0431-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move. */
                         add_ons?: string[];
                     };
                 };
@@ -7554,7 +7554,7 @@ export interface components {
                 one_visit: {
                     /** @description How long it is held: both visits'. */
                     minutes: number;
-                    /** @description The add-ons offered with it (docs/decisions/0430-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit. */
+                    /** @description The add-ons offered with it (docs/decisions/0431-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit. */
                     add_ons: {
                         code: string;
                         name: string;
@@ -7695,7 +7695,7 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
-            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md). */
+            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md). */
             add_ons: string[];
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
@@ -7821,7 +7821,7 @@ export interface components {
             list_price: components["schemas"]["FitPrice"] | null;
             /** @description The price in its parts: the hair system, the code taken off it, and the package's service visit. */
             parts: components["schemas"]["PriceParts"] | null;
-            /** @description The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0430-add-ons.md). */
+            /** @description The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md). */
             add_ons: {
                 code: string;
                 name: string;
@@ -7934,7 +7934,7 @@ export interface components {
             price: components["schemas"]["Price"];
             /** @description A first fit's and a replacement's price in its parts; null for any other visit. */
             parts: components["schemas"]["PriceParts"] | null;
-            /** @description The add-ons on offer with it, at their prices tomorrow (docs/decisions/0430-add-ons.md); none for a demo, or while none has a price and minutes. */
+            /** @description The add-ons on offer with it, at their prices tomorrow (docs/decisions/0431-add-ons.md); none for a demo, or while none has a price and minutes. */
             add_ons: components["schemas"]["AddOn"][];
         };
         /** @description Its price tomorrow, the first day it can be booked. */
@@ -8248,7 +8248,7 @@ export interface components {
             status: "scheduled" | "dispatched" | "in_progress" | "completed" | "cancelled" | "terminated";
             /** @description Closed because nobody was home: a no-show. */
             not_home: boolean;
-            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md). */
+            /** @description The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md). */
             add_ons: string[];
             /** @description For a visit not yet closed: still to come, the technician at the door (checked in), under way (started), closed as done from the technician's phone, otherwise over and waiting to be closed, or over with nobody having arrived. Null once it is closed. */
             stage: ("booked" | "arrived" | "in_progress" | "done" | "closing" | "missed") | null;
@@ -8910,7 +8910,7 @@ export interface components {
             type: "consultation" | "first_fit" | "service" | "replacement";
             service: components["schemas"]["VisitService"];
             price: components["schemas"]["Price"] & unknown;
-            /** @description The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0430-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked. */
+            /** @description The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0431-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked. */
             add_ons: components["schemas"]["AddOn"][];
             /** @description The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it. */
             change_notice_hours: number;
@@ -9042,7 +9042,7 @@ export interface components {
                 /** @description The price before the code; price is what is left, with GST on it. */
                 list_price: components["schemas"]["Price"] | null;
             } | null;
-            /** @description The add-ons held with it (docs/decisions/0430-add-ons.md), each its part of service.minutes and price, which are the whole. */
+            /** @description The add-ons held with it (docs/decisions/0431-add-ons.md), each its part of service.minutes and price, which are the whole. */
             add_ons: components["schemas"]["AddOn"][];
         };
         Booking: {

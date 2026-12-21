@@ -64,7 +64,7 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
     `DELETE FROM own_patch_acceptances WHERE person_id IN (${persons});`,
     // A demo changed into that service (docs/decisions/0425-clients-who-wear-their-own-hair-patch.md).
     `DELETE FROM changed_demos WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
-    // Add-ons on their visits (docs/decisions/0430-add-ons.md).
+    // Add-ons on their visits (docs/decisions/0431-add-ons.md).
     `DELETE FROM appointment_add_ons WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     // A client's rating of the visit (docs/decisions/0260-ratings.md).
     `DELETE FROM visit_ratings WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,

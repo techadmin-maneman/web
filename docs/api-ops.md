@@ -50547,7 +50547,7 @@ Request body:
       "items": {
         "type": "string"
       },
-      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md)."
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -51344,7 +51344,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0430-add-ons.md)."
+      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md)."
     },
     "code": {
       "anyOf": [
@@ -51543,7 +51543,7 @@ Request body:
       "items": {
         "type": "string"
       },
-      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md)."
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -56458,7 +56458,7 @@ Request body:
       "items": {
         "$ref": "#/components/schemas/AddOnOffer"
       },
-      "description": "The add-ons offered with the service on the first day (docs/decisions/0430-add-ons.md): their minutes and prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes."
+      "description": "The add-ons offered with the service on the first day (docs/decisions/0431-add-ons.md): their minutes and prices, which a one visit pays with its fit; none for a demo, or while none has a price and minutes."
     },
     "owed": {
       "type": "array",

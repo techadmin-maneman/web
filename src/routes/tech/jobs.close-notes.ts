@@ -1,7 +1,7 @@
 // What a visit's close leaves on the client's record (./jobs.steps.ts; docs/decisions/0242-client-record.md): the
 // note for the next technician, an alert, the patch they wear that is not ours
 // (docs/decisions/0407-the-patch-they-wear.md), and at a service visit their own days between service visits
-// (docs/decisions/0428-a-clients-own-service-interval.md), kept in their own tables and never in the close's event.
+// (docs/decisions/0429-a-clients-own-service-interval.md), kept in their own tables and never in the close's event.
 
 import { z } from "@hono/zod-openapi";
 import { alertAtClose } from "../../domain/clients/client-alerts.ts";

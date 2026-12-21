@@ -287,7 +287,7 @@ export const referral = {
       oneVisitInAppNote: "Pay in the app before your fit. Decide against it and pay nothing.",
       /** A service of their own patch (docs/decisions/0406-service-your-own-patch.md), then its price the day chosen. */
       ownPatchNote: `${capitalised(visitLength.service)} at home.`,
-      /** The same with add-ons ticked onto it (docs/decisions/0430-add-ons.md), as much longer as they take. */
+      /** The same with add-ons ticked onto it (docs/decisions/0431-add-ons.md), as much longer as they take. */
       ownPatchNoteWithAddOns: (addedMinutes: number) => `${capitalised(serviceWithAddOns(addedMinutes))} at home.`,
       /** An add-on, ticked onto the service, its price beside: "Dye · 30 min more". */
       addOn: (name: string, minutes: number) => `${name} · ${String(minutes)} min more`,

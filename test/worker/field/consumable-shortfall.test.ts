@@ -95,7 +95,7 @@ describe("a job short of what its service expects", () => {
   });
 });
 
-describe("an add-on that uses an item from the kit (docs/decisions/0430-add-ons.md)", () => {
+describe("an add-on that uses an item from the kit (docs/decisions/0431-add-ons.md)", () => {
   const ASIS = [
     { code: "tape_strips", quantity: 4 },
     { code: "solvent", quantity: 10 },

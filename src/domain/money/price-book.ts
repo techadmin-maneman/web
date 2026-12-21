@@ -32,7 +32,7 @@ import { amountOf, priceFrom, priceInForce, type Price } from "./price-lookup.ts
 export const PRICE_ITEMS = [...VISIT_TYPES, "hair_system", "late_fee_first_fit", "late_fee_replacement"] as const;
 
 /**
- * Those, and each add-on (docs/decisions/0430-add-ons.md): its usual price under `add_on:<code>`, the standard tier,
+ * Those, and each add-on (docs/decisions/0431-add-ons.md): its usual price under `add_on:<code>`, the standard tier,
  * and a service's own, where it differs, under `add_on:<code>:<kind>` and that service's tier.
  */
 export type PriceItem = (typeof PRICE_ITEMS)[number] | AddOnItem;

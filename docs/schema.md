@@ -71,13 +71,13 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [ad_days](#ad_days): Each ad's cost, views and clicks by the day, read from Google's and Meta's ad accounts, and for Meta who reached our page, watched or started a chat (ADR 0400).
 - [ad_places](#ad_places): Where Meta showed each ad by the day, in Reels, Feed, Stories or elsewhere, and what it cost there (ADR 0400).
 - [ad_weeks](#ad_weeks): Meta's figures for an ad over seven days that single days do not add up to: how often each saw it, and its ratings (ADR 0400).
-- [add_on_minutes](#add_on_minutes): An add-on's minutes on one service, where they differ from its usual (ADR 0430).
-- [add_on_visits](#add_on_visits): The kinds of visit each add-on goes with (ADR 0430).
-- [add_ons](#add_ons): Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0430).
+- [add_on_minutes](#add_on_minutes): An add-on's minutes on one service, where they differ from its usual (ADR 0431).
+- [add_on_visits](#add_on_visits): The kinds of visit each add-on goes with (ADR 0431).
+- [add_ons](#add_ons): Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0431).
 - [addresses](#addresses): Each address a client has given, in the app or to ops on the phone, who then saved it for them (`given_to_staff`). The current one has `replaced_at` empty; earlier ones stay for the visits booked to them (ADR 0042, ADR 0054, ADR 0092).
 - [ads](#ads): Each ad's name, ad group and campaign as an ad account last gave them, with our copy of Meta's picture of it (ADR 0400).
 - [alerts](#alerts): One row per alert while it is open, kept once it is resolved; raising it again counts it (ADR 0067).
-- [appointment_add_ons](#appointment_add_ons): An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0430).
+- [appointment_add_ons](#appointment_add_ons): An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).
 - [appointments](#appointments): Each visit, mirrored from FSM or booked without it: when, with whom, of what type and in what state, and what we have learnt of each since, such as the window asked for and its invoice. `fsm_id` is FSM's ID for a visit FSM holds, otherwise the row's own (ADR 0032, ADR 0110).
 - [audience_members](#audience_members): Each client whose first fit was paid, once a list: added to Google's and Meta's lists of our clients, so our ads for a first fitting skip them, and taken off when they are erased, ask us to stop, or their first fit's payment is refunded in full (ADR 0355).
 - [audit_log](#audit_log): Every ops action that reads or changes a client's data, and who took it. An entry is never changed (ADR 0031).
@@ -227,7 +227,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [site_session_days](#site_session_days): The site's visits as GA4 counts them, by the day and the visit's source, medium and campaign (ADR 0426).
 - [site_word_publishes](#site_word_publishes): Each publish of the site's words from the Words page: the changed lines as they stood, which each build of the site lays over its copy (ADR 0127).
 - [slot_claims](#slot_claims): What a hold or a visit takes of a technician's day, a row per half-slot and window, so no time is taken twice (ADR 0034, ADR 0069).
-- [slot_hold_add_ons](#slot_hold_add_ons): Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0430).
+- [slot_hold_add_ons](#slot_hold_add_ons): Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0431).
 - [slot_holds](#slot_holds): A slot held while a client pays, at Checkout or by a payment link ops sent, and what became of it (ADR 0045, ADR 0068).
 - [slot_times](#slot_times): Each change of the day's half-slot times ops set, from the day it applies; never changed (ADR 0102).
 - [sos_alerts](#sos_alerts): A technician's SOS, kept until ops mark it handled: whose, the visit, when, said safe, and where they were while it is open (ADR 0248).
@@ -351,9 +351,9 @@ Made by `0297_ad_level.sql`.
 
 ## add_on_minutes
 
-An add-on's minutes on one service, where they differ from its usual (ADR 0430).
+An add-on's minutes on one service, where they differ from its usual (ADR 0431).
 
-Made by `0301_add_ons.sql`.
+Made by `0302_add_ons.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -366,9 +366,9 @@ Made by `0301_add_ons.sql`.
 
 ## add_on_visits
 
-The kinds of visit each add-on goes with (ADR 0430).
+The kinds of visit each add-on goes with (ADR 0431).
 
-Made by `0301_add_ons.sql`.
+Made by `0302_add_ons.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -377,9 +377,9 @@ Made by `0301_add_ons.sql`.
 
 ## add_ons
 
-Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0430).
+Add-ons, such as dye, a visit may take: name, minutes, kit item, on or off (ADR 0431).
 
-Made by `0301_add_ons.sql`.
+Made by `0302_add_ons.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -472,9 +472,9 @@ Indexes:
 
 ## appointment_add_ons
 
-An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0430).
+An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).
 
-Made by `0301_add_ons.sql`.
+Made by `0302_add_ons.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2874,7 +2874,7 @@ Indexes:
 
 The Razorpay payment link a consultation and fit in one visit is paid by once the client is fitted: one a visit, the product and its price, when Razorpay made and texted it, and the payment that paid it (ADR 0105).
 
-Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`, `0302_add_on_links.sql`.
+Made by `0061_one_visit.sql`; changed by `0080_payment_link_references.sql`, `0091_razorpay_catch_up.sql`, `0157_payment_link_closes.sql`, `0295_demos_to_services.sql`, `0303_add_on_links.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2967,7 +2967,7 @@ Triggers: `people_client_by_payment`, `people_client_by_payment_given`.
 
 One row per person, keyed by mobile number. D1 owns the identity; the CRM's and Books' IDs are only references (ADR 0011, ADR 0110).
 
-Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0300_client_service_interval.sql`.
+Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sql`, `0023_dpdp.sql`, `0036_erased_files.sql`, `0037_cron_indexes.sql`, `0070_field_record_ours.sql`, `0076_books_without_fsm.sql`, `0077_books_customer_upkeep.sql`, `0099_retention.sql`, `0100_test_record_flag.sql`, `0103_crm_contact_erasure.sql`, `0163_threads_found_their_client.sql`, `0190_packages.sql`, `0237_client_pincode.sql`, `0258_usage_forget.sql`, `0274_leads_from_whatsapp.sql`, `0279_two_records_one_client.sql`, `0284_leads_for_growth.sql`, `0291_birth_year.sql`, `0301_client_service_interval.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3004,7 +3004,7 @@ Made by `0002_lead_path.sql`; changed by `0004_erasure.sql`, `0011_fsm_mirror.sq
 | `merged_into` | TEXT | yes |  | → `people.id` | The client this record was merged into; null for everyone else. A merged record is erased_at from that moment. |
 | `said_city` | TEXT | yes |  |  | The city staff set: one of ours, by its name, or "elsewhere" for one that is not. The address we visit wins over it. |
 | `birth_year` | INTEGER | yes |  |  | The year they were born, as they told us: the year alone, never the day. Null until someone asks. |
-| `service_every_days` | INTEGER | yes |  |  | A client's own days from one service visit to the next (docs/decisions/0428-a-clients-own-service-interval.md), set by ops on their page or by the technician at a service visit's close; null to follow their package. |
+| `service_every_days` | INTEGER | yes |  |  | A client's own days from one service visit to the next (docs/decisions/0429-a-clients-own-service-interval.md), set by ops on their page or by the technician at a service visit's close; null to follow their package. |
 
 Indexes:
 
@@ -3933,9 +3933,9 @@ Indexes:
 
 ## slot_hold_add_ons
 
-Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0430).
+Add-ons booked with a held slot, each its part of the hold's minutes and amount (ADR 0431).
 
-Made by `0301_add_ons.sql`.
+Made by `0302_add_ons.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

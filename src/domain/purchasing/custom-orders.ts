@@ -178,7 +178,7 @@ export async function specReady(db: D1Database, personId: string): Promise<boole
  * When the client's first fit was paid, or null where they have no paid first fit: a first-fit visit not cancelled
  * whose visit payment is held, or a one visit whose fit they paid for in the app
  * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). A fit waived by a code is not paid, nor is one whose
- * only payment paid an add-on's own link (docs/decisions/0430-add-ons.md).
+ * only payment paid an add-on's own link (docs/decisions/0431-add-ons.md).
  */
 export async function paidFirstFit(db: D1Database, personId: string): Promise<string | null> {
   return db

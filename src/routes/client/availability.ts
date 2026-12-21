@@ -44,7 +44,7 @@ const AvailabilitySchema = z
     price: PriceSchema.openapi({ description: "The first day's price." }),
     add_ons: z.array(AddOnSchema).openapi({
       description:
-        "The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0430-add-ons.md); " +
+        "The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0431-add-ons.md); " +
         "none for a demo or a move. With add_ons, the starts are for the visit with those asked.",
     }),
     change_notice_hours: z.number().int().openapi({

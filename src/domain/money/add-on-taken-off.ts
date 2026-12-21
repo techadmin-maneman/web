@@ -1,4 +1,4 @@
-// An add-on the technician takes off their visit under way (docs/decisions/0430-add-ons.md): it stops standing, and
+// An add-on the technician takes off their visit under way (docs/decisions/0431-add-ons.md): it stops standing, and
 // its money goes back by itself. A link not yet paid closes, at Razorpay too; one paid is refunded in full; one booked
 // and paid with the visit gives back its own part of that payment. Each refund carries a receipt of its own, so a tap
 // sent again gives nothing back twice (docs/decisions/0100-a-refund-is-made-once.md); one Razorpay refuses, or will

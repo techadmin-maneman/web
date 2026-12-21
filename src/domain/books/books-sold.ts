@@ -1,5 +1,5 @@
 // What a visit was sold for, for its invoice in Books (src/domain/books/books-invoices.ts): the visit's own line, and
-// each add-on's, named, at the GST held with its price (docs/decisions/0430-add-ons.md).
+// each add-on's, named, at the GST held with its price (docs/decisions/0431-add-ons.md).
 
 import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { ADD_ON_GST } from "../../config/gst.ts";

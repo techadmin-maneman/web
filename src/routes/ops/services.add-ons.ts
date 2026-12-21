@@ -1,4 +1,4 @@
-// Add-ons, behind Access (docs/decisions/0430-add-ons.md): one added with its first price, one changed, and how long one
+// Add-ons, behind Access (docs/decisions/0431-add-ons.md): one added with its first price, one changed, and how long one
 // adds to a service where that differs. Later prices are the price book's (./prices.ts). Each change is audited with it,
 // and answers with every service and add-on as they now stand, as Settings · Services and fees reads them (./services.ts).
 

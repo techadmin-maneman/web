@@ -1,4 +1,4 @@
-// Add-ons ticked onto a visit booked from the console (docs/decisions/0430-add-ons.md): each offered under the kind of
+// Add-ons ticked onto a visit booked from the console (docs/decisions/0431-add-ons.md): each offered under the kind of
 // visit where it has a price and minutes, a tick each, 8 px apart as the kit's list of ticks; those ticked ask the
 // times again for the longer visit and add their prices to the link, free where the visit is. Never offered with a demo. The API is answered from here; each reply is held to
 // docs/openapi-ops.json.

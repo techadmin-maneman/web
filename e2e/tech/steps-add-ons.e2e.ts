@@ -1,4 +1,4 @@
-// Add-ons added on the day (docs/decisions/0430-add-ons.md), as a demo is changed into a service: one row under All
+// Add-ons added on the day (docs/decisions/0431-add-ons.md), as a demo is changed into a service: one row under All
 // steps opens the list of those the visit may take, then a sheet with what the chosen one takes and costs; those on
 // the visit say where each stands, with Resend while a link is out and Remove, asked once.
 

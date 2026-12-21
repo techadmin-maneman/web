@@ -1,5 +1,5 @@
 // An add-on the technician added at a visit under way, as the client agrees to it in their app
-// (src/domain/money/add-on-links.ts, src/routes/client/add-ons.ts, docs/decisions/0430-add-ons.md): what Home asks, the
+// (src/domain/money/add-on-links.ts, src/routes/client/add-ons.ts, docs/decisions/0431-add-ons.md): what Home asks, the
 // agreement written with the add-on's own payment link beside the visit's, the link asked of Razorpay at once or by the
 // cron, and the agreements refused. Run with two add-ons, dye and Scalp care.
 // NOW is Monday 21 September 2026, 12 noon in India. Every name, number and price here is made up.

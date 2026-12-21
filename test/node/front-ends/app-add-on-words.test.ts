@@ -1,4 +1,4 @@
-// What Home says of an add-on the technician added (apps/app/src/content/home.ts, docs/decisions/0430-add-ons.md): its
+// What Home says of an add-on the technician added (apps/app/src/content/home.ts, docs/decisions/0431-add-ons.md): its
 // length in the words the line on a changed demo uses beside it.
 
 import { describe, expect, it } from "vitest";

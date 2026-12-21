@@ -68,7 +68,7 @@ export const ClientFitApprovalSchema = z
     add_ons: z.array(z.object({ code: z.string(), name: z.string(), price: FitPriceSchema }).strict()).openapi({
       description:
         "The add-ons booked with the visit, each at its own price, which `price` holds " +
-        "(docs/decisions/0430-add-ons.md).",
+        "(docs/decisions/0431-add-ons.md).",
     }),
     code: z.union([z.string(), z.null()]).openapi({ description: "The discount code on the visit; null for none." }),
   })

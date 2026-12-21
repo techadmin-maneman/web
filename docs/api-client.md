@@ -7412,7 +7412,7 @@ Request body:
         "pattern": "^[a-z][a-z0-9_]*$"
       },
       "maxItems": 20,
-      "description": "The add-ons with the visit, by code (docs/decisions/0430-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move."
+      "description": "The add-ons with the visit, by code (docs/decisions/0431-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move."
     }
   },
   "required": [
@@ -10960,7 +10960,7 @@ Request body:
                     ],
                     "additionalProperties": false
                   },
-                  "description": "The add-ons offered with it (docs/decisions/0430-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit."
+                  "description": "The add-ons offered with it (docs/decisions/0431-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit."
                 }
               },
               "required": [
@@ -11415,7 +11415,7 @@ Request body:
       "items": {
         "type": "string"
       },
-      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md)."
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -11974,7 +11974,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0430-add-ons.md)."
+      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md)."
     },
     "code": {
       "anyOf": [
@@ -12426,7 +12426,7 @@ Request body:
       "items": {
         "$ref": "#/components/schemas/AddOn"
       },
-      "description": "The add-ons on offer with it, at their prices tomorrow (docs/decisions/0430-add-ons.md); none for a demo, or while none has a price and minutes."
+      "description": "The add-ons on offer with it, at their prices tomorrow (docs/decisions/0431-add-ons.md); none for a demo, or while none has a price and minutes."
     }
   },
   "required": [
@@ -13787,7 +13787,7 @@ Request body:
       "items": {
         "type": "string"
       },
-      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0430-add-ons.md)."
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -16727,7 +16727,7 @@ Request body:
       "items": {
         "$ref": "#/components/schemas/AddOn"
       },
-      "description": "The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0430-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked."
+      "description": "The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0431-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked."
     },
     "change_notice_hours": {
       "type": "integer",
@@ -17140,7 +17140,7 @@ Request body:
       "items": {
         "$ref": "#/components/schemas/AddOn"
       },
-      "description": "The add-ons held with it (docs/decisions/0430-add-ons.md), each its part of service.minutes and price, which are the whole."
+      "description": "The add-ons held with it (docs/decisions/0431-add-ons.md), each its part of service.minutes and price, which are the whole."
     }
   },
   "required": [

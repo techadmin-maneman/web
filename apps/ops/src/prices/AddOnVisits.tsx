@@ -1,4 +1,4 @@
-// An add-on's "Different for" (docs/decisions/0430-add-ons.md): the services whose price or length for it are their own,
+// An add-on's "Different for" (docs/decisions/0431-add-ons.md): the services whose price or length for it are their own,
 // each on one row as it reads to a client booking it, and a service added to them from the panel's head. A service's
 // own price is the price book's `add_on:<code>:<kind>` under its tier, dated as every price is (./PriceRow.tsx).
 

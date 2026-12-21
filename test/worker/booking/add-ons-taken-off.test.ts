@@ -1,5 +1,5 @@
 // An add-on the technician takes off their visit under way (src/domain/money/add-on-taken-off.ts,
-// src/routes/tech/jobs.add-ons.ts, docs/decisions/0430-add-ons.md): not yet agreed, it simply goes; its link not yet
+// src/routes/tech/jobs.add-ons.ts, docs/decisions/0431-add-ons.md): not yet agreed, it simply goes; its link not yet
 // paid closes, at Razorpay too; paid by its link, or booked and paid with the visit, its money goes back in full, once.
 // A visit closed as one that couldn't be serviced takes its add-ons with it (src/domain/money/visit-given-back.ts).
 // Run with two add-ons, dye and Scalp care. NOW is Monday 21 September 2026, 12 noon in India. Every name, number and

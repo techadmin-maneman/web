@@ -7048,7 +7048,7 @@ export interface components {
             client_alerts: components["schemas"]["TechnicianClientAlert"][];
             /** @description The patch the client wears that we did not supply, as last recorded, for the close to start from (docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day before the visit. */
             current_patch: components["schemas"]["PatchSeen"] | null;
-            /** @description At a service visit, for the close to start from (ADR 0428); null at any other, and while locked. */
+            /** @description At a service visit, for the close to start from (ADR 0429); null at any other, and while locked. */
             service_every: components["schemas"]["ServiceEvery"] | null;
             handoff: components["schemas"]["Handoff"];
             /** @description How many of the client's visits closed before this one, as Client history lists them, and when the first was. Null until the day before the visit. */
@@ -7697,7 +7697,7 @@ export interface components {
             /** @description An alert every technician reads before they start, kept on the client until ops take it off. */
             client_alert?: string;
             current_patch?: components["schemas"]["PatchSeen"] & unknown;
-            /** @description At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0428-a-clients-own-service-interval.md). Kept only from a service visit's close. */
+            /** @description At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0429-a-clients-own-service-interval.md). Kept only from a service visit's close. */
             service_every_days?: number | null;
         } | {
             /** @enum {string} */
@@ -7721,7 +7721,7 @@ export interface components {
             /** @description An alert every technician reads before they start, kept on the client until ops take it off. */
             client_alert?: string;
             current_patch?: components["schemas"]["PatchSeen"] & unknown;
-            /** @description At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0428-a-clients-own-service-interval.md). Kept only from a service visit's close. */
+            /** @description At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0429-a-clients-own-service-interval.md). Kept only from a service visit's close. */
             service_every_days?: number | null;
         };
         TechnicianUpdate: {

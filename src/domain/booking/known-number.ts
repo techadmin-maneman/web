@@ -132,7 +132,7 @@ export async function answerKnownNumber(
   if (held !== null && request.startsAt?.getTime() === held.startsAt.getTime()) {
     if (held.addOns === addOnsKey(request.addOns ?? [])) return askedAgain(form, request, known, held);
     // An add-on added or taken off at the same time: its link is for another price, and the time it holds is the one
-    // asked for, so it is let go first (docs/decisions/0430-add-ons.md).
+    // asked for, so it is let go first (docs/decisions/0431-add-ons.md).
     const stands = await letEarlierGo(form, held.id);
     if (stands !== null) return stands;
     held = null;

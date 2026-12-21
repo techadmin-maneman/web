@@ -1,4 +1,4 @@
-// Two add-ons with a price and minutes, for the tests of booking with them (docs/decisions/0430-add-ons.md): dye, the
+// Two add-ons with a price and minutes, for the tests of booking with them (docs/decisions/0431-add-ons.md): dye, the
 // seeded one, at Rs. 800 and 30 minutes, and a second, "Scalp care", at Rs. 500 and 20 minutes, each with 5% GST in its
 // price and with every kind of visit, priced from before the suite's day. Every name and number here is made up.
 

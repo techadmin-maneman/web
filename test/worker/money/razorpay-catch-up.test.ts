@@ -345,7 +345,7 @@ describe("a one visit's payment link, paid without its webhook", () => {
   const linkRow = () =>
     env.DB.prepare("SELECT razorpay_payment_id, paid_at FROM payment_links WHERE id = 'link-1'").first();
 
-  it("is found for an add-on's own link too, its payment recorded under that link's reference (docs/decisions/0430-add-ons.md)", async () => {
+  it("is found for an add-on's own link too, its payment recorded under that link's reference (docs/decisions/0431-add-ons.md)", async () => {
     await linkSent();
     await env.DB.prepare(
       `INSERT INTO payment_links (id, add_on_appointment_id, add_on, tier, amount, amount_ex_gst, gst_percent,

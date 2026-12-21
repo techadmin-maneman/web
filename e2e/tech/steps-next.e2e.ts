@@ -225,7 +225,7 @@ test("a list refused with every task done opens on its last task, ready to send"
   await expect(stepAction(page)).toBeEnabled();
 });
 
-// A service visit's days to the next service (docs/decisions/0428-a-clients-own-service-interval.md).
+// A service visit's days to the next service (docs/decisions/0429-a-clients-own-service-interval.md).
 test("a service visit closes with its changed days to the next service, and waits on days outside 7 to the most", async ({
   page,
 }) => {

@@ -243,7 +243,7 @@ export const api = {
     client.post("/api/me/own-patch/accept", { query: { wording, ...(price !== null && { price }) } }),
   /**
    * An add-on the technician added at the visit under way, agreed to at the price shown: its payment link goes on
-   * WhatsApp, and none where it is free (docs/decisions/0430-add-ons.md).
+   * WhatsApp, and none where it is free (docs/decisions/0431-add-ons.md).
    */
   agreeToAddOn: (appointment: string, code: string, price: number) =>
     client.post("/api/me/add-ons/{appointment}/{code}/agree", { path: { appointment, code }, query: { price } }),

@@ -200,7 +200,7 @@ describe("a custom order for a client whose first fit is paid", () => {
   });
 
   it("does not count a payment of an add-on's own link as the fit paid", async () => {
-    // A fit a code waived, with dye added at the visit and paid by its own link (docs/decisions/0430-add-ons.md).
+    // A fit a code waived, with dye added at the visit and paid by its own link (docs/decisions/0431-add-ons.md).
     await aPayment({ person_id: PERSON, appointment_id: JOB, razorpay_payment_id: "pay_dye00000001" });
     await aPaymentLink({
       add_on_appointment_id: JOB,

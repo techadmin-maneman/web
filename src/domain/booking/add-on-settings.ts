@@ -1,4 +1,4 @@
-// Add-ons in Settings, Services and fees (docs/decisions/0430-add-ons.md): each one as ops set it, offered or not, and
+// Add-ons in Settings, Services and fees (docs/decisions/0431-add-ons.md): each one as ops set it, offered or not, and
 // the writes that add one with its first price and change it. Every write is audited with it (ADR 0031).
 
 import { STANDARD_TIER } from "../../config/visit-types.ts";

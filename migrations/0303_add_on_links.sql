@@ -1,5 +1,5 @@
--- Migration number: 0302
--- contract: docs/decisions/0430-add-ons.md
+-- Migration number: 0303
+-- contract: docs/decisions/0431-add-ons.md
 -- payment_links made again to hold a link per add-on added at a visit beside the visit's own: nothing points at it.
 -- An add-on's link names its visit apart, so appointment_id stays unique for the deployed Worker's upserts to name.
 -- backfill: each payment_links row once, with its six indexes: a few hundred rows at most.

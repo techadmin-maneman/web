@@ -153,7 +153,7 @@ interface Offered {
 
 /**
  * One of its consumable for each add-on the job holds, agreed to and not taken off, by consumable
- * (docs/decisions/0430-add-ons.md): expected of the job as its service's own use is, `job` the placeholder of its ID.
+ * (docs/decisions/0431-add-ons.md): expected of the job as its service's own use is, `job` the placeholder of its ID.
  */
 export const addOnUse = (job: string): string => `SELECT o.consumable AS code, COUNT(*) AS quantity
   FROM appointment_add_ons d JOIN add_ons o ON o.code = d.add_on

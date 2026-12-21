@@ -77,7 +77,7 @@ export const SENSITIVE_PATHS = [
   "src/domain/visits/demo-becomes-service",
   "src/routes/client/own-patch",
   // An add-on to a visit, such as dye: its price, booked with the visit or added there, agreed to and paid by a link of
-  // its own, and given back when taken off (docs/decisions/0430-add-ons.md)
+  // its own, and given back when taken off (docs/decisions/0431-add-ons.md)
   "src/routes/tech/jobs.add-ons",
   "src/routes/client/add-ons",
   "src/routes/ops/services.add-ons",

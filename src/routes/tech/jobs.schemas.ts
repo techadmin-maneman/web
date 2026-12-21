@@ -270,7 +270,7 @@ export const JobDetailSchema = JobSummarySchema.extend({
       "before the visit.",
   }),
   service_every: z.union([ServiceEverySchema, z.null()]).openapi({
-    description: "At a service visit, for the close to start from (ADR 0428); null at any other, and while locked.",
+    description: "At a service visit, for the close to start from (ADR 0429); null at any other, and while locked.",
   }),
   handoff: HandoffSchema,
   client_visits: z

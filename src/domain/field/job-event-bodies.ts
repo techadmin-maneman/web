@@ -202,7 +202,7 @@ const CLOSE_NOTES = {
     .openapi({
       description:
         "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed " +
-        "them; null to follow their package again (docs/decisions/0428-a-clients-own-service-interval.md). Kept " +
+        "them; null to follow their package again (docs/decisions/0429-a-clients-own-service-interval.md). Kept " +
         "only from a service visit's close.",
     }),
 };

@@ -31,7 +31,7 @@ type WindowOption = (typeof consultation.windows)[number];
 const PRICE_TO_COME = 120_000;
 
 /**
- * The add-ons on offer with a service of their own patch (docs/decisions/0430-add-ons.md), those ticked onto it by
+ * The add-ons on offer with a service of their own patch (docs/decisions/0431-add-ons.md), those ticked onto it by
  * code, and ticking one.
  */
 export interface AddOnTicks {

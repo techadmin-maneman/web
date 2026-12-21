@@ -1,4 +1,4 @@
-// Add-ons ticked onto a visit as the client books it in the app (docs/decisions/0430-add-ons.md), for the client of
+// Add-ons ticked onto a visit as the client books it in the app (docs/decisions/0431-add-ons.md), for the client of
 // e2e/app/booker.ts against the local mm-api, Razorpay faked: each offered under the visit chosen with its minutes and
 // price, those ticked asked for with the days and the hold, and each priced on its own line at the review. The local
 // database prices no add-on, so Home's services and the days are answered with two, and the hold faked.

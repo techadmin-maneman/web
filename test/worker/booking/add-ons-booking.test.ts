@@ -1,4 +1,4 @@
-// Add-ons chosen with a visit in the app (docs/decisions/0430-add-ons.md): offered only once each has a price and
+// Add-ons chosen with a visit in the app (docs/decisions/0431-add-ons.md): offered only once each has a price and
 // minutes, they grow the time held by their minutes and the amount by their prices, and a credit that pays for the visit
 // pays for them too. Dye and a second add-on throughout. NOW is Monday 21 September 2026, 12 noon in India. Every name
 // and number here is made up.
