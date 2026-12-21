@@ -73,12 +73,12 @@ export function GooglePanel({ read, channels }: { read: Marketing; channels: rea
 
 /**
  * Meta's picture as the read keeps it, a data: address, shown by a blob: one: the console's policy lets images come
- * from blob: and not data:, so nothing else may slip in by one.
+ * from blob: and not data:, so nothing else may slip in by one. Only the kinds the read keeps: an SVG can carry a script.
  */
 function usePicture(data: string | null): string | null {
   const [blob, setBlob] = useState<string | null>(null);
   useEffect(() => {
-    const parts = data === null ? null : /^data:(image\/[a-z+]+);base64,([A-Za-z0-9+/=]+)$/.exec(data);
+    const parts = data === null ? null : /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(data);
     const [, type, base64] = parts ?? [];
     if (type === undefined || base64 === undefined) {
       setBlob(null);

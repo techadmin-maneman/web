@@ -313,6 +313,14 @@ test("says what holds each Google campaign and Meta ad back, against the limits 
   await expect(meta.locator("img").first()).toHaveAttribute("src", /^blob:/);
 });
 
+test("shows no picture the read did not keep as one, an SVG among them", async ({ page }) => {
+  const svg = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')}`;
+  await open(page, { ...READ, meta_ads: READ.meta_ads.map((ad) => ({ ...ad, picture: svg })) });
+  const meta = page.getByRole("region", { name: copy.meta.title });
+  await expect(meta.getByRole("row").filter({ hasText: REEL })).toBeVisible();
+  await expect(meta.locator("img")).toHaveCount(0);
+});
+
 test("edges an ad's empty picture so it shows on the dark theme as on the light", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("mm-ops-theme", "dark");
