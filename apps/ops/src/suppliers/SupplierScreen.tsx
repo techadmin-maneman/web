@@ -144,9 +144,9 @@ function useHistory(supplierId: string) {
   const readsClaims = access.mayCall("GET /api/supplier-claims");
   const loadOrders = useCallback(() => purchasingApi.orders(supplierId), [supplierId]);
   const loadClaims = useCallback(() => purchasingApi.claims(supplierId), [supplierId]);
-  const [orders, retryOrders] = useLoad(loadOrders, `orders ${supplierId}`);
+  const [orders, retryOrders, , rereadOrders] = useLoad(loadOrders, `orders ${supplierId}`);
   const [claims, retryClaims] = useLoad(loadClaims, `claims ${supplierId}`);
-  return { readsOrders, readsClaims, orders, retryOrders, claims, retryClaims };
+  return { readsOrders, readsClaims, orders, retryOrders, rereadOrders, claims, retryClaims };
 }
 
 /** The tab open: its items, or its orders or claims as Purchasing lists them, without a Supplier column. */
@@ -177,8 +177,13 @@ function TabBody(props: PageProps & { history: ReturnType<typeof useHistory> }) 
   return <SupplierItems supplier={props.supplier} suppliers={props.suppliers} onSaved={props.onSaved} />;
 }
 
-function SupplierPage({ supplier, suppliers, tab, onSaved }: PageProps) {
+function SupplierPage({ supplier, suppliers, tab, onSaved: setSuppliers }: PageProps) {
   const history = useHistory(supplier.id);
+  // New order drafts from the orders read's own list of this supplier's items: it is read again as they change.
+  const onSaved = (next: Suppliers) => {
+    setSuppliers(next);
+    void history.rereadOrders();
+  };
   const [scores] = useLoad(loadScores);
   const readsScores = useAccess().mayCall("GET /api/supplier-scorecard");
   const tabs = SUPPLIER_TABS.filter(

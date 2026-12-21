@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, changedBy, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
@@ -344,6 +344,46 @@ test("drafts a new order from a supplier's page with that supplier chosen", asyn
   await draft.getByRole("button", { name: purchasing.draft.send }).click();
   // The supplier's orders are read again: the tab counts the new one.
   await expect(page.getByRole("link", { name: /^Orders\s?1$/ })).toBeVisible();
+});
+
+test("drafts at the price an item was just given on the supplier's page", async ({ page }) => {
+  const unpriced = { ...LUMINA, items: LUMINA.items.map((each) => ({ ...each, unit_price: null })) };
+  const ordersOf = (items: OpsReply<"/api/purchase-orders">["suppliers"][number]["items"]) =>
+    ({
+      orders: [],
+      suppliers: [{ id: LUMINA_ID, name: "Lumina Hair Co", currency: "USD", payment_terms_days: 30, items }],
+      consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
+      second_approval_above_rupees: 0,
+      acts_at: null,
+      more: false,
+      delivery_places: [
+        { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
+      ],
+      receipt_checks: [],
+      letterhead: null,
+    }) satisfies OpsReply<"/api/purchase-orders">;
+  const orders = keeping(ordersOf(unpriced.items));
+  await open(page, {
+    "GET /api/suppliers": json({ ...BOOK, suppliers: [unpriced] }),
+    "GET /api/purchase-orders": orders.read,
+    "POST /api/suppliers/{id}/items": orders.to(ordersOf(LUMINA.items), json(BOOK)),
+  });
+  await pageOf(page);
+  await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
+  const item = page.getByRole("dialog", { name: "Solvent (500 ml)" });
+  const label = copy.item.rows.price("bottle", false);
+  await item.getByRole("button", { name: `${EDITING.change} ${label}` }).click();
+  await item.getByRole("textbox", { name: label }).fill("12.5");
+  await item.getByRole("textbox", { name: label }).press("Enter");
+  await expect(item.getByText(copy.item.notSet)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(item).toHaveCount(0);
+
+  await page.getByRole("button", { name: purchasing.draft.title }).click();
+  const draft = page.getByRole("dialog", { name: purchasing.draft.title });
+  await expect(draft.getByLabel(purchasing.draft.supplier)).toHaveValue(LUMINA_ID);
+  await expect(draft.getByText(purchasing.draft.noItems)).toHaveCount(0);
+  await expect(draft.getByText(purchasing.draft.noPrice, { exact: true })).toHaveCount(0);
 });
 
 test("keeps a supplier that lists nothing chosen in New order, and says so", async ({ page }) => {
