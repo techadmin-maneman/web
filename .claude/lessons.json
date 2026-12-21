@@ -3731,6 +3731,100 @@
    "added": "2026-12-21",
    "ref": "test/dom/contract-fetch.ts",
    "automate": "test"
+  },
+  {
+   "id": "M371",
+   "class": "a move of a record that another record pins",
+   "triggers": [
+    "api",
+    "write",
+    "data",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a field that moves a record (a purchase order's delivery place) must refuse records something else pins to where they are (a custom-order line), in the route and on screen",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "test/worker/purchasing/custom-orders.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M372",
+   "class": "a write that trusts a read made before it",
+   "triggers": [
+    "write",
+    "data",
+    "async",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a batch that acts on a value it read earlier (the order's place) re-checks that value in its last UPDATE, so a change in between fails the batch (racedBy from test/worker/booking/raced-db.ts)",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "test/worker/purchasing/receipts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M373",
+   "class": "costs shown past their reach",
+   "triggers": [
+    "api",
+    "money",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a read widened to city logins drops cost figures (landed, unit prices) for them, as readsCosts does elsewhere; test a city login's answer has them null",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "test/worker/purchasing/receipts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M374",
+   "class": "a screen showing a stale read after a sibling write",
+   "triggers": [
+    "data",
+    "form",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a page holding two reads of related data (supplier items and the orders drawn from them) rereads the other after a write to one, so New order drafts at the price just set",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/suppliers.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M375",
+   "class": "a refusal with no words",
+   "triggers": [
+    "api",
+    "copy",
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "every new refusal a route can give (a place an order awaits cannot close) has its own words on the screen that sends it, read from the code and field; test the words appear",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/stock.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M376",
+   "class": "a link to an item that opens it out of view",
+   "triggers": [
+    "nav",
+    "focus",
+    "scroll",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a #hash link that opens an item in a long list scrolls it into view and focuses it (role group, aria-label, tabIndex -1, useFocusOnMount); test at 390 that it is focused and in the viewport",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/supplier-claims.e2e.ts",
+   "automate": "test"
   }
  ]
 }
