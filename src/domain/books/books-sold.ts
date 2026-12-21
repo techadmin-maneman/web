@@ -5,11 +5,12 @@ import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.t
 import { ADD_ON_GST } from "../../config/gst.ts";
 import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
-import { amountOff, discounted } from "../../policy/discount-codes.ts";
+import { discounted } from "../../policy/discount-codes.ts";
 import type { SoldVisit } from "../../policy/prepayment.ts";
 import type { BooksAddOnLine, BooksGst, NewBooksInvoice } from "../../providers/books/index.ts";
 import { addOnsOwedWithFit } from "../booking/add-ons.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
+import { paidWithBooking } from "../money/add-on-refunds.ts";
 import { codeOnVisit, priceAfterCode } from "../money/discount-code-uses.ts";
 import type { Price } from "../money/price-book.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
@@ -74,10 +75,9 @@ export async function addOnsToInvoice(
   return results.map((row) => {
     const booked = row.added_from === "booking";
     const price = withFit.get(row.code) ?? row;
-    const terms = booked && code?.terms.kind === "percent" && price.amount > 0 ? code.terms : null;
     return {
       name: row.name,
-      amount: terms === null ? price.amount : discounted(price, amountOff(terms, price.amount_ex_gst)).amount,
+      amount: booked ? paidWithBooking(price, code).amount : price.amount,
       gst_percent: price.gst_percent,
       withVisit: booked,
     };

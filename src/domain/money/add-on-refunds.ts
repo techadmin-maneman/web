@@ -5,9 +5,12 @@
 
 import { rupees } from "@maneman/web-kit/money";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
+import { amountOff, discounted } from "../../policy/discount-codes.ts";
 import { addOnsFallAway } from "../booking/add-ons.ts";
 import { paymentsTab } from "../platform/alerts.ts";
+import type { VisitCode } from "./discount-code-uses.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
+import type { Price } from "./price-book.ts";
 import { GIVEN_BACK } from "./payment-refunds.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
 
@@ -16,6 +19,17 @@ export interface Taken {
   readonly id: string;
   readonly razorpayPaymentId: string;
   readonly left: number;
+}
+
+/**
+ * What an add-on booked with its visit was paid for, GST included: its price less the share a discount code in percent
+ * took, as the code took it off the whole; one of a fixed amount came off the whole once, so takes nothing of it.
+ * `price` is as booked, or on a consultation and fit as owed with the fit.
+ */
+export function paidWithBooking(price: Price, code: VisitCode | null): Price {
+  return code?.terms.kind === "percent" && price.amount > 0
+    ? discounted(price, amountOff(code.terms, price.amount_ex_gst))
+    : price;
 }
 
 export const TAKEN_COLUMNS = `p.id, p.razorpay_payment_id AS razorpayPaymentId, p.amount - ${GIVEN_BACK} AS left`;

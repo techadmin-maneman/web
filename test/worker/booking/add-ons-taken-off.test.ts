@@ -144,6 +144,54 @@ describe("an add-on taken off", () => {
     expect(payments.made.refunds).toEqual([{ paymentId: visit.razorpay_payment_id, amount: SCALP.price.amount }]);
   });
 
+  it("booked under a code in percent gives back what was paid for it, its share of the code off", async () => {
+    await theVisit();
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+           gst_percent, agreed_at) VALUES (?1, ?2, ?3, 'booking', 30, ?4, ?5, 5, ?3)`,
+      ).bind(JOB, DYE.code, NOW.toISOString(), DYE.price.amount, DYE.price.amount_ex_gst),
+      env.DB.prepare(
+        `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
+           once_per_client, created_by, created_at)
+         VALUES ('TENOFF', 'TENOFF', 'percent', 10, 1, 1, 1, 0, 'ops@example.test', ?1)`,
+      ).bind(NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+         VALUES ('u1', 'TENOFF', ?1, ?2, 'technician', ?3, ?4)`,
+      ).bind(PERSON, JOB, IMRAN, NOW.toISOString()),
+    ]);
+    const visit = await aPayment({ appointment_id: JOB, person_id: PERSON, amount: 270_000 + 72_000 });
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    // 10% off Rs. 761.90 before GST is Rs. 76; Rs. 685.90 with 5% GST comes to Rs. 720.
+    expect(payments.made.refunds).toEqual([{ paymentId: visit.razorpay_payment_id, amount: 72_000 }]);
+  });
+
+  it("booked with a consultation and fit gives back what the fit's payment took for it, at the hair system chosen", async () => {
+    job = await working("first_fit", { payments });
+    await addOnsSet(NOW);
+    await job.workTo("checklist");
+    await env.DB.batch([
+      env.DB.prepare("UPDATE appointments SET tier = 'standard', one_visit = 'booked' WHERE id = ?1").bind(JOB),
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+         VALUES ('first_fit', 'natural', 'Mane Man Natural', 120, 1, 'ops@example.test', ?1)`,
+      ).bind(NOW.toISOString()),
+      env.DB.prepare(
+        `INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, valid_from)
+         VALUES ('add_on:dye:first_fit', 'natural', 100000, 5, '2026-01-01')`,
+      ),
+      env.DB.prepare(
+        `INSERT INTO fit_approvals (appointment_id, tier, state, asks, asked_at, paid_at, updated_at)
+         VALUES (?1, 'natural', 'paid', 1, ?2, ?2, ?2)`,
+      ).bind(JOB, NOW.toISOString()),
+    ]);
+    await booked(DYE.code, DYE.price.amount);
+    const fit = await aPayment({ appointment_id: JOB, person_id: PERSON, amount: 4_000_000 + 105_000 });
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect(payments.made.refunds).toEqual([{ paymentId: fit.razorpay_payment_id, amount: 105_000 }]);
+  });
+
   it("booked on a credit gives nothing back", async () => {
     await theVisit();
     await aHold({ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, use_credit: 1 });
