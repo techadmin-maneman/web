@@ -2,7 +2,7 @@
 // on their page or by the technician at a service visit's close. Whether they may be those days is
 // src/policy/packages.ts's to say (`SERVICE_EVERY_DAYS`).
 
-import { SERVICE_EVERY_DAYS } from "../../policy/packages.ts";
+import { SERVICE_EVERY_DAYS, serviceEveryMost } from "../../policy/packages.ts";
 import { everyDaysSql } from "../booking/packages.ts";
 import { auditStatementWhen, type AuditEntry, type Written } from "../platform/audit.ts";
 
@@ -32,18 +32,24 @@ export function serviceIntervalStatements(
   ];
 }
 
-/** Their own days, null to follow their package, and their package's days. */
+/** Their own days, null to follow their package, their package's days, and the most their own may be. */
 export interface ServiceIntervalOf {
   readonly own: number | null;
   readonly package: number;
+  readonly most: number;
 }
 
-export async function serviceIntervalOf(db: D1Database, personId: string): Promise<ServiceIntervalOf> {
+/** `horizon`: how far ahead clients may book (src/policy/next-visit.ts), which their own days never pass. */
+export async function serviceIntervalOf(db: D1Database, personId: string, horizon: number): Promise<ServiceIntervalOf> {
   const row = await db
     .prepare(
       `SELECT p.service_every_days AS own, ${everyDaysSql("p.package", "NULL")} AS package FROM people p WHERE p.id = ?1`,
     )
     .bind(personId)
     .first<{ own: number | null; package: number }>();
-  return { own: row?.own ?? null, package: row?.package ?? SERVICE_EVERY_DAYS.start };
+  return {
+    own: row?.own ?? null,
+    package: row?.package ?? SERVICE_EVERY_DAYS.start,
+    most: serviceEveryMost(horizon),
+  };
 }

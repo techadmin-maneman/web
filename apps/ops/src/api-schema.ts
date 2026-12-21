@@ -36122,10 +36122,12 @@ export interface components {
             next_service_on: string | null;
         };
         ServiceEvery: {
-            /** @description Their own days between service visits, 7 to 90; null to follow their package. */
+            /** @description Their own days between service visits, 7 to most; null to follow their package. */
             own: number | null;
             /** @description Their package's days, which they follow while own is null. */
             package: number;
+            /** @description The most their own may be: 90, or how far ahead clients may book. */
+            most: number;
         };
         CreditOrigin: {
             /**
@@ -42701,7 +42703,7 @@ export interface components {
             birth_year: number | null;
         };
         ClientServiceEvery: {
-            /** @description Their own days between service visits, 7 to 90; null to follow their package. */
+            /** @description Their own days between service visits, 7 to most; null to follow their package. */
             days: number | null;
         };
         SecondNumber: {

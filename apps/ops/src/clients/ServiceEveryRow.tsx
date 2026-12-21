@@ -22,7 +22,8 @@ export function ServiceEveryRow(props: {
 }) {
   const { clientId, every, onSaved } = props;
   const mayChange = useAccess().mayCall("POST /api/clients/{id}/service-every");
-  const range = copy.range(SERVICE_EVERY_DAYS.min, SERVICE_EVERY_DAYS.max);
+  const limits = { min: SERVICE_EVERY_DAYS.min, max: every.most };
+  const range = copy.range(limits.min, limits.max);
   return (
     <div className={styles.serviceEvery}>
       <EditableRow<string>
@@ -34,7 +35,7 @@ export function ServiceEveryRow(props: {
         unit={copy.unit}
         start={() => (every.own === null ? "" : String(every.own))}
         save={async (typed) => {
-          const days = wholeOf(typed, SERVICE_EVERY_DAYS);
+          const days = wholeOf(typed, limits);
           if (days === "invalid") return range;
           if (days === every.own) return null;
           const answer = await clientsApi.setServiceEvery(clientId, days);

@@ -26,7 +26,7 @@ export const RECORD = {
     choices: ["Gurgaon", "Delhi", "Noida"],
   },
   birth_year: 1984,
-  service_every: { own: null, package: 30 },
+  service_every: { own: null, package: 30, most: 45 },
   ...CLIENT,
   current_patch: null,
   stage: "active",

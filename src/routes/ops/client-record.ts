@@ -355,7 +355,8 @@ export function registerOpsClientRecord(app: App): void {
     }
 
     const sheet = jobSheet(db);
-    const next = opsInputs(c).then((inputs) => nextVisitFacts(db, id, now, inputs.nextVisitDays));
+    const inputs = opsInputs(c);
+    const next = inputs.then((set) => nextVisitFacts(db, id, now, set.nextVisitDays));
     const onPackage = packageOfRecord(db, id, indiaDate(now));
     const extras = Promise.all([
       creditOrigins(db, id, now),
@@ -364,12 +365,12 @@ export function registerOpsClientRecord(app: App): void {
       leadSince(db, id),
       isNotAClient(db, id),
       numbersBeside(db, id),
-      Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
+      Promise.all([currentPatchOf(db, id), inputs]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
       cityOfClient(db, id),
       isLead(db, id),
       routeReach(c).then((reach) => numberStanding(db, id, reach)),
     ]);
-    const everyAsked = serviceIntervalOf(db, id);
+    const everyAsked = inputs.then((set) => serviceIntervalOf(db, id, set.nextVisitDays.horizon));
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
       creditBalance(db, id, now),

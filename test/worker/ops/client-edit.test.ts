@@ -9,6 +9,7 @@ import { aChat, aChatMessage, aLead, anAddress, aPayment, aPerson, aRefund, aVis
 import { AT, writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, fakeQueue, markDatabase, NOW, request } from "../helpers.ts";
 import { enforce, holdRole, listStaff, opsAs, person, post } from "./staff-fixtures.ts";
+import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 
 const ARJUN = "11111111-1111-4111-8111-111111111111";
 const ARJUNS_OTHER = "11111111-1111-4111-8111-111111111112";
@@ -198,25 +199,37 @@ describe("POST /api/clients/{id}/service-every", () => {
   const onRecord = async () =>
     (await (await request(ops, `/api/clients/${ARJUN}`)).json<{ service_every: unknown }>()).service_every;
 
+  const HORIZON = NEXT_VISIT_DAYS.horizon;
+
   it("sets their own days, for their page to read, with an audit entry of who set them", async () => {
-    expect(await onRecord()).toEqual({ own: null, package: 30 });
+    expect(await onRecord()).toEqual({ own: null, package: 30, most: HORIZON });
     const response = await setDays(15);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ own: 15, package: 30 });
-    expect(await onRecord()).toEqual({ own: 15, package: 30 });
+    expect(await response.json()).toEqual({ own: 15, package: 30, most: HORIZON });
+    expect(await onRecord()).toEqual({ own: 15, package: 30, most: HORIZON });
     const [entry] = await audited("client.service_every");
     expect(entry).toMatchObject({ actor: "ops@localhost", subject_kind: "person", subject_id: ARJUN });
   });
 
-  it("takes 7 to 90 days, and refuses any other by its name", async () => {
-    for (const days of [7, 90]) expect((await setDays(days)).status, String(days)).toBe(200);
-    for (const days of [6, 91, 0, -15]) {
-      const refused = await setDays(days);
-      expect(refused.status, String(days)).toBe(400);
-      expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["days"] } });
-    }
+  const refusedDays = async (days: unknown) => {
+    const refused = await setDays(days);
+    expect(refused.status, String(days)).toBe(400);
+    expect(await refused.json()).toMatchObject({ error: { code: "invalid_request", fields: ["days"] } });
+  };
+
+  it("takes 7 days to as far ahead as clients may book, and refuses any other by its name", async () => {
+    for (const days of [7, HORIZON]) expect((await setDays(days)).status, String(days)).toBe(200);
+    for (const days of [6, HORIZON + 1, 0, -15]) await refusedDays(days);
     for (const days of [15.5, "15"]) expect((await setDays(days)).status, String(days)).toBe(400);
-    expect(await onRecord()).toEqual({ own: 90, package: 30 });
+    expect(await onRecord()).toEqual({ own: HORIZON, package: 30, most: HORIZON });
+  });
+
+  it("takes no more than 90 days, however far ahead clients may book", async () => {
+    const far = await post(ops, "/api/settings/booking_days", { value: { ...NEXT_VISIT_DAYS, horizon: 90 } });
+    expect(far.status).toBe(200);
+    expect((await setDays(90)).status).toBe(200);
+    await refusedDays(91);
+    expect(await onRecord()).toEqual({ own: 90, package: 30, most: 90 });
   });
 
   it("follows the package again when emptied, and writes nothing where it is the same", async () => {
@@ -224,7 +237,7 @@ describe("POST /api/clients/{id}/service-every", () => {
     await setDays(15);
     expect(await audited("client.service_every")).toHaveLength(1);
     expect((await setDays(null)).status).toBe(200);
-    expect(await onRecord()).toEqual({ own: null, package: 30 });
+    expect(await onRecord()).toEqual({ own: null, package: 30, most: HORIZON });
     expect(await audited("client.service_every")).toHaveLength(2);
   });
 

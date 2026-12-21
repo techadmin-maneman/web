@@ -9,6 +9,7 @@ import { captureLogs, markDatabase, NOW } from "../helpers.ts";
 import { alertAtClose } from "../../../src/domain/clients/client-alerts.ts";
 import { noteAtClose } from "../../../src/domain/clients/handoff-notes.ts";
 import { MINUTE_MS } from "../../../src/lib/durations.ts";
+import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { uuidv7 } from "../../../apps/tech/src/store/uuidv7.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
@@ -230,6 +231,14 @@ describe("what a close leaves on the client's record", () => {
     expect(person).toEqual({ service_every_days: null });
   });
 
+  it("keeps days past how far ahead clients may book to that, so the close still lands", async () => {
+    const job = await working("service");
+    await job.workTo("outcome");
+    expect((await outcome(job, { outcome: "done", service_every_days: 90 })).status).toBe(202);
+    const person = await env.DB.prepare("SELECT service_every_days FROM people WHERE id = ?1").bind(PERSON).first();
+    expect(person).toEqual({ service_every_days: NEXT_VISIT_DAYS.horizon });
+  });
+
   it("refuses days outside 7 to 90", async () => {
     const service = await working("service");
     await service.workTo("outcome");
@@ -251,7 +260,7 @@ describe("the job card", () => {
     const service = await working("service");
     await env.DB.prepare("UPDATE people SET service_every_days = 21 WHERE id = ?1").bind(PERSON).run();
     const card = await (await service.get(`/api/tech/jobs/${JOB}`)).json<{ service_every: unknown }>();
-    expect(card.service_every).toEqual({ own: 21, package: 30 });
+    expect(card.service_every).toEqual({ own: 21, package: 30, most: NEXT_VISIT_DAYS.horizon });
   });
 
   it("carries no days at a visit other than a service visit", async () => {

@@ -17,6 +17,7 @@ import { queueMessage } from "../../http/queue-message.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { closeNotesLand } from "../../policy/in-job-steps.ts";
 import { monthsWorn } from "../../policy/current-patch.ts";
+import { serviceEveryMost } from "../../policy/packages.ts";
 import { isOwnPatch } from "../../policy/own-patch.ts";
 import { type Ctx } from "./jobs.record.ts";
 import { type AcceptedSchema } from "./jobs.schemas.ts";
@@ -57,7 +58,9 @@ export async function keepCloseNotes(
   }
   if (notes.service_every_days !== undefined && job.type === "service") {
     const actor = { kind: "technician", id: technicianId } as const;
-    const days = notes.service_every_days;
+    // An older app may send more than clients can book ahead: the close never fails on it, so it is kept to the most.
+    const most = serviceEveryMost((await opsInputs(c)).nextVisitDays.horizon);
+    const days = notes.service_every_days === null ? null : Math.min(notes.service_every_days, most);
     writes.push(
       ...serviceIntervalStatements(c.env.DB, { ...kept, days, surface: "tech", actor, requestId: c.var.requestId }),
     );

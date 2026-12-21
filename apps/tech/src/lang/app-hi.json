@@ -7,7 +7,6 @@
     "One day more": "एक दिन ज़्यादा",
     "Type the days": "दिन टाइप करें",
     "Set the days to the next service": "अगली सर्विस तक के दिन सही करें",
-    "Between 7 and 90 days.": "7 से 90 दिन के बीच।",
     "Dates": "तारीखें",
     "Choose dates": "तारीखें चुनें",
     "Yesterday": "कल",
@@ -652,6 +651,10 @@
     {
       "match": "^Take (.+) off the visit\\?$",
       "hi": "$1 को विज़िट से हटाएँ?"
+    },
+    {
+      "match": "^(\\d+)\\sto\\s(\\d+)\\sdays\\.$",
+      "hi": "$1 से $2 दिन के बीच।"
     },
     {
       "match": "^(.+)\\. Their package’s usual\\.$",

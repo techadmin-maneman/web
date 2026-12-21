@@ -1,5 +1,6 @@
 // How often a client is serviced, under Next due on their hair patch card
-// (docs/decisions/0428-a-clients-own-service-interval.md): their own days set, refused outside 7 to 90, and taken off so
+// (docs/decisions/0428-a-clients-own-service-interval.md): their own days set, refused outside 7 to as far ahead as
+// clients may book, and taken off so
 // the package's days hold again.
 
 import type { Page, Route } from "@playwright/test";
@@ -16,9 +17,11 @@ import { holding } from "./fixtures/whoami.ts";
 
 const SET: Call = `POST ${RECORD_PATH}/service-every`;
 const PACKAGE_DAYS = RECORD.service_every.package;
+/** As far ahead as clients may book, which their own days never pass. */
+const MOST = RECORD.service_every.most;
 /** Their next service at 15 days from the last, where the package's 30 put it on 21 September. */
 const AT_15 = "2027-09-06";
-const RANGE = copy.range(SERVICE_EVERY_DAYS.min, SERVICE_EVERY_DAYS.max);
+const RANGE = copy.range(SERVICE_EVERY_DAYS.min, MOST);
 const panel = (page: Page) => page.getByRole("region", { name: currentPatch.title, exact: true });
 const change = (page: Page) => panel(page).getByRole("button", { name: `${EDITING.change} ${copy.label}` });
 const dialog = (page: Page) => page.getByRole("dialog", { name: copy.label });
@@ -29,7 +32,7 @@ const open = (page: Page, over: Answers = {}) => openClient(page, `/clients/${CL
 /** The API, following the package until days are sent, which the record then reads back with the day they move. */
 function anApi(sent: unknown[]) {
   let own: number | null = null;
-  const every = () => ({ own, package: PACKAGE_DAYS });
+  const every = () => ({ own, package: PACKAGE_DAYS, most: MOST });
   const next = () => (own === null ? RECORD.our_patch.next_service_on : AT_15);
   return {
     read: (route: Route) =>
@@ -67,7 +70,9 @@ test("sets their own days, read back beside the package's, and takes them off ag
   expect(sent).toEqual([{ days: 15 }, { days: null }]);
 });
 
-test("is refused outside 7 to 90 days, with nothing sent, and says so where no answer came", async ({ page }) => {
+test("is refused outside 7 days to as far ahead as clients may book, with nothing sent, and says so where no answer came", async ({
+  page,
+}) => {
   const sent: unknown[] = [];
   let cut = false;
   const api = anApi(sent);
@@ -76,7 +81,7 @@ test("is refused outside 7 to 90 days, with nothing sent, and says so where no a
     [SET]: (route: Route) => (cut ? route.abort("connectionreset") : api.set(route)),
   });
   await change(page).click();
-  for (const days of ["6", "91", "x"]) {
+  for (const days of ["6", String(MOST + 1), "x"]) {
     await box(page).fill(days);
     await box(page).press("Enter");
     await expect(dialog(page)).toContainText(RANGE);
@@ -92,7 +97,7 @@ test("is refused outside 7 to 90 days, with nothing sent, and says so where no a
 test("only reads for whoever may not change it", async ({ page }) => {
   await open(page, {
     "GET /api/whoami": holding("finance"),
-    [READ_RECORD]: json({ ...RECORD, service_every: { own: 15, package: PACKAGE_DAYS } }),
+    [READ_RECORD]: json({ ...RECORD, service_every: { own: 15, package: PACKAGE_DAYS, most: MOST } }),
   });
   await expect(panel(page)).toContainText(copy.own(15, PACKAGE_DAYS));
   await expect(change(page)).toHaveCount(0);

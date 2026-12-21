@@ -50389,16 +50389,21 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Their own days between service visits, 7 to 90; null to follow their package."
+      "description": "Their own days between service visits, 7 to most; null to follow their package."
     },
     "package": {
       "type": "integer",
       "description": "Their package's days, which they follow while own is null."
+    },
+    "most": {
+      "type": "integer",
+      "description": "The most their own may be: 90, or how far ahead clients may book."
     }
   },
   "required": [
     "own",
-    "package"
+    "package",
+    "most"
   ],
   "additionalProperties": false
 }
@@ -79624,7 +79629,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Their own days between service visits, 7 to 90; null to follow their package."
+      "description": "Their own days between service visits, 7 to most; null to follow their package."
     }
   },
   "required": [

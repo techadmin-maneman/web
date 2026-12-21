@@ -13,6 +13,7 @@ import { serviceIntervalOf, serviceIntervalStatements } from "../../domain/clien
 import { citiesToFind, cityOfClient, isCityToSay, saidCityStatements } from "../../domain/clients/said-city.ts";
 import { actorOf } from "../../http/audit.ts";
 import { queueContactSync } from "../../http/contact-sync.ts";
+import { opsInputs } from "../../http/ops-inputs.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json, PersonNameSchema } from "../../http/openapi.ts";
@@ -20,7 +21,7 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach } from "../../http/staff-access.ts";
 import { failureReason } from "../../log.ts";
 import { isBirthYear } from "../../policy/birth-year.ts";
-import { isServiceEveryDays } from "../../policy/packages.ts";
+import { isServiceEveryDays, serviceEveryMost } from "../../policy/packages.ts";
 import {
   BirthYearSchema,
   CityOfClientSchema,
@@ -268,9 +269,12 @@ function registerAboutThem(app: App): void {
     const change = changeOf(c, c.req.valid("param").id);
     if ((await clientInReach(c, change.personId)) === null) return refuse(c, "not_found");
     const { days } = c.req.valid("json");
-    if (days !== null && !isServiceEveryDays(days)) return refuse(c, "invalid_request", ["days"]);
+    const { horizon } = (await opsInputs(c)).nextVisitDays;
+    if (days !== null && !isServiceEveryDays(days, serviceEveryMost(horizon))) {
+      return refuse(c, "invalid_request", ["days"]);
+    }
     await c.env.DB.batch(serviceIntervalStatements(c.env.DB, { ...change, surface: "ops", days }));
-    return c.json(await serviceIntervalOf(c.env.DB, change.personId), 200);
+    return c.json(await serviceIntervalOf(c.env.DB, change.personId, horizon), 200);
   });
 }
 

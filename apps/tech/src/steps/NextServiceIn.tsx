@@ -21,9 +21,14 @@ type ServiceEvery = NonNullable<Job["service_every"]>;
 /** Their days as the close starts: their own, else their package's. */
 const daysNow = (every: ServiceEvery): number => every.own ?? every.package;
 
+/** The most their days may be. A card kept on the phone may carry none: the package's limit then. */
+const mostOf = (every: ServiceEvery): number => (isServiceEveryDays(every.most) ? every.most : SERVICE_EVERY_DAYS.max);
+
+const isDaysFor = (every: ServiceEvery, days: number): boolean => isServiceEveryDays(days, mostOf(every));
+
 /**
  * What the close sends for the days: nothing where they are as they were, null where they are back to their package's.
- * Days outside 7 to 90 never go: the close waits for them to be put right.
+ * Days outside 7 to the most never go: the close waits for them to be put right.
  */
 function daysToSend(every: ServiceEvery, days: number): number | null | undefined {
   if (days === daysNow(every)) return undefined;
@@ -32,13 +37,13 @@ function daysToSend(every: ServiceEvery, days: number): number | null | undefine
 
 /** The line under the count: the day it falls on, and against what. */
 function lineOf(every: ServiceEvery, days: number, visitDay: string): string {
-  if (!isServiceEveryDays(days)) return copy.outcome.daysBetween;
+  if (!isDaysFor(every, days)) return copy.outcome.daysBetween(SERVICE_EVERY_DAYS.min, mostOf(every));
   const day = daysAfter(visitDay, days);
   if (days !== daysNow(every)) return copy.outcome.wasDays(day, daysNow(every));
   return days === every.package ? copy.outcome.packageUsual(day) : copy.outcome.packageIs(day, every.package);
 }
 
-function Figure({ days, onChange }: { days: number; onChange: (days: number) => void }) {
+function Figure({ days, most, onChange }: { days: number; most: number; onChange: (days: number) => void }) {
   const [typing, setTyping] = useState<string | null>(null);
   const done = () => {
     const typed = Number.parseInt(typing ?? "", 10);
@@ -69,7 +74,7 @@ function Figure({ days, onChange }: { days: number; onChange: (days: number) => 
           className={shared.number}
           inputMode="numeric"
           min={SERVICE_EVERY_DAYS.min}
-          max={SERVICE_EVERY_DAYS.max}
+          max={most}
           value={typing}
           onChange={(event) => {
             setTyping(event.target.value);
@@ -99,7 +104,7 @@ function NextServiceIn({
   const head = useId();
   const visitDay = todayInIndia(new Date(job.starts_at));
   const step = (by: 1 | -1) => {
-    onChange(Math.min(SERVICE_EVERY_DAYS.max, Math.max(SERVICE_EVERY_DAYS.min, days + by)));
+    onChange(Math.min(mostOf(every), Math.max(SERVICE_EVERY_DAYS.min, days + by)));
   };
   return (
     <section aria-labelledby={head}>
@@ -108,7 +113,7 @@ function NextServiceIn({
         <li className={shared.count}>
           <span className={shared.countLabel}>
             {copy.outcome.daysFromNow}
-            <span className={isServiceEveryDays(days) ? shared.countUnit : shared.countOver}>
+            <span className={isDaysFor(every, days) ? shared.countUnit : shared.countOver}>
               {lineOf(every, days, visitDay)}
             </span>
           </span>
@@ -125,7 +130,7 @@ function NextServiceIn({
                 step(-1);
               }}
             />
-            <Figure days={days} onChange={onChange} />
+            <Figure days={days} most={mostOf(every)} onChange={onChange} />
             <IconButton
               edged
               className={consumables.step}
@@ -156,18 +161,18 @@ function daysSent(refused: Queued | null): number | null {
 
 /**
  * The days at a service visit's close: the section to draw, the close's body with them added where changed, and the
- * close held while they are outside 7 to 90. At any other visit, nothing drawn and nothing added.
+ * close held while they are outside 7 to the most. At any other visit, nothing drawn and nothing added.
  */
 export function useNextService(job: Job, refused: Queued | null) {
   const every = job.service_every;
   const [days, setDays] = useState(() => daysSent(refused) ?? (every === null ? 0 : daysNow(every)));
-  const daysWrong = every !== null && !isServiceEveryDays(days);
+  const daysWrong = every !== null && !isDaysFor(every, days);
   const add = (body: OutcomeRequest): OutcomeRequest => {
     const given = every === null ? undefined : daysToSend(every, days);
     return given === undefined ? body : { ...body, service_every_days: given };
   };
   const section = every === null ? null : <NextServiceIn job={job} every={every} days={days} onChange={setDays} />;
-  // Days outside 7 to 90 hold the close until they are put right, and say so above it.
+  // Days outside 7 to the most hold the close until they are put right, and say so above it.
   const held = (ready: boolean, unfinished: string) =>
     daysWrong ? { ready: false, unfinished: copy.outcome.fixDays } : { ready, unfinished };
   return { add, held, section };

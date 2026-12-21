@@ -1073,7 +1073,8 @@ export const steps = localised({
     wasDays: (day: string, days: number) => `${shortDate(day)}. Was ${String(days)} days.`,
     /** "Mon 4 Jan. Their package’s is 30 days.": their own days, not changed. */
     packageIs: (day: string, days: number) => `${shortDate(day)}. Their package’s is ${String(days)} days.`,
-    daysBetween: "Between 7 and 90 days.",
+    /** "7 to 45 days.": as far as clients may book ahead, 90 at most. */
+    daysBetween: (least: number, most: number) => `${String(least)} to ${String(most)} days.`,
     dayFewer: "One day fewer",
     dayMore: "One day more",
     typeDays: "Type the days",

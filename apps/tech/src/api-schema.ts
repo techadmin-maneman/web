@@ -7294,10 +7294,12 @@ export interface components {
          */
         PatchKind: "none" | "mono" | "french_lace" | "silk" | "skin" | "other" | "not_known";
         ServiceEvery: {
-            /** @description Their own days between service visits, 7 to 90; null to follow their package. */
+            /** @description Their own days between service visits, 7 to most; null to follow their package. */
             own: number | null;
             /** @description Their package's days, which they follow while own is null. */
             package: number;
+            /** @description The most their own may be: 90, or how far ahead clients may book. */
+            most: number;
         };
         /** @description The note the last technician left for this visit's; null for none. */
         Handoff: {

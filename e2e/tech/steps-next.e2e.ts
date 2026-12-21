@@ -226,11 +226,11 @@ test("a list refused with every task done opens on its last task, ready to send"
 });
 
 // A service visit's days to the next service (docs/decisions/0428-a-clients-own-service-interval.md).
-test("a service visit closes with its changed days to the next service, and waits on days outside 7 to 90", async ({
+test("a service visit closes with its changed days to the next service, and waits on days outside 7 to the most", async ({
   page,
 }) => {
   const fake = await fakeTech(page);
-  fake.serviceEvery = { own: null, package: 30 };
+  fake.serviceEvery = { own: null, package: 30, most: 45 };
   startedThrough(fake, ...ALL_BEFORE_THE_CLOSE);
   await page.goto(`/jobs/${JOB_ID}/outcome`);
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();
@@ -242,12 +242,14 @@ test("a service visit closes with its changed days to the next service, and wait
   await expect(days).toHaveText("15");
   await expect(page.getByText(/Was\s30\sdays\.$/)).toBeVisible();
 
-  await days.click();
-  await page.getByLabel(steps.outcome.typeDays).fill("5");
-  await page.getByLabel(steps.outcome.typeDays).press("Enter");
-  await expect(page.getByText(steps.outcome.daysBetween)).toBeVisible();
-  await expect(stepAction(page)).toBeDisabled();
-  await expect(page.getByText(steps.outcome.fixDays)).toBeVisible();
+  for (const typed of ["5", "46"]) {
+    await page.getByRole("button", { name: steps.outcome.typeDays }).click();
+    await page.getByLabel(steps.outcome.typeDays).fill(typed);
+    await page.getByLabel(steps.outcome.typeDays).press("Enter");
+    await expect(page.getByText(steps.outcome.daysBetween(7, 45))).toBeVisible();
+    await expect(stepAction(page)).toBeDisabled();
+    await expect(page.getByText(steps.outcome.fixDays)).toBeVisible();
+  }
 
   await page.getByRole("button", { name: steps.outcome.typeDays }).click();
   await page.getByLabel(steps.outcome.typeDays).fill("15");
@@ -258,7 +260,7 @@ test("a service visit closes with its changed days to the next service, and wait
 
 test("a service visit whose days are left as they were sends none", async ({ page }) => {
   const fake = await fakeTech(page);
-  fake.serviceEvery = { own: 21, package: 30 };
+  fake.serviceEvery = { own: 21, package: 30, most: 45 };
   startedThrough(fake, ...ALL_BEFORE_THE_CLOSE);
   await page.goto(`/jobs/${JOB_ID}/outcome`);
   await page.getByRole("radio", { name: steps.outcome.done, exact: true }).click();

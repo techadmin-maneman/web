@@ -233,6 +233,8 @@ export async function jobDetail(
     payBeforeFit: boolean;
     /** Whether clients pay online, as a demo changed into a service is paid for. */
     paysOnline: boolean;
+    /** How far ahead clients may book, which a client's own service days never pass. */
+    horizon: number;
   },
 ): Promise<JobDetail | null> {
   const [row, schedule] = await Promise.all([
@@ -252,7 +254,7 @@ export async function jobDetail(
     ownPatchPartOf(db, row, options.now),
     demo && options.paysOnline ? isFitted(db, row.person_id) : true,
     sentBackOf(db, row.id),
-    unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row) : null,
+    unlocked(windowStart, options.now, options.unlockHour) ? unlockedPartsOf(db, row, options.horizon) : null,
   ]);
   const summary = listingOf({
     row,
@@ -346,7 +348,7 @@ const WITHHELD: UnlockedParts = {
   service_every: null,
 };
 
-async function unlockedPartsOf(db: D1Database, row: JobRow): Promise<UnlockedParts> {
+async function unlockedPartsOf(db: D1Database, row: JobRow, horizon: number): Promise<UnlockedParts> {
   const job = { personId: row.person_id, id: row.id, startsAt: row.window_start };
   const asked = asksBirthYear(row.type, row.one_visit !== null);
   const [pieces, lastVisit, reminder, profile, alerts, handoff, visits, bookedVia, current, year, every] =
@@ -361,7 +363,7 @@ async function unlockedPartsOf(db: D1Database, row: JobRow): Promise<UnlockedPar
       bookedViaOf(db, row.id),
       currentPatchOf(db, row.person_id),
       asked ? birthYearOf(db, row.person_id) : null,
-      row.type === "service" ? serviceIntervalOf(db, row.person_id) : null,
+      row.type === "service" ? serviceIntervalOf(db, row.person_id, horizon) : null,
     ]);
   return {
     pieces: pieces.map(cardPiece),
