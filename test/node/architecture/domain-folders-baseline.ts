@@ -142,6 +142,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "privacy -> messages",
   "privacy -> platform",
   "privacy -> try-on",
+  "purchasing -> books",
   "purchasing -> clients",
   "purchasing -> inventory",
   "purchasing -> platform",
