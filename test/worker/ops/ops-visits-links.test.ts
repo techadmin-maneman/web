@@ -4,6 +4,7 @@
 // 12 noon in India, so the first bookable day is Tuesday the 22nd. Every name, number and price is made up.
 
 import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
+import { anAdvance } from "../fixtures/payments.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { startBooking } from "../../../src/domain/booking/bookings.ts";
@@ -518,6 +519,52 @@ describe("a payment link for a visit ops booked, paid", () => {
     await deliver(linkPaid({ ...sent, linkId: "plink_unseen" }, paidAt), "evt-7");
 
     expect(await holdOf(sent.holdId)).toMatchObject({ confirmed_at: paidAt.toISOString() });
+  });
+
+  // docs/decisions/0429-an-advance-on-the-fit.md: the fit's balance is its price less the kept advance, which booking
+  // the fit then takes off it, so cancelling it refunds the advance.
+  it("asks a first fit's balance after a kept advance, and books the advance against that fit", async () => {
+    await rohit("consulted");
+    const { advance } = await anAdvance({ person_id: ROHIT });
+    const answer = await book({
+      client: ROHIT,
+      kind: "first_fit",
+      tier: NATURAL.tier,
+      date: "2026-09-25",
+      window: "morning",
+    });
+    expect(answer.status).toBe(201);
+    const { hold_id: holdId } = await answer.json<{ hold_id: string }>();
+    const balance = NATURAL.amount - 600_000;
+    expect(await holdOf(holdId)).toMatchObject({ amount: balance, pay_by_link: 1 });
+    expect(payments.made.links.at(-1)).toMatchObject({ amount: balance });
+
+    const hold = await holdOf(holdId);
+    const sent = { holdId, linkId: hold?.payment_link_id ?? "", reference: hold?.reference ?? "" };
+    expect((await deliver(linkPaid(sent, new Date(NOW.getTime() + 60 * 60_000), balance), "evt-advance")).status).toBe(
+      200,
+    );
+    const fit = await env.DB.prepare(
+      `SELECT h.appointment_id, a.fit_id FROM slot_holds h, advance_links a WHERE h.id = ?1 AND a.id = ?2`,
+    )
+      .bind(holdId, advance.id)
+      .first<{ appointment_id: string | null; fit_id: string | null }>();
+    expect(fit?.appointment_id).not.toBeNull();
+    expect(fit?.fit_id).toBe(fit?.appointment_id);
+  });
+
+  it("asks the full price once the advance is given back", async () => {
+    await rohit("consulted");
+    await anAdvance({ person_id: ROHIT }, { status: "refunded" });
+    const answer = await book({
+      client: ROHIT,
+      kind: "first_fit",
+      tier: NATURAL.tier,
+      date: "2026-09-25",
+      window: "morning",
+    });
+    const { hold_id: holdId } = await answer.json<{ hold_id: string }>();
+    expect(await holdOf(holdId)).toMatchObject({ amount: NATURAL.amount });
   });
 });
 

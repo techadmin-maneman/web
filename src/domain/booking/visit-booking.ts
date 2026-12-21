@@ -9,6 +9,7 @@
 // the price before GST, as the client's own would at the pay step; on a one visit it waits for the payment link, as the
 // site's does.
 
+import { type AdvanceOff, lessAdvance, unusedAdvanceOf } from "../money/advance-links.ts";
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
@@ -84,6 +85,8 @@ export interface Sale {
   readonly pays: Pays;
   readonly code: AppliedCode | null;
   readonly covers: Remake | null;
+  /** The kept advance a first fit's price is net of (docs/decisions/0429-an-advance-on-the-fit.md); null for none. */
+  readonly advance: AdvanceOff | null;
 }
 
 /** Why a booking was refused, as the route answers it. */
@@ -205,6 +208,7 @@ const remakeSale = (service: PricedService, covers: Remake): Sale => ({
   pays: "nothing",
   code: null,
   covers,
+  advance: null,
 });
 
 /** How it is paid: nothing for a one visit or a free one, a credit where one pays, else a link, or UPI offline. */
@@ -260,12 +264,15 @@ export async function saleFor(
   const code = await codeFor(db, asked, { onCredit, priceExGst: service.price.amount_ex_gst }, now);
   if (code === false) return refused({ code: "code_not_applicable" });
 
-  const price = asked.oneVisit ? nothingPaid(service.price) : discounted(service.price, code?.amountOff ?? 0);
+  const advance = asked.kind === "first_fit" && !asked.oneVisit ? await unusedAdvanceOf(db, asked.personId) : null;
+  const price = asked.oneVisit
+    ? nothingPaid(service.price)
+    : lessAdvance(discounted(service.price, code?.amountOff ?? 0), advance);
   const lateFeeItem = asked.oneVisit ? undefined : LATE_FEES[asked.kind];
   const lateFee = lateFeeItem === undefined ? null : await lateFeeOn(db, lateFeeItem, asked.date, city);
   const terms = asked.oneVisit ? ONE_VISIT_TERMS : termsInForce(inputs, asked.kind);
   const pays = paysFor(asked.oneVisit, onCredit, price);
-  return { ok: true, sale: { service, price, lateFee, terms, pays, code, covers: null } };
+  return { ok: true, sale: { service, price, lateFee, terms, pays, code, covers: null, advance } };
 }
 
 /** When the window starts on its day, by the times in force then: the earliest the visit can start. */
@@ -399,6 +406,7 @@ export async function holdForSale({
       from: "ops",
       payByLink: sale.pays === "link",
       payAtVisit: sale.pays === "at_visit",
+      advanceLinkId: sale.advance?.id ?? null,
       ...(asked.technicianId === undefined ? {} : { technicianId: asked.technicianId }),
       afterHold: (holdId) => [
         ...(sale.code === null ? [] : [codeUse({ db, asked, code: sale.code, holdId, by: hold.by, now })]),

@@ -3,6 +3,8 @@
 // window is held before the client has given the visit's address, and with `moving` a hold moves one of their visits.
 // The windows open are ./availability.ts; holding one, and booking it, are here.
 
+import { heldNetOf, unusedAdvanceOf } from "../../domain/money/advance-links.ts";
+import type { Price } from "../../domain/money/price-book.ts";
 import { z } from "@hono/zod-openapi";
 import { BOOKING_WINDOWS, type BookingWindow } from "../../config/scheduling.ts";
 import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
@@ -208,6 +210,17 @@ const releaseRoute = selfServeRoute({
   },
 });
 
+/** A new first fit's hold priced net of the client's kept advance (docs/decisions/0429-an-advance-on-the-fit.md). */
+async function netOfAdvance(
+  db: D1Database,
+  personId: string,
+  price: Price,
+  asked: { readonly move: unknown; readonly type: VisitType; readonly oneVisit: boolean },
+): Promise<{ readonly price: Price; readonly advanceLinkId: string | null }> {
+  const firstFit = asked.move === null && asked.type === "first_fit" && !asked.oneVisit;
+  return heldNetOf(price, firstFit ? await unusedAdvanceOf(db, personId) : null);
+}
+
 /** Whether a credit pays for the hold: one the kind of visit and move can take, while the client has one to spend. */
 async function creditPays(
   db: D1Database,
@@ -330,7 +343,7 @@ export function registerClientBooking(app: App): void {
         date,
         window,
         ...(startsAt === undefined ? {} : { startsAt }),
-        price: carried?.price ?? price,
+        ...(await netOfAdvance(c.env.DB, personId, carried?.price ?? price, { move, type, oneVisit })),
         lateFee: sold.lateFee,
         terms: sold.terms,
         pincode: address.pincode,

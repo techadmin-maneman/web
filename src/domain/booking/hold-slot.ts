@@ -111,6 +111,8 @@ export interface HoldInput {
   payByLink?: boolean;
   /** Paid by UPI at the visit, nothing taken now: ops booked it while online payment is off. */
   payAtVisit?: boolean;
+  /** The kept advance the price is net of, a first fit's (docs/decisions/0429-an-advance-on-the-fit.md). */
+  advanceLinkId?: string | null;
   /** The technician at the door, where they book it there: today from now, with them (./start-offers.ts). */
   atTheDoor?: string;
   /** Written in the same batch, so they stand or fall with the hold: the person and their consent, from the site. */
@@ -318,6 +320,7 @@ function holdRow(
     one_visit: oneVisit ? 1 : 0,
     pay_by_link: input.payByLink === true ? 1 : 0,
     pay_at_visit: input.payAtVisit === true ? 1 : 0,
+    advance_link_id: input.advanceLinkId ?? null,
     booked_from: from,
     // Ops chose who goes: the visit is booked fixed with them (./allotment-lock.ts).
     technician_chosen: input.technicianId === undefined ? 0 : 1,

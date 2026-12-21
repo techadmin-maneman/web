@@ -178,5 +178,11 @@ describe("an advance link", () => {
     ]);
     await env.DB.prepare("UPDATE advance_links SET closes_at = ?1").bind(NOW.toISOString()).run();
     expect((await (await fromConsole()).json<Sent>()).outcome).toBe("open");
+
+    // Taken off a fit, it holds the next until that fit is done.
+    await env.DB.prepare("UPDATE advance_links SET fit_id = ?1").bind(JOB).run();
+    expect((await (await fromConsole()).json<Sent>()).outcome).toBe("open");
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
+    expect((await (await fromConsole()).json<Sent>()).outcome).toBe("sent");
   });
 });

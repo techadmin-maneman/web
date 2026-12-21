@@ -9,6 +9,7 @@ import { isOwnPatch } from "../../policy/own-patch.ts";
 import { carePersonStatement } from "../care/care-people.ts";
 import type { PaymentsProvider } from "../../providers/payments/index.ts";
 import { paymentsTab } from "../platform/alerts.ts";
+import { advanceToFit } from "../money/advance-fits.ts";
 import { creditRedeemedFor, redeemCreditForBooking, SPENDABLE_CREDITS } from "../money/credits.ts";
 import { takesCredit } from "../../policy/referral-reward.ts";
 import { graceEndOf } from "./hold-stages.ts";
@@ -374,6 +375,7 @@ async function writeNewBooking({
          WHERE razorpay_order_id = ?3 AND appointment_id IS NULL`,
       )
       .bind(visit.id, at, hold.razorpay_order_id),
+    advanceToFit(db, { holdId: hold.id, visitId: visit.id, at }),
     // The consultation an invited friend booked, so ops' referral record names it: a one visit is theirs too.
     db
       .prepare(

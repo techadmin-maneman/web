@@ -45,13 +45,54 @@ export interface AdvanceAsked {
 /** In SQL, the payment `p` an advance that still counts: captured, and nothing of it given back or on its way. */
 export const KEPT_ADVANCE = `p.kind = 'advance' AND p.status = 'captured' AND ${GIVEN_BACK} = 0`;
 
-/** In SQL over ?1 the person and ?2 the time, whether one of their advances is open, or paid and kept. */
+/** In SQL over the advance link `a`, a kept advance not yet taken off a fit's price. */
+const UNUSED_ADVANCE = `a.fit_id IS NULL AND EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})`;
+
+/**
+ * In SQL over ?1 the person and ?2 the time, whether one of their advances is open, or paid and kept until the fit it
+ * was taken off is done.
+ */
 const HELD = `EXISTS (SELECT 1 FROM advance_links a WHERE a.person_id = ?1 AND (
     (a.paid_at IS NULL AND a.refused_at IS NULL AND a.closes_at > ?2)
-    OR EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})))`;
+    OR (EXISTS (SELECT 1 FROM payments p WHERE p.advance_link_id = a.id AND ${KEPT_ADVANCE})
+      AND NOT EXISTS (SELECT 1 FROM appointments f WHERE f.id = a.fit_id AND f.status = 'completed'))))`;
 
 /** The share of `amount` an advance asks for, in whole rupees. */
 export const advanceOf = (amount: number, percent: number): number => Math.round((amount * percent) / 10_000) * 100;
+
+/** A kept advance a first fit's price is net of. */
+export interface AdvanceOff {
+  readonly id: string;
+  readonly amount: number;
+  readonly amount_ex_gst: number;
+}
+
+/** The client's kept advance not yet taken off a fit, the newest; null for none. */
+export async function unusedAdvanceOf(db: D1Database, personId: string): Promise<AdvanceOff | null> {
+  return db
+    .prepare(
+      `SELECT a.id, a.amount, a.amount_ex_gst FROM advance_links a
+       WHERE a.person_id = ?1 AND ${UNUSED_ADVANCE} ORDER BY a.created_at DESC LIMIT 1`,
+    )
+    .bind(personId)
+    .first<AdvanceOff>();
+}
+
+/** The price less the advance, never below nothing. */
+export function lessAdvance(price: Price, advance: AdvanceOff | null): Price {
+  if (advance === null) return price;
+  return {
+    ...price,
+    amount: Math.max(0, price.amount - advance.amount),
+    amount_ex_gst: Math.max(0, price.amount_ex_gst - advance.amount_ex_gst),
+  };
+}
+
+/** A hold's price less the advance, and the advance it names. */
+export const heldNetOf = (price: Price, advance: AdvanceOff | null) => ({
+  price: lessAdvance(price, advance),
+  advanceLinkId: advance?.id ?? null,
+});
 
 /**
  * An advance link for the client's recommended hair system, priced on the day in their city, asked of Razorpay and

@@ -27,6 +27,8 @@ interface HoldRow {
   /** What the client pays for it, GST included. */
   amount: number;
   gst_percent: number;
+  /** The kept advance a first fit's price is net of, before GST; 0 for none. */
+  advance_ex_gst: number;
   use_credit: number;
   moves_appointment_id: string | null;
   one_visit: number;
@@ -40,7 +42,8 @@ async function clientHoldOf(db: D1Database, holdId: string, personId: string): P
   return db
     .prepare(
       `SELECT id, type, amount_ex_gst, amount, gst_percent, use_credit, moves_appointment_id, one_visit, state,
-              confirmed_at, razorpay_order_id, expires_at
+              confirmed_at, razorpay_order_id, expires_at,
+              COALESCE((SELECT a.amount_ex_gst FROM advance_links a WHERE a.id = advance_link_id), 0) AS advance_ex_gst
        FROM slot_holds WHERE id = ?1 AND person_id = ?2`,
     )
     .bind(holdId, personId)
@@ -136,7 +139,8 @@ export async function enterOnHold(
   const checked = await checkDiscountCode({ db, text: entry.text, booking, personId: entry.personId, now });
   if (!checked.ok) return { kind: "not_applicable", reason: checked.reason };
 
-  const off = amountOff(termsOf(checked.code), hold.amount_ex_gst);
+  // A share off is of the price before an advance comes off it, as ops' booking takes it.
+  const off = Math.min(amountOff(termsOf(checked.code), hold.amount_ex_gst + hold.advance_ex_gst), hold.amount_ex_gst);
   const price = discounted(hold, off);
   const use = {
     id: crypto.randomUUID(),

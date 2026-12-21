@@ -1880,6 +1880,7 @@ export interface Rows {
     readonly starts_at: string | null;
     readonly technician_chosen: number;
     readonly booked_from: string | null;
+    readonly advance_link_id: string | null;
   };
   readonly slot_times: {
     readonly id: string;

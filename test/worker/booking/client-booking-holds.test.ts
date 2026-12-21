@@ -4,6 +4,7 @@
 // 22nd. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
+import { anAdvance } from "../fixtures/index.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import {
@@ -355,6 +356,20 @@ describe("POST /api/holds", () => {
     expect(await env.DB.prepare("SELECT grace_seconds FROM slot_holds").all()).toMatchObject({
       results: [{ grace_seconds: 300 }, { grace_seconds: 300 }],
     });
+  });
+
+  // docs/decisions/0429-an-advance-on-the-fit.md: the hold names the advance its price is net of.
+  it("holds a first fit for its price less the client's kept advance", async () => {
+    const lead = await client(true);
+    await essential();
+    const { advance } = await anAdvance({ person_id: lead.id, amount_ex_gst: 600_000, gst_percent: 0 });
+    const answer = await hold(lead, { type: "first_fit", tier: "essential", date: "2026-09-24", window: "morning" });
+    const held = await answer.json<{ id: string }>();
+    expect(held).toMatchObject({ price: { amount_ex_gst: 2_400_000, amount: 2_400_000 } });
+    const named = await env.DB.prepare("SELECT advance_link_id FROM slot_holds WHERE id = ?1")
+      .bind(held.id)
+      .first<string>("advance_link_id");
+    expect(named).toBe(advance.id);
   });
 
   // The horizon is ops' to set, 45 days from tomorrow to begin with (docs/decisions/0086-the-next-visit-is-offered.md).

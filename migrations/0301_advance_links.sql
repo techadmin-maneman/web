@@ -52,6 +52,14 @@ CREATE INDEX payments_refunded_visits ON payments (appointment_id) WHERE status 
 -- The advance link an advance paid, so its refund and the fit's balance find it.
 ALTER TABLE payments ADD COLUMN advance_link_id TEXT REFERENCES advance_links (id);
 
+-- A fit's balance and its cancel find its advance's payment by the link, and the advance by the fit.
+CREATE INDEX payments_by_advance_link ON payments (advance_link_id) WHERE advance_link_id IS NOT NULL;
+
+CREATE INDEX advance_links_by_fit ON advance_links (fit_id) WHERE fit_id IS NOT NULL;
+
+-- The kept advance a first fit's hold is priced net of, so booking it takes that advance off the fit.
+ALTER TABLE slot_holds ADD COLUMN advance_link_id TEXT REFERENCES advance_links (id);
+
 DROP INDEX pay_links_by_subject;
 
 ALTER TABLE pay_links ADD COLUMN subject_kind_next TEXT NOT NULL DEFAULT 'hold'
