@@ -3230,6 +3230,20 @@
   },
   {
    "id": "M336",
+   "class": "security",
+   "triggers": [
+    "ci",
+    "code"
+   ],
+   "check": "automated",
+   "text": "a headless run kept from a capability (MCP servers, connectors): the usual other ways it could start a session that has it (a cloud task through RemoteTrigger, claude typed in the shell) refused too, and what that leaves open said where the refusal is, and the run's flags and env asserted in the end-to-end test",
+   "source": "tooling/run-budgets security FAIL, 21 Dec 2026",
+   "added": "2026-12-21",
+   "ref": "test/node/tooling/planner-workers.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M337",
    "class": "state",
    "triggers": [
     "vendor",
@@ -3244,7 +3258,7 @@
    "automate": "test"
   },
   {
-   "id": "M337",
+   "id": "M338",
    "class": "layout",
    "triggers": [
     "ui",
@@ -3258,7 +3272,7 @@
    "automate": "test"
   },
   {
-   "id": "M338",
+   "id": "M339",
    "class": "focus",
    "triggers": [
     "ui",
@@ -3273,7 +3287,7 @@
    "automate": "test"
   },
   {
-   "id": "M339",
+   "id": "M340",
    "class": "data",
    "triggers": [
     "money",
