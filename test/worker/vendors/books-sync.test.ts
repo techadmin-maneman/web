@@ -12,6 +12,7 @@ import { type BooksProvider } from "../../../src/providers/books/index.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import { ZohoError } from "../../../src/providers/zoho-http.ts";
 import { captureLogs, NOW } from "../helpers.ts";
+import { aCustomOrder, aFittedPiece } from "../fixtures/index.ts";
 import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import {
   PERSON,
@@ -372,6 +373,23 @@ describe("payments and refunds", () => {
       await pass(books, "books-customer-9");
       expect(books.made.applied).toEqual([]);
       expect((await paymentRow())?.books_applied_at).toBeNull();
+    });
+
+    it("sets a custom order's payment against its fit's invoice once its piece is fitted, and waits till then", async () => {
+      await payment();
+      // A custom order's payment names no visit: its order does, through the piece fitted on it.
+      await env.DB.prepare("UPDATE payments SET appointment_id = NULL WHERE id = ?1").bind(PAYMENT).run();
+      const order = await aCustomOrder({ person_id: PERSON, razorpay_payment_id: "pay_test41" });
+      await invoiced("inv-41");
+      const books = booksWith(sent());
+      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1 }));
+      expect(books.made.applied).toEqual([]);
+
+      await aFittedPiece(order.id ?? "", VISIT);
+      expect(await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000))).toEqual(did({ applied: 1 }));
+      expect(books.made.applied).toEqual([
+        { paymentId: expect.stringMatching(/^stub-payment-/) as string, invoiceId: "inv-41", amount: 3000000 },
+      ]);
     });
   });
 });

@@ -1,5 +1,5 @@
 // Payments and refunds written to Books by the sync (./books-sync.ts): each captured payment recorded once, a
-// visit's payment applied to its invoice, and each processed refund of a recorded payment.
+// visit's or a custom order's payment applied to its invoice, and each processed refund of a recorded payment.
 
 import { rupees } from "@maneman/web-kit/money";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -10,6 +10,7 @@ import { type Pass, claimToRecord, tellFailure, closeFailures, claimToApply, mar
 import { type PaymentPaidFor, supplyOf } from "./receipt-supply.ts";
 import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { customOrderFit } from "../money/custom-order-fit.ts";
 import { MANUAL_MARK, paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import type { NewBooksPayment } from "../../providers/books/index.ts";
 
@@ -107,14 +108,14 @@ interface PaymentToApply {
 }
 
 /**
- * A visit's payment taken in advance, set against its invoice once Books has sent it. A late fee is not the visit's
- * price, so it is never set against the visit's invoice: it is kept money (below).
+ * A visit's payment taken in advance, set against its invoice once Books has sent it; a custom order's, against its
+ * fit's. A late fee is not the visit's price, so it is never set against the visit's invoice: it is kept money (below).
  */
 export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
   const { results } = await pass.db
     .prepare(
       `SELECT p.id, p.person_id, p.books_payment_id, p.amount, a.books_invoice_id
-       FROM payments p JOIN appointments a ON a.id = p.appointment_id
+       FROM payments p JOIN appointments a ON a.id = COALESCE(p.appointment_id, ${customOrderFit("p")})
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND a.books_invoice_id IS NOT NULL
          AND p.status = 'captured' AND p.kind = 'visit'
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
