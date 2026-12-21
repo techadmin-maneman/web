@@ -508,6 +508,28 @@ describe("a discount code or a free service visit", () => {
     expect(await dyeRow()).toBe(once.amount);
   });
 
+  it("taken off and entered again after an add-on was added under it takes no second share", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    await entered("TENOFF");
+    expect((await job.post(path("add-ons"), { code: "dye" }, "event-add-dye")).status).toBe(201);
+    const later = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000).toISOString();
+    // Added an hour after the code went on; the code taken off at two hours and entered again at three.
+    await env.DB.prepare("UPDATE appointment_add_ons SET added_at = ?1 WHERE add_on = 'dye'").bind(later(1)).run();
+    await env.DB.prepare("UPDATE discount_code_uses SET removed_at = ?1").bind(later(2)).run();
+    await env.DB.prepare(
+      `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+       SELECT 'use-again', code_id, person_id, appointment_id, given_by, given_by_id, ?1 FROM discount_code_uses`,
+    )
+      .bind(later(3))
+      .run();
+    const once = discounted(DYE.price, amountOff({ kind: "percent", value: 10, cap: null }, DYE.price.amount_ex_gst));
+    const price = await lessCode((exGst) => amountOff({ kind: "percent", value: 10, cap: null }, exGst));
+    expect((await (await theirApp()).agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(await dyeRow()).toBe(once.amount);
+  });
+
   it("held by the client makes an add-on added before free, though it is no longer offered", async () => {
     await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
     await addedFirst();

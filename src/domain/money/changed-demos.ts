@@ -137,7 +137,7 @@ export async function agreeToPrice(
 /**
  * The add-ons the technician added before the client agreed to the change, priced again as the agreement pays for the
  * visit, from the price each was added at: free with the free service visit it uses; less a code's share where the code
- * went on after it, as one added after the code is priced. Each is written only where the agreement was, and while the
+ * went on after it and none stood on the visit as it was added, as one added under a code was priced with its share. Each is written only where the agreement was, and while the
  * client has not yet agreed to the add-on at its old price.
  */
 async function addOnsAsAgreed(
@@ -148,8 +148,11 @@ async function addOnsAsAgreed(
   const { results: added } = await db
     .prepare(
       `SELECT d.add_on, d.amount, d.amount_ex_gst, d.gst_percent,
-         EXISTS (SELECT 1 FROM discount_code_uses u WHERE u.appointment_id = d.appointment_id AND u.removed_at IS NULL
-                   AND u.created_at >= d.added_at) AS code_after
+         (EXISTS (SELECT 1 FROM discount_code_uses u WHERE u.appointment_id = d.appointment_id AND u.removed_at IS NULL
+                    AND u.created_at >= d.added_at)
+          AND NOT EXISTS (SELECT 1 FROM discount_code_uses p WHERE p.appointment_id = d.appointment_id
+                            AND p.created_at < d.added_at AND (p.removed_at IS NULL OR p.removed_at > d.added_at)))
+           AS code_after
        FROM appointment_add_ons d
        WHERE d.appointment_id = ?1 AND d.added_from = 'visit' AND d.agreed_at IS NULL AND d.removed_at IS NULL`,
     )
