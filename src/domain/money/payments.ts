@@ -45,23 +45,28 @@ export function paymentStatusOf(event: string, payment: RazorpayPayment): Paymen
     : null;
 }
 
-/** Writes a payment event: the payment, if new, and its state, if the event moves it forward. */
+/**
+ * Writes a payment event: the payment, if new, and its state, if the event moves it forward. `linkId` names our payment
+ * link it paid, where the event said which.
+ */
 export async function recordPayment({
   db,
   payment,
   status,
   hashSalt,
   now,
+  linkId = null,
 }: {
   db: D1Database;
   payment: RazorpayPayment;
   status: PaymentStatus;
   hashSalt: string;
   now: Date;
+  linkId?: string | null;
 }): Promise<void> {
   const personId = await writePayment({ db, payment, status, hashSalt, now });
   if (status !== "captured") return;
-  await giveReference(db, payment.id, holdIdOf(payment), now);
+  await giveReference(db, payment.id, { holdId: holdIdOf(payment), linkId }, now);
   // The hold it paid for keeps its time from here until it is booked or refunded (src/domain/booking/bookings.ts).
   const madeAt = new Date(payment.created_at * 1000).toISOString();
   if (typeof payment.order_id === "string") await confirmPaidHold(db, payment.order_id, madeAt, now).run();
@@ -86,7 +91,7 @@ export async function recordRefundedPayment(
 ): Promise<string | null> {
   const status = payment.captured === false ? "authorized" : "captured";
   const personId = await writePayment({ db, payment, status, hashSalt, now });
-  if (status === "captured") await giveReference(db, payment.id, holdIdOf(payment), now);
+  if (status === "captured") await giveReference(db, payment.id, { holdId: holdIdOf(payment), linkId: null }, now);
   return personId;
 }
 
@@ -182,28 +187,35 @@ function referenceOf(now: Date): [number, string] {
   return [Number(indiaDate(now).slice(0, 4)), paymentReference()];
 }
 
+/** A link `l` of the payment's visit, its own or an add-on's, at the payment's amount, whose reference no payment has. */
+const LINK_OF_PAYMENT = (l: string) =>
+  `(${l}.appointment_id = payments.appointment_id OR ${l}.add_on_appointment_id = payments.appointment_id)
+   AND ${l}.amount = payments.amount AND NOT EXISTS (SELECT 1 FROM payments taken WHERE taken.reference = ${l}.reference)`;
+
 /**
  * A captured payment's reference: the one its link was made under, which the client read on Razorpay's page, else the
  * next of its India year. Each is one statement, so two captures at once cannot take the same number. The link is the
- * visit's, or that of the hold named in the payment's notes, and only where the amounts agree.
+ * one the event named, else the visit's where the amounts agree and no other of its links has that amount, or that of
+ * the hold named in the payment's notes where the amounts agree.
  */
 async function giveReference(
   db: D1Database,
   razorpayPaymentId: string,
-  holdId: string | null,
+  paid: { readonly holdId: string | null; readonly linkId: string | null },
   now: Date,
 ): Promise<void> {
+  const { holdId, linkId } = paid;
   await db.batch([
     db
       .prepare(
         `UPDATE payments SET (reference_year, reference_number, reference) = (
            SELECT l.reference_year, l.reference_number, l.reference FROM payment_links l
-           WHERE (l.appointment_id = payments.appointment_id OR l.add_on_appointment_id = payments.appointment_id)
-             AND l.amount = payments.amount
-             AND NOT EXISTS (SELECT 1 FROM payments taken WHERE taken.reference = l.reference))
+           WHERE ${LINK_OF_PAYMENT("l")}
+             AND (l.id = ?2 OR (?2 IS NULL AND NOT EXISTS (SELECT 1 FROM payment_links o
+                                                         WHERE o.id <> l.id AND ${LINK_OF_PAYMENT("o")}))))
          WHERE razorpay_payment_id = ?1 AND reference IS NULL`,
       )
-      .bind(razorpayPaymentId),
+      .bind(razorpayPaymentId, linkId),
     db
       .prepare(
         `UPDATE payments SET (reference_year, reference_number, reference) = (

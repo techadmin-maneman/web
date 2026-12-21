@@ -158,10 +158,11 @@ export async function linkPaid(
   const ours = await visitOfLink(db, { razorpayLinkId: paid.link.id, reference: paid.link.reference_id ?? null });
   if (ours === null) return null;
   const notes = { appointment_id: ours.appointmentId, person_id: ours.personId };
-  await recordPayment({ db, payment: { ...paid.payment, notes }, status: "captured", hashSalt, now });
-  if (ours.linkId === null) return ours;
+  const linkId = ours.linkId;
+  await recordPayment({ db, payment: { ...paid.payment, notes }, status: "captured", hashSalt, now, linkId });
+  if (linkId === null) return ours;
   const paidAt = new Date(paid.payment.created_at * 1000).toISOString();
-  await markLinkPaid(db, ours.linkId, { razorpayPaymentId: paid.payment.id, paidAt }, now);
+  await markLinkPaid(db, linkId, { razorpayPaymentId: paid.payment.id, paidAt }, now);
   return ours;
 }
 
