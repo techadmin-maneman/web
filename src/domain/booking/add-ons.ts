@@ -183,7 +183,7 @@ export async function addOnsOwedWithFit(
          JOIN appointments a ON a.id = d.appointment_id
          JOIN add_ons o ON o.code = d.add_on
          WHERE d.appointment_id = ?1 AND d.agreed_at IS NOT NULL AND d.removed_at IS NULL AND a.one_visit IS NOT NULL
-         ORDER BY o.created_at, o.code`,
+         ORDER BY d.added_at, o.created_at, o.code`,
       )
       .bind(visit.appointmentId)
       .all<{

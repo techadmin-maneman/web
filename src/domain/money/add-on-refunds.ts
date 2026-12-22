@@ -69,43 +69,66 @@ interface VisitWithAddOns {
 }
 
 /**
- * What each add-on booked with the visit was paid for under a capped code in percent, by code: what the visit cost
- * with it less what it would have cost without it, as the cap may have been reached before it. Built up from the visit
- * alone: those kept, in the order they were added, then those taken off, the last first, `takingOff` (one about to be)
- * before them, so that each gives back what the whole falls by and the figure of one already given back never changes.
- * Null for any other code, or a visit the price book has no price for.
+ * What each add-on is sold for under a capped code in percent, by code: what the visit costs with it less what it would
+ * cost without it, as the cap may be reached before it. Built up from the visit `alone` in the order given. Null for
+ * any other code.
+ */
+export function splitUnderCap(
+  code: VisitCode | null,
+  alone: Price,
+  addOns: readonly { readonly code: string; readonly price: Price }[],
+): ReadonlyMap<string, Price> | null {
+  if (!isCapped(code)) return null;
+  const costOf = (whole: Price) => discounted(whole, amountOff(code.terms, whole.amount_ex_gst));
+  const parts = new Map<string, Price>();
+  let whole = alone;
+  for (const { code: addOn, price } of addOns) {
+    const grown = {
+      amount: whole.amount + price.amount,
+      amount_ex_gst: whole.amount_ex_gst + price.amount_ex_gst,
+      gst_percent: alone.gst_percent,
+    };
+    const [before, after] = [costOf(whole), costOf(grown)];
+    parts.set(addOn, {
+      amount: after.amount - before.amount,
+      amount_ex_gst: after.amount_ex_gst - before.amount_ex_gst,
+      gst_percent: price.gst_percent,
+    });
+    whole = grown;
+  }
+  return parts;
+}
+
+const isCapped = (code: VisitCode | null): code is VisitCode =>
+  code?.terms.kind === "percent" && code.terms.cap !== null;
+
+/**
+ * What each add-on booked with the visit was paid for under a capped code in percent (`splitUnderCap`): those kept, in
+ * the order they were added, then those taken off, the last first, `takingOff` (one about to be) before them, so that
+ * each gives back what the whole falls by and the figure of one already given back never changes. Null for any other
+ * code, or a visit the price book has no price for.
  */
 async function paidUnderCap(
   db: D1Database,
   visit: VisitWithAddOns,
   booked: readonly { readonly row: AddOnRow; readonly price: Price }[],
   { code, takingOff }: { readonly code: VisitCode | null; readonly takingOff: string | null },
-): Promise<ReadonlyMap<string, number> | null> {
-  if (code?.terms.kind !== "percent" || code.terms.cap === null) return null;
+): Promise<ReadonlyMap<string, Price> | null> {
+  if (!isCapped(code)) return null;
   if (visit.one_visit !== null && visit.tier === null) return null;
   const on = indiaDate(new Date(visit.window_start));
   const { type, tier, service_city: city, person_id: personId } = visit;
   const alone = await visitPriceOf(db, { type, tier: tier ?? STANDARD_TIER, on, city, personId });
   if (alone === null) return null;
 
-  const costOf = (whole: Price) => discounted(whole, amountOff(code.terms, whole.amount_ex_gst)).amount;
   const kept = booked.filter(({ row }) => row.removed_at === null && row.code !== takingOff);
   const going = booked.filter(({ row }) => row.removed_at === null && row.code === takingOff);
   const gone = booked
     .filter(({ row }) => row.removed_at !== null)
     .toSorted((a, b) => (b.row.removed_at ?? "").localeCompare(a.row.removed_at ?? ""));
 
-  const parts = new Map<string, number>();
-  let whole: Price = alone;
-  for (const { row, price } of [...kept, ...going, ...gone]) {
-    const grown = {
-      ...{ amount: whole.amount + price.amount, amount_ex_gst: whole.amount_ex_gst + price.amount_ex_gst },
-      gst_percent: alone.gst_percent,
-    };
-    parts.set(row.code, costOf(grown) - costOf(whole));
-    whole = grown;
-  }
-  return parts;
+  const inOrder = [...kept, ...going, ...gone].map(({ row, price }) => ({ code: row.code, price }));
+  return splitUnderCap(code, alone, inOrder);
 }
 
 /**
@@ -157,7 +180,7 @@ export async function addOnsPaid(
     return {
       code: row.code,
       name: row.name,
-      amount: withVisit ? (underCap?.get(row.code) ?? paidWithBooking(price, code).amount) : price.amount,
+      amount: withVisit ? (underCap?.get(row.code) ?? paidWithBooking(price, code)).amount : price.amount,
       gst_percent: price.gst_percent,
       withVisit,
       takenOff: row.removed_at !== null,
