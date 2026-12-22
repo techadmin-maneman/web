@@ -38,7 +38,6 @@ export async function paymentsToRecord(pass: Pass): Promise<PaymentToRecord[]> {
          LEFT JOIN appointments a ON a.id = p.appointment_id
          LEFT JOIN slot_holds h ON h.razorpay_order_id = p.razorpay_order_id
        WHERE p.books_payment_id IS NULL AND p.captured_at IS NOT NULL AND pe.books_customer_id IS NOT NULL
-         AND p.kind <> 'advance'
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )
@@ -109,7 +108,8 @@ interface PaymentToApply {
 }
 
 /**
- * A visit's payment taken in advance, set against its invoice once Books has sent it. A late fee is not the visit's
+ * A visit's payment, and an advance taken off a fit's price, set against its invoice once Books has sent it: an advance
+ * stays the client's in Books until then, with no GST, as the invoice charges it all. A late fee is not the visit's
  * price, so it is never set against the visit's invoice: it is kept money (below). A custom order's payment names no
  * visit, so it stays recorded with nothing set against it: the fit's invoice does not carry the order's price.
  */
@@ -117,9 +117,12 @@ export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
   const { results } = await pass.db
     .prepare(
       `SELECT p.id, p.person_id, p.books_payment_id, p.amount, a.books_invoice_id
-       FROM payments p JOIN appointments a ON a.id = p.appointment_id
+       FROM payments p JOIN appointments a ON a.id = CASE WHEN p.kind = 'advance'
+           THEN (SELECT l.fit_id FROM advance_links l
+                 WHERE l.id = p.advance_link_id AND l.razorpay_payment_id = p.razorpay_payment_id)
+           ELSE p.appointment_id END
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND a.books_invoice_id IS NOT NULL
-         AND p.status = 'captured' AND ${paidAtVisit("p")}
+         AND p.status = 'captured' AND (${paidAtVisit("p")} OR p.kind = 'advance')
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )

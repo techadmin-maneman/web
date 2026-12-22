@@ -1,7 +1,7 @@
 // The invoice a finished visit gets in Books without FSM: raised from our own figures, sent when it totals what was
 // sold. Every name and number here is made up.
 
-import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, anAdvance, aPackage } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { NO_GST, type GstRegistration } from "../../../src/config/gst.ts";
@@ -245,6 +245,32 @@ describe("the invoice a finished visit gets", () => {
         amount: 3_000_000,
       },
     ]);
+  });
+
+  it("charges a fit its whole price and full GST after an advance, and sets the advance and the balance against it", async () => {
+    await env.DB.prepare(
+      `INSERT INTO price_book (item, tier, amount_ex_gst, gst_percent, amount_paise, valid_from)
+       SELECT DISTINCT item, tier, 2372881, 18, 2800000, '2026-09-23' FROM price_book WHERE item = 'hair_system'`,
+    ).run();
+    await visit({ type: "first_fit" });
+    await anAdvance({ person_id: PERSON, fit_id: VISIT }, { captured_at: "2026-08-30T06:00:00.000Z" });
+    await paid(2_400_000);
+    const books = createStubBooks();
+
+    expect(await invoicePass(books, AFTER, { gst: REGISTERED })).toEqual({ raised: 1, issued: 1 });
+    expect(books.made.invoices[0]?.line).toMatchObject({ rate: 3_000_000, discount: 0, tax: { percent: 18 } });
+
+    const options = {
+      refundAccountId: null,
+      settlementAccounts: null,
+      billAccounts: null,
+      labelAsTest: true,
+      gst: NO_GST,
+    } as const;
+    const deps = depsAt(books, AFTER);
+    await syncBooks({ db: env.DB, deps, options, now: AFTER, log: createLogger(), budget: createCallBudget(Infinity) });
+    expect(books.made.applied.map((set) => set.amount)).toEqual([600_000, 2_400_000]);
+    expect(alerted).toEqual([]);
   });
 
   it("takes a discount code off the GST-inclusive price before tax, so the invoice shows price, discount and total", async () => {

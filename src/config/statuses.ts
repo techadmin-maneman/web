@@ -49,6 +49,18 @@ export const visitOwnPayment = (alias: string): string =>
 /** A payment `alias` the visit brought in: for the visit itself or an add-on's own link at it. Not a late fee. */
 export const paidAtVisit = (alias: string): string => `${alias}.kind = 'visit'`;
 
+/**
+ * In SQL, what the visit `visit` was paid, in paise, GST included: its own payment, and the advance its price was net
+ * of, that link's own payment, so one paid twice counts once (docs/decisions/0432-an-advance-on-the-fit.md). Null where
+ * it has no payment of its own.
+ */
+export const paidForVisit = (visit: string): string =>
+  `(SELECT SUM(own.amount) + COALESCE((SELECT SUM(ahead.amount) FROM advance_links l
+        JOIN payments ahead ON ahead.advance_link_id = l.id AND ahead.razorpay_payment_id = l.razorpay_payment_id
+      WHERE l.fit_id = ${visit} AND ahead.kind = 'advance' AND ${statusIn("ahead.status", PAYMENT_HELD)}), 0)
+    FROM payments own
+    WHERE own.appointment_id = ${visit} AND ${visitOwnPayment("own")} AND ${statusIn("own.status", PAYMENT_HELD)})`;
+
 /** A visit `alias` booked ahead: not begun, not deleted, and starting from `?1` and before `?2`. */
 export const bookedAhead = (alias: string): string =>
   `${alias}.window_start >= ?1 AND ${alias}.window_start < ?2 AND ${statusIn(`${alias}.status`, VISIT_NOT_BEGUN)}

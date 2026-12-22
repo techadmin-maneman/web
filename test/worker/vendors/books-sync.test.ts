@@ -12,7 +12,7 @@ import { type BooksProvider } from "../../../src/providers/books/index.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import { ZohoError } from "../../../src/providers/zoho-http.ts";
 import { captureLogs, NOW } from "../helpers.ts";
-import { aCustomOrder, aFittedPiece } from "../fixtures/index.ts";
+import { aCustomOrder, aFittedPiece, anAdvance } from "../fixtures/index.ts";
 import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import {
   PERSON,
@@ -22,6 +22,7 @@ import {
   booksWith,
   optionsFor,
   PAYMENTS_TAB,
+  TAKEN,
   payment,
   SECOND,
   secondPayment,
@@ -147,12 +148,33 @@ describe("payments and refunds", () => {
       });
     });
 
-    it("leaves an advance on a fit alone: Books is not sent advances yet", async () => {
-      await payment("captured", PAYMENT, undefined, "advance");
-      const books = createStubBooks();
-      await pass(books, "books-customer-9");
-      expect(books.made.payments).toEqual([]);
-      expect((await paymentRow())?.books_checked_at).toBeNull();
+    it("records an advance as the client's own, naming the fit and no GST, set against nothing until its fit is invoiced", async () => {
+      const { payment: advance } = await anAdvance({ person_id: PERSON, fit_id: VISIT }, { captured_at: TAKEN });
+      const books = booksWith(sent({ balance: 600_000 }));
+      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1 }));
+      expect(books.made.payments).toEqual([
+        expect.objectContaining({
+          customerId: "books-customer-9",
+          amount: 600_000,
+          supply: "Staging test: Advance for First fit",
+        }),
+      ]);
+      expect(books.made.applied).toEqual([]);
+
+      await invoiced("inv-41");
+      expect(await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2))).toEqual(did({ applied: 1 }));
+      expect(books.made.applied).toEqual([
+        { paymentId: expect.stringMatching(/^stub-payment-/) as string, invoiceId: "inv-41", amount: 600_000 },
+      ]);
+      expect((await paymentRow(advance.id))?.books_applied_at).not.toBeNull();
+    });
+
+    it("keeps a second payment of one advance's link as the client's, set against no invoice", async () => {
+      await anAdvance({ person_id: PERSON, fit_id: VISIT }, { captured_at: TAKEN, razorpay_payment_id: "pay_twice1" });
+      await invoiced("inv-41");
+      const books = booksWith(sent());
+      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1 }));
+      expect(books.made.applied).toEqual([]);
     });
 
     it("leaves an authorised payment until it is captured", async () => {

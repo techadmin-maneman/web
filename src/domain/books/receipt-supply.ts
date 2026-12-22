@@ -7,7 +7,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 
 /** A captured payment, with the visit or the booking it paid for, as the Books pass reads it. */
 export interface PaymentPaidFor {
-  readonly kind: "visit" | "late_fee";
+  readonly kind: "visit" | "late_fee" | "advance";
   readonly captured_at: string;
   /** The kind of visit it paid for, or of the booking, which is not a visit yet; null where neither is known. */
   readonly visit_type: VisitType | null;
@@ -19,9 +19,11 @@ export interface PaymentPaidFor {
 
 /**
  * "Advance for First fit, Sat 3 Oct" for a visit paid before it starts, as every booking is; "First fit, Sat 3 Oct"
- * for one paid at the visit, by link; "Late fee, First fit, Sat 3 Oct" for what moving a visit late cost.
+ * for one paid at the visit, by link; "Late fee, First fit, Sat 3 Oct" for what moving a visit late cost; "Advance for
+ * First fit" for an advance on a fit, which has no day of its own.
  */
 export function supplyOf(payment: PaymentPaidFor): string {
+  if (payment.kind === "advance") return `Advance for ${VISIT_TYPE_NAMES.first_fit}`;
   if (payment.visit_type === null) return "Payment";
   const day = payment.visit_start === null ? payment.visit_day : indiaDate(new Date(payment.visit_start));
   const name = VISIT_TYPE_NAMES[payment.visit_type];

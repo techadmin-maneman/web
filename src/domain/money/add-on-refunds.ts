@@ -4,7 +4,7 @@
 // once. Taken off by the technician (./add-on-taken-off.ts), or gone with a visit that couldn't be serviced.
 
 import { rupees } from "@maneman/web-kit/money";
-import { PAYMENT_HELD, PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
+import { paidForVisit, PAYMENT_HELD, PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { amountOff, discounted } from "../../policy/discount-codes.ts";
 import { addOnsFallAway, addOnsFor } from "../booking/add-ons.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -115,13 +115,10 @@ export async function addOnsPaid(
   return code?.terms.kind === "amount" ? withinPayment(paid, await visitPaid(db, visit.id)) : paid;
 }
 
-/** What the visit's own payment came to, GST included; null where none was taken. */
+/** What the visit was paid, GST included, an advance taken off it counted; null where it has no payment of its own. */
 async function visitPaid(db: D1Database, visitId: string): Promise<number | null> {
   return db
-    .prepare(
-      `SELECT SUM(p.amount) AS paid FROM payments p
-       WHERE p.appointment_id = ?1 AND ${visitOwnPayment("p")} AND ${statusIn("p.status", PAYMENT_HELD)}`,
-    )
+    .prepare(`SELECT ${paidForVisit("?1")} AS paid`)
     .bind(visitId)
     .first<number | null>("paid");
 }
