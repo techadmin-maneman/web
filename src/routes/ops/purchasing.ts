@@ -74,7 +74,6 @@ const supplierJson = (supplier: Supplier) => ({
     supplier.retiredAt === null
       ? supplier.items.map((item) => ({
           consumable_code: item.code,
-          their_code: item.theirCode,
           unit_price: item.unitPrice,
           gst_percent: chargesGst(supplier) ? item.gstPercent : 0,
           pack_size: item.packSize,
@@ -257,6 +256,12 @@ function costsShown<Item extends { readonly code: string; readonly sku_cost: num
   return items.filter((each) => ordered.has(each.code)).map((each) => ({ ...each, sku_cost: null }));
 }
 
+/** What the print says of a line beside its price: the supplier's own code for the item, and how many SKUs its pack holds. */
+function printedAs(suppliers: readonly Supplier[], supplierId: string, code: string) {
+  const item = suppliers.find((each) => each.id === supplierId)?.items.find((each) => each.code === code);
+  return { their_code: item?.theirCode ?? null, pack_size: item?.packSize ?? null };
+}
+
 export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null = null) {
   const [within, clients, actsAt] = await Promise.all([
     viewedPlaces(c),
@@ -305,6 +310,7 @@ export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null
         gst_percent: line.gstPercent,
         received: line.received,
         hair_system: line.hairSystem,
+        ...printedAs(suppliers, order.supplierId, line.code),
       })),
       drafted_by: order.draftedBy,
       drafted_at: order.draftedAt,

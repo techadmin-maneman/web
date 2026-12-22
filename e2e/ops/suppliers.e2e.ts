@@ -323,6 +323,8 @@ test("drafts a new order from a supplier's page with that supplier chosen", asyn
         gst_percent: 0,
         received: 0,
         hair_system: false,
+        their_code: null,
+        pack_size: 1,
       },
     ],
     drafted_by: "ops@maneman.in",

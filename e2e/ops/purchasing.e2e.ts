@@ -381,6 +381,8 @@ function hairOrder(checks: readonly string[]) {
     gst_percent: 5,
     received: 0,
     hair_system: true,
+    their_code: null,
+    pack_size: 1,
   };
   return {
     ...BOOK,
