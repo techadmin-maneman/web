@@ -16,5 +16,6 @@ describe("the runbook's table of alerts", () => {
   it("finds the keys a helper or a constant gives, not only those written in place", () => {
     const raised = raisedKeys();
     expect(raised).toEqual(expect.arrayContaining(["payment_link", "payment_link_failed", "cron_job", "r2_share"]));
+    expect(raised).toEqual(expect.arrayContaining(["flow_stopped", "ad_spend"]));
   });
 });

@@ -34,11 +34,14 @@ function figuresOf(given: TimedFigures): ValueOf {
 /** A flow a job asked for: as it is run, null while it is off or cannot be, and why it cannot. */
 interface Loaded {
   readonly id: string;
+  /** As the console names it. */
+  readonly name: string;
   readonly flow: FlowToRun | null;
   readonly problems: readonly string[];
 }
 
 type VersionRow = Pick<Rows["flow_versions"], "version" | "definition">;
+type FlowRow = VersionRow & Pick<Rows["flows"], "id" | "name" | "is_on">;
 
 /** A version's steps, or what is wrong with it. Who may edit its steps is not asked: a run only walks them. */
 function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | string[] {
@@ -53,10 +56,11 @@ function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | st
 }
 
 /** A flow from its published versions, the newest first. One in force that cannot be walked stops it whole. */
-function loaded(id: string, isOn: boolean, rows: readonly VersionRow[]): Loaded {
-  if (!isOn) return { id, flow: null, problems: [] };
+function loaded(id: string, rows: readonly FlowRow[]): Loaded {
   const [newest] = rows;
-  if (newest === undefined) return { id, flow: null, problems: ["it has no published version"] };
+  if (newest === undefined) return { id, name: id, flow: null, problems: ["it has no published version"] };
+  const { name } = newest;
+  if (newest.is_on === 0) return { id, name, flow: null, problems: [] };
   const versions = new Map<number, FlowDefinition>();
   const problems: string[] = [];
   for (const row of rows) {
@@ -65,20 +69,20 @@ function loaded(id: string, isOn: boolean, rows: readonly VersionRow[]): Loaded 
     else versions.set(row.version, steps);
   }
   const { version } = newest;
-  return { id, flow: versions.has(version) ? { id, version, versions } : null, problems };
+  return { id, name, flow: versions.has(version) ? { id, version, versions } : null, problems };
 }
 
 async function loadFlows(db: D1Database, ids: readonly string[]): Promise<Loaded[]> {
   const { results } = await db
     .prepare(
-      `SELECT f.id, f.is_on, v.version, v.definition FROM flows f
+      `SELECT f.id, f.name, f.is_on, v.version, v.definition FROM flows f
        JOIN flow_versions v ON v.flow_id = f.id AND v.published_at IS NOT NULL
        WHERE f.id IN (SELECT value FROM json_each(?1)) ORDER BY f.id, v.version DESC`,
     )
     .bind(JSON.stringify(ids))
-    .all<VersionRow & Pick<Rows["flows"], "id" | "is_on">>();
+    .all<FlowRow>();
   const rows = Map.groupBy(results, (row) => row.id);
-  return ids.map((id) => loaded(id, rows.get(id)?.[0]?.is_on !== 0, rows.get(id) ?? []));
+  return ids.map((id) => loaded(id, rows.get(id) ?? []));
 }
 
 /** What a timed pass is given: the time, the hours and the figures ops set, and, for a test, what is held back. */
@@ -91,7 +95,7 @@ interface TimedDone {
   /** The messages written, for the queue. */
   readonly messages: readonly string[];
   /** Each flow looked at, with what is wrong with it; none for one that is well. */
-  readonly flows: readonly { readonly id: string; readonly problems: readonly string[] }[];
+  readonly flows: readonly Pick<Loaded, "id" | "name" | "problems">[];
 }
 
 /** One job's pass over the flows its sources are of. Before any city's hour has come, nothing at all is read. */
@@ -106,5 +110,5 @@ export async function serveTimed(given: TimedPass, sources: readonly Source[]): 
     const flow = flows.find(({ id }) => id === source.flow)?.flow ?? null;
     if (flow !== null) messages.push(...(await serve(pass, flow, source)));
   }
-  return { messages, flows: flows.map(({ id, problems }) => ({ id, problems })) };
+  return { messages, flows: flows.map(({ id, name, problems }) => ({ id, name, problems })) };
 }

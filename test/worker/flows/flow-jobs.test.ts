@@ -34,7 +34,10 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
 
   await define("{}");
   expect(await serve()).toBe(0);
-  expect(alertOnce).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "flow_stopped:fit" }));
+  expect(alertOnce).toHaveBeenCalledExactlyOnceWith({
+    key: "flow_stopped:fit",
+    message: expect.stringContaining('the "After a fit" WhatsApp flow') as string,
+  });
   expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
 
   await define(kept);

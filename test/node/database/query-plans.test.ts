@@ -613,7 +613,7 @@ describe("a pass of the timed flows", () => {
         ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
       };
       const { flows } = await serveTimed({ ...pass, db: recording(db, built), figures }, [source]);
-      expect(flows).toEqual([{ id: source.flow, problems: [] }]);
+      expect(flows).toMatchObject([{ id: source.flow, problems: [] }]);
       expect(built.filter((sql) => sql.includes("INSERT INTO flow_runs"))).toHaveLength(1);
       expect(built.filter((sql) => sql.includes("FROM flow_runs r JOIN people p"))).not.toEqual([]);
       expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);

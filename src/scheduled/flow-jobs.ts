@@ -21,7 +21,7 @@ export async function sendDue(
     body: { message_id: id, request_id: requestId } satisfies MessagingMessage,
   }));
   await enqueueBatch(env.MESSAGE_QUEUE, requests, { log, ifLost: "sweeper" });
-  for (const { id, problems } of flows) {
+  for (const { id, name, problems } of flows) {
     const key = `flow_stopped:${id}`;
     const [problem] = problems;
     if (problem === undefined) {
@@ -29,7 +29,7 @@ export async function sendDue(
       continue;
     }
     log.error("flow_stopped", { flow: id, problems });
-    await deps.alertOnce({ key, message: ALERT_WORDS.flow_stopped({ flow: id, problem }) });
+    await deps.alertOnce({ key, message: ALERT_WORDS.flow_stopped({ flow: name, problem }) });
   }
   return messages.length;
 }

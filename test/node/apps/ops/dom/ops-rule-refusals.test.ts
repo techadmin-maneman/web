@@ -20,11 +20,12 @@ describe("a rule refused against another", () => {
   });
 
   it("says where the review request goes, for a follow-up on the wrong side of it", () => {
-    const words = settings.rules.crossConflicts["check_in_days|review_request"];
-    expect(words).toContain(`day ${String(REVIEW_REQUEST_DAY)}`);
     const checkIns = ruleNamed("check_in_days", "Follow-ups");
-    for (const box of ["check_in_days.first", "check_in_days.second"])
-      expect(ruleRefusal(checkIns, "figures_conflict", [box, "review_request"])).toBe(words);
+    const refused = (box: string) =>
+      ruleRefusal(checkIns, "figures_conflict", [`check_in_days.${box}`, "review_request"]);
+    const day = `the review request on day ${String(REVIEW_REQUEST_DAY)}.`;
+    expect(refused("first")).toBe(`The first follow-up can’t come after ${day}`);
+    expect(refused("second")).toBe(`The second follow-up can’t come before ${day}`);
   });
 
   it("names a rule's own two boxes where they do not hold together", () => {
