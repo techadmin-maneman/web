@@ -52,7 +52,7 @@ test("shows each item with how it stands, opening to the places that keep it, an
 }) => {
   await open(page);
   await expect(onHand(page).getByRole("columnheader")).toHaveText([stock.consumable, ...Object.values(stock.columns)]);
-  await expect(onHand(page).getByRole("rowheader")).toHaveText(["Solvent", "Tape strips", "Total"]);
+  await expect(onHand(page).getByRole("rowheader")).toHaveText(["Solvent", "Tape strips", opsCopy.tables.total]);
   const tape = heldRow(page, "Tape strips");
   await expect(tape.getByRole("cell").nth(0)).toContainText("129 strips");
   await expect(tape.getByRole("cell").nth(2)).toHaveText("1 low");
@@ -616,7 +616,7 @@ test("says in its drawer why a transfer was not received, and closes it once rec
 // Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).
 test("counts no technicians’ tool in what is held or recorded, and lists one on its way", async ({ page }) => {
   await open(page, { "GET /api/stock": json(withTool) });
-  const held = [...STOCK.consumables.map((each) => each.name), "Total"];
+  const held = [...STOCK.consumables.map((each) => each.name), opsCopy.tables.total];
   await expect(onHand(page).getByRole("rowheader")).toHaveText(held, { useInnerText: true });
   const onItsWay = page.getByRole("region", { name: stockTransit.title }).getByRole("row", { name: CLIPPER.name });
   await expect(onItsWay).toContainText("1 piece");
