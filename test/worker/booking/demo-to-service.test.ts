@@ -485,6 +485,27 @@ describe("a discount code or a free service visit", () => {
     expect(await askedOf(app)).toMatchObject([{ code: "dye", price: dye.amount }]);
   });
 
+  it("of a share with a limit takes only what the visit left of it off an add-on added before", async () => {
+    await aCode("CAPPED", "percent", 10);
+    await addedFirst();
+    const share = { kind: "percent", value: 10, cap: null } as const;
+    const listed = await env.DB.prepare("SELECT amount_ex_gst FROM changed_demos").first<number>("amount_ex_gst");
+    const onVisit = amountOff(share, listed ?? 0);
+    await env.DB.prepare("UPDATE discount_codes SET cap = ?1")
+      .bind(onVisit + 1_000)
+      .run();
+    await entered("CAPPED");
+    const price = await lessCode(() => onVisit);
+    const app = await theirApp();
+    expect((await app.agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(await askedOf(app)).toMatchObject([{ code: "dye", price: discounted(DYE.price, 1_000).amount }]);
+    // Kept as priced under that code, so the next add-on finds nothing left.
+    const use = await env.DB.prepare(
+      "SELECT x.code_use_id = u.id AS its FROM appointment_add_ons x, discount_code_uses u WHERE x.add_on = 'dye'",
+    ).first();
+    expect(use).toEqual({ its: 1 });
+  });
+
   // An add-on keeps the price it was added at: a code already on the visit then took its share once, and a credit makes
   // it free, whether or not it is still offered.
   const dyeRow = () =>

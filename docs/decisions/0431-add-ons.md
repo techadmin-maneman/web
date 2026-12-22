@@ -58,7 +58,9 @@ it time on the day or put it on an invoice, and building each extra on its own w
 
 ## Consequences
 
-- A discount code and a free visit cover add-ons as they cover the visit.
+- A discount code and a free visit cover add-ons as they cover the visit. A percent code's limit is one for the visit
+  and the add-ons together, those added at the visit too: at 10%, at most Rs. 250, a visit of Rs. 2,000 takes Rs. 200
+  and an add-on of Rs. 800 added at it the Rs. 50 left.
 - Technician pay does not change.
 - A new add-on needs no new table, route, screen or wording: it is a row ops add in Settings.
 - `appointment_id` stays unique, and blank on an add-on's link, so the Worker before the release that rebuilds
