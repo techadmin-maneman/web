@@ -13,7 +13,7 @@ import { expectDaysNarrow } from "./period.ts";
 import { expectBadgeInColumn, expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
-import { CLOSE, DISMISS, firstShown } from "../../packages/ui/words.ts";
+import { CLOSE, DISMISS, firstShown, states } from "../../packages/ui/words.ts";
 import { inCurrency } from "../../packages/web-kit/money.ts";
 import { SUPPLIER_BOUNDS } from "../../src/policy/suppliers.ts";
 
@@ -177,6 +177,32 @@ test("opens a claim its link names past the list's end, and leaves the keyboard 
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeFocused();
+});
+
+test("says a claim its link names is loading, then that it did not load, and opens it once tried again", async ({
+  page,
+}) => {
+  const old = { ...CLAIM, id: "cl-0", number: 9, state: "rejected" as const };
+  const first = heldBack((route) => route.abort("internetdisconnected"));
+  let tries = 0;
+  await answer(page, {
+    "GET /api/purchase-orders": json(ORDERS),
+    "GET /api/supplier-claims": (route) => {
+      if (new URL(route.request().url()).searchParams.get("id") === null) return json({ ...CLAIMS, more: true })(route);
+      tries += 1;
+      return tries === 1 ? first.reply(route) : json({ ...CLAIMS, claims: [old] })(route);
+    },
+    "GET /api/supplier-scorecard": json(SCORES),
+  });
+  await page.goto("/purchasing#claim-cl-0");
+  await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeVisible();
+  await expect(page.getByText(states.loading, { exact: true })).toHaveCount(1);
+  first.release();
+  await expect(page.getByText(states.failed, { exact: true })).toBeVisible();
+  await expect(page.getByText(states.loading, { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: states.retry, exact: true }).click();
+  await expect(claimDrawer(page, 9)).toContainText(copy.claims.states.rejected);
+  await expect(page.getByText(states.failed, { exact: true })).toHaveCount(0);
 });
 
 test("shows someone who may only look what a drafted claim says, with nothing to fill in", async ({ page }) => {
