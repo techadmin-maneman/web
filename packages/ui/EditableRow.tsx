@@ -395,6 +395,8 @@ export function OpenRow(props: {
   readonly words: EditingWords;
   readonly mayChange: boolean;
   readonly onOpen: () => void;
+  /** The row's own id, for what gives the keyboard back to it. */
+  readonly id?: string | undefined;
 }) {
   const stacked = useContext(StackedRows);
   return (
@@ -404,6 +406,7 @@ export function OpenRow(props: {
       words={props.words}
       onOpen={props.mayChange ? props.onOpen : null}
       saved={false}
+      id={props.id}
       className={classes(stacked && styles.stacked)}
     />
   );

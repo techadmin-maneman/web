@@ -6,6 +6,7 @@ import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Note } from "@maneman/ui/Note";
 import { ScanField } from "@maneman/ui/ScanField";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { useState } from "react";
 import { type Stock } from "../api.ts";
@@ -58,11 +59,13 @@ function Found(props: {
       <Note>
         <strong>{unit.code}</strong>
         {dotsKept(" · ")}
-        {dotted(
-          keptWhole(named(unit.consumable_code)),
-          unit.lot_code,
-          unit.expires_on === null ? null : copy.expires(plainDate(unit.expires_on)),
-        )}
+        <WholeWords
+          text={dotted(
+            keptWhole(named(unit.consumable_code)),
+            unit.lot_code,
+            unit.expires_on === null ? null : copy.expires(plainDate(unit.expires_on)),
+          )}
+        />
       </Note>
       <Note>
         {copy.where(status === null ? copy.states[unit.state] : tools.statuses[status], place(unit.place_id))}

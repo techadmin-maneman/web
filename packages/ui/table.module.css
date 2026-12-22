@@ -540,6 +540,12 @@
   overflow-x: auto;
 }
 
+/* A box in a row takes a finger's tap past the row's own height: past the last row's, it would give the table a scroll
+   bar down its side. */
+.scroll:has(.choose) {
+  overflow-y: hidden;
+}
+
 /* A shade at each edge with more beyond it, which the panel's own ground covers once that edge is reached. A table's
    alone: a drawing scrolled the same way, as the Day view's hours, fills its cells, and the shade would show through
    the empty ones. */

@@ -31,11 +31,15 @@ function runOf(keys: readonly string[], from: string | null, to: string): readon
 export type KeptChoice = readonly [ReadonlySet<string>, Dispatch<SetStateAction<ReadonlySet<string>>>];
 
 /**
- * `keys`: each row shown, in the order shown. `kept`: the choice where the list holds it, so what a search hides stays
- * chosen; the head's box then takes or clears the rows shown alone.
+ * `keys`: each row shown, in the order shown. `first`: those chosen as the list opens. `kept`: the choice where the
+ * list holds it, so what a search hides stays chosen; the head's box then takes or clears the rows shown alone.
  */
-export function useRowSelection(keys: readonly string[], kept?: KeptChoice): RowSelection {
-  const own = useState<ReadonlySet<string>>(new Set());
+export function useRowSelection(
+  keys: readonly string[],
+  first: readonly string[] = [],
+  kept?: KeptChoice,
+): RowSelection {
+  const own = useState<ReadonlySet<string>>(() => new Set(first));
   const [chosen, setChosen] = kept ?? own;
   const keeps = kept !== undefined;
   const last = useRef<string | null>(null);

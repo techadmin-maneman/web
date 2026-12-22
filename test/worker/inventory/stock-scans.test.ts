@@ -8,20 +8,14 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, NOW, request } from "../helpers.ts";
-import { IMRAN, working, type Working } from "../job-fixtures.ts";
+import { IMRAN, piecesHeld, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
 let code: string;
 let labels: string[];
 
 const labelsAt = async (place: string) =>
-  (
-    await (
-      await request(job.ops, `/api/stock/units?consumable_code=${code}&place_id=${place}`)
-    ).json<{ units: { code: string }[] }>()
-  ).units
-    .map((unit) => unit.code)
-    .sort();
+  (await piecesHeld(job.ops, place, code)).units.map((unit) => unit.code).sort();
 
 const stateOf = async (label: string) =>
   env.DB.prepare("SELECT state FROM stock_units WHERE code = ?1").bind(label).first<string>("state");

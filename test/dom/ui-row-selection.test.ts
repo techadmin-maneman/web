@@ -25,7 +25,7 @@ function usePressedAsDrawn({ rows, press }: { rows: readonly string[]; press?: (
 /** A list that holds the choice itself, and how many it holds, shown or not. */
 function useKept(rows: readonly string[]) {
   const kept = useState<ReadonlySet<string>>(new Set());
-  return { ...useRowSelection(rows, kept), held: [...kept[0]].sort() };
+  return { ...useRowSelection(rows, [], kept), held: [...kept[0]].sort() };
 }
 
 describe("the rows chosen in a list", () => {

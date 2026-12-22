@@ -8,7 +8,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { type Choice } from "@maneman/ui/Field";
 import { pluralOf, type Sku } from "@maneman/web-kit/figures";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { Checkbox, ChoiceGroup, Radio } from "@maneman/ui/Field";
+import { Checkbox, ChoiceGroup, Fieldset, Radio } from "@maneman/ui/Field";
 import { Button } from "@maneman/ui/Button";
 import { useState } from "react";
 import { type Stock } from "../api.ts";
@@ -22,30 +22,18 @@ import { holdingOf, skuOf } from "./holdings.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { NoteBox, Quantity, StockChoice, stockBoxes, type Refused } from "./StockBoxes.tsx";
+import {
+  amountIn,
+  edited,
+  EMPTY,
+  overLot,
+  startOfLot,
+  type Box,
+  type Draft,
+  type Kind,
+  type LotAt,
+} from "./movement-draft.ts";
 import { stockApi } from "./stock-api.ts";
-
-export const KINDS = ["delivery", "transfer", "count", "write_off"] as const;
-export type Kind = (typeof KINDS)[number];
-
-interface Draft {
-  readonly kind: Kind;
-  readonly code: string;
-  readonly quantity: string;
-  readonly from: string;
-  readonly to: string;
-  readonly place: string;
-  readonly counted: string;
-  /** What moved, or was counted, of a SKU already open, in the item's unit. */
-  readonly loose: string;
-  readonly note: string;
-  readonly lotCode: string;
-  readonly expiresOn: string;
-  readonly lotId: string;
-  /** A hair system's pieces, by their labels as scanned; their count is the quantity. */
-  readonly units: readonly string[];
-  /** To a kit: whether it waits for the technician's scan, as it does unless handed over in person. */
-  readonly waitForScan: boolean;
-}
 
 type Step = { readonly step: "editing" | "checking" | "saving" | "recorded" } | ({ readonly step: "failed" } & Failure);
 
@@ -77,7 +65,7 @@ const recordableChoices = (stock: Stock): Choice[] => placeChoices(stock).filter
 export const mayTransfer = (stock: Stock) => recordableChoices(stock).length > 1;
 
 /** A place's name, with its city where another place has the same name: two technicians can share one. */
-function named(stock: Stock, place: Place): string {
+export function named(stock: Stock, place: Place): string {
   const same = [...stock.places, ...stock.other_places].filter((each) => each.name === place.name);
   return same.length > 1 && place.city !== null ? copy.inCity(place.name, place.city) : place.name;
 }
@@ -92,10 +80,6 @@ export function placeName(stock: Stock, id: string): string {
 
 /** The warehouse a delivery goes into, which is "central" in the ledger. */
 const warehouseOf = (stock: Stock) => stock.places.find((each) => each.kind === "warehouse")?.id ?? "central";
-
-/** What the movement moved, or the count found, in the item's unit: whole SKUs, and what was loose. */
-const amountIn = (draft: Draft, item: Sku): number =>
-  Number(draft.kind === "count" ? draft.counted : draft.quantity) * item.sku_size + Number(draft.loose);
 
 /** What each place the movement touches holds now, beside what it will hold, and any that would go below nothing. */
 function effectOf(stock: Stock, draft: Draft): { lines: string[]; warnings: string[] } {
@@ -157,6 +141,7 @@ async function sent(stock: Stock, draft: Draft) {
         quantity: amount,
         from: draft.from,
         to: draft.to,
+        ...(draft.lotId === "" ? {} : { lot_id: draft.lotId }),
         ...scannedOf(draft),
         ...(toAKit(stock, draft) ? { wait_for_scan: draft.waitForScan } : {}),
       });
@@ -214,10 +199,12 @@ function WaitForScan({ stock, draft, onDraft }: { stock: Stock; draft: Draft; on
 function HowMany(props: {
   draft: Draft;
   item: Sku;
+  /** Why the amount is more than the lot has. */
+  over: string | null;
   onEdit: (field: "counted" | "quantity" | "loose") => (text: string) => void;
   refused: Refused;
 }) {
-  const { draft, item, onEdit, refused } = props;
+  const { draft, item, over, onEdit, refused } = props;
   if (draft.units.length > 0) return null;
   const field = draft.kind === "count" ? "counted" : "quantity";
   return (
@@ -226,7 +213,7 @@ function HowMany(props: {
         label={copy.record.inUnit(copy.record[field], pluralOf(item.sku))}
         value={draft[field]}
         onChange={onEdit(field)}
-        error={refused(field) ?? notWhole(draft[field])}
+        error={refused(field) ?? notWhole(draft[field]) ?? over}
       />
       {item.sku_size > 1 && draft.kind !== "delivery" && (
         <Quantity
@@ -240,26 +227,13 @@ function HowMany(props: {
   );
 }
 
-/** What every box holds before anything is typed. */
-const EMPTY = {
-  quantity: "",
-  counted: "",
-  loose: "",
-  note: "",
-  lotCode: "",
-  expiresOn: "",
-  lotId: "",
-  units: [],
-  waitForScan: true,
-};
-
 /** What moved: the kind of movement, the item, and the places it moved between or was counted or lost at. */
 function WhatMoved(props: {
   stock: Stock;
   draft: Draft;
   kinds: readonly Kind[];
   places: readonly Choice[];
-  onEdit: (field: Exclude<keyof Draft, "units" | "waitForScan">) => (value: string) => void;
+  onEdit: (field: Box) => (value: string) => void;
   refused: Refused;
 }) {
   const { stock, draft, kinds, places, refused } = props;
@@ -324,6 +298,10 @@ function WhatMoved(props: {
 const drawnBoxes = (stock: Stock, draft: Draft) =>
   stockBoxes(draft.kind, draft.units.length > 0, (holdingOf(stock, draft.code, draft.place)?.lots.length ?? 0) > 0);
 
+/** Another place than the lot's for it to go to. */
+const elsewhereThan = (stock: Stock, { place }: LotAt): string =>
+  recordableChoices(stock).find(([id]) => id !== place)?.[0] ?? place;
+
 /** The form as it opens: the first item still offered, at the place named, else the warehouse first where the
  * caller's roles reach it, else their first place. */
 function startOf(stock: Stock, kind: Kind, at: string | undefined): Draft {
@@ -338,26 +316,72 @@ function startOf(stock: Stock, kind: Kind, at: string | undefined): Draft {
   };
 }
 
+/** Every box of the movement, locked while it sends. */
+function Boxes(props: {
+  stock: Stock;
+  draft: Draft;
+  kinds: readonly Kind[];
+  refused: Refused;
+  locked: boolean;
+  onEdit: (field: Box) => (value: string) => void;
+  onScan: (units: readonly string[]) => void;
+  onDraft: (draft: Draft) => void;
+}) {
+  const { stock, draft, kinds, refused, onEdit: edit } = props;
+  return (
+    <Fieldset legend={copy.record.title} legendLook="hidden" disabled={props.locked}>
+      <WhatMoved
+        stock={stock}
+        draft={draft}
+        kinds={kinds}
+        places={recordableChoices(stock)}
+        onEdit={edit}
+        refused={refused}
+      />
+      <LotFields stock={stock} draft={draft} onEdit={edit} refused={refused} />
+      {scans(stock, draft) && <PieceScans units={draft.units} onUnits={props.onScan} />}
+      <div className={form.fields}>
+        <WaitForScan stock={stock} draft={draft} onDraft={props.onDraft} />
+        <HowMany
+          draft={draft}
+          item={skuOf(stock, draft.code)}
+          over={overLot(stock, draft)}
+          onEdit={edit}
+          refused={refused}
+        />
+        {draft.kind !== "transfer" && (
+          <NoteBox lost={draft.kind === "write_off"} note={draft.note} onNote={edit("note")} error={refused("note")} />
+        )}
+      </div>
+    </Fieldset>
+  );
+}
+
 /** Records a movement of one of `kinds`: those the caller may record, in KINDS' order. */
 export function StockForm({
   stock,
   at,
+  lot,
   kinds,
   onRecorded,
 }: {
   stock: Stock;
   /** The place it starts at, a technician's kit: what a transfer brings it, what is counted or written off there. */
   at?: string | undefined;
+  /** The lot it starts on, where a row's own action opens it. */
+  lot?: LotAt | undefined;
   kinds: readonly [Kind, ...Kind[]];
   onRecorded: (stock: Stock, recorded: { readonly kind: Kind; readonly code: string }) => void;
 }) {
-  const places = recordableChoices(stock);
-  const [draft, setDraft] = useState<Draft>(() => startOf(stock, kinds[0], at));
+  const [draft, setDraft] = useState<Draft>(() =>
+    lot === undefined ? startOf(stock, kinds[0], at) : startOfLot(stock, kinds[0], lot, elsewhereThan(stock, lot)),
+  );
   const [step, setStep] = useState<Step>({ step: "editing" });
-  const edit = (field: Exclude<keyof Draft, "units" | "waitForScan">) => (value: string) => {
-    // Pieces scanned belong to one stock code and one kind of movement.
-    const cleared = field === "code" || field === "kind" ? { units: [], quantity: "", loose: "" } : {};
-    setDraft({ ...draft, [field]: value, ...cleared });
+  // The lot it opened on, until another is chosen by hand.
+  const [openedOn, setOpenedOn] = useState(lot);
+  const edit = (box: Box) => (value: string) => {
+    if (box === "lotId") setOpenedOn(undefined);
+    setDraft(edited(stock, draft, { box, value, lot: openedOn }));
     setStep({ step: "editing" });
   };
   const scan = (units: readonly string[]) => {
@@ -384,16 +408,11 @@ export function StockForm({
 
   return (
     <div>
-      <WhatMoved stock={stock} draft={draft} kinds={kinds} places={places} onEdit={edit} refused={refused} />
-      <LotFields stock={stock} draft={draft} onEdit={edit} refused={refused} />
-      {scans(stock, draft) && <PieceScans units={draft.units} onUnits={scan} />}
-      <div className={form.fields}>
-        <WaitForScan stock={stock} draft={draft} onDraft={setDraft} />
-        <HowMany draft={draft} item={item} onEdit={edit} refused={refused} />
-        {draft.kind !== "transfer" && (
-          <NoteBox lost={draft.kind === "write_off"} note={draft.note} onNote={edit("note")} error={refused("note")} />
-        )}
-      </div>
+      <Boxes
+        {...{ stock, draft, kinds, refused, onEdit: edit, onScan: scan }}
+        locked={step.step === "saving"}
+        onDraft={setDraft}
+      />
       {checking ? (
         <CheckPanel
           lines={effect.lines}
@@ -410,7 +429,7 @@ export function StockForm({
             icon={ACTION_ICONS.check}
             variant="primary"
             size="small"
-            disabled={!readyOf(draft, stock.max_quantity, item)}
+            disabled={!readyOf(draft, stock.max_quantity, item) || overLot(stock, draft) !== null}
             onClick={() => {
               setStep({ step: "checking" });
             }}

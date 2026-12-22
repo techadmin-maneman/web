@@ -4,6 +4,7 @@
 
 import { classes } from "@maneman/ui/classes";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
@@ -11,12 +12,13 @@ import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Ta
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { ANY_DAY, someDays, useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { useState } from "react";
 import type { Stock, StockMovements } from "../api.ts";
 import { firstShown } from "../content/common.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useDaysAsked, type Days } from "../lib/days-asked.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { recordedBy } from "../lib/who.ts";
 import { skuOf } from "./holdings.ts";
 import { stockApi } from "./stock-api.ts";
@@ -37,11 +39,13 @@ function naming(stock: Stock, read: StockMovements | null): Stock {
   return { ...stock, other_places: [...stock.other_places, ...read.other_places.filter(({ id }) => !held.has(id))] };
 }
 
-/** A movement's item, place, reason and who made it, as the table says them. */
+/** What the table and the phone's list say of a movement. */
 const saying = (stock: Stock) => ({
   item: (row: Movement) =>
     stock.consumables.find((each) => each.code === row.consumable_code)?.name ?? row.consumable_code,
   place: (row: Movement) => placeName(stock, row.place_id),
+  when: (row: Movement) => `${shortDate(indiaDate(row.at))}, ${indiaClock(row.at)}`,
+  change: (row: Movement) => words.change(row.quantity, skuOf(stock, row.consumable_code)),
   why: (row: Movement) => words.reasons[row.reason],
   who: (row: Movement) => (row.reason === "used" ? placeName(stock, row.by) : recordedBy(row.by)),
 });
@@ -61,41 +65,63 @@ function columnsFor({ item, place, why, who }: ReturnType<typeof saying>): reado
   ];
 }
 
-function MovementsTable({ stock, view }: { stock: Stock; view: TableView<Movement> }) {
-  const { item, place, why, who } = saying(stock);
+interface Drawn {
+  readonly said: ReturnType<typeof saying>;
+  readonly view: TableView<Movement>;
+}
+
+const keyOf = ({ at }: Movement, index: number): string => `${at}-${String(index)}`;
+
+function MovementsTable({ said, view }: Drawn) {
+  const { item, place, why, who } = said;
   return (
-    <>
-      <TableScroll labelledBy="stock-movements">
-        <Table controls>
-          <thead>
-            <tr>
-              <SortHeads view={view} />
+    <TableScroll labelledBy="stock-movements">
+      <Table controls>
+        <thead>
+          <tr>
+            <SortHeads view={view} />
+          </tr>
+        </thead>
+        <tbody>
+          {view.shown.map((movement, index) => (
+            <tr key={keyOf(movement, index)}>
+              <td>{said.when(movement)}</td>
+              <td>{keptWhole(item(movement))}</td>
+              <td>{place(movement)}</td>
+              {/* What left a place in the error's red, as the redesign draws it. */}
+              <td className={classes(FIGURE, movement.quantity < 0 && styles.taken)}>{said.change(movement)}</td>
+              <td>
+                {why(movement)}
+                {movement.note !== null && <CellDetail>{movement.note}</CellDetail>}
+                <CellDetail once={WHO}>{who(movement)}</CellDetail>
+              </td>
+              <td className={givesWay(WHO)}>{who(movement)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {view.shown.map((movement, index) => (
-              <tr key={`${movement.at}-${String(index)}`}>
-                <td>
-                  {shortDate(indiaDate(movement.at))}, {indiaClock(movement.at)}
-                </td>
-                <td>{keptWhole(item(movement))}</td>
-                <td>{place(movement)}</td>
-                {/* What left a place in the error's red, as the redesign draws it. */}
-                <td className={classes(FIGURE, movement.quantity < 0 && styles.taken)}>
-                  {words.change(movement.quantity, skuOf(stock, movement.consumable_code))}
-                </td>
-                <td>
-                  {why(movement)}
-                  <CellDetail once={WHO}>{who(movement)}</CellDetail>
-                </td>
-                <td className={givesWay(WHO)}>{who(movement)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </TableScroll>
-      <TableEnd view={view} />
-    </>
+          ))}
+        </tbody>
+      </Table>
+    </TableScroll>
+  );
+}
+
+/** Each a row, what changed at its end; who used it is said once, being the place it came out of. */
+function PhoneList({ said, view }: Drawn) {
+  return (
+    <ListRows label={words.title} inPanel>
+      {view.shown.map((movement, index) => {
+        const place = said.place(movement);
+        const who = said.who(movement);
+        return (
+          <ListRow
+            key={keyOf(movement, index)}
+            title={keptWhole(dotsKept(said.item(movement)))}
+            meta={dotted(said.when(movement), place, said.why(movement), movement.note, who === place ? null : who)}
+            end={said.change(movement)}
+            endTone={movement.quantity < 0 ? "error" : "plain"}
+          />
+        );
+      })}
+    </ListRows>
   );
 }
 
@@ -108,10 +134,11 @@ export function Movements(props: { stock: Stock }) {
   const rows = asked ? (read?.movements ?? []) : stock.movements;
   const said = saying(stock);
   const view = useTableView(rows, columnsFor(said), {
-    search: (row) => [said.item(row), said.place(row), said.why(row), said.who(row)].join(" "),
+    search: (row) => [said.item(row), said.place(row), said.why(row), said.who(row), row.note ?? ""].join(" "),
     sorted: { column: 0, direction: "descending" },
     period: { chosen: period, choose: setPeriod },
   });
+  const List = useIsPhone() ? PhoneList : MovementsTable;
   return (
     <Panel titleId="stock-movements" title={asked ? words.ofPeriod : words.title}>
       {!asked && rows.length === 0 ? (
@@ -121,7 +148,12 @@ export function Movements(props: { stock: Stock }) {
           <Narrowing view={view} label={words.narrow} />
           {asked && loaded.state === "loading" && <PanelLoading />}
           {asked && loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-          {(!asked || read !== null) && <MovementsTable stock={stock} view={view} />}
+          {(!asked || read !== null) && (
+            <>
+              <List said={said} view={view} />
+              <TableEnd view={view} />
+            </>
+          )}
           {read?.more === true && <Note>{firstShown(read.movements.length)}</Note>}
         </>
       )}

@@ -48,7 +48,7 @@ const QUERIES: Readonly<Record<string, string>> = {
   "GET /api/dispatch/room": `?appointment_id=${VISIT}&from=2026-09-21`,
   "GET /api/visits/availability": `?client=${CLIENT}&kind=service&from=2026-09-22`,
   "GET /api/waitlist/people": "?city=Gurgaon",
-  "GET /api/stock/units": `?consumable_code=tape_strips&place_id=${STOCKROOM}`,
+  "GET /api/stock/units": `?place_id=${STOCKROOM}`,
   "GET /api/technicians/work": "?from=2026-09-01&to=2026-09-30",
   "GET /api/technician-pay": "?month=2026-09",
   "GET /api/technician-pay/statement": `?technician_id=${TECHNICIAN}&month=2026-09`,
@@ -240,6 +240,7 @@ describe("the inventory's writes, from another city", () => {
     [`/api/count-tasks/${TASK}/sign-off`, { note: "Counted twice." }],
     ["/api/stock/counts", { consumable_code: "tape_strips", place_id: STOCKROOM, counted: 38 }],
     ["/api/stock/write-offs", { consumable_code: "tape_strips", place_id: STOCKROOM, quantity: 1, note: "Spilt" }],
+    ["/api/stock/units", { consumable_code: "tape_strips", place_id: STOCKROOM, quantity: 1 }],
     ["/api/stock/transfers", { consumable_code: "tape_strips", quantity: 1, from: STOCKROOM, to: "central" }],
     [
       `/api/clients/${CLIENT}/custom-orders`,

@@ -4220,6 +4220,99 @@
   },
   {
    "id": "M405",
+   "class": "words past a cell's padding",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table with fixed or squeezed columns is measured to each cell's padding, not its edge (expectTableFits with inset), with the longest amounts it can hold: two units, and a worth in crores",
+   "source": "FAIL review round 1, PR 23",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/table-fits.ts",
+   "automate": "visual"
+  },
+  {
+   "id": "M406",
+   "class": "a row's action that sends less than the row",
+   "triggers": [
+    "ui",
+    "api"
+   ],
+   "check": "automated",
+   "text": "an action taken from a row sends the identity of that row (its lot, not only its item and place), and keeps it through every change of the form it opened, each kind of action to the other and a box changed and put back, on a phone where one tap opens both; a test reads each request it sent",
+   "source": "FAIL review round 1, PR 23",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/stock-expiring.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M407",
+   "class": "the keyboard after a row goes",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a drawer opened from a row that its own write removes gives the keyboard to the panel's title once the row is gone",
+   "source": "FAIL review round 1, PR 23",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/stock-expiring.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M408",
+   "class": "a drawer held by what it asks for as it opens",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a POST a drawer sends by itself as it opens is marked looks: true, or the drawer cannot be closed until it answers; picture the drawer with that answer held back",
+   "source": "own check, PR 23",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/stock-labels.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M409",
+   "class": "words for a screen reader widening a table",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table is measured for sideways scroll with a read failed too: hidden words set after the last figure can give it a scroll bar",
+   "source": "own check, PR 23",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/counts.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M410",
+   "class": "a refusal whose words are untrue",
+   "triggers": [
+    "ui",
+    "api"
+   ],
+   "check": "automated",
+   "text": "two limits checked in one write (what the place holds, what is left of the lot named) answer with a field each, so the words name the one that was hit; the form says the same before it is sent",
+   "source": "FAIL review round 2, PR 23",
+   "added": "2026-12-22",
+   "ref": "test/worker/inventory/stock-lots.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M411",
+   "class": "focus moved a frame after an answer, before the drawing",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "after an awaited answer, React draws in a task of its own, so requestAnimationFrame can run before the row is drawn anew and while the drawer still holds the page: draw inside flushSync, then focus (ToolDrawer.tsx); the test queues the frame as a microtask",
+   "source": "own check before review round 3, PR 23",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/counts.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M412",
    "class": "logic",
    "triggers": [
     "write",
@@ -4233,7 +4326,7 @@
    "automate": "test"
   },
   {
-   "id": "M406",
+   "id": "M413",
    "class": "ui",
    "triggers": [
     "write",
@@ -4247,7 +4340,7 @@
    "automate": "test"
   },
   {
-   "id": "M407",
+   "id": "M414",
    "class": "ui",
    "triggers": [
     "list",

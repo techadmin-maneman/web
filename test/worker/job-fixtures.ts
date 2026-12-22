@@ -157,3 +157,15 @@ export async function working(
 
   return { tech, ops, deps, get, post, patch, remove, opsPost, opsGet, workTo };
 }
+
+export interface PiecesHeld {
+  readonly units: readonly { code: string; lot_code: string | null; expires_on: string | null }[];
+  readonly unlabelled: number;
+}
+
+/** What a place holds of one hair system or tool, as the console's Labels reads it. */
+export async function piecesHeld(ops: Working["ops"], place: string, code: string): Promise<PiecesHeld> {
+  const answer = await request(ops, `/api/stock/units?place_id=${place}`);
+  const { items } = await answer.json<{ items: (PiecesHeld & { consumable_code: string })[] }>();
+  return items.find((each) => each.consumable_code === code) ?? { units: [], unlabelled: 0 };
+}

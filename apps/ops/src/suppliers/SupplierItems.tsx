@@ -157,7 +157,7 @@ function PickTable(props: {
   // Keyed by the codes shown, not the list itself, which ListTools draws afresh each time.
   const shownCodes = shown.map((each) => each.code).join("\n");
   const keys = useMemo(() => (shownCodes === "" ? [] : shownCodes.split("\n")), [shownCodes]);
-  const selection = useRowSelection(keys, props.choice);
+  const selection = useRowSelection(keys, [], props.choice);
   return (
     <Table fixed controls>
       <thead>

@@ -4,4 +4,5 @@ export { withoutTools } from "./holdings.ts";
 export { PieceScans } from "./PieceScans.tsx";
 export { RecordMovement } from "./RecordMovement.tsx";
 export { StateBadge, stateOf } from "./stock-state.tsx";
+export { useCosts, type Costs } from "./useCosts.ts";
 export { stockApi } from "./stock-api.ts";

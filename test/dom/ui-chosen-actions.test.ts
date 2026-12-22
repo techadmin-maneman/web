@@ -11,6 +11,7 @@ import {
   ChosenActions,
   deletingChosen,
   useChoosing,
+  useChoosingRows,
   type ChosenAction,
 } from "../../packages/ui/ChosenActions.tsx";
 import { PageRefresh } from "../../packages/ui/refresh.ts";
@@ -327,5 +328,27 @@ describe("rows chosen together", () => {
     press(box("Choose TYPO10"));
     await send("Delete 2", "Delete");
     expect(notes).toEqual([`1 deleted. 1 not deleted. ${GONE} ${LATEST}`]);
+  });
+});
+
+describe("rows chosen for the page's own use", () => {
+  const nameOf = (code: Code) => code.name;
+
+  it("chooses those named as the table opens, and gives the rest a box where they may be chosen", () => {
+    const hook = renderHook(() => useChoosingRows(CODES, nameOf, (code) => code.kept !== true, ["TYPO10"]));
+    const { chosen, reached, columns, may } = hook.current();
+    expect(chosen.map(nameOf)).toEqual(["TYPO10"]);
+    expect([reached, columns]).toEqual([3, 1]);
+    expect(CODES.filter(may).map(nameOf)).toEqual(["TEST1", "TYPO10", "DIWALI"]);
+    hook.unmount();
+  });
+
+  it("draws no box, and no column for one, where nothing may be chosen", () => {
+    const hook = renderHook(() => useChoosingRows(CODES, nameOf, null));
+    const { chosen, reached, columns, may } = hook.current();
+    expect(chosen).toEqual([]);
+    expect([reached, columns]).toEqual([0, 0]);
+    expect(CODES.some(may)).toBe(false);
+    hook.unmount();
   });
 });

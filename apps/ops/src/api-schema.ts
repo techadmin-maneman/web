@@ -28999,7 +28999,7 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity */
+                /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -29075,7 +29075,7 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity */
+                /** @description invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -29169,7 +29169,7 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity */
+                /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -29263,7 +29263,7 @@ export interface paths {
                         "application/json": components["schemas"]["Stock"];
                     };
                 };
-                /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity */
+                /** @description invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -29940,11 +29940,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The units a place holds of a hair system or a tool, and how many pieces it holds unlabelled */
+        /** The units a place holds of each hair system and tool, and how many pieces it holds unlabelled */
         get: {
             parameters: {
                 query: {
-                    consumable_code: string;
                     /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                     place_id: string;
                 };
@@ -29954,7 +29953,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The units a place holds of a hair system or a tool */
+                /** @description The units a place holds of each hair system and tool */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -29963,7 +29962,7 @@ export interface paths {
                         "application/json": components["schemas"]["StockUnits"];
                     };
                 };
-                /** @description invalid_request: fields names consumable_code for a stock code that is neither a hair system nor a tool */
+                /** @description invalid_request */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -30034,7 +30033,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The units a place holds of a hair system or a tool */
+                /** @description The units a place holds of each hair system and tool */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -42261,7 +42260,7 @@ export interface components {
             id: string;
             /** @enum {string} */
             group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
-            /** @description The client it was about; null for a task about nobody, or one erased since. */
+            /** @description The client it was about; null for a task about nobody, one erased since, or a custom order's to a login that may not see its client. */
             person: {
                 id: string;
                 name: string;
@@ -43768,6 +43767,8 @@ export interface components {
             from: string;
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
             to: string;
+            /** @description The lot it is of, taken alone; by default the lots that expire soonest go first. */
+            lot_id?: string | null;
             /** @description A hair system's pieces by their labels, as scanned; as many as the quantity. */
             units?: string[];
             /** @description To a kit: it arrives only once the technician scans it in; by default it arrives at once. */
@@ -44056,20 +44057,23 @@ export interface components {
             }[];
         };
         StockUnits: {
-            consumable_code: string;
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
             place_id: string;
-            /** @description The units the place holds, the latest labelled first. */
-            units: {
-                /** @description The label, as its QR code holds it. */
-                code: string;
-                lot_code: string | null;
-                expires_on: string | null;
-                /** Format: date-time */
-                labelled_at: string;
+            /** @description Each hair system and tool the place holds. */
+            items: {
+                consumable_code: string;
+                /** @description The units the place holds, the latest labelled first. */
+                units: {
+                    /** @description The label, as its QR code holds it. */
+                    code: string;
+                    lot_code: string | null;
+                    expires_on: string | null;
+                    /** Format: date-time */
+                    labelled_at: string;
+                }[];
+                /** @description Pieces the place holds that were never labelled. */
+                unlabelled: number;
             }[];
-            /** @description Pieces the place holds that were never labelled. */
-            unlabelled: number;
             /** @description The most pieces one labelling labels. */
             max_labelled: number;
         };

@@ -1,13 +1,8 @@
 import { keptWhole } from "@maneman/web-kit/kept-whole";
-// The Stock page's totals by zone and city, and its list of what expires soon (docs/decisions/0159-stock-views-and-
-// expiry.md). No design draws them; every word here is ours. Only those two read it, each loaded when shown.
+// The Stock page's weeks ahead and its list of what expires soon (docs/decisions/0159-stock-views-and-expiry.md), each
+// loaded when shown.
 
 export const stockViews = {
-  totals: {
-    national: "All places",
-    noZone: "No zone",
-    noCity: "No city",
-  },
   demand: {
     /** As far ahead as Settings' look-ahead for demand: "Next 4 weeks", "Next 10 days"; null until it is read. */
     title: (days: number | null) => {
@@ -38,5 +33,10 @@ export const stockViews = {
     columns: ["Item", "Lot", "Where", "Left", "Expires"] as const,
     find: "Find an item, lot or place",
     expired: "Expired",
+    value: "Value",
+    /** The two things done about a lot, each button named by its lot and place: "Transfer SC-1104, North hub". */
+    actions: "Actions",
+    transfer: (lot: string, place: string) => keptWhole(`Transfer ${lot}, ${place}`),
+    writeOff: (lot: string, place: string) => keptWhole(`Write off ${lot}, ${place}`),
   },
 };

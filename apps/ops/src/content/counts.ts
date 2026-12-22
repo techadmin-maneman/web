@@ -2,14 +2,23 @@
 // Counts page reads it, loaded when it opens.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
+import { pluralOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const counts = {
   title: "Counts",
   /** Beside the title: how many are still to count, sign off or count again. */
   due: (count: number) => keptWhole(`${String(count)} due`),
-  tasks: "To count",
   none: "Nothing to count today.",
+  /** The page's two views, the counts and each item's class; and the counts by where each stands, a chip each. */
+  show: "Show",
+  chips: { due: "To count", sign_off: "Waiting for sign-off", done: "Done" },
+  /** A chip that holds no count. */
+  noneIn: {
+    due: "Nothing to count today.",
+    sign_off: "Nothing waiting for sign-off.",
+    done: "Nothing counted this week.",
+  },
   columns: ["Place", "What", "Due", "Status"] as const,
   find: "Find a place or item",
   classes: { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly" },
@@ -31,12 +40,17 @@ export const counts = {
   /** A count not done by its day: "Mon 23 Aug 2026 · overdue". */
   overdue: (date: string) => keptWhole(`${date} · overdue`),
   recountNote: "These didn’t match. Count them again.",
-  counted: (name: string) => keptWhole(`Count of ${name}`),
-  /** What is in an open bottle or pack. */
-  loose: (name: string) => keptWhole(`${name}, loose`),
-  /** A hair system held under labels: each one scanned, and any with no label counted beside them. */
-  scanEach: (name: string) => keptWhole(`Scan every ${name} here.`),
-  unlabelled: (name: string) => keptWhole(`${name} with no label`),
+  /** An item's box, by what it is kept in: "Bottles". */
+  inSkus: (item: { readonly sku: string }) => {
+    const skus = pluralOf(item.sku);
+    return keptWhole(skus.charAt(0).toUpperCase() + skus.slice(1));
+  },
+  /** What is in an open bottle or pack: "Loose (ml)". */
+  loose: "Loose",
+  /** Beside the labels scanned: how many carry none. */
+  unlabelled: "With no label",
+  /** "3 of 5 counted", beside Save. */
+  progress: (done: number, items: number) => keptWhole(`${String(done)} of ${String(items)} counted`),
   /** "Not held here: MM-ESS-0000041-R. Look into it." */
   notHeld: (labels: readonly string[]) =>
     keptWhole(`Not held here: ${labels.join(", ")}. Look into ${labels.length === 1 ? "it" : "them"}.`),
@@ -51,14 +65,20 @@ export const counts = {
   countSaid: (waiting: number) => keptWhole(waiting === 0 ? "Counted." : `Counted. ${String(waiting)} to count again.`),
   recountSaid: (waiting: number) =>
     keptWhole(waiting === 0 ? "Counted again. All settled." : `Counted again. ${String(waiting)} wait for sign-off.`),
-  differencesColumns: ["Item", "Held", "Counted", "Recounted"],
+  differencesColumns: { item: "Item", held: "Held", counted: "Counted", difference: "Difference" },
+  /** Beneath an item counted twice: "First count 11 boxes". */
+  firstCount: (amount: string) => keptWhole(`First count ${amount}`),
+  /** A difference, or its value: "−1 bottle", "+50 pieces". */
+  signed: (by: number, amount: string) => keptWhole(`${by < 0 ? "−" : "+"}${amount}`),
   why: "Why it differs",
   signOff: "Sign off",
   signedSaid: "Signed off.",
   waiting: "Waiting for a manager’s sign-off.",
   done: "Done.",
   classesTitle: "Count classes",
-  change: "Change",
+  countClass: "Count class",
+  /** "Weekly · 5" */
+  classGroup: (countClass: string, items: number) => keptWhole(`${countClass} · ${String(items)}`),
   /** "Default (weekly)" */
   ownClass: (countClass: string) => keptWhole(`Default (${countClass.toLowerCase()})`),
   classSaid: "Class saved.",

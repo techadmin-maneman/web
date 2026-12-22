@@ -7,14 +7,18 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, changedBy, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, CONSUMABLES, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
 import {
   CLIPPER,
+  heldRow,
   NO_DEMAND,
+  onHand,
   open,
+  openRow,
   posted,
   recording,
   ROOM,
+  showBy,
   showView,
   viewTabs,
   withLot,
@@ -22,20 +26,17 @@ import {
   withTool,
 } from "./stock-fixtures.ts";
 import { expectNoBoxInATable } from "./no-box-in-a-table.ts";
-import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
+import { expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
-import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
 import { EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
 
 const WAREHOUSE = "National warehouse";
-
-const onHand = (page: Page) => page.getByRole("region", { name: stock.onHand });
 
 test("is a section of its own beside the technicians, titled by what it is, on On hand", async ({ page }) => {
   await open(page);
@@ -46,45 +47,83 @@ test("is a section of its own beside the technicians, titled by what it is, on O
   );
 });
 
-test("shows what each place holds, a low kit in words, a store below nothing, and a kit whose technician left", async ({
+test("shows each item with how it stands, opening to the places that keep it, and each place to its items", async ({
   page,
 }) => {
   await open(page);
-  const table = onHand(page);
-  // It opens on the warehouse; every place side by side is one choice of Whose stock.
-  await expect(page.getByLabel(stock.totalsBy)).toHaveValue("place:central");
-  await page.getByLabel(stock.totalsBy).selectOption("place:");
-  await expect(table.getByRole("columnheader", { name: WAREHOUSE })).toBeVisible();
-  await expect(table.getByRole("columnheader", { name: "Sameer Bhatt (left)" })).toBeVisible();
+  await expect(onHand(page).getByRole("columnheader")).toHaveText([stock.consumable, ...Object.values(stock.columns)]);
+  await expect(onHand(page).getByRole("rowheader")).toHaveText(["Solvent", "Tape strips", opsCopy.tables.total]);
+  const tape = heldRow(page, "Tape strips");
+  await expect(tape.getByRole("cell").nth(0)).toContainText("129 strips");
+  await expect(tape.getByRole("cell").nth(2)).toHaveText("1 low");
+  await openRow(page, "Tape strips");
+  await expect(heldRow(page, WAREHOUSE).getByRole("cell").nth(2)).toHaveText(
+    `${stock.enough}${stock.reorderAt("50 strips")}`,
+  );
+  await expect(heldRow(page, WAREHOUSE).getByRole("cell").nth(4)).toHaveText("20 Sep");
+  await expect(heldRow(page, "Imran Qureshi").getByRole("cell").nth(0)).toContainText("3 strips");
+  await expect(heldRow(page, "Imran Qureshi").getByRole("cell").nth(2)).toContainText(stock.low);
+  // A kit whose technician left keeps no level: only what is still in it.
+  await expect(heldRow(page, "Sameer Bhatt (left)").getByRole("cell").nth(2)).toHaveText("");
 
-  const tape = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Tape strips" }) });
-  await expect(tape.getByRole("cell").nth(0)).toContainText("120 strips");
-  await expect(tape.getByRole("cell").nth(1)).toContainText("3 strips");
-  await expect(tape.getByRole("cell").nth(1)).toContainText(stock.low);
-  await expect(tape.getByRole("cell").nth(2)).not.toContainText(stock.low);
-  const solvent = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Solvent" }) });
-  await expect(solvent.getByRole("cell").nth(0)).toHaveText(`-20 ml${stock.belowZero}`);
+  await showBy(page, "place");
+  await expect(heldRow(page, WAREHOUSE).getByRole("cell").nth(2)).toHaveText("1 below zero");
+  await openRow(page, WAREHOUSE);
+  await expect(heldRow(page, "Solvent").getByRole("cell").nth(0)).toContainText("-20 ml");
+  await expect(heldRow(page, "Solvent").getByRole("cell").nth(2)).toContainText(stock.belowZero);
+  expect(await axeViolations(page)).toEqual([]);
+});
 
-  // One place picked: only its figures, each state in a column of its own, and when each was last counted.
-  await page.getByLabel(stock.totalsBy).selectOption("place:central");
-  await expect(table.getByRole("columnheader")).toHaveText([
-    stock.consumable,
-    stock.columns.held,
-    stock.columns.reorderAt,
-    stock.columns.status,
-    stock.columns.expires,
-    stock.columns.counted,
-  ]);
-  await expect(tape.getByRole("cell").nth(4)).toHaveText("20 Sep");
+test("sums what a search or a list leaves, and says when nothing matches", async ({ page }) => {
+  await open(page);
+  const tools = page.getByRole("search", { name: stock.narrow });
+  await tools.getByLabel(stock.place).selectOption("Imran Qureshi");
+  await expect(heldRow(page, "Tape strips").getByRole("cell").nth(0)).toContainText("3 strips");
+  await tools.getByLabel(stock.columns.status).selectOption(stock.low);
+  await expect(heldRow(page, "Solvent")).toHaveCount(0);
+  await tools.getByRole("searchbox").fill("nothing by this name");
+  await expect(onHand(page).getByRole("rowheader")).toHaveCount(0);
 });
 
 test("holds an amount in SKUs and its loose unit inside its column on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   const holdings = STOCK.holdings.map((each) => ({ ...each, quantity: 1450 }));
   await open(page, { "GET /api/stock": json({ ...STOCK, holdings }) });
-  const cell = onHand(page).getByRole("row", { name: "Solvent" }).getByRole("cell").first();
+  await openRow(page, "Solvent");
+  const cell = heldRow(page, WAREHOUSE).getByRole("cell").first();
   await expect(cell).toContainText("14 bottles + 50 ml");
   expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth), "spills").toBe(0);
+});
+
+test("keeps a value in crores inside its column, at a laptop's widths and a tablet's", async ({ page }) => {
+  const consumables = CONSUMABLES.consumables.map((each) => ({ ...each, sku_cost: 650_000 }));
+  const holdings = STOCK.holdings.map((each) => ({ ...each, quantity: 12_500 }));
+  await open(page, {
+    "GET /api/stock": json({ ...STOCK, holdings }),
+    "GET /api/consumables": json({ ...CONSUMABLES, consumables }),
+  });
+  await expect(onHand(page).getByRole("row").last()).toContainText(/\d,\d\d,\d\d,\d{3}/);
+  await expectTableFits(page, onHand(page).getByRole("table"), { to: 700, inset: true });
+});
+
+test("tells two technicians of one name apart in the Place list", async ({ page }) => {
+  const namesake = { ...STOCK.places[1], id: "e2e00000-0000-4000-8000-0000000000bb", city: "Delhi" };
+  await open(page, { "GET /api/stock": json({ ...STOCK, places: [...STOCK.places, namesake] }) });
+  const place = page.getByRole("search", { name: stock.narrow }).getByLabel(stock.place);
+  await place.selectOption(stock.inCity("Imran Qureshi", "Gurgaon"));
+  await expect(heldRow(page, "Tape strips").getByRole("cell").nth(0)).toContainText("3 strips");
+});
+
+test("says on a phone too that an item is retired", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json({
+      ...STOCK,
+      consumables: STOCK.consumables.map((each) => ({ ...each, retired: each.code === "solvent" })),
+    }),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(onHand(page).getByRole("button", { name: /^Solvent/ })).toContainText(stock.retired);
+  await expect(onHand(page).getByRole("button", { name: /^Tape strips/ })).not.toContainText(stock.retired);
 });
 
 // A kit with none left read Low.
@@ -93,12 +132,11 @@ test("says a place with none left of something it keeps is out, not low", async 
     each.consumable_code === "tape_strips" && each.place_id === IMRAN ? { ...each, quantity: 0 } : each,
   );
   await open(page, { "GET /api/stock": json({ ...STOCK, holdings: empty }) });
-  await page.getByLabel(stock.totalsBy).selectOption("place:");
-  const tape = onHand(page)
-    .getByRole("row")
-    .filter({ has: page.getByRole("rowheader", { name: "Tape strips" }) });
-  await expect(tape.getByRole("cell").nth(1)).toContainText(stock.out);
-  await expect(tape.getByRole("cell").nth(1)).not.toContainText(stock.low);
+  await expect(heldRow(page, "Tape strips").getByRole("cell").nth(2)).toHaveText("1 out");
+  await openRow(page, "Tape strips");
+  const kit = heldRow(page, "Imran Qureshi").getByRole("cell").nth(2);
+  await expect(kit).toContainText(stock.out);
+  await expect(kit).not.toContainText(stock.low);
 });
 
 // A piece that arrived for a client's custom order read as ordinary stock.
@@ -134,57 +172,10 @@ test("says how many of a place's hair systems are reserved for a client's custom
   };
   await answer(page, { "GET /api/stock/demand": json(NO_DEMAND), "GET /api/stock": json(reserved) });
   await page.goto("/stock");
-  await expect(onHand(page).getByRole("row").filter({ hasText: piece.name })).toContainText(stock.reserved(2));
-});
-
-// A column a kit was unreadable past eight or ten.
-test("past six places, shows the warehouse and one place, picked, saying above which are low on anything", async ({
-  page,
-}) => {
-  const kits = Array.from({ length: 6 }, (_, index) => ({
-    ...STOCK.places[1],
-    id: `e2e00000-0000-4000-8000-00000000000${String(index + 1)}`,
-    name: `Technician ${String(index + 1)}`,
-  }));
-  const holdings = kits.map((kit, index) => ({
-    consumable_code: "tape_strips",
-    place_id: kit.id,
-    quantity: index + 1,
-    low: index === 4,
-    counted_at: null,
-    reserved: 0,
-    lots: [],
-  }));
-  const many = { ...STOCK, places: [STOCK.places[0], ...kits], holdings: [...STOCK.holdings, ...holdings] };
-  await answer(page, { "GET /api/stock/demand": json(NO_DEMAND), "GET /api/stock": json(many) });
-  await page.goto("/stock");
-  const table = onHand(page);
-  // Past a handful of places, one at a time: the warehouse first, and only its figures.
-  const onePlace = [
-    stock.consumable,
-    stock.columns.held,
-    stock.columns.reorderAt,
-    stock.columns.status,
-    stock.columns.expires,
-    stock.columns.counted,
-  ];
-  await expect(table.getByRole("columnheader")).toHaveText(onePlace);
-  await expect(page.getByLabel(stock.totalsBy)).toHaveValue("place:central");
-
-  // One control: each place by its name alone, among the totals.
-  const show = page.getByLabel(stock.totalsBy);
-  await expect(show.getByRole("option", { name: "Technician 5", exact: true })).toHaveCount(1);
-  await expect(show.getByRole("option", { name: /low|below|zero|·/i })).toHaveCount(0);
-  await expect(table.getByLabel(stockLabels.place)).toHaveCount(0);
-  // Above the table, the redesign's figures alone; a place is picked in Whose stock
-  // (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
-  await expect(page.getByText(stock.figures.reorder)).toBeVisible();
-  await show.selectOption(`place:${kits[4]?.id ?? ""}`);
-  await expect(table.getByRole("columnheader")).toHaveText(onePlace);
-  const tape = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Tape strips" }) });
-  await expect(tape.getByRole("cell").nth(0)).toHaveText("5 strips", { useInnerText: true });
-  await expect(tape.getByRole("cell").nth(2)).toHaveText(stock.low);
-  expect(await axeViolations(page)).toEqual([]);
+  await openRow(page, piece.name);
+  await expect(heldRow(page, WAREHOUSE)).toContainText(stock.reserved(2));
+  // A kit keeps no hair patch, so none is said to be out of them.
+  await expect(heldRow(page, "Imran Qureshi")).toHaveCount(0);
 });
 
 test("records a delivery into the store, showing what it holds before and after", async ({ page }) => {
@@ -226,22 +217,13 @@ test("takes a delivery in SKUs, with its supplier lot and its expiry", async ({ 
 });
 
 test("says when the soonest lot a place holds expires, and writes off the lot named", async ({ page }) => {
-  await answer(page, {
-    "GET /api/stock/demand": json(NO_DEMAND),
-    "GET /api/stock": json(withLot),
-    "POST /api/stock/write-offs": json(withLot),
-  });
-  await page.goto("/stock");
-  await page.getByLabel(stock.totalsBy).selectOption("place:central");
-  const tape = onHand(page)
-    .getByRole("row")
-    .filter({ has: page.getByRole("rowheader", { name: "Tape strips" }) });
-  await expect(tape.getByRole("cell").nth(3)).toContainText("31 Oct");
+  await open(page, { "GET /api/stock": json(withLot), "POST /api/stock/write-offs": json(withLot) });
+  await expect(heldRow(page, "Tape strips").getByRole("cell").nth(3)).toContainText("31 Oct");
 
   const form = await recording(page);
   await form.getByLabel(stock.record.kinds.write_off).check();
   await form.getByLabel(stock.record.consumable).selectOption({ label: "Tape strips" });
-  await form.getByLabel(stock.record.lostLot).selectOption({ label: "TS-0901 · expires 31 Oct 2027" });
+  await form.getByLabel(stock.record.lostLot).selectOption({ label: "TS-0901 · expires 31 Oct" });
   await form.getByLabel(stock.record.quantity).fill("20");
   await form.getByLabel(stock.record.lossNote).fill("Past its date");
   await form.getByRole("button", { name: stock.record.check }).click();
@@ -367,7 +349,9 @@ test("lists the latest movements, a job’s use under the technician who recorde
   await expect(used).toContainText("Tape strips");
   await expect(used).toContainText("-4 strips");
   await expect(used.getByRole("cell").last()).toHaveText("Imran Qureshi");
-  await expect(movements.getByRole("row").filter({ hasText: stock.movements.reasons.received })).toContainText("+100");
+  const received = movements.getByRole("row").filter({ hasText: stock.movements.reasons.received });
+  await expect(received).toContainText("+100");
+  await expect(received.getByRole("cell").nth(4)).toContainText("Supplier’s note 4417");
 });
 
 // On Movements, taller than the window, the views' row shrank to a line, its tabs out of reach: the page scrolls, so
@@ -429,7 +413,7 @@ test("adds a stockroom under the warehouse, and closes it again", async ({ page 
   const places = page.getByRole("region", { name: stockPlaces.title });
   await expect(places.getByRole("button", { name: stockPlaces.open(WAREHOUSE) })).toBeVisible();
   await expect(places.getByRole("columnheader", { name: stockPlaces.itemsHeld })).toBeVisible();
-  await expect(places.getByRole("row").filter({ hasText: "Imran Qureshi" }).getByRole("cell").last()).toHaveText("2");
+  await expect(places.getByRole("row").filter({ hasText: "Imran Qureshi" }).getByRole("cell").nth(2)).toHaveText("2");
   await places.getByRole("button", { name: stockPlaces.add.title }).click();
   const add = page.getByRole("dialog", { name: stockPlaces.add.title });
   await add.getByLabel(stockPlaces.add.name).fill("Gurgaon stockroom");
@@ -637,9 +621,7 @@ test("says in its drawer why a transfer was not received, and closes it once rec
 // Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).
 test("counts no technicians’ tool in what is held or recorded, and lists one on its way", async ({ page }) => {
   await open(page, { "GET /api/stock": json(withTool) });
-  const held = STOCK.consumables.map((each) => each.name);
-  await expect(onHand(page).getByRole("rowheader")).toHaveText(held, { useInnerText: true });
-  await page.getByLabel(stock.totalsBy).selectOption("place:");
+  const held = [...STOCK.consumables.map((each) => each.name), opsCopy.tables.total];
   await expect(onHand(page).getByRole("rowheader")).toHaveText(held, { useInnerText: true });
   const onItsWay = page.getByRole("region", { name: stockTransit.title }).getByRole("row", { name: CLIPPER.name });
   await expect(onItsWay).toContainText("1 piece");
@@ -650,7 +632,7 @@ test("counts no technicians’ tool in what is held or recorded, and lists one o
   await expect(form.getByLabel(stock.record.consumable).getByRole("option", { name: CLIPPER.name })).toHaveCount(0);
 });
 
-test("adds up every place, and each city, and lists the lots that expire soon", async ({ page }) => {
+test("lists the lots that expire soon", async ({ page }) => {
   const soon = { id: "lot-2", lot_code: "SV-0930", expires_on: "2027-09-30", quantity: 150 };
   const expiring = {
     ...STOCK,
@@ -660,18 +642,6 @@ test("adds up every place, and each city, and lists the lots that expire soon", 
   };
   await answer(page, { "GET /api/stock/demand": json(NO_DEMAND), "GET /api/stock": json(expiring) });
   await page.goto("/stock");
-  const table = onHand(page);
-  await page.getByLabel(stock.totalsBy).selectOption({ label: stock.byCity });
-  await expect(table.getByRole("columnheader")).toHaveText([
-    stock.record.consumable,
-    stockViews.totals.national,
-    "Gurgaon",
-    stockViews.totals.noCity,
-  ]);
-  const tape = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Tape strips" }) });
-  await expect(tape.getByRole("cell").nth(0)).toHaveText("129 strips");
-  await expect(tape.getByRole("cell").nth(1)).toHaveText("9 strips");
-
   await showView(page, stock.views.names.expiring);
   const panel = page.getByRole("region", { name: stockViews.expiring.title });
   await expect(panel.getByRole("row").filter({ hasText: "SV-0930" })).toContainText("Imran Qureshi");
@@ -748,22 +718,21 @@ test("keeps the movements to the page on a narrow laptop, who made one beneath w
   await expect(used.getByRole("cell").nth(4)).toContainText(/\n\S/, { useInnerText: true });
 });
 
-test("gives a hair patch's long name one line on a laptop, its row as tall as the others", async ({ page }) => {
+test("keeps a hair patch's long name inside its column on a laptop and a tablet", async ({ page }) => {
   const [first, ...rest] = STOCK.consumables;
   const consumables = [{ ...first, name: "Classic · 7 × 9 in · #1B · 10% grey · 100% density" }, ...rest];
   await open(page, { "GET /api/stock": json({ ...STOCK, consumables }) });
-  const table = onHand(page).getByRole("table");
-  await expectRowsAlike(page, table, { to: 1024 });
-  await expectTableFits(page, table);
+  await expectTableFits(page, onHand(page).getByRole("table"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await showBy(page, "place");
+  await expectTableFits(page, onHand(page).getByRole("table"));
 });
 
 test("keeps what a place holds to the page on a narrow tablet, its last count beneath an item's name", async ({
   page,
 }) => {
   await open(page);
-  const panel = page.getByRole("region", { name: stock.onHand });
-  await expectTableFits(page, panel.getByRole("table"));
-  const row = panel.getByRole("row").filter({ hasText: "Tape strips" });
-  await expect(row.getByText(stock.phone.reorderAt("50 strips"))).toBeVisible();
-  await expect(row.getByText(stock.phone.counted("20 Sep"))).toBeVisible();
+  await openRow(page, "Tape strips");
+  await expectTableFits(page, onHand(page).getByRole("table"));
+  await expect(heldRow(page, WAREHOUSE).getByText(stock.phone.counted("20 Sep"))).toBeVisible();
 });

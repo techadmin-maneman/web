@@ -8,7 +8,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, NOW, request } from "../helpers.ts";
-import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
+import { IMRAN, JOB, PERSON, piecesHeld, working, type Working } from "../job-fixtures.ts";
 import { composeRecallNotice } from "../../../src/domain/inventory/recall-notice.ts";
 
 interface Detail {
@@ -23,14 +23,7 @@ let code: string;
 let lot: string;
 let worn: string;
 
-const labelsAt = async (place: string) =>
-  (
-    await (
-      await request(job.ops, `/api/stock/units?consumable_code=${code}&place_id=${place}`)
-    ).json<{
-      units: { code: string; lot_code: string | null }[];
-    }>()
-  ).units;
+const labelsAt = async (place: string) => (await piecesHeld(job.ops, place, code)).units;
 
 beforeEach(async () => {
   await markDatabase();

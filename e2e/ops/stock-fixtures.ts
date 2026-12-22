@@ -9,7 +9,9 @@ import { stock } from "../../apps/ops/src/content/stock.ts";
 /** Nothing booked ahead uses stock. */
 export const NO_DEMAND = { days: 28, demand: [], at_risk: [], kits_short: [] };
 
+/** Stock as its fake answers it, on the fake's own day: a date in another year is written with its year. */
 export async function open(page: Page, extra: Answers = {}): Promise<void> {
+  await page.clock.setFixedTime(`${STOCK.today}T06:30:00.000Z`);
   await answer(page, { "GET /api/stock": json(STOCK), "GET /api/stock/demand": json(NO_DEMAND), ...extra });
   await page.goto("/stock");
   await expect(page.getByRole("heading", { level: 1, name: stock.title })).toBeVisible();
@@ -21,6 +23,16 @@ export const showView = (page: Page, name: string) => viewTabs(page).getByRole("
 
 export const posted = (page: Page, path: string, method = "POST") =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === method);
+
+/** On hand's panel, and one of its rows by its name: an item's or a place's, and once open those beneath it. */
+export const onHand = (page: Page) => page.getByRole("region", { name: stock.onHand });
+export const heldRow = (page: Page, name: string) =>
+  onHand(page)
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name }) });
+export const openRow = (page: Page, name: string) => onHand(page).getByRole("button", { name, exact: true }).click();
+export const showBy = (page: Page, by: "item" | "place") =>
+  page.getByRole("radio", { name: new RegExp(`^${stock.show[by]}`) }).click();
 
 /** The form that records a movement, opened from the page's head. */
 export async function recording(page: Page) {
