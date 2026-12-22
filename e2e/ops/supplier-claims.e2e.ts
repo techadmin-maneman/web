@@ -180,11 +180,17 @@ test("says a claim its link names is loading, then that it did not load, and ope
   await expect(waiting).toBeFocused();
   await expect(waiting.getByText(states.loading, { exact: true })).toHaveCount(1);
   await expect(page.getByText(states.loading, { exact: true })).toHaveCount(1);
+  await waiting.evaluate((drawer) => {
+    drawer.dataset.opened = "once";
+  });
   first.release();
   await expect(waiting.getByText(states.failed, { exact: true })).toBeInViewport();
   await expect(page.getByText(states.loading, { exact: true })).toHaveCount(0);
   await waiting.getByRole("button", { name: states.retry, exact: true }).click();
   await expect(claimDrawer(page, 9)).toContainText(copy.claims.states.rejected);
+  // The claim comes into the drawer already open: another would slide in over it.
+  await expect(claimDrawer(page, 9)).toHaveAttribute("data-opened", "once");
+  await expect(claimDrawer(page, 9)).toBeFocused();
   await expect(waiting).toHaveCount(0);
   await expect(page.getByText(states.failed, { exact: true })).toHaveCount(0);
 });
