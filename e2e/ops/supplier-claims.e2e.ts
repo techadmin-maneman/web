@@ -201,6 +201,46 @@ test("closes a linked claim's drawer when it has moved on, the page saying so", 
   await expect(drawer).toHaveCount(0);
 });
 
+test("withdraws a drafted claim once asked why, and keeps it on Keep it", async ({ page }) => {
+  const withdrawn = { ...CLAIMS, claims: [{ ...CLAIM, state: "withdrawn" as const, note: "Counted twice." }] };
+  const withdrawing = changedBy(CLAIMS, withdrawn);
+  const first = heldBack(fails(403, "not_permitted"));
+  let tries = 0;
+  await open(page, {
+    "GET /api/supplier-claims": withdrawing.read,
+    "POST /api/supplier-claims/{id}/withdraw": (route) => {
+      tries += 1;
+      return tries === 1 ? first.reply(route) : withdrawing.write(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByRole("button", { name: copy.claims.withdraw, exact: true }).click();
+  const confirm = drawer.getByRole("button", { name: copy.claims.confirmWithdraw });
+  await expect(confirm).toBeDisabled();
+  await expect(drawer.getByRole("button", { name: copy.claims.send })).toHaveCount(0);
+  await expect(drawer.getByLabel(copy.photo.claim)).toHaveCount(0);
+
+  await drawer.getByRole("button", { name: DISMISS.keep }).click();
+  await expect(drawer.getByRole("button", { name: copy.claims.send })).toBeEnabled();
+  await drawer.getByRole("button", { name: copy.claims.withdraw, exact: true }).click();
+  await drawer.getByLabel(copy.claims.why, { exact: true }).fill("Counted twice.");
+  expect(await axeViolations(page)).toEqual([]);
+
+  await pressTwice(confirm);
+  await expectSending(drawer);
+  first.release();
+  await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  expect(tries).toBe(1);
+  const request = posted(page, "/api/supplier-claims/cl-1/withdraw");
+  await confirm.click();
+  expect((await request).postDataJSON()).toEqual({ note: "Counted twice." });
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(copy.claims.withdrawnSaid, { exact: true })).toBeVisible();
+  const row = page.getByRole("region", { name: copy.claims.title }).getByRole("row").filter({ hasText: "CL-0001" });
+  await expect(row).toContainText(copy.claims.states.withdrawn);
+});
+
 test("keeps a claim from being sent, or withdrawn, while its photograph is on its way", async ({ page }) => {
   const photo = heldBack(json({ photo_id: PHOTO_ID }, 201));
   await open(page, { "POST /api/stock-photos": photo.reply, "GET /api/stock-photos/{id}": jpeg(TINY_JPEG.buffer) });
