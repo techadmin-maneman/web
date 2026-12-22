@@ -41,7 +41,9 @@ interface Loaded {
 }
 
 type VersionRow = Pick<Rows["flow_versions"], "version" | "definition">;
-type FlowRow = VersionRow & Pick<Rows["flows"], "id" | "name" | "is_on">;
+type FlowRow = Pick<Rows["flows"], "id" | "name" | "is_on">;
+/** The version is null together, for a flow with none published. */
+type LoadedRow = FlowRow & (VersionRow | { readonly version: null; readonly definition: null });
 
 /** A version's steps, or what is wrong with it. Who may edit its steps is not asked: a run only walks them. */
 function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | string[] {
@@ -56,10 +58,11 @@ function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | st
 }
 
 /** A flow from its published versions, the newest first. One in force that cannot be walked stops it whole. */
-function loaded(id: string, rows: readonly FlowRow[]): Loaded {
+function loaded(id: string, found: readonly LoadedRow[]): Loaded {
+  const rows = found.filter((row) => row.version !== null);
+  const name = found[0]?.name ?? id;
   const [newest] = rows;
-  if (newest === undefined) return { id, name: id, flow: null, problems: ["it has no published version"] };
-  const { name } = newest;
+  if (newest === undefined) return { id, name, flow: null, problems: ["it has no published version"] };
   if (newest.is_on === 0) return { id, name, flow: null, problems: [] };
   const versions = new Map<number, FlowDefinition>();
   const problems: string[] = [];
@@ -76,11 +79,11 @@ async function loadFlows(db: D1Database, ids: readonly string[]): Promise<Loaded
   const { results } = await db
     .prepare(
       `SELECT f.id, f.name, f.is_on, v.version, v.definition FROM flows f
-       JOIN flow_versions v ON v.flow_id = f.id AND v.published_at IS NOT NULL
+       LEFT JOIN flow_versions v ON v.flow_id = f.id AND v.published_at IS NOT NULL
        WHERE f.id IN (SELECT value FROM json_each(?1)) ORDER BY f.id, v.version DESC`,
     )
     .bind(JSON.stringify(ids))
-    .all<FlowRow>();
+    .all<LoadedRow>();
   const rows = Map.groupBy(results, (row) => row.id);
   return ids.map((id) => loaded(id, rows.get(id) ?? []));
 }

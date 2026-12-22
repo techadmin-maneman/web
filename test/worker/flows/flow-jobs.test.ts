@@ -8,7 +8,7 @@ import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts"
 import { sendDue } from "../../../src/scheduled/flow-jobs.ts";
 import { createLogger } from "../../../src/log.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
-import { markDatabase } from "../basics.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { FIGURES } from "./timed-pass.ts";
 
 /** Two hours past the evening's reminder hour, on the day of the fit. */
@@ -40,8 +40,18 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   });
   expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
 
+  await env.DB.prepare("UPDATE flow_versions SET published_at = NULL WHERE flow_id = 'fit'").run();
+  await serve();
+  expect(alertOnce).toHaveBeenLastCalledWith({
+    key: "flow_stopped:fit",
+    message: expect.stringMatching(/the "After a fit" WhatsApp flow.*it has no published version/) as string,
+  });
+
+  await env.DB.prepare("UPDATE flow_versions SET published_at = ?1 WHERE flow_id = 'fit'")
+    .bind(NOW.toISOString())
+    .run();
   await define(kept);
   expect(await serve()).toBe(1);
   expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:fit");
-  expect(alertOnce).toHaveBeenCalledOnce();
+  expect(alertOnce).toHaveBeenCalledTimes(2);
 });
