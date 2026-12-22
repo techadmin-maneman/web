@@ -69,7 +69,7 @@ interface Walked {
   readonly open: readonly { readonly step: Action; readonly after: string }[];
   /** The steps whose message went outside this run. */
   readonly gone: readonly string[];
-  /** The first wait whose step is not settled; null where none is left. */
+  /** The first wait whose step is not settled, or else the first still to come; null where none is left. */
   readonly standsAt: string | null;
   /** The end reached, with every wait on the way come and every step settled, one at least; or left before it. */
   readonly ended: End["outcome"] | "left" | null;
@@ -150,8 +150,8 @@ interface Way {
   standsAt: string | null;
   /** How many steps on the way are ones a run does. */
   actions: number;
-  /** Whether every wait on the way has come. */
-  allCame: boolean;
+  /** The first wait on the way still to come. */
+  toCome: string | null;
   /** What the next step is judged by; null before any wait. */
   wait: Wait | null;
 }
@@ -164,7 +164,7 @@ function pastWait(step: Wait, way: Way, run: RunNow, at: Clock): string | null {
   if (other !== undefined && run.since !== null && hadCome(step, moment, run.since, at.valueOf)) return other;
   way.wait = step;
   const before = cameIfBefore(step, at.now, at.valueOf);
-  if (before === null || moment.toISOString() >= before) way.allCame = false;
+  if (before === null || moment.toISOString() >= before) way.toCome ??= step.id;
   return step.next;
 }
 
@@ -196,16 +196,17 @@ function pastAction(step: Action, way: Way, run: RunNow, at: Clock): string | nu
 export function walk(flow: Walkable, run: RunNow, at: Clock, from?: string): Walked {
   if (flow.leaves.some((fact) => run.facts.has(fact))) return { open: [], gone: [], standsAt: null, ended: "left" };
   const steps = new Map(flow.steps.map((step) => [step.id, step]));
-  const way: Way = { steps, open: [], gone: [], standsAt: null, actions: 0, allCame: true, wait: null };
+  const way: Way = { steps, open: [], gone: [], standsAt: null, actions: 0, toCome: null, wait: null };
   const found = (ended: Walked["ended"]): Walked => ({
     open: way.open,
     gone: way.gone,
-    standsAt: way.standsAt,
+    standsAt: way.standsAt ?? way.toCome,
     ended,
   });
   let step = from === undefined ? flow.steps[0] : steps.get(from);
   while (step !== undefined) {
-    if (isEnd(step)) return found(way.standsAt === null && way.allCame && way.actions > 0 ? step.outcome : null);
+    if (isEnd(step))
+      return found(way.standsAt === null && way.toCome === null && way.actions > 0 ? step.outcome : null);
     let next: string | null;
     if (isBranch(step)) {
       next =

@@ -83,7 +83,7 @@ export interface Source {
   readonly flow: string;
   readonly waits: readonly string[];
   /** `reach` is what a moment must be in for a message of its waits to go now. */
-  readonly starts: (pass: Pass, reach: Span) => Starts;
+  readonly starts: (pass: Pass, reach: Span) => Starts | Promise<Starts>;
   readonly reads: (pass: Pass, bind: Bind) => RunReads;
   /** Whether the moment a run was entered with may have changed, so every open run is read. */
   readonly momentMoves?: true;
@@ -370,7 +370,7 @@ export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promis
     return span === null ? [] : [{ wait, span }];
   });
   const reach = widest(served.map(({ span }) => span));
-  if (reach !== null) await enterRuns(pass.db, flow, source.starts(pass, reach), pass.now);
+  if (reach !== null) await enterRuns(pass.db, flow, await source.starts(pass, reach), pass.now);
   const written: string[] = [];
   for (const { wait, span } of served) {
     const runs = await openRuns(pass, source, source.momentMoves === true ? "every" : span);

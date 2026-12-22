@@ -6,11 +6,12 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { composeNextServiceReminder, queueNextServiceReminders } from "../../../src/domain/visits/next-visit.ts";
+import { composeNextServiceReminder } from "../../../src/domain/visits/next-visit.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { aGenericFirstFit, keepUpVisits } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { remindOfNextService } from "../flows/timed-pass.ts";
 import { client, IMRAN, SANA, technician, visit } from "./client-booking-fixtures.ts";
 
 /** 6 pm in India that day, when the evening's reminders begin. */
@@ -90,8 +91,8 @@ describe("the next service of their own hair patch", () => {
       template: "next_visit_due_v1",
       params: [expect.any(String), "service visit", "Mon 28 Sep"],
     });
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
     await serviced("2026-09-27T06:30:00.000Z", "scheduled");
     expect(await composeNextServiceReminder(env.DB, last, who.id, EVENING)).toEqual({ skip: "a visit is booked" });
   });
@@ -108,7 +109,7 @@ describe("the next service of their own hair patch", () => {
     await serviced("2026-08-10T06:30:00.000Z");
     const last = await serviced("2026-08-29T06:30:00.000Z");
     expect((await home()).booking.next).toMatchObject({ type: "service", tier: "own_patch", due_on: "2026-09-28" });
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
     expect(await env.DB.prepare("SELECT subject_id FROM outbound_messages").first("subject_id")).toBe(last);
     expect(await atRisk()).toEqual([]);
   });

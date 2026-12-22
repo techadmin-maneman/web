@@ -34,11 +34,11 @@ import { alertAgedDeletions } from "../domain/privacy/deletion.ts";
 import { recordUtilisation } from "../domain/dispatch/dispatch-utilisation.ts";
 import { tellOfNewGrievances } from "../domain/ops/grievances.ts";
 import { queueCreditReminders } from "../domain/money/credit-reminders.ts";
-import { queueNextServiceReminders } from "../domain/visits/next-visit.ts";
 import { sendUnsentLinks } from "../domain/money/payment-links.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { readDatabaseBytes, tellOfDatabaseSize, tellOfStorage } from "../domain/platform/storage-meter.ts";
 import { AFTER_DEMO, AFTER_FIT } from "../domain/flows/after-visit.ts";
+import { NEXT_SERVICE } from "../domain/flows/next-service.ts";
 import { OWN_PATCH_CARE } from "../domain/flows/own-patch.ts";
 import { EVENING_BEFORE } from "../domain/flows/visit-day.ts";
 import { queueHairQuestions } from "../domain/visits/hair-questions.ts";
@@ -323,12 +323,10 @@ async function remindersJob({ env, deps, log, config, inputs }: CronContext): Pr
   await queueMessages({ env, log }, await queueHairQuestions(env.DB, deps.now(), await hours()), "hair-questions");
 }
 
-async function nextServiceRemindersJob({ env, deps, log, inputs }: CronContext): Promise<void> {
-  const now = deps.now();
-  const { nextVisitDays, reminderHour } = await inputs();
-  const reminders = await queueNextServiceReminders(env.DB, now, nextVisitDays, await hoursOf(env.DB, reminderHour));
-  await queueMessages({ env, log }, reminders, "next-service-reminders");
-  if (reminders.length > 0) log.info("next_service_reminders_queued", { count: reminders.length });
+async function nextServiceRemindersJob(context: CronContext): Promise<void> {
+  const hours = await hoursOf(context.env.DB, (await context.inputs()).reminderHour);
+  const count = await sendDue(context, [NEXT_SERVICE], { hours, requestId: "next-service-reminders" });
+  if (count > 0) context.log.info("next_service_reminders_queued", { count });
 }
 
 /** What follows a visit, once a visit, from the reminder hour (src/domain/flows/after-visit.ts). */

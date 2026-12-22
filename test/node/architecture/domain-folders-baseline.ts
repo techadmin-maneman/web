@@ -63,6 +63,7 @@ export const FOLDER_EDGES: readonly string[] = [
   "field -> no-shows",
   "field -> platform",
   "field -> visits",
+  "flows -> booking",
   "flows -> cities",
   "flows -> clients",
   "flows -> messages",

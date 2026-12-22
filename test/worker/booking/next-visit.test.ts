@@ -8,7 +8,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import type { Settings } from "../../../src/config/settings.ts";
-import { composeNextServiceReminder, queueNextServiceReminders } from "../../../src/domain/visits/next-visit.ts";
+import { composeNextServiceReminder } from "../../../src/domain/visits/next-visit.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import type { StaticConfig } from "../../../src/guard.ts";
 import type { App } from "../../../src/http/context.ts";
@@ -18,6 +18,7 @@ import type { MessagingProvider } from "../../../src/providers/messaging/index.t
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
+import { remindOfNextService } from "../flows/timed-pass.ts";
 import {
   appFor,
   captureLogs,
@@ -398,11 +399,9 @@ describe("the days a visit may be booked on", () => {
 describe("the reminder of the next service", () => {
   it("is written from 6 pm for a last visit whose service falls due in a week, once", async () => {
     const done = await visit("service", "2026-08-29T04:30:00.000Z"); // due Monday 28 September
-    expect(await queueNextServiceReminders(env.DB, NOW, NEXT_VISIT_DAYS)).toEqual([]);
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
-    expect(await queueNextServiceReminders(env.DB, new Date(EVENING.getTime() + 60 * 60_000), NEXT_VISIT_DAYS)).toEqual(
-      [],
-    );
+    expect(await remindOfNextService(NOW, NEXT_VISIT_DAYS)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
+    expect(await remindOfNextService(new Date(EVENING.getTime() + 60 * 60_000), NEXT_VISIT_DAYS)).toEqual([]);
     expect((await reminders()).results).toEqual([
       { kind: "next_service_reminder", subject_kind: "appointment", subject_id: done, state: "queued" },
     ]);
@@ -410,30 +409,30 @@ describe("the reminder of the next service", () => {
 
   it("is written a week before a client's own days fall due, where their package's would not yet", async () => {
     await visit("service", "2026-09-13T04:30:00.000Z"); // 15 days on: due Monday 28 September
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
     await env.DB.prepare("UPDATE people SET service_every_days = 15 WHERE id = ?1").bind(PERSON).run();
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
   });
 
   it("is written for one past its day until the client is at risk, and then not", async () => {
     await visit("service", "2026-08-20T04:30:00.000Z"); // due Saturday, two days ago
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
     await env.DB.prepare("DELETE FROM outbound_messages").run();
     await env.DB.prepare("DELETE FROM appointments").run();
     await visit("service", "2026-08-15T04:30:00.000Z"); // at risk today: the task says it
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
   });
 
   it("is written for none due in eight days, and none with a visit booked or paid for", async () => {
     await visit("service", "2026-08-30T04:30:00.000Z"); // due in eight days
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
     await env.DB.prepare("DELETE FROM appointments").run();
     await visit("service", "2026-08-29T04:30:00.000Z");
     const booked = await visit("service", "2026-09-26T04:30:00.000Z", "scheduled");
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
     await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(booked).run();
     await paidHold();
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
     expect((await reminders()).results).toEqual([]);
   });
 
@@ -441,7 +440,7 @@ describe("the reminder of the next service", () => {
     const done = await visit("service", "2026-08-29T04:30:00.000Z");
     await env.DB.prepare("UPDATE appointments SET tier = 'own_patch' WHERE id = ?1").bind(done).run();
     await consent(true);
-    const [id = ""] = await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS);
+    const [id = ""] = await remindOfNextService(EVENING, NEXT_VISIT_DAYS);
     await aHold({
       person_id: PERSON,
       technician_id: "t1",
@@ -451,35 +450,32 @@ describe("the reminder of the next service", () => {
       expires_at: "2026-09-22T12:30:00.000Z",
     });
     expect(await composeNextServiceReminder(env.DB, done, PERSON, EVENING)).toEqual({ skip: "a visit is booked" });
+    await env.DB.prepare("DELETE FROM flow_steps_done").run();
     await env.DB.prepare("DELETE FROM outbound_messages WHERE id = ?1").bind(id).run();
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
 
     // Closed unpaid, it holds the reminder back no more.
     await env.DB.prepare("UPDATE slot_holds SET expires_at = '2026-09-01T00:00:00.000Z'").run();
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
   });
 
   it("is written from the hour ops set for reminders, not before it", async () => {
     await visit("service", "2026-08-29T04:30:00.000Z");
-    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS, 19)).toEqual([]);
+    expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS, 19)).toEqual([]);
     const seven = new Date(EVENING.getTime() + 60 * 60_000);
-    expect(await queueNextServiceReminders(env.DB, seven, NEXT_VISIT_DAYS, 19)).toHaveLength(1);
+    expect(await remindOfNextService(seven, NEXT_VISIT_DAYS, 19)).toHaveLength(1);
   });
 
   it("follows the days ops set before the due day", async () => {
     await visit("service", "2026-08-29T04:30:00.000Z"); // due in seven days
-    expect(await queueNextServiceReminders(env.DB, EVENING, { ...NEXT_VISIT_DAYS, reminder_before_due: 5 })).toEqual(
-      [],
-    );
-    expect(
-      await queueNextServiceReminders(env.DB, EVENING, { ...NEXT_VISIT_DAYS, reminder_before_due: 7 }),
-    ).toHaveLength(1);
+    expect(await remindOfNextService(EVENING, { ...NEXT_VISIT_DAYS, reminder_before_due: 5 })).toEqual([]);
+    expect(await remindOfNextService(EVENING, { ...NEXT_VISIT_DAYS, reminder_before_due: 7 })).toHaveLength(1);
   });
 
   it("is sent with the client's consent to WhatsApp about their visits, saying what falls due when", async () => {
     await visit("service", "2026-08-29T04:30:00.000Z");
     await consent(true);
-    const [id = ""] = await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS);
+    const [id = ""] = await remindOfNextService(EVENING, NEXT_VISIT_DAYS);
     const { provider, sent } = recordingProvider();
     await sendMessage({
       db: env.DB,
@@ -499,7 +495,7 @@ describe("the reminder of the next service", () => {
   it("says a visit past its day was due, not that it is", async () => {
     await visit("service", "2026-08-20T04:30:00.000Z");
     await consent(true);
-    const [id = ""] = await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS);
+    const [id = ""] = await remindOfNextService(EVENING, NEXT_VISIT_DAYS);
     const { provider, sent } = recordingProvider();
     await sendMessage({
       db: env.DB,
@@ -517,7 +513,7 @@ describe("the reminder of the next service", () => {
     await visit("service", "2026-08-29T04:30:00.000Z");
     await pieceDue("2026-09-25");
     await consent(true);
-    const [id = ""] = await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS);
+    const [id = ""] = await remindOfNextService(EVENING, NEXT_VISIT_DAYS);
     const { provider, sent } = recordingProvider();
     await sendMessage({
       db: env.DB,
@@ -533,7 +529,7 @@ describe("the reminder of the next service", () => {
     await visit("service", "2026-08-29T04:30:00.000Z");
     await consent(true);
     await consent(false);
-    const [id = ""] = await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS);
+    const [id = ""] = await remindOfNextService(EVENING, NEXT_VISIT_DAYS);
     const { provider, sent } = recordingProvider();
     await sendMessage({
       db: env.DB,
@@ -550,7 +546,7 @@ describe("the reminder of the next service", () => {
   it("is not sent once a visit is booked after it was written", async () => {
     await visit("service", "2026-08-29T04:30:00.000Z");
     await consent(true);
-    const [id = ""] = await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS);
+    const [id = ""] = await remindOfNextService(EVENING, NEXT_VISIT_DAYS);
     await visit("service", "2026-09-26T04:30:00.000Z", "scheduled");
     const { provider, sent } = recordingProvider();
     await sendMessage({
