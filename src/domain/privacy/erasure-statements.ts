@@ -128,6 +128,14 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     db
       .prepare(`UPDATE conversations SET person_id = ?1 WHERE person_id IS NULL AND mobile_e164 IN ${THEIR_NUMBERS}`)
       .bind(personId),
+    // A chat's task that left the board while the chat was nobody's kept the number it came from, and names no person.
+    db
+      .prepare(
+        `UPDATE task_exits SET subject = NULL, reason = NULL, facts = NULL
+         WHERE task_group IN ('unanswered_chat', 'lead_chat')
+           AND subject_id IN (SELECT id FROM conversations WHERE person_id = ?1)`,
+      )
+      .bind(personId),
     db
       .prepare(
         `UPDATE chat_messages SET text = NULL, menu = NULL, buttons = NULL
