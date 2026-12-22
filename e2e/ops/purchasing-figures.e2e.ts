@@ -1,0 +1,160 @@
+// Operations · Purchasing, what waits on someone (apps/ops/src/purchasing/OrderFigures.tsx): each figure narrowing the
+// list to the orders it counts, the switch between the orders and the claims, and an order as a phone lists it.
+
+import type { Page } from "@playwright/test";
+import { CLOSE, states } from "../../packages/ui/words.ts";
+import { expect, test } from "../support.ts";
+import { axeViolations } from "../a11y.ts";
+import { fails, json, type OpsReply } from "./fixtures.ts";
+import { allBut } from "./fixtures/whoami.ts";
+import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
+import { BOOK, newOrder, open, ORDER } from "./purchasing-fixtures.ts";
+
+/** Four orders: one to approve, one to send, one on its way past its day and one before it. */
+const WAITING = (() => {
+  const order = (number: number, state: "drafted" | "approved" | "sent" | "part_received", expected_on: string) => ({
+    ...ORDER,
+    id: `po-${String(number)}`,
+    number,
+    state,
+    expected_on,
+  });
+  return {
+    ...BOOK,
+    orders: [
+      order(4, "drafted", "2020-01-06"),
+      order(3, "approved", "2020-01-06"),
+      { ...order(2, "part_received", "2020-01-06"), lines: ORDER.lines.map((line) => ({ ...line, received: 12 })) },
+      order(1, "sent", "2099-01-05"),
+    ],
+  } satisfies OpsReply<"/api/purchase-orders">;
+})();
+
+const figure = (page: Page, words: string) => page.getByRole("link", { name: new RegExp(`^${words}`) });
+
+/** The orders listed, by number, in the page's order. */
+const listed = (page: Page) =>
+  page.getByRole("region", { name: copy.orders, exact: true }).getByRole("button", { name: /^Open PO-/ });
+
+const opens = (numbers: readonly number[]) => numbers.map((number) => copy.number(number));
+
+test("counts what waits on someone, and each figure narrows the list to those it counts", async ({ page }) => {
+  await open(page, { "GET /api/purchase-orders": json(WAITING) });
+  await expect(figure(page, copy.figures.to_approve)).toHaveText(`${copy.figures.to_approve}1`);
+  await expect(figure(page, copy.figures.to_send)).toHaveText(`${copy.figures.to_send}1`);
+  await expect(figure(page, copy.figures.late)).toHaveText(`${copy.figures.late}1${copy.figures.onTheirWay(2)}`);
+  await expect(listed(page)).toHaveText(opens([4, 3, 2, 1]));
+  // One not sent yet is never late, whatever its day.
+  const row = (number: number) => page.getByRole("row").filter({ hasText: copy.number(number) });
+  await expect(row(2).getByText(copy.late, { exact: true })).toBeVisible();
+  await expect(row(3).getByText(copy.late, { exact: true })).toHaveCount(0);
+  await expect(row(2)).toContainText(copy.itemsIn(0, 1));
+  expect(await axeViolations(page)).toEqual([]);
+
+  await figure(page, copy.figures.to_approve).click();
+  await expect(listed(page)).toHaveText(opens([4]));
+  await figure(page, copy.figures.to_send).click();
+  await expect(listed(page)).toHaveText(opens([3]));
+  await figure(page, copy.figures.late).click();
+  await expect(listed(page)).toHaveText(opens([2]));
+  await expect(page.getByLabel(copy.columns.expected, { exact: true })).toHaveValue(copy.late);
+  await page.goBack();
+  await expect(listed(page)).toHaveText(opens([3]));
+
+  // Widened by hand, the same figure narrows again.
+  await page.getByLabel(copy.columns.state, { exact: true }).selectOption("");
+  await expect(listed(page)).toHaveCount(4);
+  await figure(page, copy.figures.to_send).click();
+  await expect(listed(page)).toHaveText(opens([3]));
+});
+
+test("keeps what the list is narrowed to as a drawer closes", async ({ page }) => {
+  await open(page, { "GET /api/purchase-orders": json(WAITING) });
+  await figure(page, copy.figures.late).click();
+  await page.getByLabel(copy.columns.state, { exact: true }).selectOption(copy.states.part_received);
+  const draft = await newOrder(page);
+  await draft.getByRole("button", { name: CLOSE }).click();
+  await expect(draft).toBeHidden();
+  await expect(listed(page)).toHaveText(opens([2]));
+  await expect(page.getByLabel(copy.columns.state, { exact: true })).toHaveValue(copy.states.part_received);
+});
+
+test("opens the claims by their figure, and the orders again by the switch or Back", async ({ page }) => {
+  await open(page, { "GET /api/purchase-orders": json(WAITING) });
+  const claims = page.getByRole("region", { name: copy.claims.title, exact: true });
+  const views = page.getByRole("radiogroup", { name: copy.show });
+  await figure(page, copy.figures.claims).click();
+  await expect(claims).toContainText(copy.claims.none);
+  await expect(listed(page)).toHaveCount(0);
+  await views.getByRole("radio", { name: new RegExp(`^${copy.orders}`) }).click();
+  await expect(listed(page)).toHaveCount(4);
+  // Loaded again, the page shows what its switch was last turned to.
+  await page.reload();
+  await expect(listed(page)).toHaveCount(4);
+  await figure(page, copy.figures.claims).click();
+  await expect(claims).toBeVisible();
+  await page.goBack();
+  await expect(listed(page)).toHaveCount(4);
+});
+
+test("shows the orders, the one just drafted open, where it was drafted over the claims", async ({ page }) => {
+  await open(page, { "GET /api/purchase-orders": json(WAITING), "POST /api/purchase-orders": json(WAITING) });
+  await figure(page, copy.figures.claims).click();
+  const draft = await newOrder(page);
+  await draft.getByRole("button", { name: copy.draft.send }).click();
+  await expect(draft).toBeHidden();
+  await expect(page.getByRole("region", { name: `${copy.number(4)} · Kesh Supplies` })).toBeVisible();
+  await expect(page).toHaveURL(/\/purchasing$/);
+  await expect(listed(page)).toHaveCount(4);
+});
+
+test("has no figures and no switch while there is nothing yet", async ({ page }) => {
+  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [] }) });
+  await expect(page.getByRole("main").getByText(copy.none, { exact: true })).toBeVisible();
+  await expect(figure(page, copy.figures.late)).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: copy.show })).toHaveCount(0);
+});
+
+test("counts only what a login may act on, and asks for no claims it may not read", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (sent) => asked.push(new URL(sent.url()).pathname));
+  await open(page, {
+    "GET /api/purchase-orders": json(WAITING),
+    "GET /api/whoami": allBut((call) => call.endsWith("/approve") || call.includes("/api/supplier-claims")),
+  });
+  await expect(figure(page, copy.figures.to_send)).toBeVisible();
+  await expect(figure(page, copy.figures.to_approve)).toHaveCount(0);
+  await expect(page.getByText(copy.figures.claims, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: copy.show })).toHaveCount(0);
+  await expect(listed(page)).toHaveCount(4);
+  expect(asked).not.toContain("/api/supplier-claims");
+});
+
+test("shows the orders where the claims could not be read, their figure saying so", async ({ page }) => {
+  await open(page, {
+    "GET /api/purchase-orders": json(WAITING),
+    "GET /api/supplier-claims": fails(503, "unavailable"),
+  });
+  await expect(page.getByText(states.failed)).toBeVisible();
+  await expect(listed(page)).toHaveCount(4);
+});
+
+test("says on a phone's row what an order is late by and costs, with the total at the foot", async ({ page }) => {
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, { "GET /api/purchase-orders": json(WAITING) });
+    const orders = page.getByRole("region", { name: copy.orders, exact: true });
+    const row = (number: number) => orders.getByRole("listitem").filter({ hasText: copy.number(number) });
+    await expect(row(2)).toContainText(copy.itemsIn(0, 1));
+    await expect(row(2)).toContainText(copy.late);
+    await expect(row(2)).toContainText("Rs. 2,548.80");
+    await expect(row(3)).not.toContainText(copy.late);
+    // Four at Rs. 2,548.80.
+    await expect(orders).toContainText("Rs. 10,195.20");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      `px wider than the page at ${String(width)}`,
+    ).toBe(0);
+  }
+  expect(await axeViolations(page)).toEqual([]);
+});

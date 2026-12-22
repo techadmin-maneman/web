@@ -25,7 +25,7 @@ import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { expectSending } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
-import { BOOK, open, ORDER, posted } from "./purchasing-fixtures.ts";
+import { BOOK, newOrder, open, ORDER, posted } from "./purchasing-fixtures.ts";
 
 const LETTERHEAD = {
   legal_name: "Mane Man Private Limited",
@@ -39,17 +39,6 @@ const FIRST_APPROVED = {
   ...BOOK,
   orders: [{ ...ORDER, approved_by: "ops@maneman.in", approved_by_name: "ops@maneman.in" }],
 };
-
-test("says beside its title how many orders await approval, an order sent not among them", async ({ page }) => {
-  const sent = { ...ORDER, id: "po-2", number: 8, state: "sent" as const };
-  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [ORDER, sent] }) });
-  await expect(page.getByRole("main").getByText(copy.toApprove(1), { exact: true })).toBeVisible();
-  // With no orders, the list says so and the head says nothing.
-  await answer(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [] }) });
-  await page.reload();
-  await expect(page.getByRole("main").getByText(copy.none, { exact: true })).toBeVisible();
-  await expect(page.getByRole("main").getByText(copy.toApprove(0), { exact: true })).toHaveCount(0);
-});
 
 test("narrows the orders to the days they were drafted on, and keeps them to the page on a narrow screen", async ({
   page,
@@ -135,7 +124,6 @@ test("names the client a custom order's purchase order is for, and opens it from
     "GET /api/tasks": json(toSend),
     "GET /api/purchase-orders": json({ ...BOOK, orders: [ORDER, CUSTOM] }),
     "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
-    "GET /api/supplier-scorecard": json({ suppliers: [] }),
   });
   // The board leads the task to its purchase order, opened there.
   await page.goto("/tasks");
@@ -202,12 +190,6 @@ test("does not offer the second approval to the manager who gave the first", asy
   await expect(panel).toContainText(copy.awaitingSecond);
   await expect(panel.getByRole("button", { name: copy.order.secondApprove })).toHaveCount(0);
 });
-
-/** The form that drafts an order, opened from the page's head. */
-async function newOrder(page: Page) {
-  await page.getByRole("button", { name: copy.draft.title }).click();
-  return page.getByRole("dialog", { name: copy.draft.title });
-}
 
 test("drafts an order from a supplier’s list, no box in a table, its total shown first", async ({ page }) => {
   await open(page, { "POST /api/purchase-orders": json(BOOK) });

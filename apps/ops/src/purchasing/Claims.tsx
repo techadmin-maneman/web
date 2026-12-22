@@ -30,6 +30,7 @@ import type { Claim, SupplierClaims, Orders } from "./types.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import styles from "./purchasing.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
+import { showPath } from "./order-show.ts";
 import { purchasingApi } from "./purchasing-api.ts";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import { WholeWords } from "@maneman/ui/WholeWords";
@@ -226,15 +227,20 @@ export function Claims({ orders }: { orders: Orders }) {
     if (!loadedClaims || !target?.startsWith(CLAIM_ROW)) return;
     setOpen(target.slice(CLAIM_ROW.length));
     // Followed once: the page read again, as when the claim has moved on, says so rather than opening it over the words.
-    window.history.replaceState(window.history.state, "", window.location.pathname);
+    window.history.replaceState(window.history.state, "", showPath("claims"));
   }, [loadedClaims, target, setOpen]);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (current === null) return null;
-  // Each drawn only while it holds something, as the redesign's Purchasing draws neither empty.
+  // Each is drawn only while it holds something; with neither, the claims say there are none.
   return (
     <>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
+      {current.claims.length === 0 && current.returns.length === 0 && (
+        <Panel titleId="claims" title={copy.claims.title}>
+          <EmptyState look="panel" line={copy.claims.none} />
+        </Panel>
+      )}
       {current.claims.length > 0 && (
         <Panel titleId="claims" title={copy.claims.title}>
           <ClaimsTable claims={current} supplierOf={supplierOf} onOpen={setOpen} />

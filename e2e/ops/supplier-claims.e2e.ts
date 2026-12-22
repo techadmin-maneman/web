@@ -14,6 +14,7 @@ import { expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { DISMISS, firstShown } from "../../packages/ui/words.ts";
+import { BOOK as PURCHASING_BOOK } from "./purchasing-fixtures.ts";
 
 const ORDERS = {
   orders: [],
@@ -71,33 +72,13 @@ const PIECE = {
 
 const CLAIMS = { claims: [CLAIM], more: false, returns: [PIECE] } satisfies OpsReply<"/api/supplier-claims">;
 
-const SCORES = {
-  suppliers: [
-    {
-      supplier_id: "sup-1",
-      name: "Lumina Hair Co",
-      currency: "USD",
-      orders: 4,
-      on_time_in_full_percent: 75,
-      lead_days: 13.5,
-      promised_days: 14,
-      failed_check_percent: 6,
-      damaged_percent: 2,
-      claims_settled: 3,
-      claims_accepted: 2,
-      credited: 1250,
-    },
-  ],
-} satisfies OpsReply<"/api/supplier-scorecard">;
-
 async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
     "GET /api/supplier-claims": json(CLAIMS),
-    "GET /api/supplier-scorecard": json(SCORES),
     ...extra,
   });
-  await page.goto("/purchasing");
+  await page.goto("/purchasing?show=claims");
   await expect(page.getByRole("heading", { name: copy.claims.title })).toBeVisible();
 }
 
@@ -135,7 +116,6 @@ test("opens the claim a link names in its drawer, and leaves the keyboard on its
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
     "GET /api/supplier-claims": json(CLAIMS),
-    "GET /api/supplier-scorecard": json(SCORES),
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/purchasing#claim-cl-1");
@@ -197,7 +177,6 @@ test("closes a linked claim's drawer when it has moved on, the page saying so", 
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
     "GET /api/supplier-claims": movedOn.read,
-    "GET /api/supplier-scorecard": json(SCORES),
     "POST /api/supplier-claims/{id}/send": movedOn.write,
   });
   await page.goto("/purchasing#claim-cl-1");
@@ -351,17 +330,11 @@ test("says all a claim's row says in its drawer, with its note and photo, and le
   await expect(settled.locator("input, select, textarea")).toHaveCount(0);
 });
 
-test("keeps the returned hair patches and the suppliers' scores to the page on a narrow laptop", async ({ page }) => {
+test("keeps the returned hair patches to the page on a narrow laptop", async ({ page }) => {
   await open(page);
-  const tableOf = (title: string) => page.getByRole("region", { name: title, exact: true }).getByRole("table");
-  const pieces = tableOf(copy.returns.title);
+  const pieces = page.getByRole("region", { name: copy.returns.title, exact: true }).getByRole("table");
   await expectTableFits(page, pieces, { to: 700 });
   await expect(pieces.getByText(PIECE.handed_in_to).filter({ visible: true })).toHaveCount(1);
-  const scores = tableOf(copy.scorecard.title);
-  await expectTableFits(page, scores, { to: 700 });
-  for (const beneath of ["Orders: 4", "Damaged: 2%", "Credited: USD 12.50"]) {
-    await expect(scores.getByRole("row").last()).toContainText(beneath, { useInnerText: true });
-  }
 });
 
 test("draws the claims' total whole on a narrow phone, its long name on two lines", async ({ page }) => {
@@ -537,13 +510,12 @@ test("says why a write-off was refused in its drawer, and why a claim was, with 
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
     "GET /api/supplier-claims": json({ claims: [], more: false, returns: [PIECE, late] }),
-    "GET /api/supplier-scorecard": json(SCORES),
     "POST /api/returned-pieces/{id}/claim": fails(403, "not_permitted"),
     "POST /api/returned-pieces/{id}/write-off": fails(403, "not_permitted"),
     "POST /api/stock-photos": json({ photo_id: PHOTO_ID }, 201),
     "GET /api/stock-photos/{id}": jpeg(TINY_JPEG.buffer),
   });
-  await page.goto("/purchasing");
+  await page.goto("/purchasing?show=claims");
   const pieces = page.getByRole("region", { name: copy.returns.title });
   await expect(page.getByRole("region", { name: copy.claims.title })).toHaveCount(0);
   await pieces
@@ -566,14 +538,27 @@ test("says why a write-off was refused in its drawer, and why a claim was, with 
   await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
 });
 
-test("scores each supplier’s year: on time in full, lead time against promised, quality and claims", async ({
+test("counts a claim sent and a piece settled in the figure and on the switch, and says when there are none", async ({
   page,
 }) => {
-  await open(page);
-  const scores = page.getByRole("region", { name: copy.scorecard.title });
-  const row = scores.getByRole("row").filter({ hasText: "Lumina Hair Co" });
-  for (const figure of ["75%", "13.5 days (promised 14)", "6%", "2%", "2 of 3", "USD 12.50"]) {
-    await expect(row).toContainText(figure);
-  }
-  expect(await axeViolations(page)).toEqual([]);
+  const written = keeping(CLAIMS);
+  await open(page, {
+    "GET /api/purchase-orders": json({ ...PURCHASING_BOOK, suppliers: ORDERS.suppliers }),
+    "GET /api/supplier-claims": written.read,
+    "POST /api/returned-pieces/{id}/claim": written.to({ claims: [], more: false, returns: [] }),
+  });
+  const figure = page.getByRole("link", { name: new RegExp(`^${copy.figures.claims}`) });
+  const views = page.getByRole("radiogroup", { name: copy.show });
+  const claims = views.getByRole("radio", { name: new RegExp(`^${copy.claims.title}`) });
+  await expect(figure).toHaveText(`${copy.figures.claims}1${copy.figures.toSettle(1)}`);
+  await expect(claims).toBeChecked();
+  await expect(views.getByText("2", { exact: true })).toBeVisible();
+
+  await page
+    .getByRole("region", { name: copy.returns.title })
+    .getByRole("button", { name: copy.returns.claim })
+    .click();
+  await expect(page.getByRole("region", { name: copy.claims.title })).toContainText(copy.claims.none);
+  await expect(figure).toHaveText(`${copy.figures.claims}0`);
+  await expect(views.getByText("2", { exact: true })).toHaveCount(0);
 });

@@ -75,8 +75,6 @@ export const purchasing = {
   none: "No orders yet.",
   /** "PO-0007" */
   number: (number: number) => keptWhole(`PO-${String(number).padStart(4, "0")}`),
-  /** Beside the title: the orders waiting for a manager's approval. */
-  toApprove: (count: number) => keptWhole(`${String(count)} to approve`),
   states: {
     drafted: "Awaiting approval",
     approved: "Approved",
@@ -334,7 +332,6 @@ export const purchasing = {
     writtenOff: "Written off.",
   },
   scorecard: {
-    title: "Suppliers",
     note: "The last twelve months.",
     columns: [
       "Supplier",
@@ -346,7 +343,6 @@ export const purchasing = {
       "Claims won",
       "Credited",
     ] as const,
-    none: "No suppliers yet.",
     percent: (value: number | null) => keptWhole(value === null ? "" : `${String(value)}%`),
     /** "13.5 days (promised 14)", or "12 days" where nothing was promised. */
     days: (actual: number | null, promised: number | null) => {

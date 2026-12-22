@@ -8,7 +8,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { unread, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useRowPanel } from "@maneman/ui/useRowPanel";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -43,22 +43,6 @@ function listedIn(claims: Loaded<SupplierClaims>): number {
 /** The row kind an order's link names: "#order-<id>". */
 const ORDER_ROW = "order-";
 
-/** The row kind a claim's link names, from its supplier's page: "#claim-<id>". */
-const CLAIM_ROW = "#claim-";
-
-/** The view shown: the one the address asks for, then as the switch was last turned, until a figure is followed. */
-function useView(mayReadClaims: boolean) {
-  const asked = useShowAsked();
-  const [turned, turn] = useState<{ readonly view: View; readonly nth: number } | null>(null);
-  const [toClaim] = useState(() => window.location.hash.startsWith(CLAIM_ROW));
-  const askedView: View = asked.show === "claims" || (asked.nth === 0 && toClaim) ? "claims" : "orders";
-  const view = turned?.nth === asked.nth ? turned.view : askedView;
-  const show = (next: View) => {
-    turn({ view: next, nth: asked.nth });
-  };
-  return { asked, view: mayReadClaims ? view : ("orders" as const), show };
-}
-
 /** The switch between the orders and the claims, each with how many. */
 function Views(props: {
   readonly orders: number;
@@ -89,8 +73,12 @@ export function PurchasingScreen() {
   const current = loaded.state === "loaded" ? loaded.value : null;
   const mayReadClaims = access.mayCall("GET /api/supplier-claims");
   const [claims] = useLoad<SupplierClaims>(mayReadClaims ? loadClaims : unread);
-  const nothingYet = current !== null && current.orders.length === 0 && listedIn(claims) === 0;
-  const { asked, view, show } = useView(mayReadClaims);
+  const nothingYet = current?.orders.length === 0 && claims.state !== "failed" && listedIn(claims) === 0;
+  const { show, nth, turnTo } = useShowAsked();
+  const view: View = show === "claims" && mayReadClaims && !nothingYet ? "claims" : "orders";
+  const turn = (next: View) => {
+    if (next !== view) turnTo(next === "claims" ? "claims" : null);
+  };
   const changed = (next: Orders, words: string) => {
     setOrders(next);
     say(words);
@@ -112,11 +100,11 @@ export function PurchasingScreen() {
           {access.mayCall("POST /api/purchase-orders/letterhead") && <Letterhead orders={current} onSaved={changed} />}
           {!nothingYet && <OrderFigures orders={current.orders} claims={mayReadClaims ? claims : null} />}
           {mayReadClaims && !nothingYet && (
-            <Views orders={current.orders.length} claims={listedIn(claims)} view={view} onView={show} />
+            <Views orders={current.orders.length} claims={listedIn(claims)} view={view} onView={turn} />
           )}
           {view === "orders" && (
             <Panel titleId="orders" title={copy.orders}>
-              <OrdersTable key={asked.nth} orders={current} opener={opener} show={asked.show} />
+              <OrdersTable key={nth} orders={current} opener={opener} show={show} />
             </Panel>
           )}
           {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
@@ -139,7 +127,7 @@ export function PurchasingScreen() {
                     onDrafted={(next, words) => {
                       changed(next, words);
                       setOpen(next.orders[0]?.id ?? null);
-                      show("orders");
+                      turn("orders");
                       close();
                     }}
                   />
