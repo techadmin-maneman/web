@@ -71,7 +71,12 @@ const boardOf = (...groups: Group[]): Board => ({
 const LOGGED = {
   lines: [
     {
-      ...{ id: "k-9", at: "2027-09-22T05:00:00.000Z", by: { side: "staff", name: "neha@maneman.test" }, kind: "contact" },
+      ...{
+        id: "k-9",
+        at: "2027-09-22T05:00:00.000Z",
+        by: { side: "staff", name: "neha@maneman.test" },
+        kind: "contact",
+      },
       ...{ way: "call", outcome: "spoke", text: "Will come in on Saturday." },
     },
   ],
