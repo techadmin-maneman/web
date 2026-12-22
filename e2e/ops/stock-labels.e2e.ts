@@ -259,6 +259,78 @@ test("prints each tool’s own label, opened from its row on a phone", async ({ 
   await expect.poll(printed).toEqual([`T-0002${CLIPPER.name}`, `T-0001${CLIPPER.name}`]);
 });
 
+/** The widths, of a phone's, at which words stand broken over two lines. */
+async function brokenAt(page: Page, within: Locator, words: string): Promise<number[]> {
+  const broken: number[] = [];
+  for (let width = 320; width <= 430; width += 4) {
+    await page.setViewportSize({ width, height: 844 });
+    const lines = await within.evaluate((node, looked) => {
+      const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode() !== null) {
+        const at = texts.currentNode.textContent?.indexOf(looked) ?? -1;
+        if (at < 0) continue;
+        const range = document.createRange();
+        range.setStart(texts.currentNode, at);
+        range.setEnd(texts.currentNode, at + looked.length);
+        return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+      }
+      return 0;
+    }, words);
+    expect(lines, `${words} drawn at ${String(width)} px`).toBeGreaterThan(0);
+    if (lines > 1) broken.push(width);
+  }
+  return broken;
+}
+
+test("keeps a lot whole in a phone’s lines, never broken at its hyphen", async ({ page }) => {
+  const batch = "HS-2611";
+  const [later] = HAIR_UNITS.units;
+  const units = [{ ...later, lot_code: batch }];
+  const patch = "Mane Man Essential · 8 × 10 in · #1B";
+  const tape = "Front lace tape strips, extra hold";
+  const longer = { ...HAIR, code: "hs_essential_grey" };
+  const found = {
+    code: later.code,
+    consumable_code: longer.code,
+    lot_code: batch,
+    expires_on: later.expires_on,
+    state: "held",
+    tool_status: null,
+    place_id: "central",
+    history: [],
+  } satisfies OpsReply<"/api/stock/units/{code}">;
+  const names: Readonly<Record<string, string>> = { [HAIR.code]: patch, tape_strips: tape };
+  const named = withPieces.consumables.map((each) => ({ ...each, name: names[each.code] ?? each.name }));
+  await open(page, {
+    "GET /api/stock": json({ ...withLot, consumables: [...named, longer] }),
+    "GET /api/stock/units": json({ ...UNITS, items: [{ ...HAIR_UNITS, units }] }),
+    "GET /api/stock/units/{code}": json(found),
+    "POST /api/stock/lots/{id}/label": json({ label: LOT_LABEL }),
+  });
+  await showView(page, stock.views.names.labels);
+  await page.setViewportSize({ width: 360, height: 844 });
+  const labels = labelsPanel(page);
+  const list = labels.getByRole("list", { name: stockLabels.title });
+  await list.getByRole("button", { name: patch }).click();
+  const pieces = page.getByRole("dialog", { name: patch });
+  const line = pieces.getByText(stockLabels.onePerItem(1));
+  expect.soft(await brokenAt(page, line, batch), "a batch's line").toEqual([]);
+  await pieces.getByRole("button", { name: DISMISS.cancel }).click();
+
+  await list.getByRole("button", { name: tape }).click();
+  const lot = page.getByRole("dialog", { name: tape });
+  const copies = lot.locator("label", { hasText: stockLabels.copiesOf(tape, "TS-0901") });
+  expect.soft(await brokenAt(page, copies, "TS-0901"), "a lot's copies").toEqual([]);
+  await lot.getByRole("button", { name: DISMISS.cancel }).click();
+
+  const find = labels.getByLabel(stockLabels.find);
+  await find.fill(later.code);
+  await find.press("Enter");
+  const status = labels.getByRole("status").filter({ hasText: later.code });
+  await expect(status).toBeVisible();
+  expect.soft(await brokenAt(page, status, batch), "the piece found").toEqual([]);
+});
+
 test("says so where a place has nothing to label", async ({ page }) => {
   await open(page, { "GET /api/stock/units": json(NO_UNITS), "GET /api/stock": json(withRoom) });
   await showView(page, stock.views.names.labels);

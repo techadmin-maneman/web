@@ -12,6 +12,7 @@ import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
 import { Refusal } from "@maneman/ui/Refusal";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { WholeWords } from "@maneman/ui/WholeWords";
 import { tables } from "@maneman/ui/words";
 import { sumOf } from "@maneman/web-kit/figures";
 import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
@@ -50,10 +51,15 @@ function countOf(row: LabelRow, copies: Readonly<Record<string, string>>): numbe
 function RowLabels(props: { row: LabelRow; copies: string; onCopies: (typed: string) => void }) {
   const { row } = props;
   if (row.lotId === null) {
-    return <Note>{dotsKept(dotted(keptWhole(row.item.name), row.lot, copy.onePerItem(row.units.length)))}</Note>;
+    const line = dotted(keptWhole(row.item.name), row.lot, copy.onePerItem(row.units.length));
+    return (
+      <Note>
+        <WholeWords text={dotsKept(line)} />
+      </Note>
+    );
   }
   return (
-    <Field label={copy.copiesOf(row.item.name, row.lot)} className={form.field}>
+    <Field label={<WholeWords text={copy.copiesOf(row.item.name, row.lot)} />} className={form.field}>
       {(control) => (
         <NumberInput
           {...control}
