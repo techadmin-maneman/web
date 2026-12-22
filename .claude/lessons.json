@@ -4505,6 +4505,20 @@
    "added": "2026-12-22",
    "ref": "test/dom/ops-tasks-done.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M426",
+   "class": "money",
+   "triggers": [
+    "money",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "Two times are compared only when one clock gives both: a vendor's own time for a thing against when we heard of another comes out backwards where an event is late. A test hears of the first after the second was made.",
+   "source": "PR 27 review round 4, logic and security",
+   "added": "2026-12-22",
+   "ref": "test/worker/money/razorpay-hook.test.ts",
+   "automate": "test"
   }
  ]
 }
