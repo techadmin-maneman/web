@@ -18,7 +18,7 @@ import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { firstShown } from "@maneman/ui/words";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { dotted } from "@maneman/web-kit/kept-whole";
-import { inCurrency } from "@maneman/web-kit/money";
+import { inCurrency, inCurrencyWhole } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { OpsLink } from "../frame/Shell.tsx";
@@ -234,9 +234,9 @@ const metaOf = ({ order, supplier, place }: Named): string =>
     supplier,
     place,
     customOf(order),
-    order.state === "part_received" ? itemsIn(order) : null,
+    order.state === "part_received" ? copy.receivedOf(itemsIn(order)) : null,
     isOpen(order) ? expectedOf(order) : null,
-    inCurrency(order.total, order.currency),
+    inCurrencyWhole(order.total, order.currency),
   );
 
 /**

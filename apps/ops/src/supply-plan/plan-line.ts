@@ -3,7 +3,7 @@
 
 import type { Success } from "@maneman/web-kit/api";
 import { amountOf } from "@maneman/web-kit/figures";
-import { inCurrency } from "@maneman/web-kit/money";
+import { inCurrencyWhole } from "@maneman/web-kit/money";
 import type { paths } from "../api-schema.ts";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 
@@ -39,7 +39,7 @@ export const priceOf = ({ unit_price, currency }: Line): Priced | null =>
 /** What so many SKUs of a line cost, "Rs. 21,600"; null where no price is known. */
 export function costOf(line: Line, count: number): string | null {
   const price = priceOf(line);
-  return price === null ? null : inCurrency(price.unit_price * count, price.currency);
+  return price === null ? null : inCurrencyWhole(price.unit_price * count, price.currency);
 }
 
 /** What a supplier's lines come to at the quantities proposed, those without a price left out; null where none has one. */
@@ -52,5 +52,5 @@ export function costOfAll(lines: readonly Line[]): string | null {
     sum += price.unit_price * line.proposed;
     currency = price.currency;
   }
-  return currency === null ? null : inCurrency(sum, currency);
+  return currency === null ? null : inCurrencyWhole(sum, currency);
 }

@@ -65,7 +65,9 @@ export const purchasing = {
   draftedOn: (day: string) => keptWhole(`Drafted ${day}`),
   /** "1 of 2 items": those received whole. */
   itemsIn: (whole: number, all: number) =>
-    keptWhole(`${String(whole)} of ${String(all)} ${all === 1 ? "item" : "items"}`),
+    keptWhole(`${String(whole)}\u00a0of\u00a0${String(all)} ${all === 1 ? "item" : "items"}`),
+  /** "Received 1 of 2 items", on a phone's line for an order. */
+  receivedOf: (items: string) => `Received ${items}`,
   /** What an order past its expected day is, and how the list narrows to those. */
   late: "Late",
   notLate: "Not late",

@@ -168,17 +168,24 @@ test("shows the orders where the claims could not be read, their figure saying s
 });
 
 test("says on a phone's row what an order is late by and costs, with the total at the foot", async ({ page }) => {
+  const inDollars = WAITING.orders.map((order) =>
+    order.number === 1 ? { ...order, currency: "USD", total: 1_250_000 } : order,
+  );
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
-    await open(page, { "GET /api/purchase-orders": json(WAITING) });
+    await open(page, { "GET /api/purchase-orders": json({ ...WAITING, orders: inDollars }) });
     const orders = page.getByRole("region", { name: copy.orders, exact: true });
     const row = (number: number) => orders.getByRole("listitem").filter({ hasText: copy.number(number) });
     await expect(row(2)).toContainText(copy.itemsIn(0, 1));
     await expect(row(2)).toContainText(copy.late);
     await expect(row(2)).toContainText("Rs. 2,548.80");
     await expect(row(3)).not.toContainText(copy.late);
-    // Four at Rs. 2,548.80.
-    await expect(orders).toContainText("Rs. 10,195.20");
+    // An amount never parts from its currency, nor what has come from what was ordered.
+    expect(await row(2).textContent()).toContain("Rs.\u00a02,548.80");
+    expect(await row(1).textContent()).toContain("USD\u00a012,500.00");
+    expect(await row(2).textContent()).toContain("Received 0\u00a0of\u00a01\u00a0item");
+    // Three at Rs. 2,548.80, and the one in dollars.
+    await expect(orders).toContainText("Rs. 7,646.40 + USD 12,500.00");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
       `px wider than the page at ${String(width)}`,
