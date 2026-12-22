@@ -236,6 +236,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/care-team/move-all": need("clients_care", "manage"),
   "GET /api/quick-replies": need("clients_care", "view"),
   "POST /api/clients/{id}/remedies": need("clients_care", "act"),
+  // Whoever may close one of the tasks a call deals with (src/policy/tasks.ts, CALL_TASK_GROUPS).
+  "POST /api/clients/{id}/calls": inOwnPlaces(["clients_care", "dispatch"], "act"),
   "GET /api/remedies": need("clients_care", "view"),
   "GET /api/care-numbers": need("reports", "view"),
   // The messages waiting on us: what every page says of them, and the phone that rings (ADR 0388).

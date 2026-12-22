@@ -34,7 +34,9 @@ const VISITS_NOT_BEGUN = `SELECT 'visit_not_begun' AS "group", a.id AS id, a.per
                        JOIN job_events e ON e.id = c.job_event_id
                       WHERE c.appointment_id = a.id AND c.technician_id = a.technician_id AND c.passed = 1
                         AND e.superseded = 0)
-     AND NOT EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id)`;
+     AND NOT EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id)
+     AND NOT EXISTS (SELECT 1 FROM task_closures k
+       WHERE k.task_group = 'visit_not_begun' AND k.subject_id = a.id AND k.closed_at >= a.window_start)`;
 
 /** What the board's visit queues are read at: now, the start of today and of tomorrow, and the arrival window's minutes. */
 interface VisitsReadAt {

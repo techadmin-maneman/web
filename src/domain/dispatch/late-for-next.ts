@@ -33,6 +33,8 @@ export const LATE_FOR_NEXT_VISIT = `SELECT 'late_for_next_visit' AS "group", n.i
     LEFT JOIN technicians t ON t.id = a.technician_id
    WHERE d.late = 1 AND d.removed_at IS NULL AND d.added_from = 'visit' AND a.window_start >= ?1
      AND ${VISIT_UNDER_WAY}
+     AND NOT EXISTS (SELECT 1 FROM task_closures k
+       WHERE k.task_group = 'late_for_next_visit' AND k.subject_id = n.id AND k.closed_at >= d.added_at)
    GROUP BY n.id`;
 
 /**

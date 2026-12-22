@@ -308,6 +308,20 @@ export const CLOSABLE_TASK_GROUPS = [
   "message_undelivered",
 ] as const satisfies readonly TaskGroup[];
 
+/**
+ * The groups whose thing is a call to the client, which a call logged on their page closes
+ * (docs/decisions/0434-task-exits.md). Those not closed by hand above are closed by that call alone.
+ */
+export const CALL_TASK_GROUPS = [
+  "recall_call",
+  "at_risk_client",
+  "fit_unsigned",
+  "low_rating",
+  "message_undelivered",
+  "visit_not_begun",
+  "late_for_next_visit",
+] as const satisfies readonly TaskGroup[];
+
 export const isClosable = (group: TaskGroup): boolean => (CLOSABLE_TASK_GROUPS as readonly TaskGroup[]).includes(group);
 
 /**
