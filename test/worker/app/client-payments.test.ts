@@ -69,6 +69,10 @@ async function refund(id: string, paymentId: string, status: "created" | "proces
 
 const REFUND = "55555555-5555-4555-8555-555555555555";
 
+interface Page {
+  readonly open_refunds: { readonly id: string; readonly status: string }[];
+}
+
 /** The split a hold priced the payment at, kept on it when it was captured. */
 const priced = (id: string, amountExGst: number, percent: number) =>
   env.DB.prepare("UPDATE payments SET amount_ex_gst = ?2, gst_percent = ?3 WHERE id = ?1")
@@ -163,6 +167,18 @@ describe("GET /api/payments", () => {
       open_refunds: [],
       custom_order: false,
     });
+  });
+
+  // Ops make a refund Razorpay failed again as a new one, and the failed one stays failed.
+  it("leaves out of a payment's page a delayed refund made again since, on its way and once it is back", async () => {
+    await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
+    const [failed, again] = [REFUND, "55555555-5555-4555-8555-555555555556"];
+    await refund(failed, PAY_OLD, "failed", "2026-09-10T06:00:00.000Z");
+    await refund(again, PAY_OLD, "created", "2026-09-11T06:00:00.000Z");
+    const openOnPage = async () => (await (await get(`/api/payments/${PAY_OLD}`)).json<Page>()).open_refunds;
+    expect(await openOnPage()).toMatchObject([{ id: again, status: "created" }]);
+    await env.DB.prepare("UPDATE refunds SET status = 'processed' WHERE id = ?1").bind(again).run();
+    expect(await openOnPage()).toEqual([]);
   });
 
   it("does not show another client's payment or refund", async () => {

@@ -11,6 +11,7 @@ import { undiscounted } from "../../policy/discount-codes.ts";
 import { paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import { customOrderGst } from "./custom-order-gst.ts";
 import { customOrderInvoice } from "./custom-order-invoice.ts";
+import { notMadeAgainSql } from "./payment-refunds.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
 type CreditEvent = (typeof CREDIT_EVENTS)[number];
@@ -230,12 +231,16 @@ const refundOf = (row: RefundRow, orderGst: OrderGst) => ({
   speed: row.speed,
 });
 
-/** A payment's refunds still on their way or delayed, oldest first: its own state stays Paid until they are back. */
+/**
+ * A payment's refunds still on their way, or delayed and not made again since, oldest first: its own state stays Paid
+ * until they are back.
+ */
 async function openRefundsOf(db: D1Database, paymentId: string) {
   const { results } = await db
     .prepare(
-      `SELECT id, created_at, amount, status, speed FROM refunds
-       WHERE payment_id = ?1 AND status IN ('created', 'failed') ORDER BY created_at, id`,
+      `SELECT r.id, r.created_at, r.amount, r.status, r.speed FROM refunds r
+       WHERE r.payment_id = ?1 AND (r.status = 'created' OR (r.status = 'failed' AND ${notMadeAgainSql("r")}))
+       ORDER BY r.created_at, r.id`,
     )
     .bind(paymentId)
     .all<{ id: string; created_at: string; amount: number; status: "created" | "failed"; speed: string | null }>();
