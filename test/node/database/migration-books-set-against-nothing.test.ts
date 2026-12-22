@@ -7,6 +7,14 @@ import { apply, databaseBefore, migrationNamed } from "./migrations.ts";
 
 const THIS = migrationNamed("_books_set_against_nothing.sql");
 const AT = "2026-12-01T06:30:00.000Z";
+/** As long as a payment's own, which D1's limit on a pattern counts. */
+const ID = {
+  nothing: "11111111-1111-4111-8111-111111111111",
+  part: "22222222-2222-4222-8222-222222222222",
+  set: "33333333-3333-4333-8333-333333333333",
+  settled: "44444444-4444-4444-8444-444444444444",
+  waiting: "55555555-5555-4555-8555-555555555555",
+};
 
 it("marks each payment set against nothing, and none set against its invoice in part or still to be set", () => {
   const db = databaseBefore(THIS);
@@ -21,22 +29,22 @@ it("marks each payment set against nothing, and none set against its invoice in 
     const message = ALERT_WORDS.books_unapplied({ what, why: "invoice inv-1 is void", books: `bp-${id}` });
     alert.run(`alert-${id}`, `books_unapplied:${id}`, message, AT, AT, resolved);
   };
-  payment.run("nothing", AT);
-  told("nothing", "payment nothing", null);
-  payment.run("settled", AT);
-  told("settled", "payment settled", AT);
-  payment.run("part", AT);
-  told("part", "Rs. 500 of payment part", null);
-  payment.run("set", AT);
-  payment.run("waiting", null);
+  payment.run(ID.nothing, AT);
+  told(ID.nothing, `payment ${ID.nothing}`, null);
+  payment.run(ID.settled, AT);
+  told(ID.settled, `payment ${ID.settled}`, AT);
+  payment.run(ID.part, AT);
+  told(ID.part, `Rs. 500 of payment ${ID.part}`, null);
+  payment.run(ID.set, AT);
+  payment.run(ID.waiting, null);
   apply(db, THIS);
 
   const marked = db.prepare("SELECT id, books_unapplied_at AS at FROM payments ORDER BY id").all();
   expect(marked.map((row) => ({ ...row }))).toEqual([
-    { id: "nothing", at: AT },
-    { id: "part", at: null },
-    { id: "set", at: null },
-    { id: "settled", at: AT },
-    { id: "waiting", at: null },
+    { id: ID.nothing, at: AT },
+    { id: ID.part, at: null },
+    { id: ID.set, at: null },
+    { id: ID.settled, at: AT },
+    { id: ID.waiting, at: null },
   ]);
 });

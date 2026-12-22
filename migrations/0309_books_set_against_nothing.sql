@@ -12,4 +12,4 @@ ALTER TABLE payments ADD COLUMN books_unapplied_at TEXT;
 -- One set against its invoice in part has the same alert, whose words name what is left: "Refund Rs. 500 of payment".
 UPDATE payments SET books_unapplied_at = books_applied_at
 WHERE books_applied_at IS NOT NULL AND EXISTS (SELECT 1 FROM alerts a
-  WHERE a.key = 'books_unapplied:' || payments.id AND a.message LIKE 'Refund payment ' || payments.id || ',%');
+  WHERE a.key = 'books_unapplied:' || payments.id AND instr(a.message, 'Refund payment ' || payments.id || ',') = 1);
