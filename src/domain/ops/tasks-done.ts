@@ -39,7 +39,7 @@ interface DoneTask {
   readonly mobile: string | null;
   /** Whether its client was erased since. */
   readonly erased: boolean;
-  /** What a task written by hand about nobody asks for; any other about nobody is named by its facts. */
+  /** What a task written by hand asks for, gone with its client's erasure; any other is named by its facts. */
   readonly detail: string | null;
   /** Null for one that left before exits were written. */
   readonly how: TaskExitHow | null;
@@ -60,6 +60,7 @@ interface Row {
   readonly person_mobile: string | null;
   readonly erased: number;
   readonly subject: string | null;
+  readonly what: string | null;
   readonly how: TaskExitHow | null;
   readonly reason: string | null;
   readonly closed_by: string | null;
@@ -91,17 +92,19 @@ const unexitedSql = `s.closed_at IS NOT NULL
       AND gone.closed_at <= s.closed_at)`;
 
 const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_name, p.mobile_e164 AS person_mobile, COALESCE(p.erased_at IS NOT NULL, 0) AS erased,
-    e.subject, e.how, e.reason, e.closed_by, t.name AS technician, 1 AS exit, e.opened_at, e.closed_at AS closed_at, e.facts, e.due
+    e.subject, w.what, e.how, e.reason, e.closed_by, t.name AS technician, 1 AS exit, e.opened_at, e.closed_at AS closed_at, e.facts, e.due
   FROM task_exits e JOIN json_each(?1) r ON r.key = e.task_group
   LEFT JOIN people p ON p.id = e.person_id
   LEFT JOIN technicians t ON e.closed_by = 'technician:' || t.id
+  LEFT JOIN staff_tasks w ON w.id = e.subject_id
   WHERE ${narrowedSql("e")} AND (?5 IS NULL OR e.how = ?5)
     AND (?6 IS NULL OR (?6 = 'system' AND e.closed_by IS NULL) OR e.closed_by = ?6)
   UNION ALL
-  SELECT s.id, s.task_group, s.person_id, p.name, p.mobile_e164, COALESCE(p.erased_at IS NOT NULL, 0), NULL, NULL, NULL, NULL, NULL,
+  SELECT s.id, s.task_group, s.person_id, p.name, p.mobile_e164, COALESCE(p.erased_at IS NOT NULL, 0), NULL, w.what, NULL, NULL, NULL, NULL,
     0, s.opened_at, s.closed_at, NULL, NULL
   FROM task_spans s JOIN json_each(?1) r ON r.key = s.task_group
   LEFT JOIN people p ON p.id = s.person_id
+  LEFT JOIN staff_tasks w ON w.id = s.subject_id
   WHERE ${unexitedSql} AND ${narrowedSql("s")} AND ?5 IS NULL AND ?6 IS NULL
   ORDER BY closed_at DESC, id LIMIT ?7`;
 
@@ -127,6 +130,12 @@ function byOf(row: Row): DoneBy | null {
   return { kind: "staff", email: row.closed_by };
 }
 
+/** What a task written by hand asks for: from the task itself, else as kept on the exit of one about nobody. */
+function writtenOf(row: Row): string | null {
+  if (!isWrittenTask(row.task_group)) return null;
+  return row.what ?? (row.person_id === null ? row.subject : null);
+}
+
 function doneOf(row: Row): DoneTask {
   const erased = row.erased === 1;
   const known = row.person_id !== null && !erased;
@@ -139,7 +148,7 @@ function doneOf(row: Row): DoneTask {
     person: known ? { id: row.person_id, name, ...(hasName(name) || mobile === null ? {} : { mobile }) } : null,
     mobile,
     erased,
-    detail: row.person_id === null && isWrittenTask(row.task_group) ? row.subject : null,
+    detail: writtenOf(row),
     how: row.how,
     reason: row.reason,
     by: byOf(row),

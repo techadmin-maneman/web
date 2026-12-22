@@ -37,7 +37,7 @@ const DoneTaskSchema = z
       .nullable()
       .openapi({ description: "The client it was about; null for a task about nobody, or one erased since." }),
     erased: z.boolean(),
-    detail: z.string().nullable().openapi({ description: "What a task written by hand about nobody asks for." }),
+    detail: z.string().nullable().openapi({ description: "What a task written by hand asks for." }),
     how: z
       .enum(TASK_EXIT_HOWS)
       .nullable()

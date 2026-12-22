@@ -117,6 +117,14 @@ const WRITTEN = left("30", {
   how: "done",
 });
 
+/** The same about a client. */
+const WRITTEN_FOR_CLIENT: DoneTask = {
+  ...WRITTEN,
+  id: "31",
+  person: { id: "p-31", name: "Kabir Suri" },
+  detail: "Bring the walnut swatches",
+};
+
 /**
  * Tasks about nobody of ours, as the night's look finds them: a dispute ruled on, with nothing kept of what it turned
  * on, then those lapsed, each named by what it did, the last a visit whose client was erased.
@@ -165,7 +173,8 @@ const LEFT_AT_RISK = (): DoneTask => {
 let page: HTMLDivElement;
 let root: Root;
 let reads: string[];
-let answer: "each" | "none" | "refused" | "forbidden" | "cut" | "risk" | "unnamed" | "nobody" | "written";
+let answer:
+  "each" | "none" | "refused" | "forbidden" | "cut" | "risk" | "unnamed" | "nobody" | "written" | "written-client";
 let phone: boolean;
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -186,7 +195,14 @@ function answered(url: string): Promise<Response> {
     }
     // Nothing matches a narrowing by what, how or who; the days alone find each.
     const narrowed = ["group", "how", "by"].some((name) => address.searchParams.has(name));
-    const lists = { risk: [LEFT_AT_RISK()], unnamed: UNNAMED, nobody: NOBODY, written: [WRITTEN], none: [] };
+    const lists = {
+      risk: [LEFT_AT_RISK()],
+      unnamed: UNNAMED,
+      nobody: NOBODY,
+      written: [WRITTEN],
+      "written-client": [WRITTEN_FOR_CLIENT],
+      none: [],
+    };
     const shown = narrowed ? [] : answer in lists ? lists[answer as keyof typeof lists] : EACH;
     return Promise.resolve(Response.json({ tasks: shown, truncated: answer === "cut", groups: GROUPS, staff: [ASHA] }));
   }
@@ -288,7 +304,9 @@ describe("Done on Tasks", () => {
       `—${states.none}`,
       `—${states.none}`,
     ]);
-    expect(how).toEqual([
+    // Who cleared it is beneath how too, for a table with no room for its column; none where it was not kept.
+    const beneath = (by ?? []).map((words) => (words?.startsWith("—") === true ? "" : words));
+    const left = [
       copy.hows.call_logged,
       copy.hows.chat_replied,
       copy.hows.payment_recorded,
@@ -299,7 +317,8 @@ describe("Done on Tasks", () => {
       copy.hows.erased,
       `—${states.none}`,
       copy.hows.other,
-    ]);
+    ];
+    expect(how).toEqual(left.map((words, at) => `${words}${beneath[at] ?? ""}`));
     expect(by).toEqual([
       "You",
       "Asha Verma",
@@ -368,6 +387,20 @@ describe("Done on Tasks", () => {
     const drawer = document.querySelector("dialog[open]");
     expect(drawer?.querySelector("h2")?.textContent).toBe(tasks.write.noClient);
     expect(drawer?.textContent.split("Count the Gurgaon stockroom")).toHaveLength(2);
+  });
+
+  it("says what a task written by hand asked for, beside its client too: beneath it, and on a phone's line", async () => {
+    answer = "written-client";
+    await openDone();
+    expect(rows()[0]?.[0]).toContain("Bring the walnut swatches");
+    expect(rows()[0]?.[1]).toBe("Kabir Suri");
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(page);
+    phone = true;
+    await openDone();
+    expect(page.textContent).toMatch(/Kabir Suri\s·\sBring the walnut swatches\s·\s/);
   });
 
   it("keeps every kind and member of staff to choose from while a choice is refused", async () => {
