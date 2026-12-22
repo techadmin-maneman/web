@@ -28,7 +28,7 @@ export const waitsOnUs = (c: string): string =>
 const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
 
 /** That the chat `c` closed because its client left the number it was on, which someone else has now (./chat-opened.ts). */
-export const offItsNumber = (c: string): string =>
+const offItsNumber = (c: string): string =>
   `${c}.mobile_e164 IN (SELECT ${goneNumberSql("released", "n.id")} FROM number_change_requests n WHERE n.state = 'confirmed')`;
 
 /**
