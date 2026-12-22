@@ -15,7 +15,7 @@ import { createAlertOnce, createResolveAlert } from "../../../src/domain/platfor
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { working, type Working } from "../job-fixtures.ts";
 import { optionsFor } from "./books-sync-fixtures.ts";
 

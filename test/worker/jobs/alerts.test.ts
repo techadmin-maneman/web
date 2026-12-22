@@ -10,7 +10,7 @@ import {
 } from "../../../src/domain/platform/alerts.ts";
 import { HOUR_MS } from "../../../src/lib/durations.ts";
 import { createLogger } from "../../../src/log.ts";
-import { captureLogs, NOW } from "../helpers.ts";
+import { captureLogs, NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 

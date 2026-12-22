@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { assignAllWeeklyOffs, assignWeeklyOff, fieldListName } from "../../../src/domain/hr/weekly-off.ts";
 import { WORKING_HOURS } from "../../../src/policy/start-times.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
 import { aTechnician } from "../fixtures/index.ts";
 

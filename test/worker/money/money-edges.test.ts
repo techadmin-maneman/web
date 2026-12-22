@@ -11,7 +11,7 @@ import { clawBack } from "../../../src/domain/money/credits.ts";
 import { enterOnHold, removeFromHold } from "../../../src/domain/money/discount-code-holds.ts";
 import { clientHold } from "../../../src/domain/booking/holds.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { createLogger } from "../../../src/log.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";

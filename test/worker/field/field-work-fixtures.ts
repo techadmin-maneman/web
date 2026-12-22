@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { uuidv7 } from "../../../apps/tech/src/store/uuidv7.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 export const PERSON = "11111111-1111-4111-8111-111111111111";
 

@@ -12,7 +12,7 @@ import {
   type Step,
 } from "../../../src/domain/visits/visit-status.ts";
 import { aVisit } from "../fixtures/index.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 const BOOKED_AT = "2026-09-20T06:30:00.000Z";
 const AT = NOW.toISOString();

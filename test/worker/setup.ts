@@ -1,9 +1,11 @@
-import { reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach } from "vitest";
 
 // Every test starts from an empty, fully migrated, UNMARKED database and empty buckets. Tests
 // that need a healthy Worker call markDatabase() themselves.
+//
+// Nothing here imports "cloudflare:test": the plugin adds the whole Worker to that module, and every file would load all
+// of it, whether its tests call the app or not.
 //
 // A file builds the migrated database once, in one batch of the statements vitest.config.ts made of every migration
 // (test/node/database/worker-schema.ts), and remembers what that left. Each test then gets that back in one batch; a
@@ -36,16 +38,22 @@ beforeAll(async () => {
 beforeEach(async () => {
   if ((await readSchema()) !== migrated.schema) {
     await migrateFromScratch();
-    return;
+  } else {
+    await restoreRows(migrated);
   }
-  await restoreRows(migrated);
   await emptyBuckets();
 });
 
 async function migrateFromScratch(): Promise<void> {
-  await reset();
+  // Nothing on a file's first call: each file has a runtime, and so a database, of its own.
+  const left = await env.DB.prepare(
+    `SELECT type, name FROM sqlite_master
+     WHERE type IN ('trigger', 'view', 'table') AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*'
+     ORDER BY CASE type WHEN 'trigger' THEN 1 WHEN 'view' THEN 2 ELSE 3 END`,
+  ).all<{ type: string; name: string }>();
   await env.DB.batch([
     env.DB.prepare("PRAGMA defer_foreign_keys = on"),
+    ...left.results.map(({ type, name }) => env.DB.prepare(`DROP ${type} "${name}"`)),
     ...env.TEST_SCHEMA.map((statement) => env.DB.prepare(statement.sql).bind(...statement.params)),
   ]);
 }

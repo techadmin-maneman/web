@@ -21,7 +21,7 @@ import type { MessagingProvider } from "../../../src/providers/messaging/index.t
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { aConsent, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
-import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import { fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 
 const LAUNCHES = { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1" } as const;
 const COHORT = { kind: "cohort", id: 41 } as const;

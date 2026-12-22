@@ -22,7 +22,7 @@ import { pingHeartbeat } from "../../../src/providers/heartbeat.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { verifyTurnstile } from "../../../src/providers/turnstile.ts";
 import { createZohoRequester } from "../../../src/providers/zoho-http.ts";
-import { captureLogs, fakeFetch, json, NOW, TURNSTILE_URL } from "../helpers.ts";
+import { captureLogs, fakeFetch, json, NOW, TURNSTILE_URL } from "../basics.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 
 const log = createLogger();

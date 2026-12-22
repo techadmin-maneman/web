@@ -17,7 +17,7 @@ import { createLogger } from "../../../src/log.ts";
 import type { UsageEventToSend, UsagePlatform, UsageSendOutcome } from "../../../src/providers/posthog/index.ts";
 import { createStubUsage } from "../../../src/providers/posthog/stub.ts";
 import { anAddress, aPerson, aVisit } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const SECRET = "the secret the keys are made with, long enough";
 const MINUTE = 60_000;

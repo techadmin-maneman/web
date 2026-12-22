@@ -8,7 +8,7 @@ import { clientInboxOf } from "../../../src/domain/clients/app-alerts.ts";
 import { composeTechnicianUpdate } from "../../../src/domain/messages/technician-updates.ts";
 import { NO_VISITS_CONSENT } from "../../../src/domain/messages/visit-message-text.ts";
 import { aConsent } from "../fixtures/index.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 import { messageQueue, PERSON, post, TODAY_JOB, useFieldDay } from "./field-fixtures.ts";
 
 useFieldDay();

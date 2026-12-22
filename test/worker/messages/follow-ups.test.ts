@@ -9,7 +9,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { composeFollowUp, queueFollowUps, type FollowUpKind } from "../../../src/domain/visits/follow-ups.ts";
 import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const ORIGIN = "https://maneman.in";

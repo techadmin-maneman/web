@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Settings } from "../../../src/config/settings.ts";
 import { FORM_EXPIRED } from "../../../src/config/whatsapp-forms.ts";
 import { signToken } from "../../../src/lib/signed-token.ts";
-import { captureLogs, LOCAL_SETTINGS, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, LOCAL_SETTINGS, markDatabase, NOW } from "../basics.ts";
 import { formsOn, locked, MOBILE, newLock, posted, says, signed, tokenFor, type Lock } from "./form-fixtures.ts";
 
 let lock: Lock;

@@ -13,7 +13,7 @@ import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
-import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 import { askToChange, confirmChange, FIRST, KEPT, merge, rows, SECOND, twoRecords } from "../merging/merged.ts";
 import { insertJob } from "../tryon-fixtures.ts";
 

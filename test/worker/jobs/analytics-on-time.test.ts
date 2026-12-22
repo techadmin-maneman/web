@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { visitRows } from "../../../src/domain/analytics/rows.ts";
 import { aTechnician, aVisit } from "../fixtures/index.ts";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 
 const TECHNICIAN = "a2000000-0000-4000-8000-000000000001";
 

@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import { createStubHr } from "../../../src/providers/hr/stub.ts";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 import { IMRAN, working } from "../job-fixtures.ts";
 
 interface Asks {

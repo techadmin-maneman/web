@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sweepPositionsStatement } from "../../../src/domain/field/safety.ts";
 import { isUrgent } from "../../../src/policy/alerts.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { JOB, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 const AT_THE_DOOR = { lat: 28.3988, lng: 77.07 };

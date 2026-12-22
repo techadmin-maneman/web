@@ -27,7 +27,7 @@ import {
   LOCAL_SETTINGS,
   markDatabase,
   NOW,
-} from "../helpers.ts";
+} from "../basics.ts";
 import { insertJob, insertPerson, syntheticJpeg } from "../tryon-fixtures.ts";
 
 const MOBILE = "+919810000001";

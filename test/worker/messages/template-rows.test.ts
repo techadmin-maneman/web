@@ -24,7 +24,7 @@ import { createMsg91Messaging, SEND_URL } from "../../../src/providers/messaging
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { sendContent } from "../../../src/queues/send-content.ts";
 import { aConsent, aPerson, aTechnician, aVisit, dropTemplates, markTemplate } from "../fixtures/index.ts";
-import { captureLogs, fakeDependencies, fakeFetch, json, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, fakeFetch, json, markDatabase, NOW } from "../basics.ts";
 import { config, log, PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 
 const MOBILE = "+919810000001";

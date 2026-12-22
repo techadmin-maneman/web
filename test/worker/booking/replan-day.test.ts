@@ -13,7 +13,7 @@ import { replanDay } from "../../../src/domain/booking/replan-day.ts";
 import { loadDayPlans } from "../../../src/domain/booking/day-plans.ts";
 import { readOpsInputs } from "../../../src/domain/platform/ops-settings.ts";
 import { indiaInstant } from "../../../src/lib/india-time.ts";
-import { fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import { fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
 import { createLogger } from "../../../src/log.ts";
 import { failedIn } from "../../../src/scheduled/allotment-jobs.ts";

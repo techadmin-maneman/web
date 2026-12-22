@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 import { allowToken, enforce, holdRole, listStaff, opsAs, person, post, token } from "./staff-fixtures.ts";
 
 const OWNER = "owner@maneman.in";

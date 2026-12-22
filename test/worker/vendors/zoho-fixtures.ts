@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
 import type { ZohoSettings } from "../../../src/config/settings.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createZohoCrm } from "../../../src/providers/crm/zoho.ts";
-import { NOW, fakeFetch, json, type RecordedCall } from "../helpers.ts";
+import { NOW, fakeFetch, json, type RecordedCall } from "../basics.ts";
 
 export const SETTINGS: ZohoSettings = {
   clientId: "1000.CLIENT",

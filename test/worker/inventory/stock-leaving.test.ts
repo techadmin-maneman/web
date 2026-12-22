@@ -14,7 +14,7 @@ import { heldOf } from "../../../src/domain/inventory/stock-leaving.ts";
 import { receiveTransfer, sendBack, sendStock } from "../../../src/domain/inventory/stock-transit.ts";
 import { count, writeOff } from "../../../src/domain/inventory/stock.ts";
 import { racedBy } from "../booking/raced-db.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { IMRAN, JOB, working, type Working } from "../job-fixtures.ts";
 
 const BY_OPS = { actor: { kind: "staff" as const, id: "ops@localhost" }, requestId: "leaving-1", now: NOW };

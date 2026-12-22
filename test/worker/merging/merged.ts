@@ -7,7 +7,7 @@ import { decideNumberChange } from "../../../src/domain/clients/number-change.ts
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 /** The record kept, and the number it signs in with. */
 export const KEPT = "11111111-1111-4111-8111-111111111111";

@@ -3,7 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { grantCredits } from "../../../src/domain/money/credits.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 export const PERSON = "11111111-1111-4111-8111-111111111111";
 

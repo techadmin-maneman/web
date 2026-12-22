@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sha256Hex } from "../../../src/lib/hash.ts";
-import { captureLogs, LOCAL_SETTINGS, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, LOCAL_SETTINGS, markDatabase, NOW } from "../basics.ts";
 import {
   BOOKED,
   UNBOOKED,

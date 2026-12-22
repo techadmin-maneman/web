@@ -10,7 +10,7 @@ import { copyTonight } from "../../../src/domain/analytics/nightly.ts";
 import { CHANNELS } from "../../../src/policy/channels.ts";
 import { createStubWarehouse } from "../../../src/providers/warehouse/stub.ts";
 import { client, IMRAN, technician } from "../clients.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 import { visit } from "../visits.ts";
 
 const SECRET = "a reporting key secret for the tests, long enough";

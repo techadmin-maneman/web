@@ -8,7 +8,7 @@ import { createLogger } from "../../../src/log.ts";
 import { createGoogleAudience } from "../../../src/providers/audiences/google.ts";
 import { createAudienceLists } from "../../../src/providers/audiences/index.ts";
 import { createMetaAudience } from "../../../src/providers/audiences/meta.ts";
-import { NOW, fakeFetch, json } from "../helpers.ts";
+import { NOW, fakeFetch, json } from "../basics.ts";
 
 const log = createLogger();
 const HASH = "a".repeat(64);

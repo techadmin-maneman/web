@@ -11,7 +11,7 @@ import { createLogger } from "../../../src/log.ts";
 import { type BooksProvider } from "../../../src/providers/books/index.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import { ZohoError } from "../../../src/providers/zoho-http.ts";
-import { captureLogs, NOW } from "../helpers.ts";
+import { captureLogs, NOW } from "../basics.ts";
 import { aCustomOrder, aFittedPiece, anAdvance } from "../fixtures/index.ts";
 import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import {

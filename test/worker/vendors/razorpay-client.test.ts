@@ -8,7 +8,7 @@ import { createPaymentsProvider } from "../../../src/providers/payments/index.ts
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
 import { RazorpayError } from "../../../src/providers/payments/razorpay.ts";
-import { fakeFetch, json } from "../helpers.ts";
+import { fakeFetch, json } from "../basics.ts";
 
 const API = "https://api.razorpay.com/v1";
 const SETTINGS = { keyId: "rzp_test_abc", keySecret: "key-secret", webhookSecret: null };

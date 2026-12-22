@@ -4,7 +4,7 @@ import { createAlert } from "../../../src/providers/alerts.ts";
 import { createStubCrm } from "../../../src/providers/crm/stub.ts";
 import { verifyTurnstile } from "../../../src/providers/turnstile.ts";
 import { crmLead } from "./crm-rules.test.ts";
-import { TURNSTILE_URL, captureLogs, fakeFetch, json } from "../helpers.ts";
+import { TURNSTILE_URL, captureLogs, fakeFetch, json } from "../basics.ts";
 
 beforeEach(() => {
   captureLogs();

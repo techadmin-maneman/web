@@ -9,7 +9,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { raiseCountTasks } from "../../../src/domain/inventory/cycle-counts.ts";
 import { classDaysOf, CYCLE_COUNTS } from "../../../src/policy/cycle-counts.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { IMRAN, JOB, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;

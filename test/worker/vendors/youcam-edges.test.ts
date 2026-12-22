@@ -12,7 +12,7 @@ import {
   TASK_PATH,
   createYoucamProvider,
 } from "../../../src/providers/image/youcam.ts";
-import { fakeFetch, json, NOW } from "../helpers.ts";
+import { fakeFetch, json, NOW } from "../basics.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 
 const KEY = "live-key-that-must-never-leak";

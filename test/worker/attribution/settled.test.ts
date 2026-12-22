@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { refreshAttribution } from "../../../src/domain/attribution/attribution.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { aPerson } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 

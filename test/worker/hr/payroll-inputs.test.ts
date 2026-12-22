@@ -6,7 +6,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sendPayrollInputs } from "../../../src/domain/hr/payroll-inputs.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { HrRefused } from "../../../src/providers/hr/index.ts";
 import { anEmployee, fakeHr, type FakeHr } from "./fake-hr.ts";
 import { aCheckin, aTechnician, aVisit } from "../fixtures/index.ts";

@@ -3,15 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { eraseInCrm, handleCrmSyncBatch, syncLead } from "../../../src/queues/crm-sync.ts";
 import { oweContactUpdate, owedUpdate } from "../../../src/domain/clients/contact-updates.ts";
 import type { CrmLead, CrmProvider } from "../../../src/providers/crm/index.ts";
-import {
-  NOW,
-  captureLogs,
-  eraseByMobile,
-  fakeDependencies,
-  markDatabase,
-  phaseOneLead,
-  stubCrmThatFails,
-} from "../helpers.ts";
+import { NOW, captureLogs, fakeDependencies, markDatabase, phaseOneLead, stubCrmThatFails } from "../basics.ts";
+import { eraseByMobile } from "../erasing.ts";
 import { fakeBatch } from "../batches.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
 import { aPerson } from "../fixtures/index.ts";

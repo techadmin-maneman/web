@@ -8,7 +8,7 @@ import { readSiteSessions } from "../../../src/domain/analytics/site-sessions.ts
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { SessionsRead, SiteSessions } from "../../../src/providers/ad-spend/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const visit = (day: string, source: string, sessions: number) => ({
   day,

@@ -10,7 +10,7 @@ import { createCallBudget, type CallBudget } from "../../../src/lib/call-budget.
 import { createLogger } from "../../../src/log.ts";
 import { type BooksInvoice, type BooksProvider } from "../../../src/providers/books/index.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import {
   PERSON,

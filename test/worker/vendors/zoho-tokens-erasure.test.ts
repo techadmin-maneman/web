@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { contactRecordFor } from "../../../src/providers/crm/zoho.ts";
 import { crmLead } from "./crm-rules.test.ts";
-import { captureLogs, json } from "../helpers.ts";
+import { captureLogs, json } from "../basics.ts";
 import { TOKEN_URL, LEADS_URL, SEARCH_URL, updated, noMatch, tokenIssued, zoho, bodyOf } from "./zoho-fixtures.ts";
 
 let logs: ReturnType<typeof captureLogs>;
