@@ -11,6 +11,7 @@ export const booksStatus = {
   refused: "Books refused",
   by_hand: "Settle by hand",
   next_sync: "Next sync",
+  advance: "Waiting for Books",
 } as const;
 
 export type BooksStatus = keyof typeof booksStatus;

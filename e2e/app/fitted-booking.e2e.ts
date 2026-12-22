@@ -211,6 +211,7 @@ test("Home and Payments show a payment owed once fitted, with the link to pay by
   await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
   const owed = {
+    purpose: "visit",
     visit_id: client.firstFit.id,
     date: client.firstFit.date,
     amount: 4_500_000,
@@ -234,4 +235,33 @@ test("Home and Payments show a payment owed once fitted, with the link to pay by
   await expect(toPay).toContainText("Rs. 45,000");
   await expect(toPay.getByText(appCopy.includingGst, { exact: true })).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// An advance is owed before any fit: it is named by the hair system it is towards, and by the day it was sent.
+test("Home and Payments name an open advance link by the hair system it is towards", async ({ page }) => {
+  const client = fittedClient();
+  await logIn(page, client.mobile);
+  await expect(page.getByRole("heading", { level: 2, name: appCopy.home.next.label })).toBeVisible();
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
+  const owed = {
+    purpose: "advance",
+    visit_id: null,
+    date: client.firstFit.date,
+    amount: 900_000,
+    product: "Mane Man Natural",
+    url: "https://rzp.io/i/MMadv957",
+  };
+  await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, payment_owed: owed } }));
+  await page.reload();
+  const line = appCopy.home.owed.line(appCopy.home.owed.advanceFor("Mane Man Natural"), "Rs. 9,000");
+  const home = page.getByRole("region", { name: appCopy.home.owed.label });
+  await expect(home.getByText(line, { exact: true })).toBeVisible();
+
+  const payments = await page.evaluate(async () => (await fetch("/api/payments")).json() as Promise<object>);
+  await page.route("**/api/payments", (route) => route.fulfill({ json: { ...payments, owed: [owed] } }));
+  await page.goto("/profile/payments");
+  const toPay = page.getByRole("region", { name: appCopy.home.owed.label });
+  await expect(toPay).toContainText(appCopy.home.owed.advanceFor("Mane Man Natural"));
+  await expect(toPay).toContainText("Sent ");
+  await expect(toPay).not.toContainText(appCopy.payments.owed.meta("").trim());
 });

@@ -125,8 +125,9 @@
   color: var(--ui-text);
 }
 
-/* A line waiting for its first words takes no room. */
-.said:empty {
+/* A line waiting for its first words, or saying only what the line above it shows, takes no room. */
+.said:empty,
+.said.quiet {
   margin: 0;
 }
 

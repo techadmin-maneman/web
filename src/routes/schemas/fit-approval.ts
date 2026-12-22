@@ -71,6 +71,15 @@ export const ClientFitApprovalSchema = z
         "(docs/decisions/0431-add-ons.md).",
     }),
     code: z.union([z.string(), z.null()]).openapi({ description: "The discount code on the visit; null for none." }),
+    advance: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({
+        description:
+          "In paise, with GST: the client's paid advance Approve and pay takes off `price` " +
+          "(docs/decisions/0432-an-advance-on-the-fit.md); null for none.",
+      }),
   })
   .strict()
   .openapi("ClientFitApproval");

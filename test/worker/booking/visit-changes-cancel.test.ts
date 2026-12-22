@@ -9,7 +9,7 @@ import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
-import { aCreditSpent, aPerson } from "../fixtures/index.ts";
+import { aCreditSpent, anAdvance, aPerson } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request, savedAddress } from "../helpers.ts";
 import {
   PERSON,
@@ -214,6 +214,17 @@ describe("POST /api/appointments/:id/cancel", () => {
     expect(shown).toMatchObject({ notice: "late", refund: 2600000, kept: 400000 });
     await post(app, `/api/appointments/${VISIT}/cancel`, { confirm: true, notice: "late" });
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 2600000 }]);
+  });
+
+  it("gives back in full the advance taken off a first fit's price, whatever the notice", async () => {
+    await booked("first_fit", TUESDAY_MORNING, 2_400_000);
+    await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
+    const payments = createStubPayments();
+    await post(client({ payments }), `/api/appointments/${VISIT}/cancel`, { confirm: true, notice: "late" });
+    expect(payments.made.refunds).toEqual([
+      { paymentId: "pay_visit", amount: 2_000_000 },
+      { paymentId: "pay_advance", amount: 600_000 },
+    ]);
   });
 
   it("keeps the late fee the visit was booked under, whatever the price book says since", async () => {

@@ -34,7 +34,8 @@ export interface Refundable {
 /** Captured and not yet given back in full: the only payments a refund can be asked of. */
 const refundable = (payment: Refundable) => payment.status !== "authorized" && payment.status !== "failed";
 
-export function RefundPayment({ entry }: { entry: Refundable }) {
+/** inFull: an advance, which goes back only whole, so its drawer has no amount box. */
+export function RefundPayment({ entry, inFull = false }: { entry: Refundable; inFull?: boolean }) {
   const mayRefund = useAccess().mayCall("POST /api/payments/{id}/refund");
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState<number | null>(null);
@@ -48,6 +49,7 @@ export function RefundPayment({ entry }: { entry: Refundable }) {
   if (!refundable(entry) || !mayRefund) return null;
   const left = entry.amount - entry.refunded_amount;
   if (left <= 0) return null;
+  const label = inFull ? copy.refundAdvanceLabel(rupees(left)) : copy.refundLabel(rupees(left));
   const close = () => {
     setOpen(false);
   };
@@ -55,7 +57,7 @@ export function RefundPayment({ entry }: { entry: Refundable }) {
     <>
       <RowButton
         icon={ACTION_ICONS.banknoteArrowDown}
-        aria-label={copy.refundLabel(rupees(left))}
+        aria-label={label}
         onClick={() => {
           setOpen(true);
         }}
@@ -63,10 +65,11 @@ export function RefundPayment({ entry }: { entry: Refundable }) {
         {copy.refundOpen}
       </RowButton>
       {open && (
-        <FormDrawer title={copy.refundLabel(rupees(left))} onClose={close}>
+        <FormDrawer title={label} onClose={close}>
           <RefundForm
             entry={entry}
             left={left}
+            inFull={inFull}
             onAsked={(amount) => {
               setAsked(amount);
               close();
@@ -96,6 +99,7 @@ const amountProblem = (amount: number | null, left: number): string =>
 function RefundForm(props: {
   entry: Refundable;
   left: number;
+  inFull: boolean;
   onAsked: (amount: number) => void;
   onCancel: () => void;
 }) {
@@ -141,22 +145,13 @@ function RefundForm(props: {
             />
           )}
         </Field>
-        <Field label={copy.refundAmount} className={form.field} error={amountWrong}>
-          {(control) => (
-            <NumberInput
-              {...control}
-              width="amount"
-              min={1}
-              step="any"
-              inputMode="decimal"
-              value={amountText}
-              disabled={busy}
-              onChange={(event) => {
-                setAmountText(event.target.value);
-              }}
-            />
-          )}
-        </Field>
+        <RefundAmount
+          inFull={props.inFull}
+          text={amountText}
+          wrong={amountWrong}
+          busy={busy}
+          onChange={setAmountText}
+        />
       </div>
       <FormActions>
         <SubmitButton
@@ -171,5 +166,39 @@ function RefundForm(props: {
       </FormActions>
       {failed !== null && <Refusal className={form.error} said={failed} />}
     </form>
+  );
+}
+
+/** How much goes back: a box starting at all that is left, or, for an advance, the line saying it goes back whole. */
+function RefundAmount(props: {
+  inFull: boolean;
+  text: string;
+  wrong: string | null;
+  busy: boolean;
+  onChange: (text: string) => void;
+}) {
+  return props.inFull ? (
+    // Said in the amount's place, so the drawer keeps its shape; nothing is typed, so all that is left goes back.
+    <div className={form.field}>
+      <p className={form.fieldLabel}>{copy.refundInFullLabel}</p>
+      <p>{copy.refundInFull}</p>
+    </div>
+  ) : (
+    <Field label={copy.refundAmount} className={form.field} error={props.wrong}>
+      {(control) => (
+        <NumberInput
+          {...control}
+          width="amount"
+          min={1}
+          step="any"
+          inputMode="decimal"
+          value={props.text}
+          disabled={props.busy}
+          onChange={(event) => {
+            props.onChange(event.target.value);
+          }}
+        />
+      )}
+    </Field>
   );
 }

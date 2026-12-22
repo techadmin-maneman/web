@@ -27,6 +27,8 @@ export const payments = {
   // A late fee's name, and a charge's row: what the client changed and when, "You cancelled at 9:14 am, for a visit
   // at 10 am", with the dates when the two fall on different days.
   lateFeeOf: (what: string) => `${what} · late fee`,
+  /** A payment towards a fit not booked yet; its line names the hair system. */
+  advance: "Advance",
   /** The visit a payment was for, on its own day: "for 30 Aug". */
   forVisit: (date: string) => keptWhole(`for ${date}`),
   charge: { cancelled: "Late cancellation", moved: "Late move" },
@@ -50,6 +52,8 @@ export const payments = {
   owed: {
     label: "To pay",
     meta: (date: string) => keptWhole(`Fitted ${date}`),
+    /** An advance's link, by the day it was sent. */
+    sent: (date: string) => keptWhole(`Sent ${date}`),
     pay: "Pay now",
     newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */

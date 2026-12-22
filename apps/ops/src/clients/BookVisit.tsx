@@ -22,6 +22,7 @@ import styles from "./book-visit.module.css";
 import { HeldLinkActions, InTheWay } from "./HeldBooking.tsx";
 import { Toast } from "@maneman/ui/Toast";
 import { CoverChoice } from "./book-choices.tsx";
+import { payLines } from "./book-pays.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import { clientsApi } from "./clients-api.ts";
 import { WhatIsBooked, WhenAndWho } from "./BookSteps.tsx";
@@ -56,28 +57,16 @@ const replacesLine = (choice: Choice, prefill: Prefill): string =>
 const shownRefusal = (failed: string | null, choice: Choice, offered: VisitAvailability): string | null =>
   failed ?? (choice === "first_fit" && offered.needs_profile ? "no_profile" : null);
 
+/** The foot's lines: what a replacement replaces, then what is paid. */
+const footLines = (
+  choice: Choice,
+  prefill: Prefill,
+  offered: VisitAvailability,
+  paid: Parameters<typeof payLines>[2],
+) => payLines(choice, offered, paid, replacesLine(choice, prefill));
+
 /** "Wed 23 Sep, 9 am": when the link closes. */
 const whenOf = (instant: string) => `${shortDate(indiaDate(instant))}, ${indiaClock(instant)}`;
-
-/** What the foot says is paid: each add-on ticked adds its price to the visit's. */
-function payLine(
-  choice: Choice,
-  offered: VisitAvailability,
-  { covered, addOns }: { covered: boolean; addOns: readonly string[] },
-) {
-  if (covered) return copy.pays.covered;
-  if (choice === "one_visit") return copy.pays.oneVisit;
-  if (offered.pays === "credit") return copy.pays.credit(offered.credits - 1);
-  if (offered.pays === "nothing") return copy.pays.nothing;
-  const visit = offered.services.find((service) => service.tier === offered.service.tier)?.price.amount ?? 0;
-  const added = offered.add_ons.filter((addOn) => addOns.includes(addOn.code));
-  const price = added.reduce((sum, addOn) => sum + addOn.price.amount, visit);
-  return offered.pays === "at_visit" ? copy.pays.atVisit(rupees(price)) : copy.pays.link(rupees(price));
-}
-
-/** The foot's line: what a replacement replaces, then what is paid. */
-const footLine = (choice: Choice, prefill: Prefill, offered: VisitAvailability, paid: Parameters<typeof payLine>[2]) =>
-  replacesLine(choice, prefill) + payLine(choice, offered, paid);
 
 /** The add-ons ticked that the visit chosen offers; null where it offers none, as a demo alone never does. */
 const tickedOffered = (choice: Choice, offered: VisitAvailability, ticked: readonly string[]) =>
@@ -250,7 +239,7 @@ function CodeBox({ code, busy, onCode }: { code: string; busy: boolean; onCode: 
 
 /** The panel's foot: what is paid, and Book, which names the day and time once a time is chosen. */
 function BookFoot(props: {
-  line: string;
+  lines: readonly string[];
   day: string | undefined;
   chosen: string | null;
   busy: boolean;
@@ -261,7 +250,17 @@ function BookFoot(props: {
     day === undefined || chosen === null ? copy.chooseTime : copy.bookAt(shortDate(day), indiaClock(chosen));
   return (
     <div className={shared.foot}>
-      <p className={shared.pays}>{props.line}</p>
+      {props.lines.length === 1 ? (
+        <p className={shared.pays}>{props.lines[0]}</p>
+      ) : (
+        <div>
+          {props.lines.map((line) => (
+            <p key={line} className={shared.pays}>
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
       <SubmitButton icon={ACTION_ICONS.calendarPlus} busy={props.busy} disabled={chosen === null || props.blocked}>
         {props.busy ? copy.booking : label}
       </SubmitButton>
@@ -379,10 +378,10 @@ function BookingDrawer({ clientId, name, mobile = "", prefill, onBooked, onDismi
       }}
       foot={
         <BookFoot
-          line={
+          lines={
             reading.slow
-              ? copy.loading
-              : footLine(choice, prefill, offered, { covered: cover !== "", addOns: addOns ?? [] })
+              ? [copy.loading]
+              : footLines(choice, prefill, offered, { covered: cover !== "", addOns: addOns ?? [] })
           }
           day={day?.date}
           chosen={chosen}

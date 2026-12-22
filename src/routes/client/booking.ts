@@ -3,6 +3,7 @@
 // window is held before the client has given the visit's address, and with `moving` a hold moves one of their visits.
 // The windows open are ./availability.ts; holding one, and booking it, are here.
 
+import { heldNetOf } from "../../domain/money/advance-fits.ts";
 import { z } from "@hono/zod-openapi";
 import { BOOKING_WINDOWS, type BookingWindow } from "../../config/scheduling.ts";
 import { VISIT_TYPES, type VisitType } from "../../config/visit-types.ts";
@@ -360,7 +361,7 @@ export function registerClientBooking(app: App): void {
         date,
         window,
         ...(startsAt === undefined ? {} : { startsAt }),
-        price: carried?.price ?? asHeld.price,
+        ...(await heldNetOf(c.env.DB, personId, carried?.price ?? asHeld.price, { type, oneVisit, moves })),
         addOns: asHeld.addOns,
         lateFee: sold.lateFee,
         terms: sold.terms,

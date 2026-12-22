@@ -55,9 +55,9 @@ describe("the planner's worktrees", () => {
 });
 
 describe("a run's context budget", () => {
-  it("grows by half after ten runs, doubles after twenty and again after thirty", () => {
+  it("is 165k from run 1, doubles after twenty runs and again after thirty", () => {
     expect([1, 10, 11, 20, 21, 30, 31, 44].map(runBudget)).toEqual([
-      110_000, 110_000, 165_000, 165_000, 330_000, 330_000, 660_000, 660_000,
+      165_000, 165_000, 165_000, 165_000, 330_000, 330_000, 660_000, 660_000,
     ]);
   });
 });
@@ -218,7 +218,7 @@ describe("the workers script", () => {
       const second = readFileSync(join(tree, ".handoff-logs", "worker-2.log"), "utf8");
       expect(second).toContain("run 2");
       for (const each of [log, second]) {
-        expect(each).toContain("budget 110000 connectors false");
+        expect(each).toContain("budget 165000 connectors false");
         expect(each).toContain("strict true");
       }
       expect(log).toContain(",Bash(claude *),PowerShell(claude *),");
@@ -333,18 +333,18 @@ describe("the workers script", () => {
   );
 
   it(
-    "gives run 11 the larger budget when the sweep starts it",
+    "gives run 21 the larger budget when the sweep starts it",
     () => {
       standIn([
         'import { readFileSync, writeFileSync } from "node:fs";',
         'console.log("budget", process.env.PLANNER_BUDGET);',
         'const text = readFileSync("HANDOFF.md", "utf8");',
-        'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, "Status: pr-open https://example.invalid/pull/11"));',
+        'writeFileSync("HANDOFF.md", text.replace(/^Status: .*$/m, "Status: pr-open https://example.invalid/pull/21"));',
       ]);
-      handedOver(10, "");
+      handedOver(20, "");
       const waited = JSON.parse(run("wait", "--minutes", "0.5")) as { events: { action: { what: string } }[] };
       expect(waited.events.map(({ action }) => action.what)).toEqual(["pr-open"]);
-      expect(readFileSync(join(tree, ".handoff-logs", "worker-11.log"), "utf8")).toContain("budget 165000");
+      expect(readFileSync(join(tree, ".handoff-logs", "worker-21.log"), "utf8")).toContain("budget 330000");
     },
     LIMIT,
   );

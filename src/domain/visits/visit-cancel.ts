@@ -3,6 +3,7 @@
 
 import type { Logger } from "../../log.ts";
 import { visitMessageOnChange } from "../messages/visit-messages.ts";
+import { refundAdvancesOfFit } from "../money/advance-links.ts";
 import { type RefundDeps, type OwedRefund, refundAtOnce, type Canceller } from "../money/cancel-refunds.ts";
 import { restoreCreditIf } from "../money/credits.ts";
 import { type AuditEntry, auditStatementIfWritten } from "../platform/audit.ts";
@@ -71,6 +72,13 @@ export async function cancelVisit({
   if (messageId === null) return { kind: "not_changeable" };
   const owed = refundOwed(terms, change);
   const settled = owed === null || (await refundAtOnce({ db, deps, owed, now, log: options.log }));
+  // The fit's advance goes back in full. One this request cannot reach stays kept on the cancelled fit, for the cron's
+  // cancel_refunds job; the cancel stands.
+  try {
+    await refundAdvancesOfFit(db, deps, terms.visit.id, now);
+  } catch (error) {
+    options.log.error("cancel_advance_not_refunded", { appointment_id: terms.visit.id, error });
+  }
   await tellClient(deps, messageId, options.log);
   return { kind: "cancelled", refund: terms.cancel.refund, kept: terms.cancel.kept, refundPending: !settled };
 }

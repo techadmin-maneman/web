@@ -11986,6 +11986,13 @@ Request body:
         }
       ],
       "description": "The discount code on the visit; null for none."
+    },
+    "advance": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0432-an-advance-on-the-fit.md); null for none."
     }
   },
   "required": [
@@ -12001,7 +12008,8 @@ Request body:
     "list_price",
     "parts",
     "add_ons",
-    "code"
+    "code",
+    "advance"
   ],
   "additionalProperties": false
 }
@@ -12294,14 +12302,30 @@ Request body:
 {
   "type": "object",
   "properties": {
-    "visit_id": {
+    "purpose": {
       "type": "string",
-      "format": "uuid"
+      "enum": [
+        "visit",
+        "advance"
+      ],
+      "description": "visit: a one visit's fit; advance: an advance on the fit, its link still open."
+    },
+    "visit_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The one visit's; null for an advance."
     },
     "date": {
       "type": "string",
       "format": "date",
-      "description": "India's date of the visit."
+      "description": "India's date of the visit, or the day an advance was sent."
     },
     "amount": {
       "type": "integer",
@@ -12309,7 +12333,7 @@ Request body:
     },
     "product": {
       "type": "string",
-      "description": "The hair system fitted: \"Mane Man Natural hair patch\"."
+      "description": "The hair system fitted: \"Mane Man Natural hair patch\"; an advance's, the one it is towards."
     },
     "url": {
       "anyOf": [
@@ -12324,6 +12348,7 @@ Request body:
     }
   },
   "required": [
+    "purpose",
     "visit_id",
     "date",
     "amount",
@@ -15623,9 +15648,21 @@ Request body:
       "type": "string",
       "enum": [
         "visit",
-        "late_fee"
+        "late_fee",
+        "advance"
       ],
-      "description": "What it paid for: the visit, or a late fee."
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
     },
     "charge": {
       "anyOf": [
@@ -15739,6 +15776,7 @@ Request body:
     "refunded_amount",
     "utr",
     "purpose",
+    "hair_system",
     "charge",
     "no_show",
     "discount_code"
@@ -16235,9 +16273,21 @@ Request body:
       "type": "string",
       "enum": [
         "visit",
-        "late_fee"
+        "late_fee",
+        "advance"
       ],
-      "description": "What it paid for: the visit, or a late fee."
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
     },
     "charge": {
       "anyOf": [
@@ -16385,6 +16435,7 @@ Request body:
     "refunded_amount",
     "utr",
     "purpose",
+    "hair_system",
     "charge",
     "no_show",
     "discount_code",
@@ -17647,6 +17698,13 @@ Request body:
             "type": "integer",
             "description": "What it costs them, in paise."
           },
+          "advance": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The advance taken off its price, in paise; null for none."
+          },
           "pay_url": {
             "type": "string",
             "description": "The link to pay by."
@@ -17661,6 +17719,7 @@ Request body:
           "date",
           "starts_at",
           "amount",
+          "advance",
           "pay_url",
           "open_until"
         ],
