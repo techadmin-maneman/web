@@ -94,6 +94,8 @@ export function localBusiness(): object {
     image: `${SITE_ORIGIN}${LINK_CARD}`,
     logo: LOGO,
     parentOrganization: { "@id": ORGANIZATION_ID },
+    hasMap: business.googleProfile,
+    sameAs: [business.googleProfile],
     areaServed: SERVED_CITIES.map((name) => ({ "@type": "City", name })),
     openingHoursSpecification: [careHours()],
     ...(number === undefined ? {} : { telephone: number }),

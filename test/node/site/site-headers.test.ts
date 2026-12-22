@@ -3,7 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import { SCRIPT_ORIGINS } from "../../../packages/web-kit/script-origins.ts";
+import { legalPages } from "../../../site/src/content/site.ts";
 import type { AnalyticsIds } from "../../../site/src/lib/analytics-ids.ts";
+import { guidesFor } from "../../../site/src/lib/guides.ts";
+import { pageDates } from "../../../site/src/lib/page-dates.ts";
 import {
   contentSecurityPolicy,
   cspHash,
@@ -11,6 +14,7 @@ import {
   headersFile,
   inlineCode,
   linkedStylesheets,
+  llmsFile,
   pagePath,
   robotsFile,
   securityTxt,
@@ -178,6 +182,31 @@ describe("the sitemap", () => {
     expect(pagePath("guides/hair-patch-or-transplant.html")).toBe("/guides/hair-patch-or-transplant");
     expect(sitemapFile(["/guides/hair-patch-or-transplant"])).toContain(
       "<loc>https://maneman.in/guides/hair-patch-or-transplant</loc>",
+    );
+  });
+});
+
+describe("the sitemap's dates", () => {
+  it("give a page the day its words last changed, and a page with none no date", () => {
+    const sitemap = sitemapFile(["/", "/guides/wig"], new Map([["/guides/wig", "2026-03-04"]]));
+    expect(sitemap).toContain("<url><loc>https://maneman.in/</loc></url>");
+    expect(sitemap).toContain("<url><loc>https://maneman.in/guides/wig</loc><lastmod>2026-03-04</lastmod></url>");
+  });
+
+  it("are the guide's own, the newest guide's for their list, and a policy's version", () => {
+    const dates = pageDates("production", ["Gurgaon"]);
+    for (const guide of guidesFor("production")) expect(dates.get(`/guides/${guide.slug}`)).toBe(guide.updated);
+    expect(dates.get("/guides")).toBe([...guidesFor("production").map((guide) => guide.updated)].sort().at(-1));
+    const { date } = legalPages.aftercare.version;
+    expect(new Date(`${dates.get("/aftercare") ?? ""}T00:00:00Z`)).toEqual(new Date(`${date} UTC`));
+  });
+});
+
+describe("llms.txt", () => {
+  it("names us, says what we do and links each page in full", () => {
+    const links = [{ name: "Home", path: "/", about: "Where to start." }];
+    expect(llmsFile("Mane Man", "Hair patches.", [{ heading: "Pages", links }])).toBe(
+      "# Mane Man\n\n> Hair patches.\n\n## Pages\n\n- [Home](https://maneman.in/): Where to start.\n",
     );
   });
 });
