@@ -6,12 +6,12 @@
 // RENAME and DELETE; this runs the old code, so a new NOT NULL column its
 // inserts leave out, or a constraint its writes break, fails here too.
 //
-//   node scripts/ci/old-code-on-new-schema.ts --base origin/main [--shard 2/4]
+//   node scripts/ci/old-code-on-new-schema.ts --base origin/main [--shard 2/3]
 //
 // Run it on the pull request's merge with its base, as CI does, so the
 // migrations are the base's and the branch's together. CI runs it only when a
 // migration changed. It imports nothing from node_modules, so its job installs
-// only the base's dependencies. --shard runs one part of the base's Worker tests, as vitest splits them: CI runs four,
+// only the base's dependencies. --shard runs one part of the base's Worker tests, as vitest splits them: CI runs three,
 // each on a runner of its own.
 
 import { execFileSync, spawnSync, type SpawnSyncReturns } from "node:child_process";
@@ -26,7 +26,7 @@ const { values } = parseArgs({ options: { base: { type: "string" }, shard: { typ
 const base = values.base ?? "";
 const shard = values.shard ?? "";
 if (shard !== "" && !/^\d+\/\d+$/.test(shard)) {
-  console.error("--shard is <index>/<count>, e.g. 2/4");
+  console.error("--shard is <index>/<count>, e.g. 2/3");
   process.exit(2);
 }
 if (base === "") {

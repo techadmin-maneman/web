@@ -243,7 +243,19 @@ describe("a workflow that calls another", () => {
   });
 });
 
-// A part left out of the matrix, or a count that is not its length, would leave some of the deployed code's tests unrun.
+// A part left out of the matrix, or a count that is not its length, would leave some of the tests unrun.
+describe("the unit tests", () => {
+  it("run in as many parts as the matrix has, each part by its own number", () => {
+    const job = jobOf(CI, "unit");
+    const parts = job.strategy?.matrix?.shard as number[];
+    expect(parts).toEqual(parts.map((_, place) => place + 1));
+    const count = String(parts.length);
+    expect(job.name).toBe(`unit tests (\${{ matrix.shard }} of ${count})`);
+    const step = stepOf(job, "Unit and contract tests, this part, its coverage kept for the merge");
+    expect(step.run).toBe(`npx vitest run --coverage --shard=\${{ matrix.shard }}/${count}`);
+  });
+});
+
 describe("the deployed code's tests on a branch's migrations", () => {
   const PART = "The base branch's Worker tests, on this branch's migrations";
 
@@ -253,8 +265,8 @@ describe("the deployed code's tests on a branch's migrations", () => {
     expect(parts).toEqual(parts.map((_, place) => place + 1));
     const step = stepOf(job, PART);
     expect(step.env?.SHARD).toBe(`\${{ matrix.shard }}/${String(parts.length)}`);
-    const ran = runStep(step, { node: "true" }, { BASE: "origin/main", SHARD: "2/4" });
-    expect(ran.calls.node).toEqual(["scripts/ci/old-code-on-new-schema.ts --base origin/main --shard 2/4"]);
+    const ran = runStep(step, { node: "true" }, { BASE: "origin/main", SHARD: "2/3" });
+    expect(ran.calls.node).toEqual(["scripts/ci/old-code-on-new-schema.ts --base origin/main --shard 2/3"]);
   });
 
   // vitest cuts the list of files by place, so a part that read a later main than another could leave a file to neither.

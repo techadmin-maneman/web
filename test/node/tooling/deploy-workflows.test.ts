@@ -162,7 +162,7 @@ describe("ci.yml on a pull request", () => {
     expect(allSteps(CI).filter(({ step }) => step.if?.includes("github.event.label") === true)).toEqual([]);
   });
 
-  it("tests every browser-test project the config declares, in four parts, then runs Lighthouse once", () => {
+  it("tests every browser-test project the config declares, in five parts, then runs Lighthouse once", () => {
     const config = readFileSync("playwright.config.ts", "utf8");
     const declared = [...config.matchAll(/^ {6}name: "([^"]+)",$/gm)].map((match) => match[1]);
     const scripts = (JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> }).scripts;
@@ -171,9 +171,9 @@ describe("ci.yml on a pull request", () => {
     expect(run).toEqual(declared);
 
     const browser = jobOf(CI, "browser");
-    expect(browser.strategy?.matrix?.part).toEqual([1, 2, 3, 4, "lighthouse"]);
+    expect(browser.strategy?.matrix?.part).toEqual([1, 2, 3, 4, 5, "lighthouse"]);
     const tests = browser.steps?.find(
-      (step) => step.run?.trim() === "npm run test:e2e -- --shard=${{ matrix.part }}/4",
+      (step) => step.run?.trim() === "npm run test:e2e -- --shard=${{ matrix.part }}/5",
     );
     expect(tests?.if).toBe("matrix.part != 'lighthouse'");
     const lighthouse = browser.steps?.find((step) => step.run?.trim() === "npm run lighthouse");
