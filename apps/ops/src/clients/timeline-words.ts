@@ -10,7 +10,7 @@ import { hasName } from "@rules/lib/person-name.ts";
 import { firstNameOf } from "@rules/lib/names.ts";
 import { channelNamed } from "@rules/policy/channels.ts";
 import type { components } from "../api-schema.ts";
-import { clients, tasks } from "../content.ts";
+import { clients, shell, tasks } from "../content.ts";
 import { customOrders } from "../content/custom-orders.ts";
 import { leads } from "../content/leads.ts";
 import { timeline as copy } from "../content/timeline.ts";
@@ -87,16 +87,25 @@ function stageSaid(line: Of<"stage">): Said {
   return { icon, what, text: line.text, opens: "referrals" };
 }
 
+/** How a task left, in Done's words (../tasks/DoneTasks.tsx): "Call logged", "Closed by hand: Wrong number". */
+const howWords = (how: NonNullable<Of<"task">["how"]>, reason: string | null): string =>
+  how === "closed" && reason !== null ? tasks.done.closed(reason) : tasks.done.hows[how];
+
 function taskSaid(line: Of<"task">, { lines, today }: About): Said {
   const what = line.text ?? tasks.groups[line.group];
   const icon = ACTION_ICONS.squareCheck;
   // One closed has left the Tasks page: it opens the tab it was about.
   const closed = taskTabOf(line.group);
-  if (line.event === "closed")
+  if (line.event === "closed") {
+    const opened = copy.task.openedAt(momentOf(line.opened_at, today));
+    // How it left, beside who cleared it: the system where an exit says nobody did; neither for one that left before.
+    const how = line.how === null ? null : howWords(line.how, line.reason);
     return {
       ...{ icon, what: copy.task.closed(what), opens: closed, done: true },
-      text: copy.task.openedAt(momentOf(line.opened_at, today)),
+      ...(how !== null && line.by.side === "nobody" && { beside: shell.serviceToken }),
+      text: dotted(how, opened),
     };
+  }
   const span = line.id.replace(/^opened /, "");
   const isOpen = !lines.some((each) => each.kind === "task" && each.id === `closed ${span}`);
   return { icon, what: copy.task.opened(what), opens: isOpen ? "/tasks" : closed };

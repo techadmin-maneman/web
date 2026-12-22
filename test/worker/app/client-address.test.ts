@@ -8,7 +8,7 @@ import type { App } from "../../../src/http/context.ts";
 import { visitAddress } from "../../../src/domain/visits/check-ins.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { checkIn } from "../../../src/policy/check-in.ts";
-import { aHold, aTechnician } from "../fixtures/index.ts";
+import { aHold, aTechnician, aVisit } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request, type TestDependencies } from "../helpers.ts";
 import { ORIGIN, OLD, servedPincode } from "./client-profile-fixtures.ts";
 
@@ -122,6 +122,27 @@ describe("PATCH /api/profile/address", () => {
     }
     expect((await profile()).address).toBeNull();
     expect(contactSyncs()).toEqual([]);
+  });
+
+  it("takes the address a visit to come waited on off the board, as the client's", async () => {
+    await aVisit({
+      id: "a1",
+      person_id: "p1",
+      type: "service",
+      status: "scheduled",
+      window_start: "2026-09-24T06:30:00.000Z",
+      window_end: "2026-09-24T08:30:00.000Z",
+      service_city: "Gurgaon",
+      service_pincode: "122018",
+    });
+
+    expect((await send(client, "PATCH", "/api/profile/address", address)).status).toBe(200);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      { task_group: "address_to_confirm", subject_id: "a1", person_id: "p1", how: "other", closed_by: "client" },
+    ]);
   });
 
   describe("while a visit is still to come", () => {

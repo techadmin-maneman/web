@@ -3,6 +3,7 @@
 
 import type { Context } from "hono";
 import { copyPhoto } from "../domain/care/chat-photos.ts";
+import { leadWhoseTasksItClears } from "../domain/leads/lead-steps.ts";
 import { leadStopStatements } from "../domain/leads/stopped.ts";
 import type { InboundContext } from "../domain/messages/inbound.ts";
 import { whyNoLook } from "../domain/try-on/whatsapp-look.ts";
@@ -13,6 +14,7 @@ import { afterResponse } from "./after-response.ts";
 import type { AppEnv } from "./context.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { queueMessage } from "./queue-message.ts";
+import { tasksBefore } from "./task-board.ts";
 
 /** The secret a provider's hook sends as "Authorization: Bearer <token>", kept out of every URL a proxy logs. */
 export const bearerToken = (c: Context<AppEnv>): string =>
@@ -56,6 +58,13 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
       questionsFormFor(c.var.config.settings, { mobileE164, language }, c.var.deps.now()),
     queue: (messageId) => queueMessage(c, messageId),
     alsoStops: (personId) => leadStopStatements(c.env.DB, { personId, now: c.var.deps.now() }),
+    // What their message clears is by System: they wrote, and nobody did anything.
+    clearing: async (mobileE164, how) =>
+      tasksBefore(c, {
+        person: await leadWhoseTasksItClears(c.env.DB, mobileE164, how === "wrote_back" ? "words" : "stop"),
+        how,
+        by: null,
+      }),
     copyPhoto: (photoId) =>
       afterResponse(
         c,

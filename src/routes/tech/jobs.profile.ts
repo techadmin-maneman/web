@@ -15,6 +15,7 @@ import type { WorkableJob } from "../../domain/field/workable-job.ts";
 import type { App } from "../../http/context.ts";
 import { refuse } from "../../http/errors.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { isBirthYear } from "../../policy/birth-year.ts";
 import { monthsWorn } from "../../policy/current-patch.ts";
@@ -73,17 +74,20 @@ export function registerTechJobProfile(app: App): void {
       ...(year === undefined ? [] : birthYearStatements(c.env.DB, { ...said, year })),
       ...(patch === undefined ? [] : await servicedPatch(c, job, { patch, now })),
     ];
-    const written = await recordAtVisit(c.env.DB, {
-      personId,
-      appointmentId: job.id,
-      technicianId,
-      eventId,
-      fit: fitSent(fit),
-      history,
-      basedOn: based_on,
-      now,
-      alongside,
-    });
+    const cleared = { person: personId, how: "other", by: `technician:${technicianId}` } as const;
+    const written = await clearingTasks(c, cleared, () =>
+      recordAtVisit(c.env.DB, {
+        personId,
+        appointmentId: job.id,
+        technicianId,
+        eventId,
+        fit: fitSent(fit),
+        history,
+        basedOn: based_on,
+        now,
+        alongside,
+      }),
+    );
     if (written.kind === "invalid") return refuse(c, "invalid_request", written.fields);
     if (written.fromOlder) await tellOfOlderBase(c, personId, written.versionId);
     return c.json(await profileRecorded(c, job, eventId, written.replayed), 202);

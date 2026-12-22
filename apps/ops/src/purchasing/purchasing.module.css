@@ -31,3 +31,12 @@
   align-items: center;
   gap: var(--sp-8);
 }
+
+/* A claim's supplier stays on one line until the table has no room for it; then a long name runs on between its words,
+   and one as short as an amount keeps to its line. */
+@container table (width < 40rem) {
+  .supplier {
+    min-width: var(--table-column-amount);
+    white-space: normal;
+  }
+}

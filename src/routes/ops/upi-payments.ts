@@ -3,12 +3,14 @@
 
 import { z } from "@hono/zod-openapi";
 import { recordUpiPayment } from "../../domain/money/upi-payments.ts";
+import { personOfVisit } from "../../domain/visits/hand-close.ts";
 import { actorOf } from "../../http/audit.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { withinRouteReach } from "../../http/staff-access.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 
 /** A UPI transaction's reference, the UTR the bank or the client's UPI app shows: letters and digits. */
 const Utr = z
@@ -42,10 +44,13 @@ export function registerOpsUpiPayments(app: App): void {
   app.openapi(upiPaymentRoute, async (c) => {
     const visitId = c.req.valid("param").id;
     if (!(await withinRouteReach(c, "visit", visitId))) return refuse(c, "not_found");
-    const recorded = await recordUpiPayment(
-      c.env.DB,
-      { visitId, utr: c.req.valid("json").utr.toUpperCase() },
-      { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() },
+    const person = await personOfVisit(c.env.DB, visitId);
+    const recorded = await clearingTasks(c, { person, how: "payment_recorded" }, () =>
+      recordUpiPayment(
+        c.env.DB,
+        { visitId, utr: c.req.valid("json").utr.toUpperCase() },
+        { actor: actorOf(c), requestId: c.var.requestId, now: c.var.deps.now() },
+      ),
     );
     if (recorded.kind !== "recorded") return refuse(c, recorded.kind);
     c.var.log.info("upi_payment_recorded", { appointment_id: visitId, payment_id: recorded.paymentId });

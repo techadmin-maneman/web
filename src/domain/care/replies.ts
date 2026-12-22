@@ -238,6 +238,14 @@ export async function addNote(
   return "added";
 }
 
+/** Whose chat this is; null for nobody known, or no such chat. */
+export async function chatPerson(db: D1Database, conversationId: string): Promise<string | null> {
+  return db
+    .prepare("SELECT person_id FROM conversations WHERE id = ?1")
+    .bind(conversationId)
+    .first<string | null>("person_id");
+}
+
 /** Closes a thread with what it was about; the client writing again reopens it. */
 export async function closeConversation(
   db: D1Database,

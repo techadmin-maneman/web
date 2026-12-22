@@ -29,7 +29,7 @@ export interface Taken {
  * took, as the code took it off the whole; one of a fixed amount came off the whole once, so takes nothing of it.
  * `price` is as booked, or on a consultation and fit as owed with the fit.
  */
-function paidWithBooking(price: Price, code: VisitCode | null): Price {
+export function paidWithBooking(price: Price, code: VisitCode | null): Price {
   return code?.terms.kind === "percent" && price.amount > 0
     ? discounted(price, amountOff(code.terms, price.amount_ex_gst))
     : price;

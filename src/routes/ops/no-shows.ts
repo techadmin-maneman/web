@@ -29,6 +29,7 @@ import { WAIVING_A_NO_SHOW } from "../../policy/console-routes.ts";
 import { needsReason, REASON_MAX_CHARS } from "../../policy/decision-reasons.ts";
 import { NO_SHOW_DECISIONS } from "../../policy/no-show.ts";
 import { dueAt } from "../../policy/tasks.ts";
+import { decidingTasks } from "../../http/task-board.ts";
 
 /** As many cases as the board can usefully hold, the undecided first. */
 const LIMIT = 200;
@@ -210,24 +211,26 @@ export function registerOpsNoShows(app: App): void {
     const now = c.var.deps.now();
     const inputs = await opsInputs(c);
 
-    const ruled = await decideNoShow(c.env.DB, {
-      caseId: id,
-      decision,
-      reason,
-      actor: staff.id,
-      audit: {
-        surface: "ops",
-        actor: staff,
-        action: "no_show.decide",
-        subject: { kind: "no_show_case", id },
-        requestId: c.var.requestId,
-        detail: { decision },
-      },
-      now,
-      waiver: inputs.noShowWaiver,
-      terms: inputs,
-      disputeWindowDays: inputs.disputeWindowDays,
-    });
+    const ruled = await decidingTasks(c, { record: "no_show", id }, () =>
+      decideNoShow(c.env.DB, {
+        caseId: id,
+        decision,
+        reason,
+        actor: staff.id,
+        audit: {
+          surface: "ops",
+          actor: staff,
+          action: "no_show.decide",
+          subject: { kind: "no_show_case", id },
+          requestId: c.var.requestId,
+          detail: { decision },
+        },
+        now,
+        waiver: inputs.noShowWaiver,
+        terms: inputs,
+        disputeWindowDays: inputs.disputeWindowDays,
+      }),
+    );
     if (ruled === null) return refuse(c, "not_found");
     const notify = (messageId: string) => queueMessage(c, messageId);
     await afterRuling(c.env.DB, { ...c.var.deps, log: c.var.log, notify }, ruled);

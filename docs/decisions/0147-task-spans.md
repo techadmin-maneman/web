@@ -10,7 +10,7 @@ The Customer care dashboard counts cases opened and closed each week, how long t
 
 ## Decision
 
-1. **Each night, in the hour from 11 pm in India, the cron reads the Tasks board** and writes a span in `task_spans` for each task it has not seen, from the task's own start, with the client's city. The span of each task no longer on the board is closed. Late in the day, so a task closed that day is dated that day.
+1. **Each night, in the hour from 11 pm in India, the cron reads the Tasks board** and writes a span in `task_spans` for each task it has not seen, from the task's own start, with the city the board has it in. The span of each task no longer on the board is closed. Late in the day, so a task closed that day is dated that day.
 2. **A board cut short at its read cap closes nothing**, since a task still open may be missing from it.
 3. **A task is known by its group, its row and its episode**, as the board names it. One that comes back after it closed opens a new span.
 4. **Grievances are not given spans**: their own table holds when each was raised and resolved.

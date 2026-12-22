@@ -49,26 +49,27 @@ export async function recordCustomOrderPayment(
   if (order.state !== "awaiting_payment") return { kind: "order_state" };
   if (paid.amount !== order.amount) return { kind: "wrong_amount" };
   const razorpayPaymentId = `${MANUAL_MARK}${paid.reference}`;
-  const used = await db
+  const atVisit = `${UPI_MARK}${paid.reference}`;
+  const used = db
     .prepare("SELECT 1 FROM payments WHERE razorpay_payment_id IN (?1, ?2)")
-    .bind(razorpayPaymentId, `${UPI_MARK}${paid.reference}`)
-    .first();
-  if (used !== null) return { kind: "reference_used" };
+    .bind(razorpayPaymentId, atVisit);
+  if ((await used.first()) !== null) return { kind: "reference_used" };
 
   const paymentId = crypto.randomUUID();
   const at = written.now.toISOString();
   // Its day as ops gave it; today's at the moment it was recorded.
   const capturedAt = paid.paidOn === indiaDate(written.now) ? at : indiaInstant(paid.paidOn, "12:00").toISOString();
   const whose = ["SELECT value FROM json_each(?1)", JSON.stringify([order.person_id]), at] as const;
-  // The order is taken first, so a payment by its link a moment before leaves this one unwritten.
+  // The order is taken first: a payment by its link, or under its reference, a moment before leaves this unwritten.
   const recorded = await db
     .batch([
       db
         .prepare(
           `UPDATE custom_orders SET state = 'paid', razorpay_payment_id = ?2, paid_at = ?3, updated_at = ?3
-         WHERE id = ?1 AND state = 'awaiting_payment'`,
+         WHERE id = ?1 AND state = 'awaiting_payment'
+           AND NOT EXISTS (SELECT 1 FROM payments WHERE razorpay_payment_id = ?4)`,
         )
-        .bind(paid.orderId, razorpayPaymentId, at),
+        .bind(paid.orderId, razorpayPaymentId, at, atVisit),
       db
         .prepare(
           `INSERT INTO payments (id, person_id, razorpay_payment_id, amount, currency, method, status, captured_at,
@@ -108,9 +109,8 @@ export async function recordCustomOrderPayment(
       if (failedUniqueOn(error, "payments", "razorpay_payment_id")) return null;
       throw error;
     });
-  if (recorded === null) return { kind: "reference_used" };
-  if (recorded[0]?.meta.changes !== 1) return { kind: "order_state" };
-  return { kind: "recorded", paymentId, linkId: order.razorpay_link_id };
+  if (recorded?.[0]?.meta.changes === 1) return { kind: "recorded", paymentId, linkId: order.razorpay_link_id };
+  return recorded === null || (await used.first()) !== null ? { kind: "reference_used" } : { kind: "order_state" };
 }
 
 /** The client's receipt for a custom order's payment ops recorded: what they paid, for which order, under which reference. */

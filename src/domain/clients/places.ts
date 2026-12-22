@@ -124,6 +124,9 @@ const paymentCity = (row: string): string =>
 const caseVisit = (caseId: string): string =>
   `(SELECT place_case.appointment_id FROM no_show_cases place_case WHERE place_case.id = ${caseId})`;
 
+/** The city of the client a row is about, wherever they are now. */
+const cityOfItsClient = (row: string): string => clientCity(`${row}.person_id`);
+
 interface RecordPlace {
   /** The table its rows are in, each keyed by `id`. */
   readonly table: string;
@@ -148,17 +151,17 @@ const RECORD_PLACES = {
     table: "payment_links",
     city: (row) => cityOfVisit(`coalesce(${row}.appointment_id, ${row}.add_on_appointment_id)`),
   },
-  piece: { table: "pieces", city: (row) => clientCity(`${row}.person_id`) },
-  current_patch: { table: "current_patches", city: (row) => clientCity(`${row}.person_id`) },
-  made_to_order_ask: { table: "made_to_order_asks", city: (row) => clientCity(`${row}.person_id`) },
-  custom_order: { table: "custom_orders", city: (row) => clientCity(`${row}.person_id`) },
+  piece: { table: "pieces", city: cityOfItsClient },
+  current_patch: { table: "current_patches", city: cityOfItsClient },
+  made_to_order_ask: { table: "made_to_order_asks", city: cityOfItsClient },
+  custom_order: { table: "custom_orders", city: cityOfItsClient },
   no_show: { table: "no_show_cases", city: (row) => cityOfVisit(`${row}.appointment_id`) },
   dispute: { table: "no_show_disputes", city: (row) => cityOfVisit(caseVisit(`${row}.case_id`)) },
-  grievance: { table: "grievances", city: (row) => clientCity(`${row}.person_id`) },
+  grievance: { table: "grievances", city: cityOfItsClient },
   // A task written by hand: its client's city, else the city it was written in.
   staff_task: { table: "staff_tasks", city: (row) => `COALESCE(${clientCity(`${row}.person_id`)}, ${row}.city)` },
-  number_change: { table: "number_change_requests", city: (row) => clientCity(`${row}.person_id`) },
-  deletion_request: { table: "deletion_requests", city: (row) => clientCity(`${row}.person_id`) },
+  number_change: { table: "number_change_requests", city: cityOfItsClient },
+  deletion_request: { table: "deletion_requests", city: cityOfItsClient },
   referral: { table: "referral_attributions", city: (row) => clientCity(`${row}.referred_person_id`) },
   consultation_request: { table: "consultation_requests", city: (row) => pincodeCity(`${row}.pincode`) },
   waitlist_entry: { table: "waitlist_entries", city: waitlistCitySql },
@@ -182,14 +185,14 @@ const RECORD_PLACES = {
   },
   reschedule_request: { table: "reschedule_requests", city: (row) => cityOfVisit(`${row}.appointment_id`) },
   // A chat's is its client's; a number we don't know is in no city.
-  conversation: { table: "conversations", city: (row) => clientCity(`${row}.person_id`) },
+  conversation: { table: "conversations", city: cityOfItsClient },
   // A message's is its client's; one to a number that is no client yet is in no city.
-  message: { table: "outbound_messages", city: (row) => clientCity(`${row}.person_id`) },
+  message: { table: "outbound_messages", city: cityOfItsClient },
   // A City matter's is the city it was sent to.
   city_matter: { table: "city_matters", city: (row) => `${row}.city` },
-  remedy: { table: "remedies", city: (row) => clientCity(`${row}.person_id`) },
+  remedy: { table: "remedies", city: cityOfItsClient },
   // A report from the app's is its client's (docs/decisions/0259-the-issue-log.md).
-  client_report: { table: "client_reports", city: (row) => clientCity(`${row}.person_id`) },
+  client_report: { table: "client_reports", city: cityOfItsClient },
 } satisfies Record<string, RecordPlace>;
 
 export type PlacedRecord = keyof typeof RECORD_PLACES;
@@ -198,6 +201,10 @@ export type PlacedRecord = keyof typeof RECORD_PLACES;
 function cityOfRow(kind: PlacedRecord, row: string): string {
   return RECORD_PLACES[kind].city(row);
 }
+
+/** Whether a record is wherever its client is, rather than in a city of its own. */
+export const placedByClient = (kind: PlacedRecord): boolean =>
+  kind === "client" || RECORD_PLACES[kind].city === cityOfItsClient;
 
 /** The city of the client in the row named, as SQL: their address's, else where they last booked or asked to be told. */
 export const clientCityOf = (row: string): string => cityOfRow("client", row);
@@ -254,15 +261,13 @@ export const broughtWithinReachSql = (
   `EXISTS (SELECT 1 FROM touches t JOIN people came ON came.id = t.person_id
      WHERE t.link_id = ${link} AND ${withinReach("client", "came", reach)} AND ${who("came")})`;
 
-/**
- * The same condition for a record named by its id alone, `id` an SQL expression, as a list read from elsewhere carries
- * it.
- */
-export function idWithinReach(kind: PlacedRecord, id: string, param: string): string {
-  const { table } = RECORD_PLACES[kind];
-  const city = `(SELECT ${cityOfRow(kind, "place_record")} FROM ${table} place_record WHERE place_record.id = ${id})`;
-  return `(${param} IS NULL OR ${city} IN (SELECT value FROM json_each(${param})))`;
-}
+/** The city of a record named by its id alone, `id` an SQL expression; NULL where there is no such record. */
+export const cityOfId = (kind: PlacedRecord, id: string): string =>
+  `(SELECT ${cityOfRow(kind, "place_record")} FROM ${RECORD_PLACES[kind].table} place_record WHERE place_record.id = ${id})`;
+
+/** The same condition as withinReach for a record named by its id alone, as a list read from elsewhere carries it. */
+export const idWithinReach = (kind: PlacedRecord, id: string, param: string): string =>
+  `(${param} IS NULL OR ${cityOfId(kind, id)} IN (SELECT value FROM json_each(${param})))`;
 
 /** Null for everywhere, else the cities as a JSON list. */
 export function reachBinding(reached: PlacesReached): string | null {

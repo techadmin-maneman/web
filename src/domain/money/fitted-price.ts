@@ -5,6 +5,8 @@ import { cityOfVisit } from "../cities/cities.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
 import { addOnsOwedWithFit, withAddOns, type AddOn } from "../booking/add-ons.ts";
 import { partsOf, type PriceParts } from "../../policy/packages.ts";
+import { paidWithBooking } from "./add-on-refunds.ts";
+import { codeOnVisit } from "./discount-code-uses.ts";
 import { priceOf, type Price } from "./price-book.ts";
 import type { FittedVisit } from "./payment-links.ts";
 
@@ -25,7 +27,8 @@ export async function fittedPrice(db: D1Database, visit: FittedVisit): Promise<P
 /**
  * A one visit's hair system priced in its parts, as the client approves it: the hair system, with any code taken off,
  * and its package's service visit in the visit's city (docs/decisions/0361-prices-after-the-consultation.md); and the
- * add-ons booked with it, each on its own line at its own price, which the whole holds.
+ * add-ons booked with it, each on its own line at what it is sold for, its share of a code in percent off as Books has
+ * it (./add-on-refunds.ts), which the whole holds.
  */
 export async function fittedParts(
   db: D1Database,
@@ -34,10 +37,12 @@ export async function fittedParts(
   price: Price,
 ): Promise<{ readonly parts: PriceParts | null; readonly addOns: AddOn[] }> {
   const city = await cityOfVisit(db, visit.appointmentId);
-  const [service, addOns] = await Promise.all([
+  const [service, owed, code] = await Promise.all([
     priceOf(db, "service", { on: visit.day, tier, city }),
     addOnsOwedWithFit(db, { ...visit, tier }, city),
+    codeOnVisit(db, visit.appointmentId),
   ]);
+  const addOns = owed.map((addOn) => ({ ...addOn, price: paidWithBooking(addOn.price, code) }));
   const fit = {
     amount: addOns.reduce((left, addOn) => left - addOn.price.amount, price.amount),
     amount_ex_gst: addOns.reduce((left, addOn) => left - addOn.price.amount_ex_gst, price.amount_ex_gst),

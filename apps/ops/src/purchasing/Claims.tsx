@@ -25,6 +25,7 @@ import { ClaimSteps, type ClaimAnswer } from "./ClaimSteps.tsx";
 import { ReturnedPieces } from "./ReturnedPieces.tsx";
 import type { Claim, SupplierClaims, Orders } from "./types.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import styles from "./purchasing.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
@@ -101,7 +102,7 @@ function ClaimRow(props: { claim: Claim; supplier: string; onOpen: () => void })
         </TextButton>
         <CellDetail once={DRAFTED}>{plainDate(indiaDate(claim.drafted_at))}</CellDetail>
       </RowHead>
-      <td>{props.supplier}</td>
+      <td className={styles.supplier}>{props.supplier}</td>
       <td>
         {copy.claims.item(claim.name, claim.quantity, claim.piece_code)}
         {claim.piece_code !== null && (

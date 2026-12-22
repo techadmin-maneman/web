@@ -134,7 +134,11 @@ describe("a custom order for a client whose first fit is paid", () => {
     expect(await mayCancel(drafted.id)).toBe(true);
     expect((await job.opsPost(`/api/custom-orders/${drafted.id}/cancel`)).status).toBe(200);
     expect(await mayCancel(drafted.id)).toBe(false);
-    expect((await orders()).orders.find((each) => each.id === drafted.id)?.status).toBe("cancelled");
+    // Cancelled, it still reads as free, not as Rs. 0.
+    expect((await orders()).orders.find((each) => each.id === drafted.id)).toMatchObject({
+      status: "cancelled",
+      paid_by: "free",
+    });
     expect(await poState(drafted.po_id ?? "")).toEqual({
       state: "cancelled",
       cancel_reason: `CU-${String(drafted.number).padStart(4, "0")} cancelled before it was sent`,

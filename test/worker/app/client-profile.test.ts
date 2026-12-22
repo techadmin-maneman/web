@@ -178,6 +178,37 @@ describe("a deletion request", () => {
     expect(await auditActions()).toEqual(["deletion.request", "deletion.decide"]);
   });
 
+  it("takes the request off Tasks once decided, by whoever decided, and keeps no name of a client erased", async () => {
+    await decided("reject", "You still have a demo booked.");
+    expect(await env.DB.prepare("SELECT subject FROM task_exits").first("subject")).toBe("Rohit Malhotra");
+    await decided("delete", null);
+    const asked = await env.DB.prepare("SELECT id, state FROM deletion_requests").all<{ id: string; state: string }>();
+    const idOf = (state: string) => asked.results.find((row) => row.state === state)?.id;
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, subject, facts, how, closed_by FROM task_exits ORDER BY how DESC",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "erasure_request",
+        subject_id: idOf("rejected"),
+        person_id: "p1",
+        subject: null,
+        facts: null,
+        how: "other",
+        closed_by: "ops@localhost",
+      },
+      {
+        task_group: "erasure_request",
+        subject_id: idOf("done"),
+        person_id: "p1",
+        subject: null,
+        facts: null,
+        how: "erased",
+        closed_by: "ops@localhost",
+      },
+    ]);
+  });
+
   // The app promised a confirmation on WhatsApp, and nothing sent one.
   it("tells the client on WhatsApp that it is done, at the number the erasure has just blanked", async () => {
     const whatsapp = recordingWhatsApp();

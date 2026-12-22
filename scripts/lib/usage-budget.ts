@@ -57,12 +57,13 @@ export const PHOTO_ALLOWANCE = {
  * the staff whose leads another must have (src/domain/leads/lead-owners.ts), the last few days' fits with no Care
  * person (src/domain/care/care-people.ts), and those welcomed to a service of their own hair patch
  * (src/domain/visits/own-patch-messages.ts), and the cancelled fits whose advance is still to give back
- * (src/domain/money/advance-links.ts), read a few more;
+ * (src/domain/money/advance-links.ts), and the evening's look for tasks done about strangers' chats it deletes
+ * (src/domain/privacy/retention.ts), six rows, read a few more;
  * and beside it, each job's own record, its lease taken and its outcome noted,
  * and the hour's look for a job missed: about four rows a job, whatever the history
  * (docs/decisions/0195-the-cron-a-job-at-a-time.md).
  */
-export const cronRowsReadPerQuietRun = (jobs: number): number => 246 + 4 * jobs;
+export const cronRowsReadPerQuietRun = (jobs: number): number => 252 + 4 * jobs;
 /**
  * The most statements one minute's run may send D1, its own record's included: a fifth of the 1,000 an invocation may
  * send, so a job that loops over a table fails here before it fails in a run.
@@ -86,11 +87,12 @@ export const TASKS_ROWS_READ_PER_NEW_LEAD = 16;
 /**
  * What one look at Leads reads (src/domain/leads/lead-list.ts), which an open page does each minute: the page of fifty it
  * draws, 1,857 rows when measured with whether each one's number is checked (about a row each, ADR 0419), and each
- * person on record, a lead with a full history at 44 rows when measured.
+ * person on record, a lead with a full history at 53 rows when measured, with when one of us last wrote to one with a
+ * follow-up, which a message answers.
  * test/worker/leads/lead-reads.test.ts holds it to these.
  */
 export const LEADS_ROWS_READ_FIXED = 1900;
-export const LEADS_ROWS_READ_PER_PERSON = 50;
+export const LEADS_ROWS_READ_PER_PERSON = 56;
 /**
  * What finding a city of India reads (src/domain/clients/india-cities.ts): three rows a district of the 785 India Post
  * lists, 2,432 when measured. And what a look at the waitlist, at who waits for one city or at Served reads, for each

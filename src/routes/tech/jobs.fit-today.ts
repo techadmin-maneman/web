@@ -14,6 +14,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse, type ErrorCode } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { techRoute } from "../../http/session-routes.ts";
+import { tasksBefore } from "../../http/task-board.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { jobId } from "./jobs.schemas.ts";
 
@@ -140,6 +141,11 @@ export function registerTechFitToday(app: App): void {
 
   app.openapi(bookFitTodayRoute, async (c) => {
     const asked = { technicianId: technicianOf(c).technicianId, jobId: c.req.valid("param").id, now: c.var.deps.now() };
+    // The client's tasks before the booking, so those it clears are recorded as cleared by this technician.
+    const offered = await fitTodayOf(c.env.DB, asked);
+    const person = offered.ok ? offered.fit.personId : null;
+    const by = `technician:${asked.technicianId}`;
+    const recordExits = await tasksBefore(c, { person, how: "visit_booked", by });
     const held = await holdFitToday(c.env.DB, asked, driveCheckOf(c));
     if (!held.ok) {
       const again = held.refusal === "fit_booked" || held.refusal === "not_offered";
@@ -148,6 +154,7 @@ export function registerTechFitToday(app: App): void {
       return refuse(c, CODE_OF[held.refusal]);
     }
     await bookHold(c, held.holdId);
+    await recordExits();
     c.var.log.info("fit_today_booked", { hold_id: held.holdId });
     return c.json({ visit_id: await visitOfHold(c.env.DB, held.holdId) }, 201);
   });

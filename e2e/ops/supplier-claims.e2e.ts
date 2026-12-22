@@ -258,6 +258,31 @@ test("says Books refused a claim's vendor credit, in Books' own words", async ({
   await expectTableFits(page, claims.getByRole("table"));
 });
 
+test("runs a long supplier's name on to a second line before the claims scroll past their Value", async ({ page }) => {
+  const long = {
+    id: "sup-2",
+    name: "Qingdao Premium Hair Products Co",
+    currency: "USD",
+    payment_terms_days: 0,
+    items: [],
+  };
+  const credited = { ...CLAIM, state: "accepted" as const, outcome: "credit" as const, credit_amount: 400 };
+  const theirs = { ...credited, id: "cl-2", number: 2, supplier_id: long.id, books: "refused" as const };
+  await open(page, {
+    "GET /api/purchase-orders": json({ ...ORDERS, suppliers: [...ORDERS.suppliers, long] }),
+    "GET /api/supplier-claims": json({ ...CLAIMS, claims: [{ ...credited, books: "applied" as const }, theirs] }),
+  });
+  const claims = page.getByRole("region", { name: copy.claims.title }).getByRole("table");
+  await expectTableFits(page, claims);
+  // A supplier's name as short as an amount keeps to its one line.
+  const lines = await claims.getByRole("cell", { name: "Lumina Hair Co", exact: true }).evaluate((cell) => {
+    const words = document.createRange();
+    words.selectNodeContents(cell);
+    return new Set([...words.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines, "lines Lumina Hair Co takes at 601 px").toBe(1);
+});
+
 test("claims a returned hair patch inside its warranty, and writes off another with why", async ({ page }) => {
   const late = { ...PIECE, id: "ret-2", piece_code: "MM-ESS-0000002-C", in_warranty: false };
   const claimed = {

@@ -298,11 +298,44 @@ export const tasks = {
       unknown: FAILED,
     },
   },
+  /** The tasks that left the board, on a tab of their own: how each left, who cleared it and when. */
+  done: {
+    title: "Done",
+    none: "Nothing left the board in these days.",
+    /** Nothing of those that left is of the kind, way out or person chosen. */
+    noMatch: "Nothing in Done matches.",
+    more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days to see the rest.`),
+    how: "How",
+    by: "By",
+    when: "When",
+    opened: "Opened",
+    left: "Left",
+    allTasks: "All tasks",
+    anyHow: "Any way",
+    everyone: "Everyone",
+    hows: {
+      closed: "Closed by hand",
+      done: "Done",
+      call_logged: "Call logged",
+      chat_replied: "Chat replied",
+      wrote_back: "They wrote back",
+      visit_booked: "Visit booked",
+      visit_done: "Visit done",
+      marked_lost: "Marked lost",
+      follow_up_moved: "Follow-up moved",
+      payment_recorded: "Payment recorded",
+      lapsed: "Lapsed",
+      erased: "Erased",
+      other: "Other change",
+    } satisfies Record<components["schemas"]["DoneTask"]["how"] & string, string>,
+    /** Closed by hand, with why: "Closed by hand: Wrong number". */
+    closed: (why: string) => `Closed by hand: ${why}`,
+  },
   /** When a kind's first task is due, on its pill. */
   due: { overdue: "Overdue", today: "Today", week: "This week", later: "Later" },
   /** The first line of a no-show whose client has since been erased: the visit, which is all that is left. */
   visit: (date: string) => keptWhole(`Visit of ${date}`),
-  /** A disputed charge whose client has since been erased. */
+  /** A client since erased: a disputed charge's on the board, and any task's in Done. */
   disputeErased: "Erased client",
   /** A queue whose row has lost the client it was about. */
   unknown: "Client unknown",
@@ -410,10 +443,12 @@ export const tasks = {
     recall_call: (pieces: string) => keptWhole(`${pieces} · recalled, replacement free`),
     /** "Service visit 11:00 am · Imran", or the start alone where no technician is named. */
     visit_not_begun: (visit: string, technician: string) =>
-      [visit, technician].filter((part) => part !== "").join(" · "),
+      keptWhole([visit, technician].filter((part) => part !== "").join(" · ")),
     /** "Service visit 11:30 am · Imran Qureshi may be 20 min late": tell the next client. */
     late_for_next_visit: (visit: string, technician: string, minutes: number) =>
-      `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${String(minutes)} min ` : ""}late`,
+      keptWhole(
+        `${visit} · ${technician === "" ? "Their technician" : technician} may be ${minutes > 0 ? `${String(minutes)} min ` : ""}late`,
+      ),
     /** "Tue 22 Sep · nobody came", or "· not closed" for one begun: give the client a new time, or close it. */
     visit_left_open: (when: string, begun: boolean) => keptWhole(`${when} · ${begun ? "not closed" : "nobody came"}`),
     /** "Mane Man Essential · 10 × 8 in · #1B · 20% grey · 100% density · none in their city", or the profile that matches none yet. */
@@ -709,8 +744,9 @@ export const needsAHand = {
   title: "Alerts",
   /** Tasks' views: the work people do, what of it is snoozed, and what the system needs a hand with, each counted. */
   views: {
-    label: "Tasks, snoozed or alerts",
+    label: "Tasks, snoozed, done or alerts",
     snoozed: (count: number | null) => (count === null ? "Snoozed" : keptWhole(`Snoozed · ${String(count)}`)),
+    done: "Done",
     tasks: (count: number | null) => (count === null ? "Tasks" : keptWhole(`Tasks · ${String(count)}`)),
     /** What is left of the count's room on the tab, two figures wide, unseen. */
     room: (count: number | null) =>

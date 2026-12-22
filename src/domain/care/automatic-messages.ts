@@ -75,6 +75,14 @@ export const chatsFollowNumber = (
        WHERE c.mobile_e164 = ?2 AND (${neverWrittenIn("c")} OR ${givenUpSince("c", "?3")})`,
     )
     .bind(change.personId, change.newMobileE164, new Date(now.getTime() - NUMBER_RESTS_DAYS * DAY_MS).toISOString()),
+  // A task that left the board while such a chat was nobody's kept the number, which goes with it.
+  db
+    .prepare(
+      `UPDATE task_exits SET subject = NULL, facts = NULL
+       WHERE person_id IS NULL AND task_group IN ('unanswered_chat', 'lead_chat')
+         AND subject_id IN (SELECT id FROM conversations WHERE mobile_e164 = ?2 AND person_id <> ?1)`,
+    )
+    .bind(change.personId, change.newMobileE164),
   db
     .prepare(
       `UPDATE conversations SET mobile_e164 = ${goneNumberSql("released")}, state = 'closed',

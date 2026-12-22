@@ -11,6 +11,7 @@ import { fittedSql } from "../clients/fitted.ts";
 import { leadSql } from "../clients/leads.ts";
 import { serviceDueSql } from "../clients/own-patch-list.ts";
 import { lostSql } from "../leads/lead-tasks.ts";
+import { lastRepliedSql } from "../leads/lead-steps.ts";
 import type { Queue } from "./task-queues.ts";
 
 /** When the call comes up: the month `cp` ends, ?2 days before it, or when it was recorded if that was later. */
@@ -42,8 +43,8 @@ const SERVICE_UP = `MAX(cp.recorded_at, strftime('%Y-%m-%dT%H:%M:%fZ', ${SERVICE
 /**
  * A lead whose own hair patch is past its next service, by the rule of an At-risk client (./task-queues.ts): from
  * `at_risk_after_due` days (?3) past that day, on or before today (?4), until ?5 days lapsed, with nothing booked or
- * paid for; ?1 and ?2 bound the days any cadence reads. It also goes once we are in touch: a contact logged or a visit
- * done since it came up. A later last service is its own task. ../leads/lead-tasks.ts leaves it out beside another.
+ * paid for; ?1 and ?2 bound the days any cadence reads. It also goes once we are in touch: a contact logged, a message
+ * one of us wrote them or a visit done since it came up. A later last service is its own task. ../leads/lead-tasks.ts leaves it out beside another.
  */
 export const PATCH_SERVICE_QUEUE: Queue = {
   group: "patch_service_due",
@@ -61,6 +62,7 @@ export const PATCH_SERVICE_QUEUE: Queue = {
        AND ${statusIn("live.status", VISIT_LIVE)})
      AND NOT EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = cp.person_id AND ${paidNotBooked("h")})
      AND NOT EXISTS (SELECT 1 FROM lead_contacts t WHERE t.person_id = cp.person_id AND t.at >= ${SERVICE_UP})
+     AND NOT COALESCE(${lastRepliedSql("cp.person_id")} >= ${SERVICE_UP}, 0)
      AND NOT EXISTS (SELECT 1 FROM appointments seen WHERE seen.person_id = cp.person_id AND seen.deleted_at IS NULL
        AND seen.status = 'completed' AND seen.window_start >= ${SERVICE_UP})`,
   binds: (at) => [at.atRiskBefore, at.notLostFrom, at.days.at_risk_after_due, at.today, at.lostAfter],

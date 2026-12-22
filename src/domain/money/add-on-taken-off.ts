@@ -11,6 +11,7 @@ import { sha256Hex } from "../../lib/hash.ts";
 import { payAtVisitLess } from "../booking/add-ons.ts";
 import { VISIT_UNDER_WAY } from "../booking/add-ons-on-the-day.ts";
 import type { Asked } from "../booking/demo-to-service.ts";
+import { fitOrderLetGo } from "./fit-approvals.ts";
 import { cancelAtRazorpay, type ClosingDeps } from "./payment-link-close.ts";
 import { addOnsPaid, giveBack, giveBackLink, TAKEN_COLUMNS, type Taken } from "./add-on-refunds.ts";
 import { refundReceipt } from "./refunds.ts";
@@ -101,7 +102,8 @@ export async function refundIfTakenOff(
 
 /**
  * The add-on taken off the visit, once: asked again, as a tap after the phone stopped waiting for the first, it is
- * answered as taken off. Its link closes where unpaid; what was paid for it goes back in full. Its minutes stay on the
+ * answered as taken off, and what it gives back is asked for again, each refund under its own receipt, as the first may
+ * have stopped before it. Its link closes where unpaid; what was paid for it goes back in full. Its minutes stay on the
  * visit. False where it is not on this technician's visit under way.
  */
 export async function takeOffAddOn(
@@ -111,51 +113,30 @@ export async function takeOffAddOn(
 ): Promise<boolean> {
   const row = await addOnOnVisit(db, asked);
   if (row === null) return false;
-  if (row.removed_at !== null) return true;
   const { jobId: appointmentId, code, now } = asked;
-  const at = now.toISOString();
   // A booked add-on on a visit paid at the visit and not yet paid: what is asked for there drops by what it came to.
   const unpaidPart = row.added_from === "booking" ? await paidForBooked(db, appointmentId, code, row) : 0;
-  const [taken, closed] = await db.batch<{ razorpay_link_id: string | null }>([
-    db
-      .prepare(
-        `UPDATE appointment_add_ons SET removed_at = ?3
-         WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at IS NULL
-           AND EXISTS (SELECT 1 FROM appointments a WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY})
-         RETURNING add_on`,
-      )
-      .bind(appointmentId, code, at, asked.technicianId),
-    db
-      .prepare(
-        `UPDATE payment_links SET cancelled_at = ?3, updated_at = ?3
-         WHERE add_on_appointment_id = ?1 AND add_on = ?2 AND paid_at IS NULL AND cancelled_at IS NULL
-           AND EXISTS (SELECT 1 FROM appointment_add_ons
-                       WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at = ?3)
-         RETURNING razorpay_link_id`,
-      )
-      .bind(appointmentId, code, at),
-    payAtVisitLess(db, {
-      ...{ visitId: appointmentId, code, at },
-      part: { amount: unpaidPart, amount_ex_gst: exGst(unpaidPart, row.gst_percent), gst_percent: row.gst_percent },
-    }),
-  ]);
-  // Another tap took it off between the read and the write, and that one gives back what is owed; or the visit closed
-  // meanwhile, and the add-on stands.
-  if (taken?.results.length === 0) {
+  if (row.removed_at === null && !(await takenOff(db, asked, row, unpaidPart))) {
+    // Another tap took it off between the read and the write, and that one gives back what is owed; or the visit
+    // closed meanwhile, and the add-on stands.
     const again = await addOnOnVisit(db, asked);
     return again !== null && again.removed_at !== null;
   }
   const what = `${row.name.toLowerCase()} at visit ${appointmentId}`;
   const personId = row.person_id;
-  // One still being made is closed as it lands (keepLink, ./payment-links.ts).
-  const razorpayLinkId = closed?.results[0]?.razorpay_link_id ?? null;
-  if (razorpayLinkId !== null) await cancelAtRazorpay(db, deps, { appointmentId, personId, razorpayLinkId }, now);
   // Its link read after the write: one paid since the first read goes back here, one paid later as its payment lands.
-  const linkId = await db
-    .prepare("SELECT id FROM payment_links WHERE add_on_appointment_id = ?1 AND add_on = ?2")
+  const link = await db
+    .prepare(
+      `SELECT id, razorpay_link_id,
+         cancelled_at IS NOT NULL AND razorpay_cancelled_at IS NULL AND paid_at IS NULL AS closing
+       FROM payment_links WHERE add_on_appointment_id = ?1 AND add_on = ?2`,
+    )
     .bind(appointmentId, code)
-    .first<string>("id");
-  if (await refundIfTakenOff(db, deps, linkId, now)) return true;
+    .first<{ id: string; razorpay_link_id: string | null; closing: number }>();
+  // Closed here and not yet at Razorpay; one still being made is closed as it lands (keepLink, ./payment-links.ts).
+  const razorpayLinkId = link?.closing === 1 ? link.razorpay_link_id : null;
+  if (razorpayLinkId !== null) await cancelAtRazorpay(db, deps, { appointmentId, personId, razorpayLinkId }, now);
+  if (await refundIfTakenOff(db, deps, link?.id ?? null, now)) return true;
   if (row.added_from !== "booking" || row.amount === 0) return true;
   const payment = await paidWithVisit(db, appointmentId);
   if (payment === null) return true;
@@ -164,4 +145,47 @@ export async function takeOffAddOn(
   const amount = unpaidPart;
   await giveBack(db, deps, { payment, amount, receipt, appointmentId, personId, what }, now);
   return true;
+}
+
+/**
+ * The add-on taken off by this take-off, its unpaid link closed with it, and what is asked at a visit paid at the visit
+ * lowered by `unpaidPart`. False where nothing was taken off now.
+ */
+async function takenOff(
+  db: D1Database,
+  asked: Asked & { readonly code: string },
+  row: StandingRow,
+  unpaidPart: number,
+): Promise<boolean> {
+  const { jobId: appointmentId, code } = asked;
+  const at = asked.now.toISOString();
+  // Names this take-off, so only the one that took it off lowers what is asked at the visit, however close two come.
+  const removalId = crypto.randomUUID();
+  const [taken] = await db.batch([
+    db
+      .prepare(
+        `UPDATE appointment_add_ons SET removed_at = ?3, removal_id = ?5
+         WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at IS NULL
+           AND EXISTS (SELECT 1 FROM appointments a WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY})
+         RETURNING add_on`,
+      )
+      .bind(appointmentId, code, at, asked.technicianId, removalId),
+    db
+      .prepare(
+        `UPDATE payment_links SET cancelled_at = ?3, updated_at = ?3
+         WHERE add_on_appointment_id = ?1 AND add_on = ?2 AND paid_at IS NULL AND cancelled_at IS NULL
+           AND EXISTS (SELECT 1 FROM appointment_add_ons
+                       WHERE appointment_id = ?1 AND add_on = ?2 AND removal_id = ?4)`,
+      )
+      .bind(appointmentId, code, at, removalId),
+    payAtVisitLess(db, {
+      ...{ visitId: appointmentId, code, at, removalId },
+      part: { amount: unpaidPart, amount_ex_gst: exGst(unpaidPart, row.gst_percent), gst_percent: row.gst_percent },
+    }),
+    // A one visit's order made for the fit with it: the client's next pay makes one without it.
+    ...(row.added_from === "booking" && row.one_visit !== null
+      ? [fitOrderLetGo(db, { visitId: appointmentId, removalId, at })]
+      : []),
+  ]);
+  return (taken?.results.length ?? 0) > 0;
 }

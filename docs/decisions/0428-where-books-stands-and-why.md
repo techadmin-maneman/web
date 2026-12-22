@@ -20,13 +20,13 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
 ## Decision
 
 1. **Books' refusal is kept** on the payment, the receipt and the claim (`books_refused`, migration 0300), and on the
-   refund (migration 0305): written by the pass when Books refuses, cleared when Books takes it, when ops mark the
+   refund (migration 0307): written by the pass when Books refuses, cleared when Books takes it, when ops mark the
    refusal's alert done (a refused apply is never asked again), and when a payment goes to ops as one with nothing to be
    set against. A payment Books has, refunded in full, reads Synced whatever was refused of it before, unless Books
    refused a refund of it: then it reads Books refused, with the words of the latest refund refused.
 2. **The Ledger names where Books stands** as a badge: Synced; Waiting for the invoice; Recorded, not applied, for a
    custom order's payment Books has, and for one the pass found nothing to set against and told ops of
-   (`books_unapplied`), which is kept on the payment (`books_unapplied_at`, migration 0305) and so stays once ops mark the
+   (`books_unapplied`), which is kept on the payment (`books_unapplied_at`, migration 0307) and so stays once ops mark the
    alert done; No Books customer, once the pass has looked, and for a payment with no client
    or an erased one, as none is ever made; Books refused, with Books' words beneath; Settle by hand, for a payment
    refunded in part with nothing kept, which the pass never sets against an invoice; Next sync, for a record the pass
@@ -43,7 +43,8 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
    column and filter. Nothing new is sent to Books.
 5. **Only a real failure tells ops.** A refusal tells ops at once, as before; a payment waiting for its invoice, a custom
    order's recorded and not applied, and a receipt or claim waiting on a refused vendor, tell nothing beyond the
-   vendor's own refusal.
+   vendor's own refusal. A payment to settle by hand waits on ops alone, so Finance is told as each refund of it reaches
+   Books (`books_unapplied`).
 6. **A free custom order may be cancelled while its purchase order is a draft,** drafted or approved but not sent; the
    same write cancels that purchase order. Once it is sent, the order cannot be cancelled. The ask stands on its own
    line beneath the order's row, as a supply plan line's does.

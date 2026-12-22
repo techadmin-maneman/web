@@ -301,6 +301,23 @@ describe("its link paid", () => {
     ]);
   });
 
+  it("gives its payment that link's reference, though another link of the visit asks the same amount", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    const app = await theirApp();
+    await app.agree(DYE.code, DYE.price.amount);
+    await app.agree(SCALP.code, SCALP.price.amount);
+    await env.DB.prepare("UPDATE payment_links SET amount = ?1 WHERE add_on = ?2")
+      .bind(DYE.price.amount, SCALP.code)
+      .run();
+    expect((await addOnLinkPaid(payments, { visit: JOB, code: SCALP.code, payment: "pay_scalp_1" })).status).toBe(200);
+    const reference = (id: string) =>
+      env.DB.prepare("SELECT reference FROM payments WHERE razorpay_payment_id = ?1").bind(id).first("reference");
+    const scalpLink = await env.DB.prepare("SELECT reference FROM payment_links WHERE add_on = ?1")
+      .bind(SCALP.code)
+      .first("reference");
+    expect(await reference("pay_scalp_1")).toBe(scalpLink);
+  });
+
   it("is not the visit's own payment: the visit reads as unpaid, and its payment as the add-on's alone", async () => {
     await theVisit(DYE.code);
     await (await theirApp()).agree(DYE.code, DYE.price.amount);

@@ -51,7 +51,10 @@ describe("a line in Hindi", () => {
     expect(toHindi("1 job today")).toBe("आज 1 जॉब");
     expect(toHindi("This visit isn’t yours any more.")).toBe("यह विज़िट अब आपकी नहीं है।");
     expect(toHindi("Next: clean the scalp")).toBe("अगला: स्कैल्प साफ़ करें");
-    expect(toHindi(content.steps.outcome.daysBetween(7, 45))).toBe("7 से 45 दिन के बीच।");
+    // Said as the app says it: its English put into Hindi before any no-break space goes in.
+    expect(plain(content.steps.outcome.daysBetween(7, 45))).toBe("Between 7 and 45 days.");
+    speak("hi");
+    expect(plain(content.steps.outcome.daysBetween(7, 45))).toBe("7 से 45 दिन के बीच।");
   });
 
   // ADR 0280: the app's corrections to the catalog's draft, which stays as received.

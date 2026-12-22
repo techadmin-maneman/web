@@ -6,7 +6,9 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, request } from "../helpers.ts";
-import { IMRAN, JOB, SAMEER, working, type Working } from "../job-fixtures.ts";
+import { aVisit } from "../fixtures/index.ts";
+import { AT, writeRow } from "../fixtures/rows.ts";
+import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
 
@@ -91,6 +93,50 @@ describe("an ask to reschedule", () => {
         .all();
       expect(results, change).toEqual([]);
     }
+  });
+
+  // Rohit's ask and another client's; the visit closing takes Rohit's alone off the board, by whoever closed it.
+  it.each([
+    [
+      "the technician",
+      `technician:${IMRAN}`,
+      async () => {
+        await job.workTo("outcome");
+        return job.post(`/api/tech/jobs/${JOB}/outcome`, { outcome: "done" }, "event-outcome-01");
+      },
+    ],
+    [
+      "staff closing for them",
+      "ops@localhost",
+      () =>
+        job.opsPost(`/api/visits/${JOB}/close`, {
+          ...{ outcome: "done", reason: "Phone lost" },
+          ...{ started_at: "2026-09-21T06:00:00.000Z", ended_at: "2026-09-21T06:20:00.000Z" },
+        }),
+    ],
+  ] as const)("goes as its visit closes, as done, by %s, and no one else's", async (_who, by, closeIt) => {
+    // Begun at 11:30, so the visit may be closed for its technician now.
+    await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-21T06:00:00.000Z' WHERE id = ?1")
+      .bind(JOB)
+      .run();
+    expect((await ask()).status).toBe(200);
+    const { id: theirs = "" } = await aVisit({ technician_id: SAMEER });
+    const other = { appointment_id: theirs, technician_id: SAMEER, reason: "running_late", requested_at: AT };
+    await writeRow("reschedule_requests", { id: "ask-other", ...other }, {});
+    const asks = async () => (await tasksOf("reschedule_request")).map((task) => task.id).sort();
+    const [mine = ""] = (await asks()).filter((id) => id !== "ask-other");
+    expect(await asks()).toEqual([mine, "ask-other"].sort());
+
+    expect((await closeIt()).status).toBeLessThan(300);
+
+    expect(await asks()).toEqual(["ask-other"]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results.filter((exit) => exit.task_group === "reschedule_request")).toEqual([
+      { task_group: "reschedule_request", subject_id: mine, person_id: PERSON, how: "visit_done", closed_by: by },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id !== PERSON)).toEqual([]);
   });
 
   it("is refused for a visit not the technician's, or one called off", async () => {

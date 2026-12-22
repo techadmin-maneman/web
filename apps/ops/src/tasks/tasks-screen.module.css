@@ -109,6 +109,7 @@
 
 .note {
   margin: 0;
+  text-wrap: balance;
   font-size: var(--fs-14);
   line-height: var(--lh-160);
   color: var(--ui-text-muted);
@@ -138,6 +139,27 @@
 
 /* A name longer than its column breaks within it, never over when the task comes back. */
 .snoozed td {
+  overflow-wrap: anywhere;
+}
+
+/* Done's five columns of words: the task and its line widest, then whom, how, by whom and when. */
+.done th:nth-child(1) {
+  width: 30%;
+}
+
+.done th:nth-child(2) {
+  width: 17%;
+}
+
+.done th:nth-child(3) {
+  width: 21%;
+}
+
+.done th:nth-child(4) {
+  width: 14%;
+}
+
+.done td {
   overflow-wrap: anywhere;
 }
 

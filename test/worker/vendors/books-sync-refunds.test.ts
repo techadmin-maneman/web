@@ -229,6 +229,32 @@ describe("payments and refunds", () => {
       expect(looked.times()).toBe(1);
       expect(stub.made.refunds).toHaveLength(1);
     });
+
+    it("tells ops to settle by hand a payment refunded in part with nothing kept, once its refund is in Books", async () => {
+      await payment("partially_refunded");
+      await env.DB.prepare("UPDATE payments SET refunded_amount = 1000000 WHERE id = ?1").bind(PAYMENT).run();
+      await refund("processed");
+      await env.DB.prepare("UPDATE refunds SET amount = 1000000 WHERE id = ?1").bind(REFUND).run();
+      const books = createStubBooks();
+      await pass(books, "books-customer-9");
+      expect(books.made.refunds).toHaveLength(1);
+      expect(told).toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `^Settle payment ${PAYMENT} in Books by hand: it was refunded in part, so the sync sets the Rs\\. 20,000 ` +
+              "left against no invoice\\. Set it against its invoice, refund it, or keep it as the client's credit\\. " +
+              "Books payment stub-payment-",
+          ),
+        ) as string,
+      ]);
+      expect(told[0]).toContain(PAYMENTS_TAB);
+      // Its refund in full closes it, as any payment's left to ops does.
+      await env.DB.prepare("UPDATE payments SET refunded_amount = amount, status = 'refunded' WHERE id = ?1")
+        .bind(PAYMENT)
+        .run();
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2));
+      expect(await openAlerts()).toEqual({ n: 0 });
+    });
   });
 
   describe("money taken and given back by hand", () => {

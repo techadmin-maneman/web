@@ -251,7 +251,9 @@ export function App({ linked }: { linked: LinkedLogin }) {
       return <Login ended={session.ended} linked={linked} onSignedIn={() => void check()} />;
     case "in":
       return (
-        <SessionContext value={{ me: session.me, offline: session.offline, refresh: () => void refresh(), logOut }}>
+        <SessionContext
+          value={{ me: session.me, offline: session.offline, refresh: () => void refresh(), reread: refresh, logOut }}
+        >
           <UpdateReady copy={update} resting={routeOf(path).page === "home"} />
           {/* Keyed by the path, so each page opens at its top with its own data, and one that failed stays behind. */}
           <ErrorBoundary key={path}>

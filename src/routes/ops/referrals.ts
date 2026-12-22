@@ -18,6 +18,7 @@ import { needsReason, REASON_MAX_CHARS } from "../../policy/decision-reasons.ts"
 import { HOLD_REASONS } from "../../policy/fraud-holds.ts";
 import { dueAt } from "../../policy/tasks.ts";
 import { storedJson } from "../../lib/stored-json.ts";
+import { decidingTasks } from "../../http/task-board.ts";
 
 const PersonRef = z.object({ person_id: z.uuid(), name: z.string() }).strict();
 
@@ -146,22 +147,25 @@ export function registerOpsReferrals(app: App): void {
     if (!(await withinRouteReach(c, "referral", id))) return refuse(c, "not_found");
     const staff = actorOf(c);
     const now = deps.now();
-    const outcome = await decideHeldReferral(c.env.DB, {
-      id,
-      decision,
-      staff: staff.id,
-      reason,
-      audit: {
-        surface: "ops",
-        actor: staff,
-        action: "referral.decide",
-        subject: { kind: "referral", id },
-        requestId,
-        detail: { decision },
-      },
-      rewardNow: (await opsInputs(c)).referralReward,
-      now,
-    });
+    const rewardNow = (await opsInputs(c)).referralReward;
+    const outcome = await decidingTasks(c, { record: "referral", id }, () =>
+      decideHeldReferral(c.env.DB, {
+        id,
+        decision,
+        staff: staff.id,
+        reason,
+        audit: {
+          surface: "ops",
+          actor: staff,
+          action: "referral.decide",
+          subject: { kind: "referral", id },
+          requestId,
+          detail: { decision },
+        },
+        rewardNow,
+        now,
+      }),
+    );
     if (outcome === null) return refuse(c, "not_found");
     if (outcome === "not_paid") return refuse(c, "not_paid");
     for (const messageId of outcome.messageIds) await queueMessage(c, messageId);

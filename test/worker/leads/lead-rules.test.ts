@@ -5,18 +5,24 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { giveLeadOwners, growthTeam, leadsLeftBehind } from "../../../src/domain/leads/lead-owners.ts";
-import { aLead, aPerson, aVisit } from "../fixtures/index.ts";
-import { NOW, request } from "../helpers.ts";
-import { post } from "../ops/staff-fixtures.ts";
+import { leadStopStatements } from "../../../src/domain/leads/stopped.ts";
+import { addDays, indiaDate } from "../../../src/lib/india-time.ts";
+import { aConsent, aLead, aPerson, aVisit, keepUpVisits } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
+import { appFor, fakeDependencies, fakeQueue, LOCAL_SETTINGS, NOW, request } from "../helpers.ts";
+import { listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 import {
   aChatWith,
   aFormLead,
   ago,
+  aPersonsId,
   contact,
   growthTeamOfTwo,
   inDays,
   type Lead,
   leadOf,
+  lose,
+  mobileOf,
   neha,
   NEHA,
   OURS,
@@ -67,6 +73,68 @@ describe("the Growth team", () => {
     await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?1").bind(ago(300)).run();
     expect(await tasks("lead_chat")).toEqual([chat]);
     expect((await tasks("unanswered_chat")).sort()).toEqual([nobodys, clients].sort());
+  });
+});
+
+describe("a lead's chat waiting on us", () => {
+  it("leaves the board when a call with them is logged after their last message, with how and who", async () => {
+    const id = await aFormLead(400);
+    await giveLeadOwners(env.DB, NOW);
+    const chat = await aChatWith(id, [300, THEIRS]);
+    await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?1").bind(ago(300)).run();
+    expect(await tasks("lead_chat")).toEqual([chat]);
+
+    expect((await contact(id, { outcome: "no_answer" })).status).toBe(200);
+
+    expect(await tasks("lead_chat")).toEqual([]);
+    const exit = await env.DB.prepare(
+      "SELECT how, closed_by, person_id FROM task_exits WHERE task_group = 'lead_chat' AND subject_id = ?1",
+    )
+      .bind(chat)
+      .first();
+    expect(exit).toEqual({ how: "call_logged", closed_by: NEHA, person_id: id });
+  });
+});
+
+describe("a call taken from a lead", () => {
+  it("takes the call they were owed off the board as logged, by whoever took it, and nobody else's", async () => {
+    const [id, other] = [await aFormLead(400), await aFormLead(300)];
+    const call = { name: "Karan Bhatia", mobile: (await mobileOf(id))?.slice(3), channel: "partner" };
+
+    expect((await post(neha(), "/api/leads/call", call)).status).toBe(200);
+
+    expect(await tasks("lead_to_contact")).toEqual([other]);
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "lead_to_contact", subject_id: id, how: "call_logged", closed_by: NEHA },
+    ]);
+  });
+});
+
+describe("a lead marked lost", () => {
+  it("takes their tasks off the board as marked lost, by whoever marked them", async () => {
+    const id = await aFormLead(400);
+    expect(await tasks("lead_to_contact")).toEqual([id]);
+
+    expect((await post(neha(), `/api/clients/${id}/lost`, { lost_reason: "price" })).status).toBe(204);
+
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "lead_to_contact", subject_id: id, how: "marked_lost", closed_by: NEHA },
+    ]);
+  });
+});
+
+describe("a chat waiting on us from a lead nobody has", () => {
+  it("leaves Care's board when a call with them is logged after their last message", async () => {
+    const id = await aFormLead(400);
+    const chat = await aChatWith(id, [300, THEIRS]);
+    await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?1").bind(ago(300)).run();
+    expect(await tasks("unanswered_chat")).toEqual([chat]);
+
+    expect((await contact(id, { outcome: "no_answer" })).status).toBe(200);
+
+    expect(await tasks("unanswered_chat")).toEqual([]);
   });
 });
 
@@ -225,6 +293,201 @@ describe("a new lead to contact", () => {
   });
 });
 
+const TOKEN = "a-webhook-token-of-at-least-thirty-two-chars";
+const EVOLUTION = { baseUrl: "https://bridge.example", apiKey: "key", instance: "maneman", webhookToken: TOKEN };
+
+/** A message to our number from `mobileE164`, as the bridge posts it. */
+const written = (mobileE164: string, text: string) =>
+  request(
+    appFor("local", fakeDependencies(), { messaging: { ...LOCAL_SETTINGS.messaging, evolution: EVOLUTION } }),
+    "/api/hooks/evolution",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
+      body: JSON.stringify({
+        event: "messages.upsert",
+        instance: "maneman",
+        data: {
+          key: { remoteJid: `${mobileE164.slice(1)}@s.whatsapp.net`, fromMe: false, id: crypto.randomUUID() },
+          message: { conversation: text },
+          messageType: "conversation",
+        },
+      }),
+    },
+    { MESSAGE_QUEUE: fakeQueue() },
+  );
+
+/** Someone who became a lead by writing to us there this many minutes ago, never on the site. */
+async function aWriter(minutes: number, source = "whatsapp"): Promise<string> {
+  const id = (await aPerson({ created_at: ago(minutes) })).id ?? "";
+  await aLead(id, { source, created_at: ago(minutes) });
+  await aChatWith(id, [minutes, THEIRS]);
+  return id;
+}
+
+describe("a call to one who wrote to us first", () => {
+  it("stays through our reply and a call unanswered, new then trying, and goes once they write back", async () => {
+    const id = await aWriter(30);
+    await aWriter(30, "instagram");
+    expect([await tasks("lead_to_contact"), (await leadOf(id)).step]).toEqual([[id], "new"]);
+
+    await aChatWith(id, [30, THEIRS], [20, OURS]);
+    expect((await contact(id, { outcome: "no_answer" })).status).toBe(200);
+    expect([await tasks("lead_to_contact"), (await leadOf(id)).step]).toEqual([[id], "trying"]);
+
+    await aChatWith(id, [30, THEIRS], [20, OURS], [10, THEIRS]);
+    expect([await tasks("lead_to_contact"), (await leadOf(id)).step]).toEqual([[], "talking"]);
+  });
+
+  it("goes on a call where we spoke with them, with how and who", async () => {
+    const id = await aWriter(30);
+    expect((await contact(id, { outcome: "spoke" })).status).toBe(200);
+    expect([await tasks("lead_to_contact"), (await leadOf(id)).step]).toEqual([[], "talking"]);
+    const exit = await env.DB.prepare(
+      "SELECT how, closed_by FROM task_exits WHERE task_group = 'lead_to_contact' AND person_id = ?1",
+    )
+      .bind(id)
+      .first();
+    expect(exit).toEqual({ how: "call_logged", closed_by: NEHA });
+  });
+
+  it("is never for one who sent STOP or asked not to be called, and goes for one open when they do", async () => {
+    const [stopped, refused] = [await aWriter(30), await aWriter(20)];
+    expect(await tasks("lead_to_contact")).toEqual([stopped, refused]);
+    await env.DB.batch(await leadStopStatements(env.DB, { personId: stopped, now: NOW }));
+    expect(await tasks("lead_to_contact")).toEqual([refused]);
+    await env.DB.prepare("INSERT INTO person_attribution (person_id, lost_no_contact, updated_at) VALUES (?1, 1, ?2)")
+      .bind(refused, NOW.toISOString())
+      .run();
+    await env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(refused).run();
+    expect(await tasks("lead_to_contact")).toEqual([]);
+  });
+
+  it("goes once they write back, and once they send STOP, by System", async () => {
+    const [back, stopped] = [await aWriter(30), await aWriter(20)];
+    await aChatWith(back, [30, THEIRS], [20, OURS]);
+    for (const [id, text] of [
+      [back, "Okay, call me"],
+      [stopped, "STOP"],
+    ] as const)
+      expect((await written((await mobileOf(id)) ?? "", text)).status).toBe(204);
+    expect(await tasks("lead_to_contact")).toEqual([]);
+    const exits = await env.DB.prepare(
+      "SELECT person_id, how, closed_by FROM task_exits WHERE task_group = 'lead_to_contact' ORDER BY how DESC",
+    ).all();
+    expect(exits.results).toEqual([
+      { person_id: back, how: "wrote_back", closed_by: null },
+      { person_id: stopped, how: "other", closed_by: null },
+    ]);
+  });
+
+  it("is the site's rule for one who wrote first and then left their details there", async () => {
+    const id = await aWriter(30);
+    await aLead(id, { source: "form", created_at: ago(25) });
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(id).run();
+    await aChatWith(id, [30, THEIRS], [20, OURS]);
+    expect(await tasks("lead_to_contact")).toEqual([]);
+  });
+
+  it("is none once they turn our WhatsApp messages off", async () => {
+    const [off, on] = [await aWriter(30), await aWriter(20)];
+    await aConsent(off, { purpose: "whatsapp_visits", granted: 0, source: "told_staff", created_at: ago(10) });
+    expect(await tasks("lead_to_contact")).toEqual([on]);
+  });
+
+  it("is none once they come to a visit, or have one booked", async () => {
+    const [seen, booked, owed] = [await aWriter(30), await aWriter(25), await aWriter(20)];
+    await aVisit({ person_id: seen, type: "consultation", status: "completed", window_start: ago(10) });
+    await aVisit({ person_id: booked, type: "consultation", status: "scheduled", window_start: inDays(1) });
+    expect(await tasks("lead_to_contact")).toEqual([owed]);
+  });
+
+  it("goes on a call logged as call later or not interested, by whoever logged it", async () => {
+    const [later, no] = [await aWriter(30), await aWriter(20)];
+    expect((await contact(later, { outcome: "later", follow_up_at: inDays(1) })).status).toBe(200);
+    expect((await lose(no)).status).toBe(200);
+    expect(await tasks("lead_to_contact")).toEqual([]);
+    expect([(await leadOf(later)).step, (await leadOf(no)).step]).toEqual(["talking", "lost"]);
+    const exits = await env.DB.prepare(
+      "SELECT person_id, how, closed_by FROM task_exits WHERE task_group = 'lead_to_contact' ORDER BY how",
+    ).all();
+    expect(exits.results).toEqual([
+      { person_id: later, how: "call_logged", closed_by: NEHA },
+      { person_id: no, how: "marked_lost", closed_by: NEHA },
+    ]);
+  });
+
+  it("is never for one whose first message was STOP, though their words after it make them a lead", async () => {
+    const from = "+919810007701";
+    expect((await written(from, "STOP")).status).toBe(204);
+    expect((await written(from, "Do you come to Noida?")).status).toBe(204);
+    const lead = await env.DB.prepare(
+      "SELECT l.source FROM leads l JOIN people p ON p.id = l.person_id WHERE p.mobile_e164 = ?1",
+    )
+      .bind(from)
+      .first("source");
+    expect(lead).toBe("whatsapp");
+    expect(await tasks("lead_to_contact")).toEqual([]);
+  });
+});
+
+describe("a call to one who wrote to us first, as numbers change", () => {
+  const CARE = "care@maneman.test";
+  const NEW = "+919810007702";
+
+  /** Care confirms the person's move to the number, as the client asked and proved it. */
+  async function moves(personId: string, mobileE164: string) {
+    await listStaff(CARE, ["customer_care:act:national"]);
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO number_change_requests (id, person_id, created_at, new_mobile_e164, state, old_verified_at,
+         new_verified_at) VALUES (?1, ?2, ?3, ?4, 'awaiting_ops', ?3, ?3)`,
+    )
+      .bind(id, personId, ago(5), mobileE164)
+      .run();
+    const decided = await post(opsAs(person(CARE)), `/api/number-changes/${id}/decision`, {
+      decision: "confirm",
+      reason: null,
+    });
+    expect(decided.status).toBe(200);
+  }
+
+  /** The number the board gives for calling them. */
+  const toCall = async (personId: string) => {
+    const board = await (
+      await request(neha(), "/api/tasks")
+    ).json<{
+      groups: { group: string; tasks: { id: string; facts: { mobile?: string } }[] }[];
+    }>();
+    const owed = board.groups.find((each) => each.group === "lead_to_contact")?.tasks;
+    return owed?.find((each) => each.id === personId)?.facts.mobile;
+  };
+
+  it("stays theirs on their new number, and goes once they write back from it", async () => {
+    const id = await aWriter(30);
+    await aChatWith(id, [30, THEIRS], [20, OURS]);
+    await moves(id, NEW);
+    expect(await tasks("lead_to_contact")).toEqual([id]);
+    expect(await toCall(id)).toBe(NEW);
+
+    expect((await written(NEW, "Call me now")).status).toBe(204);
+
+    expect(await tasks("lead_to_contact")).toEqual([]);
+    const exit = await env.DB.prepare(
+      "SELECT person_id, how FROM task_exits WHERE task_group = 'lead_to_contact'",
+    ).all();
+    expect(exit.results).toEqual([{ person_id: id, how: "wrote_back" }]);
+  });
+
+  it("is nobody's once a client proves the number theirs, whose words in it they were", async () => {
+    const writer = await aWriter(30);
+    const client = await aPersonsId({ contactable: 1 });
+    expect(await tasks("lead_to_contact")).toEqual([writer]);
+    await moves(client, (await mobileOf(writer)) ?? "");
+    expect(await tasks("lead_to_contact")).toEqual([]);
+  });
+});
+
 describe("a follow-up due", () => {
   it("is today's or before, and goes once they are lost, booked, or seen since it was set", async () => {
     const ids = [await aFormLead(), await aFormLead(), await aFormLead(), await aFormLead(), await aFormLead()];
@@ -243,5 +506,155 @@ describe("a follow-up due", () => {
       .bind(due, NOW.toISOString())
       .run();
     expect(await tasks("lead_follow_up")).toEqual([]);
+  });
+
+  it("goes once one of us writes to them on the day it falls due, not on a day before", async () => {
+    const answered = await aFormLead();
+    const before = await aFormLead();
+    for (const id of [answered, before]) await contact(id, { outcome: "no_answer", follow_up_at: inDays(0.1) });
+    await env.DB.prepare("UPDATE lead_follow_ups SET set_at = ?1").bind(ago(DAY)).run();
+    await aChatWith(answered, [1, OURS]);
+    await aChatWith(before, [800, OURS]);
+    expect(await tasks("lead_follow_up")).toEqual([before]);
+  });
+
+  it("stays when it is set for later the day we last wrote to them, on the board and on Leads", async () => {
+    const lead = await aFormLead();
+    await aChatWith(lead, [90, THEIRS], [60, OURS]);
+    await env.DB.prepare("UPDATE conversations SET last_inbound_at = ?1").bind(ago(90)).run();
+    await contact(lead, { outcome: "no_answer", follow_up_at: inDays(0.1) });
+    expect(await tasks("lead_follow_up")).toEqual([lead]);
+    expect((await leadOf(lead)).next).toMatchObject({ at: inDays(0.1), why: "follow_up" });
+  });
+});
+
+const DAY = 24 * 60;
+
+/** A task of the lead's: its row on the board, and whose it is. */
+interface Owed {
+  readonly subject: string;
+  readonly person: string;
+}
+
+/** A chat from the lead waiting on us five hours, their owner's or Care's as `owned` says. */
+async function aChatWaiting(owned: boolean): Promise<Owed> {
+  const person = await aFormLead(400);
+  if (owned) await giveLeadOwners(env.DB, NOW);
+  const subject = await aChatWith(person, [300, THEIRS]);
+  await env.DB.prepare("UPDATE conversations SET state = 'open', last_inbound_at = ?2 WHERE id = ?1")
+    .bind(subject, ago(300))
+    .run();
+  return { subject, person };
+}
+
+/** Each kind's task for a new lead, with a chat from them where a reply is what clears it. */
+const OWED = {
+  lead_follow_up: async (chat) => {
+    const person = await aFormLead(400);
+    await contact(person, { outcome: "no_answer", follow_up_at: inDays(0.1) });
+    if (chat) await aChatWith(person, [30, THEIRS]);
+    return { subject: person, person };
+  },
+  consultation_request: async () => {
+    const person = await aPersonsId();
+    const asked = { pincode: "122018", requested_date: inDays(2).slice(0, 10), requested_window: "morning" };
+    await writeRow(
+      "consultation_requests",
+      { id: `cr-${person}`, person_id: person, ...asked, created_at: ago(4) },
+      {},
+    );
+    return { subject: `cr-${person}`, person };
+  },
+  // Last serviced 40 days ago: due a service 10 days ago, and the call 3 days ago.
+  patch_service_due: async (chat) => {
+    const person = await aPersonsId({ created_at: ago(60 * DAY) });
+    const serviced = { last_service_date: addDays(indiaDate(NOW), -40), recorded_at: ago(60 * DAY) };
+    await writeRow("current_patches", { id: `cp-${person}`, person_id: person, kind: "silk", ...serviced }, {});
+    if (chat) await aChatWith(person, [30, THEIRS]);
+    return { subject: `cp-${person}`, person };
+  },
+  lead_to_contact: async (chat) => {
+    const person = await aFormLead(400);
+    if (chat) await aChatWith(person, [30, THEIRS]);
+    return { subject: person, person };
+  },
+  lead_chat: () => aChatWaiting(true),
+  unanswered_chat: () => aChatWaiting(false),
+  // Consulted ten days ago and not fitted.
+  first_fit_to_book: async () => {
+    const person = await aPersonsId({ created_at: ago(20 * DAY) });
+    await aVisit({ person_id: person, type: "consultation", status: "completed", window_start: ago(10 * DAY) });
+    await keepUpVisits();
+    return { subject: person, person };
+  },
+} satisfies Record<string, (chat: boolean) => Promise<Owed>>;
+
+const chatOf = async (person: string) =>
+  (await env.DB.prepare("SELECT id FROM conversations WHERE person_id = ?1").bind(person).first<string>("id")) ?? "";
+const called = (person: string) => contact(person, { outcome: "no_answer" });
+const replied = async (person: string) =>
+  post(neha(), `/api/conversations/${await chatOf(person)}/replies`, { text: "Calling you now." });
+const chatClosed = async (person: string) =>
+  post(neha(), `/api/conversations/${await chatOf(person)}/close`, { reason: "move_or_cancel" });
+const markedLost = (person: string) => post(neha(), `/api/clients/${person}/lost`, { lost_reason: "price" });
+
+const exitsWritten = async () =>
+  (await env.DB.prepare("SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits").all()).results;
+
+describe("a lead's task, as the action that resolves it takes it off the board", () => {
+  /** The lead's task and another lead's of the same kind; the action done for the first takes theirs alone off. */
+  async function leavesAs(group: keyof typeof OWED, how: string, act: (person: string) => Promise<Response>) {
+    const chat = how === "chat_replied";
+    const [theirs, other] = [await OWED[group](chat), await OWED[group](chat)];
+    expect((await tasks(group)).sort()).toEqual([theirs.subject, other.subject].sort());
+    // What the tasks were set up by wrote exits of its own.
+    await env.DB.prepare("DELETE FROM task_exits").run();
+
+    expect((await act(theirs.person)).status).toBeLessThan(300);
+
+    expect(await tasks(group)).toEqual([other.subject]);
+    const written = await exitsWritten();
+    expect(written.filter((exit) => exit.task_group === group)).toEqual([
+      { task_group: group, subject_id: theirs.subject, person_id: theirs.person, how, closed_by: NEHA },
+    ]);
+    expect(written.filter((exit) => exit.person_id !== theirs.person)).toEqual([]);
+  }
+
+  it.each([
+    ["lead_follow_up", "call_logged", called],
+    ["lead_follow_up", "chat_replied", replied],
+    ["lead_follow_up", "marked_lost", markedLost],
+    ["consultation_request", "marked_lost", markedLost],
+    ["patch_service_due", "call_logged", called],
+    ["patch_service_due", "chat_replied", replied],
+    ["patch_service_due", "marked_lost", markedLost],
+    ["lead_to_contact", "chat_replied", replied],
+    ["lead_chat", "chat_replied", replied],
+    ["lead_chat", "closed", chatClosed],
+    ["unanswered_chat", "call_logged", called],
+    ["first_fit_to_book", "marked_lost", markedLost],
+  ] as const)("%s leaves as %s, by whoever did it, and no one else's", (group, how, act) => leavesAs(group, how, act));
+
+  it.each([
+    "lead_to_contact",
+    "lead_follow_up",
+    "consultation_request",
+    "patch_service_due",
+    "first_fit_to_book",
+  ] as const)(
+    "%s leaves as marked_lost on a contact logged not interested, by whoever logged it, and no one else's",
+    (group) => leavesAs(group, "marked_lost", (person) => lose(person)),
+  );
+
+  it("gives a follow-up set again on the call no exit, as a task of its own", async () => {
+    const { person } = await OWED.lead_follow_up(false);
+    const first = await env.DB.prepare("SELECT at FROM lead_follow_ups WHERE person_id = ?1").bind(person).first("at");
+    await env.DB.prepare("DELETE FROM task_exits").run();
+
+    await contact(person, { outcome: "no_answer", follow_up_at: inDays(0.2) });
+
+    expect(await tasks("lead_follow_up")).toEqual([person]);
+    const exits = await env.DB.prepare("SELECT episode, how FROM task_exits WHERE task_group = 'lead_follow_up'").all();
+    expect(exits.results).toEqual([{ episode: first, how: "call_logged" }]);
   });
 });

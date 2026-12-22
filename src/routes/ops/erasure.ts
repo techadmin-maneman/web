@@ -29,6 +29,7 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { withinRouteReach } from "../../http/staff-access.ts";
+import { tasksBefore } from "../../http/task-board.ts";
 import { erasureRefusal, LIVE_VISIT_STATUSES, type ErasureRefusal } from "../../policy/account-deletion.ts";
 
 const OwedSchema = z
@@ -244,6 +245,8 @@ export function registerOpsErasure(app: App): void {
       payments: blockers.payments.length,
       links: blockers.links.length,
     };
+    // Read before the first of the visits is let go, whose tasks go with them.
+    const recordExits = await tasksBefore(c, { person: id, how: "erased" });
     if (settledByHand) log.warn("erasure_override", { person_id: id, ...counts });
     if (settledByHand) {
       await cancelStillToCome(c, blockers.visits, now);
@@ -267,6 +270,7 @@ export function registerOpsErasure(app: App): void {
       log,
     });
     if (summary === null) return refuse(c, "not_found");
+    await recordExits();
     return c.json(erasedBody(summary), 200);
   });
 }

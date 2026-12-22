@@ -7,6 +7,7 @@
 // - POST /api/clients/{id}/stop-sharing: nothing more of theirs to Google or Meta, as they asked (Customer Care · Manage).
 
 import { opsRoute } from "../../http/session-routes.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { clientAttribution, setHeardFrom, stopSharing } from "../../domain/attribution/attribution.ts";
@@ -276,6 +277,7 @@ export function registerOpsAttribution(app: App): void {
       pincode: body.pincode,
       city,
       testRecord: testRecordAtCreation(c.var.config.environment, body.name),
+      clearing: (person, work) => clearingTasks(c, { person, how: "call_logged" }, work),
     });
     if (taken.leadId !== null) {
       const toCrm = { lead_id: taken.leadId, request_id: c.var.requestId };
@@ -302,12 +304,14 @@ export function registerOpsAttribution(app: App): void {
     const { id } = c.req.valid("param");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
     const body = c.req.valid("json");
-    await setHeardFrom(c.env.DB, {
-      ...changeOf(c),
-      personId: id,
-      heardFrom: body.heard_from,
-      other: body.heard_from_other ?? null,
-    });
+    await clearingTasks(c, { person: id, how: "other" }, () =>
+      setHeardFrom(c.env.DB, {
+        ...changeOf(c),
+        personId: id,
+        heardFrom: body.heard_from,
+        other: body.heard_from_other ?? null,
+      }),
+    );
     return c.body(null, 204);
   });
 
@@ -318,7 +322,10 @@ export function registerOpsAttribution(app: App): void {
     const { lost_reason: reason, lost_objection: objection = null, try_on: tryOn = null, no_contact: no } = body;
     if (tryOn !== null && tryOn <= indiaDate(c.var.deps.now())) return refuse(c, "invalid_request", ["try_on"]);
     const lost = reason === null ? null : { reason, objection, tryOn, noContact: no === true };
-    const set = await setLost(c.env.DB, { ...changeOf(c), personId: id, lost });
+    const how = lost === null ? "other" : "marked_lost";
+    const set = await clearingTasks(c, { person: id, how }, () =>
+      setLost(c.env.DB, { ...changeOf(c), personId: id, lost }),
+    );
     if (set === "unknown_reason") return refuse(c, "invalid_request", ["lost_reason"]);
     if (set === "asked_not") return refuse(c, "invalid_request", ["try_on"]);
     if (no === true) await queueCrmContact(c, id);

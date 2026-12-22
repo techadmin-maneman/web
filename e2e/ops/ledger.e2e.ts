@@ -242,8 +242,8 @@ test("keeps each Books badge beneath the status inside its cell on a narrow lapt
       expect(lines, `lines "${words}" takes at ${String(width)}`).toBe(1);
     }
   }
-  // A fifteen-letter surname alone still takes a phone-wide laptop window past its room.
-  await expectTableFits(page, payments.getByRole("table"), { to: 768 });
+  // A fifteen-letter word of a client's name breaks within its column, so the table keeps to its room to a phone's width.
+  await expectTableFits(page, payments.getByRole("table"));
 });
 
 test("wraps a long refusal of Books' beneath its badge rather than squeeze a client's name", async ({ page }) => {

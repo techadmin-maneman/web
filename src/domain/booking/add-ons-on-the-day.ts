@@ -7,7 +7,7 @@
 import { statusIn, VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { ADD_ON_VISITS } from "../../policy/add-ons.ts";
-import { addOnPriceOnVisit } from "../money/discount-code-uses.ts";
+import { addOnPriceUnder, codeAsRead, codeOnVisit } from "../money/discount-code-uses.ts";
 import { addOnGrowsVisitStatement } from "../visits/add-on-grows-visit.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
@@ -141,15 +141,12 @@ async function offeredOnTheVisit(db: D1Database, asked: Asked) {
   ]);
   const taken = new Set(onIt.map((row) => row.add_on));
   const row = { ...visit, id: asked.jobId };
-  const priced = await Promise.all(
-    offered
-      .filter((addOn) => !taken.has(addOn.code))
-      .map(async (addOn) => ({
-        ...addOn,
-        price: await addOnPriceOnVisit(db, { id: row.id, withCredit: row.use_credit === 1 }, addOn.price),
-      })),
-  );
-  return { visit: row, offered: priced };
+  const withCredit = row.use_credit === 1;
+  const code = withCredit ? null : await codeOnVisit(db, row.id);
+  const priced = offered
+    .filter((addOn) => !taken.has(addOn.code))
+    .map((addOn) => ({ ...addOn, listed: addOn.price, price: addOnPriceUnder(code, withCredit, addOn.price) }));
+  return { visit: row, offered: priced, useId: code?.useId ?? null };
 }
 
 /**
@@ -220,16 +217,30 @@ export async function addOnTheDay(
   const at = now.toISOString();
   const late = !(await roomFromNow(db, found.visit, asked, minutesLeft(found.visit, now) + addOn.minutes));
   const { amount, amount_ex_gst: exGst, gst_percent: gst } = addOn.price;
+  const listed = [addOn.listed.amount, addOn.listed.amount_ex_gst] as const;
+  // Written only while the visit's code is the one it was priced under: one entered or taken off meanwhile changes it.
   await db.batch([
     db
       .prepare(
         `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
-           gst_percent, late)
-         SELECT a.id, ?2, ?3, 'visit', ?5, ?6, ?7, ?8, ?9 FROM appointments a
-         WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY}
+           gst_percent, late, listed_amount, listed_amount_ex_gst, code_use_id)
+         SELECT a.id, ?2, ?3, 'visit', ?5, ?6, ?7, ?8, ?9, ?11, ?12, ?10 FROM appointments a
+         WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY} AND ${codeAsRead("?1", "?10")}
          ON CONFLICT (appointment_id, add_on) DO NOTHING`,
       )
-      .bind(jobId, asked.code, at, technicianId, addOn.minutes, amount, exGst, gst, late ? 1 : 0),
+      .bind(
+        jobId,
+        asked.code,
+        at,
+        technicianId,
+        addOn.minutes,
+        amount,
+        exGst,
+        gst,
+        late ? 1 : 0,
+        found.useId,
+        ...listed,
+      ),
     addOnGrowsVisitStatement(db, { visitId: jobId, addOn: asked.code, at, minutes: addOn.minutes }),
     ...visitUpkeep(db, { visits: [jobId] }, at),
   ]);

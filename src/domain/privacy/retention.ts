@@ -146,6 +146,13 @@ export async function dropExpired(db: D1Database, now: Date): Promise<number> {
     db
       .prepare(`DELETE FROM chat_messages WHERE conversation_id IN (${STRANGER_CHATS})`)
       .bind(before(STRANGER_CHAT_MONTHS), PURGED_PER_RUN),
+    // The number or account it came from, kept on its tasks that left the board, goes with it.
+    db
+      .prepare(
+        `UPDATE task_exits SET subject = NULL, reason = NULL, facts = NULL
+         WHERE task_group IN ('unanswered_chat', 'lead_chat') AND subject_id IN (${STRANGER_CHATS})`,
+      )
+      .bind(before(STRANGER_CHAT_MONTHS), PURGED_PER_RUN),
     db
       .prepare(`DELETE FROM conversations WHERE id IN (${STRANGER_CHATS})`)
       .bind(before(STRANGER_CHAT_MONTHS), PURGED_PER_RUN),

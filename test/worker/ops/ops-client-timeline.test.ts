@@ -18,7 +18,7 @@ import {
   aTechnician,
   aVisit,
 } from "../fixtures/index.ts";
-import { writeRow } from "../fixtures/rows.ts";
+import { writeRow, type RowOf } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { MOBILE, OTHER, person, PERSON, UNKNOWN } from "./ops-clients-fixtures.ts";
 import { enforce, holdRole, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
@@ -241,6 +241,73 @@ describe("GET /api/clients/{id}/timeline", () => {
       ["opened", "staff_task_customer_care", "Call about the lifted edge"],
       ["closed", "address_to_confirm", null],
       ["opened", "address_to_confirm", null],
+    ]);
+  });
+
+  it("says how each task closed and who cleared it, and neither for one that left before that was kept", async () => {
+    const visit = await aVisit({ person_id: PERSON, first_seen_at: "2026-08-01T05:00:00.000Z" });
+    const imran = await aTechnician({ name: "Imran Khan" });
+    const exit = (id: string, group: string, subject: string, change: RowOf<"task_exits">) =>
+      writeRow(
+        "task_exits",
+        { id, task_group: group, subject_id: subject, episode: "", person_id: PERSON, how: "other", closed_at: "" },
+        change,
+      );
+    const subject = visit.id ?? "";
+    await span("s1", "address_to_confirm", subject, "2026-09-01T05:00:00.000Z", "2026-09-02T05:00:00.000Z");
+    await exit("e1", "address_to_confirm", subject, {
+      ...{ how: "closed", reason: "Wrong number", closed_by: NEHA, closed_at: "2026-09-02T05:00:00.000Z" },
+    });
+    // The same task again later: the earlier exit is not this one's.
+    await span("s2", "address_to_confirm", subject, "2026-09-05T05:00:00.000Z", "2026-09-06T05:00:00.000Z");
+    await span("s3", "upi_due", subject, "2026-09-07T05:00:00.000Z", "2026-09-08T05:00:00.000Z");
+    await exit("e3", "upi_due", subject, {
+      how: "payment_recorded",
+      closed_by: "client",
+      closed_at: "2026-09-08T05:00:00.000Z",
+    });
+    await span("s4", "visit_left_open", subject, "2026-09-09T05:00:00.000Z", "2026-09-10T05:00:00.000Z");
+    await exit("e4", "visit_left_open", subject, {
+      ...{ how: "visit_done", closed_by: `technician:${imran.id ?? ""}`, closed_at: "2026-09-10T05:00:00.000Z" },
+    });
+    await span("s5", "recall_call", PERSON, "2026-09-11T05:00:00.000Z", "2026-09-12T05:00:00.000Z");
+    await exit("e5", "recall_call", PERSON, { how: "lapsed", closed_at: "2026-09-11T06:00:00.000Z" });
+    await run(
+      `INSERT INTO grievances (id, person_id, text, state, resolved_by, resolved_at, created_at)
+       VALUES ('g', ?1, 'The edge shows.', 'resolved', ?2, '2026-09-14T05:00:00.000Z', '2026-09-13T05:00:00.000Z')`,
+      ...[PERSON, NEHA],
+    );
+    await exit("e6", "grievance", "g", { closed_by: NEHA, closed_at: "2026-09-14T05:00:00.000Z" });
+    const closed = (await of("task")).filter((line) => line.event === "closed");
+    expect(closed.map(({ group, how, reason, by }) => [group, how, reason, by])).toEqual([
+      ["grievance", "other", null, { side: "staff", name: NEHA }],
+      ["recall_call", "lapsed", null, { side: "nobody", name: null }],
+      ["visit_left_open", "visit_done", null, { side: "technician", name: "Imran Khan" }],
+      ["upi_due", "payment_recorded", null, { side: "client", name: null }],
+      ["address_to_confirm", null, null, { side: "nobody", name: null }],
+      ["address_to_confirm", "closed", "Wrong number", { side: "staff", name: NEHA }],
+    ]);
+    // An opened line says neither.
+    expect((await of("task")).filter((line) => line.event === "opened").every((line) => line.how === null)).toBe(true);
+  });
+
+  it("gives an older close with no exit of its own neither how nor who, not a later close's", async () => {
+    const visit = await aVisit({ person_id: PERSON, first_seen_at: "2026-08-01T05:00:00.000Z" });
+    const subject = visit.id ?? "";
+    await span("s1", "address_to_confirm", subject, "2026-09-01T05:00:00.000Z", "2026-09-02T05:00:00.000Z");
+    await span("s2", "address_to_confirm", subject, "2026-09-05T05:00:00.000Z", "2026-09-06T05:00:00.000Z");
+    await writeRow(
+      "task_exits",
+      {
+        ...{ id: "e2", task_group: "address_to_confirm", subject_id: subject, episode: "", person_id: PERSON },
+        ...{ how: "closed", reason: "Wrong number", closed_by: NEHA, closed_at: "2026-09-06T05:00:00.000Z" },
+      },
+      {},
+    );
+    const closed = (await of("task")).filter((line) => line.event === "closed");
+    expect(closed.map(({ at, how, by }) => [at, how, by])).toEqual([
+      ["2026-09-06T05:00:00.000Z", "closed", { side: "staff", name: NEHA }],
+      ["2026-09-02T05:00:00.000Z", null, { side: "nobody", name: null }],
     ]);
   });
 

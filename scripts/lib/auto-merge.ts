@@ -63,6 +63,8 @@ export const SENSITIVE_PATHS = [
   "src/policy/referral-reward",
   "src/policy/pay-by-link",
   "src/config/gst",
+  // Which payments and refunds count as money held or given back, for every query that asks
+  "src/config/statuses",
   "src/routes/ops/credits",
   "src/routes/ops/visits",
   "src/routes/ops/held-bookings",
@@ -82,6 +84,8 @@ export const SENSITIVE_PATHS = [
   "src/routes/client/add-ons",
   "src/routes/ops/services.add-ons",
   "src/domain/booking/add-on",
+  "src/domain/visits/add-on-grows-visit",
+  "src/policy/add-ons",
   // A one visit's hair system approved and paid for in the client's app before the fit, the fit waiting on it, and
   // the card that says so (docs/decisions/0358-the-fit-is-paid-before-it-starts.md)
   "src/routes/tech/jobs.fit-approval",

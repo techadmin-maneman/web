@@ -43,7 +43,7 @@ import { permits, reachOf } from "../../http/staff-access.ts";
 import { placesWithin } from "../../domain/inventory/stock-places.ts";
 import { narrowedTo } from "../../policy/access.ts";
 import { CityAsked } from "../schemas/city.ts";
-import { groupsSeenBy, readTheBoard, splitLapsed } from "../../http/task-board.ts";
+import { groupsSeenBy, readTheBoard, recordHandExit, splitLapsed } from "../../http/task-board.ts";
 import { taskNeed } from "../../policy/console-routes.ts";
 import { OwnerSchema, TASKS_SHOWN, TasksSchema } from "./tasks.schemas.ts";
 
@@ -317,7 +317,8 @@ function registerClose(app: App): void {
     const staff = staffMemberOf(c);
     if (staff === null) return noMemberOfStaff(c);
     if (faultMisplaced(key, failure)) return refuse(c, "invalid_request", ["failure_reason"]);
-    if ((await taskOnTheBoard(c, key)) === null) return refuse(c, "not_found");
+    const task = await taskOnTheBoard(c, key);
+    if (task === null) return refuse(c, "not_found");
 
     const now = c.var.deps.now();
     const refused = await faultRefused(key, failure, c.env.DB, { actor: staff, requestId, now });
@@ -336,6 +337,7 @@ function registerClose(app: App): void {
         detail: { group: key.group },
       },
     });
+    await recordHandExit(c, task, { how: "closed", by: staff.id, at: now, reason });
     return c.body(null, 204);
   });
 }

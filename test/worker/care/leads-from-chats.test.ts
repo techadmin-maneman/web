@@ -131,6 +131,53 @@ describe("a first message", () => {
     expect(await sweep(later(15))).toBe(1);
     expect(await writerOf()).toMatchObject({ name: "", created_at: NOW.toISOString() });
   });
+
+  it("is kept and answered where whose tasks it clears cannot be read, the exits left to the night's look", async () => {
+    const logs = captureLogs();
+    const failing = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "prepare") {
+          const value: unknown = Reflect.get(db, key);
+          return typeof value === "function" ? (value.bind(db) as unknown) : value;
+        }
+        return (sql: string) => {
+          if (sql.includes("SELECT wc.person_id FROM conversations wc")) throw new Error("D1 is away");
+          return db.prepare(sql);
+        };
+      },
+    });
+    expect((await writes("Hello", { name: "Rohit", db: failing })).status).toBe(204);
+    expect(await rows("SELECT text FROM chat_messages")).toEqual([{ text: "Hello" }]);
+    expect(await writerOf()).toMatchObject({ name: "Rohit" });
+    expect(logs.lines()).toContainEqual(
+      expect.objectContaining({ event: "task_exits_not_written", how: "wrote_back", error: "Error" }),
+    );
+  });
+
+  it("reads the board only where it can clear a task: not one after another from a lead we never wrote to", async () => {
+    let boards = 0;
+    const counting = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "prepare") {
+          const value: unknown = Reflect.get(db, key);
+          return typeof value === "function" ? (value.bind(db) as unknown) : value;
+        }
+        return (sql: string) => {
+          if (sql.includes(`'lead_to_contact' AS "group"`)) boards += 1;
+          return db.prepare(sql);
+        };
+      },
+    });
+    for (const [minutes, text] of ["Hello", "Anyone there?", "Hello?"].entries())
+      expect((await writes(text, { at: later(minutes), db: counting })).status).toBe(204);
+    expect(boards).toBe(0);
+
+    await writes("STOP", { at: later(5), db: counting });
+    expect(boards).toBeGreaterThan(0);
+    boards = 0;
+    await writes("STOP", { at: later(6), db: counting });
+    expect(boards).toBe(0);
+  });
 });
 
 describe("the cron", () => {

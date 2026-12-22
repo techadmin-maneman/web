@@ -24,6 +24,7 @@ describe("the areas", () => {
     expect(own.sort()).toEqual(
       [
         "GET /api/tasks",
+        "GET /api/tasks/done",
         "PUT /api/tasks/{group}/{id}/owner",
         "POST /api/tasks",
         "POST /api/tasks/staff/{id}/done",
@@ -64,6 +65,13 @@ describe("the areas", () => {
       expect(alertDepartment(kind)).toBe("operations");
     expect(alertArea("refund_failed")).toBe("money");
     expect(alertArea("a_kind_no_list_names")).toBe("settings_system");
+  });
+
+  // Marking one done clears the refusal kept on its record, which Money and Supply chain read, so it is theirs.
+  it("give Books' word on a kept charge to Money, and on a receipt's bill or a claim's credit to Supply chain", () => {
+    for (const kind of ["books_kept_refused", "books_kept_failed"]) expect(alertArea(kind)).toBe("money");
+    for (const kind of ["books_bill_refused", "books_bill_failed", "books_credit_refused", "books_credit_failed"])
+      expect(alertArea(kind)).toBe("supply_chain");
   });
 
   it("give every group of tasks an area", () => {
