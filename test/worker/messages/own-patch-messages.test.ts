@@ -201,7 +201,7 @@ describe("the nudge", () => {
     expect(await nudges(3)).toEqual([]);
   });
 
-  it("is recorded as not sent to one at it who asked meanwhile not to be contacted, and was never marked lost", async () => {
+  it("is held for one at it who asked meanwhile not to be contacted, and goes that evening once they agree again", async () => {
     await nudges(3);
     // At the nudge with their city's hour still to come.
     await env.DB.batch([
@@ -214,10 +214,12 @@ describe("the nudge", () => {
       ).bind(PERSON, NOW.toISOString()),
       env.DB.prepare("UPDATE people SET contactable = 0 WHERE id = ?1").bind(PERSON),
     ]);
-    await nudges(3);
-    const nudged = "SELECT result FROM flow_steps_done WHERE step = 'nudge'";
-    expect(await env.DB.prepare(nudged).first("result")).toBe("not_sent");
+    expect(await nudges(3)).toEqual([]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM flow_steps_done").first("n")).toBe(0);
     expect(await compose("own_patch_nudge")).toEqual({ skip: "no consent to WhatsApp launches" });
+    // Agreeing makes them contactable again.
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(PERSON).run();
+    expect(await nudges(3)).toHaveLength(1);
   });
 
   it("goes in the place of the nudges to book a fit", async () => {

@@ -92,8 +92,8 @@ export interface Held {
 
 /**
  * A message. Its row is written without consent or a number too, and the consumer skips it: the client's app is told by
- * that row, and what is once a client counts it. One who asked not to be contacted is still told of their visits, and not
- * sent the nudge about a patch of their own.
+ * that row, and what is once a client counts it. One who asked not to be contacted is still told of their visits; the
+ * messages they are not sent say so in their own flow.
  */
 export function messageStep(db: D1Database, held: Held = {}): StepKind {
   const { reviewLink = GOOGLE_REVIEW_LINK } = held;
@@ -107,7 +107,6 @@ export function messageStep(db: D1Database, held: Held = {}): StepKind {
       if (step.goes !== "any_time" && !reach.hourCame) return "held";
       if (template === "review_request_v1" && reviewLink === null) return "held";
       if (isHeldForApproval(template) && (await awaiting()).has(template)) return "held";
-      if (template === "own_patch_nudge_v1" && reach.askedNot) return "not";
       const agreed = UNDER_LAUNCHES.has(TIMED_KINDS[template]) ? reach.agreedToLaunches : reach.agreedToVisits;
       return agreed && reach.hasNumber && !reach.erased ? "goes" : "not";
     },
