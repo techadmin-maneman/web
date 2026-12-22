@@ -103,7 +103,7 @@ export function PurchasingScreen() {
   const access = useAccess();
   const current = loaded.state === "loaded" ? loaded.value : null;
   const mayReadClaims = access.mayCall("GET /api/supplier-claims");
-  const [claims] = useLoad<SupplierClaims>(mayReadClaims ? loadClaims : unread);
+  const [claims, retryClaims, setClaims] = useLoad<SupplierClaims>(mayReadClaims ? loadClaims : unread);
   const nothingYet = current?.orders.length === 0 && claims.state !== "failed" && listedIn(claims) === 0;
   const { show, nth, turnTo } = useShowAsked();
   const view: View = show === "claims" && mayReadClaims && !nothingYet ? "claims" : "orders";
@@ -169,7 +169,7 @@ export function PurchasingScreen() {
               </DrawerButton>
             </PageActions>
           )}
-          {view === "claims" && <Claims orders={current} />}
+          {view === "claims" && <Claims orders={current} loaded={claims} onRetry={retryClaims} onChanged={setClaims} />}
         </div>
       )}
     </>

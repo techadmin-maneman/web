@@ -7,11 +7,9 @@ import { states } from "@maneman/ui/words";
 import type { Loaded } from "@maneman/ui/useLoad";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { useAccess } from "../lib/access.ts";
-import { isAwaited, isLate } from "./open-orders.ts";
+import { isAwaited, isLate, isOpenClaim } from "./open-orders.ts";
 import { showPath, type Show } from "./order-show.ts";
 import type { Order, SupplierClaims } from "./types.ts";
-
-const isOpenClaim = ({ state }: SupplierClaims["claims"][number]) => state === "drafted" || state === "sent";
 
 function Figure({ show, count, note = "" }: { readonly show: Show; readonly count: number; readonly note?: string }) {
   return (

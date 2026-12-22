@@ -421,6 +421,41 @@ test("draws the claims' total whole on a narrow phone, its long name on two line
   expect(past).toBeLessThanOrEqual(0);
 });
 
+test("lists the claims and the returned hair patches as rows on a phone, each opening or settled from its own", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const credited = {
+    ...CLAIM,
+    id: "cl-2",
+    number: 2,
+    state: "accepted" as const,
+    outcome: "credit" as const,
+    credit_amount: 400,
+    books: "refused" as const,
+  };
+  await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [credited, CLAIM] }) });
+  const claims = page.getByRole("region", { name: copy.claims.title, exact: true });
+  const row = (number: string) => claims.getByRole("listitem").filter({ hasText: number });
+  // Its status stands alone at the end; what Books says is among the rest.
+  await expect(row("CL-0002").getByText(copy.claims.outcomes.credit, { exact: true })).toBeVisible();
+  await expect(row("CL-0002")).toContainText(`${copy.claims.reasons.damaged} · ${booksStatus.refused} · USD 4.00`);
+  await expect(row("CL-0001")).toContainText(
+    `Lumina Hair Co · Solvent × 2 · ${copy.claims.reasons.damaged} · USD 5.00`,
+  );
+  await expect(claims.locator("tfoot")).toContainText("USD 9.00");
+  await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  await claimDrawer(page, 1).getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(claims.getByRole("button", { name: copy.claims.open("CL-0001") })).toBeFocused();
+
+  const piece = page.getByRole("region", { name: copy.returns.title, exact: true }).getByRole("listitem");
+  await expect(piece).toContainText(PIECE.handed_in_to);
+  await expect(piece).toContainText(copy.returns.until("Sun 20 Dec"));
+  await expect(piece.getByRole("button", { name: copy.returns.claimLabel(PIECE.piece_code) })).toBeVisible();
+  await piece.getByRole("button", { name: copy.returns.writeOffLabel(PIECE.piece_code) }).click();
+  await expect(page.getByRole("dialog", { name: copy.returns.writeOffLabel(PIECE.piece_code) })).toBeVisible();
+});
+
 test("gives no total of claims cut short, and says how many are shown", async ({ page }) => {
   await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, more: true }) });
   const claims = page.getByRole("region", { name: copy.claims.title });

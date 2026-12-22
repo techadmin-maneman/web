@@ -5,17 +5,18 @@ import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { TextButton, TextLink } from "@maneman/ui/TextLink";
 import { EmptyState } from "@maneman/ui/EmptyState";
+import { ViewRows } from "@maneman/ui/ListRow";
 import { Note } from "@maneman/ui/Note";
 import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
-import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
+import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { useLoad } from "@maneman/ui/useLoad";
+import { useLoad, type Loaded } from "@maneman/ui/useLoad";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { indiaDate } from "@maneman/web-kit/dates";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
-import { inCurrency } from "@maneman/web-kit/money";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { inCurrency, inCurrencyWhole } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { firstShown } from "@maneman/ui/words";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -24,6 +25,7 @@ import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { goOnFrom } from "../lib/go-on-from.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
 import { ClaimSteps, type ClaimAnswer } from "./ClaimSteps.tsx";
 import { ReturnedPieces } from "./ReturnedPieces.tsx";
@@ -32,6 +34,7 @@ import { Refusal } from "@maneman/ui/Refusal";
 import styles from "./purchasing.module.css";
 import { classes } from "@maneman/ui/classes";
 import { RowHead } from "@maneman/ui/RowHead";
+import { isOpenClaim } from "./open-orders.ts";
 import { showPath } from "./order-show.ts";
 import { purchasingApi } from "./purchasing-api.ts";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
@@ -49,8 +52,6 @@ const REASON = "second";
 
 /** And on the narrowest table, the supplier beneath the claim. */
 const SUPPLIER = "third";
-
-const loadClaims = () => purchasingApi.claims();
 
 /** How a link to one claim names it: "/purchasing#claim-…". */
 const CLAIM_ROW = rowId("claim", "");
@@ -170,6 +171,16 @@ function ClaimRow(props: { claim: Claim; supplier: string; onOpen: (id: string) 
   );
 }
 
+/** A phone's line for a claim: who it is on, what for and why, where Books stands with its credit, and its worth. */
+const metaOf = (claim: Claim, supplier: string): string =>
+  dotted(
+    supplier,
+    copy.claims.item(claim.name, claim.quantity, claim.piece_code),
+    copy.claims.reasons[claim.reason],
+    claim.books === "none" ? null : booksOf(claim),
+    inCurrencyWhole(worthOf(claim), claim.currency),
+  );
+
 function ClaimsTable({
   claims,
   supplierOf,
@@ -182,11 +193,45 @@ function ClaimsTable({
   const view = useTableView(claims.claims, columnsFor(supplierOf), {
     search: (claim) => `${copy.claims.number(claim.number)} ${claim.name} ${claim.piece_code ?? ""}`,
   });
+  const phone = useIsPhone();
   if (claims.claims.length === 0) return <EmptyState look="panel" line={copy.claims.none} />;
-  return (
+  const totalLabel = leavesSomeOut(view.matched, isOn) ? copy.claims.totalOn : undefined;
+  const top = (
     <>
       {claims.more && <Note>{firstShown(claims.claims.length)}</Note>}
       <Narrowing view={view} label={copy.claims.find} />
+    </>
+  );
+  if (phone) {
+    return (
+      <>
+        {top}
+        <ViewRows
+          rows={view.shown}
+          label={copy.claims.title}
+          row={(claim) => ({
+            key: claim.id,
+            // As the table's button: a link to the claim, and its drawer closing, put the keyboard here.
+            id: rowId("claim", claim.id),
+            title: copy.claims.number(claim.number),
+            meta: metaOf(claim, supplierOf(claim.supplier_id)),
+            end: standingOf(claim),
+            endTone: isOpenClaim(claim) ? "attention" : "muted",
+            label: copy.claims.open(copy.claims.number(claim.number)),
+            onClick: () => {
+              onOpen(claim.id);
+            },
+          })}
+        />
+        {/* Of the whole list only: a total of one cut short would leave the rest out. */}
+        {!claims.more && <ListTotal view={view} label={totalLabel} />}
+        <TableEnd view={view} />
+      </>
+    );
+  }
+  return (
+    <>
+      {top}
       <TableScroll labelledBy="claims">
         <Table className={styles.claims}>
           <thead>
@@ -199,10 +244,7 @@ function ClaimsTable({
               <ClaimRow key={claim.id} claim={claim} supplier={supplierOf(claim.supplier_id)} onOpen={onOpen} />
             ))}
           </tbody>
-          {/* Of the whole list only: a total of one cut short would leave the rest out. */}
-          {!claims.more && (
-            <TableTotal view={view} label={leavesSomeOut(view.matched, isOn) ? copy.claims.totalOn : undefined} />
-          )}
+          {!claims.more && <TableTotal view={view} label={totalLabel} />}
         </Table>
       </TableScroll>
       <TableEnd view={view} />
@@ -219,8 +261,14 @@ function OlderClaim({ id, children }: { id: string; children: (claim: Claim) => 
   return claim === undefined ? null : children(claim);
 }
 
-export function Claims({ orders }: { orders: Orders }) {
-  const [loaded, retry, setClaims] = useLoad(loadClaims);
+/** The claims as the page read them, once for the figures over the lists and for these. */
+export function Claims(props: {
+  readonly orders: Orders;
+  readonly loaded: Loaded<SupplierClaims>;
+  readonly onRetry: () => void;
+  readonly onChanged: (claims: SupplierClaims) => void;
+}) {
+  const { orders, loaded } = props;
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -229,7 +277,7 @@ export function Claims({ orders }: { orders: Orders }) {
   const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
   const answered = (answer: ClaimAnswer, words: string) => {
     if (answer.ok) {
-      setClaims(answer.body);
+      props.onChanged(answer.body);
       say(words);
       setFailure(null);
     } else setFailure({ code: answer.code, fields: answer.fields });
@@ -245,7 +293,7 @@ export function Claims({ orders }: { orders: Orders }) {
     window.history.replaceState(window.history.state, "", showPath("claims"));
   }, [loadedClaims, target, setOpen]);
   if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={props.onRetry} requestId={loaded.requestId} />;
   if (current === null) return null;
   // Back to the claim's row as its drawer closes; to the list's title for one the list leaves out.
   const close = () => {

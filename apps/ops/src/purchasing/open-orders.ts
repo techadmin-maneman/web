@@ -1,8 +1,8 @@
-// Which purchase orders are still open, and which of those are late, as Purchasing and the Suppliers list both say it.
+// Which purchase orders and claims are still open, and which orders are late, as Purchasing and the Suppliers list say it.
 
 import { apiNow } from "@maneman/web-kit/clock";
 import { todayInIndia } from "@maneman/web-kit/dates";
-import type { Order } from "./types.ts";
+import type { Claim, Order } from "./types.ts";
 
 type State = Order["state"];
 
@@ -14,6 +14,9 @@ export const isOpen = (order: Order): boolean => !SETTLED.has(order.state);
 
 /** Whether an order is with its supplier, some or all of it still to come. */
 export const isAwaited = (order: Order): boolean => AWAITED.has(order.state);
+
+/** Whether a claim still waits on a step: drafted, or sent and not yet answered. */
+export const isOpenClaim = ({ state }: Claim): boolean => state === "drafted" || state === "sent";
 
 /** Whether an order with its supplier is past the day it was expected: one not sent yet is never late. */
 export const isLate = (order: Order): boolean =>
