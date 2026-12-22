@@ -28,6 +28,7 @@ import { useSaid } from "../lib/said.ts";
 import { countsApi } from "./counts-api.ts";
 
 export type CountTasks = Success<paths["/api/count-tasks"]["get"]>;
+export type CountTask = CountTasks["tasks"][number];
 type Item = CountTasks["classes"][number];
 type CountClass = Item["count_class"];
 

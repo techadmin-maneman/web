@@ -21,11 +21,9 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import type { RefObject } from "react";
 import { counts as copy } from "../content/counts.ts";
 import { useIsPhone } from "../lib/media.ts";
-import type { CountTasks } from "./CountClasses.tsx";
-import { whatOf } from "./CountTask.tsx";
+import type { CountTask, CountTasks } from "./CountClasses.tsx";
+import { headingOf, whatOf } from "./CountTask.tsx";
 import styles from "./counts.module.css";
-
-type CountTask = CountTasks["tasks"][number];
 
 export type Chip = keyof typeof copy.chips;
 
@@ -55,7 +53,7 @@ const latestFirst = (a: CountTask, b: CountTask): number => b.due_on.localeCompa
 const isOverdue = (task: CountTask): boolean => task.state !== "done" && task.due_on < todayInIndia(apiNow());
 const dueWords = (task: CountTask): string =>
   isOverdue(task) ? copy.overdue(plainDate(task.due_on)) : plainDate(task.due_on);
-const openWords = (task: CountTask): string => `${copy.act[task.state]} · ${copy.heading(task.place, whatOf(task))}`;
+const openWords = (task: CountTask): string => `${copy.act[task.state]} · ${headingOf(task)}`;
 
 const [placeHead, whatHead, dueHead, statusHead] = copy.columns;
 

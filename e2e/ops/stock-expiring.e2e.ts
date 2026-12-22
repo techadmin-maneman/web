@@ -70,13 +70,46 @@ test("sends a lot from its row, that lot and no other, from the place it is at",
   await expect(drawer.getByLabel(stock.record.consumable)).toHaveValue("solvent");
   await expect(drawer.getByLabel(stock.record.from, { exact: true })).toHaveValue(IMRAN);
   await expect(drawer.getByLabel(stock.record.to, { exact: true })).toHaveValue("central");
+  await expect(drawer.getByLabel(stock.record.lostLot)).toHaveValue("lot-2");
   await drawer.getByLabel(bottles).fill("1");
   await drawer.getByLabel(loose).fill("50");
   await drawer.getByRole("button", { name: stock.record.check }).click();
+  const check = drawer.getByRole("group", { name: review.title });
+  await expect(check.getByText(stock.confirm.lot("SV-0930", "1 bottle + 50 ml", "0 bottles"))).toBeVisible();
   const sent = posted(page, "/api/stock/transfers");
   await drawer.getByRole("button", { name: review.send }).click();
   const move = { consumable_code: "solvent", quantity: 150, from: IMRAN, to: "central", lot_id: "lot-2" };
   expect((await sent).postDataJSON()).toEqual(move);
+});
+
+test("moves the lot chosen in the drawer, from a place that holds one, and names it in the review", async ({
+  page,
+}) => {
+  await openExpiring(page, { "POST /api/stock/transfers": fails(400, "invalid_request", ["quantity.lot"]) });
+  await page.getByRole("button", { name: stock.record.title }).click();
+  const drawer = drawerOf(page);
+  await drawer.getByLabel(stock.record.kinds.transfer).check();
+  await drawer.getByLabel(stock.record.consumable).selectOption({ label: "Tape strips" });
+  const from = drawer.getByLabel(stock.record.from, { exact: true });
+  const lot = drawer.getByLabel(stock.record.lostLot);
+  await from.selectOption({ label: "Imran Qureshi" });
+  await expect(lot).toHaveCount(0);
+  await from.selectOption({ label: "National warehouse" });
+  await expect(lot).toHaveValue("");
+  await drawer.getByLabel(stock.record.to, { exact: true }).selectOption({ label: "Imran Qureshi" });
+  await lot.selectOption("lot-3");
+  await drawer.getByLabel(stock.record.inUnit(stock.record.quantity, "strips")).fill("10");
+  await drawer.getByRole("button", { name: stock.record.check }).click();
+  const check = drawer.getByRole("group", { name: review.title });
+  await expect(check.getByText(stock.confirm.lot("TS-0910", "40 strips", "30 strips"))).toBeVisible();
+  const sent = posted(page, "/api/stock/transfers");
+  await check.getByRole("button", { name: review.send }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ from: "central", quantity: 10, lot_id: "lot-3" });
+  // Refused, it keeps the lot, and says why beneath the amount.
+  await expect(drawer.getByLabel(stock.record.inUnit(stock.record.quantity, "strips"))).toHaveAccessibleDescription(
+    stock.errors.lot,
+  );
+  await expect(lot).toHaveValue("lot-3");
 });
 
 test("lets go of the lot while the place written off at is another", async ({ page }) => {

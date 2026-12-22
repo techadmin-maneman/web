@@ -124,6 +124,7 @@ export const stock = {
     // What the movement does to each place, the old beside the new.
     line: (place: string, was: string, now: string) => keptWhole(`${place}: ${was} → ${now}`),
     below: (place: string) => keptWhole(`${place} would go below zero.`),
+    lot: (lot: string, was: string, now: string) => keptWhole(`Lot ${lot}: ${was} → ${now}`),
     onItsWay: (place: string) => keptWhole(`${place}: arrives once scanned in`),
     same: "Matches what’s held. Records the count only.",
   },

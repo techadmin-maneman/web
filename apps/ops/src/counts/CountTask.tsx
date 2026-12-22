@@ -359,13 +359,20 @@ function Step({ task, titleId, onSend, onAnswer }: StepProps & { readonly titleI
 /** What a task counts: its one item, or its class. */
 export const whatOf = (task: Task["task"]): string => task.item?.name ?? copy.classItems[task.count_class];
 
+/** A count by name: where, and what is counted there. */
+export const headingOf = (task: Task["task"]): string => copy.heading(task.place, whatOf(task));
+
+/** A count's drawer, named for it from the start: it loads, or says it couldn't, inside. */
 export function CountTaskPanel({
   id,
+  heading,
   panelId,
   onChanged,
   onClose,
 }: {
   id: string;
+  /** The count's name, as the list or the count just started gives it, until its own is loaded. */
+  heading: string;
   panelId: string;
   onChanged: () => void;
   onClose: () => void;
@@ -386,10 +393,16 @@ export function CountTaskPanel({
     onChanged();
   };
   if (current === null) {
-    return loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />;
+    return (
+      <FormDrawer title={heading} titleId={titleId} onClose={onClose}>
+        <div id={panelId}>
+          {loaded.state === "failed" ? <PanelFailed onRetry={retry} requestId={loaded.requestId} /> : <PanelLoading />}
+        </div>
+      </FormDrawer>
+    );
   }
   return (
-    <FormDrawer title={copy.heading(current.task.place, whatOf(current.task))} titleId={titleId} onClose={onClose}>
+    <FormDrawer title={headingOf(current.task)} titleId={titleId} onClose={onClose}>
       <div id={panelId}>
         <Step
           task={current}

@@ -18,7 +18,7 @@ export function stockBoxes(kind: string, scanned: boolean, lots: boolean): strin
     ...(kind === "count" ? ["counted"] : []),
     ...(kind !== "count" && !scanned ? ["quantity"] : []),
     ...(kind === "delivery" || kind === "count" ? ["lot_code", "expires_on"] : []),
-    ...(kind === "write_off" && lots ? ["lot_id"] : []),
+    ...(lots ? ["lot_id"] : []),
   ];
 }
 
