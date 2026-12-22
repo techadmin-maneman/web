@@ -74,11 +74,15 @@ export async function closeTask(
 }
 
 /**
- * A task closed by a call logged with its client, and its audit entry, for the call's batch. In place of an earlier
- * closing: a client's recall call is theirs by name, so a later recall opens it again. No reason is kept, as what was
- * said is the call's own note.
+ * A task closed by a call logged with its client, and its audit entry, for the call's batch. In place of a closing from
+ * before the task: a client's recall call is theirs by name, so a later recall opens it again. One closed since the
+ * board was read keeps that closing. No reason is kept, as what was said is the call's own note.
  */
-export function closedByCallStatements(db: D1Database, task: TaskKey, written: Written): D1PreparedStatement[] {
+export function closedByCallStatements(
+  db: D1Database,
+  task: TaskKey & { readonly since: string },
+  written: Written,
+): D1PreparedStatement[] {
   const id = crypto.randomUUID();
   const { actor, requestId, now } = written;
   const entry = {
@@ -95,9 +99,10 @@ export function closedByCallStatements(db: D1Database, task: TaskKey, written: W
       .prepare(
         `INSERT INTO task_closures (id, task_group, subject_id, reason, closed_by, closed_at)
          VALUES (?1, ?2, ?3, NULL, ?4, ?5) ON CONFLICT (task_group, subject_id) DO UPDATE SET id = excluded.id,
-           reason = NULL, closed_by = excluded.closed_by, closed_at = excluded.closed_at`,
+           reason = NULL, closed_by = excluded.closed_by, closed_at = excluded.closed_at
+         WHERE task_closures.closed_at < ?6`,
       )
-      .bind(id, task.group, task.id, actor.id, now.toISOString()),
+      .bind(id, task.group, task.id, actor.id, now.toISOString(), task.since),
     auditStatementIfWritten(db, entry, now, { table: "task_closures", id }),
   ];
 }
