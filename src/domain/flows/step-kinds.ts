@@ -40,7 +40,7 @@ export const messageKindOf = (step: Pick<Action, "template">): MessageKind | nul
   isTimed(step.template) ? TIMED_KINDS[step.template] : null;
 
 /** Whether and how a person can be reached now, asked before every step that reaches one. */
-export interface Reach {
+interface Reach {
   readonly erased: boolean;
   readonly hasNumber: boolean;
   readonly askedNot: boolean;
@@ -52,10 +52,10 @@ export interface Reach {
 }
 
 /** Whether a step goes now, is looked at again at the next pass, or is let go. */
-export type Answer = "goes" | "held" | "not";
+type Answer = "goes" | "held" | "not";
 
 /** What a step came to at once, with the message it writes; or that it waits for a result, by the step's `longest`. */
-export type Started = { readonly result: string; readonly message: MessageKind | null } | "waits";
+type Started = { readonly result: string; readonly message: MessageKind | null } | "waits";
 
 export interface StepKind {
   readonly ask: (step: Action, reach: Reach) => Answer | Promise<Answer>;

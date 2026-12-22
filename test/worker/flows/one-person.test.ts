@@ -1,6 +1,6 @@
 // A client halfway through a flow (docs/decisions/0439-the-flow-engine.md) who is merged, changes number or is erased as
-// staff do it: a run follows the person, so what is still to come goes once, to whoever they are now, or to nobody. They
-// were fitted on 19 September 2026, so their check-ins are due on 21 September and 10 October. Everyone is made up.
+// staff do it: a run follows the person, so what is still to come goes once, to whoever they are now, or to nobody. Their
+// check-ins are due 2 and 21 days after their fit. Everyone is made up.
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { aConsent, aTechnician, aVisit } from "../fixtures/index.ts";

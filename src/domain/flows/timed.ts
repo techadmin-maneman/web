@@ -17,7 +17,7 @@ export type TimedFigures = Pick<
 >;
 
 /** The number a link stands at, from the figures a job has read; null for a setting no timed flow links to. */
-export function figuresOf(given: TimedFigures): ValueOf {
+function figuresOf(given: TimedFigures): ValueOf {
   const figures = new Map<string, number | Readonly<Record<string, number>>>([
     ["booking_days", given.nextVisitDays],
     ["check_in_days", given.checkInDays],
