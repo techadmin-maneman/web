@@ -17,6 +17,7 @@ import type { ZohoBooksSettings, ZohoSettings } from "../../src/config/settings.
 import { createBooksProvider, type BooksPdf } from "../../src/providers/books/index.ts";
 import { createZohoLeadFinder } from "../../src/providers/crm/zoho.ts";
 import { createZohoRequester } from "../../src/providers/zoho-http.ts";
+import { invoicePaidBy, isOnAnInvoice } from "../lib/books-invoices-paid.ts";
 import { writeFixture } from "../lib/vendor-fixtures.ts";
 import { callLogger, tokenTable } from "../lib/zoho-script-deps.ts";
 import { requiredEnv } from "../lib/zoho-script-client.ts";
@@ -151,6 +152,8 @@ interface PaymentListed {
   readonly payment_id: string;
   readonly customer_id: string;
   readonly reference_number?: string;
+  readonly amount: number;
+  readonly unused_amount: number;
   readonly bcy_refunded_amount?: number;
 }
 
@@ -159,9 +162,9 @@ interface RefundListed {
   readonly reference_number?: string;
 }
 
-/** The first ten invoices or payments Books lists, to give the adapter's reads something real to read. */
-async function firstListed<T>(path: string, under: string): Promise<T[]> {
-  const response = await booksRequest("discover", `/books/v3${path}?${org}&per_page=10`);
+/** The first invoices or payments Books lists, ten unless told, to give the adapter's reads something real to read. */
+async function firstListed<T>(path: string, under: string, count = 10): Promise<T[]> {
+  const response = await booksRequest("discover", `/books/v3${path}?${org}&per_page=${String(count)}`);
   const answer = await response.json<Record<string, T[] | undefined>>();
   return answer[under] ?? [];
 }
@@ -257,6 +260,15 @@ async function probeBooksPayments(): Promise<void> {
     if (payment === undefined) skip("no payment to read");
     expectThat((await books.appliedToInvoice(payment.payment_id, "0")) === 0, "it was found set against one");
     return "none of it";
+  });
+
+  await check("books payment_invoices, an invoice it is set against", async () => {
+    const paid = (await firstListed<PaymentListed>("/customerpayments", "customerpayments", 200)).find(isOnAnInvoice);
+    if (paid === undefined) skip("no payment set against an invoice to read");
+    const response = await booksRequest("discover", `/books/v3/customerpayments/${paid.payment_id}?${org}`);
+    const invoiceId = invoicePaidBy(await response.json());
+    expectThat((await books.appliedToInvoice(paid.payment_id, invoiceId)) > 0, "it was read as set against none");
+    return "what the invoice has of it";
   });
 
   await check(
