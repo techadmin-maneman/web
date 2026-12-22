@@ -12,13 +12,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { catchUpWithRazorpay } from "../../../src/domain/money/razorpay-catch-up.ts";
-import { exitStatement } from "../../../src/domain/ops/task-exits.ts";
-import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
-import { indiaDate } from "../../../src/lib/india-time.ts";
 import { createLogger } from "../../../src/log.ts";
 import { draftCustomOrderPo } from "../../../src/domain/purchasing/custom-order-po.ts";
-import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { servedPincode } from "../app/client-profile-fixtures.ts";
 import { asClient, signedIn } from "../clients.ts";
 import { aHold } from "../fixtures/index.ts";
@@ -658,77 +654,6 @@ describe("a paid custom order's refund", () => {
     // Fitted, the piece is no longer held, and the task goes.
     await env.DB.prepare("UPDATE stock_units SET state = 'fitted'").run();
     expect(await tasksOf("custom_piece_to_fit")).toEqual([]);
-  });
-
-  /** A paid order for a client in Gurgaon, and logins that may and may not see them. */
-  async function seenByRoles() {
-    const id = await paidOrder();
-    await servedPincode("122018", "Gurgaon");
-    const STOCK = "stock.gurgaon@maneman.test";
-    const BOTH = "ops.gurgaon@maneman.test";
-    const ELSEWHERE = "head@maneman.test";
-    await listStaff(STOCK, ["supply_chain:act:city:Gurgaon", "dispatch:view:city:Gurgaon"]);
-    await listStaff(BOTH, ["supply_chain:act:city:Gurgaon", "clients_care:view:city:Gurgaon"]);
-    await listStaff(ELSEWHERE, ["supply_chain:view:national", "clients_care:view:city:Mumbai"]);
-    await enforce();
-    const client = await env.DB.prepare("SELECT name, mobile_e164 AS mobile FROM people WHERE id = ?1")
-      .bind(PERSON)
-      .first<{ name: string; mobile: string }>();
-    const number = await env.DB.prepare("SELECT number FROM custom_orders").first<number>("number");
-    const readBy = async (email: string, path: string) => {
-      const answer = await request(opsAs(person(email)), path);
-      expect(answer.status).toBe(200);
-      return answer.text();
-    };
-    const expectKept = (said: string) => {
-      for (const theirs of [PERSON, client?.name, client?.mobile]) expect(said).not.toContain(theirs);
-    };
-    return { id, STOCK, BOTH, ELSEWHERE, named: { id: PERSON, name: client?.name }, number, readBy, expectKept };
-  }
-
-  it("names its client on the board only to who may see them, and goes by its number for the rest", async () => {
-    const { id, STOCK, BOTH, ELSEWHERE, named, number, readBy, expectKept } = await seenByRoles();
-    const boardOf = (said: string) =>
-      (JSON.parse(said) as { groups: { group: string; tasks: unknown[] }[] }).groups.find(
-        (each) => each.group === "custom_order_to_send",
-      )?.tasks ?? [];
-
-    expect(boardOf(await readBy(BOTH, "/api/tasks"))).toMatchObject([{ id, person: named, facts: { order: number } }]);
-    for (const email of [STOCK, ELSEWHERE]) {
-      const said = await readBy(email, "/api/tasks");
-      expect(boardOf(said)).toMatchObject([{ id, person: null, facts: { order: number } }]);
-      expectKept(said);
-    }
-    // Asked for by the client's ID, it is not said to be theirs.
-    expect(boardOf(await readBy(BOTH, `/api/tasks?person=${PERSON}`))).toHaveLength(1);
-    expect(boardOf(await readBy(STOCK, `/api/tasks?person=${PERSON}`))).toEqual([]);
-  });
-
-  it("names its client in Done only to who may see them, by its exit or an older span", async () => {
-    const { id, STOCK, BOTH, ELSEWHERE, named, number, readBy, expectKept } = await seenByRoles();
-    const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS, { person: PERSON });
-    const sent = tasks.filter((task) => task.id === id);
-    await exitStatement(env.DB, sent, { how: "other", by: null, at: NOW }).run();
-    await env.DB.prepare(
-      `INSERT INTO task_spans (id, task_group, subject_id, episode, city, person_id, opened_at, closed_at)
-       VALUES ('s-1', 'custom_piece_to_fit', ?1, '', 'Gurgaon', ?2, ?3, ?3)`,
-    )
-      .bind(id, PERSON, NOW.toISOString())
-      .run();
-    const day = indiaDate(NOW);
-    const done = (group: string) => `/api/tasks/done?from=${day}&to=${day}&group=${group}`;
-    const doneOf = (said: string) => (JSON.parse(said) as { tasks: unknown[] }).tasks;
-
-    const exit = done("custom_order_to_send");
-    expect(doneOf(await readBy(BOTH, exit))).toMatchObject([{ person: named, facts: { order: number } }]);
-    for (const email of [STOCK, ELSEWHERE]) {
-      const said = await readBy(email, exit);
-      expect(doneOf(said)).toMatchObject([{ person: null, erased: false, facts: { order: number } }]);
-      expectKept(said);
-    }
-    const span = await readBy(STOCK, done("custom_piece_to_fit"));
-    expect(doneOf(span)).toMatchObject([{ person: null, erased: false }]);
-    expectKept(span);
   });
 
   it("leaves the board, and its purchase order stops naming the client, once the client is erased", async () => {

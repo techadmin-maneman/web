@@ -90,7 +90,7 @@ export const tasks = {
   /** The table's columns, as the redesign heads them, and the task's details' terms. */
   columns: { what: "Task", who: "Who", due: "Due", owner: "Assigned" },
   /** In a task's detail, who it is about: a client, or a technician for their leave or kit. */
-  about: { client: "Client", technician: "Technician", why: "Why" },
+  about: { client: "Client", technician: "Technician", customOrder: "Custom order", why: "Why" },
   /** Why a technician asked for items: "Used extra: two long refits this week". */
   itemsAsked: {
     reasons: {

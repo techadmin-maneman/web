@@ -64,8 +64,8 @@ describe("a task about nobody, called by its visit", () => {
     const facts = { ...order, approved: false };
     const now = new Date("2027-09-22T06:00:00.000Z");
     expect(nobodys(facts)).toBe("CU-0042");
-    expect(plain(subOf({ ...task("a1"), person: null, facts }, now) ?? "")).toBe("PO-0007 to approve and send");
-    expect(plain(subOf({ ...task("a1"), facts }, now) ?? "")).toBe("CU-0042 · PO-0007 to approve and send");
+    expect(plain(subOf({ ...task("a1"), person: null, facts }, now))).toBe("PO-0007 to approve and send");
+    expect(plain(subOf({ ...task("a1"), facts }, now))).toBe("CU-0042 · PO-0007 to approve and send");
   });
 });
 
