@@ -162,6 +162,28 @@ describe("the reminder of the next service", () => {
     expect((await runs()).filter(({ outcome }) => outcome === "care_task")).toHaveLength(1);
   });
 
+  it("reads nothing more for the runs that have ended", async () => {
+    for (let each = 0; each < 5; each += 1) {
+      const { id } = await aPerson({ mobile_e164: `+9198100003${String(each + 10)}` });
+      await served(`v${String(each)}`, id);
+    }
+    await remind(evening());
+    await remind(evening(14));
+    expect(new Set((await runs()).map(({ outcome }) => outcome))).toEqual(new Set(["care_task"]));
+    const reads = async (hours: number) => {
+      const read = countRowsRead();
+      await remind(evening(14, hours));
+      const rows = read();
+      vi.restoreAllMocks();
+      return rows;
+    };
+    const ended = await reads(1);
+    await run("UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL");
+    await run("DELETE FROM flow_steps_done");
+    await run("DELETE FROM flow_runs");
+    expect(ended).toBe(await reads(2));
+  });
+
   it("leaves no run open past any day it could go, whatever ops set", async () => {
     await served("v1");
     await remind(evening());
