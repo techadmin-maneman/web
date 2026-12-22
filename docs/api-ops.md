@@ -38313,7 +38313,7 @@ Delete a consumable or a tool added by mistake, while nothing names it
 }
 ```
 
-**409**: has_pieces: a tool with labelled pieces; has_stock: it is in stock or has been; used_on_visit: a visit used it; has_orders: a purchase order names it; supplier_lists: a supplier lists it; in_use: a kit template, an add-on or a count names it; retire it instead
+**409**: has_pieces: a tool with labelled pieces; has_stock: it is in stock or has been; used_on_visit: a visit used it; has_orders: a purchase order names it; supplier_lists: a supplier lists it; in_use: a kit template, an add-on, a count or the supply plan names it; retire it instead
 
 ```json
 {

@@ -322,7 +322,7 @@ export async function retireConsumable(
 /**
  * Why one stays on record: a tool's labelled pieces, stock held now, a visit that used it, an order of it, stock held
  * once, or a supplier who lists it. The first that holds is the one said; `in_use` is anything else that names it, as a
- * kit template, an add-on or a count.
+ * kit template, an add-on, a count or the supply plan.
  */
 export type Kept = "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "in_use";
 

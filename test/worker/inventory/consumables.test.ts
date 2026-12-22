@@ -299,12 +299,25 @@ describe("deleting a consumable", () => {
       "INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price) VALUES ('l-1', 'po-1', 'solvent', 5, 50)",
     ),
   ];
+  const labelled = () =>
+    env.DB.prepare(
+      `INSERT INTO stock_units (id, code, serial, consumable_code, state, place, labelled_at, moved_at)
+       VALUES ('u-1', 'MM-SOL-0000001-K', 1, 'solvent', 'held', 'central', ?1, ?1)`,
+    ).bind(AT);
+  const planned = () =>
+    env.DB.prepare(
+      `INSERT INTO plan_lines (id, run_id, kind, consumable_code, from_place, to_place, proposed, usable, need,
+         safety, state, drafted_at)
+       VALUES ('p-1', 'run-1', 'transfer', 'solvent', 'central', 'central', 5, 0, 5, 0, 'proposed', ?1)`,
+    ).bind(AT);
   /** What names it, and the reason said: stock held now before all else, a supplier's list last. */
   const KEPT: readonly [string, () => D1PreparedStatement[], string][] = [
     ["in stock now, though ordered too", () => [supplier(), ...order(), moved(10)], "has_stock"],
     ["in stock once, all of it gone", () => [moved(10), moved(-10)], "has_stock"],
     ["on a purchase order, though a supplier lists it", () => [supplier(), lists(), ...order()], "has_orders"],
     ["a supplier lists", () => [supplier(), lists()], "supplier_lists"],
+    ["with a labelled piece, though no tool", () => [moved(1), labelled()], "has_stock"],
+    ["the supply plan asks for", () => [planned()], "in_use"],
   ];
 
   it.each(KEPT)("refuses one %s with that reason, keeps it, and audits nothing", async (_, rows, reason) => {

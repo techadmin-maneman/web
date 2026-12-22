@@ -12,6 +12,7 @@ import { changedBy, fails, json, PACKAGES, PRICE_ROWS, SERVICES } from "./fixtur
 import { open, posted } from "./settings-fixtures.ts";
 import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
+import { ITEM_KEPT } from "../../apps/ops/src/content/item-kept.ts";
 import { packagesCopy } from "../../apps/ops/src/content/packages.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { technicianPay } from "../../apps/ops/src/content/technician-pay.ts";
@@ -466,6 +467,35 @@ test.describe("the packages", () => {
     const from = dialogBox(page, packagesCopy.price.from);
     await expect(from).toHaveValue("2027-09-21");
     await expect(from).toHaveAttribute("min", "2027-09-21");
+  });
+
+  test("says what keeps a hair system never stocked that can’t be deleted", async ({ page }) => {
+    const unstocked = {
+      ...PACKAGES,
+      packages: PACKAGES.packages.map((each) => ({
+        ...each,
+        hair_systems: each.hair_systems.map((piece) => ({ ...piece, used: false })),
+      })),
+    };
+    await open(page, "/settings/packages", {
+      "GET /api/packages": json(unstocked),
+      "POST /api/consumables/{code}/delete": fails(409, "supplier_lists"),
+    });
+    const record = await opened(page, "Mane Man Essential");
+    const spec = packagesCopy.hairSystems.spec({
+      base_width_in: 8,
+      base_length_in: 10,
+      colour: "1B",
+      grey_percent: 0,
+      density_percent: 100,
+    });
+    await record.getByRole("button", { name: packagesCopy.hairSystems.open(spec) }).click();
+    const name = PACKAGES.packages[0]?.hair_systems[0]?.name ?? "";
+    const piece = record.getByRole("group", { name });
+    await piece.getByRole("button", { name: `${packagesCopy.hairSystems.delete} ${name}` }).click();
+    await expect(piece).toContainText(packagesCopy.hairSystems.deleteAsk);
+    await piece.getByRole("button", { name: packagesCopy.hairSystems.delete, exact: true }).click();
+    await expect(piece.getByRole("alert")).toHaveText(ITEM_KEPT.supplier_lists);
   });
 
   test("lists a package's hair systems, and opens one's price and cost", async ({ page }) => {
