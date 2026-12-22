@@ -120,11 +120,9 @@ const LedgerPaymentSchema = z
           "refunded in part with nothing kept and so ops' to settle by hand, or the next sync's to do; or nothing " +
           "for Books, as it was never taken.",
       }),
-    books_refused: z
-      .union([z.string(), z.null()])
-      .openapi({
-        description: "What Books said when it refused the payment or its refund; null unless books is refused.",
-      }),
+    books_refused: z.union([z.string(), z.null()]).openapi({
+      description: "What Books said when it refused the payment or its refund; null unless books is refused.",
+    }),
   })
   .strict()
   .openapi("LedgerPayment");
