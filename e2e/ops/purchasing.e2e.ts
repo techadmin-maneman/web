@@ -147,6 +147,18 @@ test("names the client a custom order's purchase order is for, and opens it from
   await expect(page.getByRole("heading", { name: /PO-0008/ })).toBeVisible();
 });
 
+test("names no client of a custom order to one who may not see them, and still offers its delivery place", async ({
+  page,
+}) => {
+  const unseen = { id: "co-1", number: 42, person_id: null, person_name: null };
+  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [{ ...ORDER, custom_order: unseen }] }) });
+  await page.getByRole("button", { name: copy.open("PO-0007") }).click();
+  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  await expect(panel.getByText(copy.customFor(42, null), { exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: copy.customFor(42, null) })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: new RegExp(copy.draft.deliveredTo) })).toBeVisible();
+});
+
 test("lists each order, opens one, and approves it, awaiting a second approver", async ({ page }) => {
   const approving = changedBy(BOOK, FIRST_APPROVED);
   await open(page, {

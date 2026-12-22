@@ -10,10 +10,12 @@ import { gstOn } from "../../config/gst.ts";
 import { failedNotNullOn } from "../../lib/d1-errors.ts";
 import { drawnNumbers, freshNumber } from "../../lib/references.ts";
 import type { Rows } from "../../lib/rows.ts";
+import { EVERYWHERE, type PlacesReached } from "../../policy/access.ts";
 import { needsSecondApproval, ownApprovalNeedsSecond, CANCELLABLE, type PoState } from "../../policy/purchasing.ts";
 import { auditStatement, auditStatementWhen, type AuditAction, type Written, opsEntry } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { chargesGst } from "../../policy/suppliers.ts";
+import { reachBinding, withinReach } from "../clients/places.ts";
 import { placeById, type Place } from "../inventory/stock-places.ts";
 
 interface PoLine {
@@ -61,7 +63,8 @@ export interface PurchaseOrder {
 export interface CustomOrderOf {
   readonly id: string;
   readonly number: number;
-  readonly personId: string;
+  /** The client, null with their name for a reader who may not see them. */
+  readonly personId: string | null;
   readonly personName: string | null;
 }
 
@@ -100,19 +103,26 @@ type LineRow = {
 export const ORDERS_SHOWN = 500;
 
 // The approver as a printed order names them: a service token by its label on the Staff list, a person by their email.
-const ORDER_COLUMNS = `id, number, supplier_id, currency, state, expected_on, note,
+// A custom order's client is read only within the reach bound at `clients` (reachBinding).
+const orderColumns = (clients: string) => `id, number, supplier_id, currency, state, expected_on, note,
   COALESCE(delivery_place_id, 'central') AS delivery_place_id, drafted_by, drafted_at, approved_by,
   COALESCE((SELECT label FROM staff_service_tokens WHERE client_id = approved_by), approved_by) AS approver_name,
   second_approved_by, sent_at, cancel_reason,
-  (SELECT json_object('id', k.id, 'number', k.number, 'person_id', k.person_id,
-      'person_name', CASE WHEN pe.erased_at IS NULL THEN pe.name END)
+  (SELECT json_object('id', k.id, 'number', k.number,
+      'person_id', CASE WHEN ${withinReach("client", "pe", clients)} THEN k.person_id END,
+      'person_name', CASE WHEN pe.erased_at IS NULL AND ${withinReach("client", "pe", clients)} THEN pe.name END)
     FROM po_lines l JOIN custom_orders k ON k.id = l.custom_order_id JOIN people pe ON pe.id = k.person_id
     WHERE l.po_id = purchase_orders.id AND l.custom_order_id IS NOT NULL LIMIT 1) AS custom_order`;
 
 /** The custom order an order's row names, as SQLite wrote it. */
 function customOrderOf(written: string | null): CustomOrderOf | null {
   if (written === null) return null;
-  const read = JSON.parse(written) as { id: string; number: number; person_id: string; person_name: string | null };
+  const read = JSON.parse(written) as {
+    id: string;
+    number: number;
+    person_id: string | null;
+    person_name: string | null;
+  };
   return { id: read.id, number: read.number, personId: read.person_id, personName: read.person_name };
 }
 
@@ -166,29 +176,34 @@ async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<Pur
 
 /**
  * Every open order, then the latest settled, newest first, of those delivered to a place within reach (null for every
- * place) and, where one is named, placed with that supplier; `more` where settled ones are left out.
+ * place) and, where one is named, placed with that supplier; `more` where settled ones are left out. A custom order's
+ * client is named only where `clients` reaches them.
  */
 export async function purchaseOrders(
   db: D1Database,
   within: ReadonlySet<Place> | null,
+  clients: PlacesReached,
   supplierId: string | null = null,
 ): Promise<{ readonly orders: readonly PurchaseOrder[]; readonly more: boolean }> {
   const { results } = await db
     .prepare(
-      `SELECT ${ORDER_COLUMNS}
+      `SELECT ${orderColumns("?4")}
        FROM purchase_orders
        WHERE (?2 IS NULL OR COALESCE(delivery_place_id, 'central') IN (SELECT value FROM json_each(?2)))
          AND (?3 IS NULL OR supplier_id = ?3)
        ORDER BY state IN ('received', 'closed', 'cancelled'), drafted_at DESC, rowid DESC LIMIT ?1`,
     )
-    .bind(ORDERS_SHOWN + 1, within === null ? null : JSON.stringify([...within]), supplierId)
+    .bind(ORDERS_SHOWN + 1, within === null ? null : JSON.stringify([...within]), supplierId, reachBinding(clients))
     .all<OrderRow>();
   return { orders: await withLines(db, results.slice(0, ORDERS_SHOWN)), more: results.length > ORDERS_SHOWN };
 }
 
 /** One order with its lines; null for none. */
 export async function purchaseOrder(db: D1Database, id: string): Promise<PurchaseOrder | null> {
-  const row = await db.prepare(`SELECT ${ORDER_COLUMNS} FROM purchase_orders WHERE id = ?1`).bind(id).first<OrderRow>();
+  const row = await db
+    .prepare(`SELECT ${orderColumns("?2")} FROM purchase_orders WHERE id = ?1`)
+    .bind(id, reachBinding(EVERYWHERE))
+    .first<OrderRow>();
   return row === null ? null : ((await withLines(db, [row]))[0] ?? null);
 }
 
@@ -402,21 +417,14 @@ export async function approveOrder(
 
 /**
  * An order delivered somewhere else: while drafted, or, by one who may approve it (`afterApproval`), while approved or
- * sent, before anything of it arrives. Refused as `delivery_place_id` for a place it may not be delivered to, and for
- * an order carrying a client's custom order, which stays at the warehouse: its client is shown only to national reach.
+ * sent, before anything of it arrives. Refused as `delivery_place_id` for a place it may not be delivered to.
  */
 export async function moveDelivery(
   db: D1Database,
   move: { readonly id: string; readonly placeId: Place; readonly afterApproval: boolean },
   written: Written,
 ): Promise<Changed | Refusal<"invalid_request">> {
-  const carries = await db
-    .prepare("SELECT 1 FROM po_lines WHERE po_id = ?1 AND custom_order_id IS NOT NULL LIMIT 1")
-    .bind(move.id)
-    .first();
-  if (carries !== null || !(await deliverable(db, move.placeId))) {
-    return refusal("invalid_request", ["delivery_place_id"]);
-  }
+  if (!(await deliverable(db, move.placeId))) return refusal("invalid_request", ["delivery_place_id"]);
   const states = move.afterApproval ? ["drafted", "approved", "sent"] : ["drafted"];
   const update = {
     sql: `UPDATE purchase_orders SET change_id = ?1, delivery_place_id = ?3, updated_at = ?4

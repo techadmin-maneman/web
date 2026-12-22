@@ -258,12 +258,14 @@ function costsShown<Item extends { readonly code: string; readonly sku_cost: num
 }
 
 export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null = null) {
-  const [within, actsAt] = await Promise.all([
+  const [within, clients, actsAt] = await Promise.all([
     viewedPlaces(c),
+    // As their own page is reached (src/policy/client-routes.ts).
+    reachOf(c, { level: "view", area: "clients_care" }),
     reachOf(c, { level: "act", area: "supply_chain" }).then((reached) => placesWithin(c.env.DB, reached)),
   ]);
   const [{ orders, more }, suppliers, consumables, inputs, letterhead, places] = await Promise.all([
-    purchaseOrders(c.env.DB, within, supplierId),
+    purchaseOrders(c.env.DB, within, clients, supplierId),
     allSuppliers(c.env.DB),
     c.env.DB.prepare(
       `SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size,

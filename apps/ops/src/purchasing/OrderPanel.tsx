@@ -220,6 +220,19 @@ function LinesTable({ orders, order }: { orders: Orders; order: Order }) {
   );
 }
 
+/** The custom order it is for, leading to its client for one who may see them. */
+function CustomFor({ custom }: { custom: NonNullable<Order["custom_order"]> }) {
+  const words = copy.customFor(custom.number, custom.person_name);
+  if (custom.person_id === null) return <Note>{words}</Note>;
+  return (
+    <Note>
+      <OpsLink className={textLinkLook({ compact: true })} to={clientPath(custom.person_id, "pieces")}>
+        {words}
+      </OpsLink>
+    </Note>
+  );
+}
+
 /** Where the order stands, over its lines, and the custom order it is for where there is one. */
 function Standing({ order }: { order: Order }) {
   return (
@@ -230,13 +243,7 @@ function Standing({ order }: { order: Order }) {
         {order.expected_on !== null && ` · ${copy.order.expected(plainDate(order.expected_on))}`}
         {order.cancel_reason !== null && ` · ${copy.order.cancelledWhy(order.cancel_reason)}`}
       </Note>
-      {order.custom_order !== null && (
-        <Note>
-          <OpsLink className={textLinkLook({ compact: true })} to={clientPath(order.custom_order.person_id, "pieces")}>
-            {copy.customFor(order.custom_order.number, order.custom_order.person_name)}
-          </OpsLink>
-        </Note>
-      )}
+      {order.custom_order !== null && <CustomFor custom={order.custom_order} />}
     </>
   );
 }
@@ -247,8 +254,7 @@ const actsAt = (orders: Orders, order: Order): boolean =>
 
 /**
  * Where the order is delivered and received, changed where it reads until something of it arrives: while drafted by
- * whoever may draft, once approved only by whoever may approve, and only by one who acts where it is delivered. One
- * carrying a client's custom order stays at the warehouse.
+ * whoever may draft, once approved only by whoever may approve, and only by one who acts where it is delivered.
  */
 function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Orders) => void }) {
   const { order, orders } = props;
@@ -257,7 +263,6 @@ function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Ord
   const open = drafted || order.state === "approved" || order.state === "sent";
   const mayChange =
     open &&
-    order.custom_order === null &&
     access.mayCall("POST /api/purchase-orders/{id}/place") &&
     actsAt(orders, order) &&
     (drafted || access.mayCall("POST /api/purchase-orders/{id}/approve"));

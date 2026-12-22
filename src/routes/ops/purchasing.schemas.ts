@@ -54,7 +54,7 @@ const OrdersSchema = z
             .object({
               id: Text,
               number: z.number().int(),
-              person_id: Text,
+              person_id: MaybeText.openapi({ description: "Null, with the name, where the caller may not see them." }),
               person_name: MaybeText.openapi({ description: "The client's name; null once they are erased." }),
             })
             .strict()
