@@ -7,7 +7,7 @@ import { Checkbox, ChoiceGroup, Field, Radio, TextArea } from "@maneman/ui/Field
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import form from "@maneman/ui/forms.module.css";
 import { Refused } from "@maneman/ui/Refusal";
-import { PanelFailed } from "@maneman/ui/States";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
 import { Toast } from "@maneman/ui/Toast";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
@@ -54,6 +54,7 @@ function TasksClosed(props: {
 }) {
   const { tasks, ticked, busy, onTicked } = props;
   if (tasks.failed !== null) return <PanelFailed onRetry={tasks.retry} requestId={tasks.failed.requestId} />;
+  if (tasks.reading) return <PanelLoading />;
   if (tasks.kinds.length === 0) return null;
   return (
     <ChoiceGroup legend={words.closes} className={form.wide} disabled={busy}>
