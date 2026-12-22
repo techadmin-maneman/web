@@ -4,6 +4,7 @@
 
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { SqlValue } from "../../lib/sql.ts";
+import { NOTHING_CAME } from "../../policy/flow-walk.ts";
 import type { FlowDefinition, FlowStep } from "../../policy/flows.ts";
 import { queueFlowMessages } from "../messages/queued-messages.ts";
 
@@ -150,4 +151,24 @@ export async function recordResult(
     .bind(of.runId, of.step, result, now.toISOString())
     .first();
   return taken !== null;
+}
+
+/** How many steps past their longest a pass lets go on; the next pass takes the rest. */
+const LET_GO_PER_PASS = 100;
+
+/**
+ * Lets each run go on whose step has waited its longest, as of the moment that ended, so a pass that comes late makes
+ * what follows no less late. It answers the runs.
+ */
+export async function letGoPastLongest(db: D1Database, now: Date): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `UPDATE flow_steps_done SET state = 'done', result = ?2, at = due_at
+       WHERE state = 'waiting' AND (run_id, step) IN (SELECT w.run_id, w.step FROM flow_steps_done w
+         WHERE w.state = 'waiting' AND w.due_at <= ?1 ORDER BY w.due_at LIMIT ?3)
+       RETURNING run_id`,
+    )
+    .bind(now.toISOString(), NOTHING_CAME, LET_GO_PER_PASS)
+    .all<{ run_id: string }>();
+  return results.map((row) => row.run_id);
 }

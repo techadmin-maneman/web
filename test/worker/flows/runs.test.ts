@@ -3,7 +3,14 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { enterRuns, recordResult, writePass, type PassWrites, type Starts } from "../../../src/domain/flows/runs.ts";
+import {
+  enterRuns,
+  letGoPastLongest,
+  recordResult,
+  writePass,
+  type PassWrites,
+  type Starts,
+} from "../../../src/domain/flows/runs.ts";
 import { aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
@@ -154,5 +161,24 @@ describe("a step that waits, of a kind no release has", () => {
     await writePass(env.DB, { settled: [], begun }, NOW);
     const kept = await env.DB.prepare("SELECT kind, state, result FROM flow_steps_done").all();
     expect(kept.results).toEqual([{ kind: "pigeon", state: "done", result: "yes" }]);
+  });
+
+  it("goes on without a result once its longest has passed, as of then, and takes none after", async () => {
+    await enter();
+    const run = await theRun();
+    const begun = ["ask", "ask_again"].map((step, index) => {
+      return { runId: run, step, kind: "pigeon", madeId: null, dueAt: index === 0 ? FIRST : SECOND };
+    });
+    await writePass(env.DB, { settled: [], begun }, NOW);
+    expect(await letGoPastLongest(env.DB, new Date(Date.parse(FIRST) - 1))).toEqual([]);
+    const later = new Date("2026-09-24T06:00:00.000Z");
+    expect(await letGoPastLongest(env.DB, later)).toEqual([run]);
+    expect(await letGoPastLongest(env.DB, later)).toEqual([]);
+    expect(await recordResult(env.DB, { runId: run, step: "ask" }, "yes", later)).toBe(false);
+    const kept = await env.DB.prepare("SELECT step, state, result, at FROM flow_steps_done ORDER BY step").all();
+    expect(kept.results).toEqual([
+      { step: "ask", state: "done", result: "nothing_came", at: FIRST },
+      { step: "ask_again", state: "waiting", result: null, at: NOW.toISOString() },
+    ]);
   });
 });
