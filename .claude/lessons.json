@@ -3759,6 +3759,33 @@
    "added": "2026-12-22",
    "ref": "e2e/ops/consumables.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M373",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table's narrow layouts measured with the scroll bar a laptop draws, which a browser under test leaves out: 15 px at 1024 wraps a line that fits without it",
+   "source": "FAIL, UI review of plan/18-items-tools at 19bba7dd5",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/tools.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M374",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a refusal left standing after another action on the same record has made it untrue (refused a delete, then retired)",
+   "source": "logic review of plan/18-items-tools at 19bba7dd5",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/consumables.e2e.ts",
+   "automate": "test"
   }
  ]
 }
