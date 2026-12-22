@@ -99,13 +99,20 @@ const unpricedIn = (row: Supplier): number => row.items.filter((item) => item.un
 const [, , onTime, lead, failed, damaged, claims] = score.columns;
 
 /** As the table narrows, what arrived damaged and the claims won stand beneath what failed its check, then the terms
- * beneath the name. */
+ * beneath the name, then how long orders take there too. */
 const LESS_READ = "early";
 const TERMS = "first";
+const LEAD = "second";
 
 const scoreColumns = (scores: ReadonlyMap<string, Score>): readonly Column<Supplier>[] => [
   { label: onTime, sort: (row) => scores.get(row.id)?.on_time_in_full_percent ?? -1, figure: true, width: "count" },
-  { label: lead, sort: (row) => scores.get(row.id)?.lead_days ?? -1, figure: true, width: "amount" },
+  {
+    label: lead,
+    sort: (row) => scores.get(row.id)?.lead_days ?? -1,
+    figure: true,
+    width: "amount",
+    givesWay: LEAD,
+  },
   { label: failed, sort: (row) => scores.get(row.id)?.failed_check_percent ?? -1, figure: true, width: "count" },
   {
     label: damaged,
@@ -157,13 +164,15 @@ function Counted({ count, badge }: { count: number; badge: string | null }) {
 /** A score, or a gap where there is nothing to measure yet. */
 const orNone = (line: string) => (line === "" ? <NoValue /> : line);
 
+const leadOf = (its: Score | undefined): string => score.days(its?.lead_days ?? null, its?.promised_days ?? null);
+
 function ScoreCells({ its }: { its: Score | undefined }) {
   const won = orNone(score.claims(its?.claims_accepted ?? 0, its?.claims_settled ?? 0));
   const percent = (value: number | undefined | null) => orNone(score.percent(value ?? null));
   return (
     <>
       <td className={FIGURE}>{percent(its?.on_time_in_full_percent)}</td>
-      <td className={FIGURE}>{orNone(score.days(its?.lead_days ?? null, its?.promised_days ?? null))}</td>
+      <td className={classes(FIGURE, givesWay(LEAD))}>{orNone(leadOf(its))}</td>
       <td className={FIGURE}>
         {percent(its?.failed_check_percent)}
         <CellDetail once={LESS_READ} name={damaged}>
@@ -182,6 +191,7 @@ function ScoreCells({ its }: { its: Score | undefined }) {
 function SupplierRow({ row, reads }: { row: Supplier; reads: Reads }) {
   const unpriced = unpricedIn(row);
   const { open, late } = reads.open?.get(row.id) ?? { open: 0, late: 0 };
+  const took = leadOf(reads.scores?.get(row.id));
   return (
     <tr>
       <RowHead>
@@ -192,6 +202,11 @@ function SupplierRow({ row, reads }: { row: Supplier; reads: Reads }) {
         <CellDetail once={TERMS} name={copy.columns.terms}>
           {copy.terms(row.payment_terms_days)}
         </CellDetail>
+        {took !== "" && (
+          <CellDetail once={LEAD} name={lead}>
+            {took}
+          </CellDetail>
+        )}
       </RowHead>
       <Counted count={row.items.length} badge={unpriced === 0 ? null : copy.noPrice(unpriced)} />
       {reads.open !== null && <Counted count={open} badge={late === 0 ? null : copy.late(late)} />}

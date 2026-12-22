@@ -462,7 +462,7 @@ test("compares suppliers by what each has open, how it delivered, and what needs
     words.claims(1, 3),
     copy.terms(30),
   ]);
-  await expectTableFits(page, page.getByRole("table"), { to: 1180 });
+  await expectTableFits(page, page.getByRole("table"), { to: 700 });
   // Narrowed by where they are; those retired sort alone, with no search of their own.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByLabel(copy.columns.country).selectOption(copy.countryCurrency("India", "INR"));
