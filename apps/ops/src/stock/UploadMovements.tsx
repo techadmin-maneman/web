@@ -111,6 +111,8 @@ function RowsRefused({ refused }: { readonly refused: readonly RowRefused[] }) {
 function TemplateAndFile(props: {
   stock: Stock;
   read: MovementsRead | null;
+  /** While its rows are being recorded, the file stays as it is. */
+  busy: boolean;
   onText: (text: string) => void;
   /** As the picker opens: what was read is let go, so a cancelled pick shows no file and nothing to record. */
   onPick: () => void;
@@ -141,6 +143,7 @@ function TemplateAndFile(props: {
             {...control}
             className={form.file}
             accept=".csv,text/csv"
+            disabled={props.busy}
             // Emptied as it opens, so the same file, fixed, is read again.
             onClick={(event) => {
               event.currentTarget.value = "";
@@ -206,6 +209,7 @@ function MovementsForm(props: {
           key={picks}
           stock={props.stock}
           read={read}
+          busy={busy}
           onPick={() => {
             // What landed and what stopped stay said until a file is read, should the pick be cancelled.
             setRead(null);

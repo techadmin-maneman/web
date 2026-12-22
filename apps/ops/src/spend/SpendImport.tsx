@@ -79,6 +79,7 @@ export function SpendImport(props: {
               {...control}
               className={form.file}
               accept=".csv,text/csv"
+              disabled={busy}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file !== undefined) {

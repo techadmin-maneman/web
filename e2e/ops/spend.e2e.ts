@@ -306,6 +306,26 @@ test("brings in a Google Ads report by the day, read in the browser, its total s
   await expect(form).toBeHidden();
 });
 
+test("locks the file box while a report is being imported, and opens it again if refused", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  await open(page, {
+    "POST /api/spend/import": async (route: Route) => {
+      await held;
+      return fails(400, "invalid_request", ["rows"])(route);
+    },
+  });
+  const form = await chooseReport(page);
+  const file = form.getByLabel(copy.import.file);
+  await expect(file).toBeEnabled();
+  await form.getByRole("button", { name: copy.import.submit }).click();
+  await expect(form.getByRole("button", { name: copy.import.importing })).toBeVisible();
+  await expect(file).toBeDisabled();
+
+  letGo(undefined);
+  await expect(form.getByText(copy.errors.rows)).toBeVisible();
+  await expect(file).toBeEnabled();
+});
+
 // It was told to a screen reader alone: the form named a box for it that it does not draw.
 test("says a report holds a day too old to bring in", async ({ page }) => {
   await open(page, { "POST /api/spend/import": fails(400, "invalid_request", ["rows"]) });
