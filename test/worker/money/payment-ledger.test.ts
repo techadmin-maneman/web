@@ -107,7 +107,7 @@ async function recorded(
   await aPayment({ person_id: client, appointment_id: visit, reference, books_payment_id: `bp-${reference}`, ...row });
 }
 
-/** A custom order paid in Books' view, its piece fitted on a visit (invoiced or not), or not fitted yet. */
+/** A custom order paid in Books' view, its piece fitted on a visit (its invoice carrying it, or none), or not yet. */
 async function customOrderPaid(reference: string, fitted: { invoice: string | null } | null) {
   const client = crypto.randomUUID();
   await aPerson({ id: client, name: `Client ${reference}`, books_customer_id: `cust-${reference}` });
@@ -118,6 +118,8 @@ async function customOrderPaid(reference: string, fitted: { invoice: string | nu
   const visit = crypto.randomUUID();
   await aVisit({ id: visit, person_id: client, books_invoice_id: fitted.invoice });
   await aFittedPiece(order.id ?? "", visit);
+  if (fitted.invoice === null) return;
+  await env.DB.prepare("UPDATE custom_orders SET invoiced_fit_id = ?1 WHERE id = ?2").bind(visit, order.id).run();
 }
 
 const booksOf = async (reference: string) => {
@@ -134,13 +136,13 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-12")).toEqual({ kind: "visit", books: "next_sync", said: null });
   });
 
-  it("is a custom order's, recorded and never set against an invoice, fitted and invoiced or not", async () => {
+  it("is a custom order's, waiting for its fit's invoice, then for the next sync", async () => {
     await customOrderPaid("MM-R-21", null);
     await customOrderPaid("MM-R-22", { invoice: null });
     await customOrderPaid("MM-R-23", { invoice: "inv-23" });
-    expect(await booksOf("MM-R-21")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
-    expect(await booksOf("MM-R-22")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
-    expect(await booksOf("MM-R-23")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
+    expect(await booksOf("MM-R-21")).toEqual({ kind: "custom_order", books: "invoice", said: null });
+    expect(await booksOf("MM-R-22")).toEqual({ kind: "custom_order", books: "invoice", said: null });
+    expect(await booksOf("MM-R-23")).toEqual({ kind: "custom_order", books: "next_sync", said: null });
   });
 
   it("has no Books customer once the sync tried to make one and could not; before then, it is the next sync's", async () => {
