@@ -55,6 +55,7 @@ import { alertFailed } from "./message-failed.ts";
 import { resultContent } from "./result-message.ts";
 import { sendContent, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
+import { chatLeavesNumber } from "../domain/care/chat-opened.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
 import type { ButtonsMessage } from "../providers/messaging/index.ts";
 import { takesPaymentsOnline } from "../providers/payments/index.ts";
@@ -336,6 +337,7 @@ async function markSent(
     );
   await db.batch([
     marked,
+    chatLeavesNumber(db, row.mobile_e164, at),
     messageInChat(db, row.person_id, at),
     ...(row.kind === "cohort_message" ? [cohortMessageUsageEvent(db, row.subject_id, at)] : []),
   ]);

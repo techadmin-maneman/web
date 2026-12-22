@@ -5,6 +5,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { chatsFollowNumber } from "../../../src/domain/care/automatic-messages.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { closeConversation } from "../../../src/domain/care/replies.ts";
 import { mergeClients } from "../../../src/domain/merging/merge.ts";
@@ -324,6 +325,20 @@ describe("the issue log", () => {
       "The front lifts.",
       "From my second number.",
       "Back on my first number.",
+    ]);
+  });
+
+  it("keeps the client's words on a number they left once another client moves to it", async () => {
+    const left = "+919810000001";
+    await report({ about: "edges_lifting", text: "The front lifts." });
+    expect((await add("MM-ISS-0001", "updates", 5, "Now the side too.")).status).toBe(204);
+    await changesNumber(10);
+    await env.DB.batch(chatsFollowNumber(env.DB, { personId: PRIYA, newMobileE164: left }, after(20)));
+    await changeNumber("nc-2", "+919810000088", left, 20, PRIYA);
+    const [lifting] = await log();
+    expect(lifting?.events.filter((event) => event.kind === "you").map((event) => event.text)).toEqual([
+      "The front lifts.",
+      "Now the side too.",
     ]);
   });
 

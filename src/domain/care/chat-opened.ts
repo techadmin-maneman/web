@@ -33,19 +33,25 @@ export const careHaveIt = (c: string): string =>
   `((${c}.state <> 'closed' AND COALESCE(${c}.asked_for_person_at, '') >= ${c}.opened_at) OR ${careWroteIn(c)})`;
 
 /**
+ * What the chat `c` holds once off the number `number`: a mark that names the change of its person's that took them off
+ * it, which keeps the number, so that the issue log still reads whose each word was (./issue-log.ts).
+ */
+export const leftNumberSql = (c: string, number: string): string =>
+  goneNumberSql(
+    "released",
+    `COALESCE((SELECT n.id FROM number_change_requests n
+       WHERE n.person_id IN ${recordsOfSql(`${c}.person_id`)} AND n.state = 'confirmed' AND n.replaced_mobile_e164 = ${number}
+       ORDER BY n.decided_at DESC LIMIT 1), ${c}.id)`,
+  );
+
+/**
  * The chat on a number whose person no longer has it, closed and off the number, written before the one that opens there:
- * its words stay theirs, and whoever writes from the number now has a chat of their own. The chat names the change that
- * took them off the number, which keeps it: the issue log still reads whose each word was (./issue-log.ts).
+ * its words stay theirs, and whoever has the number now gets a chat of their own.
  */
 export const chatLeavesNumber = (db: D1Database, mobileE164: string, at: string): D1PreparedStatement =>
   db
     .prepare(
-      `UPDATE conversations AS c SET mobile_e164 = ${goneNumberSql(
-        "released",
-        `COALESCE((SELECT n.id FROM number_change_requests n
-           WHERE n.person_id IN ${recordsOfSql("c.person_id")} AND n.state = 'confirmed' AND n.replaced_mobile_e164 = ?1
-           ORDER BY n.decided_at DESC LIMIT 1), c.id)`,
-      )}, state = 'closed',
+      `UPDATE conversations AS c SET mobile_e164 = ${leftNumberSql("c", "?1")}, state = 'closed',
          closed_at = COALESCE(c.closed_at, ?2), updated_at = ?2
        WHERE c.mobile_e164 = ?1 AND ${hasNumberSql("c.mobile_e164")} AND c.person_id IS NOT NULL
          AND c.mobile_e164 NOT IN ${numbersOfSql("c.person_id")}`,
