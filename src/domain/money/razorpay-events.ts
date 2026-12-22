@@ -39,9 +39,11 @@ import {
 } from "./payments.ts";
 import { keepSettlement } from "./razorpay-settlements.ts";
 
-/** An event as Razorpay sends it: its name, and the entities it carries. */
+/** An event as Razorpay sends it: its name, its time in Unix seconds, and the entities it carries. */
 export const RazorpayEventSchema = z.object({
   event: z.string(),
+  // Only dates a failed refund, so an event is taken without it.
+  created_at: z.number().optional().catch(undefined),
   payload: z
     .object({
       payment: z.object({ entity: z.looseObject({ id: z.string() }) }).optional(),
@@ -272,9 +274,14 @@ async function paymentEvent(basis: EventBasis, event: string, payment: RazorpayP
  * A refund event kept against its payment. A payment we never heard of is kept from the event first, without booking
  * anything for it, and ops are told. Not ready where the event does not carry that payment.
  */
-async function refundEvent(basis: EventBasis, refund: RazorpayRefund, paymentEntity: unknown): Promise<Applied> {
+async function refundEvent(
+  basis: EventBasis,
+  refund: RazorpayRefund,
+  paymentEntity: unknown,
+  eventAt: number | undefined,
+): Promise<Applied> {
   const { db, now } = basis;
-  if (await recordRefund(db, refund, now)) {
+  if (await recordRefund(db, refund, now, eventAt)) {
     await tellIfFailed(basis, refund.id);
     return "applied";
   }
@@ -283,7 +290,7 @@ async function refundEvent(basis: EventBasis, refund: RazorpayRefund, paymentEnt
   if (payment.id !== refund.payment_id) return "not_ready";
 
   const personId = await recordRefundedPayment(db, payment, basis.hashSalt, now);
-  await recordRefund(db, refund, now);
+  await recordRefund(db, refund, now, eventAt);
   await tellIfFailed(basis, refund.id);
   await basis.alertOnce({
     key: `razorpay_refund_unheard:${payment.id}`,
@@ -297,7 +304,10 @@ async function refundEvent(basis: EventBasis, refund: RazorpayRefund, paymentEnt
  * Applies the event. An entity not of Razorpay's shape throws, so the event is tried again; one of an event nothing
  * here follows is applied as nothing.
  */
-export async function applyRazorpayEvent(basis: EventBasis, { event, payload }: RazorpayEvent): Promise<Applied> {
+export async function applyRazorpayEvent(
+  basis: EventBasis,
+  { event, payload, created_at: eventAt }: RazorpayEvent,
+): Promise<Applied> {
   if (event === "payment_link.paid" && payload?.payment_link !== undefined && payload.payment !== undefined) {
     const link = RazorpayPaymentLinkSchema.parse(payload.payment_link.entity);
     await linkEvent(basis, link, RazorpayPaymentSchema.parse(payload.payment.entity));
@@ -308,7 +318,7 @@ export async function applyRazorpayEvent(basis: EventBasis, { event, payload }: 
     return "applied";
   }
   if (payload?.refund !== undefined) {
-    return refundEvent(basis, RazorpayRefundSchema.parse(payload.refund.entity), payload.payment?.entity);
+    return refundEvent(basis, RazorpayRefundSchema.parse(payload.refund.entity), payload.payment?.entity, eventAt);
   }
   // Razorpay's payout to the bank, which the Books pass records (docs/decisions/0261-razorpay-money-in-books.md).
   if (payload?.settlement !== undefined) {

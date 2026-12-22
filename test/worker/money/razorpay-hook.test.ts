@@ -320,6 +320,34 @@ describe("Razorpay's webhook: a refund that fails, and an order paid twice", () 
     expect(await toRefund()).toEqual(["refund_failed 500000 pay_1"]);
   });
 
+  describe("made again in Razorpay before its failure is heard of", () => {
+    /** Unix seconds, some minutes before the event is taken. */
+    const before = (minutes: number) => NOW.getTime() / 1000 - minutes * 60;
+    /** A refund made at one time, in an event Razorpay dates at another. */
+    function refundAt(event: string, id: string, times: { made: number; said: number }) {
+      const { payload, ...rest } = refundEvent(event, 500000, id);
+      const entity = { ...payload.refund.entity, created_at: times.made };
+      return { ...rest, payload: { ...payload, refund: { entity } }, created_at: times.said };
+    }
+
+    beforeEach(async () => {
+      await person("+919810000001");
+      await deliver(paymentEvent("payment.captured"), "evt_1");
+    });
+
+    it("is not asked for twice, as the event says when the first failed", async () => {
+      await deliver(refundAt("refund.created", "rfnd_2", { made: before(170), said: before(170) }), "evt_2");
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(180) }), "evt_3");
+      expect(await toRefund()).toEqual([]);
+    });
+
+    it("is still owed where the event's time is only when the refund was made, which says nothing of its failure", async () => {
+      await deliver(refundAt("refund.created", "rfnd_2", { made: before(170), said: before(170) }), "evt_2");
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(200) }), "evt_3");
+      expect(await toRefund()).toEqual(["refund_failed 500000 pay_1"]);
+    });
+  });
+
   it("keeps when a refund failed, whatever is heard of it after", async () => {
     await deliver(paymentEvent("payment.captured"), "evt_1");
     await deliver(refundEvent("refund.failed", 500000), "evt_2");

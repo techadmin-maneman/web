@@ -65,12 +65,13 @@ async function refund(
   status: "created" | "processed" | "failed",
   createdAt: string,
   updatedAt = createdAt,
+  amount = 200000,
 ) {
   await env.DB.prepare(
     `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, updated_at)
-     VALUES (?1, ?2, ?3, 200000, ?4, 'normal', ?5, ?6)`,
+     VALUES (?1, ?2, ?3, ?7, ?4, 'normal', ?5, ?6)`,
   )
-    .bind(id, paymentId, `rfnd_${id}`, status, createdAt, updatedAt)
+    .bind(id, paymentId, `rfnd_${id}`, status, createdAt, updatedAt, amount)
     .run();
 }
 
@@ -225,6 +226,21 @@ describe("GET /api/payments", () => {
       [REFUND, true],
     ]);
     expect(await (await get(`/api/payments/${REFUND}`)).json()).toMatchObject({ status: "failed", made_again: true });
+  });
+
+  it("says a failed refund was made again only once as much as it was has been asked for since", async () => {
+    await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
+    const failedAt = "2026-09-10T06:00:00.000Z";
+    await refund(REFUND, PAY_OLD, "failed", failedAt);
+    const [first, second] = ["55555555-5555-4555-8555-555555555556", "55555555-5555-4555-8555-555555555557"];
+    await refund(first, PAY_OLD, "processed", "2026-09-10T06:30:00.000Z", undefined, 199999);
+    const own = async () => (await get(`/api/payments/${REFUND}`)).json();
+    expect(await own()).toMatchObject({ made_again: false });
+    expect(await (await get(`/api/payments/${PAY_OLD}`)).json()).toMatchObject({
+      open_refunds: [{ id: REFUND, status: "failed" }],
+    });
+    await refund(second, PAY_OLD, "created", "2026-09-10T07:00:00.000Z", undefined, 1);
+    expect(await own()).toMatchObject({ made_again: true });
   });
 
   it("does not show another client's payment or refund", async () => {

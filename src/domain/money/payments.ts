@@ -309,11 +309,25 @@ function refundStateOf(status: string): "processed" | "failed" | "created" {
 }
 
 /**
+ * When a refund failed: the time its event carries, or when we heard of it where the event has none. A time no later
+ * than the refund's own is when it was made, not when it failed, as in the samples Razorpay publishes.
+ */
+function failedAt(refund: RazorpayRefund, eventAt: number | undefined, now: Date): string {
+  const said = eventAt !== undefined && eventAt > refund.created_at ? eventAt * 1000 : now.getTime();
+  return new Date(Math.min(said, now.getTime())).toISOString();
+}
+
+/**
  * Writes a refund event, then the payment's refunded total and state from its processed refunds. A failed refund keeps
  * when it failed, whatever else is heard of it. False, with nothing written, for a refund of a payment we have not
- * heard of.
+ * heard of. `eventAt` is the event's own time, in Unix seconds.
  */
-export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: Date): Promise<boolean> {
+export async function recordRefund(
+  db: D1Database,
+  refund: RazorpayRefund,
+  now: Date,
+  eventAt?: number,
+): Promise<boolean> {
   const at = now.toISOString();
   const payment = await db
     .prepare("SELECT id, amount FROM payments WHERE razorpay_payment_id = ?1")
@@ -344,7 +358,7 @@ export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: 
         refund.speed_processed ?? refund.speed_requested ?? null,
         new Date(refund.created_at * 1000).toISOString(),
         status === "processed" ? at : null,
-        at,
+        status === "failed" ? failedAt(refund, eventAt, now) : at,
       ),
     db
       .prepare(

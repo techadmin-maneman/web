@@ -132,14 +132,14 @@ export const REFUND_OWED_LET_GO = `SELECT 'payment_to_refund' AS "group", p.id A
    WHERE p.status = 'captured' AND p.appointment_id IS NULL AND h.state = 'released' AND h.refunded_at IS NULL`;
 
 /**
- * That the failed refund `r` was made again, which is a new row: one of its payment asked for since it failed, or the
- * payment all given back. Another part asked for before it failed is not it, so its `updated_at` stays when it failed
- * (recordRefund, ./payments.ts).
+ * That the failed refund `r` was made again, which is a new row: at least as much of its payment asked for since it
+ * failed, or the payment all given back. Another part asked for before it failed is not it, so its `updated_at` stays
+ * when it failed (recordRefund, ./payments.ts), and nor is a smaller one asked for after.
  */
 export const madeAgainSql = (r: string): string =>
-  `(EXISTS (SELECT 1 FROM refunds later
+  `((SELECT COALESCE(SUM(later.amount), 0) FROM refunds later
         WHERE later.payment_id = ${r}.payment_id AND ${statusIn("later.status", REFUND_NOT_FAILED)}
-          AND later.created_at > ${r}.updated_at)
+          AND later.created_at > ${r}.updated_at) >= ${r}.amount
       OR EXISTS (SELECT 1 FROM payments back WHERE back.id = ${r}.payment_id AND back.status = 'refunded'))`;
 
 /** And a refund Razorpay failed, with nothing made since. */
