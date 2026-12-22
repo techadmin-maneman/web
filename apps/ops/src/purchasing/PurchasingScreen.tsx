@@ -43,11 +43,15 @@ function listedIn(claims: Loaded<SupplierClaims>): number {
 /** The row kind an order's link names: "#order-<id>". */
 const ORDER_ROW = "order-";
 
-/** The view shown: as the switch was last turned, until a figure is followed. */
+/** The row kind a claim's link names, from its supplier's page: "#claim-<id>". */
+const CLAIM_ROW = "#claim-";
+
+/** The view shown: the one the address asks for, then as the switch was last turned, until a figure is followed. */
 function useView(mayReadClaims: boolean) {
   const asked = useShowAsked();
   const [turned, turn] = useState<{ readonly view: View; readonly nth: number } | null>(null);
-  const askedView: View = asked.show === "claims" ? "claims" : "orders";
+  const [toClaim] = useState(() => window.location.hash.startsWith(CLAIM_ROW));
+  const askedView: View = asked.show === "claims" || (asked.nth === 0 && toClaim) ? "claims" : "orders";
   const view = turned?.nth === asked.nth ? turned.view : askedView;
   const show = (next: View) => {
     turn({ view: next, nth: asked.nth });
