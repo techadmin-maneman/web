@@ -4,6 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMITTED } from "../../../src/domain/platform/ops-settings.ts";
+import { deleteTechnician } from "../../../src/domain/dispatch/technician-roster.ts";
 import { tasksBeforeClearing } from "../../../src/domain/ops/task-clearing.ts";
 import { recordTaskExits, tasksGone } from "../../../src/domain/ops/task-exits.ts";
 import { QUEUES } from "../../../src/domain/ops/task-queues.ts";
@@ -12,6 +13,7 @@ import type { Task } from "../../../src/domain/ops/tasks.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
 import { client } from "../clients.ts";
+import { aTechnician } from "../fixtures/index.ts";
 import { captureLogs } from "../helpers.ts";
 
 const task = (group: TaskGroup, id: string, person: string | null, since = "2026-09-18T05:00:00.000Z"): Task => ({
@@ -220,6 +222,44 @@ it("reads whose each task is from its record, never from a join that leaves out 
     return joined !== undefined && sql.includes(`${joined}.id AS person_id`);
   });
   expect(lost.map(({ group }) => group)).toEqual([]);
+});
+
+describe("a technician deleted", () => {
+  const exitOf = (id: string, group: string, subject: string) =>
+    env.DB.prepare(
+      `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, facts, how, closed_at)
+       VALUES (?1, ?2, ?3, '', NULL, 'Sameer Bhatt', '{"technician":"Sameer Bhatt"}', 'lapsed', ?4)`,
+    ).bind(id, group, subject, LOOKED.toISOString());
+
+  it("takes their name and what they said of their leave from the tasks about them alone", async () => {
+    await aTechnician({ id: "t-gone", name: "Sameer Bhatt" });
+    await aTechnician({ id: "t-here", name: "Imran Qureshi", mobile_e164: "+919810000008" });
+    const asked = env.DB.prepare(
+      `INSERT INTO leave_requests (id, technician_id, from_date, to_date, note, requested_at)
+       VALUES (?1, ?2, '2026-10-10', '2026-10-11', 'A personal note', ?3)`,
+    );
+    await env.DB.batch([
+      asked.bind("lr-gone", "t-gone", OPENED.toISOString()),
+      asked.bind("lr-here", "t-here", OPENED.toISOString()),
+      exitOf("x1", "leave_request", "lr-gone"),
+      exitOf("x2", "kit_to_issue", "t-gone"),
+      exitOf("x3", "items_missing", "t-gone"),
+      exitOf("x4", "leave_request", "lr-here"),
+      exitOf("x5", "kit_to_issue", "t-here"),
+    ]);
+    const audit = {
+      surface: "ops",
+      actor: { kind: "staff", id: "ops@example.com" },
+      action: "technician.delete",
+      subject: { kind: "technician", id: "t-gone" },
+      requestId: null,
+    } as const;
+    expect(await deleteTechnician(env.DB, "t-gone", audit, LOOKED)).toBe("deleted");
+    const { results } = await env.DB.prepare(
+      "SELECT id FROM task_exits WHERE facts IS NULL AND subject IS NULL ORDER BY id",
+    ).all();
+    expect(results.map(({ id }) => id)).toEqual(["x1", "x2", "x3"]);
+  });
 });
 
 describe("a board read that fails around a clearing action", () => {

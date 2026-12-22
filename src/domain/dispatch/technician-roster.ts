@@ -314,6 +314,15 @@ export async function deleteTechnician(
     db.prepare(`${statement} AND NOT ${HAS_WORK}`).bind(technicianId, ...more);
   try {
     await db.batch([
+      // What Tasks' Done keeps of them, their name and what they said of their leave, before the asks it is found by.
+      theirs(
+        `UPDATE task_exits SET subject = NULL, reason = NULL, facts = NULL WHERE task_group = 'leave_request'
+           AND subject_id IN (SELECT id FROM leave_requests WHERE technician_id = ?1)`,
+      ),
+      theirs(
+        `UPDATE task_exits SET subject = NULL, reason = NULL, facts = NULL
+          WHERE task_group IN ('kit_to_issue', 'items_missing') AND subject_id = ?1`,
+      ),
       // Their asks for leave first, as an approved one names the leave it recorded.
       theirs("DELETE FROM leave_requests WHERE technician_id = ?1"),
       // The leave the console sent Frappe HR waits to be cancelled there (src/domain/hr/leave-push.ts); what HR entered
