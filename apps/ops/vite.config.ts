@@ -23,8 +23,11 @@ const output = {
         name: "content",
         test: new RegExp(`[\\\\/]src[\\\\/]content(?:[\\\\/](?:${firstLoad.join("|")}))?\\.ts$`),
       },
-      // An open dialog's parts, which the first load holds and a sheet opened later shares: one file, not one each.
-      { name: "modal", test: /[\\/]ui[\\/](?:sheetHistory|useModal|WholeWords)\.tsx?$/ },
+      // Small parts the first load holds and later screens share, an open dialog's among them: one file, not one each.
+      {
+        name: "modal",
+        test: /[\\/]ui[\\/](?:sheetHistory|useModal|WholeWords|CancelButton|Note|NoValue|Refusal)\.tsx?$/,
+      },
     ],
   },
 };
