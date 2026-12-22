@@ -85,10 +85,25 @@ const EACH: DoneTask[] = [
   left("10", { group: "at_risk_client", person: null, how: "other", by: { kind: "system" }, due: null }),
 ];
 
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+/** An at-risk client's task that left three weeks ago, nine weeks after their last visit. */
+const LEFT_AT_RISK = (): DoneTask => {
+  const closed = apiNow() - 3 * WEEK;
+  return left("11", {
+    group: "at_risk_client",
+    how: "other",
+    by: { kind: "system" },
+    opened_at: new Date(closed - WEEK).toISOString(),
+    closed_at: new Date(closed).toISOString(),
+    facts: { group: "at_risk_client", last_visit_at: new Date(closed - 9 * WEEK).toISOString(), due_on: "2026-11-20" },
+  });
+};
+
 let page: HTMLDivElement;
 let root: Root;
 let reads: string[];
-let answer: "each" | "none" | "refused" | "forbidden" | "cut";
+let answer: "each" | "none" | "refused" | "forbidden" | "cut" | "risk";
 let phone: boolean;
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -109,7 +124,7 @@ function answered(url: string): Promise<Response> {
     }
     // Nothing matches a narrowing by what, how or who; the days alone find each.
     const narrowed = ["group", "how", "by"].some((name) => address.searchParams.has(name));
-    const shown = answer === "none" || narrowed ? [] : EACH;
+    const shown = answer === "none" || narrowed ? [] : answer === "risk" ? [LEFT_AT_RISK()] : EACH;
     return Promise.resolve(Response.json({ tasks: shown, truncated: answer === "cut", staff: [ASHA] }));
   }
   return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
@@ -237,6 +252,12 @@ describe("Done on Tasks", () => {
     // The line beneath what it was, as the board gave it as it left; none where nothing kept what it turned on.
     expect(what?.[0]).toMatch(new RegExp(`^${tasks.groups.lead_to_contact}Left their details`));
     expect(what?.[1]).toBe(tasks.groups.lead_chat);
+  });
+
+  it("words the line beneath as at the task's exit, not as today", async () => {
+    answer = "risk";
+    await openDone();
+    expect(rows()[0]?.[0]).toBe(`${tasks.groups.at_risk_client}${tasks.subs.at_risk_client(9, "Fri 20 Nov")}`);
   });
 
   it("opens a row read only, with when it opened and left, how and by", async () => {

@@ -97,7 +97,7 @@ function subWords(done: DoneTask): string | undefined {
   if (facts === undefined || due === null || since === null) return undefined;
   if (done.group.startsWith("staff_task_") && done.detail === null) return undefined;
   const task: Task = { id: done.id, person: done.person, facts, detail: done.detail, since, due, owner: null };
-  return subOf(task, new Date(apiNow()));
+  return subOf(task, new Date(done.closed_at));
 }
 
 /** Everyone, the system, then each member of staff who cleared one, by name; one picked stays listed. */
