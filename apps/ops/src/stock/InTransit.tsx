@@ -138,6 +138,23 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   );
 }
 
+const nameOf = (stock: Stock, transfer: Transfer): string =>
+  stock.consumables.find((each) => each.code === transfer.consumable_code)?.name ?? transfer.consumable_code;
+
+function ReceivingDrawer({ stock, transfer, onDone }: ReceivingProps) {
+  return (
+    <FormDrawer
+      title={copy.receiveLabel(nameOf(stock, transfer), placeName(stock, transfer.to))}
+      sub={copy.sentFrom(placeName(stock, transfer.from))}
+      onClose={() => {
+        onDone(null);
+      }}
+    >
+      <Receiving stock={stock} transfer={transfer} onDone={onDone} />
+    </FormDrawer>
+  );
+}
+
 /** As the table narrows: when it was sent beneath the item, then where from beneath where to. */
 const SENT = "early";
 const FROM = "first";
@@ -145,8 +162,7 @@ const FROM = "first";
 function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () => void; onSendBack: () => void }) {
   const { stock, transfer } = props;
   const access = useAccess();
-  const what =
-    stock.consumables.find((each) => each.code === transfer.consumable_code)?.name ?? transfer.consumable_code;
+  const what = nameOf(stock, transfer);
   const from = placeName(stock, transfer.from);
   const to = placeName(stock, transfer.to);
   const sent = shortDate(indiaDate(transfer.sent_at));
@@ -199,14 +215,9 @@ export function InTransit(props: {
   const [receiving, setReceiving] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const transfer = stock.in_transit.find((each) => each.id === receiving);
-  const close = () => {
-    setReceiving(null);
-  };
-  const nameOf = (each: Transfer) =>
-    stock.consumables.find((consumable) => consumable.code === each.consumable_code)?.name ?? each.consumable_code;
   const [item, many, from, to, sent] = copy.columns;
   const view = useTableView(stock.in_transit, [
-    { label: item, sort: nameOf },
+    { label: item, sort: (each: Transfer) => nameOf(stock, each) },
     { label: many, sort: (each: Transfer) => each.quantity, figure: true, width: "count" },
     { label: from, sort: (each: Transfer) => placeName(stock, each.from), width: "amount", givesWay: FROM },
     { label: to, sort: (each: Transfer) => placeName(stock, each.to), width: "amount" },
@@ -254,23 +265,17 @@ export function InTransit(props: {
       </TableScroll>
       <TableEnd view={view} />
       {transfer !== undefined && (
-        <FormDrawer
+        <ReceivingDrawer
           key={transfer.id}
-          title={copy.receiveLabel(nameOf(transfer), placeName(stock, transfer.to))}
-          sub={copy.sentFrom(placeName(stock, transfer.from))}
-          onClose={close}
-        >
-          <Receiving
-            stock={stock}
-            transfer={transfer}
-            onDone={(next) => {
-              close();
-              if (next === null) return;
-              onChanged(next);
-              props.onSaid(copy.received);
-            }}
-          />
-        </FormDrawer>
+          stock={stock}
+          transfer={transfer}
+          onDone={(next) => {
+            setReceiving(null);
+            if (next === null) return;
+            onChanged(next);
+            props.onSaid(copy.received);
+          }}
+        />
       )}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </Panel>
