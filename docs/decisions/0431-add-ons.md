@@ -50,6 +50,7 @@ it time on the day or put it on an invoice, and building each extra on its own w
    named, under SAC 999721 (`ADD_ON_GST`) at the GST held with its price, at what it was sold for: booked with the visit,
    its price less a percent code's share; added at the visit, as its link asked. The visit's line is its own payment less
    the add-ons booked with it; an add-on's own link's payment is its line's (`src/domain/books/books-sold.ts`).
+   A custom order fitted at the visit is a line after them, as goods (ADR 0428).
    An add-on booked and paid with the visit, then taken off, gives its part of the visit's payment back, and that
    payment, refunded in part with nothing kept, is set against its invoice by hand: the Payments ledger says Settle by
    hand (ADR 0428).
