@@ -117,6 +117,15 @@ export function PanelLoading() {
   return <Loading label={states.loading} className={styles.panel} />;
 }
 
+/** A console panel or drawer whose link names nothing this login can open: PanelFailed's place and look, no retry. */
+export function PanelMissing({ line }: { line: string }) {
+  return (
+    <div className={classes(styles.failed, styles.panelFailed)} role="alert" data-roomed="">
+      <p className={styles.message}>{line}</p>
+    </div>
+  );
+}
+
 /** A console panel whose data did not come. `requestId`: the failed call's, for ops to quote; null when none answered. */
 export function PanelFailed({ onRetry, requestId }: { onRetry: () => void; requestId: string | null }) {
   const reference = requestId === null ? null : <ErrorRef requestId={requestId} words={states.ref} />;

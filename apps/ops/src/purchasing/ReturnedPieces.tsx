@@ -182,7 +182,7 @@ const metaOf = (piece: ReturnedPiece): string =>
   dotted(
     piece.name === null ? null : keptWhole(piece.name),
     shortDate(indiaDate(piece.returned_at)),
-    piece.handed_in_to,
+    piece.handed_in_to?.replaceAll(" ", "\u00a0") ?? null,
     warrantyOf(piece),
   );
 

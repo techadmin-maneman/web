@@ -195,6 +195,29 @@ test("says a claim its link names is loading, then that it did not load, and ope
   await expect(page.getByText(states.failed, { exact: true })).toHaveCount(0);
 });
 
+// One it may not see and one since gone answer alike: an empty list.
+for (const more of [true, false]) {
+  test(`says in its drawer that a claim its link names is not there, the list ${more ? "cut short" : "whole"}`, async ({
+    page,
+  }) => {
+    await answer(page, {
+      "GET /api/purchase-orders": json(ORDERS),
+      "GET /api/supplier-claims": (route) => {
+        const asked = new URL(route.request().url()).searchParams.get("id");
+        return json(asked === null ? { ...CLAIMS, more } : { ...CLAIMS, claims: [] })(route);
+      },
+    });
+    await page.goto("/purchasing#claim-cl-0");
+    const drawer = page.getByRole("dialog", { name: copy.claims.columns[0], exact: true });
+    await expect(drawer.getByRole("alert")).toHaveText(copy.claims.missing);
+    await expect(drawer).toBeFocused();
+    await expect(drawer.getByRole("button", { name: states.retry, exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeFocused();
+  });
+}
+
 test("shows someone who may only look what a drafted claim says, with nothing to fill in", async ({ page }) => {
   // A login of one city, who may not open the photograph either.
   const refused = (call: string) => call.startsWith("POST /api/supplier-claims") || call.includes("/api/stock-photos");
@@ -467,7 +490,8 @@ test("lists the claims and the returned hair patches as rows on a phone, each op
   await expect(claims.getByRole("button", { name: copy.claims.open("CL-0001") })).toBeFocused();
 
   const piece = page.getByRole("region", { name: copy.returns.title, exact: true }).getByRole("listitem");
-  await expect(piece).toContainText(PIECE.handed_in_to);
+  // The place stays whole where the line wraps.
+  expect(await piece.textContent()).toContain(PIECE.handed_in_to.replaceAll(" ", "\u00a0"));
   await expect(piece).toContainText(copy.returns.until("Sun 20 Dec"));
   await expect(piece.getByRole("button", { name: copy.returns.claimLabel(PIECE.piece_code) })).toBeVisible();
   await piece.getByRole("button", { name: copy.returns.writeOffLabel(PIECE.piece_code) }).click();

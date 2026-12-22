@@ -211,6 +211,27 @@ test("says in view that an order its link names is loading, then that it did not
   await expect(waiting).toHaveCount(0);
 });
 
+for (const more of [true, false]) {
+  test(`says in view that an order its link names is not there, the list ${more ? "cut short" : "whole"}`, async ({
+    page,
+  }) => {
+    await answer(page, {
+      "GET /api/purchase-orders": (route) => {
+        const asked = new URL(route.request().url()).searchParams.get("id");
+        return json(asked === null ? { ...BOOK, more } : { ...BOOK, orders: [] })(route);
+      },
+      "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
+      "GET /api/supplier-scorecard": json({ suppliers: [] }),
+    });
+    await page.goto("/purchasing#order-po-0");
+    const panel = page.getByRole("region", { name: copy.sheet.title, exact: true });
+    await expect(panel.getByRole("alert")).toHaveText(copy.sheet.missing);
+    await expect(panel.getByRole("alert")).toBeInViewport();
+    await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+    await expect(panel.getByRole("button", { name: states.retry, exact: true })).toHaveCount(0);
+  });
+}
+
 test("names no client of a custom order to one who may not see them, and still offers its delivery place", async ({
   page,
 }) => {

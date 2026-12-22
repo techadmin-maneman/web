@@ -23,7 +23,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelLoading, PanelFailed, PanelMissing } from "@maneman/ui/States";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -260,19 +260,19 @@ interface InDrawer {
 }
 
 /**
- * A claim a link names that the list, cut short, leaves out, read by itself: its drawer opens at once, to say so, and
- * the claim comes into the same one.
+ * A claim a link names that the list leaves out, read by itself: its drawer opens at once, to say so, and the claim
+ * comes into the same one, or a line that there is none to open.
  */
 function OlderClaim({ id, supplierOf, onClose, onDone }: InDrawer & { readonly id: string }) {
   const [loaded, retry] = useLoad(useCallback(() => purchasingApi.claims({ id }), [id]));
-  const claim = loaded.state === "loaded" ? loaded.value.claims[0] : null;
-  if (claim === undefined) return null;
-  const head = claim === null ? { title: copy.claims.columns[0] } : headOf(claim, supplierOf);
+  const claim = loaded.state === "loaded" ? loaded.value.claims[0] : undefined;
+  const head = claim === undefined ? { title: copy.claims.columns[0] } : headOf(claim, supplierOf);
   return (
     <FormDrawer {...head} onClose={onClose}>
       {loaded.state === "loading" && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {claim !== null && <ClaimRead claim={claim} onDone={onDone} onClose={onClose} />}
+      {loaded.state === "loaded" && claim === undefined && <PanelMissing line={copy.claims.missing} />}
+      {claim !== undefined && <ClaimRead claim={claim} onDone={onDone} onClose={onClose} />}
     </FormDrawer>
   );
 }
@@ -345,7 +345,7 @@ export function Claims(props: {
         </Panel>
       )}
       {opened !== null && <ClaimDrawer key={opened.id} claim={opened} {...inDrawer} />}
-      {opened === null && open !== null && current.more && <OlderClaim key={open} id={open} {...inDrawer} />}
+      {opened === null && open !== null && <OlderClaim key={open} id={open} {...inDrawer} />}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       {current.returns.length > 0 && (
         <Panel titleId="returned-pieces" title={copy.returns.title} headingRef={returnsHeading}>
