@@ -9,13 +9,12 @@ import { CONSULTATION_SOON_MINUTES } from "../../../src/domain/messages/visit-me
 import { STILL_HELPS_MINUTES } from "../../../src/domain/messages/technician-updates.ts";
 import { isTransactional } from "../../../src/policy/consents.ts";
 import { hasCome } from "../../../src/policy/flow-changes.ts";
+import { linksOf, outOfOrder } from "../../../src/policy/flow-lengths.ts";
 import type { FlowFact } from "../../../src/policy/flow-walk.ts";
 import {
   FLOW_EVENTS,
   FLOW_FACTS,
   FlowDefinition,
-  linksOf,
-  outOfOrder,
   publishProblems,
   StepLocks,
   type FlowStep,

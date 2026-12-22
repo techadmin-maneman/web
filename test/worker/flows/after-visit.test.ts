@@ -7,7 +7,8 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
-import { followUp, nudge } from "./timed-pass.ts";
+import { AFTER_FIT, REVIEW } from "../../../src/domain/flows/after-visit.ts";
+import { followUp, nudge, passOf } from "./timed-pass.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const HOUR = 3_600_000;
@@ -36,8 +37,8 @@ const kinds = async () =>
   (
     await env.DB.prepare("SELECT kind FROM outbound_messages ORDER BY created_at, kind").all<{ kind: string }>()
   ).results.map(({ kind }) => kind);
-const launches = (granted: number, at: string) =>
-  aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", granted, created_at: at });
+const launches = (granted: number, at: string, person = PERSON) =>
+  aConsent(person, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", granted, created_at: at });
 
 beforeEach(async () => {
   await markDatabase();
@@ -78,20 +79,52 @@ describe("the check-ins", () => {
       { first: 2, second: 7 },
       { 2: ["first_check_in"], 7: ["second_check_in", "review_request"] },
     ],
-  ])("each go on their own day, either side of the review's: %o", async (days, expected) => {
+  ])(
+    "each go on their own day, either side of the review's, in a run walked from its start: %o",
+    async (days, expected) => {
+      await run("DELETE FROM flow_versions WHERE flow_id = 'fit' AND version = 2");
+      await done("first_fit", "2026-09-21T04:30:00.000Z");
+      const sent: Record<number, string[]> = {};
+      let before = 0;
+      for (const day of [1, 2, 5, 7, 10, 21]) {
+        await followUp(evening(day), days, 18);
+        await nudge(evening(day), 18, HELD);
+        const all = await kinds();
+        if (all.length > before) sent[day] = all.slice(before).toSorted();
+        before = all.length;
+      }
+      const sorted = Object.fromEntries(Object.entries(expected).map(([day, each]) => [day, each.toSorted()]));
+      // The first pass comes after the care guide's two days have begun.
+      expect(sent).toEqual({ 1: ["fit_aftercare"], ...sorted });
+    },
+  );
+
+  it.each([
+    [
+      { first: 2, second: 7 },
+      { 2: ["first_check_in"], 7: ["review_request", "second_check_in"] },
+    ],
+    // The review's day comes before the wait they stand at, and so does the second check-in's below.
+    [
+      { first: 10, second: 21 },
+      { 10: ["first_check_in"], 21: ["second_check_in"] },
+    ],
+    [
+      { first: 2, second: 5 },
+      { 2: ["first_check_in"], 7: ["review_request"] },
+    ],
+  ])("go in the flow's order in a run that holds a place, one before its turn left out: %o", async (days, expected) => {
     await done("first_fit", "2026-09-21T04:30:00.000Z");
     const sent: Record<number, string[]> = {};
     let before = 0;
     for (const day of [1, 2, 5, 7, 10, 21]) {
-      await followUp(evening(day), days, 18);
-      await nudge(evening(day), 18, HELD);
+      const given = { figures: { checkInDays: days }, held: HELD };
+      for (const hour of [0, 1]) await passOf([AFTER_FIT, REVIEW], evening(day, hour), given);
       const all = await kinds();
-      if (all.length > before) sent[day] = all.slice(before).toSorted();
+      if (all.length > before) sent[day] = all.slice(before);
       before = all.length;
     }
-    const sorted = Object.fromEntries(Object.entries(expected).map(([day, each]) => [day, each.toSorted()]));
-    // The first pass comes after the care guide's two days have begun.
-    expect(sent).toEqual({ 1: ["fit_aftercare"], ...sorted });
+    expect(sent).toEqual({ 1: ["fit_aftercare"], ...expected });
   });
 
   it("go on their day still where ops changed the days for an evening and put them back", async () => {
@@ -105,7 +138,7 @@ describe("the check-ins", () => {
 });
 
 describe("the nudges", () => {
-  it("read consent as each city's hour comes, and are written without it for the queue to pass by", async () => {
+  it("read consent as each city's hour comes, and wait unwritten without it until the day is over", async () => {
     await done("consultation", "2026-09-19T04:30:00.000Z");
     await run("UPDATE appointments SET service_city = 'Pune'");
     await launches(0, "2026-09-02T06:30:00.000Z");
@@ -118,8 +151,9 @@ describe("the nudges", () => {
     await run("DELETE FROM outbound_messages");
     await launches(0, evening(0, 3).toISOString());
     await done("consultation", "2026-09-20T04:30:00.000Z");
-    expect(await nudge(evening(1), 18, HELD)).toHaveLength(1);
-    expect(await env.DB.prepare("SELECT state FROM outbound_messages").first("state")).toBe("queued");
+    expect(await nudge(evening(1), 18, HELD)).toEqual([]);
+    await launches(1, evening(1, 1).toISOString());
+    expect(await nudge(evening(1, 2), 18, HELD)).toHaveLength(1);
   });
 
   it("go once a visit, and the review and the invite once a client, whatever two visits ask in one pass", async () => {
@@ -145,8 +179,9 @@ describe("the nudges", () => {
 
   it("are not written again for a client merged into one already asked", async () => {
     const other = (await aPerson({ mobile_e164: "+919810000092" })).id ?? "";
+    await launches(1, "2026-09-01T06:30:00.000Z", other);
     await done("first_fit", "2026-09-14T04:30:00.000Z", other);
-    await nudge(evening(), 18, HELD);
+    expect(await nudge(evening(), 18, HELD)).toHaveLength(1);
     await done("first_fit", "2026-09-15T04:30:00.000Z");
     await run("UPDATE outbound_messages SET person_id = ?1", PERSON);
     expect(await nudge(evening(1), 18, HELD)).toEqual([]);
@@ -155,6 +190,7 @@ describe("the nudges", () => {
   it("take twenty of a kind a pass, the earliest first, and one held back takes no place", async () => {
     for (let each = 0; each < 23; each += 1) {
       const person = (await aPerson({ mobile_e164: `+9198100001${String(each).padStart(2, "0")}` })).id ?? "";
+      await launches(1, "2026-09-01T06:30:00.000Z", person);
       await done("consultation", new Date(Date.parse("2026-09-19T04:30:00Z") + each * 60_000).toISOString(), person);
     }
     await run("UPDATE appointments SET service_city = 'Pune' WHERE window_start < '2026-09-19T04:32:00.000Z'");

@@ -48,9 +48,10 @@ describe("the reminder of the next service", () => {
     expect(await runs()).toEqual([{ subject_id: "v1", step: null, outcome: "care_task" }]);
   });
 
-  it("is one entry in the client's data, though its run then finds the reminder of a day past already gone", async () => {
+  it("is one entry in the client's data, though a run walked from its start then finds the reminder of a day past already gone", async () => {
     await served("v1");
     await remind(evening());
+    await run("UPDATE flow_runs SET version = 1, step = NULL");
     await remind(evening(14));
     expect(await results()).toHaveLength(2);
     const { flow_steps } = await readPersonData(env.DB, env.BACKUPS, PERSON);

@@ -208,7 +208,6 @@ const ALLOWED = [
   // runs entered, and the few steps of a pass; each row they name is found by its key.
   { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?2) entered JOIN flow_runs r" },
   { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?1) s" },
-  { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?1) e" },
   { file: "src/domain/messages/queued-messages.ts", sql: "FROM json_each(?1) m JOIN flow_steps_done d" },
   {
     // A paid custom order's purchase order, drafted once: the guard reads the custom order by its key. The scan is SQLite's

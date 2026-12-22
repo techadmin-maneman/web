@@ -46,6 +46,8 @@ const creditsEnding = () =>
     now: new Date("2026-01-05T06:30:00Z"),
     expiresAt: new Date("2026-10-21T18:29:59.999Z"),
   }).run();
+const agreedToLaunches = () =>
+  aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", granted: 1 });
 const told = (kind: string, subjectKind: string, subject: string) =>
   env.DB.prepare(
     `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
@@ -67,6 +69,7 @@ const FLOWS = [
     async () => {
       await done("service", "2026-08-21T04:30:00.000Z");
       await done("service", "2026-09-21T04:30:00.000Z");
+      await agreedToLaunches();
     },
   ],
   [
@@ -79,7 +82,7 @@ const FLOWS = [
       )
         .bind(PERSON, NOW.toISOString())
         .run();
-      await aConsent(PERSON, { purpose: "whatsapp_launches", notice_version: "whatsapp-launches-v1", granted: 1 });
+      await agreedToLaunches();
       await told("own_patch_welcome", "person", PERSON);
     },
   ],
@@ -194,15 +197,19 @@ describe("placing one from before", () => {
   });
 
   it("enters one run once, which sends from that wait on and nothing before it", async () => {
+    await agreedToLaunches();
     expect(await place("two_days", true, later(NOW, 1))).toMatchObject([{ state: "placed" }]);
     expect(await place("few_hours", true, later(NOW, 2))).toMatchObject([{ state: "in_it" }]);
-    expect(await runs()).toBe(1);
+    expect((await env.DB.prepare("SELECT version, step FROM flow_runs").all()).results).toEqual([
+      { version: 2, step: "two_days" },
+    ]);
     await passOf([AFTER_DEMO, FIT_NUDGES], EIGHT);
     await passOf([AFTER_DEMO, FIT_NUDGES], EIGHT);
     expect(await kinds()).toEqual(["fit_nudge"]);
   });
 
   it("sends again nothing already sent", async () => {
+    await agreedToLaunches();
     const visit = await env.DB.prepare("SELECT id FROM appointments").first<string>("id");
     await told("fit_nudge", "appointment", visit ?? "");
     await place("two_days", true, later(NOW, 1));

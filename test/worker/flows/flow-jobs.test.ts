@@ -28,6 +28,7 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
     inputs: () => Promise.resolve(FIGURES),
   } as unknown as Parameters<typeof sendDue>[0];
   const serve = () => sendDue(context, [AFTER_DEMO, AFTER_FIT], { hours: DAY_BEFORE_REMINDER_HOUR, requestId: "test" });
+  await env.DB.prepare("DELETE FROM flow_versions WHERE flow_id = 'fit' AND version = 1").run();
   const kept = await env.DB.prepare("SELECT definition FROM flow_versions WHERE flow_id = 'fit'").first("definition");
   const define = (definition: unknown) =>
     env.DB.prepare("UPDATE flow_versions SET definition = ?1 WHERE flow_id = 'fit'").bind(definition).run();
@@ -40,16 +41,14 @@ it("sends nothing of a flow that cannot be walked, tells ops, and closes the ale
   });
   expect(resolveAlert.mock.calls).toEqual([["flow_stopped:after"]]);
 
-  await env.DB.prepare("UPDATE flow_versions SET published_at = NULL WHERE flow_id = 'fit'").run();
+  await env.DB.prepare("UPDATE flow_versions SET in_force_at = NULL WHERE flow_id = 'fit'").run();
   await serve();
   expect(alertOnce).toHaveBeenLastCalledWith({
     key: "flow_stopped:fit",
     message: expect.stringMatching(/the "After a fit" WhatsApp flow.*it has no published version/) as string,
   });
 
-  await env.DB.prepare("UPDATE flow_versions SET published_at = ?1 WHERE flow_id = 'fit'")
-    .bind(NOW.toISOString())
-    .run();
+  await env.DB.prepare("UPDATE flow_versions SET in_force_at = ?1 WHERE flow_id = 'fit'").bind(NOW.toISOString()).run();
   await define(kept);
   expect(await serve()).toBe(1);
   expect(resolveAlert).toHaveBeenCalledWith("flow_stopped:fit");

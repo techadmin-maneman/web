@@ -3,6 +3,7 @@
 // take them on, so a message already sent does not go again.
 
 import { cameAt } from "../../policy/flow-times.ts";
+import { holdsPlace } from "../../policy/flow-place.ts";
 import { actionsAfter, isBranch, isEnd, isWait, type Walkable } from "../../policy/flow-walk.ts";
 import { createLogger } from "../../log.ts";
 import { reminderHoursAt } from "../booking/allotment-lock.ts";
@@ -84,8 +85,10 @@ function reachedFrom(steps: Walkable["steps"], id: string): Set<string> {
 function comingFrom(pass: Pass, flow: FlowToRun, wait: string, moment: Date): Coming[] {
   const steps = flow.versions.get(flow.version)?.steps ?? [];
   const reached = reachedFrom(steps, wait);
+  // A path's own wait sends nothing that the wait it stands beside does not.
+  const served = SOURCES.filter((source) => source.flow === flow.id).flatMap(({ waits }) => waits);
   return steps.flatMap((step) => {
-    if (!isWait(step) || (step.id !== wait && !reached.has(step.id))) return [];
+    if (!isWait(step) || !served.includes(step.id) || (step.id !== wait && !reached.has(step.id))) return [];
     const at = cameAt(step, moment, pass.valueOf);
     const span = spanOf(flow, step.id, pass);
     if (at === null || span === null) return [];
@@ -124,8 +127,13 @@ async function nearestStarts(pass: Pass, source: Source, people: readonly string
   return new Map(nearestLast.map((start) => [start.person_id, start]));
 }
 
-/** Enters one run, with every message before its wait passed over, in one batch. One already there is left as it is. */
-async function place(pass: Pass, flow: FlowToRun, start: Start, passed: readonly string[]): Promise<boolean> {
+/** Enters one run at a wait, every message before it passed over, in one batch. One already there is left as it is. */
+async function place(
+  pass: Pass,
+  flow: FlowToRun,
+  start: Start,
+  { wait, passed }: { readonly wait: string; readonly passed: readonly string[] },
+): Promise<boolean> {
   const at = pass.now.toISOString();
   const one = {
     sql: `SELECT value ->> '$.person_id' AS person_id, value ->> '$.subject_kind' AS subject_kind,
@@ -134,6 +142,8 @@ async function place(pass: Pass, flow: FlowToRun, start: Start, passed: readonly
       FROM json_each(?5) JOIN people p ON p.id = value ->> '$.person_id' AND p.erased_at IS NULL`,
     values: [JSON.stringify([start]), at],
   };
+  const version = flow.versions.get(flow.version);
+  const standsAt = version !== undefined && holdsPlace(version) ? wait : null;
   const [entered] = await pass.db.batch([
     entering(pass.db, flow, one, pass.now),
     pass.db
@@ -144,6 +154,12 @@ async function place(pass: Pass, flow: FlowToRun, start: Start, passed: readonly
          ON CONFLICT (run_id, step) DO NOTHING`,
       )
       .bind(flow.id, start.subject_id, start.counted_from, at, JSON.stringify(passed)),
+    pass.db
+      .prepare(
+        `UPDATE flow_runs SET step = ?5, step_since = ?4
+         WHERE ?5 IS NOT NULL AND flow_id = ?1 AND subject_id = ?2 AND counted_from = ?3 AND started_at = ?4 AND step IS NULL`,
+      )
+      .bind(flow.id, start.subject_id, start.counted_from, at, standsAt),
   ]);
   return (entered?.results.length ?? 0) > 0;
 }
@@ -188,7 +204,8 @@ export async function placePeople(
     }
     const coming = comingFrom(pass, flow, given.wait, new Date(start.moment_at));
     if (!given.apply) answers.push({ person, state: "to_place", about, coming });
-    else if (await place(pass, flow, start, passed)) answers.push({ person, state: "placed", about, coming });
+    else if (await place(pass, flow, start, { wait: given.wait, passed }))
+      answers.push({ person, state: "placed", about, coming });
     else answers.push({ person, state: "changed", about, coming: [] });
   }
   return answers;

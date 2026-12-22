@@ -5,7 +5,8 @@
 import { storedJson } from "../../lib/stored-json.ts";
 import type { Rows } from "../../lib/rows.ts";
 import type { Logger } from "../../log.ts";
-import { FlowDefinition, linksOf, outOfOrder, problemsOf, StepLocks, type SettingLink } from "../../policy/flows.ts";
+import { linksOf, outOfOrder, type SettingLink } from "../../policy/flow-lengths.ts";
+import { FlowDefinition, problemsOf, StepLocks } from "../../policy/flows.ts";
 import { settingStates } from "../platform/ops-settings.ts";
 
 interface FlowVersion {

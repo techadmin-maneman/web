@@ -3,7 +3,8 @@
 // pass from the settings as they stand, so one changed needs no run mended. Days are India's.
 
 import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
-import { amountNow, type FlowStep, type SettingLink } from "./flows.ts";
+import { amountNow, type SettingLink } from "./flow-lengths.ts";
+import type { FlowStep } from "./flows.ts";
 
 type Wait = Extract<FlowStep, { kind: "wait" }>;
 export type Late = Extract<FlowStep, { kind: "message" }>["late"];

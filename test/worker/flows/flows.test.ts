@@ -69,14 +69,20 @@ describe("the flows", () => {
         " ",
       ),
     );
-    expect(listed.filter(({ on, version, problems }) => !on || version !== 1 || problems.length > 0)).toEqual([]);
+    expect(listed.filter(({ on, problems }) => !on || problems.length > 0)).toEqual([]);
+    expect(listed.filter(({ version }) => version === 2).map(({ id }) => id)).toEqual(
+      "day after fit service credits next own".split(" "),
+    );
     expect(listed[0]).toMatchObject({ name: "Try-on", locked: false, starts: ["tryon_done"], draft: null });
     expect(listed.filter(({ locked }) => locked).map(({ id }) => id)).toEqual(["payments", "code", "account"]);
   });
 
   it("gives one in full, with what each setting it links to stands at now", async () => {
     const before = await flow("credits");
-    expect(before.versions.map(({ version, published_by }) => [version, published_by])).toEqual([[1, null]]);
+    expect(before.versions.map(({ version, published_by }) => [version, published_by])).toEqual([
+      [2, null],
+      [1, null],
+    ]);
     expect(before.links.map(({ setting, key }) => `${setting}.${key ?? ""}`)).toEqual([
       "credit_reminder_days.first",
       "credit_reminder_days.last",
@@ -90,9 +96,10 @@ describe("the flows", () => {
 
   it("tells, in the list and in the flow, of a wait its settings put before the one it follows", async () => {
     await set("check_in_days", { first: 10, second: 21 });
-    const problems = ["week comes before first_days, which it follows"];
+    const first = "week comes before first_days, which it follows";
+    const problems = [first, "day_none comes before first_days, which it follows"];
     expect((await flows()).filter((each) => each.problems.length > 0)).toMatchObject([{ id: "fit", problems }]);
-    expect(await flow("fit")).toMatchObject({ problems, versions: [{ problems }] });
+    expect(await flow("fit")).toMatchObject({ problems, versions: [{ problems }, { problems: [first] }] });
   });
 
   it("keeps a draft apart from the version in force, which a later one published replaces", async () => {
@@ -102,7 +109,7 @@ describe("the flows", () => {
     expect((await flows())[0]).toMatchObject({ version: 1, draft: 2 });
 
     await run(
-      "UPDATE flow_versions SET published_at = ?1, published_by = 'growth@maneman.in' WHERE flow_id = 'tryon' AND version = 2",
+      "UPDATE flow_versions SET in_force_at = ?1, published_by = 'growth@maneman.in' WHERE flow_id = 'tryon' AND version = 2",
       NOW.toISOString(),
     );
     expect((await flows())[0]).toMatchObject({ version: 2, published_by: "growth@maneman.in", draft: null });
@@ -139,7 +146,7 @@ describe("the flows", () => {
   });
 
   it("lists a flow with only a draft by what the draft holds, and finds nothing wrong with it", async () => {
-    await run("UPDATE flow_versions SET published_at = NULL WHERE flow_id = 'booking'");
+    await run("UPDATE flow_versions SET in_force_at = NULL WHERE flow_id = 'booking'");
     expect((await flows()).find(({ id }) => id === "booking")).toMatchObject({
       version: null,
       draft: 1,
@@ -152,7 +159,7 @@ describe("the flows", () => {
 
   it("tells of a draft that cannot be read where nothing is published", async () => {
     captureLogs();
-    await run("UPDATE flow_versions SET published_at = NULL, definition = '{' WHERE flow_id = 'booking'");
+    await run("UPDATE flow_versions SET in_force_at = NULL, definition = '{' WHERE flow_id = 'booking'");
     const problems = ["version 1 cannot be read"];
     expect((await flows()).find(({ id }) => id === "booking")).toMatchObject({ version: null, draft: 1, problems });
     expect(await flow("booking")).toMatchObject({ problems });

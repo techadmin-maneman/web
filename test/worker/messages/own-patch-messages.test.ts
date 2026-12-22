@@ -167,6 +167,8 @@ describe("the nudge", () => {
     expect(await nudgeOwnPatch(new Date(evening(3).getTime() - 60 * 60_000), DAYS, HOUR)).toEqual([]);
     await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped'").run();
     expect(await nudges(3)).toEqual([]);
+    expect(await env.DB.prepare("SELECT outcome FROM flow_runs").first("outcome")).toBe("nothing_sent");
+    await env.DB.prepare("DELETE FROM flow_runs").run();
     await welcomeSent();
     expect(await nudges(3)).toHaveLength(1);
     expect(await nudges(3)).toEqual([]);
@@ -206,7 +208,7 @@ describe("the nudge", () => {
     });
     const approved = { awaiting: new Set<never>(), reviewLink: null };
     expect(await nudge(evening(), HOUR, approved)).toEqual([]);
-    await env.DB.prepare("DELETE FROM outbound_messages").run();
+    await env.DB.prepare("DELETE FROM current_patches").run();
     expect(await nudge(evening(), HOUR, approved)).toHaveLength(1);
   });
 });

@@ -63,10 +63,10 @@ describe("a visit moved", () => {
     expect(await remindOfDemosSoon(after(3), APPROVED)).toEqual([]);
     expect(await remindOfDemosSoon(after(4.2), APPROVED)).toHaveLength(1);
     expect((await runs()).map(({ event, outcome }) => [event, outcome])).toEqual([
-      ["visit_booked", "superseded"],
+      ["visit_booked", "done"],
       ["visit_booked", "done"],
       ["visit_moved", "nothing_sent"],
-      ["visit_moved", null],
+      ["visit_moved", "done"],
     ]);
   });
 
@@ -171,12 +171,12 @@ describe("a flow that is off or cannot be read", () => {
     expect(await pass()).toEqual({ messages: [], flows: [{ id: "day", name: "Visit day", problems: [] }] });
     await run("UPDATE flows SET is_on = 1 WHERE id = 'day'");
     await run(
-      "INSERT INTO flow_versions (flow_id, version, definition, published_at) VALUES ('day', 2, '{}', ?1)",
+      "INSERT INTO flow_versions (flow_id, version, definition, in_force_at) VALUES ('day', 3, '{}', ?1)",
       NOW.toISOString(),
     );
     expect(await pass()).toEqual({
       messages: [],
-      flows: [{ id: "day", name: "Visit day", problems: ["version 2 cannot be read"] }],
+      flows: [{ id: "day", name: "Visit day", problems: ["version 3 cannot be read"] }],
     });
   });
 });

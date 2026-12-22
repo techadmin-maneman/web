@@ -291,10 +291,11 @@ interface Looked extends Pick<ReturnType<typeof walk>, "open" | "gone" | "stands
   readonly left: string | null;
 }
 
-/** What is open for a run and where it comes to stand, as its version is run. */
-function lookAt(version: Version, run: RunNow, place: Place, { now, valueOf }: Pass, from?: string): Looked {
-  if (!holdsPlace(version)) return { ...walk(version, run, { now, valueOf }, from), left: null };
-  const { step, left, open, gone, ended } = settle(version, run, place, { now, valueOf }, from);
+/** What is open for a run and where it comes to stand, as its version is run; one not looked at yet begins at `from`. */
+function lookAt(version: Version, run: RunNow, place: Place & { readonly from: string | undefined }, at: Pass): Looked {
+  const { from } = place;
+  if (!holdsPlace(version)) return { ...walk(version, run, at, from), left: null };
+  const { step, left, open, gone, ended } = settle(version, run, { ...place, step: place.step ?? from ?? null }, at);
   return { open: open === null ? [] : [open], gone, standsAt: step, left, ended };
 }
 
@@ -321,8 +322,8 @@ async function doOpen(
     if (steps === undefined) continue;
     // Where it was read to stand, which every write of one that holds a place is held to.
     const stood = holdsPlace(steps) ? { stood: { step: run.standsAt, told: run.told } } : {};
-    const place = { step: run.standsAt, left: run.left };
-    const first = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }), place, pass, run.from);
+    const place = { step: run.standsAt, left: run.left, from: run.from };
+    const first = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }), place, pass);
     const { open, gone } = first;
     const came = new Map(gone.map((step) => [step, "sent"]));
     for (const step of gone)
@@ -349,8 +350,8 @@ async function doOpen(
       });
       came.set(step.id, started.result);
     }
-    const reached = { step: first.standsAt, left: first.left };
-    const after = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came), reached, pass, run.from);
+    const reached = { step: first.standsAt, left: first.left, from: run.from };
+    const after = lookAt(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came), reached, pass);
     if (first.ended !== null || after.ended !== null)
       ended.push({ runId: run.id, outcome: first.ended ?? after.ended ?? "done", ...stood });
     else if (after.standsAt !== null && (after.standsAt !== run.standsAt || after.left !== run.left))

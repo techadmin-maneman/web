@@ -78,8 +78,8 @@ function readPaths({ steps, asides = [] }: Placed): Path[] {
 }
 
 /** The first fall-off of where they stand that has come about and was not used in this look. */
-function fallAt(flow: Placed, paths: readonly Path[], step: string, facts: RunNow["facts"], used: ReadonlySet<string>) {
-  const on = paths.filter(({ own }) => own.has(step));
+function fallAt(flow: Placed, step: string, facts: RunNow["facts"], used: ReadonlySet<string>) {
+  const on = pathsOf(flow).filter(({ own }) => own.has(step));
   const ofFlow = flow.falls.filter((fall) => !("next" in fall && on.some(({ own }) => own.has(fall.next))));
   return [...on.flatMap(({ falls }) => falls), ...ofFlow].find(
     (fall) => !used.has(fall.id) && hasCome(fall.happens, facts),
@@ -120,7 +120,10 @@ function pastWait(flow: Placed, wait: Wait, run: RunNow, at: Clock): string | nu
 
 type Act = "gone" | "open" | "stands" | "past";
 
-/** What a step that does something comes to, by the first wait that leads to it, however they came to it. */
+/**
+ * What a step that does something comes to, by the first wait that leads to it, however they came to it. One about what
+ * was not there yet when that wait's time came is not sent, and stands while it may still be about something else.
+ */
 function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly is: Act; readonly after: string } {
   const wait = flow.steps.find(
     (each): each is Wait => isWait(each) && actionsAfter(flow.steps, each).some(({ id }) => id === step.id),
@@ -137,7 +140,8 @@ function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly i
   if (span === null) return { is: "stands", after: wait.id };
   const instant = moment.toISOString();
   if (span.from !== null && instant < span.from) return { is: "past", after: wait.id };
-  return { is: instant < span.to ? "open" : "stands", after: wait.id };
+  const isTooNew = "if_past" in wait.until && run.since !== null && hadCome(wait, moment, run.since, at.valueOf);
+  return { is: instant < span.to && !isTooNew ? "open" : "stands", after: wait.id };
 }
 
 /** The step after one done already; undefined for one not done. */
@@ -148,12 +152,12 @@ function pastDone(step: Action, run: RunNow): string | undefined {
   return result === NOTHING_CAME ? (step.if_none ?? step.next) : step.next;
 }
 
-/** Takes a run on from where it stands; `from` is where one not looked at yet begins, the flow's first step without it. */
-export function settle(flow: Placed, run: RunNow, place: Place, at: Clock, from?: string): Reached {
+/** Takes a run on from where it stands, one not looked at yet from the flow's first step. */
+export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reached {
   const paths = pathsOf(flow);
   const used = new Set<string>();
   const gone: string[] = [];
-  let id = place.step ?? from ?? flow.steps[0]?.id ?? "";
+  let id = place.step ?? flow.steps[0]?.id ?? "";
   let { left } = place;
   let fell = false;
   const stop = (more: Partial<Reached> = {}): Reached => ({ step: id, left, gone, open: null, ended: null, ...more });
@@ -161,7 +165,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock, from?
     const step = flow.steps.find((each) => each.id === id);
     if (step === undefined) return stop();
     if (isEnd(step)) return stop({ step: null, left: null, ended: fell ? "left" : step.outcome });
-    const fall = fallAt(flow, paths, id, run.facts, used);
+    const fall = fallAt(flow, id, run.facts, used);
     if (fall !== undefined) {
       used.add(fall.id);
       fell = true;
