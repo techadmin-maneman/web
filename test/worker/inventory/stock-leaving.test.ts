@@ -3,12 +3,13 @@
 //
 // What these hold: two movements that each read a lot before the other wrote never take it below nothing; one that
 // named the lot is refused, one that did not takes the next lot; and expired stock that moved as it was handed back
-// leaves the pieces handed back with it in the kit.
+// leaves the pieces handed back with it in the kit; and a count of labelled units is saved where their lot says fewer.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { handBack } from "../../../src/domain/inventory/kit.ts";
 import { sendDelivery } from "../../../src/domain/inventory/kit-deliveries.ts";
+import { heldOf } from "../../../src/domain/inventory/stock-leaving.ts";
 import { sendStock } from "../../../src/domain/inventory/stock-transit.ts";
 import { count, writeOff } from "../../../src/domain/inventory/stock.ts";
 import { racedBy } from "../booking/raced-db.ts";
@@ -107,6 +108,45 @@ describe("two movements of one lot at once", () => {
     const db = racedMovement(lose("SOON", 60), "INSERT INTO kit_deliveries");
     expect(await sendDelivery(db, sending, BY_OPS)).toMatchObject({ ok: true });
     expect(await lots()).toEqual({ LATE: 80, SOON: 0 });
+  });
+});
+
+describe("a count of hair patches whose lot says fewer than the units held", () => {
+  it.each([1, 0])("saves both as missing where the lot says %i, and takes the lot to nothing", async (left) => {
+    await env.DB.prepare(
+      `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+       VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const added = await job.opsPost("/api/hair-systems", {
+      product: "essential",
+      base_width_in: 8,
+      base_length_in: 10,
+      colour: "1B",
+      grey_percent: 20,
+      density_percent: 100,
+      unit_cost: 1_200_000,
+    });
+    const { code } = await added.json<{ code: string }>();
+    const delivered = { consumable_code: code, quantity: 2, lot_code: "ESS-1", expires_on: "2028-03-31" };
+    await job.opsPost("/api/stock/deliveries", delivered);
+    // A fit that read its kit before a count marked its unit missing leaves its lot one short of the units there.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE stock_balances SET quantity = ?1 WHERE consumable_code = ?2").bind(left, code),
+      env.DB.prepare(
+        "UPDATE stock_lot_balances SET quantity = ?1 WHERE lot_id = (SELECT id FROM stock_lots WHERE lot_code = 'ESS-1')",
+      ).bind(left),
+    ]);
+    const units = async () =>
+      (await env.DB.prepare("SELECT code, state FROM stock_units").all<{ code: string; state: string }>()).results;
+    const missing = (await units()).map((unit) => unit.code);
+    expect(missing).toHaveLength(2);
+    const counted = { code, place: "central", counted: 0, note: null, missing };
+    expect(await count(env.DB, counted, BY_OPS)).toMatchObject({ ok: true });
+    expect((await units()).map((unit) => unit.state)).toEqual(["missing", "missing"]);
+    expect((await lots())["ESS-1"]).toBe(0);
+    expect(await heldOf(env.DB, code, "central")).toBe(0);
   });
 });
 

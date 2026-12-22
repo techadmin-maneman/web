@@ -363,6 +363,7 @@ async function writeCount(
           quantity: -found.difference,
           named,
           prefer: "unlabelled",
+          counting: true,
         })
       : null;
   // A unit named that left since it was read: the count is read again.
