@@ -43,7 +43,7 @@ import { permits, reachOf } from "../../http/staff-access.ts";
 import { placesWithin } from "../../domain/inventory/stock-places.ts";
 import { narrowedTo } from "../../policy/access.ts";
 import { CityAsked } from "../schemas/city.ts";
-import { groupsSeenBy, readTheBoard, recordHandExit, splitLapsed } from "../../http/task-board.ts";
+import { groupsSeenBy, readTheBoard, readToActOn, recordHandExit, splitLapsed } from "../../http/task-board.ts";
 import { taskNeed } from "../../policy/console-routes.ts";
 import { OwnerSchema, TASKS_SHOWN, TasksSchema } from "./tasks.schemas.ts";
 
@@ -187,9 +187,12 @@ export const staffNow = (c: Context<AppEnv>): Promise<string[]> =>
 /** A write kept under whoever made it, asked for by a service token, which names nobody. */
 export const noMemberOfStaff = (c: Context<AppEnv>) => refuse(c, "access_required");
 
-/** The task as the board reads it now; null once its thing is done, if there never was one, or if it is elsewhere. */
+/**
+ * The task as it is on the board now, with its client even where the caller may not see them, so never answered; null
+ * once its thing is done, if there never was one, or if it is elsewhere.
+ */
 export async function taskOnTheBoard(c: Context<AppEnv>, key: TaskKey): Promise<Task | null> {
-  const { tasks } = await readTheBoard(c, "act");
+  const tasks = await readToActOn(c);
   return tasks.find((task) => task.group === key.group && task.id === key.id) ?? null;
 }
 

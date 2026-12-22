@@ -63,6 +63,21 @@ const boardOf = (groups: TaskGroup[]): Tasks => ({
   groups,
 });
 
+describe("Find by name or number", () => {
+  it("finds a custom order by its number, whether or not its client is named", () => {
+    const order = { group: "custom_order_to_send", order: 42, purchase_order: 7, purchase_order_id: "po-7" } as const;
+    const facts = { ...order, approved: false };
+    const asked: Row = {
+      group: "custom_order_to_send",
+      task: { ...task("4", "Dev Khanna", "2027-09-25T18:30:00.000Z"), facts },
+      owner: null,
+    };
+    const hidden: Row = { ...asked, task: { ...asked.task, id: "5", person: null } };
+    const found = narrowed([...ROWS, asked, hidden], { ...NO_FILTER, search: "cu-0042" }, ME, NOW);
+    expect(found.map((row) => row.task.id)).toEqual(["4", "5"]);
+  });
+});
+
 describe("the views of Tasks", () => {
   it("count every task, the person's own, nobody's and the overdue", () => {
     expect(counted(groupsOf(ROWS))).toEqual({ all: 3, mine: 1, nobody: 1, overdue: 1 });

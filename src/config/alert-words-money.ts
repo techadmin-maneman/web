@@ -42,8 +42,13 @@ export const MONEY_ALERT_WORDS = {
         `Booking ${a.booking}.`
       : `Look at payment ${a.payment} in Razorpay's dashboard first: Razorpay did not say whether it refunded its ` +
         `${rupees(a.amount)}. Refund it there only if no refund of it shows. Booking ${a.booking}.`,
-  refund_failed: (a: { readonly refund: string; readonly payment: string; readonly amount: number }) =>
-    `Refund payment ${a.payment} again from Razorpay's dashboard: Razorpay failed refund ${a.refund} of ` +
+  refund_failed: (a: {
+    readonly refund: string;
+    readonly payment: string;
+    readonly amount: number;
+    readonly stillToSend: number;
+  }) =>
+    `Refund ${rupees(a.stillToSend)} of payment ${a.payment} again from Razorpay's dashboard: Razorpay failed refund ${a.refund} of ` +
     `${rupees(a.amount)}. The client's app says it is being redone.`,
   second_capture: (a: {
     readonly order: string;
@@ -130,6 +135,15 @@ export const MONEY_ALERT_WORDS = {
     `${a.erased ? "its client was erased" : "it has no client"}, so the sync has no customer to record it under. ` +
     (a.refunded === 0 ? "" : `${rupees(a.refunded)} of it was refunded. `) +
     `Payment ${a.payment}.`,
+  /** A refund of a payment recorded in Books by hand, which the sync cannot find there. */
+  books_refund_no_client: (a: {
+    readonly refund: string;
+    readonly went: string;
+    readonly amount: number;
+    readonly payment: string;
+  }) =>
+    `Record the refund of ${rupees(a.amount)} of payment ${a.payment} in Books by hand, as the payment was: ` +
+    `${a.went}. Refund ${a.refund}.`,
 
   // The fit paid for before it starts (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
   fit_unpaid: (a: { readonly visit: string; readonly product: string; readonly minutes: number }) =>

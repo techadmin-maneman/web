@@ -11,6 +11,7 @@ import { undiscounted } from "../../policy/discount-codes.ts";
 import { paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import { customOrderGst } from "./custom-order-gst.ts";
 import { customOrderInvoice } from "./custom-order-invoice.ts";
+import { STILL_TO_SEND } from "./payment-refunds.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
 type CreditEvent = (typeof CREDIT_EVENTS)[number];
@@ -63,6 +64,7 @@ interface RefundRow extends VisitColumns, RateColumns, HeldColumns {
   created_at: string;
   amount: number;
   status: "created" | "processed" | "failed";
+  made_again: 0 | 1;
   speed: string | null;
   method: string | null;
 }
@@ -86,6 +88,7 @@ const PAYMENT_QUERY = `SELECT p.id, p.reference, p.created_at, p.amount, p.amoun
   WHERE p.person_id = ?1 AND p.status != 'failed'`;
 
 const REFUND_QUERY = `SELECT r.id, r.payment_id, r.created_at, r.amount, r.status, r.speed, p.method, p.gst_percent,
+    r.status = 'failed' AND ${STILL_TO_SEND} <= 0 AS made_again,
     p.kind, p.razorpay_payment_id, a.id AS appointment_id, a.window_start, a.type, ${HELD_COLUMNS}
   FROM refunds r JOIN payments p ON p.id = r.payment_id ${VISIT_JOIN}
   WHERE p.person_id = ?1`;
@@ -192,6 +195,7 @@ function moneyOf(row: MoneyColumns, orderGst: OrderGst) {
     ...gstSplitOf(row, orderGst),
     visit: visitRefOf(row),
     booking: bookingOf(row),
+    custom_order: orderGst.has(row.razorpay_payment_id),
   };
 }
 
@@ -225,9 +229,27 @@ const refundOf = (row: RefundRow, orderGst: OrderGst) => ({
   payment_id: row.payment_id,
   ...moneyOf(row, orderGst),
   status: row.status,
+  made_again: row.made_again === 1,
   destination: row.method,
   speed: row.speed,
 });
+
+/**
+ * A payment's refunds still on their way, or delayed, for what is still to send of them, oldest first: its own state
+ * stays Paid until they are back.
+ */
+async function openRefundsOf(db: D1Database, paymentId: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT r.id, r.created_at, IIF(r.status = 'failed', ${STILL_TO_SEND}, r.amount) AS amount, r.status, r.speed
+       FROM refunds r JOIN payments p ON p.id = r.payment_id
+       WHERE r.payment_id = ?1 AND (r.status = 'created' OR (r.status = 'failed' AND ${STILL_TO_SEND} > 0))
+       ORDER BY r.created_at, r.id`,
+    )
+    .bind(paymentId)
+    .all<{ id: string; created_at: string; amount: number; status: "created" | "failed"; speed: string | null }>();
+  return results.map(({ created_at: at, ...refund }) => ({ ...refund, date: indiaDate(new Date(at)) }));
+}
 
 /** The no-show notes of the visits these payments paid for. */
 const noShowsOf = (db: D1Database, rows: readonly PaymentRow[], now: Date) =>
@@ -336,7 +358,11 @@ export async function paymentEntry(db: D1Database, personId: string, id: string,
       codes: await codesOf(db, personId, payment.id),
       orderGst,
     };
-    return { ...paymentOf(payment, notes), documents: { invoice, invoice_comes, fitted_on, receipt } };
+    return {
+      ...paymentOf(payment, notes),
+      open_refunds: await openRefundsOf(db, payment.id),
+      documents: { invoice, invoice_comes, fitted_on, receipt },
+    };
   }
   const refund = await db.prepare(`${REFUND_QUERY} AND r.id = ?2`).bind(personId, id).first<RefundRow>();
   return refund === null ? null : refundOf(refund, orderGst);

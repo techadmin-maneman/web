@@ -16,7 +16,7 @@ import {
   specReady,
   type CustomOrder,
 } from "../../domain/purchasing/custom-orders.ts";
-import { sendCustomOrderLink } from "../../domain/money/custom-order-links.ts";
+import { customOrderNumber, sendCustomOrderLink } from "../../domain/money/custom-order-links.ts";
 import { draftCustomOrderPo } from "../../domain/purchasing/custom-order-po.ts";
 import { REFUND_REASONS, refundCustomOrder } from "../../domain/money/custom-order-refunds.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
@@ -229,7 +229,7 @@ export async function draftPo(c: Context<AppEnv>, orderId: string, personId: str
   const order = await customOrder(c.env.DB, orderId);
   await c.var.deps.alertOnce({
     key: `custom_order_po_not_drafted:${orderId}`,
-    message: ALERT_WORDS.custom_order_po_not_drafted({ order: `CU-${String(order?.number ?? 0).padStart(4, "0")}` }),
+    message: ALERT_WORDS.custom_order_po_not_drafted({ order: customOrderNumber(order?.number ?? 0) }),
     link: `/clients/${personId}/pieces`,
   });
 }
@@ -244,7 +244,10 @@ export async function cancelLink(c: Context<AppEnv>, order: CustomOrder, linkId:
     // Still open, the link can take a payment for an order no longer to be made, or paid already.
     await c.var.deps.alertOnce({
       key: `custom_order_link_not_cancelled:${order.id}`,
-      message: ALERT_WORDS.custom_order_link_not_cancelled({ order: order.id, link: linkId }),
+      message: ALERT_WORDS.custom_order_link_not_cancelled({
+        order: customOrderNumber(order.number),
+        link: linkId,
+      }),
       link: paymentsTab(order.personId),
     });
   }

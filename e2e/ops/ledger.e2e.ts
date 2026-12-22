@@ -93,6 +93,50 @@ test("leads from the payments owed and the UPI to record to their tasks", async 
   );
 });
 
+// A long amount was cut off at a phone's edge, and "Custom order" broke over two lines on a laptop.
+test("keeps the figures whole on a phone, an amount to a row and the counts sharing one", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, {
+    "GET /api/payments/ledger": json(LEDGER),
+    "GET /api/payments": json({ ...DAY_MONEY, collected: 123_594_000, refunds_processing: 123_594_000 }),
+    "GET /api/tasks": json(TASKS),
+  });
+  await page.goto("/ledger");
+  const figures = noShows.money.figures;
+  const tile = (label: string) => page.getByText(label, { exact: true }).locator("..");
+  const boxOf = async (label: string) => {
+    await expect(tile(label)).toBeVisible();
+    const box = await tile(label).boundingBox();
+    if (box === null) throw new Error(`No box for ${label}`);
+    return box;
+  };
+  const [collected, owed, upi, processing] = [
+    await boxOf(figures.collected(true)),
+    await boxOf(tasks.groups.payment_owed),
+    await boxOf(today.tiles.upi),
+    await boxOf(figures.processing),
+  ];
+  expect(owed.y).toBeGreaterThanOrEqual(collected.y + collected.height);
+  expect(Math.abs(upi.y - owed.y)).toBeLessThan(1);
+  expect(processing.y).toBeGreaterThanOrEqual(upi.y + upi.height);
+  for (const label of [figures.collected(true), figures.processing]) {
+    expect(await tile(label).evaluate((each) => each.scrollWidth - each.clientWidth)).toBe(0);
+    expect((await boxOf(label)).x + (await boxOf(label)).width).toBeLessThanOrEqual(390);
+  }
+});
+
+test("keeps what a payment was for on one line on a laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const [first] = LEDGER.payments;
+  const order = { ...first, kind: "custom_order" as const };
+  await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: [order] }) });
+  await page.goto("/ledger");
+  await expect(page.getByRole("cell", { name: copy.kinds.custom_order, exact: true })).toHaveCSS(
+    "white-space",
+    "nowrap",
+  );
+});
+
 test("lists the days' payments, finds one by client, exports them, and shows the links unpaid", async ({ page }) => {
   await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
   await page.goto("/ledger");

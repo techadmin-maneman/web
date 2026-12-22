@@ -47,7 +47,7 @@ export default defineConfig({
      */
     maxWorkers: process.env.CI === undefined ? undefined : 4,
     // Vitest's own, and a watchdog that ends a run whose files have stopped reporting (test/stalled-files.ts).
-    // A quarter of CI's suite also keeps its results, coverage and all, for the merge (.github/workflows/ci.yml).
+    // A part of CI's suite also keeps its results, coverage and all, for the merge (.github/workflows/ci.yml).
     reporters: [
       "default",
       ...(process.env.GITHUB_ACTIONS === "true" ? ["github-actions"] : []),
@@ -73,7 +73,7 @@ export default defineConfig({
        * of their own, so a weak one cannot hide in the whole; each was below 70% on branches before its
        * recorded-reply tests.
        */
-      // CI runs the suite in quarters and merges their coverage; a quarter alone falls short, so only the merge is held
+      // CI runs the suite in parts and merges their coverage; a part alone falls short, so only the merge is held
       // to these (.github/workflows/ci.yml, "unit tests").
       thresholds:
         process.env.COVERAGE_SHARD === undefined

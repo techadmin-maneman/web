@@ -133,6 +133,10 @@ describe("payments and refunds", () => {
       await secondPayment();
       await env.DB.batch([
         env.DB.prepare("UPDATE payments SET person_id = NULL, refunded_amount = 500000 WHERE id = ?1").bind(PAYMENT),
+        env.DB.prepare(
+          `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, processed_at, updated_at)
+           VALUES ('refund-1', ?1, 'rfnd_part', 500000, 'processed', ?2, ?2, ?2)`,
+        ).bind(PAYMENT, NOW.toISOString()),
         env.DB.prepare("UPDATE people SET erased_at = ?2, name = '' WHERE id = ?1").bind(PERSON, NOW.toISOString()),
       ]);
       const books = createStubBooks();

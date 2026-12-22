@@ -14,7 +14,7 @@ import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelLoading, PanelFailed, PanelMissing } from "@maneman/ui/States";
 import { Claims } from "./Claims.tsx";
 import { DraftOrder } from "./DraftOrder.tsx";
 import { Letterhead } from "./Letterhead.tsx";
@@ -40,14 +40,23 @@ function listedIn(claims: Loaded<SupplierClaims>): number {
   return read === null ? 0 : read.claims.length + read.returns.length;
 }
 
-/** An order a link names that the list, cut short, leaves out: read by itself, and again after each step. */
+/**
+ * An order a link names that the list leaves out: read by itself, and again after each step. Its panel comes into view
+ * at once, to say that it is loading, that it did not load, or that there is none to open.
+ */
 function OlderOrder(props: { id: string; panelId: string; onChanged: (orders: Orders, words: string) => void }) {
   const { id } = props;
   const [loaded, retry, , reread] = useLoad(useCallback(() => purchasingApi.orders({ id }), [id]));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const [order] = loaded.value.orders;
-  if (order === undefined) return null;
+  const order = loaded.state === "loaded" ? loaded.value.orders[0] : undefined;
+  if (loaded.state !== "loaded" || order === undefined) {
+    return (
+      <Panel id={props.panelId} opened titleId="older-order" title={copy.sheet.title}>
+        {loaded.state === "loading" && <PanelLoading />}
+        {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+        {loaded.state === "loaded" && <PanelMissing line={copy.sheet.missing} />}
+      </Panel>
+    );
+  }
   return (
     <OrderPanel
       id={props.panelId}
@@ -156,7 +165,7 @@ export function PurchasingScreen() {
               }}
             />
           )}
-          {view === "orders" && opened === null && open !== null && current.more && (
+          {view === "orders" && opened === null && open !== null && (
             <OlderOrder key={open} id={open} panelId={panelId} onChanged={changed} />
           )}
           {access.mayCall("POST /api/purchase-orders") && (

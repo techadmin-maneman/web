@@ -138,6 +138,7 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
     { label: due, sort: (each: Worn) => each.due_on ?? "", width: "short" },
   ]);
   const phone = useIsPhone();
+  const books = mayBook && worn.some((each) => bookingOf(each) !== undefined);
   if (phone) {
     return (
       <>
@@ -160,13 +161,15 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
   }
   return (
     <>
-      <Table controls>
+      <Table controls={books}>
         <thead>
           <tr>
             <SortHeads view={view} />
-            <th scope="col" className={columnWidth("fit")}>
-              <VisuallyHidden>{copy.bookFree}</VisuallyHidden>
-            </th>
+            {books && (
+              <th scope="col" className={columnWidth("fit")}>
+                <VisuallyHidden>{copy.bookFree}</VisuallyHidden>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -175,7 +178,7 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
               <RowHead>{named ? (each.person ?? <NoValue />) : each.piece_code}</RowHead>
               {named && <td>{each.piece_code}</td>}
               <td>{each.due_on === null ? <NoValue /> : plainDate(each.due_on)}</td>
-              <td className={ACTIONS}>{mayBook && bookingOf(each)}</td>
+              {books && <td className={ACTIONS}>{bookingOf(each)}</td>}
             </tr>
           ))}
         </tbody>

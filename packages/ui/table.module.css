@@ -711,6 +711,11 @@
     flex-wrap: nowrap;
   }
 
+  /* A line of detail takes a line of its own, however short the value over it. */
+  .table[data-cards] tbody td > .openerMeta {
+    flex-basis: 100%;
+  }
+
   /* Words beside a button stand level with its middle. */
   .table[data-cards] tbody td:not(:first-child):has(> button, > .rowActions) {
     align-items: center;

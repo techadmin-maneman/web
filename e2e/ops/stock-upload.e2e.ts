@@ -2,7 +2,7 @@
 // in use and each item with what it holds, a file whose refused rows are each said by their line, and one recorded in
 // order, said once done, or where a row refused as it was written stopped it.
 
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -97,6 +97,26 @@ test("records the file's movements in its order, and says how many", async ({ pa
       ],
     },
   ]);
+});
+
+test("locks the file box while the rows are being recorded, and opens it again once they stop", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  const drawer = await uploading(page, {
+    "POST /api/stock/movements": async (route: Route) => {
+      await held;
+      return json({ ...STOCK, recorded: 1, refused: { index: 1, fields: ["quantity.held"] } }, 201)(route);
+    },
+  });
+  await choose(drawer, `count,${IMRAN},,tape_strips,,,5,,,,`, `write_off,${IMRAN},,tape_strips,,,2,,,,Lost`);
+  const file = drawer.getByLabel(words.file);
+  await expect(file).toBeEnabled();
+  await drawer.getByRole("button", { name: words.submit(2) }).click();
+  await expect(drawer.getByRole("button", { name: words.recording })).toBeVisible();
+  await expect(file).toBeDisabled();
+
+  letGo(undefined);
+  await expect(drawer.getByRole("alert")).toHaveText(words.stopped(1, 3, words.whys.held));
+  await expect(file).toBeEnabled();
 });
 
 test("says the line a row refused as it was written stopped at, keeping what landed", async ({ page }) => {

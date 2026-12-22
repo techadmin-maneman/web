@@ -198,6 +198,65 @@ function heldFirstFit() {
   return { held, line: line("first fit", `${shortDate(day)} at 10 am`, thatDay("7 am")), pay: pay("Rs. 35,400") };
 }
 
+test("a held first fit that does not load says so on Home, with Try again in its place", async ({ page }) => {
+  const { held, line: said } = heldFirstFit();
+  let reads = false;
+  await page.route("**/api/me/held-bookings", (route) =>
+    reads
+      ? route.fulfill({ json: { held: [held] } })
+      : route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r-1" } } }),
+  );
+  await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
+  await expect(page.getByText(appCopy.home.heldBooking.failed)).toBeVisible();
+  await expect(firstFitButton(page)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  reads = true;
+  await page.getByRole("button", { name: appCopy.errors.retry }).click();
+  await expect(page.getByText(said)).toBeVisible();
+  await expect(page.getByText(appCopy.home.heldBooking.failed)).toHaveCount(0);
+});
+
+test("Try again on Home keeps the keyboard while it reads, and once it has failed again", async ({ page }) => {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
+  let pressed = false;
+  await page.route("**/api/me/held-bookings", async (route) => {
+    if (pressed) await held;
+    await route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r-1" } } });
+  });
+  await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
+  const again = page.getByRole("button", { name: appCopy.errors.retry });
+  await expect(again).toBeVisible();
+  pressed = true;
+  await again.press("Enter");
+  const reading = page.getByRole("button", { name: appCopy.home.heldBooking.retrying });
+  await expect(reading).toBeDisabled();
+  await expect(reading).toBeFocused();
+  letGo(undefined);
+  await expect(again).toBeEnabled();
+  await expect(again).toBeFocused();
+});
+
+for (const still of [true, false]) {
+  const to = still ? "the link to pay" : "the page's heading where nothing is held now";
+  test(`Try again on Home hands the keyboard on once it has read: ${to}`, async ({ page }) => {
+    const { held, pay } = heldFirstFit();
+    let reads = false;
+    await page.route("**/api/me/held-bookings", (route) =>
+      reads
+        ? route.fulfill({ json: { held: still ? [held] : [] } })
+        : route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r-1" } } }),
+    );
+    await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
+    const again = page.getByRole("button", { name: appCopy.errors.retry });
+    await expect(again).toBeVisible();
+    reads = true;
+    await again.press("Enter");
+    await expect(again).toHaveCount(0);
+    const next = still ? page.getByRole("link", { name: pay }) : page.getByRole("heading", { level: 1 });
+    await expect(next).toBeFocused();
+  });
+}
+
 test("a first fit held is the one next step on Home and Visits, never offered again beside it", async ({ page }) => {
   const { held, line: said, pay } = heldFirstFit();
   await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));

@@ -165,16 +165,18 @@ export function refusalHandled(db: D1Database, alertKey: string): D1PreparedStat
   return keptRefusal(db, { kind, id }, null);
 }
 
-const SETTLED_KEY = /^books_(unapplied|no_client):(.+)$/;
+const SETTLED_KEY = /^books_(unapplied|no_client|refund_no_client):(.+)$/;
 
 /**
- * Marks a payment settled in Books by hand once ops mark its alert done, so the Ledger no longer says it waits on them
- * and the sync never records it as well; null for any other alert. One left with nothing to be set against is not
+ * Marks a payment settled in Books by hand, or a refund of one, once ops mark its alert done, so the Ledger no longer
+ * says it waits on them and the sync never records it as well; null for any other alert. One left with nothing to be set against is not
  * settled by it: it still sits in Books as the client's credit.
  */
 export function settledByHand(db: D1Database, alertKey: string, now: Date): D1PreparedStatement | null {
   const [, kind, id] = SETTLED_KEY.exec(alertKey) ?? [];
   if (id === undefined) return null;
+  if (kind === "refund_no_client")
+    return db.prepare("UPDATE refunds SET books_settled_at = ?2 WHERE id = ?1").bind(id, now.toISOString());
   const waits = kind === "no_client" ? "p.books_payment_id IS NULL" : refundedInPartWithNothingKept;
   return db
     .prepare(`UPDATE payments AS p SET books_settled_at = ?2 WHERE p.id = ?1 AND ${waits}`)

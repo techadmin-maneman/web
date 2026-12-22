@@ -36,6 +36,7 @@ import {
   entryWhat,
   methodName,
   missingInvoice,
+  openRefundLine,
   refundIsLate,
 } from "./entry.ts";
 import styles from "./entry-screen.module.css";
@@ -139,6 +140,10 @@ function Detail({ entry }: { entry: EntryDetail }) {
         {entry.kind === "refund" && <Fact name={rows.for} value={entryWhat(entry)} />}
         {method !== null && <Fact name={entry.kind === "refund" ? rows.destination : rows.method} value={method} />}
         <Fact name={rows.status} value={late ? payments.lateRefund : entryStatus(entry, true)} />
+        {entry.kind === "payment" &&
+          entry.open_refunds.map((refund) => (
+            <Fact key={refund.id} name={payments.refund} value={openRefundLine(refund, today)} />
+          ))}
         {entry.kind === "payment" && entry.charge !== null && (
           <Fact name={payments.charge[entry.charge.change]} value={chargeEvidence(entry.charge)} />
         )}

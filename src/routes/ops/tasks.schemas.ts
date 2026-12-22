@@ -32,7 +32,15 @@ const counted = {
 const CHAT = {
   mobile: z.string(),
   instagram: z.string().nullable().openapi({ description: "Their account's name, for a chat on Instagram." }),
+  number_left: z.boolean().optional().openapi({
+    description: "Whether they have left the number they wrote from: they are answered on the one they have now.",
+  }),
 };
+
+/** The start of the visit a task goes by for a caller who may not see its client. */
+const visitStart = instant
+  .optional()
+  .openapi({ description: "The visit's start; left out where an old exit has none." });
 
 const facts = <Group extends string, Shape extends z.ZodRawShape>(group: Group, shape: Shape) =>
   z.object({ group: z.literal(group), ...shape }).strict();
@@ -94,7 +102,11 @@ export const TaskFactsSchema = z
       no_contact: askedNot,
     }),
     facts("recall_call", { piece_codes: z.array(z.string()) }),
-    facts("stock_at_risk", { consumable_code: z.string().nullable(), name: z.string().nullable() }),
+    facts("stock_at_risk", {
+      consumable_code: z.string().nullable(),
+      name: z.string().nullable(),
+      starts_at: visitStart,
+    }),
     facts("referral_review", { signal: z.string().nullable().openapi({ description: "The first fraud rule met." }) }),
     facts("grievance", {}),
     facts("number_change", {}),
@@ -176,6 +188,7 @@ export const TaskFactsSchema = z
     }),
     facts("consumables_short", {
       kind,
+      starts_at: visitStart,
       reason: z.enum(SHORT_REASONS),
       technician: z.string(),
       short: z

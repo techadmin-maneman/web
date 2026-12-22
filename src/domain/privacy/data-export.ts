@@ -103,7 +103,7 @@ export const EXPORT_QUERIES = {
   // By the first name clients know them by, as the app says it; the team where they have none yet.
   care_person: `SELECT COALESCE(n.name, 'care_team') AS care_person, o.since FROM care_owners o
     LEFT JOIN care_names n ON n.email = o.email WHERE o.person_id = ?1`,
-  // Each time we were in touch before their first fit, and what came of it; never the note staff kept, nor who they were.
+  // Each time we were in touch, as a lead or a client, and what came of it; never the note staff kept, nor who they were.
   lead_contacts: "SELECT way, outcome, at FROM lead_contacts WHERE person_id = ?1 ORDER BY at",
   lead_follow_ups: "SELECT at, set_at, lost_reason, lost_objection FROM lead_follow_ups WHERE person_id = ?1",
   lead_owners: "SELECT since FROM lead_owners WHERE person_id = ?1 AND email IS NOT NULL",

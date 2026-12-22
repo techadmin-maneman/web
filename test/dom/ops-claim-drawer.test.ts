@@ -1,6 +1,6 @@
 // A fit guarantee claim's drawer on Tasks (apps/ops/src/tasks/TaskDetail.tsx; docs/decisions/0259-the-issue-log.md):
 // its line, its way to the client's chat, and the photographs of its own reports alone, once Care ask for them. Every
-// name and number is made up.
+// name and number is made up. And a task's subject under what it is, where its client is not named.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -80,13 +80,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open() {
+async function open(task: Task = CLAIM, subject = "Arjun Mehta") {
   act(() => {
     root.render(
       createElement(TaskDrawer, {
-        group: "fit_guarantee_claim",
-        task: CLAIM,
-        subject: "Arjun Mehta",
+        group: task.facts.group,
+        task,
+        subject,
         now: new Date("2027-09-22T05:00:00.000Z"),
         acting: {
           me: null,
@@ -105,6 +105,18 @@ async function open() {
   await answered();
   return document.body.querySelector("dialog");
 }
+
+it("says the visit's day once for a task whose client the reader may not see", async () => {
+  const risk: Task = {
+    ...CLAIM,
+    person: null,
+    detail: null,
+    facts: { group: "stock_at_risk", consumable_code: null, name: null, starts_at: "2027-09-28T04:30:00.000Z" },
+  };
+  const drawer = await open(risk, tasks.visit("Tue 28 Sep"));
+  const term = [...(drawer?.querySelectorAll("dt") ?? [])].find((each) => each.textContent === tasks.about.visit);
+  expect(term?.nextElementSibling?.textContent).toBe("Tue 28 Sep");
+});
 
 describe("a fit guarantee claim's drawer", () => {
   it("reads the claim's line and leads to the client's chat", async () => {

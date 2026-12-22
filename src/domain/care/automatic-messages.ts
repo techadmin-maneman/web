@@ -5,6 +5,7 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import type { ButtonsMessage } from "../../providers/messaging/index.ts";
 import { AUTO_REPLY } from "./after-hours.ts";
+import { chatLeavesNumber, leftNumberSql } from "./chat-opened.ts";
 import { numbersOfSql, personOfNumber } from "../../lib/second-numbers.ts";
 
 /** What a chat names a login code by, and all it says of one. */
@@ -17,7 +18,8 @@ export const neverWrittenIn = (c: string): string =>
      AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = ${c}.id AND m.direction = 'in'))`;
 
 /**
- * The chat on the client's number, or on the second one of theirs given, where a message of ours went at `at`. One they
+ * The chat on the client's number, or on the second one of theirs given, where a message of ours went at `at`. Written
+ * after chatLeavesNumber, so that it is never a chat the number's last holder left there. One they
  * have never written in moves up the list with each; one they have stays where their words left it. None where the number
  * given is theirs no more.
  */
@@ -85,9 +87,9 @@ export const chatsFollowNumber = (
     .bind(change.personId, change.newMobileE164),
   db
     .prepare(
-      `UPDATE conversations SET mobile_e164 = ${goneNumberSql("released")}, state = 'closed',
-         closed_at = COALESCE(closed_at, ?3), updated_at = ?3
-       WHERE mobile_e164 = ?2 AND person_id <> ?1`,
+      `UPDATE conversations AS c SET mobile_e164 = ${leftNumberSql("c", "?2")}, state = 'closed',
+         closed_at = COALESCE(c.closed_at, ?3), updated_at = ?3
+       WHERE c.mobile_e164 = ?2 AND c.person_id <> ?1`,
     )
     .bind(change.personId, change.newMobileE164, now.toISOString()),
   db
@@ -109,6 +111,7 @@ export async function keepLoginCode(
   const personId = await personOfNumber(db, sent.mobileE164);
   if (personId === null) return;
   await db.batch([
+    chatLeavesNumber(db, sent.mobileE164, at),
     messageInChat(db, personId, at, sent.mobileE164),
     db
       .prepare(

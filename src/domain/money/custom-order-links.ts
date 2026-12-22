@@ -30,7 +30,8 @@ type LinkRow = {
   mobile_e164: string;
 };
 
-const numberOf = (number: number) => `CU-${String(number).padStart(4, "0")}`;
+/** "CU-0042": a custom order's number, as ops and clients read it. */
+export const customOrderNumber = (number: number) => `CU-${String(number).padStart(4, "0")}`;
 
 /** The order's link kept, just made or made by a try whose answer never came, and sent on WhatsApp too (ADR 0300). */
 async function keep(
@@ -47,7 +48,7 @@ async function keep(
     )
     .bind(order.id, made.id, made.shortUrl, now.toISOString())
     .run();
-  const what = `custom hair patch, order ${numberOf(order.number)}`;
+  const what = `custom hair patch, order ${customOrderNumber(order.number)}`;
   const subject = { kind: "custom_order", id: order.id } as const;
   const paidFor = { personId: order.person_id, subject, amount: order.amount };
   await queuePayLink(db, { ...paidFor, url: made.shortUrl, what, openUntil: kept.closesAt }, now, deps);
@@ -78,7 +79,7 @@ export async function sendCustomOrderLink(
     const made = await deps.payments.createPaymentLink({
       amount: order.amount,
       reference: order.id,
-      description: `Mane Man · order ${numberOf(order.number)}`,
+      description: `Mane Man · order ${customOrderNumber(order.number)}`,
       customer: { name: order.name, contact: order.mobile_e164 },
       notes: { custom_order_id: order.id, person_id: order.person_id },
       closesAt,
@@ -97,7 +98,7 @@ export async function sendCustomOrderLink(
     }
     await deps.alertOnce({
       key: `custom_order_link:${order.id}`,
-      message: ALERT_WORDS.custom_order_link({ order: numberOf(order.number), reason }),
+      message: ALERT_WORDS.custom_order_link({ order: customOrderNumber(order.number), reason }),
       link: paymentsTab(order.person_id),
     });
     return "unavailable";
@@ -145,7 +146,7 @@ export async function customOrderPaid(
       message: ALERT_WORDS.custom_order_payment_stranded({
         payment: paid.payment.id,
         amount: paid.payment.amount,
-        order: numberOf(order.number),
+        order: customOrderNumber(order.number),
       }),
       link: paymentsTab(order.person_id),
     });
@@ -159,7 +160,7 @@ export async function customOrderPaid(
   if (!drafted) {
     await deps.alertOnce({
       key: `custom_order_po_not_drafted:${paid.orderId}`,
-      message: ALERT_WORDS.custom_order_po_not_drafted({ order: numberOf(order.number) }),
+      message: ALERT_WORDS.custom_order_po_not_drafted({ order: customOrderNumber(order.number) }),
       link: `/clients/${order.person_id}/pieces`,
     });
   }

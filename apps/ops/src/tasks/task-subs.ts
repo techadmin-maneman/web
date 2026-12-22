@@ -73,12 +73,20 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
     return facts.ran_out ? copy.move_unanswered.ranOut(when) : copy.move_unanswered.open(when);
   },
   consultation_request: consultationAsked,
-  // The piece's label, and the day it falls due; the order goes in by the task's own day.
+  // The piece's label, unless the task goes by it, and the day it falls due; the order goes in by the task's own day.
   replacement_order: (facts, task) =>
-    saying(facts, copy.replacement_order(facts.piece_code, plainDate(indiaDate(task.due)), plainDate(facts.due_on))),
+    saying(
+      facts,
+      copy.replacement_order(
+        task.person === null ? null : facts.piece_code,
+        plainDate(indiaDate(task.due)),
+        plainDate(facts.due_on),
+      ),
+    ),
   recall_call: (facts) => copy.recall_call(facts.piece_codes.join(" ")),
-  // The hair system to order in the client's size, and the visit it is for.
-  made_to_order_ask: (facts) => copy.made_to_order_ask(facts.name, dispatch.typeNames[facts.kind]),
+  // The hair system to order in the client's size, unless the task goes by it, and the visit it is for.
+  made_to_order_ask: (facts, task) =>
+    copy.made_to_order_ask(task.person === null ? null : facts.name, dispatch.typeNames[facts.kind]),
   // A paid custom order's number, unless the task goes by it, and its purchase order's, and whether only sending it is left.
   custom_order_to_send: (facts, task) =>
     copy.custom_order_to_send(

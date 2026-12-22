@@ -15608,6 +15608,10 @@ Request body:
       ],
       "description": "What it paid for while there is no visit yet: the booking its hold was making."
     },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -15780,6 +15784,7 @@ Request body:
     "gst_percent",
     "visit",
     "booking",
+    "custom_order",
     "status",
     "method",
     "reference",
@@ -15926,6 +15931,10 @@ Request body:
       ],
       "description": "What it paid for while there is no visit yet: the booking its hold was making."
     },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -15933,6 +15942,10 @@ Request body:
         "processed",
         "failed"
       ]
+    },
+    "made_again": {
+      "type": "boolean",
+      "description": "A failed refund made again since, as another entry; false for any other refund."
     },
     "destination": {
       "anyOf": [
@@ -15967,7 +15980,9 @@ Request body:
     "gst_percent",
     "visit",
     "booking",
+    "custom_order",
     "status",
+    "made_again",
     "destination",
     "speed"
   ],
@@ -16233,6 +16248,10 @@ Request body:
       ],
       "description": "What it paid for while there is no visit yet: the booking its hold was making."
     },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -16395,6 +16414,55 @@ Request body:
       ],
       "description": "The discount code the visit was paid with; null for none, and on a late fee."
     },
+    "open_refunds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "India's calendar date it was made."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "In paise."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "failed"
+            ],
+            "description": "created: on its way; failed: delayed."
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "normal (5 to 7 working days) or instant."
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "amount",
+          "status",
+          "speed"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Its refunds on their way or delayed, oldest first: its own status stays captured until they are back."
+    },
     "documents": {
       "type": "object",
       "properties": {
@@ -16468,6 +16536,7 @@ Request body:
     "gst_percent",
     "visit",
     "booking",
+    "custom_order",
     "status",
     "method",
     "reference",
@@ -16478,6 +16547,7 @@ Request body:
     "charge",
     "no_show",
     "discount_code",
+    "open_refunds",
     "documents"
   ],
   "additionalProperties": false
@@ -16615,6 +16685,10 @@ Request body:
       ],
       "description": "What it paid for while there is no visit yet: the booking its hold was making."
     },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -16622,6 +16696,10 @@ Request body:
         "processed",
         "failed"
       ]
+    },
+    "made_again": {
+      "type": "boolean",
+      "description": "A failed refund made again since, as another entry; false for any other refund."
     },
     "destination": {
       "anyOf": [
@@ -16656,7 +16734,9 @@ Request body:
     "gst_percent",
     "visit",
     "booking",
+    "custom_order",
     "status",
+    "made_again",
     "destination",
     "speed"
   ],

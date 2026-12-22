@@ -249,6 +249,16 @@ describe("a custom order's money, wherever it goes", () => {
       await env.DB.prepare("SELECT key FROM alerts WHERE resolved_at IS NULL ORDER BY key").all<{ key: string }>()
     ).results.map((row) => row.key);
 
+  it("whose link Razorpay would not cancel, is named to ops by its number", async () => {
+    const [order] = (await (await raise()).json<Orders>()).orders;
+    Object.assign(payments, { cancelPaymentLink: () => Promise.reject(new Error("link is being paid")) });
+    await job.opsPost(`/api/custom-orders/${order?.id ?? ""}/cancel`);
+    const said = await env.DB.prepare(
+      "SELECT message FROM alerts WHERE key LIKE 'custom_order_link_not_cancelled:%'",
+    ).first<string>("message");
+    expect(said).toMatch(/custom order CU-\d{4,} is cancelled/u);
+  });
+
   it("whose link could not be made, stops asking ops to send it once it is cancelled", async () => {
     const make = payments.createPaymentLink.bind(payments);
     Object.assign(payments, { createPaymentLink: () => Promise.reject(new Error("amount exceeds maximum")) });

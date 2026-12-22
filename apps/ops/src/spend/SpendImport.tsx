@@ -59,6 +59,7 @@ export function SpendImport(props: {
               {...control}
               width="choice"
               value={platform}
+              disabled={busy}
               onChange={(event) => {
                 setPlatform(event.target.value === "meta" ? "meta" : "google");
               }}
@@ -79,13 +80,12 @@ export function SpendImport(props: {
               {...control}
               className={form.file}
               accept=".csv,text/csv"
+              disabled={busy}
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file !== undefined) {
-                  void file.text().then((text) => {
-                    setRead(readSpendCsv(text));
-                  });
-                }
+                void file?.text().then((text) => {
+                  setRead(readSpendCsv(text));
+                });
               }}
             />
           )}

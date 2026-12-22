@@ -4,12 +4,11 @@
 // Each is its lead's owner's until it is given to someone else (../ops/tasks.ts).
 
 import { statusIn, statusNotIn, VISIT_CALLED_OFF, VISIT_LIVE } from "../../config/statuses.ts";
-import { accountNameSql } from "../../lib/instagram-account.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
 import { firstContactBy, type LeadRules } from "../../policy/leads.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
-import { owedAnAnswer } from "../care/waiting-chats.ts";
+import { chatAnsweredOn, owedAnAnswer } from "../care/waiting-chats.ts";
 import { growthHasSql, leadSql } from "../clients/leads.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { followUpStandsSql, lastRepliedSql, owedACallSql } from "./lead-steps.ts";
@@ -79,7 +78,7 @@ const CONSULTATIONS_ASKED = `SELECT 'consultation_request' AS "group", r.id AS i
  * after their last message: it answers them as a reply would.
  */
 const LEAD_CHATS = `SELECT 'lead_chat' AS "group", c.id AS id, c.person_id AS person_id, p.name AS person_name,
-    c.mobile_e164 AS detail, json_object('mobile', c.mobile_e164, 'instagram', ${accountNameSql("c")}) AS facts,
+    ${chatAnsweredOn("c", "p")},
     c.last_inbound_at AS since, NULL AS due_by,
     '' AS episode
   FROM conversations c JOIN people p ON p.id = c.person_id

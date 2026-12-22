@@ -48,6 +48,15 @@ describe("where a task leads", () => {
     );
     expect(decidedAt("replacement_order", task("91000000-0000-4000-8000-000000000001"))).toBeNull();
   });
+
+  it("leads a chat to Messages, and one asked from a number since left to the client’s own chats", () => {
+    const chat = (left: boolean): Task => ({
+      ...task("cv-1"),
+      facts: { group: "unanswered_chat", mobile: "+919810000022", instagram: null, number_left: left },
+    });
+    expect(decidedAt("unanswered_chat", chat(false))).toBe("/messages");
+    expect(decidedAt("unanswered_chat", chat(true))).toBe(`/clients/${CLIENT}/messages`);
+  });
 });
 
 describe("a task about nobody, called by its visit", () => {
@@ -66,6 +75,30 @@ describe("a task about nobody, called by its visit", () => {
     expect(nobodys(facts)).toBe("CU-0042");
     expect(plain(subOf({ ...task("a1"), person: null, facts }, now))).toBe("PO-0007 to approve and send");
     expect(plain(subOf({ ...task("a1"), facts }, now))).toBe("CU-0042 · PO-0007 to approve and send");
+  });
+
+  it("is by its hair patch or its visit for Supply chain's others whose client the reader may not see, said once", () => {
+    const now = new Date("2027-09-22T06:00:00.000Z");
+    const hidden = (facts: Task["facts"]) => [
+      nobodys(facts),
+      plain(subOf({ ...task("a1"), person: null, facts }, now)),
+    ];
+    const order = { group: "replacement_order", piece_code: "MM-STD-4417-K", due_on: "2027-10-17" } as const;
+    expect(hidden({ ...order, no_contact: false })).toEqual([
+      "MM-STD-4417-K",
+      "Order by 23 Sep 2027, replace by 17 Oct 2027",
+    ]);
+    expect(hidden({ group: "made_to_order_ask", kind: "replacement", name: "Mane Man Natural" })).toEqual([
+      "Mane Man Natural",
+      "Replacement",
+    ]);
+    const visit = { starts_at: "2027-09-28T05:30:00.000Z" } as const;
+    const risk = { group: "stock_at_risk", consumable_code: null, name: null } as const;
+    expect(nobodys({ ...risk, ...visit })).toBe("Visit of Tue 28 Sep");
+    // An exit kept without the visit's start.
+    expect(nobodys(risk)).toBe("Visit of Tue 21 Sep");
+    const short = { group: "consumables_short", kind: "service", reason: "ran_out", technician: "Imran Khan" } as const;
+    expect(nobodys({ ...short, ...visit, short: [] })).toBe("Visit of Tue 28 Sep");
   });
 });
 

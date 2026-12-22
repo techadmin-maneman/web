@@ -239,6 +239,7 @@ function PaymentRow({ row, onOpen }: { row: Payment; onOpen: (row: Payment) => v
           className={classes(
             FIGURES.has(at + 1) && styles.figure,
             at + 1 === CLIENT && styles.client,
+            at + 1 === FOR && styles.for,
             givesWay(PAYMENTS_GIVE_WAY[at + 1]),
           )}
         >

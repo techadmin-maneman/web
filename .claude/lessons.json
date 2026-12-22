@@ -4364,7 +4364,7 @@
    "text": "when an answer stops naming a client to a login, list every other answer that carries the same record (its task on the board, the same task in Done, a search by the client's ID, the link of an alert about it and the line saying whose visit it is, over every place that raises one: list them, never trust one wording) and hold each to the same right; a low finding of a review that passed is fixed or listed, never dropped",
    "source": "the audit after review round 2, PR 26",
    "added": "2026-12-22",
-   "ref": "test/worker/purchasing/custom-orders-by-hand.test.ts",
+   "ref": "test/worker/purchasing/custom-orders-by-hand.test.ts, test/worker/ops/ops-alerts.test.ts, test/worker/ops/supply-chain-clients.test.ts",
    "automate": "test"
   },
   {
@@ -4462,6 +4462,62 @@
    "source": "PR 24, UI review, round 2",
    "added": "2026-12-22",
    "ref": "e2e/ops/supply-plan.e2e.ts, e2e/ops/quality.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M423",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "data"
+   ],
+   "check": "automated",
+   "text": "A record written as staff act takes its client from the server's own full read, never from what that login may see: a client left off it is missed by erasure, by a merge and by those who may see them.",
+   "source": "PR 27 review round 1, security FAIL",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/supply-chain-clients.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M424",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "A drawer that loads what it shows is one drawer from loading to loaded, never two that slide in one after the other: the test holds the same dialog element before and after.",
+   "source": "PR 27 review round 1, UI",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/supplier-claims.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M425",
+   "class": "ui",
+   "triggers": [
+    "mocks",
+    "person"
+   ],
+   "check": "automated",
+   "text": "When the server stops answering a field to some logins, every fake and picture of that login stops giving it too: a screen test shows the row without it, and each fake row leaves only in a way the server really records.",
+   "source": "PR 27 review round 2, UI",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M426",
+   "class": "money",
+   "triggers": [
+    "money",
+    "vendor"
+   ],
+   "check": "automated",
+   "text": "Two times are compared only when one clock gives both: a vendor's own time for a thing against when we heard of another comes out backwards where an event is late. A test hears of the first after the second was made.",
+   "source": "PR 27 review round 4, logic and security",
+   "added": "2026-12-22",
+   "ref": "test/worker/money/razorpay-hook.test.ts",
    "automate": "test"
   }
  ]
