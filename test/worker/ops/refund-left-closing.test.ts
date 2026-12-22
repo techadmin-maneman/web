@@ -86,6 +86,16 @@ describe("what a failed refund still has to send, on the board", () => {
     expect(await toRefund()).toEqual([]);
   });
 
+  it("asks for all of a later refund that fails, though more was sent than failed before it", async () => {
+    await failed(500_000);
+    await sent(800_000);
+    expect(await toRefund()).toEqual([]);
+
+    const later = "2026-09-20T07:00:00.000Z";
+    await failed(200_000, later);
+    expect(await toRefund()).toMatchObject([{ id: PAID, since: later, facts: { amount: 200_000, sent: null } }]);
+  });
+
   it("lists a payment once whose hold was let go and whose refund failed, for all of it", async () => {
     await aTechnician({ id: "t-left" });
     await env.DB.prepare("UPDATE payments SET razorpay_order_id = 'order_left' WHERE id = ?1").bind(PAID).run();
