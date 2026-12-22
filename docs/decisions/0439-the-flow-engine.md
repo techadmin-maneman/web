@@ -27,9 +27,14 @@ flow. A client must notice nothing as it takes over: the same messages, in the s
    twice does nothing. A run follows the person, never their number.
 4. **A step is done once** (`flow_steps_done`). Its key is the run and the step, whatever kind of step it is, and a
    message is written only beside the row of its step. Two passes at once write one message.
-5. **Runs start from the records, at each pass, and not from the writes.** So those mid-way when the engine first runs are
-   entered as anyone else is, at most 500 a pass, and the migration enters nobody. A visit moved ends its run and starts
-   another; moved back, the first is opened again with the steps it had done.
+5. **Runs start from the records, at each pass, and not from the writes,** at most 500 a pass, and only for what came about
+   once the engine had the flow (`flows.begins_at`, set as the migration runs): a visit booked or moved, a visit closed, a
+   patch of their own marked, the first day a service is coming due or credits are running out. It is told by when that
+   was recorded, never by the visit's own start. A client from before enters as anyone does when something new happens;
+   nobody is entered part-way. A visit moved ends its run and starts another; moved back, the first is opened again with
+   the steps it had done.
+   Those part-way are placed by hand, at a wait, with `scripts/ops/place-in-flow.ts`: every message before that wait is
+   passed over, and one already sent does not go again.
 6. **What went before counts, whoever wrote it.** A message of the same kind about the same subject settles its step, and
    the engine writes the kinds and subjects the coded senders wrote, so the release before sees them as its own.
 7. **Each wait is judged on its own time.** A run is walked from its start at each pass, as the facts stand. A wait that
@@ -59,6 +64,10 @@ flow. A client must notice nothing as it takes over: the same messages, in the s
 
 ## Consequences
 
+- **Until they are placed, a client part-way, or with a visit booked before the engine took over, has no timed message about
+  it:** no reminder the evening before, no check-in, no nudge. Production takes this only with the placing done the same
+  day (`docs/go-live.md`, "The timed WhatsApp flows").
+- A flow added later needs its `begins_at`: with none, nothing starts it.
 - **Lengths link to four settings:** the booking days, the check-in days, the credit reminders and the own patch nudge. A
   length linked to any other has no figure, so its wait never comes: `figuresOf` (`src/domain/flows/timed.ts`) has to
   learn a new one.

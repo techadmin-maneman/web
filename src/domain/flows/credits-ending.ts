@@ -11,6 +11,13 @@ import type { Pass, Source } from "./pass.ts";
 const daysInForce = ({ valueOf }: Pass): string =>
   CREDIT_REMINDER_KEYS.map((key) => String(valueOf({ setting: "credit_reminder_days", key }))).join(":");
 
+/** When the grants of a group came to be running out: the first day of a reminder, or the first given where it came later. */
+const cameToEndAt = ({ valueOf }: Pass): string => {
+  const days = valueOf({ setting: "credit_reminder_days", key: "first" }) ?? 0;
+  const first = `strftime('%Y-%m-%dT%H:%M:%fZ', date(g.expires_at, '+330 minutes', '-${String(days)} days'), '-330 minutes')`;
+  return `MAX(${first}, MIN(g.created_at))`;
+};
+
 /** The grants of the client's that end when grant `n` does. */
 const endingWith = (grant: string): string =>
   `${grant}.person_id = n.person_id AND ${grant}.kind = 'grant' AND ${grant}.expires_at = n.expires_at`;
@@ -27,7 +34,8 @@ export const CREDITS_ENDING: Source = {
         COALESCE((SELECT MIN(had.subject_id) FROM credit_ledger also
           JOIN flow_runs had ON had.flow_id = 'credits' AND had.subject_id = also.id
           WHERE also.person_id = g.person_id AND also.kind = 'grant' AND also.expires_at = g.expires_at), MIN(g.id)) AS subject_id,
-        'credits_ending' AS event, ?7 AS counted_from, g.expires_at AS moment_at
+        'credits_ending' AS event, ?7 AS counted_from, g.expires_at AS moment_at,
+        ${cameToEndAt(pass)} AS came_at
       FROM credit_ledger g JOIN people p ON p.id = g.person_id
       WHERE g.kind = 'grant' AND g.expires_at >= ?5 AND g.expires_at < ?6 AND p.erased_at IS NULL AND ${GRANT_REMAINING} > 0
       GROUP BY g.person_id, g.expires_at`,

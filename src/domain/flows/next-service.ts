@@ -8,12 +8,18 @@ import { SERVICE_EVERY_DAYS } from "../../policy/packages.ts";
 import { cadenceRange, everyDaysSql } from "../booking/packages.ts";
 import { bookedSinceSql, SERVICE_FOLLOWS } from "../visits/next-visit.ts";
 import { daysBefore } from "./after-visit.ts";
-import type { Source } from "./pass.ts";
+import type { Pass, Source } from "./pass.ts";
 
 /** The day the service after visit `a` of client `p` falls due, by their cadence as it stands. */
 const DUE_DAY = `date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.package", "p.service_every_days")} || ' days')`;
 /** The start of that day in India, as the instants kept are written. */
 const DUE_AT = `strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-330 minutes')`;
+
+/** When a client came to be due: the first day the reminder may go, or the close of the visit where that came after it. */
+const cameDueAt = ({ valueOf }: Pass): string => {
+  const days = valueOf({ setting: "booking_days", key: "reminder_before_due" }) ?? 0;
+  return `MAX(strftime('%Y-%m-%dT%H:%M:%fZ', ${DUE_DAY}, '-${String(days)} days', '-330 minutes'), a.synced_at)`;
+};
 
 const startOf = (day: string): string => indiaInstant(day, "00:00").toISOString();
 
@@ -21,12 +27,13 @@ export const NEXT_SERVICE: Source = {
   flow: "next",
   waits: ["before_due", "past_due"],
   // The visits done in the widest range any cadence reads, each then held to its own client's due day.
-  starts: async ({ db, now }, { from, to }) => {
+  starts: async (pass, { from, to }) => {
+    const { db, now } = pass;
     const due = { from: indiaDate(new Date(from ?? 0)), to: addDays(indiaDate(new Date(to)), -1) };
     const done = remindedIfDoneBetween(indiaDate(now), due, await cadenceRange(db));
     return {
       sql: `SELECT a.person_id, 'appointment' AS subject_kind, a.id AS subject_id, 'service_due' AS event,
-          a.window_start AS counted_from, ${DUE_AT} AS moment_at
+          a.window_start AS counted_from, ${DUE_AT} AS moment_at, ${cameDueAt(pass)} AS came_at
         FROM appointments a JOIN people p ON p.id = a.person_id
         WHERE ${SERVICE_FOLLOWS} AND a.window_start >= ?5 AND a.window_start < ?6 AND p.erased_at IS NULL
           AND ${DUE_AT} >= ?7 AND ${DUE_AT} < ?8 AND NOT ${bookedSinceSql("?9")}`,

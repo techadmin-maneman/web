@@ -26,7 +26,8 @@ Each pull request is a section of the plan. The drawings are in `../web-pr-21/.h
 
 1. Messages that go at once (booked, moved, cancelled, on the way): staff may reword them, switch them off and add steps after them, not delay or
    re-route them. The arrival message and any about money stay locked.
-2. Counts start at the true number: people already mid-way are entered. This replaces "counts start at zero".
+2. Counts start at the true number: people already mid-way are entered. This replaces "counts start at zero". **Changed 22 December, 23:22:** "ensure that
+   only new customers enter the flow. The rest can be added to various stages of the flow later based on their status". Nobody is entered part-way.
 3. **"this should not be in settings anymore. Instead it should be set up in the workflow."** Every wait lives in its flow's step and nowhere else: its
    Settings row goes when the step can be edited (PR 32), and any other code that read the setting reads the flow's published value. This replaces
    round 2's answer 1 (one value in two places). Whoever may publish a flow may change its waits. The 6 pm reminder hour, shared by many
@@ -47,7 +48,7 @@ Each pull request is a section of the plan. The drawings are in `../web-pr-21/.h
 
 - **The engine copies what the code does:** waits count from the visit, not from the message before; a nudge whose day has passed is dropped, not sent late
   (`nudges.ts:85`); waits and visit times are read again at each pass, never frozen; each pass takes at most 20 of a kind.
-- **Nobody is missed or messaged twice at the switch:** people mid-way are entered from the records, and a message already sent, of the same kind and
+- **Nobody is missed or messaged twice at the switch:** nobody is entered part-way (answer 2, as changed), and a message already sent, of the same kind and
   subject, is never sent again. Only one sender exists for a flow at any time.
 - **The way back** is the release before: its senders look for what was already sent, so they carry on without repeats. After ops first publish a change, it is
   to republish the earlier version, or switch the flow off.

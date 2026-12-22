@@ -13,23 +13,16 @@ const ENTERED_PER_PASS = 500;
 
 /** What a flow is entered from, as SQL: a SELECT giving each start its columns, its own values bound from ?5 on. */
 export interface Starts {
-  /** person_id, subject_kind, subject_id, event, counted_from and moment_at. */
+  /** person_id, subject_kind, subject_id, event, counted_from, moment_at and came_at, when what starts it was recorded. */
   readonly sql: string;
   readonly values: readonly SqlValue[];
 }
 
-/**
- * Enters a run for each start that has none. One about the same subject that counts from another time is superseded; one
- * superseded before is opened again where its start stands once more, with the steps it had done.
- */
-export async function enterRuns(
-  db: D1Database,
-  flow: { readonly id: string; readonly version: number },
-  starts: Starts,
-  now: Date,
-): Promise<number> {
-  const at = now.toISOString();
-  const { results } = await db
+type EnteredFlow = { readonly id: string; readonly version: number };
+
+/** The write that enters the runs, answering what each is about and counts from (`enterRuns`). */
+export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): D1PreparedStatement =>
+  db
     .prepare(
       `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
        SELECT lower(hex(randomblob(16))), ?1, ?2, s.person_id, s.subject_kind, s.subject_id, s.event, s.counted_from,
@@ -37,13 +30,23 @@ export async function enterRuns(
        FROM (${starts.sql}) s
        WHERE NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
          AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
+         AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)
+           OR EXISTS (SELECT 1 FROM flow_runs had WHERE had.flow_id = ?1 AND had.subject_id = s.subject_id))
        LIMIT ?4
        ON CONFLICT (flow_id, subject_id, counted_from) DO UPDATE SET ended_at = NULL, outcome = NULL
          WHERE flow_runs.outcome = 'superseded'
        RETURNING subject_id, counted_from`,
     )
-    .bind(flow.id, flow.version, at, ENTERED_PER_PASS, ...starts.values)
-    .all<{ subject_id: string; counted_from: string }>();
+    .bind(flow.id, flow.version, now.toISOString(), ENTERED_PER_PASS, ...starts.values);
+
+/**
+ * Enters a run for each start that has none, where it came about once the engine had the flow or the flow has had a run
+ * about the same subject. One about that subject that counts from another time is superseded; one superseded before is
+ * opened again where its start stands once more, with the steps it had done.
+ */
+export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): Promise<number> {
+  const at = now.toISOString();
+  const { results } = await entering(db, flow, starts, now).all<{ subject_id: string; counted_from: string }>();
   if (results.length > 0) {
     await db
       .prepare(

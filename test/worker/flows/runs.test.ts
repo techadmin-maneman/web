@@ -23,7 +23,7 @@ let visitId = "";
 /** Every visit of theirs, as the visit day's flow starts from it. */
 const STARTS: Starts = {
   sql: `SELECT a.person_id, 'appointment' AS subject_kind, a.id AS subject_id, 'visit_booked' AS event,
-    a.window_start AS counted_from, a.window_start AS moment_at FROM appointments a WHERE a.person_id = ?5`,
+    a.window_start AS counted_from, a.window_start AS moment_at, a.synced_at AS came_at FROM appointments a WHERE a.person_id = ?5`,
   values: [PERSON],
 };
 const enter = () => enterRuns(env.DB, DAY, STARTS, NOW);
@@ -103,7 +103,7 @@ describe("entering runs", () => {
     const many: Starts = {
       sql: `WITH RECURSIVE each (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM each WHERE n < 501)
         SELECT ?5 AS person_id, 'appointment' AS subject_kind, 'v' || n AS subject_id, 'visit_booked' AS event,
-          '${FIRST}' AS counted_from, '${FIRST}' AS moment_at FROM each`,
+          '${FIRST}' AS counted_from, '${FIRST}' AS moment_at, '${FIRST}' AS came_at FROM each`,
       values: [PERSON],
     };
     expect(await enterRuns(env.DB, DAY, many, NOW)).toBe(500);

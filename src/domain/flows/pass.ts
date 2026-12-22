@@ -332,7 +332,7 @@ function dueAt(step: Action, { now, valueOf }: Pass): string {
 }
 
 /** The widest span a wait's steps may go in, over the versions runs are on, each step then held to its own by the walk. */
-function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): Span | null {
+export function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): Span | null {
   const spans = [...flow.versions.values()].flatMap(({ steps }) => {
     const waited = steps.find((step) => step.id === wait);
     if (waited === undefined || !isWait(waited)) return [];
@@ -375,7 +375,7 @@ function countsFrom({ until }: Wait): unknown {
 }
 
 /** The steps that do something and are judged by a wait: those reached from it before another wait. */
-function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
+export function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
   const found = new Map<string, Action>();
   const seen = new Set<string>();
   const toRead = [wait.next];

@@ -1957,7 +1957,7 @@ Indexes:
 
 Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).
 
-Made by `0314_flows.sql`.
+Made by `0314_flows.sql`; changed by `0315_flow_runs.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1967,6 +1967,7 @@ Made by `0314_flows.sql`.
 | `is_on` | INTEGER | no |  |  |  |
 | `locked` | INTEGER | no |  |  | 1 where no one may change it. |
 | `step_locks` | TEXT | no |  |  | The steps no edit may change, by ID (JSON): "all" of one, or its "place". |
+| `begins_at` | TEXT | yes |  |  | When the engine took the flow over. Only what is recorded from then on starts it; empty, nothing does. |
 
 ## forecast_accuracy
 

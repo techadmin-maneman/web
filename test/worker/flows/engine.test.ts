@@ -61,7 +61,7 @@ const SOURCE: Source = {
   waits: ["few_hours"],
   starts: () => ({
     sql: `SELECT a.person_id, 'appointment' AS subject_kind, a.id AS subject_id, 'service_done' AS event,
-      a.window_start AS counted_from, a.window_start AS moment_at FROM appointments a WHERE a.status = ?5`,
+      a.window_start AS counted_from, a.window_start AS moment_at, a.synced_at AS came_at FROM appointments a WHERE a.status = ?5`,
     values: ["completed"],
   }),
   reads: () => ({
@@ -122,7 +122,7 @@ beforeEach(async () => {
   await aTechnician({ id: "t1" });
   await env.DB.batch([
     env.DB.prepare(
-      "INSERT INTO flows (id, name, position, is_on, locked, step_locks) VALUES ('pigeons', 'Pigeons', 99, 1, 0, '{}')",
+      "INSERT INTO flows (id, name, position, is_on, locked, step_locks, begins_at) VALUES ('pigeons', 'Pigeons', 99, 1, 0, '{}', '2000-01-01T00:00:00.000Z')",
     ),
     env.DB.prepare(
       "INSERT INTO flow_versions (flow_id, version, definition, published_at) VALUES ('pigeons', 1, '{}', '2026-01-01T00:00:00.000Z')",

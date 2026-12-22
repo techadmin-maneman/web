@@ -93,6 +93,27 @@ WHERE state = 'failed' AND created_at > '<since, e.g. 2026-09-21>'
 
 The sweeper sends them within five minutes, once the bridge reads open. `queued_at` is set ten minutes back so the next run takes them; set it further back than a day and the sweeper fails them again unsent. Every attempt mints a fresh link, so an old failure is not a problem, as long as the result has not been deleted. A reminder whose visit day has come, or an arrival notice past its ten minutes, is skipped rather than sent. Replay a `delivery unconfirmed` message only once you know it did not arrive; otherwise the person gets it twice.
 
+## Placing people in a timed flow
+
+A flow starts only for what is recorded after it began (`flows.begins_at`, ADR 0439). This finds who has something from
+before it and no run: visits to come (`day`), and visits done in the last 90 days, by type (`after` a consultation, `fit` a
+first fit or replacement, `service` and `next` a service or a fit):
+
+```sql
+SELECT a.person_id, a.type, a.status, a.window_start FROM appointments a
+WHERE a.deleted_at IS NULL AND a.status IN ('scheduled', 'dispatched', 'completed')
+  AND a.window_start > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-90 days')
+  AND NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.subject_id = a.id)
+ORDER BY a.window_start DESC;
+```
+
+For `credits`: `SELECT DISTINCT person_id, expires_at FROM credit_ledger WHERE kind = 'grant' AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`.
+For `own`: the people of `outbound_messages` with `kind = 'own_patch_welcome'` in the last month.
+
+Then `node scripts/ops/place-in-flow.ts --env <env> --flow <flow> --wait <wait> --people <id>,<id>` says where each would
+stand and what comes next, and writes with `--apply`. A wrong wait's error lists the right ones. Again does nothing; a message
+before the wait, or already sent, does not go. It takes the visit nearest to now of each person.
+
 ## Stuck jobs
 
 The sweeper re-enqueues renders whose queue message was lost, and fails a submit that died part-way after 10 minutes, because submitting again could bill twice. Nothing to do by hand.

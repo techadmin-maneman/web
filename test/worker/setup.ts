@@ -55,6 +55,8 @@ async function migrateFromScratch(): Promise<void> {
     env.DB.prepare("PRAGMA defer_foreign_keys = on"),
     ...left.results.map(({ type, name }) => env.DB.prepare(`DROP ${type} "${name}"`)),
     ...env.TEST_SCHEMA.map((statement) => env.DB.prepare(statement.sql).bind(...statement.params)),
+    // Each flow begins as its migration runs, which is today; a test's records are of days long before that.
+    env.DB.prepare("UPDATE flows SET begins_at = '2000-01-01T00:00:00.000Z'"),
   ]);
 }
 

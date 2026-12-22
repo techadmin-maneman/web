@@ -346,6 +346,15 @@ day at the earliest (ADR 0415). So:
    under 999721 and the others under 67042090.
 5. The first service visit invoiced reads 5% (2.5 and 2.5 in Delhi, IGST 5 elsewhere) and comes to what the client paid.
 
+### The timed WhatsApp flows, with the release that brings the engine
+
+The engine enters only what is recorded after its migration runs (ADR 0439), and the senders before it are gone. A client
+part-way, or with a visit already booked, gets no reminder, check-in or nudge until placed, so on the day of the release:
+
+- [ ] Straight after the deploy, and before 6 pm: find them and place them, a flow and a wait at a time (RB, "Placing
+      people in a timed flow"). Visits of tomorrow first, as their reminder goes that evening.
+- [ ] The same query again: it answers with nobody left who should be placed.
+
 ### Frappe HR, on the owner's go
 
 - [ ] Production's secrets: `node --env-file=.env.frappe scripts/ops/put-frappe-secrets.ts --env production`

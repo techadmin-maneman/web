@@ -12,12 +12,17 @@ const STILL_BOOKED = statusIn("a.status", VISIT_NOT_BEGUN);
 /** A demo, alone or with the fit after it. */
 const A_DEMO = "(a.type = 'consultation' OR a.one_visit = 'booked')";
 
+/** When a visit was booked, or last moved to another time. */
+const BOOKED_OR_MOVED = `MAX(COALESCE(a.first_seen_at, a.synced_at),
+  COALESCE((SELECT MAX(c.created_at) FROM visit_changes c WHERE c.appointment_id = a.id AND c.kind = 'moved'), ''),
+  COALESCE((SELECT MAX(m.created_at) FROM dispatch_moves m WHERE m.appointment_id = a.id AND m.now_start <> m.was_start), ''))`;
+
 /** The booked visits that start in a span, each a run from its time: one moved has another. */
 const bookedIn = (span: { readonly from: string; readonly to: string }, also = "1 = 1"): Starts => ({
   sql: `SELECT a.person_id, 'appointment' AS subject_kind, a.id AS subject_id,
       CASE WHEN EXISTS (SELECT 1 FROM flow_runs e WHERE e.flow_id = 'day' AND e.subject_id = a.id)
         THEN 'visit_moved' ELSE 'visit_booked' END AS event,
-      a.window_start AS counted_from, a.window_start AS moment_at
+      a.window_start AS counted_from, a.window_start AS moment_at, ${BOOKED_OR_MOVED} AS came_at
     FROM appointments a JOIN people p ON p.id = a.person_id
     WHERE a.window_start >= ?5 AND a.window_start < ?6 AND ${STILL_BOOKED} AND a.deleted_at IS NULL
       AND p.erased_at IS NULL AND ${also}`,

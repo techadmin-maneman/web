@@ -38,7 +38,7 @@ export const OWN_PATCH_NUDGE: Source = {
   // The welcome's own subject, which a merge leaves as it was, so the run it has is found again.
   starts: (_pass, { from, to }) => ({
     sql: `SELECT w.person_id, 'person' AS subject_kind, w.subject_id, 'own_patch_marked' AS event,
-        w.created_at AS counted_from, w.created_at AS moment_at
+        w.created_at AS counted_from, w.created_at AS moment_at, w.created_at AS came_at
       FROM outbound_messages w JOIN people p ON p.id = w.person_id
       WHERE w.kind = 'own_patch_welcome' AND w.created_at >= ?5 AND w.created_at < ?6 AND p.erased_at IS NULL`,
     values: [from ?? "", to],

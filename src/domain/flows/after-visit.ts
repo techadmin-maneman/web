@@ -25,12 +25,12 @@ const isDone = ({ types, also = "1 = 1" }: Followed): string =>
    AND p.erased_at IS NULL AND ${also}
    AND COALESCE((SELECT v.outcome FROM visit_outcomes v WHERE v.appointment_id = a.id), 'done') = 'done'`;
 
-/** The visits done that started in a span, each a run from its time. */
+/** The visits done that started in a span, each a run from its time. Nothing changes `synced_at` once a visit is closed. */
 export const doneIn =
   (followed: Followed): Source["starts"] =>
   (_pass, { from, to }): Starts => ({
     sql: `SELECT a.person_id, 'appointment' AS subject_kind, a.id AS subject_id, '${followed.event}' AS event,
-        a.window_start AS counted_from, a.window_start AS moment_at
+        a.window_start AS counted_from, a.window_start AS moment_at, a.synced_at AS came_at
       FROM appointments a JOIN people p ON p.id = a.person_id
       WHERE a.window_start >= ?5 AND a.window_start < ?6 AND ${isDone(followed)}`,
     values: [from ?? "", to],

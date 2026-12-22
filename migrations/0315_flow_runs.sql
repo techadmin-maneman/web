@@ -1,5 +1,9 @@
 -- Where each person stands in a flow, and the steps each run has done (docs/decisions/0439-the-flow-engine.md). It enters
--- nobody: the engine's own passes do, from the records.
+-- nobody: the engine's own passes do, from what is recorded after it.
+
+-- When the engine took the flow over. Only what is recorded from then on starts it; empty, nothing does.
+ALTER TABLE flows ADD COLUMN begins_at TEXT;
+UPDATE flows SET begins_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');
 
 CREATE TABLE flow_runs (
   id TEXT PRIMARY KEY,
