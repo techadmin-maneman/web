@@ -284,16 +284,16 @@ async function brokenAt(page: Page, within: Locator, words: string): Promise<num
 
 test("keeps a lot whole in a phone’s lines, never broken at its hyphen", async ({ page }) => {
   const batch = "HS-2611";
-  const [later] = HAIR_UNITS.units;
-  const units = [{ ...later, lot_code: batch }];
+  const code = "MM-ESS-0000004-E";
+  const units = [{ code, lot_code: batch, expires_on: "2028-03-31", labelled_at: "2026-09-21T06:30:00.000Z" }];
   const patch = "Mane Man Essential · 8 × 10 in · #1B";
   const tape = "Front lace tape strips, extra hold";
   const longer = { ...HAIR, code: "hs_essential_grey" };
   const found = {
-    code: later.code,
+    code,
     consumable_code: longer.code,
     lot_code: batch,
-    expires_on: later.expires_on,
+    expires_on: "2028-03-31",
     state: "held",
     tool_status: null,
     place_id: "central",
@@ -324,9 +324,9 @@ test("keeps a lot whole in a phone’s lines, never broken at its hyphen", async
   await lot.getByRole("button", { name: DISMISS.cancel }).click();
 
   const find = labels.getByLabel(stockLabels.find);
-  await find.fill(later.code);
+  await find.fill(code);
   await find.press("Enter");
-  const status = labels.getByRole("status").filter({ hasText: later.code });
+  const status = labels.getByRole("status").filter({ hasText: code });
   await expect(status).toBeVisible();
   expect.soft(await brokenAt(page, status, batch), "the piece found").toEqual([]);
 });
