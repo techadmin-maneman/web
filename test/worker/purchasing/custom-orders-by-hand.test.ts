@@ -124,7 +124,7 @@ describe("a custom order for a client whose first fit is paid", () => {
     expect(JSON.parse((await audited("custom_order.raise"))?.detail ?? "{}")).toMatchObject({ amount: 0, free: true });
   });
 
-  it("is cancelled with its purchase order while that is a draft, approved or not, and not once it is sent", async () => {
+  it("is cancelled with its purchase order while that is a draft or approved, and not once it is sent", async () => {
     await fitPaid();
     const poState = (id: string) =>
       env.DB.prepare("SELECT state, cancel_reason FROM purchase_orders WHERE id = ?1").bind(id).first();
@@ -166,6 +166,41 @@ describe("a custom order for a client whose first fit is paid", () => {
     expect((await orders()).orders.find((each) => each.id === dropped.id)?.status).toBe("paid");
     expect(await mayCancel(dropped.id)).toBe(false);
     expect((await job.opsPost(`/api/custom-orders/${dropped.id}/cancel`)).status).toBe(409);
+  });
+
+  it("is cancelled by Care only while its purchase order is a draft: once approved, by who may cancel that", async () => {
+    await fitPaid();
+    const CARE = "care@maneman.test";
+    const BOTH = "supply@maneman.test";
+    await listStaff(CARE, ["customer_care:act:national"]);
+    await listStaff(BOTH, ["customer_care:act:national", "supply_chain:manage:national"]);
+    const approved = await raised(0);
+    const drafted = await raised(0);
+    await enforce();
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'approved' WHERE id = ?1").bind(approved.po_id).run();
+    const as = (email: string) => {
+      const app = opsAs(person(email));
+      return {
+        may: async (id: string) =>
+          (await (await request(app, `/api/clients/${PERSON}/custom-orders`)).json<Orders>()).orders.find(
+            (each) => each.id === id,
+          )?.may_cancel,
+        cancel: (id: string) => post(app, `/api/custom-orders/${id}/cancel`),
+      };
+    };
+    const [care, supply] = [as(CARE), as(BOTH)];
+
+    expect([await care.may(drafted.id), await care.may(approved.id)]).toEqual([true, false]);
+    const refused = await care.cancel(approved.id);
+    expect(refused.status).toBe(403);
+    expect(await codeOf(refused)).toMatchObject({ code: "not_permitted" });
+    const state = "SELECT state FROM purchase_orders WHERE id = ?1";
+    expect(await env.DB.prepare(state).bind(approved.po_id).first("state")).toBe("approved");
+    expect((await care.cancel(drafted.id)).status).toBe(200);
+
+    expect(await supply.may(approved.id)).toBe(true);
+    expect((await supply.cancel(approved.id)).status).toBe(200);
+    expect(await env.DB.prepare(state).bind(approved.po_id).first("state")).toBe("cancelled");
   });
 
   it("is read on the server when it is raised: a fit paid in the app counts, a waived or cancelled one does not", async () => {

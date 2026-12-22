@@ -45,9 +45,9 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
    order's recorded and not applied, and a receipt or claim waiting on a refused vendor, tell nothing beyond the
    vendor's own refusal. A payment to settle by hand waits on ops alone, so Finance is told as each refund of it reaches
    Books (`books_unapplied`).
-6. **A free custom order may be cancelled while its purchase order is a draft,** drafted or approved but not sent; the
-   same write cancels that purchase order. Once it is sent, the order cannot be cancelled. The ask stands on its own
-   line beneath the order's row, as a supply plan line's does.
+6. **A free custom order may be cancelled until its purchase order is sent;** the same write cancels that purchase
+   order. Care may while it is drafted. Once it is approved, only Supply chain MANAGE may, the right that cancels any
+   purchase order. The ask stands on its own line beneath the order's row, as a supply plan line's does.
 
 ## Consequences
 
