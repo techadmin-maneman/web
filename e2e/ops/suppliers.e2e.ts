@@ -470,7 +470,18 @@ test("compares suppliers by what each has open, how it delivered, and what needs
   await page.getByRole("heading", { name: copy.retiredTitle }).click();
   await expect(page.getByRole("link", { name: "Old Mill Traders" })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: tables.search })).toHaveCount(1);
+  // Nothing narrows those retired, so their table starts at its panel's head; once a head has given way, its order.
+  const retired = page.getByRole("region", { name: copy.retiredTitle });
+  const gap = () =>
+    retired.evaluate((panel) => {
+      const [head, table] = [panel.querySelector("summary"), panel.querySelector("table")];
+      return Math.round((table?.getBoundingClientRect().top ?? 0) - (head?.getBoundingClientRect().bottom ?? 0));
+    });
+  expect(await gap()).toBe(0);
+  await expect(retired.getByLabel(tables.sortBy)).toBeHidden();
   expect(await axeViolations(page)).toEqual([]);
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect(retired.getByLabel(tables.sortBy)).toBeVisible();
 });
 
 test("says on a phone's row what a supplier needs", async ({ page }) => {
