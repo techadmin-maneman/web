@@ -40,7 +40,9 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
    recorded when it is taken and set against that invoice beside the visit's own. The order keeps the fit whose sent
    invoice carries it (`custom_orders.invoiced_fit_id`), and until then nothing is set, since against an invoice without
    the line it would use up what the visit's own payment is owed. An invoice sent without the line is never changed: ops
-   are told once to invoice the order by hand (`books_unapplied`).
+   are told once to invoice the order by hand (`books_unapplied`). In the app the order's payment says its invoice comes
+   after the visit until the fit's is sent, then opens that one; an order refunded before then offers its receipt alone
+   (`src/domain/money/custom-order-invoice.ts`).
 4. **Each receipt shows its bill's place in Books, and each claim its vendor credit's,** with the same badge: Synced,
    Books refused with Books' words, No Books vendor, Waiting for the bill (a claim whose receipt has no bill yet), Next
    sync, or a dash for a claim not settled as a credit (`src/domain/books/in-books.ts`). Claims get an "In the books"
@@ -58,7 +60,8 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
 - A custom order fitted at a visit invoiced before its line was carried is invoiced by hand in Books, and its payment
   set against that by hand.
 - Tests: `test/worker/money/payment-ledger.test.ts`, `test/worker/vendors/books-sync.test.ts`,
-  `test/worker/vendors/books-custom-orders.test.ts`, `test/worker/vendors/books-bills.test.ts`, `test/worker/vendors/books-sync-kept.test.ts`,
+  `test/worker/vendors/books-custom-orders.test.ts`, `test/worker/app/custom-order-invoice.test.ts`,
+  `test/worker/vendors/books-bills.test.ts`, `test/worker/vendors/books-sync-kept.test.ts`,
   `test/worker/ops/ops-alerts.test.ts`, `test/worker/purchasing/custom-orders-by-hand.test.ts`,
   `test/dom/ops-custom-orders.test.ts`, `e2e/ops/ledger.e2e.ts`, `e2e/ops/purchasing.e2e.ts`,
   `e2e/ops/supplier-claims.e2e.ts`.

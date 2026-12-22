@@ -119,9 +119,10 @@ export function refundIsLate(entry: Entry, today: string): boolean {
 /**
  * What a payment's missing invoice says, by where its visit stands (content.ts, payments.unavailable): an
  * invoice is raised once the visit is done, is usually there within the hour, and a day on is late. A booking
- * still being made has no visit yet, so its invoice comes after the visit.
+ * still being made has no visit yet, so its invoice comes after the visit, as a custom order's comes with its fit's.
  */
-export function missingInvoice(entry: PaymentEntry, today: string): "invoiceAfterVisit" | "invoice" | "invoiceLate" {
+export function missingInvoice(entry: PaymentDetail, today: string): "invoiceAfterVisit" | "invoice" | "invoiceLate" {
+  if (entry.documents.invoice_comes === "after_visit") return "invoiceAfterVisit";
   if (entry.visit === null) return entry.booking?.under_way === true ? "invoiceAfterVisit" : "invoiceLate";
   const since = daysFrom(entry.visit.date, today);
   if (since < 0) return "invoiceAfterVisit";
@@ -132,13 +133,13 @@ export function missingInvoice(entry: PaymentEntry, today: string): "invoiceAfte
  * Whether the visit's invoice is this payment's, issued or still to come. It is never a charge's or a no-show's
  * (the visit did not happen), a late fee's (not the visit) or an advance's (its fit's is the balance's). One already
  * issued stays, even once the payment is refunded in full under the guarantee. Otherwise none comes for a payment
- * refunded in full, or for a booking refunded or let go before it became a visit.
+ * refunded in full, a custom order whose refund is on its way, or a booking refunded or let go before it became a visit.
  */
 function invoiceComes(entry: PaymentDetail): boolean {
   if (entry.charge !== null || entry.no_show !== null) return false;
   if (entry.purpose === "late_fee" || entry.purpose === "advance") return false;
   if (entry.documents.invoice !== null) return true;
-  if (entry.status === "refunded") return false;
+  if (entry.status === "refunded" || entry.documents.invoice_comes === "never") return false;
   if (entry.visit === null && entry.booking !== null && !entry.booking.under_way) return false;
   return true;
 }

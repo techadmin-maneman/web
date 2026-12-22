@@ -9,6 +9,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { noShowNotes, type NoShowNote } from "../visits/no-show-notes.ts";
 import { undiscounted } from "../../policy/discount-codes.ts";
 import { paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
+import { customOrderInvoice } from "./custom-order-invoice.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
 type CreditEvent = (typeof CREDIT_EVENTS)[number];
@@ -311,10 +312,13 @@ export async function creditLines(db: D1Database, personId: string, now: Date) {
 export async function paymentEntry(db: D1Database, personId: string, id: string, now: Date) {
   const payment = await db.prepare(`${PAYMENT_QUERY} AND p.id = ?2`).bind(personId, id).first<PaymentRow>();
   if (payment !== null) {
-    const invoice = payment.invoice_issued_at === null ? null : payment.appointment_id;
+    const order =
+      payment.appointment_id === null ? await customOrderInvoice(db, personId, payment.razorpay_payment_id) : null;
+    const own = payment.invoice_issued_at === null ? null : payment.appointment_id;
+    const { invoice, invoice_comes } = order ?? { invoice: own, invoice_comes: null };
     const receipt = payment.books_payment_id === null ? null : payment.id;
     const notes = { noShows: await noShowsOf(db, [payment], now), codes: await codesOf(db, personId, payment.id) };
-    return { ...paymentOf(payment, notes), documents: { invoice, receipt } };
+    return { ...paymentOf(payment, notes), documents: { invoice, invoice_comes, receipt } };
   }
   const refund = await db.prepare(`${REFUND_QUERY} AND r.id = ?2`).bind(personId, id).first<RefundRow>();
   return refund === null ? null : refundOf(refund);

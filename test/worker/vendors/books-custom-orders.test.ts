@@ -4,9 +4,12 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { GstRegistration } from "../../../src/config/gst.ts";
+import { ordersLeftOff } from "../../../src/domain/books/books-custom-orders.ts";
 import { raiseBooksInvoices } from "../../../src/domain/books/books-invoices.ts";
+import type { Pass } from "../../../src/domain/books/books-pass.ts";
 import { syncBooks } from "../../../src/domain/books/books-sync.ts";
 import { createAlertOnce, createResolveAlert } from "../../../src/domain/platform/alerts.ts";
+import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
@@ -67,6 +70,19 @@ async function sentByHand(total: number): Promise<StubBooks> {
   const made = { id: "inv-hand", number: "INV-000077", date: "2026-09-23", total, balance: total };
   return { ...createStubBooks(), invoice: () => Promise.resolve({ ...made, status: "sent", reference: null }) };
 }
+
+/** The fit invoiced without the order, and its own payment set against that. */
+async function fitInvoicedAlone(): Promise<void> {
+  const at = AFTER.toISOString();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE appointments SET books_invoice_id = 'inv-1', invoice_issued_at = ?1").bind(at),
+    env.DB.prepare("UPDATE payments SET books_applied_at = ?1, books_payment_id = 'bp-1' WHERE id = 'visit-paid'").bind(
+      at,
+    ),
+  ]);
+}
+
+const erased = () => erasePerson({ env, personId: PERSON, now: AFTER, log: createLogger() });
 
 const amountsApplied = (books: StubBooks) => books.made.applied.map((set) => set.amount).toSorted((a, b) => a - b);
 
@@ -162,8 +178,8 @@ describe("a custom order on its fit's invoice", () => {
     expect(books.made.applied).toContainEqual(expect.objectContaining({ paymentId: "bp-early", amount: 3_500_000 }));
   });
 
-  it("keeps its line after a later visit takes the piece off", async () => {
-    await pieceMoved("returned", "a-later-visit");
+  it.each(["a-later-visit", VISIT])("keeps its line once its piece is taken off (%s)", async (visit) => {
+    await pieceMoved("returned", visit);
     const books = createStubBooks();
     await invoicePass(books);
     expect(books.made.invoices[0]?.addOns).toHaveLength(1);
@@ -209,13 +225,89 @@ describe("a custom order on its fit's invoice", () => {
     expect(await invoicedFit()).toBeNull();
   });
 
+  it("has its line where its piece was put back in the kit there, then fitted after all", async () => {
+    await pieceMoved("held", VISIT);
+    await pieceMoved("fitted", VISIT);
+    const books = createStubBooks();
+    await invoicePass(books);
+    expect(books.made.invoices[0]?.addOns).toHaveLength(1);
+  });
+
+  it.each([
+    ["was only taken to", () => pieceMoved("held", VISIT)],
+    ["never saw", () => Promise.resolve()],
+  ])("has no line on the invoice of a visit its piece %s, being fitted at another", async (_, change) => {
+    await env.DB.prepare("UPDATE stock_unit_events SET appointment_id = 'another-visit'").run();
+    await change();
+    const books = createStubBooks();
+    await invoicePass(books);
+    expect(books.made.invoices[0]).not.toHaveProperty("addOns");
+  });
+
+  it("shares the invoice with a second order fitted at the visit, each its own line and applied in full", async () => {
+    await aPayment({
+      ...{ id: "second-paid", person_id: PERSON, razorpay_payment_id: "manual:ORDER2", amount: 4_000_000 },
+    });
+    const second = await aCustomOrder({
+      ...{ person_id: PERSON, number: 43, product: "standard", amount: 4_000_000 },
+      razorpay_payment_id: "manual:ORDER2",
+    });
+    await aFittedPiece(second.id ?? "", VISIT);
+    const books = createStubBooks();
+    expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+    expect(books.made.invoices[0]?.addOns?.map((line) => [line.name, line.rate])).toEqual([
+      ["First fit, Custom Order CU-0042", 3_500_000],
+      ["First fit, Custom Order CU-0043", 4_000_000],
+    ]);
+    await syncPass(books);
+    expect(amountsApplied(books)).toEqual([3_000_000, 3_500_000, 4_000_000]);
+    expect(told).toEqual([]);
+  });
+
+  it("goes uninvoiced with its fit where the client is erased first, and ops are told nothing", async () => {
+    await erased();
+    const books = createStubBooks();
+    expect(await invoicePass(books)).toEqual({ raised: 0, issued: 0 });
+    await syncPass(books);
+    expect(books.made.applied).toEqual([]);
+    expect(told).toEqual([]);
+  });
+
+  it("has its payment, already in Books, set against an invoice sent before the client was erased", async () => {
+    await env.DB.prepare(
+      "UPDATE payments SET books_payment_id = 'bp-' || id, books_customer_id = 'customer-1' WHERE person_id = ?1",
+    )
+      .bind(PERSON)
+      .run();
+    const books = createStubBooks();
+    await invoicePass(books);
+    await erased();
+    await syncPass(books);
+    expect(amountsApplied(books)).toEqual([3_000_000, 3_500_000]);
+    expect(told).toEqual([]);
+  });
+
+  it.each([
+    ["the fit is not invoiced yet", () => env.DB.prepare("UPDATE appointments SET invoice_issued_at = NULL").run()],
+    ["its piece is not fitted yet", () => env.DB.prepare("DELETE FROM stock_unit_events").run()],
+    ["it was refunded", () => env.DB.prepare("UPDATE payments SET status = 'refunded' WHERE id = 'order-paid'").run()],
+    [
+      "its payment was dealt with",
+      () => env.DB.prepare("UPDATE payments SET books_applied_at = ?1").bind(AFTER.toISOString()).run(),
+    ],
+    ["Books has no record of it yet", () => env.DB.prepare("UPDATE payments SET books_payment_id = NULL").run()],
+    ["its line was carried", () => env.DB.prepare("UPDATE custom_orders SET invoiced_fit_id = ?1").bind(VISIT).run()],
+  ])("is not among those left off where %s", async (_, change) => {
+    await fitInvoicedAlone();
+    await env.DB.prepare("UPDATE payments SET books_payment_id = 'bp-2' WHERE id = 'order-paid'").run();
+    const pass = { db: env.DB, recheck: AFTER.toISOString() } as Pass;
+    expect(await ordersLeftOff(pass)).toMatchObject([{ id: "order-paid", number: "CU-0042" }]);
+    await change();
+    expect(await ordersLeftOff(pass)).toEqual([]);
+  });
+
   it("is told to ops, once, where the fit's invoice was sent without it", async () => {
-    await env.DB.prepare("UPDATE appointments SET books_invoice_id = 'inv-1', invoice_issued_at = ?1")
-      .bind(AFTER.toISOString())
-      .run();
-    await env.DB.prepare("UPDATE payments SET books_applied_at = ?1, books_payment_id = 'bp-1' WHERE id = 'visit-paid'")
-      .bind(AFTER.toISOString())
-      .run();
+    await fitInvoicedAlone();
     const books = createStubBooks();
     await syncPass(books);
     await syncPass(books);
