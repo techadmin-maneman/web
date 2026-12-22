@@ -111,10 +111,8 @@ export const payments = {
     processed: "Refunded",
     failed: "Refund delayed: we’re on it",
   },
-  /** How long a refund takes, beside "Refund processing". */
-  speed: { normal: keptWhole(REFUND_TAKES).replace("working days", "working\u00a0days") } as Readonly<
-    Record<string, string>
-  >,
+  /** How long a refund takes, beside "Refund processing", never broken across two lines. */
+  speed: { normal: REFUND_TAKES.replaceAll(" ", "\u00a0") } as Readonly<Record<string, string>>,
   // A refund still processing after Razorpay's working days, which the client should hear about.
   lateRefund: "Refund processing · taking longer than it should",
   /** A refund on its payment's page, while the payment itself stays "Paid". */
