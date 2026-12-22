@@ -508,6 +508,8 @@ export const settings = {
       "working_hours|booking_rules": "The working day must hold the break.",
       "task_lapse_days|task_sla_hours": "Tasks can’t lapse before their longest deadline.",
       "task_sla_hours|task_lapse_days": "A deadline can’t run longer than tasks wait before they lapse.",
+      "check_in_days|review_request":
+        "The first follow-up can’t come after the review request on day 7, nor the second before it.",
       "planning_horizon_periods|supplier_items":
         "The forecast must look past the longest supplier lead time and one period.",
       "planning_period_days|supplier_items":

@@ -18,7 +18,7 @@ import {
   StepLocks,
   type FlowStep,
 } from "../../../src/policy/flows.ts";
-import { FOLLOW_UP_WITHIN_HOURS } from "../../../src/policy/follow-ups.ts";
+import { FOLLOW_UP_WITHIN_HOURS, REVIEW_REQUEST_DAY } from "../../../src/policy/follow-ups.ts";
 import { isChoice, settingNamed } from "../../../src/policy/ops-settings.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
@@ -446,7 +446,7 @@ describe("the flows a release brings", () => {
       ["own", "few_hours", { hours: 3 }],
       ["after", "two_days", { days: 2 }],
       ["after", "week", { days: 7 }],
-      ["fit", "week", { days: 7 }],
+      ["fit", "week", { days: REVIEW_REQUEST_DAY }],
       ["day", "two_hours_before", { minutes: CONSULTATION_SOON_MINUTES }],
     ];
     for (const [flow, id, by] of waits) expect(step(flow, id)).toMatchObject({ until: { by } });

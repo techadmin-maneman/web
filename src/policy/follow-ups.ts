@@ -10,6 +10,9 @@ export const CHECK_IN_DAYS_AT_MOST = 90;
 
 export const CHECK_IN_DAYS: CheckInDays = { first: 2, second: 21 };
 
+/** How many days after a fit its review is asked for, between the two: the `fit` flow's own wait (migrations/0314_flows.sql). */
+export const REVIEW_REQUEST_DAY = 7;
+
 /** The first check-in comes before the second. */
 export const checkInConflicts = (days: CheckInDays): (readonly [string, string])[] =>
   days.first >= days.second ? [["first", "second"]] : [];

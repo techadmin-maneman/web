@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { OpsSetting } from "../../../../../apps/ops/src/api.ts";
 import { settings } from "../../../../../apps/ops/src/content/settings.ts";
 import { keyLabel, ruleRefusal } from "../../../../../apps/ops/src/settings/rule-drafts.ts";
+import { REVIEW_REQUEST_DAY } from "../../../../../src/policy/follow-ups.ts";
 
 const ruleNamed = (name: string, title: string) =>
   ({ name, title, kind: "number", unit: "hours", min: 0, max: 100, keys: null }) as unknown as OpsSetting;
@@ -16,6 +17,14 @@ describe("a rule refused against another", () => {
     expect(ruleRefusal(booking, "figures_conflict", ["booking_rules.break_to", "working_hours.closes"])).toBe(
       settings.rules.crossConflicts["booking_rules|working_hours"],
     );
+  });
+
+  it("says where the review request goes, for a follow-up on the wrong side of it", () => {
+    const words = settings.rules.crossConflicts["check_in_days|review_request"];
+    expect(words).toContain(`day ${String(REVIEW_REQUEST_DAY)}`);
+    const checkIns = ruleNamed("check_in_days", "Follow-ups");
+    for (const box of ["check_in_days.first", "check_in_days.second"])
+      expect(ruleRefusal(checkIns, "figures_conflict", [box, "review_request"])).toBe(words);
   });
 
   it("names a rule's own two boxes where they do not hold together", () => {
