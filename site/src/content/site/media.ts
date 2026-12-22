@@ -147,8 +147,15 @@ export const resultPairs = {
       caption: "It looks very natural.",
     },
     {
-      before: { file: "result-3-before.jpg", alt: "The back of the head before the fit, bald at the crown" },
-      after: { file: "result-3-after.jpg", alt: "The back of the head after the fit, the crown covered" },
+      // Both cut to the same 4:5 with the eyes nearly level, and the face blurred from the brows to the chin.
+      before: {
+        file: "result-3-before.jpg",
+        alt: "A man bald on top, facing the camera, his face blurred, before the fit",
+      },
+      after: {
+        file: "result-3-after.jpg",
+        alt: "The same man after the fit, a full head of hair swept to the side, his face blurred",
+      },
       caption: "Head held high again.",
     },
     {
