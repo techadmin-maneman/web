@@ -12,18 +12,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { isPieceCode } from "../../../src/config/pieces.ts";
 import { labelOf, productSegment } from "../../../src/domain/inventory/stock-units.ts";
 import { markDatabase, NOW, request } from "../helpers.ts";
-import { IMRAN, JOB, working, type Working } from "../job-fixtures.ts";
+import { IMRAN, JOB, piecesHeld, working, type PiecesHeld, type Working } from "../job-fixtures.ts";
 
 let job: Working;
 let code: string;
 
-interface Units {
-  units: { code: string; lot_code: string | null; expires_on: string | null }[];
-  unlabelled: number;
-}
-
-const unitsAt = async (place: string, of = code): Promise<Units> =>
-  (await request(job.ops, `/api/stock/units?consumable_code=${of}&place_id=${place}`)).json<Units>();
+const unitsAt = (place: string, of = code): Promise<PiecesHeld> => piecesHeld(job.ops, place, of);
 
 const labelsAt = async (place: string, of = code) => (await unitsAt(place, of)).units.map((unit) => unit.code).sort();
 
@@ -105,7 +99,16 @@ describe("a hair system's delivery", () => {
 
     expect((await errorOf(await deliver(501))).fields).toEqual(["quantity"]);
     await job.opsPost("/api/consumables", { name: "Solvent", unit: "ml", sku_cost: 50 });
-    const solvent = await request(job.ops, "/api/stock/units?consumable_code=solvent&place_id=central");
+    await deliver(100, { lot_code: "SV-1" }, "solvent");
+    const read = await request(job.ops, "/api/stock/units?place_id=central");
+    expect(
+      (await read.json<{ items: { consumable_code: string }[] }>()).items.map((item) => item.consumable_code),
+    ).toEqual([code]);
+    const solvent = await job.opsPost("/api/stock/units", {
+      consumable_code: "solvent",
+      place_id: "central",
+      quantity: 1,
+    });
     expect((await errorOf(solvent)).fields).toEqual(["consumable_code"]);
   });
 });
@@ -196,10 +199,24 @@ describe("pieces held before labels", () => {
     expect(await unitsAt(IMRAN)).toMatchObject({ units: [], unlabelled: 3 });
     const labelled = await job.opsPost("/api/stock/units", { consumable_code: code, place_id: IMRAN, quantity: 2 });
     expect(labelled.status).toBe(200);
-    const answer = await labelled.json<Units>();
-    expect(answer.unlabelled).toBe(1);
-    expect(answer.units).toHaveLength(2);
-    expect(answer.units.every((unit) => isPieceCode(unit.code))).toBe(true);
+    const [answer] = (await labelled.json<{ items: PiecesHeld[] }>()).items;
+    expect(answer?.unlabelled).toBe(1);
+    expect(answer?.units).toHaveLength(2);
+    expect(answer?.units.every((unit) => isPieceCode(unit.code))).toBe(true);
+  });
+
+  it("are read for every item the place holds at once, each lot's own counted apart", async () => {
+    const second = await added(30);
+    await deliver(2, { lot_code: "HS-1", expires_on: "2028-03-31" });
+    await job.opsPost("/api/stock/counts", { consumable_code: code, place_id: "central", counted: 5 });
+    await deliver(1, {}, second);
+    await job.opsPost("/api/stock/counts", { consumable_code: second, place_id: IMRAN, counted: 4 });
+    expect(await unitsAt("central")).toMatchObject({
+      units: [{ lot_code: "HS-1" }, { lot_code: "HS-1" }],
+      unlabelled: 3,
+    });
+    expect(await unitsAt("central", second)).toMatchObject({ units: [{ lot_code: null }], unlabelled: 0 });
+    expect(await unitsAt(IMRAN, second)).toMatchObject({ units: [], unlabelled: 4 });
   });
 });
 

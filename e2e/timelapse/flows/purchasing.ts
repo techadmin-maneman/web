@@ -26,6 +26,15 @@ interface StockRead {
   in_transit: { id: string; consumable_code: string; quantity: number; to: string }[];
 }
 
+/** The labelled pieces a place holds of one hair system or tool. */
+async function piecesAt(ops: Sim["ops"], place: string, code: string): Promise<readonly { code: string }[]> {
+  const { items } = await ops.must<{ items: { consumable_code: string; units: { code: string }[] }[] }>(
+    "GET",
+    `/api/stock/units?place_id=${place}`,
+  );
+  return items.find((each) => each.consumable_code === code)?.units ?? [];
+}
+
 /** The open order the month's receipts work on. */
 let open: Order | undefined;
 
@@ -222,11 +231,7 @@ export async function distribute(sim: Sim, wave: string): Promise<void> {
       }
       // Hair systems: two labelled pieces of each code to every fitter's kit.
       for (const code of catalogue.hairSystems) {
-        const units = await ops.must<{ units: { code: string }[] }>(
-          "GET",
-          `/api/stock/units?consumable_code=${code}&place_id=${warehouse}`,
-        );
-        const labels = units.units.map((unit) => unit.code);
+        const labels = (await piecesAt(ops, warehouse, code)).map((unit) => unit.code);
         for (const technician of technicians.filter((each) => each.fits)) {
           const kit = kitOf(stock, technician);
           const two = labels.splice(0, 3);
@@ -316,11 +321,7 @@ export async function stockAtRisk(sim: Sim, wave: string): Promise<void> {
         }
         check(fitter !== undefined, `no fitter holds ${visit.client}'s fit on ${date}`);
         if (fitter === undefined) return;
-        const units = await sim.ops.must<{ units: { code: string }[] }>(
-          "GET",
-          `/api/stock/units?consumable_code=${code}&place_id=${warehouse}`,
-        );
-        const unit = units.units[0];
+        const unit = (await piecesAt(sim.ops, warehouse, code))[0];
         check(unit !== undefined, `the warehouse holds no ${code} piece to send`);
         if (unit === undefined) return;
         await sim.ops.must("POST", "/api/stock/transfers", {

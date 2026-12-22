@@ -10,7 +10,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { raiseCountTasks } from "../../../src/domain/inventory/cycle-counts.ts";
 import { NOW, markDatabase, request } from "../helpers.ts";
-import { IMRAN, working, type Working } from "../job-fixtures.ts";
+import { IMRAN, piecesHeld, working, type Working } from "../job-fixtures.ts";
 import { classDaysOf, CYCLE_COUNTS } from "../../../src/policy/cycle-counts.ts";
 
 interface Tasks {
@@ -179,7 +179,8 @@ describe("cycle counts", () => {
 
   it("count a hair system held under labels by scanning them: one not scanned goes missing by name", async () => {
     const labelled = await job.opsPost("/api/stock/units", { consumable_code: code, place_id: IMRAN, quantity: 2 });
-    const labels = (await labelled.json<{ units: { code: string }[] }>()).units.map((unit) => unit.code).sort();
+    expect(labelled.status).toBe(200);
+    const labels = (await piecesHeld(job.ops, IMRAN, code)).units.map((unit) => unit.code).sort();
     const [kept = "", lost = ""] = labels;
     await raiseCountTasks(env.DB, "2026-09-21", NOW, classDaysOf(CYCLE_COUNTS));
     const weekly = (await tasks()).tasks.find((task) => task.count_class === "weekly")?.id ?? "";

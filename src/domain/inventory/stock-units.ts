@@ -98,7 +98,7 @@ function pick(
   return line.slice(0, quantity);
 }
 
-interface UnitRow {
+export interface UnitRow {
   readonly id: string;
   readonly code: string;
   readonly lot_id: string | null;
@@ -115,7 +115,7 @@ function lineOf(lotId: string | null, quantity: number, units: readonly UnitRow[
 }
 
 /** Pieces in the order they go: by lot, as the lots are given, those of no lot last. */
-function piecesOf(total: number, lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]) {
+export function piecesOf(total: number, lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]) {
   const inLots = lots.reduce((sum, lot) => sum + lot.quantity, 0);
   return [...lots.flatMap((lot) => lineOf(lot.id, lot.quantity, units)), ...lineOf(null, total - inLots, units)];
 }
@@ -344,43 +344,6 @@ export function newUnits(
       )
       .bind(ids, made.at, made.place, made.movementId, made.actor),
   ];
-}
-
-/** A unit a place holds, to print its label. */
-export interface HeldUnit {
-  readonly code: string;
-  readonly lotCode: string | null;
-  readonly expiresOn: string | null;
-  readonly labelledAt: string;
-}
-
-/** The units a place holds of a hair system, the latest labelled first, and how many pieces it holds unlabelled. */
-export async function heldUnits(
-  db: D1Database,
-  code: string,
-  place: Place,
-): Promise<{ readonly units: HeldUnit[]; readonly unlabelled: number }> {
-  const [units, pieces] = await Promise.all([
-    db
-      .prepare(
-        `SELECT u.code, l.lot_code, l.expires_on, u.labelled_at
-         FROM stock_units u INDEXED BY stock_units_held LEFT JOIN stock_lots l ON l.id = u.lot_id
-         WHERE u.place = ?1 AND u.consumable_code = ?2 AND u.state = 'held'
-         ORDER BY u.labelled_at DESC, u.serial`,
-      )
-      .bind(place, code)
-      .all<{ code: string; lot_code: string | null; expires_on: string | null; labelled_at: string }>(),
-    piecesAt(db, code, place),
-  ]);
-  return {
-    units: units.results.map((row) => ({
-      code: row.code,
-      lotCode: row.lot_code,
-      expiresOn: row.expires_on,
-      labelledAt: row.labelled_at,
-    })),
-    unlabelled: pieces.filter((piece) => piece.unit === null).length,
-  };
 }
 
 /**

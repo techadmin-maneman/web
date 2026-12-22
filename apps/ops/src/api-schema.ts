@@ -29846,11 +29846,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The units a place holds of a hair system or a tool, and how many pieces it holds unlabelled */
+        /** The units a place holds of each hair system and tool, and how many pieces it holds unlabelled */
         get: {
             parameters: {
                 query: {
-                    consumable_code: string;
                     /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                     place_id: string;
                 };
@@ -29860,7 +29859,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The units a place holds of a hair system or a tool */
+                /** @description The units a place holds of each hair system and tool */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -29869,7 +29868,7 @@ export interface paths {
                         "application/json": components["schemas"]["StockUnits"];
                     };
                 };
-                /** @description invalid_request: fields names consumable_code for a stock code that is neither a hair system nor a tool */
+                /** @description invalid_request */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -29940,7 +29939,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description The units a place holds of a hair system or a tool */
+                /** @description The units a place holds of each hair system and tool */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -43944,20 +43943,23 @@ export interface components {
             }[];
         };
         StockUnits: {
-            consumable_code: string;
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
             place_id: string;
-            /** @description The units the place holds, the latest labelled first. */
-            units: {
-                /** @description The label, as its QR code holds it. */
-                code: string;
-                lot_code: string | null;
-                expires_on: string | null;
-                /** Format: date-time */
-                labelled_at: string;
+            /** @description Each hair system and tool the place holds. */
+            items: {
+                consumable_code: string;
+                /** @description The units the place holds, the latest labelled first. */
+                units: {
+                    /** @description The label, as its QR code holds it. */
+                    code: string;
+                    lot_code: string | null;
+                    expires_on: string | null;
+                    /** Format: date-time */
+                    labelled_at: string;
+                }[];
+                /** @description Pieces the place holds that were never labelled. */
+                unlabelled: number;
             }[];
-            /** @description Pieces the place holds that were never labelled. */
-            unlabelled: number;
             /** @description The most pieces one labelling labels. */
             max_labelled: number;
         };
