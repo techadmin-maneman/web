@@ -100,8 +100,7 @@ test("closes the tasks ticked with the call, and reads Open tasks and the Timeli
   const sent: unknown[] = [];
   const saved = board.to(boardOf(AT_RISK), timeline.to(LOGGED, empty()));
   // The menu's Tasks, read out with how many wait.
-  const inMenu = (count: number) =>
-    page.getByRole("link", { name: new RegExp(`^${shell.waiting(shell.nav.tasks, count, false)}`, "u") });
+  const inMenu = (count: number) => page.getByRole("link", { name: shell.waiting(shell.nav.tasks, count, false) });
   const drawer = await openDrawer(page, {
     "GET /api/tasks": board.read,
     [READ_TIMELINE]: timeline.read,

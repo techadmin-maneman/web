@@ -568,6 +568,12 @@ test("lists a supplier's claims with In the books a column of its own, narrowed 
   await page.goto(`/suppliers/${LUMINA_ID}/claims`);
   const table = page.getByRole("region", { name: copy.tabs.claims }).getByRole("table");
   await expect(table).not.toContainText("is void");
+  // Read as cards on a phone, each value says which column's it is; Supplier, the page's own, is none of them.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const columns = purchasing.claims.columns.filter((_, at) => at !== 1);
+  for (const [at, name] of columns.entries()) {
+    await expect(table.locator("tbody tr").first().locator(":is(th, td)").nth(at)).toHaveAttribute("data-label", name);
+  }
   await expectBadgeInColumn(page, table, purchasing.claims.columns[5], booksStatus.refused);
   await expectTableFits(page, table);
   await page.setViewportSize({ width: 1440, height: 900 });
