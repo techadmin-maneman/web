@@ -20,6 +20,14 @@
   color: var(--ink-500);
 }
 
+/* A visit held on its payment link, each line as Home draws it. */
+.held {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-24);
+  padding: 0 var(--screen-gutter);
+}
+
 /* The lists run the gutter's width between hairlines. */
 .upcoming,
 .past {

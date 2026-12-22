@@ -164,32 +164,102 @@ test("Home names the link of a fit held after an advance its balance", async ({ 
     open_until: `${day}T01:30:00.000Z`,
   };
   await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));
-  await nothingBooked(page, () => ({}));
+  await nothingBooked(page, () => ({ first_fit_held: true }));
   const balance = page.getByRole("link", { name: appCopy.home.heldBooking.payBalance("Rs. 36,000") });
   await expect(balance).toHaveAttribute("href", held.pay_url);
 });
 
-test("Home offers it beneath the first fit too, once the consultation is done", async ({ page }) => {
-  await signIn(page);
-  const me = await page.evaluate(
-    async () => (await fetch("/api/me")).json() as Promise<{ booking: { services: object[] } }>,
-  );
-  const fit = { ...me.booking.services[0], type: "first_fit", tier: "natural", name: "Mane Man Natural" };
-  const own = { ...me.booking.services[0], type: "service", tier: "own_patch", name: "Service, your own hair patch" };
-  const consulted = {
-    ...me,
-    state: "nothing_booked",
-    consultation: null,
-    next_visit: null,
-    prompt: null,
+/** Home once the consultation is done, their own patch's service and a first fit both theirs to book. */
+const consulted = ({ booking }: Bookable): Record<string, unknown> => {
+  const [any] = booking.services;
+  const fit = { ...any, type: "first_fit", tier: "natural", name: "Mane Man Natural" };
+  const own = { ...any, type: "service", tier: "own_patch", name: "Service, your own hair patch" };
+  return {
     consulted: { date: "2026-10-08", technician: null, recommended: null },
-    booking: { ...me.booking, types: ["first_fit", "service"], services: [fit, own] },
+    booking: { ...booking, types: ["first_fit", "service"], services: [fit, own], next: null },
   };
-  await page.route("**/api/me", (route) => route.fulfill({ json: consulted }));
-  await page.reload();
+};
+
+const firstFitButton = (page: Page) => page.getByRole("button", { name: appCopy.home.next.bookFirstFit });
+
+/** A first fit three days on, held until 7 am that day on the link ops sent. */
+function heldFirstFit() {
+  const day = todayInIndia(Date.now() + 3 * 24 * 60 * 60_000);
+  const held = {
+    type: "first_fit",
+    date: day,
+    starts_at: `${day}T04:30:00.000Z`,
+    amount: 3_540_000,
+    advance: null,
+    pay_url: "https://rzp.io/i/made-up",
+    open_until: `${day}T01:30:00.000Z`,
+  };
+  const { line, pay, thatDay } = appCopy.home.heldBooking;
+  return { held, line: line("first fit", `${shortDate(day)} at 10 am`, thatDay("7 am")), pay: pay("Rs. 35,400") };
+}
+
+test("a first fit held is the one next step on Home and Visits, never offered again beside it", async ({ page }) => {
+  const { held, line: said, pay } = heldFirstFit();
+  await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));
+  await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
+  await expect(page.getByText(said)).toBeVisible();
+  await expect(page.getByRole("link", { name: pay })).toHaveAttribute("href", held.pay_url);
+  await expect(firstFitButton(page)).toHaveCount(0);
+  await expect(ownPatchButton(page)).toBeVisible();
+
+  await page.getByRole("link", { name: appCopy.visits.title, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: appCopy.visits.title })).toBeVisible();
+  await expect(page.getByText(said)).toBeVisible();
+  await expect(page.getByRole("link", { name: pay })).toHaveAttribute("href", held.pay_url);
+  await expect(page.getByText(appCopy.visits.none)).toHaveCount(0);
+  await expect(firstFitButton(page)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("Home's prompt offers no first fit in place of their own hair patch while one is held", async ({ page }) => {
+  const { held, line: said } = heldFirstFit();
+  await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));
+  const prompt = {
+    ...{ kind: "next_visit", type: "first_fit", tier: "natural", due_on: "2030-09-01", date: "2030-09-01" },
+    ...{ window: null, replacement_bookable: false },
+  };
+  await nothingBooked(page, (me) => ({ ...consulted(me), consulted: null, prompt, first_fit_held: true }));
+  await expect(page.getByText(said)).toBeVisible();
+  await expect(page.getByRole("button", { name: appCopy.home.prompt.bookNext })).toHaveCount(0);
+  await expect(firstFitButton(page)).toHaveCount(0);
+});
+
+test("Visits says nothing is booked once the first fit it was told of is held no more", async ({ page }) => {
+  await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [] } }));
+  await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
+  await page.getByRole("link", { name: appCopy.visits.title, exact: true }).click();
+  await expect(page.getByText(appCopy.visits.none)).toBeVisible();
+});
+
+test("Visits offers to try again where the held first fit cannot be read", async ({ page }) => {
+  const { held, line: said } = heldFirstFit();
+  let fails = true;
+  await page.route("**/api/me/held-bookings", (route) =>
+    fails ? route.abort() : route.fulfill({ json: { held: [held] } }),
+  );
+  await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
+  await page.getByRole("link", { name: appCopy.visits.title, exact: true }).click();
+  const again = page.getByRole("button", { name: /try again/i });
+  await expect(again).toBeVisible();
+  fails = false;
+  await again.click();
+  await expect(page.getByText(said)).toBeVisible();
+});
+
+test("Home offers it beneath the first fit too, once the consultation is done", async ({ page }) => {
+  await nothingBooked(page, consulted);
   const card = page.getByRole("region", { name: appCopy.home.consulted.label });
   await expect(card.getByRole("button", { name: appCopy.home.next.bookFirstFit })).toBeVisible();
   await expect(card.getByRole("button", { name: appCopy.home.nothing.ownPatch })).toBeVisible();
+  // Visits makes the same offer while none is held.
+  await page.getByRole("link", { name: appCopy.visits.title, exact: true }).click();
+  await expect(page.getByText(appCopy.visits.none)).toBeVisible();
+  await expect(firstFitButton(page)).toBeVisible();
 });
 
 test("Home asks for the line on their own patch once, beneath the visit it is for", async ({ page }) => {

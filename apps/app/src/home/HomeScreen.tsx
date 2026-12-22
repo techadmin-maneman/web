@@ -64,6 +64,10 @@ import { firstNameOf } from "@rules/lib/names.ts";
 const labelOf = (visit: VisitSummary): string =>
   visit.type === "first_fit" || visit.type === "replacement" ? home.next.labels[visit.type] : home.next.label;
 
+/** Whether the prompt offers a first fit while one is held, which its own line asks them to pay for instead. */
+const offersHeldFit = ({ prompt, first_fit_held: held }: Me): boolean =>
+  held && prompt?.kind === "next_visit" && prompt.type === "first_fit";
+
 export function HomeScreen() {
   const { me, offline } = useSession();
   const invoice = me.invoice;
@@ -85,7 +89,7 @@ export function HomeScreen() {
         {ownPatch !== null && !leadsWithOwnPatch(next) && <OwnPatchCard ask={ownPatch} />}
         <AddOnCards asks={addOns} />
         {owed !== null && <PaymentOwed owed={owed} />}
-        {me.prompt !== null && <Prompt prompt={me.prompt} />}
+        {me.prompt !== null && !offersHeldFit(me) && <Prompt prompt={me.prompt} />}
         <HeldBookingCard />
         <CustomOrderCard fitBooked={fitBooked} />
         {invoice !== null && <InvoiceLine invoice={invoice} />}
@@ -147,10 +151,10 @@ function HomeBody({ me, offline, ownPatch }: { me: Me; offline: boolean; ownPatc
   }
   if (me.remake !== null) return <RemakeCard remake={me.remake} />;
   if (me.state !== "fitted" && me.consulted !== null && me.booking.types.includes("first_fit")) {
-    return <Consulted consulted={me.consulted} services={me.booking.services} />;
+    return <Consulted consulted={me.consulted} services={me.booking.services} held={me.first_fit_held} />;
   }
   if (me.state === "fitted" || me.booking.types.includes("first_fit")) {
-    return <NothingNext promptBooks={me.prompt?.kind === "next_visit"} />;
+    return <NothingNext booksBelow={me.prompt?.kind === "next_visit" || me.first_fit_held} />;
   }
   return <NothingBooked me={me} offline={offline} />;
 }
@@ -410,17 +414,18 @@ function Involves() {
 }
 
 /**
- * A client with no visit booked who may book the next. Where the prompt beneath offers the next visit, it is the one
- * way to book it; else the first fit, or the visit the app offers, is booked from here.
+ * A client with no visit booked who may book the next. Where the prompt beneath offers the next visit, or a first fit
+ * held there waits to be paid, that is the one next step; else the first fit, or the visit the app offers, is booked
+ * from here.
  */
-function NothingNext({ promptBooks }: { promptBooks: boolean }) {
+function NothingNext({ booksBelow }: { booksBelow: boolean }) {
   return (
     <section className={styles.nothing} aria-labelledby="next">
       <h2 className={styles.eyebrow} id="next">
         {home.next.label}
       </h2>
       <p>{home.next.none}</p>
-      {!promptBooks && <BookNext className={styles.book} offerOther={false} />}
+      {!booksBelow && <BookNext className={styles.book} offerOther={false} />}
       <ServiceOwnPatch />
     </section>
   );
@@ -428,14 +433,16 @@ function NothingNext({ promptBooks }: { promptBooks: boolean }) {
 
 /**
  * The consultation done and the first fit not yet booked: its day, who came, the hair system they recommended where
- * it is offered, and the first fit to book, which the sheet opens on that hair system.
+ * it is offered, and the first fit to book, which the sheet opens on that hair system; none to book while one is held.
  */
 function Consulted({
   consulted,
   services,
+  held,
 }: {
   consulted: NonNullable<Me["consulted"]>;
   services: Me["booking"]["services"];
+  held: boolean;
 }) {
   const copy = home.consulted;
   const technician = consulted.technician === null ? null : firstNameOf(consulted.technician.name);
@@ -447,7 +454,7 @@ function Consulted({
       </h2>
       <p className={styles.consultedWhen}>{copy.when(shortDate(consulted.date), technician)}</p>
       {product !== undefined && <p>{copy.recommends(technician, product.name)}</p>}
-      <BookNext className={styles.book} offerOther={false} />
+      {!held && <BookNext className={styles.book} offerOther={false} />}
       <ServiceOwnPatch />
     </section>
   );

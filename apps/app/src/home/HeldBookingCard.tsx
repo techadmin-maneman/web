@@ -28,10 +28,14 @@ function untilOf(held: HeldBooking): string {
 
 export function HeldBookingCard() {
   const [loaded] = useLoad(api.heldBookings);
-  if (loaded.state !== "loaded") return null;
+  return loaded.state === "loaded" ? <HeldLines held={loaded.value.held} /> : null;
+}
+
+/** Each held booking's line and the link to pay it, which Visits shows too while a first fit is held. */
+export function HeldLines({ held: bookings }: { held: readonly HeldBooking[] }) {
   return (
     <>
-      {loaded.value.held.map((held) => (
+      {bookings.map((held) => (
         <div className={styles.prompt} key={held.pay_url}>
           <p className={styles.promptLine}>
             {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}

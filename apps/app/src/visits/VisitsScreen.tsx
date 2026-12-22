@@ -16,7 +16,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Segmented } from "@maneman/ui/Segmented";
 import { useState, type ReactNode } from "react";
 import { BookNext } from "../booking/index.ts";
-import { stageText, payAtVisitLine } from "../home/index.ts";
+import { HeldLines, stageText, payAtVisitLine } from "../home/index.ts";
 import { capsLook } from "@maneman/ui/Caps";
 import { classes } from "@maneman/ui/classes";
 import { Icon } from "@maneman/ui/Icon";
@@ -198,9 +198,29 @@ function Fact({ label, value, note }: { label: string; value: string; note?: str
 /** Each entry's key: a visit's ID, or the one consultation or booking of its kind. */
 const keyOf = (entry: UpcomingEntry): string => (entry.kind === "visit" ? entry.visit.id : entry.kind);
 
+const NoneUpcoming = () => <p className={styles.none}>{visits.none}</p>;
+
+/** What waits on its payment link, in Home's words, while a first fit is held and nothing is booked. */
+function Held() {
+  const [loaded, retry] = useLoad(api.heldBookings);
+  return whenLoaded(loaded, {
+    loading: <Loading />,
+    failed: <PageFailed onRetry={retry} offlineLine={visits.offline} />,
+    // Paid, or run out, since the app opened: nothing is held any more.
+    loaded: ({ held }) =>
+      held.length === 0 ? (
+        <NoneUpcoming />
+      ) : (
+        <div className={styles.held}>
+          <HeldLines held={held} />
+        </div>
+      ),
+  });
+}
+
 function UpcomingList({ list, me }: { list: Visits; me: Me }) {
   const upcoming = upcomingEntries(list.upcoming, me.consultation, me.being_booked);
-  if (upcoming.length === 0) return <p className={styles.none}>{visits.none}</p>;
+  if (upcoming.length === 0) return me.first_fit_held ? <Held /> : <NoneUpcoming />;
   return (
     <ListRows className={styles.upcoming}>
       {upcoming.map((entry) => (
@@ -254,7 +274,8 @@ function footerOf(shown: Show, me: Me) {
   const firstFit = me.booking.types.includes("first_fit");
   // With a visit booked, under way or being closed, none is offered beside it.
   const upcoming = me.next_visit !== null || me.consultation !== null || me.being_booked !== null;
-  if ((me.state !== "fitted" && !firstFit) || upcoming) return undefined;
+  // One held is paid for from its own line, never offered again beside it.
+  if ((me.state !== "fitted" && !firstFit) || upcoming || me.first_fit_held) return undefined;
   // The visit the app offers, with its day and window chosen, and the other kind beside it for a fitted client (ADR 0086).
   return <BookNext className={styles.book} otherClassName={styles.other} />;
 }
