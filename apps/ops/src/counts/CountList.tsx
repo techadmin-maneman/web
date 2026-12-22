@@ -148,7 +148,7 @@ export function CountList(props: {
         <EmptyState look="panel" line={copy.none} />
       ) : (
         <>
-          <div ref={props.chips} className={styles.views} role="radiogroup" aria-label={copy.show}>
+          <div ref={props.chips} className={styles.views} role="radiogroup" aria-label={statusHead}>
             {CHIPS.map((each) => (
               <ToggleButton
                 key={each}
