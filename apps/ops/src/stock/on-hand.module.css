@@ -29,15 +29,23 @@
 
 @container table (width < 69rem) {
   .name {
-    width: 23%;
+    width: 22%;
   }
 
   .held {
-    width: 15%;
+    width: 14%;
   }
 
   .status {
     width: 17%;
+  }
+
+  .counted {
+    width: 12%;
+  }
+
+  .value {
+    width: 11%;
   }
 }
 
