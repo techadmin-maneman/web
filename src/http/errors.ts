@@ -207,6 +207,12 @@ export const ERROR_CODES = [
   "last_admin",
   // A delete of something added by mistake, refused because a visit, a booking, stock or a job now names it.
   "in_use",
+  // The same of a consumable or a tool, by what names it (src/domain/inventory/consumables.ts).
+  "has_pieces",
+  "has_stock",
+  "used_on_visit",
+  "has_orders",
+  "supplier_lists",
   // A rule's figures each within their bounds, but not together: fields names the box, then the one it must reach.
   "figures_conflict",
   "transfer_settled",
@@ -387,6 +393,11 @@ export const ERROR_STATUS = {
   not_permitted: 403,
   last_admin: 409,
   in_use: 409,
+  has_pieces: 409,
+  has_stock: 409,
+  used_on_visit: 409,
+  has_orders: 409,
+  supplier_lists: 409,
   figures_conflict: 422,
   transfer_settled: 409,
   order_state: 409,

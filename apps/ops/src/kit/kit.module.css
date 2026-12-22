@@ -75,3 +75,12 @@
   gap: var(--sp-20);
   padding: var(--sp-20);
 }
+
+/* The row that opens: the columns' shares, the same whichever rows are open. */
+.openingName {
+  width: 40%;
+}
+
+.openingDetail {
+  width: 35%;
+}

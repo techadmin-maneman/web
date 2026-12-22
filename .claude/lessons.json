@@ -3731,6 +3731,61 @@
    "added": "2026-12-21",
    "ref": "test/dom/contract-fetch.ts",
    "automate": "test"
+  },
+  {
+   "id": "M371",
+   "class": "layout",
+   "triggers": [
+    "ui",
+    "money"
+   ],
+   "check": "automated",
+   "text": "a money column measured with the largest amount the API takes, to the paisa, at each width a column gives way and the widths between",
+   "source": "FAIL, UI review of plan/18-items-tools at 2fc4e7dec",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/tools.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M372",
+   "class": "copy",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a refusal that offers another way (retire it instead) read in the state where that way is already taken",
+   "source": "UI review of plan/18-items-tools at 2fc4e7dec",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/consumables.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M373",
+   "class": "layout",
+   "triggers": [
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table's narrow layouts measured with the scroll bar a laptop draws, which a browser under test leaves out: 15 px at 1024 wraps a line that fits without it",
+   "source": "FAIL, UI review of plan/18-items-tools at 19bba7dd5",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/tools.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M374",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a refusal left standing after another action on the same record has made it untrue (refused a delete, then retired)",
+   "source": "logic review of plan/18-items-tools at 19bba7dd5",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/consumables.e2e.ts",
+   "automate": "test"
   }
  ]
 }

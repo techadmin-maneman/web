@@ -51,6 +51,31 @@ export const kit = {
   column: "Column",
   figure: "Figure",
   cell: (row: number) => keptWhole(`Row ${String(row)}`),
+  /** Rows that open to those they sum up, and the detail in each of those. */
+  opening: {
+    title: "A row that opens",
+    rows: (count: number) => keptWhole(`${String(count)} rows`),
+    /** A group's line on a phone, where its figure has no column. */
+    summed: (count: number, figure: number) => keptWhole(`${String(count)} rows · ${String(figure)}`),
+    detail: "Detail",
+    groups: [
+      {
+        name: "Group one",
+        rows: [
+          { name: "Row 1", figure: 1250 },
+          { name: "Row 2", figure: 2500 },
+        ],
+      },
+      {
+        name: "Group two",
+        rows: [
+          { name: "Row 3", figure: 3750 },
+          { name: "Row 4", figure: 1250 },
+          { name: "Row 5", figure: 2500 },
+        ],
+      },
+    ] as const,
+  },
   disclosure: "A fold",
   openDrawer: "Open the drawer",
   openSheet: "Open the question",

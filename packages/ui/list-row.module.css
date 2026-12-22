@@ -150,6 +150,17 @@
     color: var(--ui-line-control);
   }
 
+  /* A row that opens in place: its chevron pointing on while folded, and down once open. */
+  .sign {
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+    transition: transform var(--duration-quick) var(--ease-house);
+  }
+
+  .signOpen {
+    transform: rotate(90deg);
+  }
+
   .words {
     display: flex;
     flex: 1;

@@ -1,6 +1,93 @@
-/* A tool's long name runs on between its words, rather than running the table past its panel. */
-.table th[scope="row"] {
-  white-space: normal;
+/* The columns of a kind of tool and its pieces, the same whichever rows are open and in both panels (Table's `fixed`). */
+.kind {
+  width: 24%;
+}
+
+.pieces {
+  width: 8%;
+}
+
+.where {
+  width: 17%;
+}
+
+.standing {
+  width: 27%;
+}
+
+.bought {
+  width: 11%;
+}
+
+.cost {
+  width: 13%;
+}
+
+/* A place named by one long word breaks it, rather than running over how the tool stands. */
+.place {
+  overflow-wrap: break-word;
+}
+
+/* A cost in lakhs, to the paisa, keeps its one line as the table narrows: the other columns' words can wrap for it. */
+@container table (width < 69rem) {
+  .kind {
+    width: 20%;
+  }
+
+  .cost {
+    width: 17%;
+  }
+}
+
+/* The day it was bought is beneath its label from here (Table's `givesWay`), its room the others'. */
+@container table (width < 54rem) {
+  .kind {
+    width: 25.5%;
+  }
+
+  .where {
+    width: 16.5%;
+  }
+
+  .standing {
+    width: 30%;
+  }
+
+  .cost {
+    width: 20%;
+  }
+}
+
+@container table (width < 44rem) {
+  .kind {
+    width: 27%;
+  }
+
+  .where {
+    width: 17%;
+  }
+
+  .standing {
+    width: 26%;
+  }
+
+  .cost {
+    width: 22%;
+  }
+}
+
+@container table (width < 40rem) {
+  .kind {
+    width: 28%;
+  }
+
+  .standing {
+    width: 21%;
+  }
+
+  .cost {
+    width: 26%;
+  }
 }
 
 /* A tool's record (./ToolDrawer.tsx): beneath its values, what happened to it. */

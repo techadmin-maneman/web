@@ -138,6 +138,11 @@
                   "not_permitted",
                   "last_admin",
                   "in_use",
+                  "has_pieces",
+                  "has_stock",
+                  "used_on_visit",
+                  "has_orders",
+                  "supplier_lists",
                   "figures_conflict",
                   "transfer_settled",
                   "order_state",
@@ -8605,6 +8610,11 @@
                   "not_permitted",
                   "last_admin",
                   "in_use",
+                  "has_pieces",
+                  "has_stock",
+                  "used_on_visit",
+                  "has_orders",
+                  "supplier_lists",
                   "figures_conflict",
                   "transfer_settled",
                   "order_state",
@@ -82739,7 +82749,7 @@
     },
     "/api/consumables/{code}/delete": {
       "post": {
-        "summary": "Delete a consumable added by mistake, while no stock of it has moved and no job has used it",
+        "summary": "Delete a consumable or a tool added by mistake, while nothing names it",
         "parameters": [
           {
             "schema": {
@@ -82879,7 +82889,7 @@
             }
           },
           "409": {
-            "description": "in_use: stock of it has moved, or a job used it; retire it instead",
+            "description": "has_pieces: a tool with labelled pieces; has_stock: it is in stock or has been; used_on_visit: a visit used it; has_orders: a purchase order names it; supplier_lists: a supplier lists it; in_use: a kit template, an add-on, a count or the supply plan names it; retire it instead",
             "content": {
               "application/json": {
                 "schema": {
@@ -82896,7 +82906,12 @@
                             "code": {
                               "type": "string",
                               "enum": [
-                                "in_use"
+                                "in_use",
+                                "has_pieces",
+                                "has_stock",
+                                "used_on_visit",
+                                "has_orders",
+                                "supplier_lists"
                               ]
                             }
                           },

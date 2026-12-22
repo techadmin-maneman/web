@@ -97,7 +97,7 @@ export const FIRST_BUDGET = 165_000;
 /**
  * How much context run `runs` (counted from 1) may add before it hands over: the first budget for runs 1 to 20, twice
  * that for 21 to 30, and twice again from 31. A smaller first budget made runs so short that picking up again took a
- * tenth to a quarter of each. The largest stays inside Opus 5.5's 1M window with room to hand over.
+ * tenth to a quarter of each. The largest stays inside Opus 5.6's 1M window with room to hand over.
  */
 export function runBudget(runs: number): number {
   if (runs <= 20) return FIRST_BUDGET;
