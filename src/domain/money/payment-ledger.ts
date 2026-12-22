@@ -65,6 +65,8 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly by_hand: number;
   readonly kept: number;
   readonly custom_order: number;
+  /** A payment of an advance's link beside the one that paid it, which no invoice takes. */
+  readonly paid_again: number;
   readonly invoiced: number;
 }
 
@@ -89,7 +91,7 @@ function unappliedOf(row: PaymentRow): InBooks {
   // The sync never sets a custom order's payment against an invoice (src/domain/books/books-sync-payments.ts).
   if (row.custom_order === 1) return "not_applied";
   // An advance is the client's own money in Books until its fit is invoiced, so nothing is waited for.
-  if (row.kind === "advance") return "applied";
+  if (row.kind === "advance") return row.paid_again === 1 ? "not_applied" : "applied";
   return row.invoiced === 1 || row.kept === 1 ? "next_sync" : "invoice";
 }
 
@@ -98,7 +100,7 @@ function booksOf(row: PaymentRow): InBooks {
   // Refunded in full once Books has it, only the refund is left to ask, so a refusal of the payment is over.
   if (row.recorded === 1 && row.refunded_whole === 1) return row.refund_refused === null ? "applied" : "refused";
   if (row.books_refused !== null) return "refused";
-  if (row.unapplied === 1) return "not_applied";
+  if (row.unapplied === 1) return row.by_hand === 1 ? "by_hand" : "not_applied";
   if (row.applied === 1) return "applied";
   if (row.recorded === 1) return unappliedOf(row);
   // A client's customer is made by the next sync; one it tried for and could not make waits on ops, and none is ever
@@ -130,6 +132,8 @@ export async function ledgerPayments(
          COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL AS customer,
          pe.books_checked_at IS NOT NULL AS customer_tried, p.refunded_amount >= p.amount AS refunded_whole,
          ${refundedInPartWithNothingKept} AS by_hand, ${keptCharge} AS kept,
+         p.kind = 'advance' AND NOT EXISTS (SELECT 1 FROM advance_links al
+           WHERE al.id = p.advance_link_id AND al.razorpay_payment_id = p.razorpay_payment_id) AS paid_again,
          ${paysForCustomOrder} AS custom_order, f.books_invoice_id IS NOT NULL AS invoiced
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
          LEFT JOIN appointments f ON f.id = p.appointment_id

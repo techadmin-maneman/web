@@ -256,6 +256,28 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "refused", said: "Invoice is void." });
   });
 
+  it("is recorded and not applied with a second payment of one advance's link, which no invoice will take", async () => {
+    const client = crypto.randomUUID();
+    await aPerson({ id: client, name: "Sanjay Kapoor", books_customer_id: "cust-65" });
+    const { payment } = await anAdvance({ person_id: client }, { reference: "MM-R-65", books_payment_id: "bp-65" });
+    await aPayment({
+      ...{ person_id: client, reference: "MM-R-66", books_payment_id: "bp-66", razorpay_payment_id: "pay_again66" },
+      ...{ kind: "advance", advance_link_id: payment.advance_link_id ?? "" },
+    });
+    expect(await booksOf("MM-R-65")).toEqual({ kind: "advance", books: "applied", said: null });
+    expect(await booksOf("MM-R-66")).toEqual({ kind: "advance", books: "not_applied", said: null });
+  });
+
+  it("is settled by hand once part of a payment with nothing to be set against is refunded", async () => {
+    await recorded("MM-R-67", "inv-67", { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });
+    await env.DB.prepare(
+      "UPDATE payments SET books_applied_at = ?1, books_unapplied_at = ?1 WHERE reference = 'MM-R-67'",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    expect(await booksOf("MM-R-67")).toEqual({ kind: "visit", books: "by_hand", said: null });
+  });
+
   it("quotes the latest refund Books refused of a payment refunded in full, never of one refunded in part", async () => {
     await recorded("MM-R-62", null, { amount: 200_000, refunded_amount: 200_000, status: "refunded" });
     await recorded("MM-R-63", null, { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });
