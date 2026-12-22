@@ -50,6 +50,16 @@ describe("where a task leads", () => {
   });
 });
 
+describe("a task about nobody, called by its visit", () => {
+  const nobodys = (facts: Task["facts"]) => plain(subjectOf(facts.group, { ...task("a1"), person: null, facts }));
+
+  it("is by the visit's own day where the task holds it, else the day it has waited from", () => {
+    const visit = { group: "leave_conflict", technician: "Imran Khan", starts_at: "2027-09-28T05:30:00.000Z" } as const;
+    expect(nobodys(visit)).toBe("Visit of Tue 28 Sep");
+    expect(nobodys({ group: "no_show_decision", technician: "Imran Khan" })).toBe("Visit of Tue 21 Sep");
+  });
+});
+
 // The key a chat on Instagram is kept under was drawn as its task's name where the account had none.
 describe("who a chat on Instagram is with (docs/decisions/0414-instagram-in-the-inbox.md)", () => {
   const KEY = "instagram:901000000000001";

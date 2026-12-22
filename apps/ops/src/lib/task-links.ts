@@ -80,6 +80,13 @@ export function technicianOf({ facts }: Pick<Task, "facts">): string | null {
 }
 
 /**
+ * What a task with nobody to name is called by: its visit's own day, where what it turns on holds the visit's start,
+ * else the day it has waited from.
+ */
+export const visitCalled = (facts: Task["facts"], since: string): string =>
+  tasks.visit(shortDate(indiaDate("starts_at" in facts ? facts.starts_at : since)));
+
+/**
  * A task's first line: the client's name, or, with no client to name, an erased client's visit, a disputed charge, or
  * the number a chat came from.
  */
@@ -91,5 +98,5 @@ export function subjectOf(group: Group, task: Task): string {
   if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat")
     return nameIn({ person: null, ...task.facts });
   if (isWrittenTask(group)) return tasks.write.noClient;
-  return tasks.visit(shortDate(indiaDate(task.since)));
+  return visitCalled(task.facts, task.since);
 }

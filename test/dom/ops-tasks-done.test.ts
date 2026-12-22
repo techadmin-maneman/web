@@ -136,6 +136,7 @@ const NOBODY: DoneTask[] = [
         note: null,
         leave_type: null,
       },
+      { group: "leave_conflict", technician: "Imran Khan", starts_at: "2026-12-29T05:30:00.000Z" },
       { group: "no_show_decision", technician: "Imran Khan" },
     ] as const
   ).map((facts, n) =>
@@ -353,7 +354,7 @@ describe("Done on Tasks", () => {
     await openDone();
     const visit = tasks.visit(shortDate(indiaDate(NOBODY.at(-1)?.opened_at ?? "")));
     const chats = [phoneWords("+919810000021"), "kabir.styles"];
-    const names = [tasks.disputeErased, tasks.disputeErased, ...chats, "Imran Khan", visit];
+    const names = [tasks.disputeErased, tasks.disputeErased, ...chats, "Imran Khan", tasks.visit("Tue 29 Dec"), visit];
     expect(rows().map((row) => row[1])).toEqual(names);
     await press([...page.querySelectorAll<HTMLElement>("tbody th button")].at(-1));
     expect(document.querySelector("dialog[open] h2")?.textContent).toBe(visit);
