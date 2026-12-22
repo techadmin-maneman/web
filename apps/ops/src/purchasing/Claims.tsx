@@ -253,11 +253,17 @@ function ClaimsTable({
   );
 }
 
-/** A claim a link names that the list, cut short, leaves out, read by itself. */
-function OlderClaim({ id, children }: { id: string; children: (claim: Claim) => ReactNode }) {
+/** A claim a link names that the list, cut short, leaves out, read by itself: its drawer opens at once, to say so. */
+function OlderClaim(props: { id: string; onClose: () => void; children: (claim: Claim) => ReactNode }) {
+  const { id, onClose, children } = props;
   const [loaded, retry] = useLoad(useCallback(() => purchasingApi.claims({ id }), [id]));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <FormDrawer title={copy.claims.columns[0]} onClose={onClose}>
+        {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      </FormDrawer>
+    );
+  }
   const [claim] = loaded.value.claims;
   return claim === undefined ? null : children(claim);
 }
@@ -335,7 +341,7 @@ export function Claims(props: {
       )}
       {opened !== null && drawerOf(opened)}
       {opened === null && open !== null && current.more && (
-        <OlderClaim key={open} id={open}>
+        <OlderClaim key={open} id={open} onClose={close}>
           {drawerOf}
         </OlderClaim>
       )}

@@ -40,12 +40,20 @@ function listedIn(claims: Loaded<SupplierClaims>): number {
   return read === null ? 0 : read.claims.length + read.returns.length;
 }
 
-/** An order a link names that the list, cut short, leaves out: read by itself, and again after each step. */
+/**
+ * An order a link names that the list, cut short, leaves out: read by itself, and again after each step. Its panel
+ * comes into view at once, to say that it is loading or did not load.
+ */
 function OlderOrder(props: { id: string; panelId: string; onChanged: (orders: Orders, words: string) => void }) {
   const { id } = props;
   const [loaded, retry, , reread] = useLoad(useCallback(() => purchasingApi.orders({ id }), [id]));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  if (loaded.state !== "loaded") {
+    return (
+      <Panel id={props.panelId} opened titleId="older-order" title={copy.sheet.title}>
+        {loaded.state === "loading" ? <PanelLoading /> : <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      </Panel>
+    );
+  }
   const [order] = loaded.value.orders;
   if (order === undefined) return null;
   return (

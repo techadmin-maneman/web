@@ -174,12 +174,18 @@ test("says a claim its link names is loading, then that it did not load, and ope
   });
   await page.goto("/purchasing#claim-cl-0");
   await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeVisible();
+  // Its drawer opens at once and says so in view, holding the keyboard, however far down the page the claims stand.
+  const waiting = page.getByRole("dialog", { name: copy.claims.columns[0], exact: true });
+  await expect(waiting).toBeInViewport();
+  await expect(waiting).toBeFocused();
+  await expect(waiting.getByText(states.loading, { exact: true })).toHaveCount(1);
   await expect(page.getByText(states.loading, { exact: true })).toHaveCount(1);
   first.release();
-  await expect(page.getByText(states.failed, { exact: true })).toBeVisible();
+  await expect(waiting.getByText(states.failed, { exact: true })).toBeInViewport();
   await expect(page.getByText(states.loading, { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: states.retry, exact: true }).click();
+  await waiting.getByRole("button", { name: states.retry, exact: true }).click();
   await expect(claimDrawer(page, 9)).toContainText(copy.claims.states.rejected);
+  await expect(waiting).toHaveCount(0);
   await expect(page.getByText(states.failed, { exact: true })).toHaveCount(0);
 });
 

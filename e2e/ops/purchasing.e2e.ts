@@ -2,7 +2,7 @@
 // opened to approve, mark sent or print; and a new order drafted from a supplier's list.
 
 import type { Page } from "@playwright/test";
-import { firstShown } from "../../packages/ui/words.ts";
+import { firstShown, states } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -23,7 +23,7 @@ import { settings } from "../../apps/ops/src/content/settings.ts";
 import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
-import { expectSending } from "./form-drawer.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
 import { BOOK, newOrder, open, ORDER, posted } from "./purchasing-fixtures.ts";
 
@@ -175,6 +175,40 @@ test("opens an order its link names past the list's end, and closes it short", a
   await expect(panel).toContainText(copy.states.closed);
   await expect(close).toHaveCount(0);
   await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+});
+
+test("says in view that an order its link names is loading, then that it did not load, and opens it once tried again", async ({
+  page,
+}) => {
+  const old = { ...ORDER, id: "po-0", number: 3, state: "closed" as const };
+  // Enough orders to fill the screen, so the one asked for stands past its foot.
+  const listed = Array.from({ length: 30 }, (_, at) => ({ ...ORDER, id: `po-${String(at + 10)}`, number: at + 10 }));
+  const first = heldBack((route) => route.abort("internetdisconnected"));
+  let tries = 0;
+  await answer(page, {
+    "GET /api/purchase-orders": (route) => {
+      if (new URL(route.request().url()).searchParams.get("id") === null) {
+        return json({ ...BOOK, orders: listed, more: true })(route);
+      }
+      tries += 1;
+      return tries === 1 ? first.reply(route) : json({ ...BOOK, orders: [old] })(route);
+    },
+    "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
+    "GET /api/supplier-scorecard": json({ suppliers: [] }),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/purchasing#order-po-0");
+  const waiting = page.getByRole("region", { name: copy.sheet.title, exact: true });
+  await expect(waiting.getByRole("heading", { level: 2 })).toBeFocused();
+  await expect(waiting.getByRole("heading", { level: 2 })).toBeInViewport();
+  await expect(waiting.getByText(states.loading, { exact: true })).toHaveCount(1);
+  first.release();
+  await expect(waiting.getByText(states.failed, { exact: true })).toBeInViewport();
+  await waiting.getByRole("button", { name: states.retry, exact: true }).click();
+  const panel = page.getByRole("region", { name: "PO-0003 · Kesh Supplies" });
+  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+  await expect(panel.getByRole("heading", { level: 2 })).toBeInViewport();
+  await expect(waiting).toHaveCount(0);
 });
 
 test("names no client of a custom order to one who may not see them, and still offers its delivery place", async ({
