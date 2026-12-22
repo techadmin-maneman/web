@@ -1,0 +1,89 @@
+// When a message after a wait may go (docs/decisions/0439-the-flow-engine.md), as the span the moment its wait counts
+// from must be in: before `to` the wait has come, and from `from` on the message is not yet late. Worked out at each
+// pass from the settings as they stand, so one changed needs no run mended. Days are India's.
+
+import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
+import type { FlowStep, SettingLink } from "./flows.ts";
+
+type Wait = Extract<FlowStep, { kind: "wait" }>;
+type Late = Extract<FlowStep, { kind: "message" }>["late"];
+type Length = Exclude<Late, string>;
+
+/** The number a link stands at; null where it names none. */
+export type ValueOf = (link: SettingLink) => number | null;
+
+/** ISO instants: from `from` on, where there is one, and before `to`. */
+export interface Span {
+  readonly from: string | null;
+  readonly to: string;
+}
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/** A length in India's days, or in milliseconds; null where its setting names no number. */
+function sizeOf(length: Length, valueOf: ValueOf): { readonly days: number } | { readonly ms: number } | null {
+  const [unit, amount] = Object.entries(length)[0] ?? [];
+  const size = typeof amount === "object" ? valueOf(amount) : amount;
+  if (typeof size !== "number") return null;
+  if (unit === "days") return { days: size };
+  return { ms: size * MINUTE_MS * (unit === "hours" ? 60 : 1) };
+}
+
+/** How far a wait for a time is from its moment: past it, or, below zero, ahead of it. Null for a wait for an event. */
+function offsetOf({ until }: Wait, valueOf: ValueOf): { readonly days: number } | { readonly ms: number } | null {
+  if ("events" in until) return null;
+  const size = sizeOf(until.by, valueOf);
+  if (size === null || "after" in until) return size;
+  return "days" in size ? { days: -size.days } : { ms: -size.ms };
+}
+
+const startOf = (day: string): number => indiaInstant(day, "00:00").getTime();
+const iso = (ms: number): string => new Date(ms).toISOString();
+
+/**
+ * What a wait's moment must be before for the wait to have come by `now`: exactly its hours or minutes after the moment
+ * it has not, and exactly that long before it has. Null where it waits for no time.
+ */
+export function cameIfBefore(wait: Wait, now: Date, valueOf: ValueOf): string | null {
+  const offset = offsetOf(wait, valueOf);
+  if (offset === null) return null;
+  if ("days" in offset) return iso(startOf(addDays(indiaDate(now), 1 - offset.days)));
+  return iso(now.getTime() - offset.ms + (offset.ms < 0 ? 1 : 0));
+}
+
+/** The span for a message after `wait` that may go as late as `late`, `next` the wait after it. Null as above. */
+export function openSpan(
+  { wait, late, next }: { readonly wait: Wait; readonly late: Late; readonly next?: Wait | undefined },
+  now: Date,
+  valueOf: ValueOf,
+): Span | null {
+  const to = cameIfBefore(wait, now, valueOf);
+  const offset = offsetOf(wait, valueOf);
+  if (to === null || offset === null) return null;
+  if (typeof late === "object") {
+    const size = sizeOf(late, valueOf);
+    return size === null ? null : { from: iso(Date.parse(to) - ("days" in size ? size.days * DAY_MS : size.ms)), to };
+  }
+  switch (late) {
+    case "any":
+      return { from: null, to };
+    case "until_moment":
+      return { from: iso(now.getTime() + 1), to };
+    case "until_next_wait":
+      return { from: next === undefined ? null : cameIfBefore(next, now, valueOf), to };
+    case "same_day":
+      return { from: iso("days" in offset ? Date.parse(to) - DAY_MS : startOf(indiaDate(now)) - offset.ms), to };
+  }
+}
+
+/**
+ * Whether a wait's time had come before what the flow is about was there, `since`, such as the visit booked. A time in
+ * days had come on that day itself.
+ */
+export function hadCome(wait: Wait, moment: Date, since: Date, valueOf: ValueOf): boolean {
+  const offset = offsetOf(wait, valueOf);
+  if (offset === null) return false;
+  if ("days" in offset) return indiaDate(since) >= addDays(indiaDate(moment), offset.days);
+  return since.getTime() > moment.getTime() + offset.ms;
+}
