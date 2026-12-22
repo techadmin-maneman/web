@@ -108,9 +108,19 @@ const UNNAMED: DoneTask[] = [
   }),
 ];
 
+/** A task written by hand about nobody: what it asks for is its second line, never its name. */
+const WRITTEN = left("30", {
+  group: "staff_task_operations",
+  person: null,
+  facts: { group: "staff_task_operations" },
+  detail: "Count the Gurgaon stockroom",
+  how: "done",
+});
+
 /** Tasks about nobody of ours, as the night's look finds them lapsed: each named by what it turned on. */
 const NOBODY: DoneTask[] = (
   [
+    { group: "no_show_dispute", kept: 500 },
     { group: "unanswered_chat", mobile: "+919810000021", instagram: null },
     { group: "lead_chat", mobile: "instagram:178400000000021", instagram: "kabir.styles" },
     {
@@ -147,7 +157,7 @@ const LEFT_AT_RISK = (): DoneTask => {
 let page: HTMLDivElement;
 let root: Root;
 let reads: string[];
-let answer: "each" | "none" | "refused" | "forbidden" | "cut" | "risk" | "unnamed" | "nobody";
+let answer: "each" | "none" | "refused" | "forbidden" | "cut" | "risk" | "unnamed" | "nobody" | "written";
 let phone: boolean;
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -168,7 +178,7 @@ function answered(url: string): Promise<Response> {
     }
     // Nothing matches a narrowing by what, how or who; the days alone find each.
     const narrowed = ["group", "how", "by"].some((name) => address.searchParams.has(name));
-    const lists = { risk: [LEFT_AT_RISK()], unnamed: UNNAMED, nobody: NOBODY, none: [] };
+    const lists = { risk: [LEFT_AT_RISK()], unnamed: UNNAMED, nobody: NOBODY, written: [WRITTEN], none: [] };
     const shown = narrowed ? [] : answer in lists ? lists[answer as keyof typeof lists] : EACH;
     return Promise.resolve(Response.json({ tasks: shown, truncated: answer === "cut", groups: GROUPS, staff: [ASHA] }));
   }
@@ -334,10 +344,20 @@ describe("Done on Tasks", () => {
   it("names a task about nobody as the board does: a chat's number or account, a technician's leave by theirs", async () => {
     answer = "nobody";
     await openDone();
-    const names = [phoneWords("+919810000021"), "kabir.styles", "Imran Khan"];
+    const names = [tasks.disputeErased, phoneWords("+919810000021"), "kabir.styles", "Imran Khan"];
     expect(rows().map((row) => row[1])).toEqual(names);
     await press([...page.querySelectorAll<HTMLElement>("tbody th button")].at(-1));
     expect(document.querySelector("dialog[open] h2")?.textContent).toBe("Imran Khan");
+  });
+
+  it("calls a task written by hand about nobody No client, as the board does, and says what it asked for once", async () => {
+    answer = "written";
+    await openDone();
+    expect(rows().map((row) => row[1])).toEqual([tasks.write.noClient]);
+    await press(page.querySelector<HTMLElement>("tbody th button") ?? undefined);
+    const drawer = document.querySelector("dialog[open]");
+    expect(drawer?.querySelector("h2")?.textContent).toBe(tasks.write.noClient);
+    expect(drawer?.textContent.split("Count the Gurgaon stockroom")).toHaveLength(2);
   });
 
   it("keeps every kind and member of staff to choose from while a choice is refused", async () => {

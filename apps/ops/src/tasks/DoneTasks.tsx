@@ -79,14 +79,16 @@ function clientWords({ person, erased }: DoneTask): string | null {
   return erased ? copy.erased : null;
 }
 
-/** What a task about nobody names, as the board does: its technician, the chat it came from, or what was written. */
+/** What the board calls a task about nobody: what one written by hand asks for is its second line, never its name. */
 function nobodysWords({ facts, detail }: DoneTask): string | null {
-  if (facts === undefined) return detail;
+  if (detail !== null) return tasks.write.noClient;
+  if (facts === undefined) return null;
+  if (facts.group === "no_show_dispute") return tasks.disputeErased;
   if (facts.group === "unanswered_chat" || facts.group === "lead_chat") return nameIn({ person: null, ...facts });
-  return technicianOf({ facts }) ?? detail;
+  return technicianOf({ facts });
 }
 
-/** Whom it was about, or what a task about nobody named; null where nothing of either was kept. */
+/** Whom it was about, or what the board called a task about nobody; null where nothing of either was kept. */
 const subjectWords = (done: DoneTask): string | null => clientWords(done) ?? nobodysWords(done);
 
 function Subject({ done }: { readonly done: DoneTask }) {

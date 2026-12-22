@@ -54,7 +54,7 @@ Tasks could not show what was done, by whom.
    is gone, whose client is erased, or about nobody, stays in the city kept on the exit. A task gone before exits were
    written shows only when, from its span, with how and by as a dash. A client who gave no name is called by their
    number now, which the exit does not keep, and no other client's number is answered beside their name; a task about
-   nobody is named as the board names it, by its technician or its chat; a chat that is nobody's keeps the number or account it came from until the
+   nobody is named as the board names it, by its technician or its chat, or "No client" where staff wrote it; a chat that is nobody's keeps the number or account it came from until the
    chat is deleted, a year after it closed (`src/domain/privacy/retention.ts`), or lets the number go to another client.
 9. **The client's Timeline** (`src/domain/timeline/timeline.ts`, `apps/ops/src/clients/timeline-words.ts`) shows on
    each closed task line the first exit written between its span's opening and its close: how, and who, "System" for nobody.
