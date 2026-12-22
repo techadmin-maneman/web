@@ -35,4 +35,4 @@ The care guides' four newer points go into the published Aftercare Policy, so a 
 
 ## Open
 
-- To check: whether anything else keeps the policy's version, such as what a client agreed to.
+- Nothing. The version is named in the policy and in what makes the card (`scripts/build/care-card-words.ts`), and nowhere under `src/`, so nothing a client agreed to keeps it.

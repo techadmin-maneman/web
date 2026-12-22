@@ -37,5 +37,5 @@ When a refund fails and a smaller one is made after it, Finance's task stays and
 
 ## Open
 
-- To check by a test first, read in the code and not yet seen to happen: two part refunds fail, and one is made again before the console hears of the other. That other must still get its alert and its task.
-- Two tests fail when a run crosses midnight in India, and this pull request mends both, each shown failing at that time first: `test/worker/platform/schema-snapshot.test.ts` (a price dated the day its migration ran, `migrations/0281_own_patch_service.sql:16`) and `e2e/tech/safety.e2e.ts:168` (its clock goes two minutes on, past midnight).
+- Nothing. Two part refunds that fail, one made again before the console hears of the other: that other gets its alert and its task (`test/worker/money/razorpay-hook.test.ts`).
+- The tests that failed when a run crossed midnight in India are mended, each shown failing first: `test/worker/platform/schema-snapshot.test.ts` and `e2e/tech/safety.e2e.ts`, and two more found by reading, `test/node/database/migration-0190.test.ts` and `e2e/tech/steps-own-patch.e2e.ts`. `test/node/tooling/e2e-clock.test.ts` keeps a browser test's clock to a set start.

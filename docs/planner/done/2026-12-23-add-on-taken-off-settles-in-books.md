@@ -35,4 +35,4 @@ A client pays for a visit and an add-on together, the add-on is taken off, and i
 
 ## Open
 
-- How to tell an add-on's refund for certain: `refunds` does not say what it was for, so a goodwill refund of the same sum looks the same. Recording it as the refund is made is surer than matching the sum (`src/domain/money/add-on-refunds.ts:143`), which older refunds still need.
+- Nothing. Each refund now keeps whether it gave back an add-on (`refunds.for_add_on`), from the receipt it was asked for under. One made before that is told by its sum, once (`src/domain/money/older-add-on-refunds.ts`), so an older goodwill refund of exactly an add-on's sum, on a visit with that add-on taken off, still counts as the add-on's.
