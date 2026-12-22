@@ -8,8 +8,11 @@ import { keepLoginCode } from "../../../src/domain/care/automatic-messages.ts";
 import { fileInbound } from "../../../src/domain/care/file-inbound.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider } from "../../../src/providers/messaging/index.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { aPerson } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
 import { askToChange, confirmChange, FIRST, KEPT, merge, rows, SECOND, twoRecords } from "../merging/merged.ts";
 import { insertJob } from "../tryon-fixtures.ts";
@@ -56,6 +59,14 @@ const chats = async () =>
     )
   ).map((row) => ({ ...row }));
 
+/** Care's chat tasks a day on: whose each is, the number to answer on, and whether they left the one they wrote from. */
+const toAnswer = async () => {
+  const { tasks } = await outstandingTasks(env.DB, later(24 * 60), TASK_SLA_HOURS);
+  return tasks.flatMap(({ facts, person, detail }) =>
+    facts.group === "unanswered_chat" ? [[person?.id, detail, facts.mobile, facts.number_left]] : [],
+  );
+};
+
 beforeEach(async () => {
   captureLogs();
   await markDatabase();
@@ -99,6 +110,73 @@ describe("a number passed on", () => {
       { person_id: "p-last", mobile: PASSED_ON, said: "Login code sent" },
     ]);
   });
+});
+
+describe("a question asked from a number since left", () => {
+  const MOVED = "+919810000022";
+  const ASKED = ["p-first", MOVED, MOVED, true];
+
+  beforeEach(async () => {
+    await writes("Is Saturday free?", 0);
+    await movesTo("nc-1", "p-first", MOVED, 10);
+    await writes("Who is this?", 20);
+  });
+
+  it("stays Care's to answer on the number they have now, once a stranger writes from the old one", async () => {
+    expect(await toAnswer()).toEqual(expect.arrayContaining([ASKED, [undefined, PASSED_ON, PASSED_ON, false]]));
+    expect(await toAnswer()).toHaveLength(2);
+  });
+
+  it("goes with our reply in the chat on the new number", async () => {
+    await env.DB.prepare(
+      `INSERT INTO conversations (id, person_id, mobile_e164, state, opened_at, last_message_at, created_at, updated_at)
+       VALUES ('cv-new', 'p-first', ?1, 'waiting', ?2, ?2, ?2, ?2)`,
+    )
+      .bind(MOVED, later(30).toISOString())
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO chat_messages (id, conversation_id, direction, author, text, sent_at, created_at, delivery)
+       VALUES ('m-new', 'cv-new', 'out', 'care@maneman.test', 'Saturday is free.', ?1, ?1, 'sent')`,
+    )
+      .bind(later(30).toISOString())
+      .run();
+    expect(await toAnswer()).toEqual([[undefined, PASSED_ON, PASSED_ON, false]]);
+  });
+
+  it("goes with a call that reached them", async () => {
+    await writeRow(
+      "lead_contacts",
+      { id: "k-1", person_id: "p-first", at: later(30).toISOString(), outcome: "spoke", way: "call", logged_by: "care@maneman.test" },
+      {},
+    );
+    expect(await toAnswer()).toEqual([[undefined, PASSED_ON, PASSED_ON, false]]);
+  });
+
+  it("is one task with what they write from the new number, and goes once that chat is closed", async () => {
+    await writes("Is Sunday free, then?", 30, MOVED);
+    expect((await toAnswer()).filter(([id]) => id === "p-first")).toEqual([["p-first", MOVED, MOVED, false]]);
+    await env.DB.prepare(
+      "UPDATE conversations SET state = 'closed', closed_by = 'care@maneman.test', closed_at = ?2 WHERE mobile_e164 = ?1",
+    )
+      .bind(MOVED, later(40).toISOString())
+      .run();
+    expect(await toAnswer()).toEqual([[undefined, PASSED_ON, PASSED_ON, false]]);
+  });
+
+  it("asks no more once its words are archived", async () => {
+    await env.DB.prepare(
+      "UPDATE conversations SET archived_through = last_message_at WHERE person_id = 'p-first'",
+    ).run();
+    expect(await toAnswer()).toEqual([[undefined, PASSED_ON, PASSED_ON, false]]);
+  });
+});
+
+it("keeps a question when a client takes the number it was asked from", async () => {
+  await writes("Is Saturday free?", 0);
+  await movesTo("nc-1", "p-first", "+919810000022", 10);
+  await aPerson({ id: "p-client", name: "Om Pillai", mobile_e164: "+919810000024" });
+  await movesTo("nc-2", "p-client", PASSED_ON, 20);
+  expect(await toAnswer()).toEqual([["p-first", "+919810000022", "+919810000022", true]]);
 });
 
 it("leaves a merged client's chat on the number that is theirs too", async () => {

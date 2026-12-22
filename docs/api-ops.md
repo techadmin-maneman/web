@@ -74028,6 +74028,10 @@ Request body:
             "null"
           ],
           "description": "Their account's name, for a chat on Instagram."
+        },
+        "number_left": {
+          "type": "boolean",
+          "description": "Whether they have left the number they wrote from: they are answered on the one they have now."
         }
       },
       "required": [
@@ -74055,6 +74059,10 @@ Request body:
             "null"
           ],
           "description": "Their account's name, for a chat on Instagram."
+        },
+        "number_left": {
+          "type": "boolean",
+          "description": "Whether they have left the number they wrote from: they are answered on the one they have now."
         }
       },
       "required": [

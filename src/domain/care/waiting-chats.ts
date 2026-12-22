@@ -3,6 +3,8 @@
 // phones ring for them (./message-alerts.ts).
 
 import { addDays, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
+import { accountNameSql } from "../../lib/instagram-account.ts";
+import { goneNumberSql } from "../../lib/mobile.ts";
 import { LIVE_VISIT_STATUSES } from "../../policy/account-deletion.ts";
 import { REACHED_THEM } from "../../policy/leads.ts";
 import type { PriorityFacts } from "../../policy/message-alerts.ts";
@@ -25,13 +27,38 @@ export const waitsOnUs = (c: string): string =>
 
 const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
 
+/** That the chat `c` closed because its client left the number it was on, which someone else has now (./chat-opened.ts). */
+export const offItsNumber = (c: string): string =>
+  `${c}.mobile_e164 IN (SELECT ${goneNumberSql("released", "n.id")} FROM number_change_requests n WHERE n.state = 'confirmed')`;
+
 /**
- * That the chat `c` is still owed an answer: it waits on us, and no call logged since its client last wrote reached
- * them. One nobody picked up, or to a wrong number, answers nothing.
+ * That what the client last wrote in the chat `c`, off its number since, has no answer: none of ours in any chat of
+ * theirs, and none closed by hand. A chat they wrote in later asks in its place, and one whose words are archived asks
+ * no more.
+ */
+const keptItsQuestion = (c: string): string =>
+  `(${offItsNumber(c)} AND ${c}.last_inbound_at IS NOT NULL AND ${c}.closed_by IS NULL
+     AND (${c}.archived_through IS NULL OR ${c}.archived_through < ${c}.last_inbound_at)
+     AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE ${ourReply(c)} AND m.sent_at >= ${c}.last_inbound_at)
+     AND NOT EXISTS (SELECT 1 FROM conversations o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
+       AND (o.last_inbound_at > ${c}.last_inbound_at
+         OR (o.closed_by IS NOT NULL AND o.closed_at >= ${c}.last_inbound_at)
+         OR EXISTS (SELECT 1 FROM chat_messages m WHERE ${ourReply("o")} AND m.sent_at >= ${c}.last_inbound_at))))`;
+
+/**
+ * That the chat `c` is still owed an answer: it waits on us, or did when its client left its number, and no call logged
+ * since they last wrote reached them. One nobody picked up, or to a wrong number, answers nothing.
  */
 export const owedAnAnswer = (c: string): string =>
-  `(${waitsOnUs(c)} AND NOT EXISTS (SELECT 1 FROM lead_contacts lc
+  `((${waitsOnUs(c)} OR ${keptItsQuestion(c)}) AND NOT EXISTS (SELECT 1 FROM lead_contacts lc
      WHERE lc.person_id = ${c}.person_id AND lc.at >= ${c}.last_inbound_at AND lc.outcome IN (${reachedThem})))`;
+
+/** Where the chat `c` of the client `p` is answered, as columns: on the number they have now, once it is off its own. */
+export const chatAnsweredOn = (c: string, p: string): string => {
+  const mobile = `iif(${offItsNumber(c)}, ${p}.mobile_e164, ${c}.mobile_e164)`;
+  return `${mobile} AS detail, json_object('mobile', ${mobile}, 'instagram', ${accountNameSql(c)},
+    'number_left', json(iif(${offItsNumber(c)}, 'true', 'false'))) AS facts`;
+};
 
 const LIVE = LIVE_VISIT_STATUSES.map((status) => `'${status}'`).join(", ");
 

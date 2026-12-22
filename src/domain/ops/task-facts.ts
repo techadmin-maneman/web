@@ -29,9 +29,17 @@ interface CountedItem {
   readonly sku_size: number;
 }
 
+/** Where a chat waiting on us is answered. */
+interface ChatFacts {
+  readonly mobile: string;
+  readonly instagram: string | null;
+  /** Whether its client has left the number it was on; missing from a task that went before this was kept. */
+  readonly number_left?: boolean | undefined;
+}
+
 export type TaskFacts =
-  | { readonly group: "unanswered_chat"; readonly mobile: string; readonly instagram: string | null }
-  | { readonly group: "lead_chat"; readonly mobile: string; readonly instagram: string | null }
+  | ({ readonly group: "unanswered_chat" } & ChatFacts)
+  | ({ readonly group: "lead_chat" } & ChatFacts)
   | { readonly group: "lead_to_contact"; readonly mobile: string }
   | {
       readonly group: "lead_follow_up";

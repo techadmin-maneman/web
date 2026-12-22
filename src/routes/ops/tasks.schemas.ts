@@ -32,6 +32,9 @@ const counted = {
 const CHAT = {
   mobile: z.string(),
   instagram: z.string().nullable().openapi({ description: "Their account's name, for a chat on Instagram." }),
+  number_left: z.boolean().optional().openapi({
+    description: "Whether they have left the number they wrote from: they are answered on the one they have now.",
+  }),
 };
 
 const facts = <Group extends string, Shape extends z.ZodRawShape>(group: Group, shape: Shape) =>

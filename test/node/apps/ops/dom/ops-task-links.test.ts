@@ -48,6 +48,15 @@ describe("where a task leads", () => {
     );
     expect(decidedAt("replacement_order", task("91000000-0000-4000-8000-000000000001"))).toBeNull();
   });
+
+  it("leads a chat to Messages, and one asked from a number since left to the client’s own chats", () => {
+    const chat = (left: boolean): Task => ({
+      ...task("cv-1"),
+      facts: { group: "unanswered_chat", mobile: "+919810000022", instagram: null, number_left: left },
+    });
+    expect(decidedAt("unanswered_chat", chat(false))).toBe("/messages");
+    expect(decidedAt("unanswered_chat", chat(true))).toBe(`/clients/${CLIENT}/messages`);
+  });
 });
 
 describe("a task about nobody, called by its visit", () => {

@@ -2,7 +2,6 @@
 // board's other queues (src/domain/ops/tasks.ts), and kept once the reply clock has run out
 // (../leads/lead-tasks.ts' dueByTheClock).
 
-import { accountNameSql } from "../../lib/instagram-account.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
 import { HEARD_FROM_QUEUE } from "../attribution/heard-from-task.ts";
@@ -10,16 +9,15 @@ import { CITY_MATTERS_OPEN } from "./city-matters.ts";
 import { REMEDIES_AWAITING } from "./remedies.ts";
 import { MESSAGES_UNDELIVERED } from "./undelivered-messages.ts";
 import { growthHasSql } from "../clients/leads.ts";
-import { owedAnAnswer } from "./waiting-chats.ts";
+import { chatAnsweredOn, owedAnAnswer } from "./waiting-chats.ts";
 
 /**
  * Every chat waiting on us: open, with no reply gone through since the client last wrote but the after-hours one, and
- * no call logged since that reached them: one answers it as a reply would. A lead's is Growth's, once one of them has
- * the lead (../leads/lead-tasks.ts).
+ * no call logged since that reached them: one answers it as a reply would. One closed as its client left the number
+ * waits too. A lead's is Growth's, once one of them has the lead (../leads/lead-tasks.ts).
  */
 const CHATS_WAITING = `SELECT 'unanswered_chat' AS "group", c.id AS id, c.person_id AS person_id,
-     pe.name AS person_name, c.mobile_e164 AS detail,
-     json_object('mobile', c.mobile_e164, 'instagram', ${accountNameSql("c")}) AS facts, c.last_inbound_at AS since, NULL AS due_by, '' AS episode
+     pe.name AS person_name, ${chatAnsweredOn("c", "pe")}, c.last_inbound_at AS since, NULL AS due_by, '' AS episode
   FROM conversations c LEFT JOIN people pe ON pe.id = c.person_id
  WHERE ${owedAnAnswer("c")} AND NOT ${growthHasSql("c.person_id")}`;
 

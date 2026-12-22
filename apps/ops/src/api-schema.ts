@@ -41778,12 +41778,16 @@ export interface components {
             mobile: string;
             /** @description Their account's name, for a chat on Instagram. */
             instagram: string | null;
+            /** @description Whether they have left the number they wrote from: they are answered on the one they have now. */
+            number_left?: boolean;
         } | {
             /** @enum {string} */
             group: "lead_chat";
             mobile: string;
             /** @description Their account's name, for a chat on Instagram. */
             instagram: string | null;
+            /** @description Whether they have left the number they wrote from: they are answered on the one they have now. */
+            number_left?: boolean;
         } | {
             /** @enum {string} */
             group: "lead_to_contact";

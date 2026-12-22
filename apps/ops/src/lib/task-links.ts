@@ -59,6 +59,9 @@ export function decidedAt(group: Group, task: Task): string | null {
     const chat = task.facts.conversation_id;
     return chat === null ? null : rowPath("/messages", "chat", chat);
   }
+  // Written from a number they have left: answered in the chat on the one they have now.
+  if ("number_left" in task.facts && task.facts.number_left === true && task.person !== null)
+    return clientPath(task.person.id, "messages");
   // Filled in on their hair profile, beside the stock it is then matched to; a lead's contact logged on theirs.
   if (DONE_ON_THEIR_PAGE.includes(group) && task.person !== null) return taskClientPath(group, task.person.id);
   // What a technician is missing, and a kit to issue, on their Kit tab: the task's ID is theirs.
