@@ -6,7 +6,7 @@ import { rupees } from "@maneman/web-kit/money";
 import { indiaDate } from "../../lib/india-time.ts";
 import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab } from "../platform/alerts.ts";
-import { tellUnapplied } from "./books-kept.ts";
+import { leaveUnapplied } from "./books-kept.ts";
 import { type Pass, claimToRecord, tellFailure, closeFailures, claimToApply, markApplied } from "./books-pass.ts";
 import { type PaymentPaidFor, supplyOf } from "./receipt-supply.ts";
 import { PER_PASS } from "./vendor-pass.ts";
@@ -154,12 +154,8 @@ export async function applyPayment(pass: Pass, payment: PaymentToApply): Promise
   if (invoice?.status === "draft") return false;
   if (invoice === null || invoice.status === "void" || invoice.balance === 0) {
     pass.log.warn("books_apply_skipped", { payment_id: payment.id, invoice_status: invoice?.status ?? "missing" });
-    await tellUnapplied(
-      pass.deps.alertOnce,
-      payment,
-      `invoice ${payment.books_invoice_id} is ${invoice?.status ?? "missing"}`,
-    );
-    await markApplied(pass, payment.id);
+    const why = `invoice ${payment.books_invoice_id} is ${invoice?.status ?? "missing"}`;
+    await leaveUnapplied(pass, payment, failed, why);
     return false;
   }
 

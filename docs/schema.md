@@ -2953,7 +2953,7 @@ Indexes:
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`, `0305_books_set_against_nothing.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2985,6 +2985,7 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_c
 | `books_refused` | TEXT | yes |  |  | What Books said when it last refused to record the payment or set it against its invoice; null once it goes through. |
 | `kind` | TEXT | no | `'visit'` |  | What a payment paid for: the visit, or a late fee for moving it. |
 | `advance_link_id` | TEXT | yes |  | → `advance_links.id` | The advance link an advance paid, so its refund and the fit's balance find it. |
+| `books_unapplied_at` | TEXT | yes |  |  | When the sync found no invoice to set the payment against and left it to ops; null for one set against its invoice. |
 
 Indexes:
 
@@ -3681,7 +3682,7 @@ Indexes:
 
 The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0305_books_set_against_nothing.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3696,6 +3697,7 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_in
 | `updated_at` | TEXT | no |  |  |  |
 | `books_refund_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  |  |
+| `books_refused` | TEXT | yes |  |  | What Books said when it last refused to record the refund; null once it goes through. |
 
 Indexes:
 

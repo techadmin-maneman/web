@@ -291,7 +291,7 @@ describe("payments and refunds", () => {
       expect(books.made.applied).toEqual([
         { paymentId: expect.stringMatching(/^stub-payment-/) as string, invoiceId: "inv-41", amount: 3000000 },
       ]);
-      expect((await paymentRow())?.books_applied_at).toBe(NOW.toISOString());
+      expect(await paymentRow()).toMatchObject({ books_applied_at: NOW.toISOString(), books_unapplied_at: null });
 
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2));
       expect(books.made.applied).toHaveLength(1);
@@ -304,6 +304,7 @@ describe("payments and refunds", () => {
       const books = booksWith(sent({ balance: 1200000 }));
       await pass(books, "books-customer-9");
       expect(books.made.applied[0]?.amount).toBe(1200000);
+      expect((await paymentRow())?.books_unapplied_at).toBeNull();
       expect(told).toEqual([
         expect.stringMatching(
           new RegExp(
@@ -341,8 +342,26 @@ describe("payments and refunds", () => {
         await pass(books, "books-customer-9");
         expect(books.made.applied).toEqual([]);
         expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "books_apply_skipped" }));
-        expect((await paymentRow())?.books_applied_at).toBe(NOW.toISOString());
+        const at = NOW.toISOString();
+        expect(await paymentRow()).toMatchObject({ books_applied_at: at, books_unapplied_at: at });
       }
+    });
+
+    it("drops a refusal from before once the invoice turns out to be void, as the payment is then ops' to settle", async () => {
+      await payment();
+      await invoiced("inv-41");
+      const stub = createStubBooks();
+      const refusing = {
+        ...stub,
+        invoice: () => Promise.reject(new ZohoError(400, "1002", "Invoice does not exist.")),
+      };
+      await pass(refusing, "books-customer-9");
+      expect(await refused()).not.toBeNull();
+
+      const voided = { ...stub, invoice: () => Promise.resolve(sent({ status: "void" })) };
+      await pass(voided, "books-customer-9", later(RECHECK_AFTER_MS * 2));
+      expect(await refused()).toBeNull();
+      expect(await openAlerts()).toEqual({ n: 1 });
     });
 
     it("tells ops, once, of a payment with nothing to set it against: it stays in Books as the client's credit", async () => {

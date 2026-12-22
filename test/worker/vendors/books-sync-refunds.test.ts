@@ -34,6 +34,10 @@ const REFUND = "55555555-5555-4555-8555-555555555555";
 /** Where Razorpay's settlements post, the bank's account among them. */
 const ACCOUNTS = { razorpay: "acct-razorpay", bank: "acct-kotak", fees: "acct-fees", feesGst: null };
 
+/** Books' refusal kept on the refund, in its words. */
+const refused = () =>
+  env.DB.prepare("SELECT books_refused FROM refunds WHERE id = ?1").bind(REFUND).first<string | null>("books_refused");
+
 /** What the pass told ops. */
 let told: string[];
 
@@ -197,6 +201,7 @@ describe("payments and refunds", () => {
       expect(told).toEqual([
         `Books refused refund ${REFUND} (Razorpay rfnd_test7), saying "Involved account types are not applicable". It is asked again every hour. ${PAYMENTS_TAB}`,
       ]);
+      expect(await refused()).toBe("Involved account types are not applicable");
 
       refusing = false;
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS / 2));
@@ -204,6 +209,7 @@ describe("payments and refunds", () => {
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000));
       expect(books.made.refunds).toHaveLength(1);
       expect(await openAlerts()).toEqual({ n: 0 });
+      expect(await refused()).toBeNull();
     });
 
     it("records a refund once when two passes run at the same time", async () => {

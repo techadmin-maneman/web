@@ -19,6 +19,7 @@ export const MONEY_TABLES: Readonly<Record<string, PersonalTable>> = {
       "books_payment_id",
       "books_checked_at",
       "books_applied_at",
+      "books_unapplied_at",
       "books_kept_invoice_id",
       "books_customer_id",
       "books_refused",

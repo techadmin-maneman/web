@@ -75572,10 +75572,9 @@ Request body:
         "refused",
         "by_hand",
         "next_sync",
-        "advance",
         "none"
       ],
-      "description": "All done in Books; or why not yet: waiting for the visit's invoice, a custom order's recorded and not set against an invoice, no Books customer, refused by Books, refunded in part with nothing kept and so ops' to settle by hand, the next sync's to do, or an advance on a fit, which Books is not sent yet; or nothing for Books, as it was never taken."
+      "description": "All done in Books, as an advance on a fit is once recorded; or why not yet: waiting for the visit's invoice, recorded with nothing to be set against, no Books customer, it or its refund refused by Books, refunded in part with nothing kept and so ops' to settle by hand, or the next sync's to do; or nothing for Books, as it was never taken."
     },
     "books_refused": {
       "anyOf": [
@@ -75586,7 +75585,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "What Books said when it refused the payment; null unless books is refused."
+      "description": "What Books said when it refused the payment or its refund; null unless books is refused."
     }
   },
   "required": [

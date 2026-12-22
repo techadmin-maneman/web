@@ -1380,6 +1380,7 @@ export interface Rows {
     readonly books_refused: string | null;
     readonly kind: string;
     readonly advance_link_id: string | null;
+    readonly books_unapplied_at: string | null;
   };
   readonly people: {
     readonly id: string;
@@ -1741,6 +1742,7 @@ export interface Rows {
     readonly updated_at: string;
     readonly books_refund_id: string | null;
     readonly books_checked_at: string | null;
+    readonly books_refused: string | null;
   };
   readonly remedies: {
     readonly id: string;
