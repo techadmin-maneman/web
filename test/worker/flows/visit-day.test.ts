@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { EVENING_BEFORE } from "../../../src/domain/flows/visit-day.ts";
 import { serveTimed } from "../../../src/domain/flows/timed.ts";
 import { createLogger } from "../../../src/log.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { FIGURES, remindOfDemosSoon, remindOfTomorrow } from "./timed-pass.ts";
 
@@ -168,12 +168,15 @@ describe("a flow that is off or cannot be read", () => {
   it("sends nothing, and says why only where it cannot be read", async () => {
     await booked(after(24));
     await run("UPDATE flows SET is_on = 0 WHERE id = 'day'");
-    expect(await pass()).toEqual({ messages: [], flows: [{ id: "day", problems: [] }] });
+    expect(await pass()).toEqual({ messages: [], flows: [{ id: "day", name: "Visit day", problems: [] }] });
     await run("UPDATE flows SET is_on = 1 WHERE id = 'day'");
     await run(
       "INSERT INTO flow_versions (flow_id, version, definition, published_at) VALUES ('day', 2, '{}', ?1)",
       NOW.toISOString(),
     );
-    expect(await pass()).toEqual({ messages: [], flows: [{ id: "day", problems: ["version 2 cannot be read"] }] });
+    expect(await pass()).toEqual({
+      messages: [],
+      flows: [{ id: "day", name: "Visit day", problems: ["version 2 cannot be read"] }],
+    });
   });
 });
