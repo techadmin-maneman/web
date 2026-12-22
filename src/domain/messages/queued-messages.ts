@@ -82,6 +82,39 @@ export function queueCohortMessages(
     .bind(JSON.stringify(messages), at);
 }
 
+/** A message a flow's run sends: the step it is of, and what it is about. */
+export interface FlowMessage extends Pick<QueuedMessage, "id" | "kind" | "subject"> {
+  readonly runId: string;
+  readonly step: string;
+}
+
+/**
+ * The messages of the steps their batch has just settled (src/domain/flows/runs.ts), to whomever each run is now about:
+ * each written only where the step's row names it, so one another pass settled first has none here. It answers their IDs.
+ */
+export const queueFlowMessages = (db: D1Database, messages: readonly FlowMessage[], at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at,
+         flow_run_id, flow_step)
+       SELECT d.made_id, ?2, r.person_id, m.value ->> '$.kind', m.value ->> '$.subject.kind', m.value ->> '$.subject.id',
+         'queued', ?2, d.run_id, d.step
+       FROM json_each(?1) m JOIN flow_steps_done d ON d.run_id = m.value ->> '$.runId' AND d.step = m.value ->> '$.step'
+         JOIN flow_runs r ON r.id = d.run_id
+       WHERE d.made_id = m.value ->> '$.id'
+       ON CONFLICT DO NOTHING RETURNING id`,
+    )
+    .bind(JSON.stringify(messages), at);
+
+/** Each message of a person's runs made to name none, so that the runs may be deleted after it. */
+export const letGoOfRuns = (db: D1Database, personId: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL
+       WHERE flow_run_id IN (SELECT id FROM flow_runs WHERE person_id = ?1)`,
+    )
+    .bind(personId);
+
 /**
  * Messages sent before `before`, the oldest first, at most `limit` of them, deleted, unless a no-show or a move holds
  * one as its evidence, or a closed "Message not delivered" task names it, so erasing the client still finds Care's
