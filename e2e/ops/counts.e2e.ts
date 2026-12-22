@@ -6,7 +6,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { gate } from "./book-visit-fixtures.ts";
-import { CLOSE, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
+import { CLOSE, EDITING, LATEST, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
@@ -53,6 +53,9 @@ const posted = (page: Page, path: string) =>
 /** A row's action, by where its count stands, named with the count it opens. */
 const opener = (place: string, act: string = copy.act.open) => `${act} · ${copy.heading(place, copy.classes.weekly)}`;
 
+/** One of the page's views, or of the chips over its counts, by its words and whatever count follows them. */
+const chip = (page: Page, words: string) => page.getByRole("radio", { name: new RegExp(`^${words}`) });
+
 test("says beside its title how many counts are still due, a done one not among them", async ({ page }) => {
   const done = { ...KIT, id: "ct-3", place_id: "room-2", place: "Gurgaon stockroom", state: "done" as const };
   await open(page, { "GET /api/count-tasks": json({ ...BOOK, tasks: [KIT, ROOM, done] }) });
@@ -77,7 +80,7 @@ test("opens a task and counts it blind", async ({ page }) => {
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
   await expect(panel).toContainText(copy.countNote);
-  await panel.getByLabel(copy.counted(PIECE.name)).fill("2");
+  await panel.getByLabel(copy.inSkus(PIECE)).fill("2");
   const request = posted(page, "/api/count-tasks/ct-1/counts");
   await panel.getByRole("button", { name: copy.saveCount }).click();
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 2 }] });
@@ -97,7 +100,7 @@ test("holds its boxes, and its panel, while a count is saved, and says why one i
   });
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
-  const box = panel.getByLabel(copy.counted(PIECE.name));
+  const box = panel.getByLabel(copy.inSkus(PIECE));
   await box.fill("2");
   await panel.getByRole("button", { name: copy.saveCount }).click();
   await expect(box).toBeDisabled();
@@ -122,15 +125,15 @@ test("counts again what differed, in the same panel, once the recount's figure i
   });
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
-  await panel.getByLabel(copy.counted(PIECE.name)).fill("1");
+  await panel.getByLabel(copy.inSkus(PIECE)).fill("1");
   await panel.getByRole("button", { name: copy.saveCount }).click();
 
   await expect(panel).toContainText(copy.recountNote);
   const recount = panel.getByRole("button", { name: copy.saveRecount });
-  await expect(panel.getByLabel(copy.counted(PIECE.name))).toHaveValue("");
+  await expect(panel.getByLabel(copy.inSkus(PIECE))).toHaveValue("");
   await expect(panel.getByLabel(copy.why)).toHaveCount(0);
   await expect(recount).toBeDisabled();
-  await panel.getByLabel(copy.counted(PIECE.name)).fill("1");
+  await panel.getByLabel(copy.inSkus(PIECE)).fill("1");
   await expect(recount).toBeEnabled();
   const request = posted(page, "/api/count-tasks/ct-1/recounts");
   await recount.click();
@@ -165,8 +168,8 @@ test("counts what is kept in bottles by the bottle, and what is in an open one",
   });
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
-  const bottles = panel.getByLabel(stock.record.inUnit(copy.counted("Solvent"), "bottles"));
-  const loose = panel.getByLabel(stock.record.inUnit(copy.loose("Solvent"), "ml"));
+  const bottles = panel.getByLabel(copy.inSkus(SOLVENT));
+  const loose = panel.getByLabel(stock.record.inUnit(copy.loose, "ml"));
   const save = panel.getByRole("button", { name: copy.saveCount });
   await expect(save).toBeDisabled();
   await loose.fill("60.5");
@@ -208,6 +211,7 @@ test("signs off a difference with why", async ({ page }) => {
     "GET /api/count-tasks/{id}/differences": json(lines),
     "POST /api/count-tasks/{id}/sign-off": json(done),
   });
+  await chip(page, copy.chips.sign_off).click();
   await page.getByRole("button", { name: opener("Delhi stockroom", copy.act.sign_off) }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Delhi stockroom", copy.classes.weekly) });
   await expect(panel.getByRole("row").filter({ hasText: name })).toContainText("2");
@@ -235,12 +239,11 @@ test("counts a hair system held under labels by scanning them, and flags one not
   });
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
-  await expect(panel).toContainText(copy.scanEach(PIECE.name));
   for (const label of ["MM-ESS-0000041-R", flagged[0] ?? ""]) {
     await panel.getByLabel(stockLabels.scan.label, { exact: true }).fill(label);
     await panel.getByRole("button", { name: spend.add }).click();
   }
-  await panel.getByLabel(copy.unlabelled(PIECE.name)).fill("1");
+  await panel.getByLabel(copy.unlabelled).fill("1");
   const request = posted(page, "/api/count-tasks/ct-1/counts");
   await panel.getByRole("button", { name: copy.saveCount }).click();
   expect((await request).postDataJSON()).toEqual({
@@ -273,63 +276,77 @@ test("starts a count of one item at one place, and opens it", async ({ page }) =
   await form.getByRole("button", { name: copy.start }).click();
   expect((await request).postDataJSON()).toEqual({ place_id: "room-1", consumable_code: "solvent" });
   await expect(page.getByRole("dialog", { name: copy.heading("Delhi stockroom", "Solvent") })).toContainText(
-    copy.counted("Solvent"),
+    copy.progress(0, 1),
   );
 });
 
-// Each item's class read beside the counts, and changed in a drawer (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
-test("reads each item's count class beside the counts, and changes one in its drawer", async ({ page }) => {
+test("lists the counts by where each stands, those to count again first, and marks one overdue", async ({ page }) => {
+  const again = { ...KIT, id: "ct-4", place_id: "kit-2", place: "Kabir Sethi", state: "recount" as const };
+  const late = { ...KIT, id: "ct-5", place_id: "room-2", place: "Gurgaon stockroom", due_on: "2020-01-06" };
+  await open(page, { "GET /api/count-tasks": json({ ...BOOK, tasks: [late, again, ROOM] }) });
+  const heads = page.getByRole("region", { name: copy.title }).getByRole("rowheader");
+  await expect(heads).toHaveText(["Kabir Sethi", "Gurgaon stockroom"]);
+  await expect(page.getByRole("row").filter({ hasText: "Gurgaon stockroom" })).toContainText("overdue");
+  await chip(page, copy.chips.sign_off).click();
+  await expect(heads).toHaveText(["Delhi stockroom"]);
+  await chip(page, copy.chips.done).click();
+  await expect(page.getByText(copy.noneIn.done, { exact: true })).toBeVisible();
+});
+
+const classRow = (page: Page) => page.getByRole("button", { name: `${EDITING.change} Solvent` });
+
+test("changes an item's count class in its drawer, the keyboard back on its row under its new class", async ({
+  page,
+}) => {
   const changed = { ...BOOK, classes: [{ ...BOOK.classes[0], count_class: "weekly" as const, set: true }] };
   const changing = changedBy(BOOK, changed);
   await open(page, {
     "GET /api/count-tasks": changing.read,
     "POST /api/consumables/{code}/count-class": changing.write,
   });
-  const classes = page.getByRole("region", { name: copy.classesTitle });
-  await expect(classes.getByRole("term")).toHaveText(["Solvent"]);
-  await expect(classes.getByRole("definition")).toHaveText([copy.classes.quarterly]);
-  await classes.getByRole("button", { name: copy.change }).click();
-  const drawer = page.getByRole("dialog", { name: copy.classesTitle });
+  await chip(page, copy.classesTitle).click();
+  await expect(page.getByRole("group", { name: copy.classGroup(copy.classes.quarterly, 1) })).toContainText("Solvent");
+  await classRow(page).click();
+  const drawer = page.getByRole("dialog", { name: "Solvent" });
+  await drawer.getByLabel(copy.countClass).selectOption("weekly");
   const request = posted(page, "/api/consumables/solvent/count-class");
-  await drawer.getByLabel("Solvent").selectOption("weekly");
+  await drawer.getByRole("button", { name: EDITING.save }).click();
   expect((await request).postDataJSON()).toEqual({ count_class: "weekly" });
-  await drawer.getByRole("button", { name: CLOSE }).click();
-  await expect(classes.getByRole("definition")).toHaveText([copy.classes.weekly]);
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole("group", { name: copy.classGroup(copy.classes.weekly, 1) })).toContainText("Solvent");
+  await expect(classRow(page)).toBeFocused();
+  expect(await axeViolations(page)).toEqual([]);
 });
 
-test("shows the class chosen while it is set, and puts it back where it is refused, the keyboard still on it", async ({
-  page,
-}) => {
+test("holds the class drawer while it saves, and keeps what was chosen where it is refused", async ({ page }) => {
   const released = gate();
-  const [solvent] = BOOK.classes;
-  const others = Array.from({ length: 24 }, (_, nth) => ({
-    ...solvent,
-    consumable_code: `item-${String(nth)}`,
-    name: `Item ${String(nth)}`,
-  }));
   await open(page, {
-    "GET /api/count-tasks": json({ ...BOOK, classes: [solvent, ...others] }),
     "POST /api/consumables/{code}/count-class": async (route) => {
       await released.passed;
       await fails(503, "unavailable")(route);
     },
   });
-  await page.getByRole("region", { name: copy.classesTitle }).getByRole("button", { name: copy.change }).click();
-  const drawer = page.getByRole("dialog", { name: copy.classesTitle });
-  const box = drawer.getByLabel("Item 11", { exact: true });
-  await box.focus();
-  // Its box ends where the window does, so a line beneath it would be out of sight.
-  await box.evaluate((node) => {
-    let scroller = node.parentElement;
-    while (scroller !== null && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
-    scroller?.scrollBy({ top: node.getBoundingClientRect().bottom - window.innerHeight, behavior: "instant" });
-  });
+  await chip(page, copy.classesTitle).click();
+  await classRow(page).click();
+  const drawer = page.getByRole("dialog", { name: "Solvent" });
+  const box = drawer.getByLabel(copy.countClass);
   await box.selectOption("weekly");
-  await expect(box).toHaveValue("weekly");
+  await drawer.getByRole("button", { name: EDITING.save }).click();
   await expect(box).toBeDisabled();
+  await expect(drawer.getByRole("button", { name: CLOSE })).toHaveCount(0);
   released.open();
-  await expect(drawer.getByText(copy.errors.unknown, { exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(box).toHaveAccessibleDescription(copy.errors.unknown);
-  await expect(box).toHaveValue("");
-  await expect(box).toBeFocused();
+  await expect(drawer.getByText(copy.errors.unknown, { exact: true })).toBeVisible();
+  await expect(box).toHaveValue("weekly");
+});
+
+test("stays on the classes as the page is read again, where the item has gone", async ({ page }) => {
+  await open(page, { "POST /api/consumables/{code}/count-class": fails(404, "not_found") });
+  await chip(page, copy.classesTitle).click();
+  await classRow(page).click();
+  const drawer = page.getByRole("dialog", { name: "Solvent" });
+  await drawer.getByLabel(copy.countClass).selectOption("weekly");
+  await drawer.getByRole("button", { name: EDITING.save }).click();
+  await expect(page.getByText(`${copy.errors.not_found} ${LATEST}`)).toBeVisible();
+  await expect(drawer).toBeHidden();
+  await expect(chip(page, copy.classesTitle)).toBeChecked();
 });

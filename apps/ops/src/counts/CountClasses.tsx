@@ -1,125 +1,173 @@
 // Each item's count class (docs/decisions/0185-cycle-counts.md): its kind's own, a hair system weekly and the rest
-// quarterly, or the one ops set. Read beside the counts as the redesign draws them; changed in a drawer, for those
-// who may.
+// quarterly, or the one ops set. A row each, under how often it is counted; its pencil, for those who may, opens the
+// item in a drawer.
 
-import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { useSaid } from "../lib/said.ts";
-import styles from "./counts.module.css";
-import { Toast } from "@maneman/ui/Toast";
-import type { Success } from "@maneman/web-kit/api";
+import { Button } from "@maneman/ui/Button";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { OpenRow } from "@maneman/ui/EditableRow";
+import { Field, Fieldset, Select } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import form from "@maneman/ui/forms.module.css";
 import { Panel } from "@maneman/ui/Panel";
-import { Select } from "@maneman/ui/Field";
-import { SettingRow } from "@maneman/ui/SettingRow";
-import { DescriptionList } from "@maneman/ui/DescriptionList";
-import { DrawerButton } from "@maneman/ui/DrawerButton";
-import { errorText } from "@maneman/web-kit/refusal";
+import { Refusal } from "@maneman/ui/Refusal";
+import { RowGroupTitle } from "@maneman/ui/RowGroupTitle";
+import { rowId } from "@maneman/ui/target";
+import { Toast } from "@maneman/ui/Toast";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import type { Success } from "@maneman/web-kit/api";
+import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import type { paths } from "../api-schema.ts";
+import { EDITING } from "../content/common.ts";
 import { counts as copy } from "../content/counts.ts";
-import { useRereadOnChange } from "@maneman/ui/Refusal";
-import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { useSaid } from "../lib/said.ts";
 import { countsApi } from "./counts-api.ts";
 
 export type CountTasks = Success<paths["/api/count-tasks"]["get"]>;
-type CountClass = CountTasks["classes"][number]["count_class"];
+type Item = CountTasks["classes"][number];
+type CountClass = Item["count_class"];
 
 const CLASSES: readonly CountClass[] = ["weekly", "monthly", "quarterly"];
 const OWN = "";
 
 /** The class an item's kind takes until ops set one: a hair system weekly, the rest quarterly. */
-const kindsOwn = (item: CountTasks["classes"][number]): CountClass => (item.hair_system ? "weekly" : "quarterly");
+const kindsOwn = (item: Item): CountClass => (item.hair_system ? "weekly" : "quarterly");
 
-/** An item's class in words: the one ops set, else its kind's. */
-const classOf = (item: CountTasks["classes"][number]): string =>
-  copy.classes[item.set ? item.count_class : kindsOwn(item)];
+const classOf = (item: Item): CountClass => (item.set ? item.count_class : kindsOwn(item));
 
-/** Each item's class, a row each; Change, for those who may, opens them to be set. */
-export function CountClasses(props: {
-  countTasks: CountTasks;
-  mayChange: boolean;
-  onChanged: (countTasks: CountTasks) => void;
+/** "Weekly", or "Default (weekly)" for its kind's own. */
+const wordsOf = (item: Item): string =>
+  item.set ? copy.classes[item.count_class] : copy.ownClass(copy.classes[kindsOwn(item)]);
+
+const idOf = (code: string): string => rowId("count-class", code);
+
+function ClassForm(props: {
+  readonly item: Item;
+  readonly onSaved: (countTasks: CountTasks) => void;
+  readonly onClose: () => void;
 }) {
-  const { countTasks } = props;
+  const { item } = props;
+  const now = item.set ? item.count_class : OWN;
+  const [chosen, setChosen] = useState<CountClass | typeof OWN>(now);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const save = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await countsApi.setCountClass(item.consumable_code, {
+        count_class: chosen === OWN ? null : chosen,
+      });
+      if (answer.ok) props.onSaved(answer.body);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
   return (
-    <Panel
-      titleId="count-classes"
-      title={copy.classesTitle}
-      actions={
-        props.mayChange && (
-          <DrawerButton icon={ACTION_ICONS.pencil} label={copy.change} title={copy.classesTitle}>
-            {() => <ClassChoices countTasks={countTasks} onChanged={props.onChanged} />}
-          </DrawerButton>
-        )
-      }
-    >
-      <DescriptionList
-        layout="ends"
-        className={styles.classes}
-        items={countTasks.classes.map((item) => ({ term: keptWhole(item.name), details: classOf(item) }))}
-      />
-    </Panel>
+    <FormDrawer title={keptWhole(item.name)} busy={busy} onClose={props.onClose}>
+      <Fieldset className={form.fields} legend={keptWhole(item.name)} legendLook="hidden" disabled={busy}>
+        <Field label={copy.countClass}>
+          {(control) => (
+            <Select
+              {...control}
+              width="choice"
+              value={chosen}
+              onChange={(event) => {
+                setChosen(CLASSES.find((each) => each === event.target.value) ?? OWN);
+              }}
+            >
+              <option value={OWN}>{copy.ownClass(copy.classes[kindsOwn(item)])}</option>
+              {CLASSES.map((each) => (
+                <option key={each} value={each}>
+                  {copy.classes[each]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      </Fieldset>
+      <FormActions>
+        <Button
+          icon={ACTION_ICONS.check}
+          variant="primary"
+          size="small"
+          busy={busy}
+          disabled={chosen === now}
+          onClick={() => void save()}
+        >
+          {EDITING.save}
+        </Button>
+        <CancelButton disabled={busy} onClick={props.onClose} />
+      </FormActions>
+      {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
+    </FormDrawer>
   );
 }
 
-function ClassChoices({
-  countTasks,
-  onChanged,
-}: {
-  countTasks: CountTasks;
-  onChanged: (countTasks: CountTasks) => void;
+function ClassGroup(props: {
+  readonly countClass: CountClass;
+  readonly items: readonly Item[];
+  readonly mayChange: boolean;
+  readonly onOpen: (code: string) => void;
 }) {
-  const [said, say] = useSaid();
-  const [refused, setRefused] = useState<{ readonly code: string; readonly said: string } | null>(null);
-  useRereadOnChange(refused?.said ?? null);
-  const [busy, once] = useOneAtATime();
-  /** The one being set, shown as chosen until it is answered. */
-  const [sent, setSent] = useState<{ readonly code: string; readonly chosen: string } | null>(null);
-  const change = (code: string, chosen: string) =>
-    once(async () => {
-      setRefused(null);
-      setSent({ code, chosen });
-      const answer = await countsApi.setCountClass(code, {
-        count_class: chosen === OWN ? null : (chosen as CountClass),
-      });
-      if (answer.ok) {
-        onChanged(answer.body);
-        say(copy.classSaid);
-      } else setRefused({ code, said: errorText(copy.errors, { code: answer.code, fields: answer.fields }) });
-      setSent(null);
-    });
+  const id = `counted-${props.countClass}`;
   return (
-    <>
-      {countTasks.classes.map((item) => {
-        const own = kindsOwn(item);
-        const chosen = sent?.code === item.consumable_code ? sent.chosen : null;
-        return (
-          <SettingRow
-            key={item.consumable_code}
-            label={keptWhole(item.name)}
-            error={refused?.code === item.consumable_code ? refused.said : null}
-            announce
-          >
-            {(control) => (
-              <Select
-                {...control}
-                width="choice"
-                value={chosen ?? (item.set ? item.count_class : OWN)}
-                disabled={busy}
-                onChange={(event) => void change(item.consumable_code, event.target.value)}
-              >
-                <option value={OWN}>{copy.ownClass(copy.classes[own])}</option>
-                {CLASSES.map((each) => (
-                  <option key={each} value={each}>
-                    {copy.classes[each]}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </SettingRow>
-        );
+    <div role="group" aria-labelledby={id}>
+      <RowGroupTitle id={id}>{copy.classGroup(copy.classes[props.countClass], props.items.length)}</RowGroupTitle>
+      {props.items.map((item) => (
+        <OpenRow
+          key={item.consumable_code}
+          id={idOf(item.consumable_code)}
+          label={keptWhole(item.name)}
+          value={wordsOf(item)}
+          words={EDITING}
+          mayChange={props.mayChange}
+          onOpen={() => {
+            props.onOpen(item.consumable_code);
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function CountClasses(props: {
+  readonly countTasks: CountTasks;
+  readonly mayChange: boolean;
+  readonly onChanged: (countTasks: CountTasks) => void;
+}) {
+  const items = props.countTasks.classes;
+  const [open, setOpen] = useState<string | null>(null);
+  const [said, say] = useSaid();
+  const opened = items.find((item) => item.consumable_code === open);
+  const saved = (item: Item, countTasks: CountTasks) => {
+    props.onChanged(countTasks);
+    setOpen(null);
+    say(copy.classSaid);
+    // Its row is drawn anew under its class now: the keyboard goes to its pencil there.
+    requestAnimationFrame(() => {
+      document.getElementById(idOf(item.consumable_code))?.querySelector("button")?.focus();
+    });
+  };
+  return (
+    <Panel titleId="count-classes" title={copy.classesTitle}>
+      {CLASSES.map((each) => {
+        const those = items.filter((item) => classOf(item) === each);
+        if (those.length === 0) return null;
+        return <ClassGroup key={each} countClass={each} items={those} mayChange={props.mayChange} onOpen={setOpen} />;
       })}
+      {opened !== undefined && (
+        <ClassForm
+          item={opened}
+          onSaved={(countTasks) => {
+            saved(opened, countTasks);
+          }}
+          onClose={() => {
+            setOpen(null);
+          }}
+        />
+      )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-    </>
+    </Panel>
   );
 }

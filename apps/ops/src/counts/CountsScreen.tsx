@@ -1,160 +1,122 @@
 // Operations · Counts (docs/decisions/0185-cycle-counts.md): the count tasks in the caller's places, each opened to be
-// counted, counted again or signed off; and each item's count class.
+// counted, counted again or signed off; and each item's count class, a view of its own.
 
-import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { todayInIndia } from "@maneman/web-kit/dates";
-import { Badge, type BadgeTone } from "@maneman/ui/Badge";
-import { plainDate } from "@maneman/web-kit/plain-date";
-import { Panel } from "@maneman/ui/Panel";
-import { RowButton } from "@maneman/ui/Button";
-import { EmptyState } from "@maneman/ui/EmptyState";
-import { ACTIONS, RowActions, Table } from "@maneman/ui/Table";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import form from "@maneman/ui/forms.module.css";
-import { useLoad } from "@maneman/ui/useLoad";
-import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
-import { counts as copy } from "../content/counts.ts";
-import { useAccess } from "../lib/access.ts";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { CountClasses, type CountTasks } from "./CountClasses.tsx";
-import { CountTaskPanel, whatOf } from "./CountTask.tsx";
-import { StartCount } from "./StartCount.tsx";
-import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
-import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { RowHead } from "@maneman/ui/RowHead";
-import { countsApi } from "./counts-api.ts";
-import { apiNow } from "@maneman/web-kit/clock";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
+import form from "@maneman/ui/forms.module.css";
+import { Segmented } from "@maneman/ui/Segmented";
+import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { Toolbar } from "@maneman/ui/Toolbar";
+import { useLoad } from "@maneman/ui/useLoad";
+import { useRowPanel } from "@maneman/ui/useRowPanel";
+import { useRef, useState } from "react";
+import { counts as copy } from "../content/counts.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
-import styles from "./counts.module.css";
+import { useAccess } from "../lib/access.ts";
+import { CountClasses, type CountTasks } from "./CountClasses.tsx";
+import { CountList, type Chip } from "./CountList.tsx";
+import { countsApi } from "./counts-api.ts";
+import { CountTaskPanel } from "./CountTask.tsx";
+import { StartCount } from "./StartCount.tsx";
 
 const loadTasks = () => countsApi.countTasks();
 
-type CountTask = CountTasks["tasks"][number];
+type View = "tasks" | "classes";
 
-const [placeHead, whatHead, dueHead, statusHead] = copy.columns;
+/** The address names the classes, "/counts?tab=classes", so the page read again in place opens on them still. */
+const TAB = "tab";
+const CLASSES: View = "classes";
 
-const COLUMNS: readonly Column<CountTask>[] = [
-  { label: placeHead, sort: (task) => task.place, choice: (task) => task.place },
-  { label: whatHead, sort: whatOf, width: "amount" },
-  { label: dueHead, sort: (task) => task.due_on, width: "amount" },
-  {
-    label: statusHead,
-    sort: (task) => copy.states[task.state],
-    choice: (task) => copy.states[task.state],
-    width: "state",
-  },
-];
+function keepView(view: View): void {
+  const address = new URL(window.location.href);
+  if (view === CLASSES) address.searchParams.set(TAB, view);
+  else address.searchParams.delete(TAB);
+  window.history.replaceState(window.history.state, "", address.pathname + address.search + address.hash);
+}
 
-function Tasks({ countTasks, opener }: { countTasks: CountTasks; opener: RowOpener }) {
-  const view = useTableView(countTasks.tasks, COLUMNS, { search: (task) => `${task.place} ${whatOf(task)}` });
-  if (countTasks.tasks.length === 0) return <EmptyState look="panel" line={copy.none} />;
+const viewHere = (): View => (new URLSearchParams(window.location.search).get(TAB) === CLASSES ? CLASSES : "tasks");
+
+function useView() {
+  const [view, show] = useState<View>(viewHere);
+  const setView = (next: View) => {
+    keepView(next);
+    show(next);
+  };
+  return [view, setView] as const;
+}
+
+function Loaded(props: {
+  readonly countTasks: CountTasks;
+  readonly due: number;
+  readonly onCountTasks: (countTasks: CountTasks) => void;
+  readonly onReread: () => void;
+}) {
+  const { countTasks } = props;
+  const { open, setOpen, panelId, opener } = useRowPanel();
+  const [view, setView] = useView();
+  const [chip, setChip] = useState<Chip>("due");
+  const chips = useRef<HTMLDivElement>(null);
+  const access = useAccess();
+  /** A count that moved on is under another chip, its row gone: the keyboard goes to the chip shown. */
+  const close = () => {
+    setOpen(null);
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      chips.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+    });
+  };
   return (
-    <>
-      <Narrowing view={view} label={copy.find} />
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-            <th scope="col">
-              <VisuallyHidden>{copy.next}</VisuallyHidden>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((task) => (
-            <tr key={task.id}>
-              <RowHead>{task.place}</RowHead>
-              <td>{keptWhole(whatOf(task))}</td>
-              <td>
-                {task.state !== "done" && task.due_on < todayInIndia(apiNow())
-                  ? copy.overdue(plainDate(task.due_on))
-                  : plainDate(task.due_on)}
-              </td>
-              <td>
-                <Badge tone={STATE_TONES[task.state]}>{copy.states[task.state]}</Badge>
-              </td>
-              <td className={ACTIONS}>
-                <RowActions>
-                  <RowButton
-                    icon={ACTION_ICONS.clipboardCheck}
-                    aria-label={`${copy.act[task.state]} · ${copy.heading(task.place, whatOf(task))}`}
-                    {...opener(task.id)}
-                  >
-                    {copy.act[task.state]}
-                  </RowButton>
-                </RowActions>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-      <TableEnd view={view} />
-    </>
+    <div className={form.screen}>
+      {access.mayCall("POST /api/count-tasks") && (
+        <PageActions>
+          <DrawerButton icon={ACTION_ICONS.clipboardCheck} label={copy.startTitle} primary>
+            {(done) => (
+              <StartCount
+                countTasks={countTasks}
+                onStarted={(id) => {
+                  done();
+                  setView("tasks");
+                  setChip("due");
+                  setOpen(id);
+                  props.onReread();
+                }}
+              />
+            )}
+          </DrawerButton>
+        </PageActions>
+      )}
+      <Toolbar label={copy.show}>
+        <Segmented
+          label={copy.show}
+          options={[
+            ["tasks", copy.title, props.due],
+            ["classes", copy.classesTitle, countTasks.classes.length],
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      </Toolbar>
+      {view === "classes" ? (
+        <CountClasses
+          countTasks={countTasks}
+          mayChange={access.mayCall("POST /api/consumables/{code}/count-class")}
+          onChanged={props.onCountTasks}
+        />
+      ) : (
+        <CountList tasks={countTasks.tasks} chip={chip} onChip={setChip} opener={opener} chips={chips} />
+      )}
+      {open !== null && (
+        <CountTaskPanel key={open} id={open} panelId={panelId} onChanged={props.onReread} onClose={close} />
+      )}
+    </div>
   );
 }
 
-/** To count is the work; waiting for a manager is to look at; done is calm. */
-const STATE_TONES: Readonly<Record<CountTasks["tasks"][number]["state"], BadgeTone>> = {
-  open: "attention",
-  recount: "warning",
-  sign_off: "attention",
-  done: "done",
-};
-
 export function CountsScreen() {
   const [loaded, retry, setCountTasks, reread] = useLoad(loadTasks);
-  const { open, setOpen, panelId, opener } = useRowPanel();
-  const access = useAccess();
-  const current = loaded.state === "loaded" ? loaded.value : null;
-  const due = current?.tasks.filter((task) => task.state !== "done").length ?? 0;
+  const due = loaded.state === "loaded" ? loaded.value.tasks.filter((task) => task.state !== "done").length : 0;
   useHeaderSub(due === 0 ? undefined : copy.due(due));
-  return (
-    <>
-      {loaded.state === "loading" && <PanelLoading />}
-      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {current !== null && (
-        <div className={form.screen}>
-          {access.mayCall("POST /api/count-tasks") && (
-            <PageActions>
-              <DrawerButton icon={ACTION_ICONS.clipboardCheck} label={copy.startTitle} primary>
-                {(close) => (
-                  <StartCount
-                    countTasks={current}
-                    onStarted={(id) => {
-                      close();
-                      setOpen(id);
-                      void reread();
-                    }}
-                  />
-                )}
-              </DrawerButton>
-            </PageActions>
-          )}
-          <div className={styles.columns}>
-            <Panel titleId="count-tasks" title={copy.tasks}>
-              <Tasks countTasks={current} opener={opener} />
-            </Panel>
-            <CountClasses
-              countTasks={current}
-              mayChange={access.mayCall("POST /api/consumables/{code}/count-class")}
-              onChanged={setCountTasks}
-            />
-          </div>
-          {open !== null && (
-            <CountTaskPanel
-              key={open}
-              id={open}
-              panelId={panelId}
-              onChanged={() => void reread()}
-              onClose={() => {
-                setOpen(null);
-              }}
-            />
-          )}
-        </div>
-      )}
-    </>
-  );
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  return <Loaded countTasks={loaded.value} due={due} onCountTasks={setCountTasks} onReread={() => void reread()} />;
 }
