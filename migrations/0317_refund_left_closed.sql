@@ -1,4 +1,4 @@
--- Migration number: 0316
+-- Migration number: 0317
 -- What a payment's failed refunds left to send, closed by Finance for less (docs/decisions/0434-task-exits.md).
 
 -- What the refund was when Finance closed it: 'failed', of which nothing more is owed; or 'sent', which paid towards
