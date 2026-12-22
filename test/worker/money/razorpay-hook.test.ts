@@ -4,6 +4,7 @@ import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { saltedHash } from "../../../src/lib/hash.ts";
+import { aVisit } from "../fixtures/index.ts";
 import { A_REFERENCE, LOCAL_SETTINGS, NOW, captureLogs, deliverRazorpay, markDatabase } from "../helpers.ts";
 
 function paymentEvent(event: string, overrides: Record<string, unknown> = {}) {
@@ -343,14 +344,46 @@ describe("Razorpay's webhook: a refund that fails, and an order paid twice", () 
       expect(await alertsKept()).toEqual([]);
     });
 
-    it("asks in the alert alone for what a smaller refund since leaves to send", async () => {
+    it("still tells of another part that failed, once the first is made again before it is heard of", async () => {
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(180) }), "evt_2");
+      await deliver(refundAt("refund.created", "rfnd_2", { made: before(170), said: before(170) }), "evt_3");
+      await deliver(refundAt("refund.failed", "rfnd_3", { made: before(199), said: before(179) }, 300000), "evt_4");
+      expect(await toRefund()).toEqual(["refund_failed 300000 pay_1"]);
+      expect(await alertsKept()).toMatchObject([{ key: "refund_failed:rfnd_1" }, { key: "refund_failed:rfnd_3" }]);
+    });
+
+    it("counts a refund once when the one that made it again fails too", async () => {
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(180) }), "evt_2");
+      await deliver(refundAt("refund.failed", "rfnd_2", { made: before(170), said: before(160) }), "evt_3");
+      expect(await toRefund()).toEqual(["refund_failed 500000 pay_1"]);
+      await deliver(refundAt("refund.failed", "rfnd_3", { made: before(150), said: before(140) }, 300000), "evt_4");
+      expect(await toRefund()).toEqual(["refund_failed 500000 pay_1"]);
+      await deliver(refundAt("refund.processed", "rfnd_4", { made: before(130), said: before(120) }), "evt_5");
+      expect(await toRefund()).toEqual([]);
+    });
+
+    it("asks for what a smaller refund since leaves to send, in the alert and the task", async () => {
       await deliver(refundAt("refund.created", "rfnd_2", { made: before(170), said: before(170) }, 300000), "evt_2");
       await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(180) }), "evt_3");
-      expect(await toRefund()).toEqual([]);
+      expect(await toRefund()).toEqual(["refund_failed 200000 pay_1"]);
       const said = await env.DB.prepare("SELECT message FROM alerts").first<string>("message");
       expect(said).toBe(
         ALERT_WORDS.refund_failed({ refund: "rfnd_1", payment: "pay_1", amount: 500000, stillToSend: 200000 }),
       );
+    });
+
+    it("tells ops of a cancel's refund that fails before the cancel's own record of it is kept", async () => {
+      const payer = await person("+919810000002");
+      await aVisit({ id: "visit-1", person_id: payer, status: "cancelled" });
+      await env.DB.prepare(
+        `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, refund_amount, kept_amount,
+           payment_id, created_at)
+         SELECT 'change-1', 'visit-1', ?1, 'cancelled', 'free', ?2, p.amount, 0, p.id, ?2 FROM payments p`,
+      )
+        .bind(payer, NOW.toISOString())
+        .run();
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(5), said: before(3) }, 3540000), "evt_2");
+      expect(await alertsKept()).toMatchObject([{ key: "refund_failed:rfnd_1" }]);
     });
 
     it("never asks for more than is left of the payment", async () => {

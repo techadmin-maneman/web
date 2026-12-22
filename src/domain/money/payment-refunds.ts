@@ -11,7 +11,7 @@ import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { auditStatement } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { askRefund, refundLeftToOps, refundReceipt } from "./refunds.ts";
-import { REFUND_NOT_FAILED, statusIn, visitOwnPayment } from "../../config/statuses.ts";
+import { visitOwnPayment } from "../../config/statuses.ts";
 import { paidOutsideRazorpay } from "../../policy/upi.ts";
 
 export type PaymentRefund =
@@ -37,9 +37,12 @@ type PaidRow = {
   refunded: number;
 };
 
-/** How much of the payment `p` is refunded or on its way back, in paise (PaidRow's `refunded`), in SQL. */
-export const GIVEN_BACK = `(p.refunded_amount
-    + COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'created'), 0)
+/** How much of the payment `p` is refunded, or asked for and not yet processed, in paise, in SQL. */
+const ASKED_BACK = `(p.refunded_amount
+    + COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.payment_id = p.id AND r.status = 'created'), 0))`;
+
+/** How much of it is refunded or on its way back (PaidRow's `refunded`), what is owed and not yet asked for too. */
+export const GIVEN_BACK = `(${ASKED_BACK}
     + COALESCE((SELECT SUM(c.refund_amount) FROM visit_changes c
                  WHERE c.payment_id = p.id AND c.refund_amount > 0
                    AND c.razorpay_refund_id IS NULL AND c.refund_settled_at IS NULL), 0)
@@ -132,31 +135,41 @@ export const REFUND_OWED_LET_GO = `SELECT 'payment_to_refund' AS "group", p.id A
    WHERE p.status = 'captured' AND p.appointment_id IS NULL AND h.state = 'released' AND h.refunded_at IS NULL`;
 
 /**
- * How much of the payment `p` was asked for since its refund `r` failed, in paise. Another part asked for before it
- * failed is not counted, so a failed refund's `updated_at` stays when it failed (recordRefund, ./payments.ts).
+ * What the payment `p`'s refunds leave owed, one row for each run of them up to the last: a refund made takes its
+ * amount off, and one that fails puts it back, so one that made another again and failed too is owed once. The largest
+ * run is what is owed, and starts at the failure it is owed since.
  */
-const SENT_SINCE = `(SELECT COALESCE(SUM(later.amount), 0) FROM refunds later
-        WHERE later.payment_id = r.payment_id AND ${statusIn("later.status", REFUND_NOT_FAILED)}
-          AND later.created_at > r.updated_at)`;
+const OWED_RUNS = `SELECT at, SUM(owed) OVER (ORDER BY at DESC, owed DESC, id ROWS UNBOUNDED PRECEDING) AS run
+    FROM (SELECT e.id, e.created_at AS at, -e.amount AS owed FROM refunds e WHERE e.payment_id = p.id
+          UNION ALL
+          SELECT e.id, MAX(e.updated_at, e.created_at), e.amount FROM refunds e
+           WHERE e.payment_id = p.id AND e.status = 'failed')`;
+
+const OWED = `(SELECT MAX(run) FROM (${OWED_RUNS}))`;
+
+/** What is still to send of the payment `p`'s failed refunds, in paise: never more than is left of the payment. */
+const LEFT_TO_SEND = `MAX(0, MIN(${OWED}, p.amount - ${GIVEN_BACK}))`;
 
 /**
- * What is still to send of the failed refund `r` of the payment `p`, in paise: less what was asked for since, and never
- * more than is left of the payment. Nothing or less once it was made again, which is a new row.
+ * The same as ops are told of it when a refund fails: a cancel or a ruling still to hear that its own refund was made
+ * takes nothing off, as that may be the one that failed.
  */
-export const STILL_TO_SEND = `MIN(r.amount - ${SENT_SINCE}, p.amount - ${GIVEN_BACK})`;
+export const LEFT_TO_TELL = `MAX(0, MIN(${OWED}, p.amount - ${ASKED_BACK}))`;
 
-/**
- * And a refund Razorpay failed, until any other of its payment is asked for: a smaller one may be all the client agreed
- * to. The alert of its failure stays until someone closes it.
- */
+/** What is still to send of the one failed refund `r` of the payment `p`: what is sent makes good the oldest first. */
+export const STILL_TO_SEND = `MAX(0, MIN(r.amount, ${LEFT_TO_SEND}
+    - (SELECT COALESCE(SUM(newer.amount), 0) FROM refunds newer
+        WHERE newer.payment_id = r.payment_id AND newer.status = 'failed'
+          AND (newer.updated_at, newer.id) > (r.updated_at, r.id))))`;
+
+/** And a payment whose refund Razorpay failed, until as much has been sent as failed. */
 const REFUND_OWED_FAILED = `SELECT 'payment_to_refund' AS "group", p.id AS id, pe.id AS person_id, pe.name AS person_name,
-         'refund_failed ' || ${STILL_TO_SEND} || ' ' || p.razorpay_payment_id AS detail,
-         json_object('why', 'refund_failed', 'amount', ${STILL_TO_SEND}, 'payment', p.razorpay_payment_id) AS facts,
-         r.updated_at AS since,
+         'refund_failed ' || ${LEFT_TO_SEND} || ' ' || p.razorpay_payment_id AS detail,
+         json_object('why', 'refund_failed', 'amount', ${LEFT_TO_SEND}, 'payment', p.razorpay_payment_id) AS facts,
+         (SELECT at FROM (${OWED_RUNS}) ORDER BY run DESC, at DESC LIMIT 1) AS since,
          NULL AS due_by, '' AS episode
-    FROM refunds r JOIN payments p ON p.id = r.payment_id
-    JOIN people pe ON pe.id = p.person_id
-   WHERE r.status = 'failed' AND ${SENT_SINCE} = 0 AND ${STILL_TO_SEND} > 0`;
+    FROM payments p JOIN people pe ON pe.id = p.person_id
+   WHERE p.id IN (SELECT payment_id FROM refunds WHERE status = 'failed') AND ${LEFT_TO_SEND} > 0`;
 
 /**
  * And a one visit's fit paid for in the app before it started, then booked for another day instead
