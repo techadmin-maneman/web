@@ -1,4 +1,4 @@
--- Migration number: 0305
+-- Migration number: 0307
 -- contract: docs/decisions/0165-suppliers.md
 -- A supplier item's price and lead time may wait to be filled in: each column is swapped in place for a nullable one.
 -- A purchase order names the place it is delivered to, and each hub and stockroom its delivery address.
