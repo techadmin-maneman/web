@@ -32382,6 +32382,8 @@ export interface paths {
                 query?: {
                     /** @description One supplier's alone, by its id; every supplier's, left out. */
                     supplier?: string;
+                    /** @description One alone, by its id, however long ago it was settled. */
+                    id?: string;
                 };
                 header?: never;
                 path?: never;
@@ -33265,6 +33267,8 @@ export interface paths {
                 query?: {
                     /** @description One supplier's alone, by its id; every supplier's, left out. */
                     supplier?: string;
+                    /** @description One alone, by its id, however long ago it was settled. */
+                    id?: string;
                 };
                 header?: never;
                 path?: never;
@@ -43667,7 +43671,7 @@ export interface components {
                 /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
-            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was. */
+            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was; none with its address. */
             other_places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;
@@ -43839,7 +43843,7 @@ export interface components {
             }[];
             /** @description Whether older ones of the days asked are left out. */
             more: boolean;
-            /** @description The places these movements name that Stock's own places and other_places may not hold. */
+            /** @description The places these movements name that Stock's own places and other_places may not hold; none with its address. */
             other_places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;
@@ -43893,7 +43897,7 @@ export interface components {
                 /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
-            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was. */
+            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was; none with its address. */
             other_places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;

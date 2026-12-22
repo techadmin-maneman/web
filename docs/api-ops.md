@@ -82625,7 +82625,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was."
+      "description": "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was; none with its address."
     },
     "holdings": {
       "type": "array",
@@ -83404,7 +83404,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The places these movements name that Stock's own places and other_places may not hold."
+      "description": "The places these movements name that Stock's own places and other_places may not hold; none with its address."
     }
   },
   "required": [
@@ -83677,7 +83677,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was."
+      "description": "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was; none with its address."
     },
     "holdings": {
       "type": "array",

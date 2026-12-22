@@ -25,6 +25,7 @@ import type { Only } from "../../domain/purchasing/purchase-orders.ts";
 import { CLAIM_IN_BOOKS } from "../../domain/books/in-books.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { SUPPLIER_BOUNDS } from "../../policy/suppliers.ts";
 import { Note, OnlyAsked, orderPath, written } from "./purchasing.ts";
 
 const ClaimSchema = z.object({
@@ -159,7 +160,7 @@ const decideRoute = opsRoute({
         z
           .object({
             outcome: z.enum(["credit", "replacement", "rejected"]),
-            credit_amount: z.number().int().min(1).max(10_000_000_000).nullable().openapi({
+            credit_amount: z.number().int().min(1).max(SUPPLIER_BOUNDS.claimCredit).nullable().openapi({
               description: "The credit, in the claim's currency's smallest unit; given for a credit, and only then.",
             }),
             note: Note.nullable(),

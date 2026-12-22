@@ -22,6 +22,10 @@ export const SUPPLIER_BOUNDS = {
   minimumOrder: 100_000,
   /** One SKU's price, in the currency's smallest unit. */
   unitPrice: 100_000_000,
+  /** Items put on a supplier's list at once. */
+  itemsAtOnce: 200,
+  /** The credit one claim is settled for, in the currency's smallest unit. */
+  claimCredit: 10_000_000_000,
 } as const;
 
 /** What says whether a supplier charges GST. */
