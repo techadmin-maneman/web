@@ -2,7 +2,7 @@
 
 import { inSkus, type Sku } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { STOCK_VIEW_NAMES } from "./shell.ts";
 
 /**
@@ -67,7 +67,7 @@ export const stock = {
   items: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "item" : "items"}`),
   /** "2 out · 1 low": how an item stands over its places, or a place over its items. */
   standing: (states: readonly { readonly word: string; readonly count: number }[]) =>
-    keptWhole(states.map(({ word, count }) => `${String(count)} ${word.toLowerCase()}`).join(" · ")),
+    dotted(...states.map(({ word, count }) => `${String(count)} ${word.toLowerCase()}`.replaceAll(" ", "\u00a0"))),
   /** "Reorder at 5 bottles": the level a place is low at, beneath how it stands. */
   reorderAt: (amount: string) => keptWhole(`Reorder at ${amount}`),
   /** More than the place's level, as the redesign's On hand writes it. */

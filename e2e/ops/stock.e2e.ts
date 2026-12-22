@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, changedBy, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, CONSUMABLES, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
 import {
   CLIPPER,
   heldRow,
@@ -93,6 +93,25 @@ test("holds an amount in SKUs and its loose unit inside its column on a narrow s
   const cell = heldRow(page, WAREHOUSE).getByRole("cell").first();
   await expect(cell).toContainText("14 bottles + 50 ml");
   expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth), "spills").toBe(0);
+});
+
+test("keeps a value in crores inside its column, at a laptop's widths and a tablet's", async ({ page }) => {
+  const consumables = CONSUMABLES.consumables.map((each) => ({ ...each, sku_cost: 650_000 }));
+  const holdings = STOCK.holdings.map((each) => ({ ...each, quantity: 12_500 }));
+  await open(page, {
+    "GET /api/stock": json({ ...STOCK, holdings }),
+    "GET /api/consumables": json({ ...CONSUMABLES, consumables }),
+  });
+  await expect(onHand(page).getByRole("row").last()).toContainText(/\d,\d\d,\d\d,\d{3}/);
+  await expectTableFits(page, onHand(page).getByRole("table"), { to: 700, inset: true });
+});
+
+test("tells two technicians of one name apart in the Place list", async ({ page }) => {
+  const namesake = { ...STOCK.places[1], id: "e2e00000-0000-4000-8000-0000000000bb", city: "Delhi" };
+  await open(page, { "GET /api/stock": json({ ...STOCK, places: [...STOCK.places, namesake] }) });
+  const place = page.getByRole("search", { name: stock.narrow }).getByLabel(stock.place);
+  await place.selectOption(stock.inCity("Imran Qureshi", "Gurgaon"));
+  await expect(heldRow(page, "Tape strips").getByRole("cell").nth(0)).toContainText("3 strips");
 });
 
 // A kit with none left read Low.

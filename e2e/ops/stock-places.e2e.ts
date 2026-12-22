@@ -7,6 +7,7 @@ import { CLOSE } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { changedBy, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { open, ROOM, showView, withRoom } from "./stock-fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
@@ -38,6 +39,11 @@ test("says how each place stands, what it holds and when it was last counted", a
   await expect(imran.nth(3)).toContainText(stock.standing([{ word: stock.low, count: 1 }]));
   await expect(imran.last()).toHaveText(stock.neverCounted);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps each place's words inside their columns on a narrow laptop", async ({ page }) => {
+  const places = await openPlaces(page, { "GET /api/stock": json(withRoom) });
+  await expectTableFits(page, places.getByRole("table").first(), { to: 1024, inset: true });
 });
 
 test("folds the closed places beneath those in use, how many in the fold's head", async ({ page }) => {

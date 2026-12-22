@@ -6,7 +6,7 @@
 }
 
 .kind {
-  width: 14%;
+  width: 12%;
 }
 
 .area {
@@ -14,15 +14,15 @@
 }
 
 .held {
-  width: 10%;
+  width: 12%;
 }
 
 .status {
-  width: 21%;
+  width: 19%;
 }
 
 .counted {
-  width: 14%;
+  width: 16%;
 }
 
 /* A place's states side by side, or one beneath another where the column is narrow. */

@@ -125,9 +125,9 @@ const countedOn = (stock: Stock, at: string): string => listDate(indiaDate(at), 
 
 const statusWord = ({ state, enough }: Kept): string => state?.word ?? (enough ? copy.enough : "");
 
-const NARROWS: readonly Column<Kept>[] = [
+const narrowsOf = ({ stock }: View): readonly Column<Kept>[] => [
   { label: copy.consumable, choice: ({ item }) => item.name },
-  { label: copy.place, choice: ({ place }) => place.name },
+  { label: copy.place, choice: ({ place }) => placeName(stock, place.id) },
   { label: copy.columns.status, choice: statusWord },
 ];
 
@@ -420,8 +420,8 @@ const noItems = (
 );
 
 function OnHandTable({ kept, view }: { readonly kept: readonly Kept[]; readonly view: View }) {
-  const narrowed = useTableView(kept, NARROWS, {
-    search: ({ item, place }) => `${item.name} ${place.name}`,
+  const narrowed = useTableView(kept, narrowsOf(view), {
+    search: ({ item, place }) => `${item.name} ${placeName(view.stock, place.id)}`,
   });
   const table = useTableView(groupsOf(narrowed.matched, view.by), columnsOf(view));
   const drawn = { view, table, opened: useOpened() };
