@@ -42,6 +42,13 @@ Left by PR 26's reviews:
 - Old words in two comments (`data-export.ts`, `content/clients.ts`), and `LotLabels.tsx` in `parity.md`, now `PrintLabels.tsx`.
 - Pictures of a hidden client's task in Snoozed, in Mine and in the opened "Custom fit to book".
 
+Added by the owner:
+
+- Four more Supply chain tasks (`made_to_order_ask`, `replacement_order`, `stock_at_risk`, `consumables_short`) name the client, and link to them, only for a
+  login that may see that client there (Clients & care, their city), as a custom order's tasks do (ADR 0174). Anyone else gets the order's, piece's or visit's
+  own number, wherever the task shows, is searched, counted or exported, and a replacement order's piece code does not lead to its client. It is hidden in the
+  server's answer, not only on the screen. Dispatch's tasks keep the name.
+
 Drawn first, for the owner's yes, where the look or the words change:
 
 - The app: a custom order's payment page is titled only "Payment"; a refund reads "Paid" until Razorpay confirms it.
@@ -64,6 +71,8 @@ Drawn first, for the owner's yes, where the look or the words change:
 1. PR 26's four questions, each with a suggestion. **Answer:** "go with your recommendations on these 4 questions"
 2. PR 26's next four, from its reviews: Try again on Home, loading lines in Log a call, a lead's question kept after a change of number (against the
    worker's suggestion), and no call on a lead's visit tasks. **Answer:** "GO with your recommendations"
+3. Should four more Supply chain tasks hide their client's name from staff who may not see clients, as a custom order's do? Suggested: yes, those four only.
+   **Answer:** "yes. Add it to PR 27"
 
 ## Open
 
