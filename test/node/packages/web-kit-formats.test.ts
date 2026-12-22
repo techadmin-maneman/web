@@ -36,6 +36,7 @@ import {
 import {
   amountsWhole,
   areaWhole,
+  codeWhole,
   dotsKept,
   dotted,
   dottedWhole,
@@ -413,6 +414,11 @@ describe("a line's values kept whole", () => {
     );
     expect(messageWhole("11:30 am–12 noon")).toBe(`11:30${NB}am–\u206012${NB}noon`);
     expect(messageWhole("No figure after it – as here")).toBe("No figure after it – as here");
+  });
+
+  it("keeps a code whole at its hyphens", () => {
+    expect(codeWhole("MM-ESS-0000001-B")).toBe("MM-\u2060ESS-\u20600000001-\u2060B");
+    expect(codeWhole("SOON")).toBe("SOON");
   });
 
   it("keeps a form's line whole in WhatsApp, its last word never alone, in English and in Hindi", () => {

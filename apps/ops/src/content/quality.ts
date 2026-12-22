@@ -3,7 +3,7 @@
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { amountOf, quantity } from "@maneman/web-kit/figures";
-import { dotted, formLine, keptWhole } from "@maneman/web-kit/kept-whole";
+import { codeWhole, dotted, formLine, keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const quality = {
   title: "Quality",
@@ -35,7 +35,7 @@ export const quality = {
   noLots: "No stock lots to recall yet.",
   lot: "Lot",
   /** "Essential 8x10 · BAD-0921" */
-  lotLabel: (name: string, lotCode: string) => keptWhole(`${name} · ${lotCode}`),
+  lotLabel: (name: string, lotCode: string) => keptWhole(`${name} · ${codeWhole(lotCode)}`),
   reason: "Reason",
   confirmRaise: "Recall it",
   raisedSaid: "Recalled. Its hair patches are blocked, and their wearers are due a replacement.",

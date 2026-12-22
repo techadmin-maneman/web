@@ -173,6 +173,31 @@ test("opens a recall from its row on a phone at once, reads it there, and says t
   await expect(row).toBeFocused();
 });
 
+test("keeps a recall's lot code on one line of its drawer's title", async ({ page }) => {
+  const lot = { name: "Essential 8×10", lot_code: "ESS-2611" };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, {
+    "GET /api/recalls": json({ ...BOOK, recalls: [{ ...RECALL, ...lot }] }),
+    "GET /api/recalls/{id}": json({ ...DETAIL, ...lot }),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  await show(page, copy.recalls);
+  await page.getByRole("button", { name: copy.view(copy.number(1)) }).click();
+  const title = page.getByRole("dialog").getByRole("heading", { name: /2611/ });
+  const lines = await title.evaluate((heading) => {
+    const range = document.createRange();
+    const words = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT).nextNode();
+    const at = words?.textContent?.indexOf("ESS-") ?? -1;
+    if (words === null || at < 0) return null;
+    range.selectNodeContents(words);
+    range.setStart(words, at);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines).toBe(1);
+});
+
 test("says why a recall could not be closed beneath its button, and once it is, in the list too", async ({ page }) => {
   let closed_at: string | null = null;
   let presses = 0;

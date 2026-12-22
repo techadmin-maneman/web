@@ -2,7 +2,7 @@
 // all be used before it expires at its place's pace, valued at its landed cost, with what to do about it, and done
 // from its row: moved or written off in Stock's own drawer.
 
-import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { codeWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -124,7 +124,7 @@ function PhoneList({ view, actsAt, onAct }: Drawn) {
           const [act] = lot.suggestion === "write_off" ? acts.toReversed() : acts;
           return {
             key: rowOf(lot),
-            title: dotted(keptWhole(dotsKept(lot.name)), lot.lot_code),
+            title: dotted(keptWhole(dotsKept(lot.name)), codeWhole(lot.lot_code)),
             meta: dotted(lot.place, plainDate(lot.expires_on), todo(lot)),
             end: roundRupees(lot.value),
             chevron: act !== undefined,

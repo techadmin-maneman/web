@@ -5,7 +5,7 @@
 import { failureRatePercent } from "@rules/policy/stock-quality.ts";
 import type { Success } from "@maneman/web-kit/api";
 import { sumOf } from "@maneman/web-kit/figures";
-import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
+import { codeWhole, dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
 import { Badge } from "@maneman/ui/Badge";
 import { Panel } from "@maneman/ui/Panel";
 import { Field, Select } from "@maneman/ui/Field";
@@ -117,7 +117,7 @@ function GroupTable({ rates, way }: { rates: Rates; way: Way }) {
           label={copy.failures}
           row={(group) => ({
             key: group.name,
-            title: dotsKept(keptWhole(group.name)),
+            title: codeWhole(dotsKept(keptWhole(group.name))),
             meta: copy.failedOf(group.failed, group.fitted),
             end: rateOf(group.rate_percent),
             endTone: isAbove(group, way, all.rate) ? "warning" : "plain",

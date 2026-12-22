@@ -22,6 +22,9 @@ export const keptWhole = (line: string): string =>
 /** As keptWhole, an amount in two units ("14 bottles + 60 ml") on one line too: for a row wide enough to hold one. */
 export const amountsWhole = (line: string): string => keptWhole(line).replace(/(\p{L}) \+ (?=\d)/gu, "$1\u00a0+\u00a0");
 
+/** A code as drawn ("ESS-2611"), its hyphens no place to break a line. */
+export const codeWhole = (code: string): string => code.replaceAll("-", "-\u2060");
+
 /** A drawn line as it leaves the page, for a search result or a shared link's card: its spaces plain again. */
 export const plainSpaces = (line: string): string => line.replaceAll(" ", " ");
 
