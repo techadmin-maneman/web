@@ -2,13 +2,12 @@
 // The guides' list, at /guides: each guide this build has a page for. The build adds the route only while there is one
 // (site/astro.config.ts), so with none approved production has no /guides at all.
 import LinkRows from "../components/LinkRows.astro";
-import { guidesPage } from "../content/guides.ts";
+import { guides, guidesPage } from "../content/guides.ts";
 import TextPage from "../layouts/TextPage.astro";
-import { ENVIRONMENT } from "../lib/build.ts";
-import { guidesFor } from "../lib/guides.ts";
+import { isShown } from "../lib/build.ts";
 import { breadcrumbs } from "../lib/structured-data.ts";
 
-const shown = guidesFor(ENVIRONMENT);
+const shown = guides.filter(isShown);
 const trail = [
   { name: guidesPage.home, path: "/" },
   { name: guidesPage.title, path: "/guides" },

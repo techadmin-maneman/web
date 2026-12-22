@@ -5,11 +5,10 @@
 // the range, the try-on and the home page's questions.
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { guidesPage, type Guide } from "../../content/guides.ts";
+import { guides, guidesPage, type Guide } from "../../content/guides.ts";
 import { range } from "../../content/site.ts";
 import TextPage from "../../layouts/TextPage.astro";
-import { ENVIRONMENT } from "../../lib/build.ts";
-import { guidesAfter, guidesFor } from "../../lib/guides.ts";
+import { isShown } from "../../lib/build.ts";
 import { breadcrumbs, faqPage, guideArticle } from "../../lib/structured-data.ts";
 import DesignPicture from "../../components/DesignPicture.astro";
 import LinkRows from "../../components/LinkRows.astro";
@@ -38,7 +37,7 @@ const anchorOf = (heading: string) =>
     .replace(/^-|-$/g, "");
 
 export function getStaticPaths() {
-  return guidesFor(ENVIRONMENT).map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+  return guides.filter(isShown).map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
 }
 
 interface Props {
@@ -46,7 +45,10 @@ interface Props {
 }
 
 const { guide } = Astro.props;
-const related = guidesAfter(ENVIRONMENT, guide.slug).slice(0, RELATED);
+const shown = guides.filter(isShown);
+const at = shown.indexOf(guide);
+// The guides after this one, coming round to the first, so each is linked from as many others.
+const related = [...shown.slice(at + 1), ...shown.slice(0, at)].slice(0, RELATED);
 const trail = [
   { name: guidesPage.home, path: "/" },
   { name: guidesPage.title, path: "/guides" },
@@ -132,9 +134,9 @@ const trail = [
           <figcaption class="caption">{section.picture.caption}</figcaption>
         </figure>
       )}
-      {guide.compare !== undefined && guide.compare.after === section.heading && (
+      {section.compare !== undefined && (
         <div class="compare">
-          <Compare label={guide.title} columns={guide.compare.columns} rows={guide.compare.rows} ours />
+          <Compare label={guide.title} columns={section.compare.columns} rows={section.compare.rows} ours />
         </div>
       )}
     </section>

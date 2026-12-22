@@ -64,13 +64,14 @@ const PAGES: Readonly<Record<string, string>> = {
 
 /**
  * Exports that hold no copy to change: structured details, the company as the law has it named, a city's other name,
- * and the staging-only placeholder tag.
+ * the staging-only placeholder tag, and llms.txt's words, which the build writes without the published ones.
  */
 const LOCKED_EXPORTS: ReadonlySet<string> = new Set([
   "contact/business",
   "contact/registered",
   "guides/cityOtherNames",
   "home/placeholderTag",
+  "pages/llmsWords",
 ]);
 
 /** Lines a console setting says, so the Words page lists none of them: the one visit's length (Settings › Booking). */

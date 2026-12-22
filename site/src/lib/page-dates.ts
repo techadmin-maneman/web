@@ -1,10 +1,10 @@
 // When each page's words last changed, for the sitemap. Only a page whose date is kept with its words has one: a search
 // engine stops trusting a date that moves with every build, and does without one happily.
 
+import { cityWords, guides } from "../content/guides.ts";
 import { legalPages } from "../content/site.ts";
 import { citySlug } from "./cities.ts";
-import type { SiteEnvironment } from "./environment.ts";
-import { cityWordsFor, guidesFor } from "./guides.ts";
+import { shownIn, type SiteEnvironment } from "./environment.ts";
 
 const LEGAL = [
   ["/privacy", legalPages.privacy],
@@ -22,17 +22,17 @@ function isoDay(written: string): string {
 
 /** Each dated page's day, by its path: the guides and their list, the legal pages, and a city with words of its own. */
 export function pageDates(environment: SiteEnvironment, cities: readonly string[]): ReadonlyMap<string, string> {
-  const guides = guidesFor(environment);
-  const newest = guides
+  const shown = guides.filter((guide) => shownIn(environment, guide));
+  const newest = shown
     .map((guide) => guide.updated)
     .sort()
     .at(-1);
   return new Map([
-    ...guides.map((guide) => [`/guides/${guide.slug}`, guide.updated] as const),
+    ...shown.map((guide) => [`/guides/${guide.slug}`, guide.updated] as const),
     ...(newest === undefined ? [] : [["/guides", newest] as const]),
     ...LEGAL.map(([path, page]) => [path, isoDay(page.version.date)] as const),
     ...cities.flatMap((city) => {
-      const own = cityWordsFor(environment, city);
+      const own = cityWords[city];
       return own === undefined ? [] : [[`/areas/${citySlug(city)}`, own.updated] as const];
     }),
   ]);

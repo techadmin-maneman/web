@@ -2,11 +2,9 @@
 
 import { expect, test } from "./support.ts";
 import * as guideCopy from "../site/src/content/guides.ts";
-import { cityWordsFor, guidesFor } from "../site/src/lib/guides.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 
-/** The guides as a build for anywhere but production shows them, drafts included. */
-const guides = guidesFor("staging");
+const { guides } = guideCopy;
 
 test("lists every guide, and each opens with its title, the way back and a way to book", async ({ page }) => {
   await page.goto("/guides");
@@ -21,8 +19,7 @@ test("lists every guide, and each opens with its title, the way back and a way t
   await expect(
     page.getByRole("main").getByRole("link", { name: guideCopy.guidesPage.title, exact: true }),
   ).toHaveAttribute("href", "/guides");
-  // A draft wears the tag, and an approved guide none.
-  await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(first.publish ? 0 : 1);
+  await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(0);
   for (const section of first.sections)
     await expect(page.getByRole("heading", { level: 2, name: section.heading })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: guideCopy.guidesPage.book })).toHaveAttribute(
@@ -72,14 +69,15 @@ for (const path of ["/guides", "/hair-patches"]) {
 }
 
 test("a guide answers in short, compares side by side, and opens one question at a time", async ({ page }) => {
-  const guide = guides.find((each) => each.compare !== undefined && each.questions !== undefined);
-  if (guide?.compare === undefined || guide.questions === undefined || guide.inShort === undefined)
+  const guide = guides.find((each) => each.sections.some((section) => section.compare !== undefined));
+  const compare = guide?.sections.find((section) => section.compare !== undefined)?.compare;
+  if (compare === undefined || guide?.questions === undefined || guide.inShort === undefined)
     throw new Error("no guide compares, asks and answers in short");
   await page.goto(`/guides/${guide.slug}`);
   await expect(
     page.getByRole("complementary", { name: guideCopy.guidesPage.inShort }).getByRole("listitem"),
   ).toHaveText([...guide.inShort]);
-  for (const row of guide.compare.rows)
+  for (const row of compare.rows)
     await expect(page.getByText(row.label, { exact: true }).filter({ visible: true })).toHaveCount(1);
   const [first, second] = guide.questions;
   if (first === undefined || second === undefined) throw new Error("a guide needs two questions");
@@ -176,7 +174,7 @@ test("each city has its full page, linked from /areas, its areas left for the Wo
   await page.goto("/areas");
   const city = "Gurgaon";
   const title = guideCopy.cityPage.title.replace("{city}", city);
-  const words = cityWordsFor("staging", city);
+  const words = guideCopy.cityWords[city];
   const cities = page.getByRole("navigation", { name: guideCopy.areasPage.cityPages });
   // Each row names its city, so the Worker leaves out one served nowhere (site/src/worker.ts, UnservedLeftOut).
   await expect(cities.locator("li:not([data-city])")).toHaveCount(0);

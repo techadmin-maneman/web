@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { SCRIPT_ORIGINS } from "../../../packages/web-kit/script-origins.ts";
+import { guides } from "../../../site/src/content/guides.ts";
 import { legalPages } from "../../../site/src/content/site.ts";
 import type { AnalyticsIds } from "../../../site/src/lib/analytics-ids.ts";
-import { guidesFor } from "../../../site/src/lib/guides.ts";
 import { pageDates } from "../../../site/src/lib/page-dates.ts";
 import {
   contentSecurityPolicy,
@@ -195,8 +195,13 @@ describe("the sitemap's dates", () => {
 
   it("are the guide's own, the newest guide's for their list, and a policy's version", () => {
     const dates = pageDates("production", ["Gurgaon"]);
-    for (const guide of guidesFor("production")) expect(dates.get(`/guides/${guide.slug}`)).toBe(guide.updated);
-    expect(dates.get("/guides")).toBe([...guidesFor("production").map((guide) => guide.updated)].sort().at(-1));
+    for (const guide of guides) expect(dates.get(`/guides/${guide.slug}`)).toBe(guide.updated);
+    expect(dates.get("/guides")).toBe(
+      guides
+        .map((guide) => guide.updated)
+        .sort()
+        .at(-1),
+    );
     const { date } = legalPages.aftercare.version;
     expect(new Date(`${dates.get("/aftercare") ?? ""}T00:00:00Z`)).toEqual(new Date(`${date} UTC`));
   });
