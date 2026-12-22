@@ -11,8 +11,8 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { madeLabel, ownLabelsBack } from "../../../src/domain/inventory/made-labels.ts";
 import { aPerson } from "../fixtures/index.ts";
-import { markDatabase, NOW, request } from "../helpers.ts";
-import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
+import { markDatabase, NOW } from "../helpers.ts";
+import { IMRAN, JOB, PERSON, piecesHeld, working, type Working } from "../job-fixtures.ts";
 
 let job: Working;
 let code: string;
@@ -34,9 +34,7 @@ async function added(grey: number): Promise<string> {
 async function inTheKit(of: string, lot: Record<string, string>, quantity = 2): Promise<string[]> {
   await job.opsPost("/api/stock/deliveries", { consumable_code: of, quantity, ...lot });
   await job.opsPost("/api/stock/transfers", { consumable_code: of, quantity, from: "central", to: IMRAN });
-  const { units } = await (
-    await request(job.ops, `/api/stock/units?consumable_code=${of}&place_id=${IMRAN}`)
-  ).json<{ units: { code: string }[] }>();
+  const { units } = await piecesHeld(job.ops, IMRAN, of);
   return units.map((unit) => unit.code).sort();
 }
 

@@ -7,9 +7,9 @@ import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { auditStatement } from "../../domain/platform/audit.ts";
+import { heldPieces } from "../../domain/inventory/held-pieces.ts";
 import { historyWithin, isPlaceWithin, placesWithin } from "../../domain/inventory/stock-places.ts";
 import {
-  heldUnits,
   labelledAs,
   labelHeld,
   lotLabel,
@@ -29,10 +29,9 @@ import { refusal, type Refusal } from "../../lib/refusal.ts";
 
 const Code = z.string().min(1).max(64);
 
-const UnitsSchema = z
+const PiecesSchema = z
   .object({
     consumable_code: z.string(),
-    place_id: PlaceId,
     units: z
       .array(
         z
@@ -46,12 +45,19 @@ const UnitsSchema = z
       )
       .openapi({ description: "The units the place holds, the latest labelled first." }),
     unlabelled: z.number().int().openapi({ description: "Pieces the place holds that were never labelled." }),
+  })
+  .strict();
+
+const UnitsSchema = z
+  .object({
+    place_id: PlaceId,
+    items: z.array(PiecesSchema).openapi({ description: "Each hair system and tool the place holds." }),
     max_labelled: z.number().int().openapi({ description: "The most pieces one labelling labels." }),
   })
   .strict()
   .openapi("StockUnits");
 
-const UNITS = { description: "The units a place holds of a hair system or a tool", ...json(UnitsSchema) };
+const UNITS = { description: "The units a place holds of each hair system and tool", ...json(UnitsSchema) };
 
 const REFUSED = errorResponse(
   "invalid_request: fields names consumable_code for a stock code that is neither a hair system nor a tool",
@@ -62,9 +68,9 @@ const ELSEWHERE = errorResponse("not_found: a place outside the caller's cities"
 const unitsRoute = opsRoute({
   method: "get",
   path: "/api/stock/units",
-  summary: "The units a place holds of a hair system or a tool, and how many pieces it holds unlabelled",
-  request: { query: z.object({ consumable_code: Code, place_id: PlaceId }) },
-  responses: { 200: UNITS, 400: REFUSED, 404: ELSEWHERE },
+  summary: "The units a place holds of each hair system and tool, and how many pieces it holds unlabelled",
+  request: { query: z.object({ place_id: PlaceId }) },
+  responses: { 200: UNITS, 404: ELSEWHERE },
 });
 
 const labelRoute = opsRoute({
@@ -152,39 +158,43 @@ const unitRoute = opsRoute({
   },
 });
 
+const reaches = async (c: Context<AppEnv>, place: string): Promise<boolean> =>
+  isPlaceWithin(await placesWithin(c.env.DB, await routeReach(c)), place);
+
 /** The fields refused: a stock code whose pieces take no label, or a place out of reach. Else what they are labelled as. */
 async function labelledAt(
   c: Context<AppEnv>,
   code: string,
   place: string,
 ): Promise<{ readonly ok: true; readonly product: string } | Refusal<"not_found" | "invalid_request">> {
-  if (!isPlaceWithin(await placesWithin(c.env.DB, await routeReach(c)), place)) return refusal("not_found");
+  if (!(await reaches(c, place))) return refusal("not_found");
   const product = await labelledAs(c.env.DB, code);
   return product === null ? refusal("invalid_request", ["consumable_code"]) : { ok: true, product };
 }
 
-async function unitsAnswer(c: Context<AppEnv>, code: string, place: string) {
-  const held = await heldUnits(c.env.DB, code, place);
+async function unitsAnswer(c: Context<AppEnv>, place: string) {
+  const held = await heldPieces(c.env.DB, place);
   return {
-    consumable_code: code,
     place_id: place,
-    units: held.units.map((unit) => ({
-      code: unit.code,
-      lot_code: unit.lotCode,
-      expires_on: unit.expiresOn,
-      labelled_at: unit.labelledAt,
+    items: held.map((item) => ({
+      consumable_code: item.code,
+      units: item.units.map((unit) => ({
+        code: unit.code,
+        lot_code: unit.lotCode,
+        expires_on: unit.expiresOn,
+        labelled_at: unit.labelledAt,
+      })),
+      unlabelled: item.unlabelled,
     })),
-    unlabelled: held.unlabelled,
     max_labelled: MAX_LABELLED,
   };
 }
 
 export function registerOpsStockUnits(app: App): void {
   app.openapi(unitsRoute, async (c) => {
-    const query = c.req.valid("query");
-    const found = await labelledAt(c, query.consumable_code, query.place_id);
-    if (!found.ok) return refuse(c, found.code, found.fields);
-    return c.json(await unitsAnswer(c, query.consumable_code, query.place_id), 200);
+    const { place_id: place } = c.req.valid("query");
+    if (!(await reaches(c, place))) return refuse(c, "not_found");
+    return c.json(await unitsAnswer(c, place), 200);
   });
 
   app.openapi(labelRoute, async (c) => {
@@ -210,7 +220,7 @@ export function registerOpsStockUnits(app: App): void {
       { at: now.toISOString(), actor: actorOf(c).id },
       audit,
     );
-    return c.json(await unitsAnswer(c, body.consumable_code, body.place_id), 200);
+    return c.json(await unitsAnswer(c, body.place_id), 200);
   });
 
   app.openapi(unitRoute, async (c) => {

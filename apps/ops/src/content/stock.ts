@@ -1,8 +1,8 @@
 // Stock: what each place holds, and a delivery, transfer, count or write-off recorded.
 
-import { amountOf, inSkus, type Sku } from "@maneman/web-kit/figures";
+import { inSkus, type Sku } from "@maneman/web-kit/figures";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { STOCK_VIEW_NAMES } from "./shell.ts";
 
 /**
@@ -38,24 +38,11 @@ export const stock = {
     kitsNamed: (first: string, more: number) =>
       keptWhole(more === 0 ? first : `${first.split(/\s+/)[0] ?? first} and ${String(more)} more`),
   },
-  /** A place's items narrowed: every one, those low or out, or those with a lot expiring soon; and found by name. */
-  narrow: {
-    label: "Narrow the items",
-    all: "All items",
-    short: "Low or out",
-    expiring: "Expiring soon",
-    find: "Find an item",
-    none: "No item matches.",
-  },
-  totalsBy: "Whose stock",
-  /** With a handful of places, every one side by side. */
-  allPlaces: "Every place, side by side",
-  byZone: "Totals by zone",
-  byCity: "Totals by city",
+  /** On hand's two views: a row an item, opening to the places that keep it, or a row a place, to its items. */
+  show: { label: "Show", item: "By item", place: "By place" },
+  narrow: "Narrow what’s on hand",
   /** "14 bottles + 60 ml": what a place holds, in SKUs. */
   held: (quantity: number, item: Sku) => inSkus(quantity, item),
-  /** "100 ml": the level it is low at, in its unit. */
-  level: (quantity: number, unit: string) => amountOf(quantity, unit),
   /** "1 reserved": of a place's pieces, those kept for a client's custom order (never another client's fit). */
   reserved: (pieces: number) => keptWhole(`${String(pieces)} reserved`),
   /** At or under the item's level for that kind of place. */
@@ -66,21 +53,31 @@ export const stock = {
   belowZero: "Below zero",
   none: "No consumables yet. Add them in",
   retired: "retired",
-  /** One place's columns: what it holds and its state, the soonest of its lots to expire, and when last counted. */
   columns: {
     held: "On hand",
-    reorderAt: "Reorder at",
+    onItsWay: "On its way",
     status: "Status",
     expires: "Soonest expiry",
     counted: "Last counted",
+    value: "Value",
   },
+  /** "+5 bottles": what is on its way, beside what is held. */
+  coming: (amount: string) => keptWhole(`+${amount}`),
+  /** "6 items": those a place holds, or that are on their way to it. */
+  items: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "item" : "items"}`),
+  /** "2 out · 1 low": how an item stands over its places, or a place over its items. */
+  standing: (states: readonly { readonly word: string; readonly count: number }[]) =>
+    dotted(...states.map(({ word, count }) => `${String(count)} ${word.toLowerCase()}`.replaceAll(" ", "\u00a0"))),
+  /** "Reorder at 5 bottles": the level a place is low at, beneath how it stands. */
+  reorderAt: (amount: string) => keptWhole(`Reorder at ${amount}`),
   /** More than the place's level, as the redesign's On hand writes it. */
   enough: "Enough",
   neverCounted: "Not yet",
   /** A phone's row, where the columns' names are not there to say what each date is. */
   phone: {
-    reorderAt: (amount: string) => keptWhole(`Reorder at ${amount}`),
+    onItsWay: (amount: string) => keptWhole(`${amount} on its way`),
     expires: (date: string) => keptWhole(`Expires ${date}`),
+    expired: (date: string) => keptWhole(`Expired ${date}`),
     counted: (date: string) => keptWhole(`Counted ${date}`),
     notCounted: "Not counted yet",
   },
@@ -116,6 +113,8 @@ export const stock = {
     soonest: "Soonest to expire",
     /** "SV-2611 · expires 30 Nov" */
     lotLine: (lot: string, expires: string | null) => keptWhole(expires === null ? lot : `${lot} · expires ${expires}`),
+    /** More typed than the lot chosen has there: "Lot SV-2611 has 1 bottle + 50 ml left." */
+    overLot: (lot: string, left: string) => keptWhole(`Lot ${lot} has ${left} left.`),
     check: "Review",
   },
   confirm: {
@@ -226,9 +225,10 @@ export const stock = {
     to: "From and to must be different places.",
     place_id: changed("Unknown place."),
     lot_id: changed("That lot isn’t held there."),
-    units: "A label scanned isn’t held there. Check the items.",
+    units: "A label scanned isn’t held there, or is of another lot. Check the items.",
     quantity: "One delivery labels at most 500 items.",
     held: "More than that place holds. Check the quantity.",
+    lot: "More than is left of that lot. Check the quantity.",
     note: "Say what happened, in up to 200 characters.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,

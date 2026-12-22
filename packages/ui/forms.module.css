@@ -15,13 +15,6 @@
     max-width: var(--screen-max);
   }
 
-  .link {
-    color: var(--ui-text);
-    text-decoration: underline;
-    text-decoration-color: var(--ui-line);
-    text-underline-offset: var(--sp-4);
-  }
-
   /* ---- One rule ------------------------------------------------------------ */
 
   /* Ruled rows, as a table's: a list of them carries data-table, so a panel it ends runs to its last rule. */

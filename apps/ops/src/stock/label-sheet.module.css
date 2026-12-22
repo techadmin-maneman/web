@@ -1,4 +1,4 @@
-/* What ./LabelSheet.tsx alone draws; what it shares is in ./labels.module.css. */ /*
+/*
  * Labels for the warehouse's thermal printer, 50 by 25 mm, one to a page: the QR code beside the label, the item and
  * its lot. The sheet never shows on screen; while it prints, nothing else on the page does. A label is measured in
  * millimetres and its words in points, as the printer's stock is.
@@ -10,6 +10,15 @@
   .sheet {
     display: block;
   }
+
+  :global(body:has(> #label-sheet) > :not(#label-sheet)) {
+    display: none;
+  }
+}
+
+@page label {
+  size: 50mm 25mm;
+  margin: 0;
 }
 
 .label {
@@ -60,4 +69,27 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* A label on screen before it prints: its own shape at twice its size, narrower where its drawer is. */
+.preview {
+  --local-label-code: var(--fs-14);
+  --local-label-text: var(--fs-13);
+  --local-label-line-gap: 1mm;
+  --local-label-qr: 100%;
+  --local-label-pad: 3mm;
+  --local-label-width: 100mm;
+  box-sizing: border-box;
+  inline-size: var(--local-label-width);
+  max-inline-size: 100%;
+  aspect-ratio: 2 / 1;
+  padding: var(--local-label-pad);
+  display: grid;
+  grid-template-columns: 44% minmax(0, 1fr);
+  gap: var(--local-label-pad);
+  align-items: center;
+  border: var(--hairline) solid var(--ui-line);
+  border-radius: var(--ui-radius-box);
+  color: var(--ink);
+  background: var(--white);
 }

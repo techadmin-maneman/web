@@ -8,6 +8,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, CONSUMABLES, IMRAN, json, STOCK, type Answers, type OpsReply } from "./fixtures.ts";
 import { ROUTE_NEEDS } from "../../src/policy/console-routes.ts";
 import { roundRupees } from "../../packages/web-kit/money.ts";
+import { heldRow, onHand } from "./stock-fixtures.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { shell } from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
@@ -78,29 +79,11 @@ test("names the first kit short and how many more, on one line", async ({ page }
   await expect(tile(page, words.kitsShort)).toContainText(words.kitsNamed("Imran Qureshi", 1));
 });
 
-test("counts the items to reorder where the table looks: the warehouse's, then any place's", async ({ page }) => {
+test("counts the items to reorder at any place, the value over the table's own total", async ({ page }) => {
   await open(page);
-  await expect(tile(page, words.reorder).getByText("1", { exact: true })).toBeVisible();
-  await page.getByLabel(stock.totalsBy).selectOption("place:");
   await expect(tile(page, words.reorder).getByText("2", { exact: true })).toBeVisible();
-});
-
-test("reads each item's reorder level for the kind of place, and Enough above it", async ({ page }) => {
-  await open(page);
-  const table = page.getByRole("region", { name: stock.onHand });
-  const cell = (name: string, column: number) =>
-    table
-      .getByRole("row")
-      .filter({ has: page.getByRole("rowheader", { name }) })
-      .getByRole("cell")
-      .nth(column);
-  await expect(cell("Tape strips", 1)).toHaveText(stock.level(50, "strip"));
-  await expect(cell("Tape strips", 2)).toHaveText(stock.enough);
-  await expect(cell("Solvent", 1)).toHaveText("—None");
-  await page.getByLabel(stock.totalsBy).selectOption(`place:${IMRAN}`);
-  await expect(cell("Tape strips", 1)).toHaveText(stock.level(5, "strip"));
-  await expect(cell("Solvent", 1)).toHaveText(stock.level(50, "ml"));
-  await expect(cell("Solvent", 2)).toHaveText(stock.enough);
+  const total = heldRow(page, "Total").getByRole("cell").last();
+  await expect(tile(page, words.value)).toContainText((await total.textContent()) ?? "none");
 });
 
 test("shows the stock's value to nobody who may not read unit costs, and reads none for them", async ({ page }) => {
@@ -111,12 +94,14 @@ test("shows the stock's value to nobody who may not read unit costs, and reads n
   await open(page, { "GET /api/whoami": NO_COSTS });
   await expect(tile(page, words.reorder)).toBeVisible();
   await expect(page.getByText(words.value, { exact: true })).toHaveCount(0);
+  await expect(onHand(page).getByRole("columnheader", { name: stock.columns.value })).toHaveCount(0);
   expect(asked).toEqual([]);
 });
 
 test("says where the costs did not load, rather than waiting on them", async ({ page }) => {
   await open(page, { "GET /api/consumables": (route) => route.abort() });
   await expect(tile(page, words.value)).toContainText(words.unread);
+  await expect(heldRow(page, "Tape strips").getByRole("cell").last()).toHaveText("—None");
 });
 
 test("says where the weeks ahead did not load, rather than waiting on the kits short", async ({ page }) => {

@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CountsScreen } from "../../apps/ops/src/counts/CountsScreen.tsx";
+import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
@@ -123,6 +124,7 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
 });
 
@@ -133,13 +135,15 @@ async function show() {
   await settle();
 }
 
+const radio = (words: string) =>
+  [...document.body.querySelectorAll('[role="radio"]')].find((each) => each.textContent.startsWith(words));
+
 const opener = (place: string, act: string = copy.act.open) =>
   document.body.querySelector(`button[aria-label="${act} · ${copy.heading(place, copy.classItems.weekly)}"]`);
 
 describe("the Counts page", () => {
   it("counts a task blind, then counts again what differed", async () => {
     await show();
-    expect(document.body.textContent).toContain(copy.states.sign_off);
     await press(opener("Imran Qureshi"));
     expect(document.body.textContent).toContain(copy.countNote);
     expect(document.body.textContent).not.toContain("held");
@@ -147,14 +151,14 @@ describe("the Counts page", () => {
       { task: { ...KIT, state: "recount" }, items: [{ ...PIECE, state: "recount" }] },
       { task: { ...KIT, state: "done" }, items: [{ ...PIECE, state: "settled" }] },
     ];
-    type(labelled(copy.counted(PIECE.name)), "1");
+    type(labelled(copy.inSkus(PIECE)), "1");
     await press(button(copy.saveCount));
     expect(posted[0]).toEqual({
       path: "/api/count-tasks/ct-1/counts",
       body: { lines: [{ consumable_code: "hs-1", counted: 1 }] },
     });
     expect(document.body.textContent).toContain(copy.countSaid(1));
-    type(labelled(copy.counted(PIECE.name)), "1");
+    type(labelled(copy.inSkus(PIECE)), "1");
     await press(button(copy.saveRecount));
     expect(posted[1]?.path).toBe("/api/count-tasks/ct-1/recounts");
     expect(document.body.textContent).toContain(copy.done);
@@ -162,8 +166,10 @@ describe("the Counts page", () => {
 
   it("signs off a difference with why, beside what the ledger held, and changes an item’s class", async () => {
     await show();
+    await press(radio(copy.chips.sign_off));
     await press(opener("Delhi stockroom", copy.act.sign_off));
-    expect(document.body.textContent).toContain(copy.differencesColumns[1]);
+    expect(document.body.textContent).toContain(copy.differencesColumns.difference);
+    expect(document.body.textContent).toContain(copy.signed(-1, "1 piece"));
     answers = [{ task: { ...ROOM, state: "done" }, items: [{ ...PIECE, state: "settled" }] }];
     type(labelled(copy.why), "One piece not found");
     await press(button(copy.signOff));
@@ -171,10 +177,11 @@ describe("the Counts page", () => {
     expect(document.body.textContent).toContain(copy.signedSaid);
 
     answers = [{ ...BOOK, classes: [{ ...BOOK.classes[0], count_class: "monthly", set: true }, BOOK.classes[1]] }];
-    // The classes are read beside the counts, and set in the drawer Change opens.
-    await press(button(copy.change));
-    type(document.body.querySelector<HTMLSelectElement>(`select[id="${labelled("Solvent")?.id ?? ""}"]`), "monthly");
-    await settle();
+    await press(radio(copy.classesTitle));
+    await press(document.body.querySelector(`button[aria-label="${EDITING.change} Solvent"]`));
+    const chosen = labelled(copy.countClass)?.id ?? "";
+    type(document.body.querySelector<HTMLSelectElement>(`select[id="${chosen}"]`), "monthly");
+    await press(button(EDITING.save));
     expect(posted[1]).toEqual({ path: "/api/consumables/solvent/count-class", body: { count_class: "monthly" } });
     expect(document.body.textContent).toContain(copy.classSaid);
   });

@@ -1,0 +1,135 @@
+/* On hand's columns, the same whichever rows are open and in both views (Table's `fixed`). */
+.name {
+  width: 28%;
+}
+
+.held {
+  width: 13%;
+}
+
+.coming {
+  width: 11%;
+}
+
+.status {
+  width: 13%;
+}
+
+.expires {
+  width: 13%;
+}
+
+.counted {
+  width: 9%;
+}
+
+.value {
+  width: 13%;
+}
+
+@container table (width < 69rem) {
+  .name {
+    width: 21%;
+  }
+
+  .held {
+    width: 14%;
+  }
+
+  .coming {
+    width: 10%;
+  }
+
+  .status {
+    width: 15%;
+  }
+
+  .expires {
+    width: 13%;
+  }
+
+  .counted {
+    width: 11%;
+  }
+
+  .value {
+    width: 16%;
+  }
+}
+
+/* When it was last counted is beneath a row's name from here (Table's `givesWay`), its room the others'. */
+@container table (width < 54rem) {
+  .name {
+    width: 24%;
+  }
+
+  .held {
+    width: 16%;
+  }
+
+  .coming {
+    width: 12%;
+  }
+
+  .status {
+    width: 16%;
+  }
+
+  .expires {
+    width: 14%;
+  }
+
+  .value {
+    width: 18%;
+  }
+}
+
+/* What is on its way is beneath what is held from here. */
+@container table (width < 50rem) {
+  .name {
+    width: 22%;
+  }
+
+  .held {
+    width: 20%;
+  }
+
+  .status {
+    width: 18%;
+  }
+
+  .expires {
+    width: 18%;
+  }
+
+  .value {
+    width: 22%;
+  }
+}
+
+/* When it soonest expires is beneath what is held from here. */
+@container table (width < 40rem) {
+  .name {
+    width: 27%;
+  }
+
+  .held {
+    width: 26%;
+  }
+
+  .status {
+    width: 21%;
+  }
+
+  .value {
+    width: 26%;
+  }
+}
+
+/* A date with its state after it, or beneath it where the column is narrow. */
+.dated {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+}

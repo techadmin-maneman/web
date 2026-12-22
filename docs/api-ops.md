@@ -39217,7 +39217,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity
+**400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
 ```json
 {
@@ -39310,7 +39310,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity
+**400**: invalid_request: fields names consumable_code, from, or to for the place it came from, or a place not in the caller's cities, lot_id for a lot the place holds none of, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
 ```json
 {
@@ -39439,7 +39439,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity
+**400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
 ```json
 {
@@ -39568,7 +39568,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, or units for a label the place does not hold or a count other than the quantity
+**400**: invalid_request: fields names consumable_code for one nobody added, place_id for no place or one not in the caller's cities, lot_id for a lot the place holds none of, quantity for more pieces of a hair system than one delivery labels, quantity.held for more than the place holds, quantity.lot for more than it holds of the lot named, or units for a label the place does not hold, one of another lot, or a count other than the quantity
 
 ```json
 {
@@ -40500,9 +40500,9 @@ What the next four weeks' visits will use, by city, beside what each city holds
 
 ### GET /api/stock/units
 
-The units a place holds of a hair system or a tool, and how many pieces it holds unlabelled
+The units a place holds of each hair system and tool, and how many pieces it holds unlabelled
 
-**200**: The units a place holds of a hair system or a tool
+**200**: The units a place holds of each hair system and tool
 
 ```json
 {
@@ -40510,7 +40510,7 @@ The units a place holds of a hair system or a tool, and how many pieces it holds
 }
 ```
 
-**400**: invalid_request: fields names consumable_code for a stock code that is neither a hair system nor a tool
+**400**: invalid_request
 
 ```json
 {
@@ -40631,7 +40631,7 @@ Request body:
 }
 ```
 
-**200**: The units a place holds of a hair system or a tool
+**200**: The units a place holds of each hair system and tool
 
 ```json
 {
@@ -82776,6 +82776,15 @@ Request body:
       "maxLength": 64,
       "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
     },
+    "lot_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "The lot it is of, taken alone; by default the lots that expire soonest go first."
+    },
     "units": {
       "type": "array",
       "items": {
@@ -84128,63 +84137,78 @@ Request body:
 {
   "type": "object",
   "properties": {
-    "consumable_code": {
-      "type": "string"
-    },
     "place_id": {
       "type": "string",
       "minLength": 1,
       "maxLength": 64,
       "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
     },
-    "units": {
+    "items": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "code": {
-            "type": "string",
-            "description": "The label, as its QR code holds it."
+          "consumable_code": {
+            "type": "string"
           },
-          "lot_code": {
-            "anyOf": [
-              {
-                "type": "string"
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "The label, as its QR code holds it."
+                },
+                "lot_code": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expires_on": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "labelled_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
               },
-              {
-                "type": "null"
-              }
-            ]
+              "required": [
+                "code",
+                "lot_code",
+                "expires_on",
+                "labelled_at"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The units the place holds, the latest labelled first."
           },
-          "expires_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "labelled_at": {
-            "type": "string",
-            "format": "date-time"
+          "unlabelled": {
+            "type": "integer",
+            "description": "Pieces the place holds that were never labelled."
           }
         },
         "required": [
-          "code",
-          "lot_code",
-          "expires_on",
-          "labelled_at"
+          "consumable_code",
+          "units",
+          "unlabelled"
         ],
         "additionalProperties": false
       },
-      "description": "The units the place holds, the latest labelled first."
-    },
-    "unlabelled": {
-      "type": "integer",
-      "description": "Pieces the place holds that were never labelled."
+      "description": "Each hair system and tool the place holds."
     },
     "max_labelled": {
       "type": "integer",
@@ -84192,10 +84216,8 @@ Request body:
     }
   },
   "required": [
-    "consumable_code",
     "place_id",
-    "units",
-    "unlabelled",
+    "items",
     "max_labelled"
   ],
   "additionalProperties": false

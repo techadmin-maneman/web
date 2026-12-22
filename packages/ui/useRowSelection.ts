@@ -27,9 +27,9 @@ function runOf(keys: readonly string[], from: string | null, to: string): readon
   return keys.slice(Math.min(start, end), Math.max(start, end) + 1);
 }
 
-/** `keys`: each row shown, in the order shown. */
-export function useRowSelection(keys: readonly string[]): RowSelection {
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+/** `keys`: each row shown, in the order shown. `first`: those chosen as the list opens. */
+export function useRowSelection(keys: readonly string[], first: readonly string[] = []): RowSelection {
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(first));
   const last = useRef<string | null>(null);
   const selected = useMemo(() => new Set(keys.filter((key) => chosen.has(key))), [keys, chosen]);
   // A row narrowed away or closed is let go, so it is not chosen when it is shown again. Taken off the choice as it
