@@ -284,7 +284,7 @@ export function registerClientPayments(app: App): void {
     const session = clientOf(c);
     const [owed, entries, credits] = await Promise.all([
       owedPayments(c.env.DB, session.subjectId, c.var.deps.now()),
-      paymentEntries(c.env.DB, session.subjectId, c.var.deps.now()),
+      paymentEntries(c.env.DB, session.subjectId, c.var.deps.now(), "client"),
       creditLines(c.env.DB, session.subjectId, c.var.deps.now()),
     ]);
     return c.json({ owed, entries, credits }, 200);

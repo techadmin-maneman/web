@@ -20,7 +20,7 @@ import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { App, AppEnv } from "../../http/context.ts";
 import { staffMemberOf } from "../../http/audit.ts";
-import { closeTask } from "../../domain/ops/task-closures.ts";
+import { closeRefundLeft, closeTask } from "../../domain/ops/task-closures.ts";
 import { failClaimedPiece } from "../../domain/inventory/piece-failures.ts";
 import { assignTask, handBackTask, staffSeenSince, type TaskKey } from "../../domain/ops/task-owners.ts";
 import { overdueCount, type Task } from "../../domain/ops/tasks.ts";
@@ -120,7 +120,7 @@ const closeRoute = opsRoute({
   method: "post",
   path: "/api/tasks/{group}/{id}/close",
   summary:
-    "Close a visit left partly done, an at-risk client or a City matter without doing its thing, with why; it leaves the board and stays closed",
+    "Close a visit left partly done, an at-risk client, a City matter or what a failed refund still has to send without doing its thing, with why; it leaves the board and stays closed",
   request: {
     params: z.object({ group: z.enum(CLOSABLE_TASK_GROUPS), id: z.uuid() }),
     body: {
@@ -142,6 +142,15 @@ const closeRoute = opsRoute({
                   "A guarantee claim's alone, where the hair system was at fault: why it failed, by a code of the job " +
                   "sheet's failure_reasons; the piece its fit put on is marked failed today (ADR 0273).",
               }),
+            left: z
+              .int()
+              .positive()
+              .optional()
+              .openapi({
+                description:
+                  "A payment to refund's alone, and always given with one: what was still to send as the closer saw it, in " +
+                  "paise.",
+              }),
           })
           .strict()
           .openapi("TaskClosing"),
@@ -152,11 +161,15 @@ const closeRoute = opsRoute({
     204: { description: "Closed, under the member of staff who closed it" },
     400: errorResponse(
       "invalid_request: no reason, a group whose tasks close only when their thing is done, or a failure_reason " +
-        "on a task not a guarantee claim, not on the failure list, or for a fit with no hair system on record",
+        "on a task not a guarantee claim, not on the failure list, or for a fit with no hair system on record; or " +
+        "left missing on a payment to refund, or given on any other task",
     ),
     403: errorResponse("access_required: no Access token, or a service token, which names no member of staff"),
     404: errorResponse(
       "not_found: no such task on the board now in the caller's cities; a follow-up may be booked, or it is closed already",
+    ),
+    409: errorResponse(
+      "terms_changed: a payment to refund with another sum left than the one given, or nothing sent since it failed",
     ),
   },
 });
@@ -311,22 +324,27 @@ async function faultRefused(
   return failed.ok ? null : (failed.fields ?? []);
 }
 
+/** What is left to send, missing on a payment to refund or said on any other task. */
+const leftMisplaced = (key: TaskKey, left: number | undefined): boolean =>
+  (left === undefined) === (key.group === "payment_to_refund");
+
 /** A task closed without doing its thing, with why. */
 function registerClose(app: App): void {
   app.openapi(closeRoute, async (c) => {
     const key = c.req.valid("param");
-    const { reason, failure_reason: failure } = c.req.valid("json");
+    const { reason, failure_reason: failure, left } = c.req.valid("json");
     const { requestId } = c.var;
     const staff = staffMemberOf(c);
     if (staff === null) return noMemberOfStaff(c);
     if (faultMisplaced(key, failure)) return refuse(c, "invalid_request", ["failure_reason"]);
+    if (leftMisplaced(key, left)) return refuse(c, "invalid_request", ["left"]);
     const task = await taskOnTheBoard(c, key);
     if (task === null) return refuse(c, "not_found");
 
     const now = c.var.deps.now();
     const refused = await faultRefused(key, failure, c.env.DB, { actor: staff, requestId, now });
     if (refused !== null) return refuse(c, "invalid_request", refused);
-    await closeTask(c.env.DB, key, {
+    const closing = {
       reason,
       by: staff.id,
       now,
@@ -339,7 +357,9 @@ function registerClose(app: App): void {
         requestId,
         detail: { group: key.group },
       },
-    });
+    } as const;
+    if (left === undefined) await closeTask(c.env.DB, key, closing);
+    else if (!(await closeRefundLeft(c.env.DB, key.id, { ...closing, left }))) return refuse(c, "terms_changed");
     await recordHandExit(c, task, { how: "closed", by: staff.id, at: now, reason });
     return c.body(null, 204);
   });
