@@ -8,7 +8,7 @@ import { roundRupees } from "@maneman/web-kit/money";
 import type { StockDemand } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { valueOf, type Kept } from "./kept-stock.ts";
-import type { Costs } from "./OnHand.tsx";
+import type { Costs } from "./useCosts.ts";
 import { NoValue } from "@maneman/ui/NoValue";
 
 /** The stock's value at cost, over every place within reach. */

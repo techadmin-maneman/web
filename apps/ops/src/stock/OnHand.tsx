@@ -26,13 +26,11 @@ import { stockPlaces } from "../content/stock-places.ts";
 import { stock as copy } from "../content/stock.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
-import { groupsOf, placeOrder, valueOf, type Group, type Kept, type StockView, type UnitCosts } from "./kept-stock.ts";
+import { groupsOf, placeOrder, valueOf, type Group, type Kept, type StockView } from "./kept-stock.ts";
 import { placeName } from "./StockForm.tsx";
 import { StateBadge, type State } from "./stock-state.tsx";
+import type { Costs } from "./useCosts.ts";
 import styles from "./on-hand.module.css";
-
-/** What the stock costs us: null for someone who may not read it; `unread` while it loads, or `failed`. */
-export type Costs = { readonly at: UnitCosts } | "unread" | "failed" | null;
 
 /** The switch over the panel, each view with how many rows it has. */
 export function OnHandSwitch(props: {

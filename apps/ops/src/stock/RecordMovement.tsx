@@ -6,10 +6,11 @@ import { DrawerButton } from "@maneman/ui/DrawerButton";
 import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess, type OpsCall } from "../lib/access.ts";
-import { KINDS, mayRecordAt, mayTransfer, recordablePlaces, StockForm, type Kind } from "./StockForm.tsx";
+import { KINDS, type Kind } from "./movement-draft.ts";
+import { mayRecordAt, mayTransfer, recordablePlaces, StockForm } from "./StockForm.tsx";
 
 /** The call that records each movement. A delivery goes into the warehouse, which only national staff reach. */
-const RECORDING: Readonly<Record<Kind, OpsCall>> = {
+export const RECORDING: Readonly<Record<Kind, OpsCall>> = {
   delivery: "POST /api/stock/deliveries",
   transfer: "POST /api/stock/transfers",
   count: "POST /api/stock/counts",

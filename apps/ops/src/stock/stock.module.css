@@ -15,11 +15,6 @@
   min-width: 0;
 }
 
-/* A date's state (@maneman/ui/Badge), set off from it. */
-.state {
-  margin-left: var(--sp-8);
-}
-
 /* A movement out of a place, in the error's red, as the redesign draws Movements. */
 .taken {
   color: var(--ui-error);

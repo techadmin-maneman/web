@@ -7,9 +7,8 @@ import { Toast } from "@maneman/ui/Toast";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Suspense, useState } from "react";
 import { go } from "@maneman/ui/router";
-import type { Consumables, Stock } from "../api.ts";
+import type { Stock } from "../api.ts";
 import { stockPath, type StockView as StockTab } from "../route.ts";
-import { itemsApi } from "../items/index.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -18,12 +17,13 @@ import { Movements } from "./Movements.tsx";
 import { RecordMovement } from "./RecordMovement.tsx";
 import { UploadMovements } from "./UploadMovements.tsx";
 import type { LabelsFor } from "./Labels.tsx";
-import { OnHand, OnHandSwitch, type Costs } from "./OnHand.tsx";
-import { keptIn, unitCosts, type StockView } from "./kept-stock.ts";
+import { OnHand, OnHandSwitch } from "./OnHand.tsx";
+import { keptIn, type StockView } from "./kept-stock.ts";
 import { StockFigures } from "./StockFigures.tsx";
 import { useLoad } from "@maneman/ui/useLoad";
 import { stockApi } from "./stock-api.ts";
 import styles from "./stock.module.css";
+import { useCosts } from "./useCosts.ts";
 import { useStock } from "./useStock.ts";
 import { mayOpenView } from "./views.ts";
 import { PageActions } from "../frame/PageHead.tsx";
@@ -40,19 +40,6 @@ const Labels = lazyScreen(() => import("./Labels.tsx").then((module) => module.L
 
 /** What is on its way, which loads only while something is. */
 const InTransit = lazyScreen(() => import("./InTransit.tsx").then((module) => module.InTransit));
-
-/** A read the person may not make, answered at once as refused, so nothing is asked of the API. */
-const unread = () => Promise.resolve({ ok: false as const, status: 403, requestId: null });
-
-/** What each item costs us, read only for someone who may. */
-function useCosts(): Costs {
-  const mayRead = useAccess().mayCall("GET /api/consumables");
-  const [loaded] = useLoad<Consumables>(mayRead ? itemsApi.consumables : unread);
-  if (!mayRead) return null;
-  if (loaded.state === "failed") return "failed";
-  const at = unitCosts(loaded);
-  return at === null ? "unread" : { at };
-}
 
 /** What is held, by item or by place, and what is wanted and on its way. */
 function OnHandView(props: { stock: Stock; onChanged: (next: Stock) => void }) {
@@ -136,7 +123,7 @@ export function StockScreen({ view }: { view: StockTab }) {
         {shown === "on-hand" && <OnHandView stock={current} onChanged={setStock} />}
         {shown === "movements" && <Movements stock={current} />}
         <Suspense fallback={<PanelLoading />}>
-          {shown === "expiring" && <Expiring stock={current} />}
+          {shown === "expiring" && <Expiring stock={withoutTools(current)} onChanged={setStock} />}
           {shown === "labels" && (
             <Labels key={String(labelsFor?.time ?? 0)} stock={current} focus={labelsFor?.at ?? null} />
           )}
