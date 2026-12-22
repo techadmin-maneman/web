@@ -66,7 +66,8 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
   let go at its hour, and agreeing later brought none.
 - **After a demo, the nudges to book a fit ask whether a client wears a patch of their own now,** where the version before
   asks whether the welcome to it ever went. So one welcomed whose mark is taken back is nudged from then on, and one marked
-  and never welcomed is not nudged while they wear it.
+  and never welcomed is not nudged while they wear it. This is on purpose: the path is drawn and approved as one for whoever
+  wears their own patch now.
 - Someone who has not agreed and books a first fit stays on that path, whose one fall-off is agreeing. Nothing is sent to
   them there, and the check a week after the demo asks again.
 - **With check-in days other than ours, 2 and 21, a message can be lost or come later:** a run loses one whose day comes

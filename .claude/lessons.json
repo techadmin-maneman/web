@@ -4558,6 +4558,32 @@
    "added": "2026-12-22",
    "ref": "test/worker/flows/switch.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M430",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a new version of a flow asks a fact close to the one before it (wears a patch now, was welcomed to it): walk both versions by the same clients with each fact set apart from the other, and hold any difference as one made on purpose",
+   "source": "PR 39 round 1, logic FAIL",
+   "added": "2026-12-22",
+   "ref": "test/node/flows/both-versions.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M431",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a rollback query picks rows by the state they are in now, and the older code can open again one it left out (a run superseded, then its visit moved back)",
+   "source": "PR 39 round 1, logic FAIL",
+   "added": "2026-12-22",
+   "ref": "test/node/flows/runbook-queries.test.ts",
+   "automate": "test"
   }
  ]
 }
