@@ -2,7 +2,7 @@
 // opened to approve, mark sent, cancel with why, or print; and a new order drafted from a supplier's list.
 
 import type { Page } from "@playwright/test";
-import { DISMISS, firstShown } from "../../packages/ui/words.ts";
+import { firstShown } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -23,81 +23,9 @@ import { settings } from "../../apps/ops/src/content/settings.ts";
 import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
-import { expectSending, heldBack } from "./form-drawer.ts";
+import { expectSending } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
-
-const ORDER = {
-  id: "po-1",
-  number: 7,
-  supplier_id: "sup-1",
-  currency: "INR",
-  state: "drafted" as const,
-  expected_on: "2026-10-15",
-  note: null,
-  gst: 38_880,
-  total: 254_880,
-  lines: [
-    {
-      id: "pl-1",
-      consumable_code: "solvent",
-      quantity: 48,
-      sku_size: 500,
-      unit_price: 4500,
-      gst_percent: 18,
-      received: 0,
-      hair_system: false,
-    },
-  ],
-  drafted_by: "ops@maneman.in",
-  drafted_at: "2026-09-21T06:30:00.000Z",
-  approved_by: null,
-  approved_by_name: null,
-  second_approved_by: null,
-  sent_at: null,
-  cancel_reason: null,
-  needs_second_approval: true,
-  custom_order: null,
-  receipts: [],
-  delivery_place_id: "central",
-};
-
-const BOOK = {
-  orders: [ORDER],
-  suppliers: [
-    {
-      id: "sup-1",
-      name: "Kesh Supplies",
-      currency: "INR",
-      payment_terms_days: 30,
-      items: [
-        {
-          consumable_code: "solvent",
-          their_code: "KS-SOL-500",
-          unit_price: 4500,
-          gst_percent: 18,
-          pack_size: 12,
-          minimum_order: 24,
-          lead_time_days: 7,
-        },
-      ],
-    },
-  ],
-  consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
-  second_approval_above_rupees: 0,
-  acts_at: null,
-  more: false,
-  delivery_places: [
-    { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
-  ],
-  receipt_checks: [
-    { id: "base_size", name: "Base size" },
-    { id: "colour", name: "Colour against the ring" },
-    { id: "density", name: "Hair density" },
-    { id: "lace_knots", name: "Lace and knots" },
-    { id: "label", name: "Label" },
-  ],
-  letterhead: null,
-} satisfies OpsReply<"/api/purchase-orders">;
+import { BOOK, open, ORDER, posted } from "./purchasing-fixtures.ts";
 
 const LETTERHEAD = {
   legal_name: "Mane Man Private Limited",
@@ -111,20 +39,6 @@ const FIRST_APPROVED = {
   ...BOOK,
   orders: [{ ...ORDER, approved_by: "ops@maneman.in", approved_by_name: "ops@maneman.in" }],
 };
-
-async function open(page: Page, extra: Answers = {}): Promise<void> {
-  await answer(page, {
-    "GET /api/purchase-orders": json(BOOK),
-    "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
-    "GET /api/supplier-scorecard": json({ suppliers: [] }),
-    ...extra,
-  });
-  await page.goto("/purchasing");
-  await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
-}
-
-const posted = (page: Page, path: string) =>
-  page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
 test("says beside its title how many orders await approval, an order sent not among them", async ({ page }) => {
   const sent = { ...ORDER, id: "po-2", number: 8, state: "sent" as const };
@@ -288,69 +202,6 @@ test("does not offer the second approval to the manager who gave the first", asy
   await expect(panel).toContainText(copy.awaitingSecond);
   await expect(panel.getByRole("button", { name: copy.order.secondApprove })).toHaveCount(0);
 });
-
-test("cancels an order, with why", async ({ page }) => {
-  const cancelled = { ...BOOK, orders: [{ ...ORDER, state: "cancelled", cancel_reason: "Out of stock" }] };
-  const cancelling = changedBy(BOOK, cancelled);
-  const first = heldBack(fails(403, "not_permitted"));
-  let tries = 0;
-  await open(page, {
-    "GET /api/purchase-orders": cancelling.read,
-    "POST /api/purchase-orders/{id}/cancel": (route) => {
-      tries += 1;
-      return tries === 1 ? first.reply(route) : cancelling.write(route);
-    },
-  });
-  await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
-  const opener = panel.getByRole("button", { name: copy.order.cancel });
-  await opener.click();
-  const drawer = page.getByRole("dialog", { name: copy.order.cancel });
-  await drawer.getByRole("button", { name: DISMISS.keep }).click();
-  await expect(drawer).toHaveCount(0);
-  await expect(opener).toBeFocused();
-  await opener.click();
-  await drawer.getByLabel(copy.order.reason).fill("Out of stock");
-  const sent = posted(page, "/api/purchase-orders/po-1/cancel");
-  await drawer.getByRole("button", { name: copy.order.confirmCancel }).click();
-  expect((await sent).postDataJSON()).toEqual({ reason: "Out of stock" });
-  await expectSending(drawer);
-  first.release();
-  // Refused, it says why in the drawer, the reason kept to send again.
-  await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
-  await expect(drawer.getByLabel(copy.order.reason)).toHaveValue("Out of stock");
-  await drawer.getByRole("button", { name: copy.order.confirmCancel }).click();
-  await expect(panel).toContainText(copy.order.cancelledWhy("Out of stock"));
-  for (const gone of [drawer, opener]) await expect(gone).toHaveCount(0);
-});
-
-for (const step of ["cancel", "receive"] as const) {
-  test(`closes the drawer of an order that has moved on, the page saying so: ${step}`, async ({ page }) => {
-    const sent = { ...ORDER, state: "sent" as const, approved_by: "a@maneman.in", second_approved_by: "b@maneman.in" };
-    const cancelled = { ...sent, state: "cancelled" as const, cancel_reason: "Out of stock" };
-    const movedOn = changedBy(
-      { ...BOOK, orders: [sent] },
-      { ...BOOK, orders: [cancelled] },
-      fails(409, "order_state"),
-    );
-    await open(page, {
-      "GET /api/purchase-orders": movedOn.read,
-      "POST /api/purchase-orders/{id}/cancel": movedOn.write,
-      "POST /api/purchase-orders/{id}/receipts": movedOn.write,
-    });
-    await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-    const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
-    await panel.getByRole("button", { name: step === "cancel" ? copy.order.cancel : copy.receive.open }).click();
-    const drawer = page.getByRole("dialog");
-    if (step === "cancel") await drawer.getByLabel(copy.order.reason).fill("Not needed");
-    await drawer
-      .getByRole("button", { name: step === "cancel" ? copy.order.confirmCancel : copy.receive.send })
-      .click();
-    await expect(page.getByText(copy.errors.order_state)).toBeVisible();
-    await expect(drawer).toHaveCount(0);
-    await expect(page.getByRole("row").filter({ hasText: "PO-0007" })).toContainText(copy.states.cancelled);
-  });
-}
 
 /** The form that drafts an order, opened from the page's head. */
 async function newOrder(page: Page) {
