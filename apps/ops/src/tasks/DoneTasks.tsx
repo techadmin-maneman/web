@@ -76,16 +76,16 @@ function howWords(done: DoneTask): string | null {
 /** The client it was about, by name, or by number for one who has given none; erased for one erased since. */
 function clientWords({ person, erased }: DoneTask): string | null {
   if (person !== null) return calledOf(person.name, person.mobile ?? null);
-  return erased ? copy.erased : null;
+  return erased ? tasks.disputeErased : null;
 }
 
 /** What the board calls a task about nobody: what one written by hand asks for is its second line, never its name. */
-function nobodysWords({ facts, detail }: DoneTask): string | null {
+function nobodysWords({ group, facts, detail, opened_at: since }: DoneTask): string | null {
   if (detail !== null) return tasks.write.noClient;
+  if (group === "no_show_dispute") return tasks.disputeErased;
   if (facts === undefined) return null;
-  if (facts.group === "no_show_dispute") return tasks.disputeErased;
   if (facts.group === "unanswered_chat" || facts.group === "lead_chat") return nameIn({ person: null, ...facts });
-  return technicianOf({ facts });
+  return technicianOf({ facts }) ?? (since === null ? null : tasks.visit(shortDate(indiaDate(since))));
 }
 
 /** Whom it was about, or what the board called a task about nobody; null where nothing of either was kept. */

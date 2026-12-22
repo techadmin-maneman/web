@@ -310,7 +310,6 @@ export const tasks = {
     when: "When",
     opened: "Opened",
     left: "Left",
-    erased: "Erased",
     allTasks: "All tasks",
     anyHow: "Any way",
     everyone: "Everyone",
@@ -336,7 +335,7 @@ export const tasks = {
   due: { overdue: "Overdue", today: "Today", week: "This week", later: "Later" },
   /** The first line of a no-show whose client has since been erased: the visit, which is all that is left. */
   visit: (date: string) => keptWhole(`Visit of ${date}`),
-  /** A disputed charge whose client has since been erased. */
+  /** A client since erased: a disputed charge's on the board, and any task's in Done. */
   disputeErased: "Erased client",
   /** A queue whose row has lost the client it was about. */
   unknown: "Client unknown",

@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { states, tables } from "@maneman/ui/words";
 import { apiNow } from "@maneman/web-kit/clock";
-import { addDays, todayInIndia } from "@maneman/web-kit/dates";
+import { addDays, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import type { components } from "../../apps/ops/src/api-schema.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
@@ -117,24 +117,31 @@ const WRITTEN = left("30", {
   how: "done",
 });
 
-/** Tasks about nobody of ours, as the night's look finds them lapsed: each named by what it turned on. */
-const NOBODY: DoneTask[] = (
-  [
-    { group: "no_show_dispute", kept: 500 },
-    { group: "unanswered_chat", mobile: "+919810000021", instagram: null },
-    { group: "lead_chat", mobile: "instagram:178400000000021", instagram: "kabir.styles" },
-    {
-      group: "leave_request",
-      technician: "Imran Khan",
-      from: "2026-10-12",
-      to: "2026-10-13",
-      note: null,
-      leave_type: null,
-    },
-  ] as const
-).map((facts, n) =>
-  left(`2${String(n)}`, { group: facts.group, person: null, facts, how: "lapsed", by: { kind: "system" } }),
-);
+/**
+ * Tasks about nobody of ours, as the night's look finds them: a dispute ruled on, with nothing kept of what it turned
+ * on, then those lapsed, each named by what it did, the last a visit whose client was erased.
+ */
+const NOBODY: DoneTask[] = [
+  left("29", { group: "no_show_dispute", person: null, by: { kind: "system" } }),
+  ...(
+    [
+      { group: "no_show_dispute", kept: 500 },
+      { group: "unanswered_chat", mobile: "+919810000021", instagram: null },
+      { group: "lead_chat", mobile: "instagram:178400000000021", instagram: "kabir.styles" },
+      {
+        group: "leave_request",
+        technician: "Imran Khan",
+        from: "2026-10-12",
+        to: "2026-10-13",
+        note: null,
+        leave_type: null,
+      },
+      { group: "no_show_decision", technician: "Imran Khan" },
+    ] as const
+  ).map((facts, n) =>
+    left(`2${String(n)}`, { group: facts.group, person: null, facts, how: "lapsed", by: { kind: "system" } }),
+  ),
+];
 
 /** What the days hold, whatever a narrowing finds. */
 const GROUPS = [...new Set(EACH.map((done) => done.group))];
@@ -276,7 +283,7 @@ describe("Done on Tasks", () => {
       "Arjun Mehta",
       "Meera Iyer",
       "Dev Malhotra",
-      copy.erased,
+      tasks.disputeErased,
       `—${states.none}`,
       `—${states.none}`,
     ]);
@@ -344,10 +351,12 @@ describe("Done on Tasks", () => {
   it("names a task about nobody as the board does: a chat's number or account, a technician's leave by theirs", async () => {
     answer = "nobody";
     await openDone();
-    const names = [tasks.disputeErased, phoneWords("+919810000021"), "kabir.styles", "Imran Khan"];
+    const visit = tasks.visit(shortDate(indiaDate(NOBODY.at(-1)?.opened_at ?? "")));
+    const chats = [phoneWords("+919810000021"), "kabir.styles"];
+    const names = [tasks.disputeErased, tasks.disputeErased, ...chats, "Imran Khan", visit];
     expect(rows().map((row) => row[1])).toEqual(names);
     await press([...page.querySelectorAll<HTMLElement>("tbody th button")].at(-1));
-    expect(document.querySelector("dialog[open] h2")?.textContent).toBe("Imran Khan");
+    expect(document.querySelector("dialog[open] h2")?.textContent).toBe(visit);
   });
 
   it("calls a task written by hand about nobody No client, as the board does, and says what it asked for once", async () => {
