@@ -23,7 +23,7 @@ import { useState } from "react";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { failedRequestId, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
+import { failedRequestId, unread, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import form from "@maneman/ui/forms.module.css";
 import { quality as copy } from "../content/quality.ts";
@@ -40,9 +40,6 @@ import { dotted } from "@maneman/web-kit/kept-whole";
 import { qualityApi } from "./quality-api.ts";
 
 type View = "risk" | "failures" | "recalls";
-
-/** A read the person may not make, answered at once as refused, so nothing is asked of the API. */
-const unread = () => Promise.resolve({ ok: false as const, status: 403, requestId: null });
 
 const [recallHead, itemHead, lotHead, raisedHead, statusHead] = copy.columns;
 const standingOf = (recall: Recalled) => (recall.closed_at === null ? copy.open : copy.closed);

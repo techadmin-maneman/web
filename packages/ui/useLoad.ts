@@ -358,6 +358,9 @@ function loadedOf<T>(settled: Settled<Read<T>>): Loaded<T> {
   return loadedFrom(settled.value.answer);
 }
 
+/** A read the person may not make, answered at once as refused, so nothing is asked of the API. */
+export const unread = () => Promise.resolve({ ok: false as const, status: 403, requestId: null });
+
 /** What a page has read, for one that draws its own loading and failure; null until it comes, and once it has failed. */
 export const valueOfLoad = <T>(loaded: Loaded<T>): T | null => (loaded.state === "loaded" ? loaded.value : null);
 

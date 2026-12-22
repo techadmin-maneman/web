@@ -172,6 +172,8 @@ export function useTableView<Row>(
     /** The order before anyone sorts; without it, the order the rows came in. */
     readonly sorted?: Sorted;
     readonly page?: number;
+    /** What each column narrows to at first, by its place among them, as a figure that opens its own rows asks. */
+    readonly chosen?: Readonly<Record<number, string>>;
     /** The period, where the page keeps it: the rows are too many to send whole, so it asks the API for those days. */
     readonly period?: { readonly chosen: Period; readonly choose: (period: Period) => void };
   } = {},
@@ -183,7 +185,7 @@ export function useTableView<Row>(
     setKept(keptBy(next, columns));
   };
   const [search, setSearchTo] = useState("");
-  const [chosen, setChosen] = useState<Readonly<Record<number, string>>>({});
+  const [chosen, setChosen] = useState<Readonly<Record<number, string>>>(options.chosen ?? {});
   const { period, setPeriodTo, asked } = usePeriod(options.period);
   const [limit, setLimit] = useState(page);
 

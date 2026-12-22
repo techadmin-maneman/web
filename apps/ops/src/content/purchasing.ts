@@ -39,8 +39,36 @@ const ERRORS = {
 export const purchasing = {
   title: "Purchasing",
   orders: "Orders",
+  /** The switch between the orders and the claims. */
+  show: "Show",
+  /** What waits on someone, over the lists. */
+  figures: {
+    to_approve: "To approve",
+    to_send: "To send",
+    late: "Late",
+    claims: "Open claims",
+    onTheirWay: (count: number) => keptWhole(`Of ${String(count)} on their way`),
+    toSettle: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "hair patch" : "hair patches"} to settle`),
+  },
   // Open orders first, each group newest first, with the day it was drafted: the numbers are random to suppliers.
-  columns: ["Order", "Supplier", "Drafted", "Status", "Total", "Expected"] as const,
+  columns: {
+    order: "Order",
+    drafted: "Drafted",
+    supplier: "Supplier",
+    place: "Delivered to",
+    state: "Status",
+    received: "Received",
+    expected: "Expected",
+    total: "Total",
+  },
+  /** "Drafted 19 Dec", beneath the order's number. */
+  draftedOn: (day: string) => keptWhole(`Drafted ${day}`),
+  /** "1 of 2 items": those received whole. */
+  itemsIn: (whole: number, all: number) =>
+    keptWhole(`${String(whole)} of ${String(all)} ${all === 1 ? "item" : "items"}`),
+  /** What an order past its expected day is, and how the list narrows to those. */
+  late: "Late",
+  notLate: "Not late",
   /** The total's name where some of the orders it is under are cancelled. */
   totalOn: "Total, less cancelled",
   find: "Find an order or supplier",
