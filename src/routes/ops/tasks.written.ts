@@ -9,9 +9,9 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { callerAccess, permits } from "../../http/staff-access.ts";
 import { opsRoute } from "../../http/session-routes.ts";
+import { recordHandExit } from "../../http/task-board.ts";
 import { cityOf } from "../../domain/clients/places.ts";
 import { callerAccessOf } from "../../domain/ops/staff.ts";
-import { recordTaskExits } from "../../domain/ops/task-exits.ts";
 import {
   cityKnown,
   clientToWriteAbout,
@@ -199,7 +199,7 @@ export function registerOpsStaffTasks(app: App): void {
       },
     });
     if (!done) return refuse(c, "not_found");
-    await recordTaskExits(c.env.DB, [task], { how: "done", by: staff.id, at: now });
+    await recordHandExit(c, task, { how: "done", by: staff.id, at: now });
     return c.body(null, 204);
   });
 }

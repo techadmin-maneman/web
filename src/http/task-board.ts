@@ -15,7 +15,7 @@ import {
   tasksBeforeClearing,
   type Clearing as ClearingOf,
 } from "../domain/ops/task-clearing.ts";
-import { exitActorOf } from "../domain/ops/task-exits.ts";
+import { exitActorOf, recordTaskExits, type TaskExitAct } from "../domain/ops/task-exits.ts";
 import { outstandingTasks, type Task } from "../domain/ops/tasks.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { narrowedTo, reachesCity, type Level } from "../policy/access.ts";
@@ -79,6 +79,18 @@ export async function tasksBefore(c: Context<AppEnv>, cleared: Clearing): Promis
   const by = cleared.by === undefined ? exitActorOf(actorOf(c)) : cleared.by;
   const basis = { db: c.env.DB, now: () => c.var.deps.now(), fitsSelfBooked: fitsSelfBooked(c), log: c.var.log };
   return tasksBeforeClearing({ ...basis, inputs: await opsInputs(c) }, { ...cleared, by });
+}
+
+/**
+ * Writes the exit of one task closed by hand, once its close is kept. One not written fails nothing of the close: the
+ * night's look writes it, by System.
+ */
+export async function recordHandExit(c: Context<AppEnv>, task: Task, act: TaskExitAct): Promise<void> {
+  try {
+    await recordTaskExits(c.env.DB, [task], act);
+  } catch (error) {
+    c.var.log.warn("task_exits_not_written", { how: act.how, error: error instanceof Error ? error.name : "unknown" });
+  }
 }
 
 /** The groups of the caller's own departments; every group while the Staff list is not enforced. */

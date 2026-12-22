@@ -156,6 +156,25 @@ describe("POST /api/tasks/{group}/{id}/close", () => {
     expect(await closures()).toHaveLength(1);
   });
 
+  it("stays closed where its exit cannot be written, the exit left to the night's look", async () => {
+    const logs = captureLogs();
+    await leftPartlyDone(VISIT, "2026-09-20T04:30:00.000Z");
+    const exitsAway = {
+      prepare: (sql: string) => env.DB.prepare(sql.replace("INSERT INTO task_exits", "INSERT INTO task_exits_away")),
+      batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+    } as D1Database;
+    const answer = await request(
+      ops,
+      `/api/tasks/partial_visit/${VISIT}/close`,
+      { method: "POST", headers: ORIGIN, body: JSON.stringify({ reason: WHY }) },
+      { DB: exitsAway },
+    );
+    expect(answer.status).toBe(204);
+    expect(await closures()).toEqual([expect.objectContaining({ task_group: "partial_visit", subject_id: VISIT })]);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM task_exits").first("n")).toBe(0);
+    expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "task_exits_not_written", how: "closed" }));
+  });
+
   it("closes an at-risk client with what came of the call", async () => {
     await aVisit({ id: VISIT, person_id: PERSON, window_start: "2026-08-01T04:30:00.000Z", status: "completed" });
     const board = await tasks();

@@ -94,6 +94,26 @@ describe("a task written by hand", () => {
     ]);
   });
 
+  it("is done where its exit cannot be written, the exit left to the night's look", async () => {
+    const logs = captureLogs();
+    const { id } = await (await write(CARE, {})).json<{ id: string }>();
+    const exitsAway = {
+      prepare: (sql: string) => env.DB.prepare(sql.replace("INSERT INTO task_exits", "INSERT INTO task_exits_away")),
+      batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+    } as D1Database;
+    const answer = await request(
+      as(CARE),
+      `/api/tasks/staff/${id}/done`,
+      { method: "POST", headers: { Origin: "https://maneman.test", "Content-Type": "application/json" }, body: "{}" },
+      { DB: exitsAway },
+    );
+    expect(answer.status).toBe(204);
+    const row = await env.DB.prepare("SELECT done_by FROM staff_tasks WHERE id = ?1").bind(id).first("done_by");
+    expect(row).toBe(CARE);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM task_exits").first("n")).toBe(0);
+    expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "task_exits_not_written", how: "done" }));
+  });
+
   it("lapses off the board counting from when it is due, not from when it was written", async () => {
     const farAhead = new Date(NOW.getTime() + 90 * DAY_MS).toISOString();
     const { id } = await (await write(CARE, { due: farAhead })).json<{ id: string }>();
