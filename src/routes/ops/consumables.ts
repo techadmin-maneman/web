@@ -230,12 +230,16 @@ const restoreRoute = opsRoute({
 const deleteRoute = opsRoute({
   method: "post",
   path: "/api/consumables/{code}/delete",
-  summary: "Delete a consumable added by mistake, while no stock of it has moved and no job has used it",
+  summary: "Delete a consumable or a tool added by mistake, while nothing names it",
   request: { params: code },
   responses: {
     200: CONSUMABLES,
     404: errorResponse("not_found: no such consumable"),
-    409: errorResponse("in_use: stock of it has moved, or a job used it; retire it instead"),
+    409: errorResponse(
+      "has_pieces: a tool with labelled pieces; has_stock: it is in stock or has been; used_on_visit: a visit used " +
+        "it; has_orders: a purchase order names it; supplier_lists: a supplier lists it; in_use: a kit template, an " +
+        "add-on or a count names it; retire it instead",
+    ),
   },
 });
 
@@ -402,7 +406,7 @@ export function registerOpsConsumables(app: App): void {
   app.openapi(deleteRoute, async (c) => {
     const deleted = await deleteConsumable(c.env.DB, c.req.valid("param").code, written(c));
     if (deleted === null) return refuse(c, "not_found");
-    if (deleted === "in_use") return refuse(c, "in_use");
+    if (deleted !== "deleted") return refuse(c, deleted);
     return c.json(await answer(c), 200);
   });
 

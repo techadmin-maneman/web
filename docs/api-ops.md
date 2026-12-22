@@ -38194,7 +38194,7 @@ Offer a retired consumable again
 
 ### POST /api/consumables/{code}/delete
 
-Delete a consumable added by mistake, while no stock of it has moved and no job has used it
+Delete a consumable or a tool added by mistake, while nothing names it
 
 **200**: Every consumable and each service's expected use
 
@@ -38313,7 +38313,7 @@ Delete a consumable added by mistake, while no stock of it has moved and no job 
 }
 ```
 
-**409**: in_use: stock of it has moved, or a job used it; retire it instead
+**409**: has_pieces: a tool with labelled pieces; has_stock: it is in stock or has been; used_on_visit: a visit used it; has_orders: a purchase order names it; supplier_lists: a supplier lists it; in_use: a kit template, an add-on or a count names it; retire it instead
 
 ```json
 {
@@ -38330,7 +38330,12 @@ Delete a consumable added by mistake, while no stock of it has moved and no job 
             "code": {
               "type": "string",
               "enum": [
-                "in_use"
+                "in_use",
+                "has_pieces",
+                "has_stock",
+                "used_on_visit",
+                "has_orders",
+                "supplier_lists"
               ]
             }
           },
@@ -48899,6 +48904,11 @@ Request body:
             "not_permitted",
             "last_admin",
             "in_use",
+            "has_pieces",
+            "has_stock",
+            "used_on_visit",
+            "has_orders",
+            "supplier_lists",
             "figures_conflict",
             "transfer_settled",
             "order_state",
@@ -57796,6 +57806,11 @@ Request body:
             "not_permitted",
             "last_admin",
             "in_use",
+            "has_pieces",
+            "has_stock",
+            "used_on_visit",
+            "has_orders",
+            "supplier_lists",
             "figures_conflict",
             "transfer_settled",
             "order_state",

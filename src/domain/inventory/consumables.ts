@@ -319,23 +319,37 @@ export async function retireConsumable(
   return { ok: true, consumable: { ...was, retiredDate: from } };
 }
 
-/** Whether stock of it has moved or a job has used it: the ledger's rows, which stay. */
-const MOVED = `(EXISTS (SELECT 1 FROM stock_movements WHERE consumable_code = ?1)
-  OR EXISTS (SELECT 1 FROM stock_balances WHERE consumable_code = ?1)
-  OR EXISTS (SELECT 1 FROM consumables_used WHERE consumable_code = ?1))`;
+/**
+ * Why one stays on record: a tool's labelled pieces, stock held now, a visit that used it, an order of it, stock held
+ * once, or a supplier who lists it. The first that holds is the one said; `in_use` is anything else that names it, as a
+ * kit template, an add-on or a count.
+ */
+export type Kept = "has_pieces" | "has_stock" | "used_on_visit" | "has_orders" | "supplier_lists" | "in_use";
+
+/** Which of those holds for the consumable ?1; null where none does. */
+const KEPT = `(SELECT CASE
+  WHEN EXISTS (SELECT 1 FROM consumables c JOIN stock_units u ON u.consumable_code = c.code WHERE c.code = ?1 AND c.tool = 1)
+    THEN 'has_pieces'
+  WHEN EXISTS (SELECT 1 FROM stock_balances WHERE consumable_code = ?1 AND quantity > 0) THEN 'has_stock'
+  WHEN EXISTS (SELECT 1 FROM consumables_used WHERE consumable_code = ?1) THEN 'used_on_visit'
+  WHEN EXISTS (SELECT 1 FROM po_lines WHERE consumable_code = ?1) THEN 'has_orders'
+  WHEN EXISTS (SELECT 1 FROM stock_movements WHERE consumable_code = ?1)
+    OR EXISTS (SELECT 1 FROM stock_balances WHERE consumable_code = ?1) THEN 'has_stock'
+  WHEN EXISTS (SELECT 1 FROM supplier_items WHERE consumable_code = ?1) THEN 'supplier_lists'
+END)`;
 
 /**
- * Deletes one added by mistake, with what each service was set to use of it, while no stock of it has moved and no
- * job has used it. One that has is retired instead, and stays on record.
+ * Deletes one added by mistake, with what each service was set to use of it, while nothing else names it. One that has
+ * been stocked, ordered, listed by a supplier or used is retired instead, and stays on record.
  */
 export async function deleteConsumable(
   db: D1Database,
   code: string,
   written: Written,
-): Promise<"deleted" | "in_use" | null> {
+): Promise<"deleted" | Kept | null> {
   const was = await consumableCoded(db, code);
   if (was === null) return null;
-  const unmoved = (statement: string) => db.prepare(`${statement} AND NOT ${MOVED}`).bind(code);
+  const unkept = (statement: string) => db.prepare(`${statement} AND ${KEPT} IS NULL`).bind(code);
   const audit = {
     surface: "ops" as const,
     actor: written.actor,
@@ -346,15 +360,15 @@ export async function deleteConsumable(
   };
   try {
     await db.batch([
-      unmoved("DELETE FROM consumable_usage WHERE consumable_code = ?1"),
-      unmoved("DELETE FROM hair_systems WHERE code = ?1"),
-      unmoved("DELETE FROM consumables WHERE code = ?1"),
+      unkept("DELETE FROM consumable_usage WHERE consumable_code = ?1"),
+      unkept("DELETE FROM hair_systems WHERE code = ?1"),
+      unkept("DELETE FROM consumables WHERE code = ?1"),
       auditStatementIfDeleted(db, audit, written.now, { table: "consumables", column: "code", value: code }),
     ]);
   } catch (error) {
     // A row the question missed still names it; the foreign key refuses the whole batch, and nothing changes.
-    if (failedForeignKey(error)) return "in_use";
-    throw error;
+    if (!failedForeignKey(error)) throw error;
   }
-  return (await consumableCoded(db, code)) === null ? "deleted" : "in_use";
+  if ((await consumableCoded(db, code)) === null) return "deleted";
+  return (await db.prepare(`SELECT ${KEPT} AS kept`).bind(code).first<Kept | null>("kept")) ?? "in_use";
 }

@@ -19,6 +19,7 @@ import { PriceRow, priceText } from "../prices/index.ts";
 import { MoneyRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
+import { ITEM_KEPT } from "../content/item-kept.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { itemsApi } from "../items/index.ts";
 import { useAccess } from "../lib/access.ts";
@@ -110,7 +111,7 @@ function HairSystemFoot(props: {
           name={piece.name}
           words={asked(copy.delete, piece.name, copy.deleteAsk)}
           send={() => itemsApi.deleteConsumable(piece.code)}
-          refusal={(code) => errorText(errors, { code })}
+          refusal={(code) => errorText({ ...errors, ...ITEM_KEPT }, { code })}
           onDeleted={async () => {
             await refresh();
             props.onGone();

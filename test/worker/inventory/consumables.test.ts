@@ -274,19 +274,47 @@ describe("deleting a consumable", () => {
     expect((await auditFor("consumable.delete")).results).toEqual([]);
   });
 
-  it("refuses one whose stock has moved, keeps it, and audits nothing", async () => {
-    await add(SOLVENT);
-    await env.DB.prepare(
+  const AT = "2026-09-01T06:00:00.000Z";
+  const moved = (quantity: number) =>
+    env.DB.prepare(
       `INSERT INTO stock_movements (id, consumable_code, location, quantity, reason, actor_kind, actor, created_at)
-       VALUES (?1, 'solvent', 'central', 10, 'received', 'staff', 'someone@localhost', ?2)`,
-    )
-      .bind(crypto.randomUUID(), new Date().toISOString())
-      .run();
+       VALUES (?1, 'solvent', 'central', ?2, 'received', 'staff', 'someone@localhost', ?3)`,
+    ).bind(crypto.randomUUID(), quantity, AT);
+  const supplier = () =>
+    env.DB.prepare(
+      `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at)
+       VALUES ('s-1', 'Kesh Supplies', 'IN', 'INR', 30, 0, ?1, ?1)`,
+    ).bind(AT);
+  const lists = () =>
+    env.DB.prepare(
+      `INSERT INTO supplier_items (supplier_id, consumable_code, unit_price, pack_size, minimum_order, lead_time_days,
+         updated_at) VALUES ('s-1', 'solvent', 50, 1, 1, 7, ?1)`,
+    ).bind(AT);
+  const order = () => [
+    env.DB.prepare(
+      `INSERT INTO purchase_orders (id, number, supplier_id, currency, state, drafted_by, drafted_at, updated_at)
+       VALUES ('po-1', 1, 's-1', 'INR', 'drafted', 'someone@localhost', ?1, ?1)`,
+    ).bind(AT),
+    env.DB.prepare(
+      "INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price) VALUES ('l-1', 'po-1', 'solvent', 5, 50)",
+    ),
+  ];
+  /** What names it, and the reason said: stock held now before all else, a supplier's list last. */
+  const KEPT: readonly [string, () => D1PreparedStatement[], string][] = [
+    ["in stock now, though ordered too", () => [supplier(), ...order(), moved(10)], "has_stock"],
+    ["in stock once, all of it gone", () => [moved(10), moved(-10)], "has_stock"],
+    ["on a purchase order, though a supplier lists it", () => [supplier(), lists(), ...order()], "has_orders"],
+    ["a supplier lists", () => [supplier(), lists()], "supplier_lists"],
+  ];
+
+  it.each(KEPT)("refuses one %s with that reason, keeps it, and audits nothing", async (_, rows, reason) => {
+    await add(SOLVENT);
+    await env.DB.batch(rows());
 
     const answer = await post("/api/consumables/solvent/delete");
 
     expect(answer.status).toBe(409);
-    expect(await answer.json()).toMatchObject({ error: { code: "in_use" } });
+    expect(await answer.json()).toMatchObject({ error: { code: reason } });
     expect((await listed()).consumables.map((each) => each.code)).toEqual(["solvent"]);
     expect((await auditFor("consumable.delete")).results).toEqual([]);
   });

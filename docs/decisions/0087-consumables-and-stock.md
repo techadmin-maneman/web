@@ -109,6 +109,7 @@ Ops record each on the Stock page, a section of its own beside Technicians. Each
 - **A list nobody has saved is the committed one,** `src/config/job-sheet.ts`, whose placeholders stand until ops set theirs. The first save makes the rows the list.
 - **An item keeps its code** through a rename or a move. A new one's code is made from its words.
 - **An item left out is retired, not deleted,** so a phone that queued it offline is still taken, FSM's summary can still name it, and ops can put it back under its own code.
+- **One added by mistake is deleted, and nothing else is.** A consumable, a hair system or a tool that was ever stocked, ordered, listed by a supplier or used on a visit stays, as does a tool with labelled pieces and anything a kit template, an add-on or a count names. The refusal says which (`deleteConsumable`, `src/domain/inventory/consumables.ts`); it can still be retired and restored.
 - **The card carries both lists** in ops' order, each item with its code and its words. A step is checked against every code the list ever held, and one never listed is refused.
 - **FSM's summary** names the checklist in ops' words, counting only what is still on the list, and the Tasks board names a partial visit's reason in ops' words too, where it gave the code.
 

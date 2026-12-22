@@ -157,7 +157,7 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
           <DeleteAction
             name={consumable.name}
             send={() => itemsApi.deleteConsumable(consumable.code)}
-            refusal={(code) => (code === "in_use" ? copy.inUse : errorText(copy.errors, { code }))}
+            refusal={(code) => errorText(copy.errors, { code })}
             onDeleted={props.onDeleted}
           />
         )}

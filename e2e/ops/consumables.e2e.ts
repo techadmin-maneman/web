@@ -9,6 +9,7 @@ import { answer, changedBy, CONSUMABLES, fails, json, type Answers } from "./fix
 import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
+import { ITEM_KEPT } from "../../apps/ops/src/content/item-kept.ts";
 
 const copy = settingsCopy.consumables;
 
@@ -231,13 +232,18 @@ test.describe("a consumable's record", () => {
     await expect(row(page, "Bonding glue")).toHaveCount(0);
   });
 
-  test("says to retire instead one whose stock has moved", async ({ page }) => {
-    await open(page, { "POST /api/consumables/{code}/delete": fails(409, "in_use") });
+  test("says what keeps one that can’t be deleted", async ({ page }) => {
+    const kept = ["has_stock", "used_on_visit", "has_orders", "supplier_lists", "in_use"] as const;
+    let at = 0;
+    await open(page, {
+      "POST /api/consumables/{code}/delete": (route) => fails(409, kept[at] ?? "in_use")(route),
+    });
     const record = await recordOf(page, "Bonding glue");
-    await record.getByRole("button", { name: deleting.label("Bonding glue") }).click();
-    await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
-
-    await expect(record.getByRole("alert")).toHaveText(copy.inUse);
+    for (; at < kept.length; at += 1) {
+      await record.getByRole("button", { name: deleting.label("Bonding glue") }).click();
+      await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
+      await expect(record.getByRole("alert")).toHaveText(ITEM_KEPT[kept[at] ?? "in_use"]);
+    }
   });
 });
 
@@ -283,6 +289,40 @@ test.describe("a tool", () => {
     expect((await sent).postDataJSON()).toEqual({ name: CLIPPER.name, tool: true, sku_cost: 450_000 });
     await expect(page.getByRole("status").filter({ hasText: copy.form.added })).toBeVisible();
     await expect(tools(page)).toContainText(CLIPPER.name);
+  });
+
+  test("says it has pieces where that keeps it, and is restored once retired", async ({ page }) => {
+    const retired = {
+      ...CLIPPER,
+      name: "Old trimmer",
+      code: "old_trimmer",
+      offered: false,
+      retired_from: "2027-09-01",
+    };
+    const listed = { ...withTool, consumables: [...withTool.consumables, retired] };
+    const restoring = changedBy(listed, {
+      ...listed,
+      consumables: [...withTool.consumables, { ...retired, offered: true, retired_from: null }],
+    });
+    await open(page, {
+      "GET /api/consumables": restoring.read,
+      "POST /api/consumables/{code}/restore": restoring.write,
+      "POST /api/consumables/{code}/delete": fails(409, "has_pieces"),
+    });
+    const kept = await recordOf(page, CLIPPER.name);
+    await kept.getByRole("button", { name: deleting.label(CLIPPER.name) }).click();
+    await kept.getByRole("button", { name: deleting.confirm, exact: true }).click();
+    await expect(kept.getByRole("alert")).toHaveText(ITEM_KEPT.has_pieces);
+    await page.keyboard.press("Escape");
+    await expect(kept).toBeHidden();
+
+    await expect(tools(page)).not.toContainText(retired.name);
+    await page.getByText(copy.retiredTools, { exact: true }).click();
+    const record = await recordOf(page, retired.name);
+    const sent = posted(page, "/api/consumables/old_trimmer/restore");
+    await record.getByRole("button", { name: copy.restoreLabel(retired.name) }).click();
+    await sent;
+    await expect(tools(page)).toContainText(retired.name);
   });
 
   test("is retired in words of its own: no visit logs it", async ({ page }) => {
