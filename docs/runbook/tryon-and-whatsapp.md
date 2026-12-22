@@ -115,6 +115,13 @@ stand and what comes next, and writes with `--apply`. A wrong wait's error lists
 before the wait, or already sent, does not go. It takes the visit nearest to now of each person that has no run, or the credits
 first to end, so run it again for someone with two, until it says they are in it already.
 
+Search again, for each flow, and place who should be:
+
+- Weekly after the release, until every visit booked before it has passed or been cancelled. A client already due a service,
+  or with a free visit running out, is not reminded where they cancel such a visit, and can be placed only then.
+- After a change of the reminder days for services or credits, of a package's days between services, or of a client's own. One
+  such a change makes due as of a day before the release is not reminded.
+
 ## Stuck jobs
 
 The sweeper re-enqueues renders whose queue message was lost, and fails a submit that died part-way after 10 minutes, because submitting again could bill twice. Nothing to do by hand.

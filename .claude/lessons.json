@@ -4476,6 +4476,32 @@
    "added": "2026-12-22",
    "ref": "test/worker/flows/next-service.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M424",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a start is told from today's figures, so a setting changed or a visit cancelled later moves it to before the switch and nothing goes: hold on purpose what happens then, and that nobody new is lost",
+   "source": "PR 30 round 3, logic FAIL",
+   "added": "2026-12-22",
+   "ref": "test/worker/flows/switch.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M425",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "a tool run by hand keeps one thing a person, so a second visit or group of credits of theirs is left out and called done",
+   "source": "PR 30 round 3, logic FAIL",
+   "added": "2026-12-22",
+   "ref": "test/worker/flows/switch.test.ts",
+   "automate": "test"
   }
  ]
 }

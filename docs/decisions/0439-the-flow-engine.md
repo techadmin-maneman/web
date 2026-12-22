@@ -67,6 +67,10 @@ flow. A client must notice nothing as it takes over: the same messages, in the s
 - **Until they are placed, a client part-way, or with a visit booked before the engine took over, has no timed message about
   it:** no reminder the evening before, no check-in, no nudge. Production takes this only with the placing done the same
   day (`docs/go-live.md`, "The timed WhatsApp flows").
+- **Two of these come up later, and are placed by hand too:** a client from before whose first reminder day falls before the
+  engine took over only once a reminder day or their days between services is changed, and one already due who cancels a
+  visit booked before it. The runbook says when to search again. Neither reaches a client whose first visit closed, or
+  first credits given, came after.
 - A flow added later needs its `begins_at`: with none, nothing starts it.
 - **Lengths link to four settings:** the booking days, the check-in days, the credit reminders and the own patch nudge. A
   length linked to any other has no figure, so its wait never comes: `figuresOf` (`src/domain/flows/timed.ts`) has to

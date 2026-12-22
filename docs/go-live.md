@@ -354,6 +354,7 @@ part-way, or with a visit already booked, gets no reminder, check-in or nudge un
 - [ ] Straight after the deploy, and before 6 pm: find them and place them, a flow and a wait at a time (RB, "Placing
       people in a timed flow"). Visits of tomorrow first, as their reminder goes that evening.
 - [ ] The same query again: it answers with nobody left who should be placed.
+- [ ] Weekly from then on, as the runbook says, until every visit booked before the release has passed or been cancelled.
 
 ### Frappe HR, on the owner's go
 
