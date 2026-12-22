@@ -1,0 +1,96 @@
+/* On hand's columns, the same whichever rows are open and in both views (Table's `fixed`). */
+.name {
+  width: 26%;
+}
+
+.held {
+  width: 13%;
+}
+
+.coming {
+  width: 11%;
+}
+
+.status {
+  width: 16%;
+}
+
+.expires {
+  width: 13%;
+}
+
+.counted {
+  width: 9%;
+}
+
+.value {
+  width: 12%;
+}
+
+@container table (width < 69rem) {
+  .name {
+    width: 23%;
+  }
+
+  .held {
+    width: 15%;
+  }
+
+  .status {
+    width: 17%;
+  }
+}
+
+/* When it was last counted is beneath a row's name from here (Table's `givesWay`), its room the others'. */
+@container table (width < 54rem) {
+  .name {
+    width: 26%;
+  }
+
+  .held {
+    width: 17%;
+  }
+
+  .coming {
+    width: 13%;
+  }
+
+  .status {
+    width: 18%;
+  }
+
+  .value {
+    width: 13%;
+  }
+}
+
+/* What is on its way is beneath what is held from here. */
+@container table (width < 50rem) {
+  .name {
+    width: 27%;
+  }
+
+  .held {
+    width: 20%;
+  }
+
+  .status {
+    width: 21%;
+  }
+
+  .expires {
+    width: 16%;
+  }
+
+  .value {
+    width: 16%;
+  }
+}
+
+/* A date with its state after it, or beneath it where the column is narrow. */
+.dated {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
+}

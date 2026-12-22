@@ -22,6 +22,16 @@ export const showView = (page: Page, name: string) => viewTabs(page).getByRole("
 export const posted = (page: Page, path: string, method = "POST") =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === method);
 
+/** On hand's panel, and one of its rows by its name: an item's or a place's, and once open those beneath it. */
+export const onHand = (page: Page) => page.getByRole("region", { name: stock.onHand });
+export const heldRow = (page: Page, name: string) =>
+  onHand(page)
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name }) });
+export const openRow = (page: Page, name: string) => onHand(page).getByRole("button", { name, exact: true }).click();
+export const showBy = (page: Page, by: "item" | "place") =>
+  page.getByRole("radio", { name: new RegExp(`^${stock.show[by]}`) }).click();
+
 /** The form that records a movement, opened from the page's head. */
 export async function recording(page: Page) {
   await page.getByRole("button", { name: stock.record.title }).click();

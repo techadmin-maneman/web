@@ -19,6 +19,7 @@ import { useState, type ReactNode } from "react";
 import { classes } from "./classes.ts";
 import { Icon } from "./Icon.tsx";
 import { ListRow, ListRows } from "./ListRow.tsx";
+import type { RuleTone } from "./Table.tsx";
 import styles from "./expand-rows.module.css";
 
 interface Opening {
@@ -42,10 +43,13 @@ export function ExpandRows({
   open,
   onToggle,
   name,
+  meta,
   cells,
   children,
 }: Opening & {
   readonly name: ReactNode;
+  /** What it is, beneath its name: a place's kind. */
+  readonly meta?: ReactNode;
   /** Its other cells, under the table's columns. */
   readonly cells: ReactNode;
   readonly children: ReactNode;
@@ -58,6 +62,7 @@ export function ExpandRows({
             <Icon className={styles.sign} d={GLYPHS.chevron} size="sm" />
             <span className={styles.name}>{name}</span>
           </button>
+          {meta !== undefined && <span className={styles.meta}>{meta}</span>}
         </th>
         {cells}
       </tr>
@@ -82,18 +87,21 @@ export function ExpandListRow({
   onToggle,
   title,
   meta,
+  rule,
   label,
   children,
 }: Opening & {
   readonly title: ReactNode;
   readonly meta: ReactNode;
+  /** Its first edge's rule: how pressing something beneath it is. */
+  readonly rule?: RuleTone | undefined;
   /** The name of the list beneath, read out. */
   readonly label: string;
   readonly children: ReactNode;
 }) {
   return (
     <>
-      <ListRow title={title} meta={meta} opened={open} onClick={onToggle} />
+      <ListRow title={title} meta={meta} rule={rule} opened={open} onClick={onToggle} />
       {open && (
         <li className={styles.list}>
           <ListRows label={label}>{children}</ListRows>

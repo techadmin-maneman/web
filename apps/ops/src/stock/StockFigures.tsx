@@ -1,51 +1,27 @@
 // Above On hand, the redesign's figures alone (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md):
-// the items to reorder where the table looks, the kits short for their technicians' visits already allotted, and,
+// the items to reorder at any place, the kits short for their technicians' visits already allotted, and,
 // for those who may read unit costs, the stock's value at cost.
 
 import { StatTile, StatTiles } from "@maneman/ui/StatTile";
 import type { Loaded } from "@maneman/ui/useLoad";
-import { useLoad } from "@maneman/ui/useLoad";
 import { roundRupees } from "@maneman/web-kit/money";
-import type { Stock, StockDemand } from "../api.ts";
+import type { StockDemand } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
-import { itemsApi } from "../items/index.ts";
-import { useAccess } from "../lib/access.ts";
-import type { Showing } from "./OnHand.tsx";
-import { stateOf } from "./stock-state.tsx";
+import { valueOf, type Kept } from "./kept-stock.ts";
+import type { Costs } from "./OnHand.tsx";
 import { NoValue } from "@maneman/ui/NoValue";
 
-/** The items short where the table looks: one place's, or, across every place or a total, any place's. */
-function toReorder(stock: Stock, showing: Showing): number {
-  const places = showing.by === "place" && showing.place !== null ? [showing.place] : stock.places.map((p) => p.id);
-  return stock.consumables.filter((each) => places.some((place) => stateOf(stock, each, place) !== null)).length;
+/** The stock's value at cost, over every place within reach. */
+function StockValue({ kept, costs }: { kept: readonly Kept[]; costs: Costs }) {
+  const { value: label, unread, atCost } = copy.figures;
+  if (costs === "failed") return <StatTile label={label} value={<NoValue />} note={unread} />;
+  const value = costs === null || costs === "unread" ? null : roundRupees(valueOf(kept, costs.at));
+  return <StatTile label={label} value={value} note={atCost} />;
 }
 
-/** What every place within reach holds, at what each item's SKU costs, from the items' own read, to the rupee. */
-function StockValue({ stock }: { stock: Stock }) {
-  const [loaded] = useLoad(itemsApi.consumables);
-  const value =
-    loaded.state === "loaded"
-      ? stock.holdings.reduce((sum, holding) => {
-          const item = loaded.value.consumables.find((each) => each.code === holding.consumable_code);
-          return item === undefined ? sum : sum + (Math.max(holding.quantity, 0) * item.sku_cost) / item.sku_size;
-        }, 0)
-      : null;
-  if (loaded.state === "failed") {
-    return <StatTile label={copy.figures.value} value={<NoValue />} note={copy.figures.unread} />;
-  }
-  return (
-    <StatTile
-      label={copy.figures.value}
-      value={value === null ? null : roundRupees(value)}
-      note={copy.figures.atCost}
-    />
-  );
-}
-
-export function StockFigures(props: { stock: Stock; showing: Showing; demand: Loaded<StockDemand> }) {
-  const { stock, showing, demand } = props;
-  const mayCost = useAccess().mayCall("GET /api/consumables");
-  const reorder = toReorder(stock, showing);
+export function StockFigures(props: { kept: readonly Kept[]; costs: Costs; demand: Loaded<StockDemand> }) {
+  const { kept, costs, demand } = props;
+  const reorder = new Set(kept.flatMap(({ item, state }) => (state === null ? [] : [item.code]))).size;
   const kits =
     demand.state === "loaded"
       ? [...new Map(demand.value.kits_short.map((kit) => [kit.technician_id, kit.technician])).values()]
@@ -63,7 +39,7 @@ export function StockFigures(props: { stock: Stock; showing: Showing; demand: Lo
           note={kits?.[0] === undefined ? "" : copy.figures.kitsNamed(kits[0], kits.length - 1)}
         />
       )}
-      {mayCost && <StockValue stock={stock} />}
+      {costs !== null && <StockValue kept={kept} costs={costs} />}
     </StatTiles>
   );
 }
