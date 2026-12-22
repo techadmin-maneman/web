@@ -3810,7 +3810,7 @@
     "person"
    ],
    "check": "automated",
-   "text": "a raw internal string (a channel id, an E.164 number, a date and a name run together) drawn as a row's name: a task about nobody is named by its facts, as the board names it",
+   "text": "a raw internal string (a channel id, an E.164 number, a date and a name run together) drawn as a row's name: a task about nobody is named by its facts, as the board names it, and one written by hand is No client, its text only on the second line",
    "source": "PR 15 review round 3 on fe6b49cc7 (UI FAIL)",
    "added": "2026-12-22",
    "ref": "test/dom/ops-tasks-done.test.ts",
@@ -3837,7 +3837,7 @@
     "write"
    ],
    "check": "automated",
-   "text": "a number copied onto a second table while its chat was nobody's: the copy is blanked as the number passes to another client, or it outlives their erasure",
+   "text": "a number copied onto a second table while its chat was nobody's: the copy is blanked wherever the number is let go (another client's change of number, a second number taken off), or it outlives the next holder's erasure",
    "source": "PR 15 review round 3 on fe6b49cc7 (security)",
    "added": "2026-12-22",
    "ref": "test/worker/care/automatic-messages.test.ts",
