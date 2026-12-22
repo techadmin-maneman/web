@@ -48,3 +48,9 @@ The Inventory menu (`apps/ops/src/route.ts`): Stock (its On hand, Expiring, Move
 
 1. The owner's words above. Said back: the inventory screens no other PR touches are researched, redrawn and built
    in the console's own look; nothing built before approval. **Answer:** the owner's message itself (21 Dec 19:48).
+
+## Open
+
+The build is split by screen, as the owner approved. The first pull request builds Stock (On hand, Expiring, Movements,
+Labels and Places) and Counts. Still to build, from the same approved drawings: Purchasing, Supply plan, Quality, Usage,
+Kit templates and the Suppliers list. This ticket moves to `docs/planner/done/` with those.
