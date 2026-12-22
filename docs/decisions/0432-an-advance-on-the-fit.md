@@ -32,10 +32,11 @@ approved the plan on 20 December 2026 and the drawings on 21 December 2026.
    `money: manage` as any refund. Cancelling the fit refunds it in full, whatever the notice.
 7. **In Books an advance is the client's own money, with no GST.** A fit is goods, so no GST is due when its advance is
    paid (Notification 66/2017); the owner's accountant ruled so on 21 December 2026. The sync records a paid advance as
-   a payment from the client, "Advance for First fit", with no tax, and the Ledger reads Synced from then on. A second payment of the same link is
-   set against no invoice, so it reads "Recorded, not applied". Once the
-   fit's invoice is sent, with the fit's full GST, the advance is set against it beside the balance's payment
-   (`paymentsToApply`). A refund, whether before the fit or on its cancel, is recorded from that same payment, with no
+   a payment from the client, "Advance for First fit", with no tax, and the Ledger reads Synced from then on, but for
+   three times: Next sync, once its fit is invoiced, until Books sets it against that invoice; Books refused, where Books
+   refused it, its place on the invoice or its refund; and "Recorded, not applied", for a second payment of the same
+   link, which no invoice takes, and for one whose invoice was void, missing or already paid. Once the fit's invoice is
+   sent, with the fit's full GST, the advance is set against it beside the balance's payment (`paymentsToApply`). A refund, whether before the fit or on its cancel, is recorded from that same payment, with no
    GST to reverse. An advance and its fit in different months change nothing.
 
 ## Consequences

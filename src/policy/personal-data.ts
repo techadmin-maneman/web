@@ -602,6 +602,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
       "raised_by",
       "refund_asked_at",
       "payment_checked_at",
+      "invoiced_fit_id",
     ],
     whyLeftOut:
       "Our and Razorpay's keys, the supplier and what it charges us, the stock code and order it was bought on, ops' note and who raised it, and when we asked Razorpay of its refund and its payment, which are our own record.",

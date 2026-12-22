@@ -133,13 +133,34 @@ function checkTriggers(file: MigrationFile): string[] {
 const PATTERN_BYTES = 50;
 
 /**
+ * True where a LIKE or GLOB is given a pattern joined together with ||: as it stands, in brackets, or in or after a
+ * function's.
+ */
+function joinsPattern(sql: string): boolean {
+  const bare = sql.replace(/'(?:[^']|'')*'/g, "''");
+  return [...bare.matchAll(/\b(?:LIKE|GLOB)\b\s*[\w.?'"]*\s*/gi)].some((found) => {
+    const start = found.index + found[0].length;
+    let end = start;
+    let depth = 0;
+    do {
+      if (bare[end] === "(") depth += 1;
+      if (bare[end] === ")") depth -= 1;
+      if (depth > 0) end += 1;
+    } while (depth > 0 && end < bare.length);
+    const brackets = bare.slice(start, end);
+    const after = bare.slice(brackets === "" ? start : end + 1);
+    return brackets.includes("||") || after.trimStart().startsWith("||");
+  });
+}
+
+/**
  * No LIKE or GLOB longer than D1 takes: it refuses one only as a row is read, so a local database, its table empty,
  * and SQLite itself both let it pass. One joined together with || has no length to read here, so none is taken. Compare
  * with substr() or instr() instead.
  */
 function checkPatterns(file: MigrationFile): string[] {
   const sql = withoutComments(file.sql);
-  const joined = /\b(?:LIKE|GLOB)\s+(?:'(?:[^']|'')*'|[\w.?]+)\s*\|\|/i.test(sql)
+  const joined = joinsPattern(sql)
     ? [`${file.name}: a LIKE pattern joined with || may be longer than D1 matches LIKE against; use instr()`]
     : [];
   const patterns = [...sql.matchAll(/\b(?:LIKE|GLOB)\s+'((?:[^']|'')*)'/gi)];

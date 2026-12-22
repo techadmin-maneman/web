@@ -22,6 +22,7 @@ import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { MANUAL_MARK, paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import type { NewBooksPayment } from "../../providers/books/index.ts";
 import { refundedInPartWithNothingKept } from "../money/kept-charges.ts";
+import { invoicedVisit } from "../money/payment-invoice.ts";
 
 // ---------------------------------------------------------------------------
 // Recording a payment
@@ -165,16 +166,13 @@ interface PaymentToApply {
  * A visit's payment, and an advance taken off a fit's price, set against its invoice once Books has sent it: an advance
  * stays the client's in Books until then, with no GST, as the invoice charges it all. A late fee is not the visit's
  * price, so it is never set against the visit's invoice: it is kept money (below). A custom order's payment names no
- * visit, so it stays recorded with nothing set against it: the fit's invoice does not carry the order's price.
+ * visit: it is set against the fit's invoice that carries the order (./books-custom-orders.ts).
  */
 export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
   const { results } = await pass.db
     .prepare(
       `SELECT p.id, p.person_id, p.books_payment_id, p.amount, a.books_invoice_id
-       FROM payments p JOIN appointments a ON a.id = CASE WHEN p.kind = 'advance'
-           THEN (SELECT l.fit_id FROM advance_links l
-                 WHERE l.id = p.advance_link_id AND l.razorpay_payment_id = p.razorpay_payment_id)
-           ELSE p.appointment_id END
+       FROM payments p JOIN appointments a ON a.id = ${invoicedVisit}
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND a.books_invoice_id IS NOT NULL
          AND p.status = 'captured' AND (${paidAtVisit("p")} OR p.kind = 'advance')
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)

@@ -9,6 +9,7 @@ import { addOnTheDay } from "../../../src/domain/booking/add-ons-on-the-day.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createLogger } from "../../../src/log.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { discounted } from "../../../src/policy/discount-codes.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aHold, aPerson, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
@@ -173,6 +174,82 @@ describe("what is offered", () => {
       use("u2", "FLAT200", null),
     ]);
     expect((await listed()).offered.map((each) => each.price)).toEqual([DYE.price.amount, SCALP.price.amount]);
+  });
+
+  describe("under a code of 10%, at most Rs. 250", () => {
+    /** The code on the visit, having taken `off` from its price in paise before GST; null where that is not fixed yet. */
+    const capped = (off: number | null) =>
+      env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO discount_codes (id, code, kind, value, cap, covers_first_fit, covers_service, covers_replacement,
+             once_per_client, created_by, created_at)
+           VALUES ('CAPPED', 'CAPPED', 'percent', 10, 25000, 1, 1, 1, 0, 'ops@example.test', ?1)`,
+        ).bind(NOW.toISOString()),
+        env.DB.prepare(
+          `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, amount_off, given_by, given_by_id,
+             created_at)
+           VALUES ('u1', 'CAPPED', ?1, ?2, ?3, 'technician', ?4, ?5)`,
+        ).bind(PERSON, JOB, off, IMRAN, NOW.toISOString()),
+      ]);
+    const less = (addOn: typeof DYE, off: number) => discounted(addOn.price, off).amount;
+    const prices = async () => (await listed()).offered.map((each) => each.price);
+
+    it("takes only what the visit left of the limit, and nothing once an add-on took that", async () => {
+      await theVisit();
+      await capped(20_000);
+      // Rs. 50 is left: less than Dye's Rs. 76.19, more than Scalp care's Rs. 47.62.
+      expect(await prices()).toEqual([less(DYE, 5_000), less(SCALP, 4_762)]);
+      expect((await add(DYE.code)).status).toBe(201);
+      expect(await prices()).toEqual([SCALP.price.amount]);
+      expect((await job.remove(`${path}/${DYE.code}`)).status).toBe(204);
+      expect((await prices()).at(-1)).toBe(less(SCALP, 4_762));
+    });
+
+    it("reads what the visit takes from its price where the code has not fixed it yet", async () => {
+      await theVisit();
+      await capped(null);
+      // Ten per cent of the service's own price is over this limit, so none is left.
+      await env.DB.prepare("UPDATE discount_codes SET cap = 15000").run();
+      expect(await prices()).toEqual([DYE.price.amount, SCALP.price.amount]);
+    });
+
+    it("reads that from the price a demo was changed at, where the visit is one changed into the service", async () => {
+      await theVisit();
+      await capped(null);
+      await env.DB.prepare("UPDATE discount_codes SET cap = 15000").run();
+      const price = { amount: 105_000, amount_ex_gst: 100_000, gst_percent: 5 };
+      const changed = { appointment_id: JOB, changed_at: NOW.toISOString(), minutes: 60, agreed_at: null };
+      await writeRow("changed_demos", { ...changed, ...price }, {});
+      // Rs. 100 of the Rs. 150 is off the visit's Rs. 1,000, so Rs. 50 is left.
+      expect(await prices()).toEqual([less(DYE, 5_000), less(SCALP, 4_762)]);
+    });
+
+    it("is not written at a price whose share another add-on took since it was read", async () => {
+      await theVisit();
+      await capped(20_000);
+      const asked = { technicianId: IMRAN, jobId: JOB, now: NOW };
+      let raced = false;
+      const dyeBetween = new Proxy(env.DB, {
+        get(db, key) {
+          if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+          return async (statements: D1PreparedStatement[]) => {
+            if (!raced) {
+              raced = true;
+              await addOnTheDay(env.DB, { ...asked, code: DYE.code });
+            }
+            return db.batch(statements);
+          };
+        },
+      });
+      expect(await addOnTheDay(dyeBetween, { ...asked, code: SCALP.code })).toEqual({
+        ok: false,
+        refusal: "not_offered",
+      });
+      expect(await addOnTheDay(env.DB, { ...asked, code: SCALP.code })).toMatchObject({
+        ok: true,
+        added: { price: SCALP.price.amount },
+      });
+    });
   });
 });
 

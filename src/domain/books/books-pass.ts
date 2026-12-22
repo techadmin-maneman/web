@@ -224,3 +224,11 @@ export async function claimToApply(pass: Pass, paymentId: string): Promise<boole
 export async function markApplied(pass: Pass, paymentId: string): Promise<void> {
   await pass.db.prepare("UPDATE payments SET books_applied_at = ?1 WHERE id = ?2").bind(pass.at, paymentId).run();
 }
+
+/** The sync is done with a payment it left to ops, set against nothing, which the Ledger says even once they mark it done. */
+export async function markUnapplied(pass: Pass, paymentId: string): Promise<void> {
+  await pass.db
+    .prepare("UPDATE payments SET books_applied_at = ?1, books_unapplied_at = ?1 WHERE id = ?2")
+    .bind(pass.at, paymentId)
+    .run();
+}

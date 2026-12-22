@@ -57,13 +57,20 @@ const payment = (overrides: Record<string, unknown>) =>
     purpose: "visit",
     charge: null,
     no_show: null,
-    documents: { invoice: null, receipt: null },
+    documents: { invoice: null, invoice_comes: null, fitted_on: null, receipt: null },
     ...overrides,
   }) as unknown as Extract<EntryDetail, { kind: "payment" }>;
 
 /** A first fit paid for a week ahead, not yet a visit: being booked, or refunded before it became one. */
 const booked = (underWay: boolean) =>
   payment({ visit: null, booking: { type: "first_fit", date: "2030-09-19", under_way: underWay } });
+
+/** A custom order's payment, which names no visit, with no invoice yet. */
+const ordered = (invoiceComes: "after_visit" | "never" | null, fittedOn: string | null = null) =>
+  payment({
+    visit: null,
+    documents: { invoice: null, invoice_comes: invoiceComes, fitted_on: fittedOn, receipt: null },
+  });
 
 describe("a payment’s invoice not yet raised", () => {
   it("is raised once the visit is done, which it is not yet", () => {
@@ -73,6 +80,20 @@ describe("a payment’s invoice not yet raised", () => {
   // A prepaid first fit a week away said "The invoice is taking longer than it should".
   it("comes after the visit for a booking still being made, which has no visit yet", () => {
     expect(missingInvoice(booked(true), "2030-09-12")).toBe("invoiceAfterVisit");
+  });
+
+  // A custom order's payment names no visit, and said its invoice was late from the minute it was paid.
+  it("comes after the visit for a custom order until its fit, and is late where that was invoiced without it", () => {
+    expect(missingInvoice(ordered("after_visit"), "2030-11-30")).toBe("invoiceAfterVisit");
+    expect(missingInvoice(ordered(null), "2030-11-30")).toBe("invoiceLate");
+  });
+
+  // A fit invoiced late, or held as a draft, went on saying the invoice comes after a visit that was over.
+  it("says of a custom order, once its fit is done, what it says of any visit", () => {
+    expect(missingInvoice(ordered(null, "2030-09-19"), "2030-09-19")).toBe("invoice");
+    expect(missingInvoice(ordered(null, "2030-09-19"), "2030-09-20")).toBe("invoice");
+    expect(missingInvoice(ordered(null, "2030-09-19"), "2030-09-21")).toBe("invoiceLate");
+    expect(documentsOf(ordered(null, "2030-09-19"))).toEqual(["invoice", "receipt"]);
   });
 
   it("is still generating on the visit’s day and the day after, and late after that", () => {
@@ -89,10 +110,11 @@ describe("a payment’s documents", () => {
 
   // A charge was kept for a visit that never happened, and a late fee is not the visit: the visit's invoice is
   // neither's, and one will never come for a cancelled visit.
-  it("are the receipt alone for a charge or a late fee", () => {
+  it("are the receipt alone for a charge, a late fee or an advance on a fit", () => {
     const charge = { change: "cancelled", at: "", visit_started_at: "", amount: 1 };
     expect(documentsOf(payment({ charge }))).toEqual(["receipt"]);
     expect(documentsOf(payment({ purpose: "late_fee" }))).toEqual(["receipt"]);
+    expect(documentsOf(payment({ purpose: "advance" }))).toEqual(["receipt"]);
   });
 
   // A payment refunded in full offered "Tax invoice", which said it was taking longer than it should.
@@ -103,8 +125,13 @@ describe("a payment’s documents", () => {
     expect(documentsOf(booked(true))).toEqual(["invoice", "receipt"]);
   });
 
+  it("are the receipt alone for a custom order from the moment it is refunded, before Razorpay confirms it", () => {
+    expect(documentsOf(ordered("never"))).toEqual(["receipt"]);
+    expect(documentsOf(ordered("after_visit"))).toEqual(["invoice", "receipt"]);
+  });
+
   it("keep an invoice already issued when the payment is later refunded in full under the guarantee", () => {
-    const invoiced = { invoice: "v", receipt: "p" };
+    const invoiced = { invoice: "v", invoice_comes: null, fitted_on: null, receipt: "p" };
     expect(documentsOf(payment({ status: "refunded", documents: invoiced }))).toEqual(["invoice", "receipt"]);
     expect(documentsOf(payment({ purpose: "late_fee", documents: invoiced }))).toEqual(["receipt"]);
   });

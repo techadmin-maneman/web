@@ -6144,7 +6144,34 @@
                     "type": "null"
                   }
                 ],
-                "description": "The visit's tax invoice, for GET /api/documents/{id}, once Books has issued it."
+                "description": "The visit's tax invoice, for GET /api/documents/{id}, once Books has issued it; a custom order's is its fit's, which carries the order."
+              },
+              "invoice_comes": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "after_visit",
+                      "never"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "A custom order's, with no invoice yet: after_visit until its fit is done, never once it is refunded. Null on any other payment, once the fit is done, and where the fit was invoiced without the order."
+              },
+              "fitted_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The day of a custom order's fit, once it is done and until its invoice is sent. Null on any other payment."
               },
               "receipt": {
                 "anyOf": [
@@ -6161,6 +6188,8 @@
             },
             "required": [
               "invoice",
+              "invoice_comes",
+              "fitted_on",
               "receipt"
             ],
             "additionalProperties": false

@@ -1,5 +1,5 @@
 // The lines of an invoice we raise in Books (./zoho.ts): the visit's on its item, its discount taken before tax; then
-// each add-on's on no item, named, under its own SAC. Every rate GST-inclusive, in rupees, with the tax of its rate
+// each add-on's and custom order's on no item, named, under its own SAC or HSN code. Every rate GST-inclusive, in rupees, with the tax of its rate
 // found by ./zoho-taxes.ts.
 
 import type { BooksGst, NewBooksInvoice } from "./index.ts";
@@ -25,7 +25,8 @@ export async function invoiceLines(
   const addOns = await Promise.all(
     (invoice.addOns ?? []).map(async (addOn) => ({
       ...{ name: addOn.name, description: addOn.description, rate: rupees(addOn.rate), quantity: 1 },
-      ...{ product_type: "service", hsn_or_sac: addOn.gstCode, ...(await taxOn(addOn.tax)) },
+      ...{ product_type: addOn.goods === true ? "goods" : "service", hsn_or_sac: addOn.gstCode },
+      ...(await taxOn(addOn.tax)),
     })),
   );
   return [visit, ...addOns];
