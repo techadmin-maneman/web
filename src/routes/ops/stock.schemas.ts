@@ -138,7 +138,8 @@ export const MovementsSchema = z
     movements: z.array(MovementSchema).openapi({ description: "Newest first." }),
     more: z.boolean().openapi({ description: "Whether older ones of the days asked are left out." }),
     other_places: z.array(PlaceSchema).openapi({
-      description: "The places these movements name that Stock's own places and other_places may not hold; none with its address.",
+      description:
+        "The places these movements name that Stock's own places and other_places may not hold; none with its address.",
     }),
   })
   .strict()
