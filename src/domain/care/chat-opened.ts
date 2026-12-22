@@ -4,7 +4,8 @@
 
 import { languageChosen } from "../../policy/whatsapp-menu.ts";
 import type { ChatPress } from "../../config/whatsapp-menu.ts";
-import { personOfNumberSql } from "../../lib/second-numbers.ts";
+import { goneNumberSql, hasNumberSql } from "../../lib/mobile.ts";
+import { numbersOfSql, personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /**
  * The author of the client's words written in the app, a report, an update or a reopening, beside "client" for their
@@ -30,6 +31,20 @@ const careWroteIn = (c: string): string =>
 /** That the chat `c` is Care's to answer: they wrote in it, or its person asked for one since it opened. */
 export const careHaveIt = (c: string): string =>
   `((${c}.state <> 'closed' AND COALESCE(${c}.asked_for_person_at, '') >= ${c}.opened_at) OR ${careWroteIn(c)})`;
+
+/**
+ * The chat on a number whose person no longer has it, closed and off the number, written before the one that opens there:
+ * its words stay theirs, and whoever writes from the number now has a chat of their own.
+ */
+export const chatLeavesNumber = (db: D1Database, mobileE164: string, at: string): D1PreparedStatement =>
+  db
+    .prepare(
+      `UPDATE conversations AS c SET mobile_e164 = ${goneNumberSql("released", "c.id")}, state = 'closed',
+         closed_at = COALESCE(c.closed_at, ?2), updated_at = ?2
+       WHERE c.mobile_e164 = ?1 AND ${hasNumberSql("c.mobile_e164")} AND c.person_id IS NOT NULL
+         AND c.mobile_e164 NOT IN ${numbersOfSql("c.person_id")}`,
+    )
+    .bind(mobileE164, at);
 
 /**
  * The chat on a number opened by the client's words at `at`, or open again: Care's reply clock runs from the last of

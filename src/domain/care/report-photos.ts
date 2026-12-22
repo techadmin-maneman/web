@@ -6,7 +6,7 @@ import { inspectImage } from "../../lib/image-bytes.ts";
 import { PROBLEM_PHOTOS_MAX, reportReference } from "../../policy/problems.ts";
 import { deleteCounted, putCounted } from "../platform/storage-meter.ts";
 import { giveCarePerson } from "./care-people.ts";
-import { chatOpened } from "./chat-opened.ts";
+import { chatLeavesNumber, chatOpened } from "./chat-opened.ts";
 import { personOfNumberSql } from "../../lib/second-numbers.ts";
 
 /** Where a client's report photographs are kept, which erasure deletes with them. */
@@ -53,6 +53,7 @@ export async function addReportPhoto(
   const note = `${reportReference(photo.report.number)}: photo ${String(taken)} of ${String(PROBLEM_PHOTOS_MAX)} came.`;
   // A chat on a number the client has just changed to may not be there yet: the photograph makes it.
   await db.batch([
+    chatLeavesNumber(db, photo.report.mobile_e164, at),
     chatOpened(db, photo.report.mobile_e164, at),
     db
       .prepare(
