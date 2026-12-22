@@ -5,7 +5,7 @@
 import { languageChosen } from "../../policy/whatsapp-menu.ts";
 import type { ChatPress } from "../../config/whatsapp-menu.ts";
 import { goneNumberSql, hasNumberSql } from "../../lib/mobile.ts";
-import { numbersOfSql, personOfNumberSql } from "../../lib/second-numbers.ts";
+import { numbersOfSql, personOfNumberSql, recordsOfSql } from "../../lib/second-numbers.ts";
 
 /**
  * The author of the client's words written in the app, a report, an update or a reopening, beside "client" for their
@@ -34,12 +34,18 @@ export const careHaveIt = (c: string): string =>
 
 /**
  * The chat on a number whose person no longer has it, closed and off the number, written before the one that opens there:
- * its words stay theirs, and whoever writes from the number now has a chat of their own.
+ * its words stay theirs, and whoever writes from the number now has a chat of their own. The chat names the change that
+ * took them off the number, which keeps it: the issue log still reads whose each word was (./issue-log.ts).
  */
 export const chatLeavesNumber = (db: D1Database, mobileE164: string, at: string): D1PreparedStatement =>
   db
     .prepare(
-      `UPDATE conversations AS c SET mobile_e164 = ${goneNumberSql("released", "c.id")}, state = 'closed',
+      `UPDATE conversations AS c SET mobile_e164 = ${goneNumberSql(
+        "released",
+        `COALESCE((SELECT n.id FROM number_change_requests n
+           WHERE n.person_id IN ${recordsOfSql("c.person_id")} AND n.state = 'confirmed' AND n.replaced_mobile_e164 = ?1
+           ORDER BY n.decided_at DESC LIMIT 1), c.id)`,
+      )}, state = 'closed',
          closed_at = COALESCE(c.closed_at, ?2), updated_at = ?2
        WHERE c.mobile_e164 = ?1 AND ${hasNumberSql("c.mobile_e164")} AND c.person_id IS NOT NULL
          AND c.mobile_e164 NOT IN ${numbersOfSql("c.person_id")}`,

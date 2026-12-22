@@ -11,10 +11,11 @@ export const INDIAN_MOBILE_PATTERN = /^(?:(?:\+|00?)?91|0)?[\s-]*[6-9](?:[\s-]*\
 
 /**
  * What a stored number holds once it is gone: `erased:<id>` once its person is erased, `released:<id>` once a number
- * change gave it to someone else, `merged:<id>` once its record was merged into another. people.mobile_e164 is NOT NULL
- * and UNIQUE in the table's own definition, which SQLite cannot change in place, and people cannot be rebuilt while
- * other tables point at it (docs/migrations.md, rules 4 and 5), so a gone number is one of these, written here and read
- * with hasNumber (has-number.ts), never by its prefix.
+ * change gave it to someone else (a chat's own ID, or that of the change its client left the number by), `merged:<id>`
+ * once its record was merged into another. people.mobile_e164 is NOT NULL and UNIQUE in the table's own definition,
+ * which SQLite cannot change in place, and people cannot be rebuilt while other tables point at it (docs/migrations.md,
+ * rules 4 and 5), so a gone number is one of these, written here and read with hasNumber (has-number.ts), never by its
+ * prefix.
  */
 export const goneNumberSql = (why: "erased" | "released" | "merged", idColumn = "id"): string =>
   `'${why}:' || ${idColumn}`;

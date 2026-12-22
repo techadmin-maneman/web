@@ -161,6 +161,10 @@ function reportIssue(
 /** A change of number stays with the record that made it. */
 const RECORDS = recordsOfSql("?1");
 
+/** The number the chat was on: what it holds, or what the change of theirs it names took them off (chatLeavesNumber). */
+const CHAT_NUMBER = `COALESCE((SELECT n.replaced_mobile_e164 FROM number_change_requests n
+    WHERE n.person_id IN ${RECORDS} AND c.mobile_e164 = ${goneNumberSql("released", "n.id")}), c.mobile_e164)`;
+
 /** The record's last change of number before the message `m` went, as a subquery of one column of it. */
 const lastChange = (column: "new_mobile_e164" | "decided_at"): string =>
   `(SELECT n.${column} FROM number_change_requests n
@@ -176,9 +180,9 @@ const lastChange = (column: "new_mobile_e164" | "decided_at"): string =>
 const HELD_THEN = `EXISTS (SELECT 1 FROM people pe WHERE pe.id IN ${RECORDS}
     AND (pe.merged_into IS NULL OR m.sent_at <= pe.erased_at)
     AND NOT EXISTS (SELECT 1 FROM number_change_requests o
-      WHERE o.state = 'confirmed' AND o.new_mobile_e164 = c.mobile_e164 AND o.person_id NOT IN ${RECORDS}
+      WHERE o.state = 'confirmed' AND o.new_mobile_e164 = ${CHAT_NUMBER} AND o.person_id NOT IN ${RECORDS}
         AND o.decided_at <= m.sent_at AND o.decided_at > COALESCE(${lastChange("decided_at")}, pe.created_at))
-    AND c.mobile_e164 = COALESCE(
+    AND ${CHAT_NUMBER} = COALESCE(
     ${lastChange("new_mobile_e164")},
     -- The number a first change replaced, where one was; a change that kept none reads nothing before it.
     CASE WHEN EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id = pe.id AND n.state = 'confirmed')
@@ -189,13 +193,13 @@ const HELD_THEN = `EXISTS (SELECT 1 FROM people pe WHERE pe.id IN ${RECORDS}
 /** That a change of theirs to the chat's number came after the message `m`: to a second number of theirs, or to a new one. */
 const changedToAfter = (wasSecond: 0 | 1): string =>
   `EXISTS (SELECT 1 FROM number_change_requests n WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
-      AND n.new_mobile_e164 = c.mobile_e164 AND n.decided_at > m.sent_at AND n.was_second = ${String(wasSecond)})`;
+      AND n.new_mobile_e164 = ${CHAT_NUMBER} AND n.decided_at > m.sent_at AND n.was_second = ${String(wasSecond)})`;
 
 /**
  * That it was theirs beside the one they signed in with: a second number, or one that was until they signed in with it,
  * which no change had yet to bring them when the message went.
  */
-const SECOND_THEN = `((c.mobile_e164 IN ${numbersOfSql("?1")} OR ${changedToAfter(1)}) AND NOT ${changedToAfter(0)})`;
+const SECOND_THEN = `((${CHAT_NUMBER} IN ${numbersOfSql("?1")} OR ${changedToAfter(1)}) AND NOT ${changedToAfter(0)})`;
 
 /**
  * That the chat was on a second number of theirs since taken off them. A client who has changed number may have left
@@ -230,6 +234,8 @@ async function reportsOf(db: D1Database, personId: string): Promise<Issue[]> {
               OR c.mobile_e164 IN (SELECT n.new_mobile_e164 FROM number_change_requests n
                                      WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
                                    UNION SELECT n.replaced_mobile_e164 FROM number_change_requests n
+                                     WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed'
+                                   UNION SELECT ${goneNumberSql("released", "n.id")} FROM number_change_requests n
                                      WHERE n.person_id IN ${RECORDS} AND n.state = 'confirmed')
               OR ${TAKEN_OFF})
             AND m.direction IN ('in', 'out') AND m.sent_at > ?2
