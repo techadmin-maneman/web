@@ -41906,6 +41906,8 @@ export interface components {
             tasks: components["schemas"]["DoneTask"][];
             /** @description More left in those days than are listed. */
             truncated: boolean;
+            /** @description The groups tasks left from in those days, whatever else was asked. */
+            groups: ("untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin")[];
             /** @description Who of staff cleared a task in those days. */
             staff: string[];
         };
@@ -41917,6 +41919,8 @@ export interface components {
             person: {
                 id: string;
                 name: string;
+                /** @description Their number now, to call them by where they have given no name. */
+                mobile: string;
             } | null;
             erased: boolean;
             /** @description What a task about nobody named. */

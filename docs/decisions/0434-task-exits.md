@@ -47,11 +47,15 @@ Tasks could not show what was done, by whom.
    its exit.
 8. **Tasks' Done view** (`GET /api/tasks/done`, `src/routes/ops/tasks.done.ts`, `src/domain/ops/tasks-done.ts`,
    `apps/ops/src/tasks/DoneTasks.tsx`) lists the exits within the login's areas and places, as `GET /api/tasks` is
-   narrowed (`doneReachOf`, `src/http/task-board.ts`). A client's exits are in the city the board has them in now, so
-   they follow a client who moves; an erased client's, and a task's about nobody, stay in the city kept on the exit. A
-   task gone before exits were written shows only when, from its span, with how and by as a dash.
+   narrowed (`doneReachOf`, `src/http/task-board.ts`). Each is placed as the board places it, by its group's record
+   (`cityOnBoardSql`, `src/domain/ops/task-reach.ts`): a visit's task in the visit's city, a technician's in theirs, a
+   City matter in the city it was sent to, and one wherever its client is follows a client who moves. One whose record
+   is gone, whose client is erased, or about nobody, stays in the city kept on the exit. A task gone before exits were
+   written shows only when, from its span, with how and by as a dash. A client who gave no name is called by their
+   number now, which the exit does not keep; a chat that is nobody's keeps the number or account it came from until the
+   chat is deleted, a year after it closed (`src/domain/privacy/retention.ts`).
 9. **The client's Timeline** (`src/domain/timeline/timeline.ts`, `apps/ops/src/clients/timeline-words.ts`) shows on
-   each closed task line the first exit written since its span opened: how, and who, "System" for nobody.
+   each closed task line the first exit written between its span's opening and its close: how, and who, "System" for nobody.
 
 ### How each group leaves
 

@@ -10,7 +10,7 @@ import type { Task } from "../../../src/domain/ops/tasks.ts";
 import type { App } from "../../../src/http/context.ts";
 import { DEPARTMENTS } from "../../../src/policy/access.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
-import { aPerson, anAddress, aTechnician } from "../fixtures/index.ts";
+import { aPerson, anAddress, aTechnician, aVisit } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { createLogger } from "../../../src/log.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
@@ -47,7 +47,7 @@ const left = (one: Task, act: Omit<TaskExitAct, "at"> & { at: string }) =>
 interface Done {
   readonly tasks: readonly {
     readonly group: string;
-    readonly person: { readonly id: string; readonly name: string } | null;
+    readonly person: { readonly id: string; readonly name: string; readonly mobile: string } | null;
     readonly erased: boolean;
     readonly detail: string | null;
     readonly how: string | null;
@@ -58,6 +58,7 @@ interface Done {
     readonly due: string | null;
   }[];
   readonly truncated: boolean;
+  readonly groups: readonly string[];
   readonly staff: readonly string[];
 }
 
@@ -66,6 +67,7 @@ const doneFor = async (app: App, query: string): Promise<Done> => {
   expect(answer.status).toBe(200);
   return answer.json();
 };
+const AT = "2026-09-20T05:00:00Z";
 const WEEK = "from=2026-09-15&to=2026-09-21";
 const everyone = () => appFor("local", fakeDependencies(), {}, "ops");
 
@@ -172,7 +174,7 @@ describe("the tasks done", () => {
       { group: "lead_to_contact", how: "erased", by: { kind: "staff", email: PRIYA } },
       { group: "kit_request", how: null, by: null },
     ]);
-    expect(done.tasks[0]?.person).toEqual({ id: ROHIT, name: "Rohit Malhotra" });
+    expect(done.tasks[0]?.person).toEqual({ id: ROHIT, name: "Rohit Malhotra", mobile: "+919810005501" });
     expect(done.tasks[4]?.reason).toBe("Moved abroad");
     expect(done.tasks[6]).toMatchObject({ person: null, erased: true });
     expect(done.truncated).toBe(false);
@@ -235,7 +237,13 @@ describe("the tasks done", () => {
 
     expect(done.tasks.map(({ person, erased, detail, how, by }) => ({ person, erased, detail, how, by }))).toEqual([
       { person: null, erased: false, detail: null, how: "other", by: { kind: "system" } },
-      { person: { id: ZOYA, name: "Zoya Kapadia" }, erased: false, detail: null, how: null, by: null },
+      {
+        person: { id: ZOYA, name: "Zoya Kapadia", mobile: "+919810005502" },
+        erased: false,
+        detail: null,
+        how: null,
+        by: null,
+      },
     ]);
     const before = await doneFor(everyone(), `${WEEK}&group=kit_request`);
     expect(before.tasks[0]).toMatchObject({ person: null, erased: false, detail: null });
@@ -310,5 +318,74 @@ describe("the tasks done", () => {
     expect(gurgaon.tasks.map((each) => each.how)).toContain("chat_replied");
     expect(gurgaon.tasks.map((each) => each.erased)).toContain(true);
     expect(gurgaon.staff).toEqual([NEHA, PRIYA]);
+  });
+
+  it("keeps a visit's task in the visit's city after its client moves, as the board does", async () => {
+    await aVisit({ id: "v-delhi", person_id: ZOYA, service_pincode: "110017", service_city: "Delhi" });
+    await left(task("upi_due", "v-delhi", { id: ZOYA, name: "Zoya Kapadia" }), {
+      how: "payment_recorded",
+      by: PRIYA,
+      at: "2026-09-21T03:00:00Z",
+    });
+    await env.DB.prepare("UPDATE addresses SET pincode = '122018', city = 'Gurgaon' WHERE person_id = ?1")
+      .bind(ZOYA)
+      .run();
+    const inCity = async (city: string) =>
+      (await doneFor(everyone(), `${WEEK}&group=upi_due&by=${PRIYA}&city=${city}`)).tasks.map((each) => each.how);
+
+    expect(await inCity("Delhi")).toEqual(["payment_recorded"]);
+    expect(await inCity("Gurgaon")).toEqual([]);
+  });
+
+  it("shows a technician's task in their city, by the look's exit and its span", async () => {
+    await writeRow("kit_requests", { id: "k3", technician_id: TECHNICIAN }, { items: "[]", requested_at: AT });
+    const look = { now: NOW, lapseDays: 60, log: createLogger() };
+    await recordTaskSpans(env.DB, { tasks: [task("kit_request", "k3", null)], truncated: false }, look);
+    await recordTaskSpans(env.DB, { tasks: [], truncated: false }, look);
+    const inCity = async (city: string) =>
+      (await doneFor(everyone(), `${WEEK}&group=kit_request&how=other&city=${city}`)).tasks.length;
+
+    expect(await inCity("Gurgaon")).toBe(1);
+    expect(await inCity("Delhi")).toBe(0);
+    const kept =
+      "SELECT city FROM task_exits WHERE subject_id = 'k3' UNION ALL SELECT city FROM task_spans WHERE subject_id = 'k3'";
+    expect((await env.DB.prepare(kept).all()).results).toEqual([{ city: "Gurgaon" }, { city: "Gurgaon" }]);
+  });
+
+  it("calls a client who had given no name by the one given since, with their number now, never kept on the exit", async () => {
+    await env.DB.prepare("UPDATE people SET name = '' WHERE id = ?1").bind(ZOYA).run();
+    await left(
+      task("lead_to_contact", ZOYA, { id: ZOYA, name: "" }, { group: "lead_to_contact", mobile: "+919810005502" }),
+      { how: "call_logged", by: NEHA, at: "2026-09-21T03:00:00Z" },
+    );
+    const zoya = async () => (await doneFor(everyone(), `${WEEK}&group=lead_to_contact&by=${NEHA}`)).tasks[0];
+
+    expect((await zoya())?.person).toEqual({ id: ZOYA, name: "", mobile: "+919810005502" });
+    const held = "SELECT COUNT(*) AS n FROM task_exits WHERE facts LIKE '%+91%'";
+    expect(await env.DB.prepare(held).first("n")).toBe(0);
+    await env.DB.prepare("UPDATE people SET name = 'Zoya Kapadia', mobile_e164 = '+919810005509' WHERE id = ?1")
+      .bind(ZOYA)
+      .run();
+    expect(await zoya()).toMatchObject({
+      person: { name: "Zoya Kapadia", mobile: "+919810005509" },
+      facts: { group: "lead_to_contact", mobile: "+919810005509" },
+    });
+  });
+
+  it("gives every group a task left from in those days and places, whatever else is asked", async () => {
+    const all = [
+      "lead_to_contact",
+      "lead_follow_up",
+      "lead_chat",
+      "address_to_confirm",
+      "at_risk_client",
+      "kit_request",
+      "upi_due",
+    ];
+    const groups = async (query: string) => (await doneFor(everyone(), `${WEEK}${query}`)).groups;
+
+    expect([...(await groups(""))].sort()).toEqual([...all].sort());
+    expect([...(await groups(`&group=upi_due&how=closed&by=${NEHA}`))].sort()).toEqual([...all].sort());
+    expect(await groups("&city=Delhi")).toEqual(["lead_chat"]);
   });
 });

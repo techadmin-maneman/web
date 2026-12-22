@@ -26,7 +26,11 @@ const DoneTaskSchema = z
     id: z.string(),
     group: z.enum(TASK_GROUPS),
     person: z
-      .object({ id: z.string(), name: z.string() })
+      .object({
+        id: z.string(),
+        name: z.string(),
+        mobile: z.string().openapi({ description: "Their number now, to call them by where they have given no name." }),
+      })
       .strict()
       .nullable()
       .openapi({ description: "The client it was about; null for a task about nobody, or one erased since." }),
@@ -75,6 +79,9 @@ const doneRoute = opsRoute({
           .object({
             tasks: z.array(DoneTaskSchema),
             truncated: z.boolean().openapi({ description: "More left in those days than are listed." }),
+            groups: z
+              .array(z.enum(TASK_GROUPS))
+              .openapi({ description: "The groups tasks left from in those days, whatever else was asked." }),
             staff: z.array(z.string()).openapi({ description: "Who of staff cleared a task in those days." }),
           })
           .strict()
@@ -86,12 +93,14 @@ const doneRoute = opsRoute({
 });
 
 /**
- * The facts as the board wrote them, while they still read as a task's facts; none for a shape since changed. What the
- * warehouse held is left out: it was no city's, and the line never says it.
+ * The facts as the board wrote them, with the client's number now where they name one, while they still read as a task's
+ * facts; none for a shape since changed. What the warehouse held is left out: it was no city's, and the line never says
+ * it.
  */
-function factsOf(text: string | null): z.infer<typeof TaskFactsSchema> | undefined {
+function factsOf(text: string | null, mobile: string | undefined): z.infer<typeof TaskFactsSchema> | undefined {
   if (text === null) return undefined;
-  const read = TaskFactsSchema.safeParse(JSON.parse(text));
+  const kept = z.record(z.string(), z.unknown()).parse(JSON.parse(text));
+  const read = TaskFactsSchema.safeParse(kept.mobile === null ? { ...kept, mobile } : kept);
   if (!read.success) return undefined;
   const facts = read.data;
   if (facts.group !== "kit_request") return facts;
@@ -103,6 +112,9 @@ export function registerOpsTasksDone(app: App): void {
     const { from, to, city, group, how, by } = c.req.valid("query");
     const { since, until } = instantsOf({ from, to });
     const done = await tasksDone(c.env.DB, await doneReachOf(c, city), { since, until, group, how, by });
-    return c.json({ ...done, tasks: done.tasks.map((task) => ({ ...task, facts: factsOf(task.facts) })) }, 200);
+    return c.json(
+      { ...done, tasks: done.tasks.map((task) => ({ ...task, facts: factsOf(task.facts, task.person?.mobile) })) },
+      200,
+    );
   });
 }

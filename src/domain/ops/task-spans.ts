@@ -17,8 +17,7 @@ const COUNTED_ELSEWHERE: ReadonlySet<string> = new Set(["grievance"]);
 const field = (name: string) => `json_extract(t.value, '$.${name}')`;
 
 /**
- * Each new task, as a JSON list, with whose it is and their city, or a task written by hand about nobody the city it
- * was written for; none for a record marked as a test.
+ * Each new task, as a JSON list, with whose it is and the city the board has it in; none for a record marked as a test.
  */
 const OPEN = `INSERT INTO task_spans (id, task_group, subject_id, episode, person_id, city, opened_at)
   SELECT ${field("id")}, ${field("group")}, ${field("subject")}, ${field("episode")}, ${field("person")},

@@ -2,8 +2,9 @@
 // (docs/decisions/0434-task-exits.md): each exit written, and each span closed before exits were written, which says
 // only when.
 
-import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
+import { TASK_GROUPS, type TaskExitHow, type TaskGroup } from "../../policy/tasks.ts";
 import { clientCityOf } from "../clients/places.ts";
+import { cityOnBoardSql } from "./task-reach.ts";
 
 /** Each group read, with the cities it is read in: null for everywhere. */
 export type DoneReach = Readonly<Partial<Record<TaskGroup, readonly string[] | null>>>;
@@ -31,8 +32,8 @@ type DoneBy =
 interface DoneTask {
   readonly id: string;
   readonly group: TaskGroup;
-  /** The client it was about, while they are not erased. */
-  readonly person: { readonly id: string; readonly name: string } | null;
+  /** The client it was about, while they are not erased, with their number now. */
+  readonly person: { readonly id: string; readonly name: string; readonly mobile: string } | null;
   /** Whether its client was erased since. */
   readonly erased: boolean;
   /** What a task about nobody named. */
@@ -53,6 +54,7 @@ interface Row {
   readonly task_group: TaskGroup;
   readonly person_id: string | null;
   readonly person_name: string | null;
+  readonly person_mobile: string | null;
   readonly erased: number;
   readonly subject: string | null;
   readonly how: TaskExitHow | null;
@@ -67,15 +69,25 @@ interface Row {
 }
 
 /**
- * Within the days, the group's cities and the one group asked; `row` names the table's alias, and `p` its client. A
- * client is where the board has them now; one erased, or a task about nobody, where the task was as it left.
+ * Within the days, the group's cities and the one group asked; `row` names the table's alias, and `p` its client. A task
+ * is where the board has its record now, or its client; one whose record is gone, whose client is erased, or about nobody,
+ * where it was as it left.
  */
 const narrowedSql = (row: string) => `${row}.closed_at >= COALESCE(?2, '') AND (?3 IS NULL OR ${row}.closed_at < ?3)
-    AND (r.type = 'null' OR CASE WHEN p.id IS NULL OR p.erased_at IS NOT NULL THEN ${row}.city ELSE ${clientCityOf("p")} END
-      IN (SELECT value FROM json_each(r.value)))
+    AND (r.type = 'null' OR ${cityOnBoardSql(
+      { group: `${row}.task_group`, id: `${row}.subject_id` },
+      `CASE WHEN p.id IS NULL OR p.erased_at IS NOT NULL THEN ${row}.city ELSE ${clientCityOf("p")} END`,
+      `${row}.city`,
+    )} IN (SELECT value FROM json_each(r.value)))
     AND (?4 IS NULL OR ${row}.task_group = ?4)`;
 
-const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_name, COALESCE(p.erased_at IS NOT NULL, 0) AS erased,
+/** A span `s` closed with no exit written for it. */
+const unexitedSql = `s.closed_at IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM task_exits gone WHERE gone.task_group = s.task_group
+      AND gone.subject_id = s.subject_id AND gone.episode = s.episode AND gone.closed_at >= s.opened_at
+      AND gone.closed_at <= s.closed_at)`;
+
+const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_name, p.mobile_e164 AS person_mobile, COALESCE(p.erased_at IS NOT NULL, 0) AS erased,
     e.subject, e.how, e.reason, e.closed_by, t.name AS technician, 1 AS exit, e.opened_at, e.closed_at AS closed_at, e.facts, e.due
   FROM task_exits e JOIN json_each(?1) r ON r.key = e.task_group
   LEFT JOIN people p ON p.id = e.person_id
@@ -83,20 +95,26 @@ const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_nam
   WHERE ${narrowedSql("e")} AND (?5 IS NULL OR e.how = ?5)
     AND (?6 IS NULL OR (?6 = 'system' AND e.closed_by IS NULL) OR e.closed_by = ?6)
   UNION ALL
-  SELECT s.id, s.task_group, s.person_id, p.name, COALESCE(p.erased_at IS NOT NULL, 0), NULL, NULL, NULL, NULL, NULL,
+  SELECT s.id, s.task_group, s.person_id, p.name, p.mobile_e164, COALESCE(p.erased_at IS NOT NULL, 0), NULL, NULL, NULL, NULL, NULL,
     0, s.opened_at, s.closed_at, NULL, NULL
   FROM task_spans s JOIN json_each(?1) r ON r.key = s.task_group
   LEFT JOIN people p ON p.id = s.person_id
-  WHERE s.closed_at IS NOT NULL AND ${narrowedSql("s")} AND ?5 IS NULL AND ?6 IS NULL
-    AND NOT EXISTS (SELECT 1 FROM task_exits gone WHERE gone.task_group = s.task_group
-      AND gone.subject_id = s.subject_id AND gone.episode = s.episode AND gone.closed_at >= s.opened_at
-      AND gone.closed_at <= s.closed_at)
+  WHERE ${unexitedSql} AND ${narrowedSql("s")} AND ?5 IS NULL AND ?6 IS NULL
   ORDER BY closed_at DESC, id LIMIT ?7`;
 
 /** The members of staff who cleared a task within the days and places, for Done's choice of who. */
 const STAFF = `SELECT DISTINCT e.closed_by FROM task_exits e JOIN json_each(?1) r ON r.key = e.task_group
   LEFT JOIN people p ON p.id = e.person_id
   WHERE ${narrowedSql("e")} AND e.closed_by LIKE '%@%' ORDER BY e.closed_by`;
+
+/** The groups a task left from within the days and places, whatever else is asked, for Done's choice of what. */
+const GROUPS = `SELECT e.task_group FROM task_exits e JOIN json_each(?1) r ON r.key = e.task_group
+  LEFT JOIN people p ON p.id = e.person_id
+  WHERE ${narrowedSql("e")}
+  UNION
+  SELECT s.task_group FROM task_spans s JOIN json_each(?1) r ON r.key = s.task_group
+  LEFT JOIN people p ON p.id = s.person_id
+  WHERE ${unexitedSql} AND ${narrowedSql("s")}`;
 
 function byOf(row: Row): DoneBy | null {
   if (row.exit === 0) return null;
@@ -108,11 +126,13 @@ function byOf(row: Row): DoneBy | null {
 
 function doneOf(row: Row): DoneTask {
   const erased = row.erased === 1;
-  const person = row.person_id === null || erased ? null : row.person_id;
+  const known = row.person_id !== null && !erased;
+  // A client who had given no name as it left goes by the one given since, if any.
+  const name = row.subject === null || row.subject === "" ? (row.person_name ?? "") : row.subject;
   return {
     id: row.id,
     group: row.task_group,
-    person: person === null ? null : { id: person, name: row.subject ?? row.person_name ?? "" },
+    person: known ? { id: row.person_id, name, mobile: row.person_mobile ?? "" } : null,
     erased,
     detail: row.person_id === null ? row.subject : null,
     how: row.how,
@@ -125,23 +145,29 @@ function doneOf(row: Row): DoneTask {
   };
 }
 
-/** The tasks that left within the days and places, newest first; whether more did than are given; who cleared them. */
+/** The tasks that left within the days and places, newest first; whether more did than are given; of which groups; who cleared them. */
 export async function tasksDone(db: D1Database, reach: DoneReach, asked: DoneAsked) {
   const places = JSON.stringify(reach);
-  const days = [places, asked.since, asked.until, asked.group ?? null] as const;
-  const [done, staff] = await Promise.all([
+  const days = [places, asked.since, asked.until] as const;
+  const group = asked.group ?? null;
+  const [done, groups, staff] = await Promise.all([
     db
       .prepare(DONE)
-      .bind(...days, asked.how ?? null, asked.by ?? null, DONE_SHOWN + 1)
+      .bind(...days, group, asked.how ?? null, asked.by ?? null, DONE_SHOWN + 1)
       .all<Row>(),
     db
+      .prepare(GROUPS)
+      .bind(...days, null)
+      .all<{ task_group: TaskGroup }>(),
+    db
       .prepare(STAFF)
-      .bind(...days)
+      .bind(...days, group)
       .all<{ closed_by: string }>(),
   ]);
   return {
     tasks: done.results.slice(0, DONE_SHOWN).map(doneOf),
     truncated: done.results.length > DONE_SHOWN,
+    groups: TASK_GROUPS.filter((each) => groups.results.some((row) => row.task_group === each)),
     staff: staff.results.map((row) => row.closed_by),
   };
 }

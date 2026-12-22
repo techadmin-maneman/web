@@ -4,6 +4,7 @@
 
 import { clientCityOf } from "../clients/places.ts";
 import type { AuditActor } from "../platform/audit.ts";
+import { cityOnBoardSql } from "./task-reach.ts";
 import type { Task } from "./tasks.ts";
 import { hasLapsed, lapsesFrom, type TaskExitHow } from "../../policy/tasks.ts";
 
@@ -50,10 +51,11 @@ export function tasksGone(
 
 const field = (name: string) => `json_extract(t.value, '$.${name}')`;
 
-/** The client's city, or a task written by hand about nobody the city it was written for, from a JSON list's row. */
-export const taskCitySql = `COALESCE((SELECT ${clientCityOf("client")} FROM people client WHERE client.id = ${field("person")}),
-  (SELECT written.city FROM staff_tasks written WHERE written.id = ${field("subject")}
-    AND ${field("group")} LIKE 'staff_task_%'))`;
+/** The city the board has the task in, from a JSON list's row. */
+export const taskCitySql = cityOnBoardSql(
+  { group: field("group"), id: field("subject") },
+  `(SELECT ${clientCityOf("client")} FROM people client WHERE client.id = ${field("person")})`,
+);
 
 /** Whether the task's client was erased, as by the very action that cleared it: their exit then keeps no words. */
 const erasedSql = `EXISTS (SELECT 1 FROM people erased WHERE erased.id = ${field("person")} AND erased.erased_at IS NOT NULL)`;
@@ -83,6 +85,10 @@ const CLOSE_SPANS = `UPDATE task_spans SET closed_at = ?2 WHERE id IN (
 /** The task's line as the board says it: the client's name, or what a task about nobody names. */
 const subjectOf = (task: Task): string | null => task.person?.name ?? task.detail;
 
+/** What it turned on; a client's number is left to their own record, which a change of number or an erasure keeps right. */
+const factsKept = ({ facts, person }: Task): string =>
+  JSON.stringify("mobile" in facts && person !== null ? { ...facts, mobile: null } : facts);
+
 const listOf = (tasks: readonly Task[]) =>
   JSON.stringify(
     tasks.map((task) => ({
@@ -93,7 +99,7 @@ const listOf = (tasks: readonly Task[]) =>
       person: task.person?.id ?? null,
       name: subjectOf(task),
       since: task.since,
-      facts: JSON.stringify(task.facts),
+      facts: factsKept(task),
       due: task.due,
     })),
   );
