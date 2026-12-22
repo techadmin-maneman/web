@@ -138,8 +138,7 @@ export type TaskGroup = (typeof TASK_GROUPS)[number];
 
 /**
  * Supply chain's groups about a client: the client is named, and linked, only to a reader who may see that client; for
- * any other they go by what the task is about, the custom order, the hair patch or the visit
- * (docs/decisions/0174-custom-orders.md).
+ * any other they go by what the task is about, the custom order, the hair patch or the visit.
  */
 export const CLIENT_KEPT_GROUPS = [
   "replacement_order",
