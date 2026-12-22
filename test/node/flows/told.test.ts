@@ -14,8 +14,9 @@ const pass = { now: new Date("2026-03-03T12:45:00.000Z"), valueOf: () => 1 } as 
 /** Read by the facts, and no change of a client by itself. */
 const NOT_TOLD: Readonly<Record<string, string>> = {
   outbound_messages: "what went out is asked by the message as it goes",
-  pieces: "when the next service falls due, which its pass asks as it stands",
-  packages: "the same",
+  pieces:
+    "when the next service falls due, and whether a consultation and fit in one visit fitted them: each pass asks both as they stand",
+  packages: "when the next service falls due, the same",
   people: "a merge has a trigger of its own, an erasure ends the runs, and a new number changes no answer",
 };
 /** Set once, or by a write that sets a column told of with it. */

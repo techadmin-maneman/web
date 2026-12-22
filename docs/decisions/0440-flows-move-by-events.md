@@ -64,6 +64,9 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
 
 - **A client who agrees to hear of launches within the week after a demo now gets the nudges still to come.** Before, each was
   let go at its hour, and agreeing later brought none.
+- **After a demo, the nudges to book a fit ask whether a client wears a patch of their own now,** where the version before
+  asks whether the welcome to it ever went. So one welcomed whose mark is taken back is nudged from then on, and one marked
+  and never welcomed is not nudged while they wear it.
 - Someone who has not agreed and books a first fit stays on that path, whose one fall-off is agreeing. Nothing is sent to
   them there, and the check a week after the demo asks again.
 - **With check-in days other than ours, 2 and 21, a message can be lost or come later:** a run loses one whose day comes
@@ -81,7 +84,8 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
 - While it is rolled back, the API's read of the flows gives each new version as a draft it cannot read. No page shows it,
   and nothing is sent from it.
 - The release before does not clear `flow_events`. Its rows wait, those of a client erased meanwhile included, until this
-  release is back. They hold the record's ID, the kind of change and when, and nothing else about them.
+  release is back. They hold the record's ID, the kind of change and when, and nothing else about them. The runbook has
+  the query that deletes an erased client's.
 - The export leaves out `flow_events` and where a run stands: what a client was sent is in it already.
 - Tests: `test/node/flows/both-versions.test.ts`, `test/node/flows/place.test.ts`, `test/node/flows/told.test.ts`,
   `test/node/flows/runbook-queries.test.ts`, `test/worker/flows/moving.test.ts` and `test/worker/flows/any-place.test.ts`.

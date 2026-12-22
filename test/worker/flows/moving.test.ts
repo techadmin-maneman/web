@@ -208,6 +208,15 @@ describe("a change between a message being chosen and being written", () => {
     expect(await nudges(later(60))).toHaveLength(1);
   });
 
+  it("is not written over where another pass moved them meanwhile, though nothing new was told", async () => {
+    await nudges(new Date("2026-09-20T12:30:00.000Z"));
+    const moved = vi.fn(async () => {
+      if (moved.mock.calls.length === 1) await run("UPDATE flow_runs SET step = 'week_booked'");
+    });
+    expect((await nudgesWith(moved)).messages).toEqual([]);
+    expect(await standsAt()).toBe("week_booked");
+  });
+
   it("is kept a minute once looked at, for a pass that read them before it", async () => {
     await nudges(new Date("2026-09-20T12:30:00.000Z"));
     await run("INSERT INTO flow_events (id, person_id, event, at) VALUES ('e', ?1, 'visit', ?2)", PERSON, DEMO);
@@ -240,6 +249,26 @@ describe("the minute", () => {
     expect(await costOf()).toEqual(empty);
     expect(empty).toMatchObject({ rowsWritten: 0, queries: 2 });
     expect(empty.rowsRead).toBeLessThanOrEqual(2);
+  });
+
+  it("looks at 200 changes, the first told first, and leaves the rest to the next", async () => {
+    await agrees();
+    await demoOf(PERSON);
+    await nudges();
+    await run("DELETE FROM flow_events");
+    const { id: other = "" } = await aPerson({ mobile_e164: "+919810000301" });
+    await run(
+      `WITH RECURSIVE n (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM n WHERE n < 200)
+       INSERT INTO flow_events (id, person_id, event, at) SELECT 'e' || n, ?1, 'visit', ?2 FROM n`,
+      other,
+      DEMO,
+    );
+    await aVisit(FIT);
+    expect(await count("flow_events")).toBe(201);
+    await minute(later(60));
+    expect(await standsAt()).toBe("week");
+    await minute(later(120));
+    expect(await standsAt()).toBe("week_booked");
   });
 
   it("keeps what was told where its look fails, for the next", async () => {
@@ -305,6 +334,18 @@ describe("the flows are told", () => {
     expect(await cancelCustomOrder(env.DB, "k1", "care", written)).toBe(true);
     await minute(later(120));
     expect(await standsAt()).toBe("week");
+  });
+
+  it("nothing of an order that could not be called off, nor of one of someone in no flow", async () => {
+    const written = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "test", now: later(90) } as const;
+    await aCustomOrder({ id: "k1", person_id: PERSON, state: "awaiting_payment" });
+    expect(await cancelCustomOrder(env.DB, "k1", "care", written)).toBe(true);
+    expect(await count("flow_events")).toBe(0);
+    await demoOf(PERSON);
+    await nudges();
+    await run("DELETE FROM flow_events");
+    expect(await cancelCustomOrder(env.DB, "k1", "care", { ...written, now: later(120) })).toBe(false);
+    expect(await count("flow_events")).toBe(0);
   });
 
   it("of a free visit used", async () => {

@@ -177,8 +177,8 @@ const FLOWS: Readonly<Record<string, Draw>> = {
     const visit = demoOrFit(random);
     const hours = 24 * 10;
     const booked = someTurns(random, hours);
-    // Welcomed as they are marked, which the first version asks and the second does not.
-    const own = random(3) === 0 ? someTurns(random, hours) : [];
+    // Marked once and welcomed as they are, and marked still: the two apart are drawn below.
+    const own = random(3) === 0 ? someTurns(random, hours).slice(0, 1) : [];
     return drawn(
       {
         event: "demo_done",
@@ -359,6 +359,42 @@ describe("both versions of a flow", () => {
       step.kind === "branch" ? { ...step, paths: step.paths.map(({ falls: _, ...path }) => path) } : step,
     );
     expect(wrongOf("after", agreedAlways, isSame, { ...rest, steps: without }).wrong).not.toEqual([]);
+  });
+
+  // The version before asks whether the welcome ever went, and this one whether they wear one of their own now.
+  it("differ after a demo by whether they wear a patch of their own now, and by nothing else in it", () => {
+    const asNow = (before: FlowDefinition) =>
+      JSON.parse(JSON.stringify(before).replaceAll('"own_patch_welcomed"', '"own_patch"')) as FlowDefinition;
+    const draw: Draw = (random) => {
+      const visit = demoOrFit(random);
+      const hours = 24 * 10;
+      const own = someTurns(random, hours);
+      const welcomed = random(2) === 0 ? own.slice(0, 1) : [];
+      return drawn(
+        {
+          event: "demo_done",
+          start: visit,
+          hours,
+          moments: { visit: new Date(visit) },
+          since: null,
+          done: NOTHING_DONE,
+          gone: "ever",
+        },
+        { agreed_to_launches: [-1], own_patch: own, own_patch_welcomed: welcomed },
+      );
+    };
+    const nudgesOf = (went: Went) => went.filter((each) => each.startsWith("fit_")).length;
+    const each = seeds.map((seed) => {
+      const random = numbersFrom(seed);
+      const { client, changes } = draw(random, []);
+      const told = toldOf(changes, random);
+      const now = sentBy(versionOf("after", 2), client, told);
+      expect(now).toEqual(sentBy(asNow(versionOf("after", 1)), client, told));
+      return nudgesOf(now) - nudgesOf(sentBy(versionOf("after", 1), client, told));
+    });
+    // Never welcomed, and marked: no nudge now. Welcomed, and the mark taken back: nudged now.
+    expect(each.some((more) => more < 0)).toBe(true);
+    expect(each.some((more) => more > 0)).toBe(true);
   });
 
   // Version 1 let a message go without the consent and never looked again; one who agrees in time is sent it now.
