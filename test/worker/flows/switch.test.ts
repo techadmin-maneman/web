@@ -329,7 +329,7 @@ const CHANGED_SINCE = [
 async function searched(flow: string, now: Date): Promise<(string | null)[]> {
   const section = runbook.split("## Placing people in a timed flow")[1]?.split("\n## ")[0] ?? "";
   const visits = /```sql\s([\s\S]+?);\s+```/.exec(section)?.[1];
-  const credits = /For `credits`: `([^`]+)`/.exec(section)?.[1];
+  const credits = /For `credits`[\s\S]*?```sql\s([^;]+);/.exec(section)?.[1];
   const search = (flow === "credits" ? credits : visits) ?? "";
   const { results } = await env.DB.prepare(search.replaceAll("'now'", "?1").replace("<flow>", flow))
     .bind(now.toISOString())
