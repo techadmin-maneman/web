@@ -11,13 +11,14 @@ import {
   technicianFlagged,
   type StockUsage,
 } from "../../policy/stock-usage.ts";
-import { allPlaces, type Place } from "./stock-places.ts";
+import { allPlaces, type Place, type PlaceKind } from "./stock-places.ts";
 import { tierOf } from "../../config/visit-types.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 
 interface ItemUsage {
   readonly code: string;
   readonly name: string;
+  readonly unit: string;
   readonly expected: number;
   readonly used: number;
   readonly overPercent: number | null;
@@ -38,7 +39,7 @@ export interface TechnicianUsage {
 export interface PlaceLoss {
   readonly placeId: Place;
   readonly place: string;
-  readonly kind: string;
+  readonly kind: PlaceKind;
   readonly leftValue: number;
   readonly lostValue: number;
   readonly writeOffs: number;
@@ -51,7 +52,7 @@ type VisitRow = { technician_id: string; type: string; tier: string; visits: num
 type UseRow = { visit_type: string; tier: string; code: string; quantity: number };
 type UsedRow = { technician_id: string; code: string; used: number };
 type ExtraRow = UsedRow & { value: number };
-type ItemRow = { code: string; name: string; unit_cost: number; hair_system: number };
+type ItemRow = { code: string; name: string; unit: string; unit_cost: number; hair_system: number };
 
 /**
  * What each technician used beyond what their visits record, as they said when they asked for more (./kit-requests.ts),
@@ -101,7 +102,7 @@ export async function usageAgainstExpected(
     extra: extraUse(db, since),
     items: read<ItemRow>(
       db.prepare(
-        `SELECT c.code, c.name, c.unit_cost, h.code IS NOT NULL AS hair_system
+        `SELECT c.code, c.name, c.unit, c.unit_cost, h.code IS NOT NULL AS hair_system
        FROM consumables c LEFT JOIN hair_systems h ON h.code = c.code`,
       ),
     ),
@@ -180,6 +181,7 @@ function usageOf(
       .map((code) => ({
         code,
         name: itemOf.get(code)?.name ?? code,
+        unit: itemOf.get(code)?.unit ?? "",
         expected: tallied.expected.get(code) ?? 0,
         used: tallied.used.get(code) ?? 0,
         overPercent: overPercent(tallied.used.get(code) ?? 0, tallied.expected.get(code) ?? 0),

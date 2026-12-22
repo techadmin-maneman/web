@@ -39148,6 +39148,7 @@ export interface components {
                 items: {
                     consumable_code: string;
                     name: string;
+                    unit: string;
                     expected: number;
                     used: number;
                     over_percent: number | null;
@@ -39156,7 +39157,8 @@ export interface components {
             places: {
                 place_id: string;
                 place: string;
-                kind: string;
+                /** @enum {string} */
+                kind: "warehouse" | "hub" | "stockroom" | "kit";
                 /** @description In paise, at each item's cost. */
                 left_value: number;
                 /** @description In paise, at each item's cost. */

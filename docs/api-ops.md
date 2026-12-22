@@ -62340,6 +62340,9 @@ Request body:
                 "name": {
                   "type": "string"
                 },
+                "unit": {
+                  "type": "string"
+                },
                 "expected": {
                   "type": "number"
                 },
@@ -62356,6 +62359,7 @@ Request body:
               "required": [
                 "consumable_code",
                 "name",
+                "unit",
                 "expected",
                 "used",
                 "over_percent"
@@ -62387,7 +62391,13 @@ Request body:
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "hub",
+              "stockroom",
+              "kit"
+            ]
           },
           "left_value": {
             "type": "number",

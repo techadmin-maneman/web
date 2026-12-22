@@ -12450,6 +12450,9 @@
                       "name": {
                         "type": "string"
                       },
+                      "unit": {
+                        "type": "string"
+                      },
                       "expected": {
                         "type": "number"
                       },
@@ -12466,6 +12469,7 @@
                     "required": [
                       "consumable_code",
                       "name",
+                      "unit",
                       "expected",
                       "used",
                       "over_percent"
@@ -12497,7 +12501,13 @@
                   "type": "string"
                 },
                 "kind": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "warehouse",
+                    "hub",
+                    "stockroom",
+                    "kit"
+                  ]
                 },
                 "left_value": {
                   "type": "number",
