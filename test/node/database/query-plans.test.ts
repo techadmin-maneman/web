@@ -12,9 +12,9 @@
 // other side, over a history that must hold a row in every growing table the
 // path names, which is checked here too.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import * as STATUSES from "../../../src/config/statuses.ts";
@@ -47,6 +47,7 @@ import {
   signInNumberSql,
   standingRecordSql,
 } from "../../../src/lib/second-numbers.ts";
+import { databaseThrough } from "./migrations.ts";
 
 /**
  * Each module the entry imports, and each one those import in turn: every statement the entry could run is in one of
@@ -301,16 +302,6 @@ const UNPLANNED = [
 /** Where test/worker/jobs/cron-reads.test.ts keeps the history a cron run is measured against. */
 const CRON_HISTORY = { file: "test/worker/jobs/cron-reads.test.ts", name: "HISTORY" };
 
-function migrated(): DatabaseSync {
-  const db = new DatabaseSync(":memory:");
-  for (const file of readdirSync("migrations")
-    .filter((name) => name.endsWith(".sql"))
-    .sort()) {
-    db.exec(readFileSync(`migrations/${file}`, "utf8"));
-  }
-  return db;
-}
-
 interface Statement {
   readonly where: string;
   readonly sql: string | null;
@@ -494,7 +485,7 @@ describe.each([
   ["the cron's path", CRON_PATH],
   ["a payment's path", PAYMENT_PATH],
 ])("%s", (_name, files) => {
-  const db = migrated();
+  const db = databaseThrough();
   const statements = files.flatMap(statementsIn).filter((statement) => !unplanned(statement));
 
   it("has every statement written out where it is prepared", () => {
@@ -525,7 +516,7 @@ describe("the cron's path, followed from cron.ts", () => {
   });
 
   it("has a row in every growing table it names in the history test/worker/jobs/cron-reads.test.ts measures a run against", () => {
-    const db = migrated();
+    const db = databaseThrough();
     const real = new Set(
       (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map(
         (row) => row.name,
@@ -560,7 +551,7 @@ describe("what came late to a merged record", () => {
     attributionStatements(recording, pair, at);
     upkeepStatements(recording, pair, at);
     expect(built.length).toBeGreaterThan(50);
-    const db = migrated();
+    const db = databaseThrough();
     expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
   });
 });
@@ -584,7 +575,7 @@ describe("the statements let through", () => {
 });
 
 describe("the check itself", () => {
-  const db = migrated();
+  const db = databaseThrough();
 
   it("catches a whole table read, and one walked along an index that holds every row", () => {
     expect(fullReads(db, "SELECT id FROM tryon_jobs WHERE result_key IS NOT NULL")).toEqual(["SCAN tryon_jobs"]);
