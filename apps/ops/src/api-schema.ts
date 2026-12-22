@@ -42318,7 +42318,7 @@ export interface components {
             message: string;
             /** @description Whose visit it is about and on what day, where it names one: "Rohit Malhotra's visit on Tue 20 Oct 2026". */
             about: string | null;
-            /** @description Where in the console to act on it, as a path: "/clients/<personId>". */
+            /** @description Where in the console to act on it, as a path: "/clients/<personId>". Null for one with nowhere to go, or about a custom order whose client the caller may not see. */
             link: string | null;
             /** @description How many times it has happened. */
             count: number;

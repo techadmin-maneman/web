@@ -15,6 +15,7 @@ import { servedPincode } from "../app/client-profile-fixtures.ts";
 import { captureLogs, deliverRazorpay, markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, working, type Working } from "../job-fixtures.ts";
 import { aPayment, aPaymentLink } from "../fixtures/index.ts";
+import { AT, nextSerial, writeRow } from "../fixtures/rows.ts";
 import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 interface Order {
@@ -470,8 +471,16 @@ describe("a paid custom order's tasks", () => {
     const BOTH = "ops.gurgaon@maneman.test";
     const ELSEWHERE = "head@maneman.test";
     await listStaff(STOCK, ["supply_chain:act:city:Gurgaon", "dispatch:view:city:Gurgaon"]);
-    await listStaff(BOTH, ["supply_chain:act:city:Gurgaon", "clients_care:view:city:Gurgaon"]);
-    await listStaff(ELSEWHERE, ["supply_chain:view:national", "clients_care:view:city:Mumbai"]);
+    await listStaff(BOTH, [
+      "supply_chain:act:city:Gurgaon",
+      "dispatch:view:city:Gurgaon",
+      "clients_care:view:city:Gurgaon",
+    ]);
+    await listStaff(ELSEWHERE, [
+      "supply_chain:view:national",
+      "dispatch:view:national",
+      "clients_care:view:city:Mumbai",
+    ]);
     await enforce();
     const client = await env.DB.prepare("SELECT name, mobile_e164 AS mobile FROM people WHERE id = ?1")
       .bind(PERSON)
@@ -487,12 +496,13 @@ describe("a paid custom order's tasks", () => {
     return { id, STOCK, BOTH, ELSEWHERE, named: { id: PERSON, name: client?.name }, number, readBy, expectKept };
   }
 
+  const tasksOn = (said: string, group: string) =>
+    (JSON.parse(said) as { groups: { group: string; tasks: unknown[] }[] }).groups.find((each) => each.group === group)
+      ?.tasks ?? [];
+
   it("names its client on the board only to who may see them, and goes by its number for the rest", async () => {
     const { id, STOCK, BOTH, ELSEWHERE, named, number, readBy, expectKept } = await seenByRoles();
-    const boardOf = (said: string) =>
-      (JSON.parse(said) as { groups: { group: string; tasks: unknown[] }[] }).groups.find(
-        (each) => each.group === "custom_order_to_send",
-      )?.tasks ?? [];
+    const boardOf = (said: string) => tasksOn(said, "custom_order_to_send");
 
     expect(boardOf(await readBy(BOTH, "/api/tasks"))).toMatchObject([{ id, person: named, facts: { order: number } }]);
     for (const email of [STOCK, ELSEWHERE]) {
@@ -503,6 +513,29 @@ describe("a paid custom order's tasks", () => {
     // Asked for by the client's ID, it is not said to be theirs.
     expect(boardOf(await readBy(BOTH, `/api/tasks?person=${PERSON}`))).toHaveLength(1);
     expect(boardOf(await readBy(STOCK, `/api/tasks?person=${PERSON}`))).toEqual([]);
+  });
+
+  it("names the client of its piece to fit on the board only to who may see them", async () => {
+    const { id, STOCK, BOTH, ELSEWHERE, named, number, readBy, expectKept } = await seenByRoles();
+    // A client with a fit still to come has no piece to book.
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
+    const serial = nextSerial();
+    const made =
+      (await env.DB.prepare("SELECT consumable_code FROM po_lines WHERE custom_order_id = ?1")
+        .bind(id)
+        .first<string>("consumable_code")) ?? "";
+    const unit = { code: `MM-TST-${String(serial).padStart(7, "0")}-K`, serial, consumable_code: made };
+    const held = { state: "held", place: "central", custom_order_id: id, labelled_at: AT, moved_at: AT };
+    await writeRow("stock_units", { id: crypto.randomUUID(), ...unit, ...held }, {});
+    const toFit = (said: string) => tasksOn(said, "custom_piece_to_fit");
+
+    const facts = { order: number, piece_code: unit.code };
+    expect(toFit(await readBy(BOTH, "/api/tasks"))).toMatchObject([{ id, person: named, facts }]);
+    for (const email of [STOCK, ELSEWHERE]) {
+      const said = await readBy(email, "/api/tasks");
+      expect(toFit(said)).toMatchObject([{ id, person: null, facts }]);
+      expectKept(said);
+    }
   });
 
   it("names its client in Done only to who may see them, by its exit or an older span", async () => {

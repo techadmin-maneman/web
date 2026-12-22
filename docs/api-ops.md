@@ -76365,7 +76365,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Where in the console to act on it, as a path: \"/clients/<personId>\"."
+      "description": "Where in the console to act on it, as a path: \"/clients/<personId>\". Null for one with nowhere to go, or about a custom order whose client the caller may not see."
     },
     "count": {
       "type": "integer",

@@ -1,12 +1,16 @@
 // The open alerts as the console shows them (src/routes/ops/alerts.ts). The chat is told of a kit and a visit by their
-// IDs; the console names a kit by its technician, and says whose visit an alert is about and on what day.
+// IDs; the console names a kit by its technician, and says whose visit an alert is about and on what day. One about a
+// custom order links to its client only for who may see them (docs/decisions/0174-custom-orders.md).
 
 import { fullDate } from "@maneman/web-kit/dates";
 import { indiaDate } from "../../lib/india-time.ts";
+import type { PlacesReached } from "../../policy/access.ts";
+import { reachBinding, withinReach } from "../clients/places.ts";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const KIT = new RegExp(`technician (${UUID})'s kit`, "g");
 const VISIT = new RegExp(`\\bvisit (${UUID})`, "gi");
+const CLIENT_PAGE = new RegExp(`^/clients/(${UUID})`);
 
 const idsIn = (alerts: readonly { readonly message: string }[], pattern: RegExp): string[] => [
   ...new Set(alerts.flatMap((alert) => [...alert.message.matchAll(pattern)].map((match) => match[1] ?? ""))),
@@ -48,4 +52,34 @@ export async function namedForTheConsole<A extends { readonly message: string }>
         : `${visit.name ?? "An erased client"}'s visit on ${fullDate(indiaDate(new Date(visit.window_start)))}`;
     return { ...alert, message, about };
   });
+}
+
+interface Linked {
+  readonly kind: string;
+  readonly message: string;
+  readonly link: string | null;
+}
+
+/** Whether an alert is about a custom order: by its kind, or, as Books' of a payment left off, by the order it names. */
+const ofCustomOrder = ({ kind, message }: Linked): boolean =>
+  kind.startsWith("custom_order_") || /\bcustom order CU-\d/.test(message);
+
+/** The alerts with no link on a custom order's whose client is outside the places the reader sees clients in. */
+export async function clientsLinkedWithin<A extends Linked>(
+  db: D1Database,
+  alerts: readonly A[],
+  clients: PlacesReached,
+): Promise<A[]> {
+  const reach = reachBinding(clients);
+  if (reach === null) return [...alerts];
+  const clientOf = (alert: A) => CLIENT_PAGE.exec(alert.link ?? "")?.[1] ?? "";
+  const { results } = await db
+    .prepare(
+      `SELECT p.id FROM people p
+       WHERE p.id IN (SELECT value FROM json_each(?1)) AND ${withinReach("client", "p", "?2")}`,
+    )
+    .bind(JSON.stringify(alerts.filter(ofCustomOrder).map(clientOf)), reach)
+    .all<{ id: string }>();
+  const seen = new Set(results.map((row) => row.id));
+  return alerts.map((alert) => (ofCustomOrder(alert) && !seen.has(clientOf(alert)) ? { ...alert, link: null } : alert));
 }

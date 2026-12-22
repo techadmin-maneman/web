@@ -9,12 +9,12 @@ import { actorOf } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { callerAccess, permits } from "../../http/staff-access.ts";
+import { callerAccess, permits, reachOf } from "../../http/staff-access.ts";
 import { markDone, openAlert, openAlerts, sendAgain, type OpenAlert } from "../../domain/ops/needs-a-hand.ts";
 import type { AuditAction, AuditEntry } from "../../domain/platform/audit.ts";
-import { namedForTheConsole } from "../../domain/ops/alert-names.ts";
+import { clientsLinkedWithin, namedForTheConsole } from "../../domain/ops/alert-names.ts";
 import { maySendAgain } from "../../policy/alerts.ts";
-import { alertNeed, markDoneNeed } from "../../policy/console-routes.ts";
+import { alertNeed, CLIENT_SEEN, markDoneNeed } from "../../policy/console-routes.ts";
 import { meetsNeed } from "../../policy/decide.ts";
 
 /** The alerts the list shows, the longest open; its count is all of them. */
@@ -31,9 +31,10 @@ const AlertSchema = z
       description:
         'Whose visit it is about and on what day, where it names one: "Rohit Malhotra\'s visit on Tue 20 Oct 2026".',
     }),
-    link: z
-      .union([z.string(), z.null()])
-      .openapi({ description: 'Where in the console to act on it, as a path: "/clients/<personId>".' }),
+    link: z.union([z.string(), z.null()]).openapi({
+      description:
+        'Where in the console to act on it, as a path: "/clients/<personId>". Null for one with nowhere to go, or about a custom order whose client the caller may not see.',
+    }),
     count: z.number().int().openapi({ description: "How many times it has happened." }),
     told_at: z.iso.datetime().openapi({ description: "When ops were first told." }),
     last_seen_at: z.iso.datetime(),
@@ -125,7 +126,8 @@ export function registerOpsAlerts(app: App): void {
   app.openapi(listRoute, async (c) => {
     const [alerts, sees] = await Promise.all([openAlerts(c.env.DB), seenBy(c)]);
     const theirs = alerts.filter((alert) => sees(alert.kind));
-    const named = await namedForTheConsole(c.env.DB, theirs.slice(0, ALERTS_SHOWN));
+    const linked = await clientsLinkedWithin(c.env.DB, theirs.slice(0, ALERTS_SHOWN), await reachOf(c, CLIENT_SEEN));
+    const named = await namedForTheConsole(c.env.DB, linked);
     return c.json({ count: theirs.length, alerts: named.map(shown) }, 200);
   });
 

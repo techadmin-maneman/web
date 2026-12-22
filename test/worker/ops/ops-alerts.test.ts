@@ -22,8 +22,10 @@ import {
   stubCrmThatFails,
 } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
+import { servedPincode } from "../app/client-profile-fixtures.ts";
 import { insertJob, insertPerson } from "../tryon-fixtures.ts";
-import { aPayment, aPerson, aRefund, aTechnician, aVisit } from "../fixtures/index.ts";
+import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
+import { anAddress, aPayment, aPerson, aRefund, aTechnician, aVisit } from "../fixtures/index.ts";
 import { MAX_SYNC_ATTEMPTS } from "../../../src/config/pipeline.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -113,6 +115,44 @@ describe("the open alerts on Tasks", () => {
     const asFinance = await list(opsAs(staffPerson("asha@maneman.in")));
 
     expect(asFinance.alerts.map((alert) => alert.kind)).toEqual(["invoice_refused"]);
+  });
+
+  it("links a custom order's alert to its client only for who may see them there", async () => {
+    await servedPincode("122018", "Gurgaon");
+    const { id: client = "" } = await aPerson();
+    await anAddress(client);
+    const link = `/clients/${client}/payments`;
+    const order = "CU-0042";
+    await alertOnce({
+      key: "custom_order_link:order-1",
+      message: ALERT_WORDS.custom_order_link({ order, reason: "HTTP 503" }),
+      link,
+    });
+    // Books' alert of a payment left off its fit's invoice is of a kind other payments share.
+    await alertOnce({
+      key: "books_unapplied:pay-1",
+      message: ALERT_WORDS.books_order_left_off({ payment: "pay-1", order, invoice: "inv-1", books: "bp-1" }),
+      link,
+    });
+    await alertOnce({ key: "storage_nearly_full", message: "Storage is nearly full.", link: "/settings/storage" });
+    const readers = {
+      "system@maneman.test": [],
+      "elsewhere@maneman.test": ["clients_care:view:city:Mumbai"],
+      "both@maneman.test": ["clients_care:view:city:Gurgaon"],
+    } as const;
+    for (const [email, clients] of Object.entries(readers)) {
+      await listStaff(email, ["settings_system:view:national", "money:view:national", ...clients]);
+    }
+    await enforce();
+    const readBy = async (email: keyof typeof readers) => {
+      const listed = await list(opsAs(staffPerson(email)));
+      return Object.fromEntries(listed.alerts.map((alert) => [alert.kind, alert.link]));
+    };
+
+    const unlinked = { custom_order_link: null, books_unapplied: null, storage_nearly_full: "/settings/storage" };
+    expect(await readBy("system@maneman.test")).toEqual(unlinked);
+    expect(await readBy("elsewhere@maneman.test")).toEqual(unlinked);
+    expect(await readBy("both@maneman.test")).toEqual({ ...unlinked, custom_order_link: link, books_unapplied: link });
   });
 });
 
