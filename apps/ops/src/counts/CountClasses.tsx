@@ -20,6 +20,7 @@ import type { Success } from "@maneman/web-kit/api";
 import { dotsKept, keptWhole } from "@maneman/web-kit/kept-whole";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import type { paths } from "../api-schema.ts";
 import { EDITING } from "../content/common.ts";
 import { counts as copy } from "../content/counts.ts";
@@ -141,13 +142,13 @@ export function CountClasses(props: {
   const [said, say] = useSaid();
   const opened = items.find((item) => item.consumable_code === open);
   const saved = (item: Item, countTasks: CountTasks) => {
-    props.onChanged(countTasks);
-    setOpen(null);
-    say(copy.classSaid);
-    // Its row is drawn anew under its class now: the keyboard goes to its pencil there.
-    requestAnimationFrame(() => {
-      document.getElementById(idOf(item.consumable_code))?.querySelector("button")?.focus();
+    flushSync(() => {
+      props.onChanged(countTasks);
+      setOpen(null);
+      say(copy.classSaid);
     });
+    // Its row is drawn anew under its class now: the keyboard goes to its pencil there.
+    document.getElementById(idOf(item.consumable_code))?.querySelector("button")?.focus();
   };
   return (
     <Panel titleId="count-classes" title={copy.classesTitle}>

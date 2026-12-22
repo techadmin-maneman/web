@@ -460,6 +460,15 @@ test("changes an item's count class in its drawer, the keyboard back on its row 
   const drawer = page.getByRole("dialog", { name: "Solvent" });
   await drawer.getByLabel(copy.countClass).selectOption("weekly");
   const request = posted(page, "/api/consumables/solvent/count-class");
+  // A busy machine paints a frame before the row is drawn anew.
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (run) => {
+      queueMicrotask(() => {
+        run(performance.now());
+      });
+      return 0;
+    };
+  });
   await drawer.getByRole("button", { name: EDITING.save }).click();
   expect((await request).postDataJSON()).toEqual({ count_class: "weekly" });
   await expect(drawer).toBeHidden();
