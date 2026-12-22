@@ -36,6 +36,15 @@ const booked = () =>
     first_seen_at: NOW.toISOString(),
     window_start: "2026-09-22T06:30:00.000Z",
   });
+const creditsEnding = () =>
+  grantCredits(env.DB, {
+    personId: PERSON,
+    visits: 1,
+    source: "ops",
+    sourceId: "o1",
+    now: new Date("2026-01-05T06:30:00Z"),
+    expiresAt: new Date("2026-10-21T18:29:59.999Z"),
+  }).run();
 const told = (kind: string, subjectKind: string, subject: string) =>
   env.DB.prepare(
     `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
@@ -79,20 +88,7 @@ const FLOWS = [
     TODAY,
     () => done("service", "2026-08-29T04:30:00.000Z", "2026-08-29T06:30:00.000Z"),
   ],
-  [
-    "credits running out",
-    CREDITS_ENDING,
-    TODAY,
-    () =>
-      grantCredits(env.DB, {
-        personId: PERSON,
-        visits: 1,
-        source: "ops",
-        sourceId: "o1",
-        now: new Date("2026-01-05T06:30:00Z"),
-        expiresAt: new Date("2026-10-21T18:29:59.999Z"),
-      }).run(),
-  ],
+  ["credits running out", CREDITS_ENDING, TODAY, creditsEnding],
 ] as const;
 
 beforeEach(async () => {
@@ -113,17 +109,48 @@ describe("a flow the engine takes over", () => {
     expect(await runs()).toBe(1);
   });
 
-  it("is entered for a visit booked before and moved since, by the client or by ops", async () => {
+  it.each([
+    [
+      "by the client",
+      `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, created_at)
+       SELECT 'c1', id, person_id, 'moved', 'free', '2026-09-23T06:30:00.000Z', window_start, ?1 FROM appointments`,
+    ],
+    [
+      "by ops",
+      `INSERT INTO dispatch_moves (id, appointment_id, was_technician_id, now_technician_id, was_start, now_start, reason,
+         actor, created_at, updated_at)
+       SELECT 'm1', id, 't1', 't1', '2026-09-23T06:30:00.000Z', window_start, 'client_asked', 'ops@localhost', ?1, ?1
+       FROM appointments`,
+    ],
+  ])("is entered for a visit booked before and moved since, %s", async (_, moved) => {
     await booked();
     await beginsAt(later(NOW, 1));
-    const at = later(NOW, 60_000).toISOString();
-    await env.DB.prepare(
-      `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, now_start, created_at)
-       VALUES ('c1', 'v1', ?1, 'moved', 'free', '2026-09-23T06:30:00.000Z', '2026-09-22T06:30:00.000Z', ?2)`,
-    )
-      .bind(PERSON, at)
-      .run();
+    await env.DB.prepare(moved).bind(later(NOW, 60_000).toISOString()).run();
     expect(await passOf([EVENING_BEFORE], EIGHT)).toHaveLength(1);
+  });
+
+  it("is not entered for a visit booked before and given to another technician at the same time", async () => {
+    await booked();
+    await beginsAt(later(NOW, 1));
+    await env.DB.prepare(
+      `INSERT INTO dispatch_moves (id, appointment_id, was_technician_id, now_technician_id, was_start, now_start, reason,
+         actor, created_at, updated_at)
+       SELECT 'm1', id, NULL, 't1', window_start, window_start, 'zone_rebalance', 'ops@localhost', ?1, ?1 FROM appointments`,
+    )
+      .bind(later(NOW, 60_000).toISOString())
+      .run();
+    expect(await passOf([EVENING_BEFORE], EIGHT)).toEqual([]);
+  });
+
+  it("is entered again for credits it has reminded of, where ops bring the day nearer", async () => {
+    await creditsEnding();
+    await beginsAt(TODAY);
+    expect(await passOf([CREDITS_ENDING], EIGHT)).toHaveLength(1);
+    const nearer = { figures: { creditReminderDays: { first: 20, last: 7 } } };
+    const pass = later(EIGHT, 10 * DAY_MS);
+    await beginsAt(pass);
+    expect(await passOf([CREDITS_ENDING], pass, nearer)).toHaveLength(1);
+    expect(await runs()).toBe(2);
   });
 
   it("starts nothing without the moment it began", async () => {
