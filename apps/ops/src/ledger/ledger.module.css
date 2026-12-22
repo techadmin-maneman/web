@@ -17,3 +17,25 @@
   min-width: calc(var(--ops-column) + var(--sp-16));
   overflow-wrap: anywhere;
 }
+
+/* As the table narrows its columns stand closer, so the longest of Books' badges and a total in lakhs stay in view. */
+@container table (width < 50rem) {
+  .payments :is(th, td):not(:first-child) {
+    padding-left: var(--sp-4);
+  }
+}
+
+@container table (width < 40rem) {
+  .payments :is(th, td):not(:last-child) {
+    padding-right: var(--sp-4);
+  }
+}
+
+.beneathDate {
+  white-space: normal;
+  color: var(--ui-text);
+}
+
+.beneathWrap {
+  white-space: normal;
+}

@@ -29,11 +29,12 @@ import { ReturnedPieces } from "./ReturnedPieces.tsx";
 import type { Claim, SupplierClaims, Orders } from "./types.ts";
 import { Refusal } from "@maneman/ui/Refusal";
 import styles from "./purchasing.module.css";
+import { classes } from "@maneman/ui/classes";
 import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import { WholeWords } from "@maneman/ui/WholeWords";
-import { BooksBadge, booksWords } from "../lib/BooksBadge.tsx";
+import { BooksSaid, BooksState, booksWords } from "../lib/BooksBadge.tsx";
 
 /** What a hair patch's pieces failed, where the claim names it: "Colour against the ring, Density". */
 const failedOn = (claim: Claim): string => (claim.failed_points ?? []).map(keptWhole).join(", ");
@@ -41,8 +42,11 @@ const failedOn = (claim: Claim): string => (claim.failed_points ?? []).map(keptW
 /** As the table narrows, the day a claim was drafted stands beneath its number. */
 const DRAFTED = "early";
 
-/** And then where Books stands with its credit beneath its status, named, as the Ledger's In the books does. */
-const BOOKS = "first";
+/** Then why it was made, beneath what it is for. */
+const REASON = "second";
+
+/** And on the narrowest table, the supplier beneath the claim. */
+const SUPPLIER = "third";
 
 const loadClaims = () => purchasingApi.claims();
 
@@ -59,7 +63,7 @@ export const standingOf = (claim: Claim) =>
   claim.outcome === null ? copy.claims.states[claim.state] : copy.claims.outcomes[claim.outcome];
 
 /** Where Books stands with a claim's vendor credit, in the words its badge reads. */
-const booksOf = (claim: Claim) => booksWords(claim.books);
+export const booksOf = (claim: Claim) => booksWords(claim.books);
 
 function columnsFor(supplierOf: (id: string) => string): readonly Column<Claim>[] {
   const [number, supplier, item, reason, status, books, drafted, value] = copy.claims.columns;
@@ -70,16 +74,17 @@ function columnsFor(supplierOf: (id: string) => string): readonly Column<Claim>[
       sort: (claim) => supplierOf(claim.supplier_id),
       choice: (claim) => supplierOf(claim.supplier_id),
       width: "amount",
+      givesWay: SUPPLIER,
     },
     { label: item, sort: (claim) => claim.name },
     {
       label: reason,
       sort: (claim) => copy.claims.reasons[claim.reason],
       choice: (claim) => copy.claims.reasons[claim.reason],
+      givesWay: REASON,
     },
     { label: status, sort: standingOf, choice: standingOf, width: "short" },
-    // No width: Books' words, where it refused the credit, wrap beneath the badge.
-    { label: books, sort: booksOf, choice: booksOf, givesWay: BOOKS },
+    { label: books, sort: booksOf, choice: booksOf },
     {
       label: drafted,
       sort: (claim) => claim.drafted_at,
@@ -138,25 +143,24 @@ function ClaimRow(props: { claim: Claim; supplier: string; onOpen: (id: string) 
         >
           {copy.claims.number(claim.number)}
         </TextButton>
+        <CellDetail once={SUPPLIER}>
+          <span className={styles.beneathClaim}>{props.supplier}</span>
+        </CellDetail>
         <CellDetail once={DRAFTED}>{plainDate(indiaDate(claim.drafted_at))}</CellDetail>
       </RowHead>
-      <td className={styles.supplier}>{props.supplier}</td>
+      <td className={classes(styles.supplier, givesWay(SUPPLIER))}>{props.supplier}</td>
       <td>
         <ItemClaimed claim={claim} />
+        <CellDetail once={REASON}>
+          <ReasonClaimed claim={claim} />
+        </CellDetail>
       </td>
-      <td>
+      <td className={givesWay(REASON)}>
         <ReasonClaimed claim={claim} />
       </td>
+      <td>{standingOf(claim)}</td>
       <td>
-        {standingOf(claim)}
-        {claim.books !== "none" && (
-          <CellDetail once={BOOKS}>
-            <BooksBadge books={claim.books} refused={claim.books_refused} named={copy.claims.columns[5]} />
-          </CellDetail>
-        )}
-      </td>
-      <td className={givesWay(BOOKS)}>
-        <BooksBadge books={claim.books} refused={claim.books_refused} />
+        <BooksState books={claim.books} />
       </td>
       <td className={givesWay(DRAFTED)}>{plainDate(indiaDate(claim.drafted_at))}</td>
       <td className={FIGURE}>{inCurrency(worthOf(claim), claim.currency)}</td>
@@ -182,7 +186,7 @@ function ClaimsTable({
       {claims.more && <Note>{firstShown(claims.claims.length)}</Note>}
       <Narrowing view={view} label={copy.claims.find} />
       <TableScroll labelledBy="claims">
-        <Table>
+        <Table className={styles.claims}>
           <thead>
             <tr>
               <SortHeads view={view} />
@@ -272,7 +276,7 @@ function ClaimDrawer(props: {
   onDone: (answer: ClaimAnswer, words: string) => void;
 }) {
   const { claim } = props;
-  const [, , item, reason, status, , , value] = copy.claims.columns;
+  const [, , item, reason, status, books, , value] = copy.claims.columns;
   const notes = [
     [copy.claims.noted, claim.note],
     [copy.claims.sentWith, claim.note_sent],
@@ -289,6 +293,9 @@ function ClaimDrawer(props: {
         <ReadRow label={item} value={<ItemClaimed claim={claim} />} />
         <ReadRow label={reason} value={<ReasonClaimed claim={claim} />} />
         <ReadRow label={status} value={standingOf(claim)} />
+        {claim.books !== "none" && (
+          <ReadRow label={books} value={<BooksSaid books={claim.books} refused={claim.books_refused} />} />
+        )}
         <ReadRow label={value} value={inCurrency(worthOf(claim), claim.currency)} />
         {notes.map(([label, note]) => note !== null && <ReadRow key={label} label={label} value={note} />)}
         {claim.photo_id !== null && (

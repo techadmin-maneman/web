@@ -37,11 +37,42 @@
   white-space: pre-line;
 }
 
-/* A claim's supplier stays on one line until the table has no room for it; then a long name runs on between its words,
-   and one as short as an amount keeps to its line. */
-@container table (width < 40rem) {
+/* A claim's supplier's long name runs on between its words where the table is short of room; one as short as an amount
+   keeps to its line. */
+@container table (width < 80rem) {
   .supplier {
     min-width: var(--table-column-amount);
+    white-space: normal;
+  }
+}
+
+/* Beneath the claim's number, on the narrowest table, a long supplier's name wraps between its words. */
+.beneathClaim {
+  display: block;
+  white-space: normal;
+}
+
+/* The total's long name runs on over the supplier's empty cell, rather than widen the claims' own column. */
+@media (min-width: 601px) {
+  .claims tfoot th {
+    max-width: 0;
+    overflow: visible;
+  }
+}
+
+/* On the narrowest table the columns stand closer, as the Ledger's do, and with no supplier's cell beside it the
+   total's name wraps. */
+@container table (width < 40rem) {
+  .claims :is(th, td):not(:first-child) {
+    padding-left: var(--sp-4);
+  }
+
+  .claims :is(th, td):not(:last-child) {
+    padding-right: var(--sp-4);
+  }
+
+  .claims tfoot th {
+    max-width: none;
     white-space: normal;
   }
 }

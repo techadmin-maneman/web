@@ -1,7 +1,7 @@
 // One supplier's claims, as its own page lists them: Purchasing's claims without the Supplier column, each claim's order
 // beneath its item, and its number opening it on Purchasing, where its next step is taken.
 
-import { BooksBadge } from "../lib/BooksBadge.tsx";
+import { BooksState } from "../lib/BooksBadge.tsx";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -16,7 +16,7 @@ import { inCurrency } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { purchasing as copy } from "../content/purchasing.ts";
 import { OpsLink } from "../frame/Shell.tsx";
-import { isOn, standingOf, worthOf } from "./Claims.tsx";
+import { booksOf, isOn, standingOf, worthOf } from "./Claims.tsx";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import type { Claim, SupplierClaims } from "./types.ts";
 
@@ -34,7 +34,7 @@ function columns(): readonly Column<Claim>[] {
       choice: (claim) => copy.claims.reasons[claim.reason],
     },
     { label: status, sort: standingOf, choice: standingOf, width: "short" },
-    { label: books, sort: (claim) => claim.books },
+    { label: books, sort: booksOf, choice: booksOf },
     {
       label: drafted,
       sort: (claim) => claim.drafted_at,
@@ -69,7 +69,7 @@ function ClaimRow({ claim }: { claim: Claim }) {
       <td>{copy.claims.reasons[claim.reason]}</td>
       <td>{standingOf(claim)}</td>
       <td>
-        <BooksBadge books={claim.books} refused={claim.books_refused} />
+        <BooksState books={claim.books} />
       </td>
       <td className={givesWay(DRAFTED)}>{plainDate(indiaDate(claim.drafted_at))}</td>
       <td className={FIGURE}>{inCurrency(worthOf(claim), claim.currency)}</td>
