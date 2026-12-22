@@ -95,9 +95,7 @@ export function OrderSheet({ orders, order, onPrinted }: { orders: Orders; order
             <tr key={line.id}>
               <td>{line.their_code ?? ""}</td>
               <td>{lineName(orders, line)}</td>
-              <td>
-                {sheet.quantity(line.quantity, consumable(line.consumable_code)?.sku ?? "", line.pack_size)}
-              </td>
+              <td>{sheet.quantity(line.quantity, consumable(line.consumable_code)?.sku ?? "", line.pack_size)}</td>
               <td>{inCurrency(line.unit_price, order.currency)}</td>
               {order.gst > 0 && <td>{sheet.gstRate(line.gst_percent)}</td>}
               <td>{inCurrency(line.unit_price * line.quantity, order.currency)}</td>

@@ -182,7 +182,7 @@ const writeOffRoute = opsRoute({
 export const supplyPlaces = (c: Context<AppEnv>, level: "view" | "act") =>
   reachOf(c, { level, area: "supply_chain" }).then((reach) => placesWithin(c.env.DB, reach));
 
-export const placeJson = (place: StockPlace) => ({
+const placeJson = (place: StockPlace) => ({
   id: place.id,
   kind: place.kind,
   name: place.name,

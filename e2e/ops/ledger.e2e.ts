@@ -208,7 +208,7 @@ test("keeps each Books badge whole in a column of its own at every width, its lo
   await page.goto("/ledger");
   const table = page.getByRole("region", { name: copy.payments.title, exact: true }).getByRole("table");
   for (const words of [booksStatus.refused, booksStatus.invoice, booksStatus.not_applied]) {
-    await expectBadgeInColumn(page, table, copy.payments.columns[8] ?? "", words);
+    await expectBadgeInColumn(page, table, copy.payments.columns[8], words);
   }
   // A fifteen-letter word of a client's name breaks within its column, so the table keeps to its room to a phone's width.
   await expectTableFits(page, table);
@@ -259,7 +259,7 @@ test("keeps the payments to the page on a narrow screen, what has no column bene
   const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
   await expectTableFits(page, payments.getByRole("table"));
   const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
-  await expect(row.getByText(`${copy.payments.columns[6] ?? ""}: Rs. 200`)).toBeVisible();
+  await expect(row.getByText(`${copy.payments.columns[6]}: Rs. 200`)).toBeVisible();
   // Beneath the date; the date's button says it too, to a screen reader alone.
   await expect(row.getByText("MM-R-1", { exact: true }).filter({ visible: true })).toHaveCount(2);
 });

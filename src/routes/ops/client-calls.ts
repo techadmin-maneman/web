@@ -32,7 +32,9 @@ const callRoute = opsRoute({
               .array(z.object({ group: z.enum(CALL_TASK_GROUPS), id: z.string().min(1).max(64) }).strict())
               .max(50)
               .default([])
-              .openapi({ description: "The client's open call tasks it closes; one closed meanwhile is left as it is." }),
+              .openapi({
+                description: "The client's open call tasks it closes; one closed meanwhile is left as it is.",
+              }),
           })
           .strict()
           .refine(({ outcome, tasks }) => outcome === "spoke" || tasks.length === 0, {

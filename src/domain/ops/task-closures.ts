@@ -82,7 +82,12 @@ export function closedByCallStatements(db: D1Database, task: TaskKey, written: W
   const id = crypto.randomUUID();
   const { actor, requestId, now } = written;
   const entry = {
-    ...{ surface: "ops" as const, actor, action: "task.close" as const, subject: { kind: "task" as const, id: task.id } },
+    ...{
+      surface: "ops" as const,
+      actor,
+      action: "task.close" as const,
+      subject: { kind: "task" as const, id: task.id },
+    },
     ...{ requestId, detail: { group: task.group } },
   };
   return [

@@ -255,6 +255,13 @@ async function usageOf(c: Context<AppEnv>, personId: string) {
   return { usage_measured: measured, person_key: key };
 }
 
+/** What the settings let the client book by themselves, and whether a fit is paid for before it. */
+const bookingSettings = (c: Context<AppEnv>) => ({
+  self_serve: c.var.config.settings.selfServeBooking,
+  pay_before_fit: c.var.config.settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments),
+  self_serve_kinds: [...selfServeKinds(c.var.config.settings)],
+});
+
 export function registerClientMe(app: App): void {
   app.openapi(meRoute, async (c) => {
     const personId = clientOf(c).subjectId;
@@ -325,9 +332,7 @@ export function registerClientMe(app: App): void {
         prompt,
         invoice,
         booking: {
-          self_serve: c.var.config.settings.selfServeBooking,
-          pay_before_fit: c.var.config.settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments),
-          self_serve_kinds: [...selfServeKinds(c.var.config.settings)],
+          ...bookingSettings(c),
           types,
           services: offered,
           one_visit: await oneVisitOffered(c, types, { date: tomorrow, city: sold.city }),

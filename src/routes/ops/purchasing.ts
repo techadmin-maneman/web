@@ -31,7 +31,7 @@ import { permits, reachOf } from "../../http/staff-access.ts";
 import { need } from "../../policy/route-need.ts";
 import { receiptsOf } from "../../domain/purchasing/receipts.ts";
 import { allSuppliers, type Supplier } from "../../domain/purchasing/suppliers.ts";
-import { poLetterhead, setPoLetterhead } from "../../domain/purchasing/letterhead.ts";
+import { poLetterhead, setPoLetterhead, type Letterhead } from "../../domain/purchasing/letterhead.ts";
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -242,6 +242,15 @@ const placeJson = (place: StockPlace) => ({
   delivery_address: place.deliveryAddress,
 });
 
+/** Whose the prints are, and where they ask for the goods, as the API names it. */
+const letterheadJson = (letterhead: Letterhead) => ({
+  legal_name: letterhead.legalName,
+  registered_office: letterhead.registeredOffice,
+  cin: letterhead.cin,
+  gstin: letterhead.gstin,
+  deliver_to: letterhead.deliverTo,
+});
+
 /** The places the caller's supply-chain View reaches; null for every place. */
 const viewedPlaces = async (c: Context<AppEnv>) =>
   placesWithin(c.env.DB, await reachOf(c, { level: "view", area: "supply_chain" }));
@@ -334,16 +343,7 @@ export async function ordersAnswer(c: Context<AppEnv>, only: Only = {}) {
     acts_at: actsAt === null ? null : [...actsAt],
     second_approval_above_rupees: above,
     receipt_checks: await checkedPoints(c.env.DB),
-    letterhead:
-      letterhead === null
-        ? null
-        : {
-            legal_name: letterhead.legalName,
-            registered_office: letterhead.registeredOffice,
-            cin: letterhead.cin,
-            gstin: letterhead.gstin,
-            deliver_to: letterhead.deliverTo,
-          },
+    letterhead: letterhead === null ? null : letterheadJson(letterhead),
   };
 }
 

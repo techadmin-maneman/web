@@ -99,12 +99,11 @@ export async function tellOfStockGap(
           WHERE b.consumable_code = ?1 AND b.place IN ${IN_REACH}) AS held,
          (SELECT COALESCE(SUM(x.quantity), 0) FROM stock_transfers x INDEXED BY stock_transfers_in_transit
           WHERE x.state = 'in_transit' AND x.consumable_code = ?1 AND x.to_place IN ${IN_REACH}) AS moving,
-         sells.sold, sells.lead,
+         COUNT(*) AS sold, MIN(i.lead_time_days) AS lead,
          (SELECT name FROM consumables WHERE code = ?1) AS name,
          (SELECT city FROM technicians WHERE id = ?2) AS city
-       FROM (SELECT COUNT(*) AS sold, MIN(i.lead_time_days) AS lead
-             FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id
-             WHERE i.consumable_code = ?1 AND i.unit_price IS NOT NULL AND s.retired_at IS NULL) sells`,
+       FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id
+       WHERE i.consumable_code = ?1 AND i.unit_price IS NOT NULL AND s.retired_at IS NULL`,
     )
     .bind(code, fit.technicianId)
     .first<Reach>();

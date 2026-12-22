@@ -26,6 +26,7 @@ const copy = leads.log;
 const words = clients.logCall;
 
 type Kind = (typeof CALL_TASK_GROUPS)[number];
+type Outcome = ClientCall["outcome"];
 
 /** The kinds of call task open for them that the caller may close, each with its tasks: one tick closes a kind's all. */
 function useCallTasks(clientId: string) {
@@ -35,7 +36,9 @@ function useCallTasks(clientId: string) {
   const board: Tasks | null = valueOfLoad(loaded);
   const kinds = CALL_TASK_GROUPS.flatMap((group) => {
     const tasks = board?.groups.find((each) => each.group === group)?.tasks ?? [];
-    return tasks.length > 0 && access.reaches(taskNeed(group, "act")) ? [{ group, ids: tasks.map(({ id }) => id) }] : [];
+    return tasks.length > 0 && access.reaches(taskNeed(group, "act"))
+      ? [{ group, ids: tasks.map(({ id }) => id) }]
+      : [];
   });
   return { kinds, retry, failed: loaded.state === "failed" ? loaded : null, reading: loaded.state === "loading" };
 }
@@ -67,11 +70,30 @@ function TasksClosed(props: {
   );
 }
 
+function Outcomes(props: { chosen: Outcome | null; busy: boolean; onChosen: (outcome: Outcome) => void }) {
+  return (
+    <ChoiceGroup legend={copy.what} className={form.wide}>
+      {CALL_OUTCOMES.map((each) => (
+        <Radio
+          key={each}
+          name="outcome"
+          label={copy.outcomes[each]}
+          checked={props.chosen === each}
+          disabled={props.busy}
+          onChange={() => {
+            props.onChosen(each);
+          }}
+        />
+      ))}
+    </ChoiceGroup>
+  );
+}
+
 function CallDrawer(props: { clientId: string; name: string; onSaved: () => void; onClose: () => void }) {
   const { clientId, name } = props;
   const id = useId();
   const tasks = useCallTasks(clientId);
-  const [outcome, setOutcome] = useState<ClientCall["outcome"] | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [note, setNote] = useState("");
   const [chosen, setChosen] = useState<readonly Kind[] | null>(null);
   const [failed, setFailed] = useState<Failure | null>(null);
@@ -114,20 +136,7 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
         }}
       >
         <div className={form.fields}>
-          <ChoiceGroup legend={copy.what} className={form.wide}>
-            {CALL_OUTCOMES.map((each) => (
-              <Radio
-                key={each}
-                name="outcome"
-                label={copy.outcomes[each]}
-                checked={outcome === each}
-                disabled={busy}
-                onChange={() => {
-                  setOutcome(each);
-                }}
-              />
-            ))}
-          </ChoiceGroup>
+          <Outcomes chosen={outcome} busy={busy} onChosen={setOutcome} />
           {spoke && <TasksClosed tasks={tasks} ticked={ticked} busy={busy} onTicked={setChosen} />}
           <Field label={copy.note} className={form.wide} error={boxError(copy.errors, failed, "note")}>
             {(control) => (

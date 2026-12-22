@@ -169,7 +169,7 @@ test("opens an order its link names past the list's end, and closes it short", a
   });
   // Drawn some frames after the answer, as on a slow computer: the keyboard waits for the button to go.
   await page.addInitScript(() => {
-    const post = MessagePort.prototype.postMessage;
+    const post = Reflect.get(MessagePort.prototype, "postMessage") as (this: MessagePort, message: unknown) => void;
     MessagePort.prototype.postMessage = function late(this: MessagePort, message: unknown) {
       setTimeout(() => {
         post.call(this, message);

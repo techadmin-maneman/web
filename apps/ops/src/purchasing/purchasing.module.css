@@ -39,11 +39,9 @@
 
 /* A claim's supplier's long name runs on between its words where the table is short of room; one as short as an amount
    keeps to its line. */
-@container table (width < 80rem) {
-  .supplier {
-    min-width: var(--table-column-amount);
-    white-space: normal;
-  }
+.supplier {
+  min-width: var(--table-column-amount);
+  white-space: normal;
 }
 
 /* Beneath the claim's number, on the narrowest table, a long supplier's name wraps between its words. */

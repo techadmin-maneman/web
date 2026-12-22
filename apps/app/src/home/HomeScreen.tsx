@@ -44,7 +44,7 @@ import {
 import { ProposedMove } from "./ProposedMove.tsx";
 import { CustomOrderCard } from "./CustomOrderCard.tsx";
 import { InvoiceLine } from "./InvoiceLine.tsx";
-import { HeldBookingCard } from "./HeldBookingCard.tsx";
+import { HeldBookingCard, offersHeldFit } from "./HeldBookingCard.tsx";
 import { RemakeCard } from "./RemakeCard.tsx";
 import { Missed, PaymentOwed } from "./HomeNotes.tsx";
 import { useOwnPatchAsk, type OwnPatchAsk } from "./own-patch-ask.ts";
@@ -63,10 +63,6 @@ import { firstNameOf } from "@rules/lib/names.ts";
 /** The card's line above the day: the visit's kind where it is a first fit or a replacement. */
 const labelOf = (visit: VisitSummary): string =>
   visit.type === "first_fit" || visit.type === "replacement" ? home.next.labels[visit.type] : home.next.label;
-
-/** Whether the prompt offers a first fit while one is held, which its own line asks them to pay for instead. */
-const offersHeldFit = ({ prompt, first_fit_held: held }: Me): boolean =>
-  held && prompt?.kind === "next_visit" && prompt.type === "first_fit";
 
 export function HomeScreen() {
   const { me, offline } = useSession();

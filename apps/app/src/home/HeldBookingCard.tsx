@@ -7,7 +7,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { api, type HeldBooking } from "../api.ts";
+import { api, type HeldBooking, type Me } from "../api.ts";
 import { home, VISIT_TYPES } from "../content.ts";
 import styles from "./home.module.css";
 
@@ -25,6 +25,10 @@ function untilOf(held: HeldBooking): string {
   const clock = indiaClock(held.open_until);
   return day === held.date ? copy.thatDay(clock) : `${shortDate(day)} at ${clock}`;
 }
+
+/** Whether the prompt offers a first fit while one is held, which its own line asks them to pay for instead. */
+export const offersHeldFit = ({ prompt, first_fit_held: held }: Me): boolean =>
+  held && prompt?.kind === "next_visit" && prompt.type === "first_fit";
 
 export function HeldBookingCard() {
   const [loaded] = useLoad(api.heldBookings);
