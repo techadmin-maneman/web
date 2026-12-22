@@ -12,7 +12,7 @@ import { expectSending, heldBack } from "./form-drawer.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { tools as toolsCopy } from "../../apps/ops/src/content/tools.ts";
-import { review } from "../../apps/ops/src/content/common.ts";
+import { CLOSE, review } from "../../apps/ops/src/content/common.ts";
 import { DISMISS, tables } from "../../packages/ui/words.ts";
 
 const HAIR = {
@@ -197,6 +197,26 @@ test("prints a batch and a lot chosen together, the lot’s label once a box", a
   await drawer.getByRole("button", { name: stockLabels.print(5) }).click();
   await expect(drawer).toHaveCount(0);
   await expect.poll(printed).toEqual([...LATEST, TAPE, TAPE, TAPE]);
+});
+
+test("closes a lot’s drawer while its label is still on its way", async ({ page }) => {
+  const label = heldBack(json({ label: LOT_LABEL }));
+  await open(page, {
+    "GET /api/stock": json(withLot),
+    "GET /api/stock/units": json(NO_UNITS),
+    "POST /api/stock/lots/{id}/label": label.reply,
+  });
+  await showView(page, stock.views.names.labels);
+  const drawer = page.getByRole("dialog", { name: "Tape strips" });
+  const asked = page.waitForRequest(/\/lots\/[^/]+\/label$/);
+  await labelsPanel(page)
+    .getByRole("button", { name: stockLabels.printRow(TAPE_ROW) })
+    .click();
+  await asked;
+  await expect(drawer.getByRole("button", { name: DISMISS.cancel })).toBeEnabled();
+  await drawer.getByRole("button", { name: CLOSE }).click();
+  await expect(drawer).toHaveCount(0);
+  label.release();
 });
 
 test("shows a lot’s label before it prints, asking for it again where it could not be made", async ({ page }) => {
