@@ -13,10 +13,10 @@ import { useRef, useState } from "react";
 import { counts as copy } from "../content/counts.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
-import { CountClasses, type CountTasks } from "./CountClasses.tsx";
+import { CountClasses, type CountTask, type CountTasks } from "./CountClasses.tsx";
 import { CountList, type Chip } from "./CountList.tsx";
 import { countsApi } from "./counts-api.ts";
-import { CountTaskPanel } from "./CountTask.tsx";
+import { CountTaskPanel, headingOf } from "./CountTask.tsx";
 import { StartCount } from "./StartCount.tsx";
 
 const loadTasks = () => countsApi.countTasks();
@@ -55,6 +55,9 @@ function Loaded(props: {
   const { open, setOpen, panelId, opener } = useRowPanel();
   const [view, setView] = useView();
   const [chip, setChip] = useState<Chip>("due");
+  // A count just started is in the list only once it is read again.
+  const [started, setStarted] = useState<CountTask | null>(null);
+  const opened = [...countTasks.tasks, ...(started === null ? [] : [started])].find((task) => task.id === open);
   const chips = useRef<HTMLDivElement>(null);
   const access = useAccess();
   /** A count that moved on is under another chip, its row gone: the keyboard goes to the chip shown. */
@@ -73,11 +76,12 @@ function Loaded(props: {
             {(done) => (
               <StartCount
                 countTasks={countTasks}
-                onStarted={(id) => {
+                onStarted={(task) => {
                   done();
                   setView("tasks");
                   setChip("due");
-                  setOpen(id);
+                  setStarted(task);
+                  setOpen(task.id);
                   props.onReread();
                 }}
               />
@@ -106,7 +110,14 @@ function Loaded(props: {
         <CountList tasks={countTasks.tasks} chip={chip} onChip={setChip} opener={opener} chips={chips} />
       )}
       {open !== null && (
-        <CountTaskPanel key={open} id={open} panelId={panelId} onChanged={props.onReread} onClose={close} />
+        <CountTaskPanel
+          key={open}
+          id={open}
+          heading={opened === undefined ? copy.title : headingOf(opened)}
+          panelId={panelId}
+          onChanged={props.onReread}
+          onClose={close}
+        />
       )}
     </div>
   );

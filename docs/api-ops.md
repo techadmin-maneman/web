@@ -11299,7 +11299,7 @@ Request body:
 }
 ```
 
-**200**: A recall, where its lot's stock is and who wears its pieces
+**200**: A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities
 
 ```json
 {
@@ -11419,7 +11419,7 @@ Request body:
 
 One recall: where its lot's stock is, and who wears its pieces
 
-**200**: A recall, where its lot's stock is and who wears its pieces
+**200**: A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities
 
 ```json
 {
@@ -11539,7 +11539,7 @@ One recall: where its lot's stock is, and who wears its pieces
 
 A recall closed once its stock and pieces are dealt with; the lot stays blocked
 
-**200**: A recall, where its lot's stock is and who wears its pieces
+**200**: A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities
 
 ```json
 {
@@ -61771,6 +61771,10 @@ Request body:
           "name": {
             "type": "string"
           },
+          "unit": {
+            "type": "string",
+            "description": "What its figures count: strip, ml, sachet."
+          },
           "city": {
             "type": "string"
           },
@@ -61799,6 +61803,7 @@ Request body:
         "required": [
           "consumable_code",
           "name",
+          "unit",
           "city",
           "period",
           "booked",
@@ -61875,11 +61880,29 @@ Request body:
               "null"
             ]
           },
+          "to_kit": {
+            "type": "boolean",
+            "description": "Whether it goes to a technician's kit, which `to` names by them."
+          },
           "supplier": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "unit_price": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "An order's price for one SKU before GST, in its currency's smallest unit; null where the supplier lists none."
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The supplier's, for an order."
           },
           "proposed": {
             "type": "integer",
@@ -61934,7 +61957,10 @@ Request body:
           "city",
           "from",
           "to",
+          "to_kit",
           "supplier",
+          "unit_price",
+          "currency",
           "proposed",
           "quantity",
           "usable",
@@ -62693,6 +62719,9 @@ Request body:
                 "name": {
                   "type": "string"
                 },
+                "unit": {
+                  "type": "string"
+                },
                 "expected": {
                   "type": "number"
                 },
@@ -62709,6 +62738,7 @@ Request body:
               "required": [
                 "consumable_code",
                 "name",
+                "unit",
                 "expected",
                 "used",
                 "over_percent"
@@ -62740,7 +62770,13 @@ Request body:
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "hub",
+              "stockroom",
+              "kit"
+            ]
           },
           "left_value": {
             "type": "number",
@@ -62831,7 +62867,11 @@ Request body:
             "type": "integer"
           },
           "reason": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null where none of the lot is in the caller's own places, nor worn by a client of their cities."
           },
           "raised_at": {
             "type": "string"
@@ -62883,7 +62923,8 @@ Request body:
           "consumable_code",
           "name"
         ]
-      }
+      },
+      "description": "None for a caller whose role is not in every place: they may raise none."
     }
   },
   "required": [
@@ -62928,7 +62969,11 @@ Request body:
       "type": "integer"
     },
     "reason": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Null where none of the lot is in the caller's own places, nor worn by a client of their cities."
     },
     "raised_at": {
       "type": "string"
@@ -62974,10 +63019,17 @@ Request body:
             "type": "string"
           },
           "person_id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null, as is their name, to a caller who may not see the client."
           },
           "person": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "due_on": {
             "type": [
@@ -62994,6 +63046,10 @@ Request body:
           "due_on"
         ]
       }
+    },
+    "clients": {
+      "type": "integer",
+      "description": "How many clients wear its pieces, named or not: one wearing two of them counted once."
     }
   },
   "required": [
@@ -63010,7 +63066,8 @@ Request body:
     "raised_at",
     "closed_at",
     "held",
-    "worn"
+    "worn",
+    "clients"
   ]
 }
 ```
@@ -63050,6 +63107,10 @@ Request body:
     "since": {
       "type": "string",
       "format": "date"
+    },
+    "fewest_fitted": {
+      "type": "integer",
+      "description": "How many of a group must have been fitted before its rate is marked as above the rest."
     },
     "by_code": {
       "type": "array",
@@ -63136,7 +63197,8 @@ Request body:
           "failed",
           "rate_percent"
         ]
-      }
+      },
+      "description": "None for a caller whose role is not in every place."
     },
     "by_technician": {
       "type": "array",
@@ -63200,6 +63262,7 @@ Request body:
   },
   "required": [
     "since",
+    "fewest_fitted",
     "by_code",
     "by_lot",
     "by_supplier",
@@ -63236,6 +63299,12 @@ Request body:
           "name": {
             "type": "string"
           },
+          "unit": {
+            "type": "string"
+          },
+          "lot_id": {
+            "type": "string"
+          },
           "lot_code": {
             "type": "string"
           },
@@ -63270,6 +63339,8 @@ Request body:
           "place",
           "consumable_code",
           "name",
+          "unit",
+          "lot_id",
           "lot_code",
           "expires_on",
           "quantity",

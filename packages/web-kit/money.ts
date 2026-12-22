@@ -40,3 +40,7 @@ export const rupeesTyped = (paise: number): string => String(paise / 100);
 export function inCurrency(minor: number, currency: string): string {
   return currency === "INR" ? rupees(minor) : `${currency} ${withPaise.format(minor / 100)}`;
 }
+
+/** As inCurrency, kept on one line, "USD" or "Rs." with its figure: for an amount among other words. */
+export const inCurrencyWhole = (minor: number, currency: string): string =>
+  inCurrency(minor, currency).replaceAll(" ", "\u00a0");

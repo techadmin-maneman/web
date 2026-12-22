@@ -69,14 +69,15 @@ export const STOCK_SETTINGS = [
     // Failure rates and value at risk (docs/decisions/0188-failure-rates-and-value-at-risk.md).
     name: "stock_quality",
     title: "Quality figures",
-    note: "The days of fits the failure rates count, and the days of use a place's pace is read over.",
+    note: "The days of fits the failure rates count, the days of use a place's pace is read over, and how many must be fitted before a failure rate is marked.",
     unit: "days",
-    min: 7,
+    min: 1,
     max: 1095,
     keys: STOCK_QUALITY_KEYS,
     bounds: {
       failure_days: { min: 30, max: 1095 },
       pace_days: { min: 7, max: 180 },
+      fewest_fitted: { min: 1, max: 100, unit: "hair patches" },
     },
     fallback: STOCK_QUALITY,
   },

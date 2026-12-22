@@ -8442,7 +8442,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description A recall, where its lot's stock is and who wears its pieces */
+                /** @description A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -8532,7 +8532,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description A recall, where its lot's stock is and who wears its pieces */
+                /** @description A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -8626,7 +8626,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description A recall, where its lot's stock is and who wears its pieces */
+                /** @description A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -39202,6 +39202,8 @@ export interface components {
             lines: {
                 consumable_code: string;
                 name: string;
+                /** @description What its figures count: strip, ml, sachet. */
+                unit: string;
                 city: string;
                 period: number;
                 booked: number;
@@ -39228,7 +39230,13 @@ export interface components {
                 city: string | null;
                 from: string | null;
                 to: string | null;
+                /** @description Whether it goes to a technician's kit, which `to` names by them. */
+                to_kit: boolean;
                 supplier: string | null;
+                /** @description An order's price for one SKU before GST, in its currency's smallest unit; null where the supplier lists none. */
+                unit_price: number | null;
+                /** @description The supplier's, for an order. */
+                currency: string | null;
                 /** @description In SKUs. */
                 proposed: number;
                 /** @description In SKUs, as approved. */
@@ -39406,6 +39414,7 @@ export interface components {
                 items: {
                     consumable_code: string;
                     name: string;
+                    unit: string;
                     expected: number;
                     used: number;
                     over_percent: number | null;
@@ -39414,7 +39423,8 @@ export interface components {
             places: {
                 place_id: string;
                 place: string;
-                kind: string;
+                /** @enum {string} */
+                kind: "warehouse" | "hub" | "stockroom" | "kit";
                 /** @description In paise, at each item's cost. */
                 left_value: number;
                 /** @description In paise, at each item's cost. */
@@ -39437,10 +39447,12 @@ export interface components {
                 unit: string;
                 sku: string;
                 sku_size: number;
-                reason: string;
+                /** @description Null where none of the lot is in the caller's own places, nor worn by a client of their cities. */
+                reason: string | null;
                 raised_at: string;
                 closed_at: string | null;
             }[];
+            /** @description None for a caller whose role is not in every place: they may raise none. */
             lots: {
                 id: string;
                 lot_code: string;
@@ -39459,7 +39471,8 @@ export interface components {
             unit: string;
             sku: string;
             sku_size: number;
-            reason: string;
+            /** @description Null where none of the lot is in the caller's own places, nor worn by a client of their cities. */
+            reason: string | null;
             raised_at: string;
             closed_at: string | null;
             held: {
@@ -39471,10 +39484,13 @@ export interface components {
                 /** @description What a replacement booked free names as `covers`. */
                 piece_id: string;
                 piece_code: string;
-                person_id: string;
-                person: string;
+                /** @description Null, as is their name, to a caller who may not see the client. */
+                person_id: string | null;
+                person: string | null;
                 due_on: string | null;
             }[];
+            /** @description How many clients wear its pieces, named or not: one wearing two of them counted once. */
+            clients: number;
         };
         RecallRaise: {
             lot_id: string;
@@ -39483,6 +39499,8 @@ export interface components {
         FailureRates: {
             /** Format: date */
             since: string;
+            /** @description How many of a group must have been fitted before its rate is marked as above the rest. */
+            fewest_fitted: number;
             by_code: {
                 name: string;
                 fitted: number;
@@ -39495,6 +39513,7 @@ export interface components {
                 failed: number;
                 rate_percent: number | null;
             }[];
+            /** @description None for a caller whose role is not in every place. */
             by_supplier: {
                 name: string;
                 fitted: number;
@@ -39523,6 +39542,8 @@ export interface components {
                 place: string;
                 consumable_code: string;
                 name: string;
+                unit: string;
+                lot_id: string;
                 lot_code: string;
                 /** Format: date */
                 expires_on: string;

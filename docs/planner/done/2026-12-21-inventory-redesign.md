@@ -51,6 +51,6 @@ The Inventory menu (`apps/ops/src/route.ts`): Stock (its On hand, Expiring, Move
 
 ## Open
 
-The build is split by screen, as the owner approved. The first pull request builds Stock (On hand, Expiring, Movements,
-Labels and Places) and Counts. Still to build, from the same approved drawings: Purchasing, Supply plan, Quality, Usage,
-Kit templates and the Suppliers list. This ticket moves to `docs/planner/done/` with those.
+None. The build was split by screen, as the owner approved: the first pull request built Stock (On hand, Expiring,
+Movements, Labels and Places) and Counts, the second Purchasing, Supply plan, Quality, Usage, Kit templates and the
+Suppliers list.

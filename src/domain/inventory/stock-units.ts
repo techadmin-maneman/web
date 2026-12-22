@@ -125,16 +125,30 @@ function lineOf(lotId: string | null, quantity: number, units: readonly UnitRow[
 }
 
 /** Pieces in the order they go: by lot, as the lots are given, those of no lot last. */
-export function piecesOf(total: number, lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]) {
+function piecesOf(total: number, lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]) {
   const inLots = lots.reduce((sum, lot) => sum + lot.quantity, 0);
   return [...lots.flatMap((lot) => lineOf(lot.id, lot.quantity, units)), ...lineOf(null, total - inLots, units)];
+}
+
+/**
+ * The units as a count takes them: one its lot no longer accounts for is of no known lot, so a count that finds it gone
+ * takes no lot below nothing. A fit that read its kit before a count marked its unit missing leaves such a lot.
+ */
+function unitsInLots(lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]): UnitRow[] {
+  const left = new Map(lots.map((lot) => [lot.id, lot.quantity]));
+  return units.map((unit) => {
+    const inLot = unit.lot_id === null ? 0 : (left.get(unit.lot_id) ?? 0);
+    if (unit.lot_id === null || inLot <= 0) return { ...unit, lot_id: null };
+    left.set(unit.lot_id, inLot - 1);
+    return unit;
+  });
 }
 
 /** A recalled lot last of all (docs/decisions/0187-recalls.md), then soonest to expire first. */
 const SOONEST_FIRST = "ORDER BY l.recalled_at IS NOT NULL, l.expires_on IS NULL, l.expires_on, l.received_at";
 
-/** The pieces a place holds of a hair system, in the order they leave. */
-export async function piecesAt(db: D1Database, code: string, place: Place): Promise<Piece[]> {
+/** The pieces a place holds of a hair system, in the order they leave; `counting`, for a count (unitsInLots). */
+export async function piecesAt(db: D1Database, code: string, place: Place, counting = false): Promise<Piece[]> {
   const [held, lots, units] = await Promise.all([
     db
       .prepare("SELECT quantity FROM stock_balances WHERE consumable_code = ?1 AND place = ?2")
@@ -155,7 +169,8 @@ export async function piecesAt(db: D1Database, code: string, place: Place): Prom
       .bind(place, code)
       .all<UnitRow>(),
   ]);
-  return piecesOf(held ?? 0, lots.results, units.results);
+  const there = counting ? unitsInLots(lots.results, units.results) : units.results;
+  return piecesOf(held ?? 0, lots.results, there);
 }
 
 /** What a tool is labelled as: no product is in capitals. */
@@ -186,13 +201,14 @@ export async function takenFrom(
     readonly lotId?: string | null;
     readonly named?: readonly string[] | null;
     readonly prefer?: Prefer;
+    readonly counting?: boolean;
   },
 ): Promise<Taken | null> {
   if ((await labelledAs(db, leaving.code)) === null) {
     if ((leaving.named ?? null) !== null) return null;
     return { units: [], takes: await soonestFirst(db, leaving) };
   }
-  const pieces = await piecesAt(db, leaving.code, leaving.place);
+  const pieces = await piecesAt(db, leaving.code, leaving.place, leaving.counting);
   const lotId = leaving.lotId ?? null;
   const picked = pick(
     lotId === null ? pieces : pieces.filter((piece) => piece.lotId === lotId),

@@ -1,0 +1,61 @@
+/* Against expected's columns, the same whichever rows are open (Table's `fixed`). */
+.name {
+  width: 30%;
+}
+
+.visits {
+  width: 10%;
+}
+
+.amount {
+  width: 15%;
+}
+
+.over {
+  width: 16%;
+}
+
+.share {
+  width: 14%;
+}
+
+@container table (width < 54rem) {
+  .name {
+    width: 23%;
+  }
+
+  .visits {
+    width: 9%;
+  }
+
+  .amount {
+    width: 17%;
+  }
+
+  .over {
+    width: 18%;
+  }
+
+  .share {
+    width: 16%;
+  }
+}
+
+/* How many visits is beneath a technician's name from here (Table's `givesWay`), its room the others'. */
+@container table (width < 40rem) {
+  .name {
+    width: 26%;
+  }
+
+  .amount {
+    width: 18%;
+  }
+
+  .over {
+    width: 20%;
+  }
+
+  .share {
+    width: 18%;
+  }
+}

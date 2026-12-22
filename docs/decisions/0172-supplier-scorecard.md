@@ -1,6 +1,6 @@
 # 0172. Supplier scorecard
 
-- Status: accepted
+- Status: accepted. Amended by [ADR 0438](0438-the-buying-screens-by-what-waits.md): its figures stand in the Suppliers list and on a supplier's own page, no longer on Purchasing (item 1).
 - Date: 2026-10-12
 - Topic: Field work
 
@@ -10,7 +10,7 @@ Orders, receipts and claims now record each supplier's delivery (ADR 0166, 0167,
 
 ## Decision
 
-1. **Operations › Purchasing scores each supplier** not retired, over the last twelve months, read with Operations VIEW.
+1. **Operations › Suppliers scores each supplier** not retired, in its list and on the supplier's own page, over the last twelve months, read with Operations VIEW.
 2. **On time in full:** of its orders received or closed short with a known due day, the share received in full by it. An order's due day is the day it was expected, else the day its longest line's promised lead time ends.
 3. **Lead time:** the average days from sending an order to its first receipt, beside the average promised.
 4. **Quality:** of every unit that arrived, the share damaged and the share that failed its check.

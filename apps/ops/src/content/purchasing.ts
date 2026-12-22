@@ -39,16 +39,44 @@ const ERRORS = {
 export const purchasing = {
   title: "Purchasing",
   orders: "Orders",
+  /** The switch between the orders and the claims. */
+  show: "Show",
+  /** What waits on someone, over the lists. */
+  figures: {
+    to_approve: "To approve",
+    to_send: "To send",
+    late: "Late",
+    claims: "Open claims",
+    onTheirWay: (count: number) => keptWhole(`Of ${String(count)} on their way`),
+    toSettle: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "hair patch" : "hair patches"} to settle`),
+  },
   // Open orders first, each group newest first, with the day it was drafted: the numbers are random to suppliers.
-  columns: ["Order", "Supplier", "Drafted", "Status", "Total", "Expected"] as const,
+  columns: {
+    order: "Order",
+    drafted: "Drafted",
+    supplier: "Supplier",
+    place: "Delivered to",
+    state: "Status",
+    received: "Received",
+    expected: "Expected",
+    total: "Total",
+  },
+  /** "Drafted 19 Dec", beneath the order's number. */
+  draftedOn: (day: string) => keptWhole(`Drafted ${day}`),
+  /** "1 of 2 items": those received whole. */
+  itemsIn: (whole: number, all: number) =>
+    keptWhole(`${String(whole)}\u00a0of\u00a0${String(all)} ${all === 1 ? "item" : "items"}`),
+  /** "Received 1 of 2 items", on a phone's line for an order. */
+  receivedOf: (items: string) => `Received ${items}`,
+  /** What an order past its expected day is, and how the list narrows to those. */
+  late: "Late",
+  notLate: "Not late",
   /** The total's name where some of the orders it is under are cancelled. */
   totalOn: "Total, less cancelled",
   find: "Find an order or supplier",
   none: "No orders yet.",
   /** "PO-0007" */
   number: (number: number) => keptWhole(`PO-${String(number).padStart(4, "0")}`),
-  /** Beside the title: the orders waiting for a manager's approval. */
-  toApprove: (count: number) => keptWhole(`${String(count)} to approve`),
   states: {
     drafted: "Awaiting approval",
     approved: "Approved",
@@ -70,7 +98,7 @@ export const purchasing = {
     /** "Rs. 27,800 + Rs. 5,004 GST. Total Rs. 32,804", or the total alone where no GST is charged. */
     total: (before: string, gst: string | null, total: string) =>
       keptWhole(gst === null ? `Total ${total}` : `${before} + ${gst} GST. Total ${total}`),
-    expected: (date: string) => keptWhole(`Expected ${date}`),
+    expected: (date: string) => keptWhole(`Expected\u00a0${date}`),
     approve: "Approve",
     secondApprove: "Give second approval",
     send: "Mark sent",
@@ -310,7 +338,6 @@ export const purchasing = {
     writtenOff: "Written off.",
   },
   scorecard: {
-    title: "Suppliers",
     note: "The last twelve months.",
     columns: [
       "Supplier",
@@ -322,7 +349,6 @@ export const purchasing = {
       "Claims won",
       "Credited",
     ] as const,
-    none: "No suppliers yet.",
     percent: (value: number | null) => keptWhole(value === null ? "" : `${String(value)}%`),
     /** "13.5 days (promised 14)", or "12 days" where nothing was promised. */
     days: (actual: number | null, promised: number | null) => {

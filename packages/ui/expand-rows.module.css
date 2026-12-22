@@ -52,6 +52,11 @@
     border-bottom-color: transparent;
   }
 
+  /* The table's column of buttons, kept in view, takes the row's ground too (./table.module.css). */
+  .beneath {
+    --row-ground: var(--ui-ground);
+  }
+
   .beneath > * {
     background: var(--ui-ground);
   }

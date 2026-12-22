@@ -1,6 +1,8 @@
 // Failure rates and value at risk, behind Access (docs/decisions/0188-failure-rates-and-value-at-risk.md).
 //
-// Failure rates read with Operations VIEW; the value at risk with MANAGE in the caller's places, since it values stock.
+// Failure rates read with Operations VIEW, the same in every place but for the technicians, named in the caller's places
+// alone, and the suppliers, named to a caller in every place; the value at risk with MANAGE in the caller's places, since
+// it values stock.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -31,9 +33,12 @@ const failuresRoute = opsRoute({
         z
           .object({
             since: z.iso.date(),
+            fewest_fitted: z.number().int().openapi({
+              description: "How many of a group must have been fitted before its rate is marked as above the rest.",
+            }),
             by_code: z.array(Group),
             by_lot: z.array(Group),
-            by_supplier: z.array(Group),
+            by_supplier: z.array(Group).openapi({ description: "None for a caller whose role is not in every place." }),
             by_technician: z.array(Group),
             by_reason: z.array(Group).openapi({
               description:
@@ -64,6 +69,8 @@ const riskRoute = opsRoute({
                 place: z.string(),
                 consumable_code: z.string(),
                 name: z.string(),
+                unit: z.string(),
+                lot_id: z.string(),
                 lot_code: z.string(),
                 expires_on: z.iso.date(),
                 quantity: z.number(),
@@ -88,12 +95,16 @@ const groupJson = (group: FailureGroup) => ({
 
 export function registerOpsStockQuality(app: App): void {
   app.openapi(failuresRoute, async (c) => {
-    const since = addDays(indiaDate(c.var.deps.now()), -(await opsInputs(c)).stockQuality.failure_days);
+    const { failure_days, fewest_fitted } = (await opsInputs(c)).stockQuality;
+    const since = addDays(indiaDate(c.var.deps.now()), -failure_days);
     const sheet = await jobSheet(c.env.DB);
-    const rates = await failureRates(c.env.DB, since, [...sheet.failureReasons.items, ...sheet.failureReasons.retired]);
+    const within = await placesWithin(c.env.DB, await routeReach(c));
+    const reasons = [...sheet.failureReasons.items, ...sheet.failureReasons.retired];
+    const rates = await failureRates(c.env.DB, since, reasons, within);
     return c.json(
       {
         since,
+        fewest_fitted,
         by_code: rates.byCode.map(groupJson),
         by_lot: rates.byLot.map(groupJson),
         by_supplier: rates.bySupplier.map(groupJson),
@@ -118,6 +129,8 @@ export function registerOpsStockQuality(app: App): void {
           place: lot.place,
           consumable_code: lot.code,
           name: lot.name,
+          unit: lot.unit,
+          lot_id: lot.lotId,
           lot_code: lot.lotCode,
           expires_on: lot.expiresOn,
           quantity: lot.quantity,

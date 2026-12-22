@@ -1,10 +1,11 @@
 // Returned pieces handed in, to settle (docs/decisions/0169-supplier-claims.md): each with its supplier's warranty,
 // claimed while inside it, or written off with why.
 
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button, RowButton } from "@maneman/ui/Button";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { ViewRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { CancelButton } from "@maneman/ui/CancelButton";
@@ -21,6 +22,7 @@ import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { useAccess } from "../lib/access.ts";
+import { useIsPhone } from "../lib/media.ts";
 import type { ClaimAnswer } from "./ClaimSteps.tsx";
 import { StockPhoto } from "./StockPhoto.tsx";
 import type { ReturnedPiece } from "./types.ts";
@@ -147,6 +149,41 @@ const COLUMNS: readonly Column<ReturnedPiece>[] = [
   { label: warrantyHead, sort: (piece) => piece.warranty_ends_on ?? "", width: "short" },
 ];
 
+const CLAIMING = "POST /api/returned-pieces/{id}/claim";
+const WRITING_OFF = "POST /api/returned-pieces/{id}/write-off";
+
+/** A piece's buttons: claimed while its warranty runs, or written off, by those who may. */
+function PieceActs(props: { piece: ReturnedPiece; onAnswer: (answer: ClaimAnswer, said: string) => void }) {
+  const { piece, onAnswer } = props;
+  const access = useAccess();
+  const claim = async () => {
+    onAnswer(await purchasingApi.claimReturned(piece.id), copy.returns.claimed);
+  };
+  return (
+    <RowActions>
+      {piece.in_warranty && access.mayCall(CLAIMING) && (
+        <RowButton
+          icon={ACTION_ICONS.send}
+          aria-label={copy.returns.claimLabel(piece.piece_code)}
+          onClick={() => void claim()}
+        >
+          {copy.returns.claim}
+        </RowButton>
+      )}
+      {access.mayCall(WRITING_OFF) && <WriteOff piece={piece} onAnswer={onAnswer} />}
+    </RowActions>
+  );
+}
+
+/** A phone's line for a piece: what it is, the day it came back, where it was handed in, and its warranty. */
+const metaOf = (piece: ReturnedPiece): string =>
+  dotted(
+    piece.name === null ? null : keptWhole(piece.name),
+    shortDate(indiaDate(piece.returned_at)),
+    piece.handed_in_to,
+    warrantyOf(piece),
+  );
+
 export function ReturnedPieces({
   pieces,
   onAnswer,
@@ -155,11 +192,29 @@ export function ReturnedPieces({
   onAnswer: (answer: ClaimAnswer, said: string) => void;
 }) {
   const access = useAccess();
+  const maySettle = (piece: ReturnedPiece) =>
+    (piece.in_warranty && access.mayCall(CLAIMING)) || access.mayCall(WRITING_OFF);
   const view = useTableView(pieces, COLUMNS, { search: (piece) => `${piece.piece_code} ${piece.name ?? ""}` });
+  const phone = useIsPhone();
   if (pieces.length === 0) return <EmptyState look="panel" line={copy.returns.none} />;
-  const claim = async (piece: ReturnedPiece) => {
-    onAnswer(await purchasingApi.claimReturned(piece.id), copy.returns.claimed);
-  };
+  if (phone) {
+    return (
+      <>
+        <Narrowing view={view} label={copy.returns.find} />
+        <ViewRows
+          rows={view.shown}
+          label={copy.returns.title}
+          row={(piece) => ({
+            key: piece.id,
+            title: piece.piece_code,
+            meta: metaOf(piece),
+            ...(maySettle(piece) ? { action: <PieceActs piece={piece} onAnswer={onAnswer} /> } : {}),
+          })}
+        />
+        <TableEnd view={view} />
+      </>
+    );
+  }
   return (
     <>
       <Narrowing view={view} label={copy.returns.find} />
@@ -185,20 +240,7 @@ export function ReturnedPieces({
                 <td className={givesWay(HANDED_IN)}>{piece.handed_in_to ?? <NoValue />}</td>
                 <td>{warrantyOf(piece)}</td>
                 <td className={ACTIONS}>
-                  <RowActions>
-                    {piece.in_warranty && access.mayCall("POST /api/returned-pieces/{id}/claim") && (
-                      <RowButton
-                        icon={ACTION_ICONS.send}
-                        aria-label={copy.returns.claimLabel(piece.piece_code)}
-                        onClick={() => void claim(piece)}
-                      >
-                        {copy.returns.claim}
-                      </RowButton>
-                    )}
-                    {access.mayCall("POST /api/returned-pieces/{id}/write-off") && (
-                      <WriteOff piece={piece} onAnswer={onAnswer} />
-                    )}
-                  </RowActions>
+                  <PieceActs piece={piece} onAnswer={onAnswer} />
                 </td>
               </tr>
             ))}

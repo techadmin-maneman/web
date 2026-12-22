@@ -5,11 +5,13 @@
 // wears it are read from the ledger and the pieces.
 
 import { auditStatement } from "../platform/audit.ts";
-import type { Place } from "./stock-places.ts";
+import { isPlaceWithin, type Place, placesWithin } from "./stock-places.ts";
 import type { Written } from "./stock.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
+import { reachBinding, withinReach } from "../clients/places.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
+import type { PlacesReached } from "../../policy/access.ts";
 
 export interface Recall {
   readonly id: string;
@@ -22,7 +24,8 @@ export interface Recall {
   readonly unit: string;
   readonly sku: string;
   readonly skuSize: number;
-  readonly reason: string;
+  /** Null to a reader with nothing of the lot within reach: neither its stock nor a client who wears it. */
+  readonly reason: string | null;
   readonly raisedAt: string;
   readonly closedAt: string | null;
 }
@@ -32,10 +35,13 @@ export interface RecallDetail extends Recall {
   readonly worn: {
     readonly pieceId: string;
     readonly pieceCode: string;
-    readonly personId: string;
-    readonly person: string;
+    /** Null, as is their name, to a reader who may not see the client. */
+    readonly personId: string | null;
+    readonly person: string | null;
     readonly dueOn: string | null;
   }[];
+  /** How many clients wear them, named or not: one wearing two of its pieces counted once. */
+  readonly clients: number;
 }
 
 export interface RecallableLot {
@@ -55,7 +61,7 @@ type RecallRow = {
   unit: string;
   sku: string;
   sku_size: number;
-  reason: string;
+  reason: string | null;
   raised_at: string;
   closed_at: string | null;
 };
@@ -75,13 +81,31 @@ const recallOf = (row: RecallRow): Recall => ({
   closedAt: row.closed_at,
 });
 
+/** The pieces of a lot, `lot` in SQL, that clients in the cities bound at ?1 (reachBinding) wear. */
+const wornOf = (
+  lot: string,
+) => `stock_units u JOIN pieces p ON p.piece_code = u.code JOIN people pe ON pe.id = p.person_id
+  WHERE u.lot_id = ${lot} AND u.state = 'fitted' AND p.deleted_at IS NULL AND p.failed_at IS NULL
+    AND p.replaced_at IS NULL AND pe.erased_at IS NULL AND ${withinReach("client", "pe", "?1")}`;
+
+/** Recalls, each with its reason only where its lot is in a place bound at ?2 (placesBinding), or worn in a city at ?1. */
 const RECALL = `SELECT r.id, r.number, r.lot_id, l.lot_code, l.consumable_code AS code, c.name, c.unit,
-    COALESCE(c.sku, c.unit) AS sku, c.sku_size, r.reason, r.raised_at, r.closed_at
+    COALESCE(c.sku, c.unit) AS sku, c.sku_size, r.raised_at, r.closed_at,
+    CASE WHEN ?2 IS NULL
+      OR EXISTS (SELECT 1 FROM stock_lot_balances b
+                 WHERE b.lot_id = r.lot_id AND b.quantity > 0 AND b.place IN (SELECT value FROM json_each(?2)))
+      OR EXISTS (SELECT 1 FROM ${wornOf("r.lot_id")}) THEN r.reason END AS reason
   FROM recalls r JOIN stock_lots l ON l.id = r.lot_id JOIN consumables c ON c.code = l.consumable_code`;
 
-/** Every recall, the open first, then the latest. */
-export async function recalls(db: D1Database): Promise<Recall[]> {
-  const { results } = await db.prepare(`${RECALL} ORDER BY r.closed_at IS NOT NULL, r.raised_at DESC`).all<RecallRow>();
+/** What placesWithin gives, as SQL takes it: null for every place. */
+const placesBinding = (within: ReadonlySet<Place> | null) => (within === null ? null : JSON.stringify([...within]));
+
+/** Every recall, the open first, then the latest, each with its reason only where its lot is within reach. */
+export async function recalls(db: D1Database, reached: PlacesReached): Promise<Recall[]> {
+  const { results } = await db
+    .prepare(`${RECALL} ORDER BY r.closed_at IS NOT NULL, r.raised_at DESC`)
+    .bind(reachBinding(reached), placesBinding(await placesWithin(db, reached)))
+    .all<RecallRow>();
   return results.map(recallOf);
 }
 
@@ -100,10 +124,23 @@ export async function recallableLots(db: D1Database): Promise<RecallableLot[]> {
   return results.map((row) => ({ id: row.id, lotCode: row.lot_code, code: row.code, name: row.name }));
 }
 
-/** A recall with where its lot's stock is and who wears its pieces; null where there is none. */
-export async function recallDetail(db: D1Database, id: string): Promise<RecallDetail | null> {
-  const row = await db.prepare(`${RECALL} WHERE r.id = ?1`).bind(id).first<RecallRow>();
+/**
+ * A recall with where its lot's stock is and who wears its pieces, within the places and cities reached, each client
+ * named only where `clients` reaches them; null where there is none.
+ */
+export async function recallDetail(
+  db: D1Database,
+  id: string,
+  reached: PlacesReached,
+  clients: PlacesReached,
+): Promise<RecallDetail | null> {
+  const within = await placesWithin(db, reached);
+  const row = await db
+    .prepare(`${RECALL} WHERE r.id = ?3`)
+    .bind(reachBinding(reached), placesBinding(within), id)
+    .first<RecallRow>();
   if (row === null) return null;
+  const seen = withinReach("client", "pe", "?3");
   const { held, worn } = await readAll(db, {
     held: read<{ place: string; name: string | null; quantity: number }>(
       db
@@ -114,25 +151,33 @@ export async function recallDetail(db: D1Database, id: string): Promise<RecallDe
         )
         .bind(row.lot_id),
     ),
-    worn: read<{ id: string; code: string; person_id: string; person: string; due_on: string | null }>(
+    worn: read<{
+      id: string;
+      code: string;
+      wearer: string;
+      person_id: string | null;
+      person: string | null;
+      due_on: string | null;
+    }>(
       db
         .prepare(
-          `SELECT p.id, p.piece_code AS code, p.person_id, pe.name AS person, p.replacement_due_at AS due_on
-         FROM stock_units u JOIN pieces p ON p.piece_code = u.code JOIN people pe ON pe.id = p.person_id
-         WHERE u.lot_id = ?1 AND u.state = 'fitted' AND p.deleted_at IS NULL AND p.failed_at IS NULL
-           AND p.replaced_at IS NULL AND pe.erased_at IS NULL
-         ORDER BY pe.name COLLATE NOCASE`,
+          `SELECT p.id, p.piece_code AS code, p.person_id AS wearer, CASE WHEN ${seen} THEN p.person_id END AS person_id,
+           CASE WHEN ${seen} THEN pe.name END AS person, p.replacement_due_at AS due_on
+         FROM ${wornOf("?2")}
+         ORDER BY person IS NULL, person COLLATE NOCASE, p.piece_code`,
         )
-        .bind(row.lot_id),
+        .bind(reachBinding(reached), row.lot_id, reachBinding(clients)),
     ),
   });
   return {
     ...recallOf(row),
-    held: held.map((each) => ({
-      placeId: each.place,
-      place: each.name ?? each.place,
-      quantity: each.quantity,
-    })),
+    held: held
+      .filter((each) => isPlaceWithin(within, each.place))
+      .map((each) => ({
+        placeId: each.place,
+        place: each.name ?? each.place,
+        quantity: each.quantity,
+      })),
     worn: worn.map((each) => ({
       pieceId: each.id,
       pieceCode: each.code,
@@ -140,6 +185,7 @@ export async function recallDetail(db: D1Database, id: string): Promise<RecallDe
       person: each.person,
       dueOn: each.due_on,
     })),
+    clients: new Set(worn.map((each) => each.wearer)).size,
   };
 }
 

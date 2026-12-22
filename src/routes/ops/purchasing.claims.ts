@@ -1,7 +1,8 @@
 // Claims on suppliers and returned pieces, behind Access (docs/decisions/0169-supplier-claims.md).
 //
-// Sending, withdrawing and settling pieces with Operations ACT; settling a claim with MANAGE. Each answers the whole of
-// GET's answer.
+// Read with Operations VIEW, a login of some places reading the claims on orders delivered there, and no returned pieces,
+// as it settles none. Sending, withdrawing and settling pieces with ACT, and settling a claim with MANAGE, in every
+// place. Each answers the whole of GET's answer.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -26,7 +27,7 @@ import { CLAIM_IN_BOOKS } from "../../domain/books/in-books.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { SUPPLIER_BOUNDS } from "../../policy/suppliers.ts";
-import { Note, OnlyAsked, orderPath, written } from "./purchasing.ts";
+import { Note, OnlyAsked, orderPath, viewedPlaces, written } from "./purchasing.ts";
 
 const ClaimSchema = z.object({
   id: z.string(),
@@ -214,7 +215,11 @@ const writeOffRoute = opsRoute({
 });
 
 async function claimsAnswer(c: Context<AppEnv>, only: Only = {}) {
-  const [{ claims, more }, returns] = await Promise.all([supplierClaims(c.env.DB, only), returnedPieces(c.env.DB)]);
+  const within = await viewedPlaces(c);
+  const [{ claims, more }, returns] = await Promise.all([
+    supplierClaims(c.env.DB, within, only),
+    within === null ? returnedPieces(c.env.DB) : [],
+  ]);
   return {
     claims: claims.map((claim) => ({
       id: claim.id,

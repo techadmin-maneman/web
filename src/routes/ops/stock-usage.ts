@@ -4,7 +4,7 @@
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
-import { placesWithin } from "../../domain/inventory/stock-places.ts";
+import { PLACE_KINDS, placesWithin } from "../../domain/inventory/stock-places.ts";
 import { shrinkage, usageAgainstExpected } from "../../domain/inventory/stock-usage.ts";
 import type { App } from "../../http/context.ts";
 import { opsInputs } from "../../http/ops-inputs.ts";
@@ -31,6 +31,7 @@ const UsageSchema = z
           z.object({
             consumable_code: z.string(),
             name: z.string(),
+            unit: z.string(),
             expected: z.number(),
             used: z.number(),
             over_percent: Percent,
@@ -42,7 +43,7 @@ const UsageSchema = z
       z.object({
         place_id: z.string(),
         place: z.string(),
-        kind: z.string(),
+        kind: z.enum(PLACE_KINDS),
         left_value: Paise,
         lost_value: Paise,
         write_offs: z.number().int(),
@@ -86,6 +87,7 @@ export function registerOpsStockUsage(app: App): void {
           items: technician.items.map((item) => ({
             consumable_code: item.code,
             name: item.name,
+            unit: item.unit,
             expected: item.expected,
             used: item.used,
             over_percent: item.overPercent,

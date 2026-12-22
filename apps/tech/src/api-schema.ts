@@ -5463,7 +5463,7 @@ export interface paths {
                         "application/json": components["schemas"]["TechnicianKit"];
                     };
                 };
-                /** @description invalid_request: fields names pieces for a label not of a piece the kit holds as returned */
+                /** @description invalid_request: fields names pieces for a label not of a piece the kit holds as returned, or expired for expired stock that moved as it was handed back */
                 400: {
                     headers: {
                         [name: string]: unknown;

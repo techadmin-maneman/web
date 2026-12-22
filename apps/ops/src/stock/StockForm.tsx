@@ -26,6 +26,8 @@ import {
   amountIn,
   edited,
   EMPTY,
+  lotOf,
+  lotsFor,
   overLot,
   startOfLot,
   type Box,
@@ -81,7 +83,10 @@ export function placeName(stock: Stock, id: string): string {
 /** The warehouse a delivery goes into, which is "central" in the ledger. */
 const warehouseOf = (stock: Stock) => stock.places.find((each) => each.kind === "warehouse")?.id ?? "central";
 
-/** What each place the movement touches holds now, beside what it will hold, and any that would go below nothing. */
+/**
+ * What the lot named, and each place the movement touches, holds now beside what it will hold, and any place that would
+ * go below nothing.
+ */
 function effectOf(stock: Stock, draft: Draft): { lines: string[]; warnings: string[] } {
   const item = skuOf(stock, draft.code);
   const held = (place: string) => holdingOf(stock, draft.code, place)?.quantity ?? 0;
@@ -99,8 +104,10 @@ function effectOf(stock: Stock, draft: Draft): { lines: string[]; warnings: stri
     if (moved === held(place)) return { lines: [copy.confirm.same], warnings: [] };
     changes.push([place, moved - held(place)]);
   }
+  const lot = lotOf(stock, draft);
   return {
     lines: [
+      ...(lot === undefined ? [] : [copy.confirm.lot(lot.lot_code, said(lot.quantity), said(lot.quantity - moved))]),
       ...changes.map(([place, by]) =>
         copy.confirm.line(placeName(stock, place), said(held(place)), said(held(place) + by)),
       ),
@@ -296,7 +303,7 @@ function WhatMoved(props: {
 
 /** The boxes the form draws for this movement, whose refusals their Fields say. */
 const drawnBoxes = (stock: Stock, draft: Draft) =>
-  stockBoxes(draft.kind, draft.units.length > 0, (holdingOf(stock, draft.code, draft.place)?.lots.length ?? 0) > 0);
+  stockBoxes(draft.kind, draft.units.length > 0, lotsFor(stock, draft).length > 0);
 
 /** Another place than the lot's for it to go to. */
 const elsewhereThan = (stock: Stock, { place }: LotAt): string =>

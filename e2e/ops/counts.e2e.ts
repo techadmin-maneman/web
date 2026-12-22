@@ -8,11 +8,13 @@ import { expectTableFits } from "./table-fits.ts";
 import { answer, changedBy, CONSUMABLES, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { gate } from "./book-visit-fixtures.ts";
+import { heldBack } from "./form-drawer.ts";
 import { CLOSE, EDITING, LATEST, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { spend } from "../../apps/ops/src/content/spend.ts";
+import { states } from "../../packages/ui/words.ts";
 import { roundRupees } from "../../packages/web-kit/money.ts";
 
 const KIT = {
@@ -93,12 +95,36 @@ test("opens a task and counts it blind", async ({ page }) => {
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
   await expect(panel).toContainText(copy.countNote);
+  // How many are counted stands level with the button, which keeps its shape.
+  const save = panel.getByRole("button", { name: copy.saveCount });
+  const [button, said] = [await save.boundingBox(), await panel.getByText(copy.progress(0, 1)).boundingBox()];
+  if (button === null || said === null) throw new Error("the count's button is not drawn");
+  expect(Math.abs(button.height - button.width)).toBeLessThan(1);
+  expect(Math.abs(button.y + button.height / 2 - (said.y + said.height / 2))).toBeLessThan(1);
   await panel.getByLabel(copy.inSkus(PIECE)).fill("2");
   const request = posted(page, "/api/count-tasks/ct-1/counts");
-  await panel.getByRole("button", { name: copy.saveCount }).click();
+  await save.click();
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 2 }] });
   await expect(page.getByRole("status").filter({ hasText: copy.countSaid(0) })).toHaveText(copy.countSaid(0));
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("opens a count's drawer at once, by its name, loading or failing to load inside it", async ({ page }) => {
+  const task = json({ task: KIT, items: [{ ...PIECE, state: "to_count" as const }] });
+  const first = heldBack(fails(503, "unavailable"));
+  await open(page, { "GET /api/count-tasks/{id}": first.reply });
+  await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
+  const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
+  await expect(panel.getByRole("status")).toContainText(states.loading);
+  first.release();
+  await expect(panel).toContainText(states.failed);
+  expect(await axeViolations(page)).toEqual([]);
+  await answer(page, { "GET /api/count-tasks/{id}": task });
+  await panel.getByRole("button", { name: states.retry }).click();
+  await expect(panel).toContainText(copy.countNote);
+  await expect(panel).toBeFocused();
+  await panel.getByRole("button", { name: CLOSE }).click();
+  await expect(page.getByRole("button", { name: opener("Imran Qureshi") })).toBeFocused();
 });
 
 // A figure changed while its count was being saved would be lost with nothing said.
@@ -414,9 +440,10 @@ test("starts a count of one item at one place, and opens it", async ({ page }) =
     },
     items: [{ ...SOLVENT, state: "to_count" as const }],
   };
+  const opening = heldBack(json(started));
   await open(page, {
     "POST /api/count-tasks": json(started, 201),
-    "GET /api/count-tasks/{id}": json(started),
+    "GET /api/count-tasks/{id}": opening.reply,
   });
   await page.getByRole("button", { name: copy.startTitle }).click();
   const form = page.getByRole("dialog", { name: copy.startTitle });
@@ -425,9 +452,11 @@ test("starts a count of one item at one place, and opens it", async ({ page }) =
   const request = posted(page, "/api/count-tasks");
   await form.getByRole("button", { name: copy.start }).click();
   expect((await request).postDataJSON()).toEqual({ place_id: "room-1", consumable_code: "solvent" });
-  await expect(page.getByRole("dialog", { name: copy.heading("Delhi stockroom", "Solvent") })).toContainText(
-    copy.progress(0, 1),
-  );
+  // It is not in the list yet: its drawer is named from the start all the same.
+  const panel = page.getByRole("dialog", { name: copy.heading("Delhi stockroom", "Solvent") });
+  await expect(panel.getByRole("status")).toContainText(states.loading);
+  opening.release();
+  await expect(panel).toContainText(copy.progress(0, 1));
 });
 
 test("lists the counts by where each stands, those to count again first, and marks one overdue", async ({ page }) => {

@@ -358,7 +358,7 @@ export function TableTotal<Row>({
 }
 
 /** The same beneath a phone's list, whose rows leave most columns out (./ListRow.tsx's ViewRows): each by its name. */
-export function ListTotal<Row>({ view }: { view: TableView<Row> }) {
+export function ListTotal<Row>({ view, label }: { view: TableView<Row>; label?: string | undefined }) {
   if (view.matching === 0 || view.columns.every((column) => column.total === undefined)) return null;
   return (
     <Table>
@@ -371,7 +371,7 @@ export function ListTotal<Row>({ view }: { view: TableView<Row> }) {
           ))}
         </tr>
       </thead>
-      <TableTotal view={view} />
+      <TableTotal view={view} label={label} />
     </Table>
   );
 }
