@@ -5,7 +5,7 @@ import type { Place } from "./stock-places.ts";
 import { piecesOf, type UnitRow } from "./stock-units.ts";
 
 /** A unit a place holds, to print its label. */
-export interface HeldUnit {
+interface HeldUnit {
   readonly code: string;
   readonly lotCode: string | null;
   readonly expiresOn: string | null;

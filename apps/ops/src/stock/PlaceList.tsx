@@ -21,7 +21,7 @@ import styles from "./places-panel.module.css";
 const INDENT = [undefined, styles.depth1, styles.depth2, styles.depth3];
 
 /** A place in the list: how deep it sits, and what it keeps. */
-export interface PlaceRow {
+interface PlaceRow {
   readonly place: Place;
   readonly depth: number;
   readonly kept: readonly Kept[];

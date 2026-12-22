@@ -1,8 +1,7 @@
 // Stock · Places (docs/decisions/0155-the-stock-place-tree.md): where stock is kept, a tree under the warehouse, for
 // national managers. A hub is added for a zone and a stockroom for a city. A place's row opens its record, where its
-// name and the place above change where they read (ADR 0212), and it is closed once it is empty and nothing open is
-// under it. A technician's kit comes with them, and is only moved. Each says what it is short of and when it was last
-// counted, and the closed ones are folded apart beneath.
+// name and the place above change where they read (ADR 0212), and it closes once empty with nothing open under it. A
+// technician's kit comes with them and is only moved. The closed ones are folded apart beneath.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";

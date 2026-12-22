@@ -212,6 +212,10 @@ function valueWords(costs: Costs, lines: readonly Line[]): string | null {
   return signedRupees(sumOf(lines, (line) => differenceOf(line) * (costs.at.get(line.consumable_code) ?? 0)));
 }
 
+/** One line's, its room kept while the costs load. */
+const lineValue = (costs: Costs, line: Line): string | null =>
+  costs === "unread" ? "\u00a0" : valueWords(costs, [line]);
+
 function columnsFor(costs: Costs): readonly Column<Line>[] {
   const heads = copy.differencesColumns;
   const total = (lines: readonly Line[]) => valueWords(costs, lines) ?? "";
@@ -252,9 +256,7 @@ function Differences({ lines }: { lines: readonly Line[] }) {
             <td className={FIGURE}>{stock.held(latestOf(line), line)}</td>
             <td className={FIGURE}>
               {differenceWords(line)}
-              {costs !== null && (
-                <CellDetail>{costs === "failed" ? <NoValue /> : valueWords(costs, [line]) || "\u00a0"}</CellDetail>
-              )}
+              {costs !== null && <CellDetail>{costs === "failed" ? <NoValue /> : lineValue(costs, line)}</CellDetail>}
             </td>
           </tr>
         ))}

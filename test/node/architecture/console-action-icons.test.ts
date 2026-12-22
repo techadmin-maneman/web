@@ -42,7 +42,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "referrals/Partners.tsx": 1,
   "roles/Roles.tsx": 1,
   "staff/Staff.tsx": 1,
-  "stock/PlacesPanel.tsx": 1,
+  "stock/PlaceList.tsx": 1,
   "supply-plan/SupplyPlanScreen.tsx": 1,
   "technician-pay/PayRates.tsx": 1,
   "technician-pay/PayStatement.tsx": 1,
