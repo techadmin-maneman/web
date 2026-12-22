@@ -4573,17 +4573,33 @@
    "automate": "test"
   },
   {
-   "id": "M431",
+   "id": "M432",
    "class": "jobs",
    "triggers": [
     "jobs"
    ],
    "check": "automated",
-   "text": "a rollback query picks rows by the state they are in now, and the older code can open again one it left out (a run superseded, then its visit moved back)",
-   "source": "PR 39 round 1, logic FAIL",
+   "text": "a check asked on the way to a message is not asked again while the message waits for its hour or its turn: what it found may change (a visit moved and moved back is reminded twice). Ask it again as the message goes",
+   "source": "PR 39, the master's audit of fd845debe",
    "added": "2026-12-22",
-   "ref": "test/node/flows/runbook-queries.test.ts",
+   "ref": "test/worker/flows/visit-day.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M433",
+   "class": "jobs",
+   "triggers": [
+    "jobs"
+   ],
+   "check": "automated",
+   "text": "production rolls back by itself, with nobody there to run a query: a row written so that the release before cannot read it silences its client. Write what that release can go on with, rows it can open again (a run superseded) included",
+   "source": "PR 39 round 1, logic FAIL, and the master's audit of fd845debe",
+   "added": "2026-12-22",
+   "ref": "test/worker/flows/switch.test.ts",
+   "automate": "test",
+   "merged": [
+    "M431"
+   ]
   }
  ]
 }
