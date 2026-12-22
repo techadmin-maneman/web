@@ -512,6 +512,9 @@ describe("where an order is delivered", () => {
     await post(head, `/api/purchase-orders/${id}/cancel`, { reason: "Ordered twice" });
     const cancelled = await post(head, `/api/purchase-orders/${id}/place`, { delivery_place_id: room });
     expect((await fieldsOf(cancelled)).code).toBe("order_state");
+    // The order is past moving for one who may not approve it too, so that is what they are told.
+    const past = await post(buyer, `/api/purchase-orders/${id}/place`, { delivery_place_id: room });
+    expect([past.status, (await fieldsOf(past)).code]).toEqual([409, "order_state"]);
   });
 
   it("are shown to a city login only for its own places, the suppliers of those orders without their lists", async () => {

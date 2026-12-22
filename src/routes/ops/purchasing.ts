@@ -399,6 +399,7 @@ export function registerOpsPurchasing(app: App): void {
     const order = await purchaseOrder(c.env.DB, id);
     if (order === null) return refuse(c, "not_found");
     // Once approved, only one who may approve it moves it; the write holds to the state this was asked in.
+    if (!["drafted", "approved", "sent"].includes(order.state)) return refuse(c, "order_state");
     const afterApproval = order.state !== "drafted";
     if (afterApproval && !(await permits(c, need("supply_chain", "manage")))) return refuse(c, "not_permitted");
     const move = { id, placeId: c.req.valid("json").delivery_place_id, afterApproval };
