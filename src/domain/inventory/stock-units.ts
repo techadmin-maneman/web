@@ -125,7 +125,7 @@ function lineOf(lotId: string | null, quantity: number, units: readonly UnitRow[
 }
 
 /** Pieces in the order they go: by lot, as the lots are given, those of no lot last. */
-export function piecesOf(total: number, lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]) {
+function piecesOf(total: number, lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]) {
   const inLots = lots.reduce((sum, lot) => sum + lot.quantity, 0);
   return [...lots.flatMap((lot) => lineOf(lot.id, lot.quantity, units)), ...lineOf(null, total - inLots, units)];
 }

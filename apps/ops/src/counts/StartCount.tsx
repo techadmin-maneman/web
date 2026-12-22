@@ -28,9 +28,8 @@ export function StartCount({
   const start = async () => {
     setFailure(null);
     const answer = await countsApi.startCount({ place_id: place, consumable_code: item });
-    if (answer.ok) {
-      onStarted(answer.body.task);
-    } else setFailure({ code: answer.code, fields: answer.fields });
+    if (answer.ok) onStarted(answer.body.task);
+    else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
     <>

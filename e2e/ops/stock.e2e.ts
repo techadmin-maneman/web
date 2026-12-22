@@ -281,7 +281,7 @@ test("a transfer shows both places, and says when the store would hold less than
   // Handed over in person, it arrives at once.
   await form.getByLabel(stock.record.waitForScan).uncheck();
   await form.getByRole("button", { name: stock.record.check }).click();
-  await expect(check).toContainText(`${WAREHOUSE}: -20 ml → -140 ml`);
+  await expect(check).toContainText(`${WAREHOUSE}: −20 ml → −140 ml`);
   await expect(check).toContainText("Imran Qureshi: 1 bottle + 50 ml → 2 bottles + 70 ml");
   await expect(check).toContainText(`${WAREHOUSE} would go below zero`);
   const sent = posted(page, "/api/stock/transfers");

@@ -21,7 +21,7 @@ import { plainDate } from "@maneman/web-kit/plain-date";
 import type { RefObject } from "react";
 import { counts as copy } from "../content/counts.ts";
 import { useIsPhone } from "../lib/media.ts";
-import type { CountTask, CountTasks } from "./CountClasses.tsx";
+import type { CountTask } from "./CountClasses.tsx";
 import { headingOf, whatOf } from "./CountTask.tsx";
 import styles from "./counts.module.css";
 
