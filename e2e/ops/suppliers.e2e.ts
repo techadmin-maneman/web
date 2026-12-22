@@ -569,9 +569,9 @@ test("says on a phone's row what a supplier needs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, comparing);
   const row = page.getByRole("link", { name: /Lumina Hair Co/ });
-  await expect(row).toContainText(`${copy.itemsMeta(1)}, ${copy.noPrice(1)}`);
-  await expect(row).toContainText(`${copy.openMeta(2)}, ${copy.late(1)}`);
-  // Its share on time stays on one line.
+  // What each count says stays on one line, its late or unpriced ones with it, and so does its share on time.
+  expect(await row.textContent()).toContain(`${copy.itemsMeta(1)},\u00a0${copy.noPrice(1)}`);
+  expect(await row.textContent()).toContain(`${copy.openMeta(2)},\u00a0${copy.late(1)}`);
   expect(await row.textContent()).toContain(copy.onTimeMeta(50).replaceAll(" ", "\u00a0"));
   await page.getByRole("heading", { name: copy.retiredTitle }).click();
   const retired = page.getByRole("link", { name: /Old Mill Traders/ });

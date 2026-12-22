@@ -229,6 +229,8 @@ test("says on a phone's row what an order is late by and costs, with the total a
     // An amount never parts from its currency, nor what has come from what was ordered.
     expect(await row(2).textContent()).toContain("Rs.\u00a02,548.80");
     expect(await row(1).textContent()).toContain("USD\u00a012,500.00");
+    // A delivery place's name is never cut across two lines.
+    expect(await row(2).textContent()).toContain("National\u00a0warehouse");
     expect(await row(2).textContent()).toContain("Received 0\u00a0of\u00a01\u00a0item");
     // Three at Rs. 2,548.80, and the one in dollars.
     await expect(orders).toContainText("Rs. 7,646.40 + USD 12,500.00");
