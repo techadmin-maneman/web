@@ -315,10 +315,10 @@ export async function paymentEntry(db: D1Database, personId: string, id: string,
     const order =
       payment.appointment_id === null ? await customOrderInvoice(db, personId, payment.razorpay_payment_id) : null;
     const own = payment.invoice_issued_at === null ? null : payment.appointment_id;
-    const { invoice, invoice_comes } = order ?? { invoice: own, invoice_comes: null };
+    const { invoice, invoice_comes, fitted_on } = order ?? { invoice: own, invoice_comes: null, fitted_on: null };
     const receipt = payment.books_payment_id === null ? null : payment.id;
     const notes = { noShows: await noShowsOf(db, [payment], now), codes: await codesOf(db, personId, payment.id) };
-    return { ...paymentOf(payment, notes), documents: { invoice, invoice_comes, receipt } };
+    return { ...paymentOf(payment, notes), documents: { invoice, invoice_comes, fitted_on, receipt } };
   }
   const refund = await db.prepare(`${REFUND_QUERY} AND r.id = ?2`).bind(personId, id).first<RefundRow>();
   return refund === null ? null : refundOf(refund);

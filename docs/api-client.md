@@ -16418,7 +16418,19 @@ Request body:
               "type": "null"
             }
           ],
-          "description": "A custom order's, with no invoice yet: after_visit until its fit's is sent, never once it is refunded. Null on any other payment, and where the fit was invoiced without the order."
+          "description": "A custom order's, with no invoice yet: after_visit until its fit is done, never once it is refunded. Null on any other payment, once the fit is done, and where the fit was invoiced without the order."
+        },
+        "fitted_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The day of a custom order's fit, once it is done and until its invoice is sent. Null on any other payment."
         },
         "receipt": {
           "anyOf": [
@@ -16436,6 +16448,7 @@ Request body:
       "required": [
         "invoice",
         "invoice_comes",
+        "fitted_on",
         "receipt"
       ],
       "additionalProperties": false

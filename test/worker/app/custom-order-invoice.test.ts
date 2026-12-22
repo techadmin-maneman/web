@@ -29,8 +29,12 @@ async function documents() {
   return entry.documents;
 }
 
-const AFTER_VISIT = { invoice: null, invoice_comes: "after_visit", receipt: null };
-const NEVER = { invoice: null, invoice_comes: "never", receipt: null };
+const NONE = { invoice: null, invoice_comes: null, fitted_on: null, receipt: null };
+const AFTER_VISIT = { ...NONE, invoice_comes: "after_visit" };
+const NEVER = { ...NONE, invoice_comes: "never" };
+/** The fit's day in India, which is still the day before in UTC. */
+const FIT_START = "2026-09-21T19:30:00.000Z";
+const FITTED = { ...NONE, fitted_on: "2026-09-22" };
 
 const sent = (visit: string) =>
   env.DB.prepare("UPDATE appointments SET books_invoice_id = 'stub-41', invoice_issued_at = ?2 WHERE id = ?1")
@@ -41,8 +45,10 @@ const carriedOn = (visit: string) =>
 const refunded = () =>
   env.DB.prepare("UPDATE custom_orders SET refunded_at = ?2 WHERE id = ?1").bind(order, NOW.toISOString()).run();
 
-const aFit = (id: string, status: "completed" | "cancelled") =>
-  aVisit({ id, person_id: CLIENT, type: "first_fit", tier: "standard", status });
+const aFit = (id: string, status: "scheduled" | "completed" | "cancelled") =>
+  aVisit({ id, person_id: CLIENT, type: "first_fit", tier: "standard", status, window_start: FIT_START });
+const done = (visit: string) =>
+  env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(visit).run();
 
 beforeEach(async () => {
   client = appFor("local", fakeDependencies(), {}, "client");
@@ -55,14 +61,16 @@ beforeEach(async () => {
 });
 
 describe("a custom order's invoice, on its payment's page", () => {
-  it("comes after the visit from the day it is paid until the fit's invoice is sent, then is the fit's", async () => {
+  it("comes after the visit until the fit is done, is due from that day, then is the fit's once sent", async () => {
     expect(await documents()).toEqual(AFTER_VISIT);
-    await aFit(FIT, "completed");
+    await aFit(FIT, "scheduled");
     await aFittedPiece(order, FIT);
     expect(await documents()).toEqual(AFTER_VISIT);
+    await done(FIT);
+    expect(await documents()).toEqual(FITTED);
     await sent(FIT);
     await carriedOn(FIT);
-    expect(await documents()).toEqual({ invoice: FIT, invoice_comes: null, receipt: null });
+    expect(await documents()).toEqual({ ...NONE, invoice: FIT });
     const pdf = await get(`/api/documents/${FIT}`);
     expect(pdf.status).toBe(200);
     expect(await pdf.text()).toMatch(/^%PDF-/);
@@ -73,13 +81,15 @@ describe("a custom order's invoice, on its payment's page", () => {
     expect(await documents()).toEqual(AFTER_VISIT);
     await aFit(FIT_AGAIN, "completed");
     await aFittedPiece(order, FIT_AGAIN);
-    expect(await documents()).toEqual(AFTER_VISIT);
+    expect(await documents()).toEqual(FITTED);
     await sent(FIT_AGAIN);
     await carriedOn(FIT_AGAIN);
     expect(await documents()).toMatchObject({ invoice: FIT_AGAIN });
   });
 
   it("never comes once the order is refunded, before Razorpay confirms it too", async () => {
+    await aFit(FIT, "completed");
+    await aFittedPiece(order, FIT);
     await refunded();
     expect(await documents()).toEqual(NEVER);
   });
@@ -96,12 +106,19 @@ describe("a custom order's invoice, on its payment's page", () => {
     await aFit(FIT, "completed");
     await aFittedPiece(order, FIT);
     await sent(FIT);
-    expect(await documents()).toEqual({ invoice: null, invoice_comes: null, receipt: null });
+    expect(await documents()).toEqual(NONE);
   });
 
   it("waits still for its own fit, whatever other visit of the client's has been invoiced", async () => {
     await aFit(FIT, "completed");
     await sent(FIT);
+    expect(await documents()).toEqual(AFTER_VISIT);
+  });
+
+  it("is not due from a fit whose record was deleted", async () => {
+    await aFit(FIT, "completed");
+    await aFittedPiece(order, FIT);
+    await env.DB.prepare("UPDATE appointments SET deleted_at = ?1").bind(NOW.toISOString()).run();
     expect(await documents()).toEqual(AFTER_VISIT);
   });
 
@@ -117,7 +134,7 @@ describe("a custom order's invoice, on its payment's page", () => {
     const other = "33333333-3333-4333-8333-333333333334";
     await aPayment({ id: other, person_id: CLIENT, razorpay_payment_id: "pay_else" });
     const entry = await (await get(`/api/payments/${other}`)).json();
-    expect(entry).toMatchObject({ documents: { invoice: null, invoice_comes: null } });
+    expect(entry).toMatchObject({ documents: NONE });
   });
 
   it("is shown to its own client alone, and to nobody once they are erased", async () => {

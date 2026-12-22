@@ -119,12 +119,13 @@ export function refundIsLate(entry: Entry, today: string): boolean {
 /**
  * What a payment's missing invoice says, by where its visit stands (content.ts, payments.unavailable): an
  * invoice is raised once the visit is done, is usually there within the hour, and a day on is late. A booking
- * still being made has no visit yet, so its invoice comes after the visit, as a custom order's comes with its fit's.
+ * still being made has no visit yet, so its invoice comes after the visit. A custom order's visit is its fit.
  */
 export function missingInvoice(entry: PaymentDetail, today: string): "invoiceAfterVisit" | "invoice" | "invoiceLate" {
-  if (entry.documents.invoice_comes === "after_visit") return "invoiceAfterVisit";
-  if (entry.visit === null) return entry.booking?.under_way === true ? "invoiceAfterVisit" : "invoiceLate";
-  const since = daysFrom(entry.visit.date, today);
+  if (entry.documents.invoice_comes === "after_visit" || entry.booking?.under_way === true) return "invoiceAfterVisit";
+  const visited = entry.visit?.date ?? entry.documents.fitted_on;
+  if (visited === null) return "invoiceLate";
+  const since = daysFrom(visited, today);
   if (since < 0) return "invoiceAfterVisit";
   return since <= 1 ? "invoice" : "invoiceLate";
 }

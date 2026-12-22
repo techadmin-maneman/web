@@ -173,8 +173,12 @@ const PaymentDetailSchema = PaymentEntrySchema.extend({
       }),
       invoice_comes: z.union([z.enum(INVOICE_COMES), z.null()]).openapi({
         description:
-          "A custom order's, with no invoice yet: after_visit until its fit's is sent, never once it is refunded. " +
-          "Null on any other payment, and where the fit was invoiced without the order.",
+          "A custom order's, with no invoice yet: after_visit until its fit is done, never once it is refunded. " +
+          "Null on any other payment, once the fit is done, and where the fit was invoiced without the order.",
+      }),
+      fitted_on: z.union([z.iso.date(), z.null()]).openapi({
+        description:
+          "The day of a custom order's fit, once it is done and until its invoice is sent. Null on any other payment.",
       }),
       receipt: z.union([z.uuid(), z.null()]).openapi({
         description:

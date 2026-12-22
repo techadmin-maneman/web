@@ -57,7 +57,7 @@ const payment = (overrides: Record<string, unknown>) =>
     purpose: "visit",
     charge: null,
     no_show: null,
-    documents: { invoice: null, invoice_comes: null, receipt: null },
+    documents: { invoice: null, invoice_comes: null, fitted_on: null, receipt: null },
     ...overrides,
   }) as unknown as Extract<EntryDetail, { kind: "payment" }>;
 
@@ -66,8 +66,11 @@ const booked = (underWay: boolean) =>
   payment({ visit: null, booking: { type: "first_fit", date: "2030-09-19", under_way: underWay } });
 
 /** A custom order's payment, which names no visit, with no invoice yet. */
-const ordered = (invoiceComes: "after_visit" | "never" | null) =>
-  payment({ visit: null, documents: { invoice: null, invoice_comes: invoiceComes, receipt: null } });
+const ordered = (invoiceComes: "after_visit" | "never" | null, fittedOn: string | null = null) =>
+  payment({
+    visit: null,
+    documents: { invoice: null, invoice_comes: invoiceComes, fitted_on: fittedOn, receipt: null },
+  });
 
 describe("a payment’s invoice not yet raised", () => {
   it("is raised once the visit is done, which it is not yet", () => {
@@ -80,9 +83,17 @@ describe("a payment’s invoice not yet raised", () => {
   });
 
   // A custom order's payment names no visit, and said its invoice was late from the minute it was paid.
-  it("comes after the visit for a custom order until its fit’s is sent, and is late where that left the order off", () => {
+  it("comes after the visit for a custom order until its fit, and is late where that was invoiced without it", () => {
     expect(missingInvoice(ordered("after_visit"), "2030-11-30")).toBe("invoiceAfterVisit");
     expect(missingInvoice(ordered(null), "2030-11-30")).toBe("invoiceLate");
+  });
+
+  // A fit invoiced late, or held as a draft, went on saying the invoice comes after a visit that was over.
+  it("says of a custom order, once its fit is done, what it says of any visit", () => {
+    expect(missingInvoice(ordered(null, "2030-09-19"), "2030-09-19")).toBe("invoice");
+    expect(missingInvoice(ordered(null, "2030-09-19"), "2030-09-20")).toBe("invoice");
+    expect(missingInvoice(ordered(null, "2030-09-19"), "2030-09-21")).toBe("invoiceLate");
+    expect(documentsOf(ordered(null, "2030-09-19"))).toEqual(["invoice", "receipt"]);
   });
 
   it("is still generating on the visit’s day and the day after, and late after that", () => {
@@ -120,7 +131,7 @@ describe("a payment’s documents", () => {
   });
 
   it("keep an invoice already issued when the payment is later refunded in full under the guarantee", () => {
-    const invoiced = { invoice: "v", invoice_comes: null, receipt: "p" };
+    const invoiced = { invoice: "v", invoice_comes: null, fitted_on: null, receipt: "p" };
     expect(documentsOf(payment({ status: "refunded", documents: invoiced }))).toEqual(["invoice", "receipt"]);
     expect(documentsOf(payment({ purpose: "late_fee", documents: invoiced }))).toEqual(["receipt"]);
   });
