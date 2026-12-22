@@ -7,7 +7,7 @@ import { boardDays } from "../../policy/next-visit.ts";
 import type { TaskExitHow } from "../../policy/tasks.ts";
 import type { OpsInputs } from "../platform/ops-settings.ts";
 import { recordTaskExits, tasksGone } from "./task-exits.ts";
-import { outstandingTasks } from "./tasks.ts";
+import { boardTimes, outstandingTasks, type BoardTimes } from "./tasks.ts";
 
 /** What the board is read with outside a look at it: the inputs in force, and whether clients book their own first fit. */
 export interface ClearingBasis {
@@ -16,6 +16,8 @@ export interface ClearingBasis {
   readonly inputs: OpsInputs;
   readonly fitsSelfBooked: boolean;
   readonly log: Logger;
+  /** The board's times where the caller has read them already. */
+  readonly times?: BoardTimes | null;
 }
 
 /** Who cleared one client's tasks, and how: what each exit a clearing action writes says. */
@@ -50,21 +52,25 @@ export async function tasksBeforeClearing(basis: ClearingBasis, cleared: Clearin
   if (person === null) return NOTHING;
   const { db, inputs, log } = basis;
   const figures = boardFigures(inputs, basis.fitsSelfBooked);
-  const read = () => outstandingTasks(db, basis.now(), inputs.taskSlaHours, { ...figures, person });
+  const read = (times: BoardTimes) =>
+    outstandingTasks(db, basis.now(), inputs.taskSlaHours, { ...figures, person, times });
   const notWritten = (error: unknown) => {
     log.warn("task_exits_not_written", { how: cleared.how, error: error instanceof Error ? error.name : "unknown" });
   };
   // Exits not written fail nothing of the action, before it or after: the night's look writes them, by System.
+  // The times are read once for both looks, so the second waits on one round trip.
+  let times: BoardTimes;
   let before: Awaited<ReturnType<typeof read>>;
   try {
-    before = await read();
+    times = basis.times ?? (await boardTimes(db));
+    before = await read(times);
   } catch (error) {
     notWritten(error);
     return NOTHING;
   }
   return async () => {
     try {
-      const after = await read();
+      const after = await read(times);
       const now = basis.now();
       const gone = tasksGone(before.tasks, after.tasks, { now, lapseDays: inputs.taskLapseDays });
       const { how, by, reason = null } = cleared;

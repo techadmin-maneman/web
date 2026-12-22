@@ -16,7 +16,7 @@ import {
   type Clearing as ClearingOf,
 } from "../domain/ops/task-clearing.ts";
 import { exitActorOf, recordTaskExits, type TaskExitAct } from "../domain/ops/task-exits.ts";
-import { outstandingTasks, type Task } from "../domain/ops/tasks.ts";
+import { boardTimes, outstandingTasks, type BoardTimes, type Task } from "../domain/ops/tasks.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { narrowedTo, reachesCity, type Level } from "../policy/access.ts";
 import { taskNeed } from "../policy/console-routes.ts";
@@ -72,13 +72,29 @@ export async function decidingTasks<T>(
 }
 
 /**
+ * The board's times, for an action to read beside its own first read and hand to tasksBefore. Null where they cannot
+ * be read, which fails nothing of the action: tasksBefore then reads them itself.
+ */
+export async function boardTimesAhead(c: Context<AppEnv>): Promise<BoardTimes | null> {
+  try {
+    return await boardTimes(c.env.DB);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Reads one client's board before an action that runs in steps, and gives what writes an exit for each task gone once
  * it is done, as clearingTasks does. An action that stops short records nothing.
  */
-export async function tasksBefore(c: Context<AppEnv>, cleared: Clearing): Promise<() => Promise<void>> {
+export async function tasksBefore(
+  c: Context<AppEnv>,
+  cleared: Clearing,
+  times: BoardTimes | null = null,
+): Promise<() => Promise<void>> {
   const by = cleared.by === undefined ? exitActorOf(actorOf(c)) : cleared.by;
   const basis = { db: c.env.DB, now: () => c.var.deps.now(), fitsSelfBooked: fitsSelfBooked(c), log: c.var.log };
-  return tasksBeforeClearing({ ...basis, inputs: await opsInputs(c) }, { ...cleared, by });
+  return tasksBeforeClearing({ ...basis, times, inputs: await opsInputs(c) }, { ...cleared, by });
 }
 
 /**
