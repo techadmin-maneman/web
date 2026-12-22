@@ -499,7 +499,7 @@ export const settings = {
     /** A choice refused: where the field is one of a list. */
     chooseOne: "Choose one of its options.",
     figures_conflict: (field: string, reached: string) => keptWhole(`“${field}” must be at least “${reached}”.`),
-    /** A rule refused against another rule, by the rule saved, then the rule it is held to. */
+    /** A rule refused against another rule, by the rule saved, or its box, then the rule it is held to. */
     crossConflicts: {
       "checkin_radius_m|checkin_radius_approximate_m":
         "The check-in radius can’t be wider than “Check-in radius at a rough pin”.",
@@ -512,6 +512,8 @@ export const settings = {
       "working_hours|booking_rules": "The working day must hold the break.",
       "task_lapse_days|task_sla_hours": "Tasks can’t lapse before their longest deadline.",
       "task_sla_hours|task_lapse_days": "A deadline can’t run longer than tasks wait before they lapse.",
+      "check_in_days.first|review_request": "The first follow-up can’t come after the review request on day 7.",
+      "check_in_days.second|review_request": "The second follow-up can’t come before the review request on day 7.",
       "planning_horizon_periods|supplier_items":
         "The forecast must look past the longest supplier lead time and one period.",
       "planning_period_days|supplier_items":

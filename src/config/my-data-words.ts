@@ -13,6 +13,26 @@ export const PURPOSE_WORDS = {
   whatsapp_launches: "WhatsApp about launches",
 } satisfies Readonly<Record<string, string>>;
 
+/** How a run of our reminders or follow-ups ended. */
+export const RUN_ENDS = {
+  done: "Finished",
+  nothing_sent: "Finished",
+  care_task: "Passed to Mane Man Care",
+  left: "Stopped",
+  superseded: "Replaced by a newer one",
+} satisfies Readonly<Record<string, string>>;
+
+/** What became of a message, or of a step of one of them that sent none. */
+export const STEP_RESULTS = {
+  waiting: "On its way",
+  queued: "On its way",
+  sent: "Sent",
+  failed: "Not delivered",
+  skipped: "Not sent",
+  not_sent: "Not sent",
+  nothing_came: "No answer",
+} satisfies Readonly<Record<string, string>>;
+
 /** Stored codes that read badly spaced out; every other code reads as its words. */
 export const CODE_WORDS = {
   client: "You",

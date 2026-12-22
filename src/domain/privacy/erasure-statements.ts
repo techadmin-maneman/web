@@ -4,6 +4,7 @@
 import { audienceLeaveStatement } from "../attribution/audiences.ts";
 import type { NoticePurpose } from "../../config/notices.ts";
 import { blankProfiles } from "../clients/hair-profiles.ts";
+import { letGoOfRuns } from "../messages/queued-messages.ts";
 import { recordConsent } from "./consents.ts";
 import { goneNumberSql } from "../../lib/mobile.ts";
 import { numbersOfSql, recordsOfSql } from "../../lib/second-numbers.ts";
@@ -161,6 +162,12 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     db.prepare("DELETE FROM usage_events WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM usage_cohort_members WHERE person_id = ?1").bind(personId),
     db.prepare("DELETE FROM cohort_sends WHERE person_id = ?1").bind(personId),
+    // Nor does any flow of messages go on (docs/decisions/0439-the-flow-engine.md): each message lets go of its run first.
+    letGoOfRuns(db, personId),
+    db
+      .prepare("DELETE FROM flow_steps_done WHERE run_id IN (SELECT id FROM flow_runs WHERE person_id = ?1)")
+      .bind(personId),
+    db.prepare("DELETE FROM flow_runs WHERE person_id = ?1").bind(personId),
     // Their payment links no longer open from our address (docs/decisions/0300-payment-links-on-whatsapp.md).
     db.prepare("DELETE FROM pay_links WHERE person_id = ?1").bind(personId),
     // Care's words to the city team about them (docs/decisions/0135-city-matters.md).

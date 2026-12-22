@@ -385,10 +385,12 @@ docs/tracking.md).
 
 ### The flows of messages
 
-- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read)
-- **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one)
+- **Database work** (`src/domain/flows/`): `flows` (each flow with its versions, checked as it is read), `timed` (a job's pass over the timed flows), `pass` (one pass of a flow: who enters, who is walked, what goes), `runs` (the writes, each once), `placing` (people from before a flow began, put in it by hand),
+  `step-kinds` (what a step can do, and whether it may), and what each timed flow is entered from and reads: `visit-day`, `after-visit`, `own-patch`, `next-service`, `credits-ending`
+- **Rules** (`src/policy/`): `flows` (what a flow may hold, and what is wrong with one), `flow-walk` (what a run does next), `flow-times` (when a wait has come)
+- **Jobs** (`src/scheduled/`): `flow-jobs`, `nudge-jobs`
 - **Routes** (`src/routes/`): `ops/flows`
-- **Tests:** `test/worker/flows/flows.test.ts`, `test/node/flows/`, `test/node/policy/flows.test.ts`
+- **Tests:** `test/worker/flows/`, `test/node/flows/`, `test/node/policy/flows.test.ts`
 
 ### Ops' own work
 

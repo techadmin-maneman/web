@@ -82,7 +82,7 @@ Each environment's database may hold 10 GB on Workers Paid (ADR 0112). Past it e
 
 **Where it stands.** `npx wrangler d1 info maneman-prod --env production` gives the size; `node scripts/ops/table-sizes.ts --env production` gives each table's rows, the largest first. It reads every row once, so run it at an alert, not on a schedule.
 
-**What already lets go.** The hourly `retention` job deletes, a few hundred rows a run (`src/policy/retention.ts`): the audit log after two years, messages we sent after two years unless a no-show or a move holds one as evidence, resolved alerts and Razorpay's event IDs after a year, strangers' closed chats after a year, dormant people who never became clients after a year, and the counters after three days.
+**What already lets go.** The hourly `retention` job deletes, a few hundred rows a run (`src/policy/retention.ts`): the audit log after two years, messages we sent after two years unless a no-show or a move holds one as evidence, the runs of WhatsApp flows with their steps two years after they end, resolved alerts and Razorpay's event IDs after a year, strangers' closed chats after a year, dormant people who never became clients after a year, and the counters after three days.
 
 **What already moves out.** The hourly `chat_archive` job moves the messages of clients' Care threads closed and quiet for a year into the backups bucket, one file a thread, read back where the thread is shown ([ADR 0207](../decisions/0207-closed-chats-archived.md)). `SELECT COUNT(*), SUM(archived_messages) FROM conversations WHERE archive_key IS NOT NULL` says how many threads, and how many messages, it has moved.
 

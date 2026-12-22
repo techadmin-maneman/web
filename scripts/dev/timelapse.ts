@@ -10,6 +10,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, createWriteStream, existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { d1Execute } from "../lib/d1.ts";
 import { apiDevArgs } from "../lib/local-stack.ts";
 import { API, BASELINE, OUT, PORTS } from "../../e2e/timelapse/stack.ts";
 
@@ -24,6 +25,8 @@ if (process.argv.includes("--baseline")) {
   rmSync(STATE, { recursive: true, force: true });
   must(["node_modules/wrangler/bin/wrangler.js", "d1", "migrations", "apply", "DB", "--local"]);
   must(["scripts/release/mark-database.ts", "local"]);
+  // Each flow begins as its migration runs, which may be after the run's first day.
+  d1Execute("local", ["UPDATE flows SET begins_at = '2000-01-01T00:00:00.000Z';"]);
   must(["scripts/ops/load-pincode-directory.ts", "local"]);
   rmSync(BASELINE, { recursive: true, force: true });
   cpSync(STATE, BASELINE, { recursive: true });

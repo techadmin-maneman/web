@@ -113,14 +113,16 @@ export const FLOW_FACTS = [
   "was_a_move",
   // The payment asked for is an advance on a fit.
   "advance",
-  // The payment made: a custom order's, or one by UPI at a visit, that ops recorded; or the first of a visit's own
-  // price, by a payment link of ours or on the order of a fit approved in the app. No other is told of, such as an
-  // advance, an add-on's, or a custom order's by its link.
+  // The payment made: a custom order's, or one by UPI at a visit, that ops recorded; or a visit's own price, by the first
+  // payment link of ours for it, or for each approval asked in the app, so one refunded and asked again is told twice.
+  // No other is told of, such as an advance, an add-on's, or a custom order's by its link.
   "order_payment_recorded",
   "upi_payment_recorded",
   "visit_price_paid",
-  // The refund: a custom order's, or what is left of a visit's payment as it closes with nothing done. No other is told
-  // of here: one ops make says nothing, and a cancel's or a no-show's is told with its ruling.
+  // The refund: a custom order's; or a visit's payment given back because the fit was decided against or their own patch
+  // could not be serviced, at the close or after it. Where ops had refunded all of it before the close, the close tells of
+  // it and no refund is made then. No other is told of here: one ops make says nothing, and a cancel's or a no-show's is
+  // told with its ruling.
   "order_refunded",
   "visit_given_back",
   "credits_used",

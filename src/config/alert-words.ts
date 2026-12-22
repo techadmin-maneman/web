@@ -226,6 +226,9 @@ export const ALERT_WORDS = {
     `Look into the cron's ${a.job} job: it failed ${String(a.runs)} runs in a row (${a.reason}).`,
   cron_job_missed: (a: { readonly job: string; readonly since: string }) =>
     `Look into the cron's ${a.job} job (runbook, "Alerts and the cron"): it has not run well since ${a.since}.`,
+  flow_stopped: (a: { readonly flow: string; readonly problem: string }) =>
+    `Look into the "${a.flow}" WhatsApp flow (runbook, "Alerts and the cron"): ${a.problem}, so its timed messages ` +
+    "are not all going.",
   messages_refused: (a: { readonly kind: string; readonly refused: number; readonly sent: number }) =>
     `Look into the ${a.kind} WhatsApp (runbook, "WhatsApp refused"): WhatsApp refused ${String(a.refused)} of the ` +
     `${String(a.sent)} sent in the last day, so most clients are not getting it. Its template may be filed as ` +

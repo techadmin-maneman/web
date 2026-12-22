@@ -232,6 +232,21 @@ describe("the next visit's days", () => {
     expect(await lapse.json()).toMatchObject({ error: { code: "figures_conflict" } });
   });
 
+  it("refuses a first check-in after the review request, or a second before it, and keeps the days in force", async () => {
+    for (const [value, box] of [
+      [{ first: 8, second: 21 }, "check_in_days.first"],
+      [{ first: 2, second: 6 }, "check_in_days.second"],
+    ] as const) {
+      const answer = await post("/api/settings/check_in_days", { value });
+      expect(answer.status).toBe(422);
+      expect(await answer.json()).toMatchObject({
+        error: { code: "figures_conflict", fields: [box, "review_request"] },
+      });
+    }
+    expect((await named("check_in_days")).set_by).toBeNull();
+    expect((await post("/api/settings/check_in_days", { value: { first: 7, second: 8 } })).status).toBe(200);
+  });
+
   // With services every 60 days and a horizon of 45, Home offered a day the sheet could not show.
   it("refuses figures that fit their own bounds but not each other, naming the box and the one it must reach", async () => {
     await env.DB.prepare("UPDATE packages SET service_every_days = 60 WHERE code = 'standard'").run();

@@ -41,7 +41,8 @@ describe("the hair profile's table", () => {
     // the evening's kit check, the technician's week ahead on Kit and a first fit's price each client's latest fit spec
     // (latestFits); and the client's live visit whether a profile was recorded on it (profiledVisitsStatement). The
     // questions before a visit read which answers are missing, and write the client's, from the app, from the site's
-    // booked page and from the form inside WhatsApp, which no provider of ours reads. The Tasks board asks only whether
+    // booked page and from the form inside WhatsApp, which no provider of ours reads. The evening's reminder asks only
+    // whether any is missing (visit-day). The Tasks board asks only whether
     // a fit's size, colour or density is blank (fit-blanks), never what any is.
     const users = naming(/from "(?:\.\.?\/)+(?:domain\/)?(?:[a-z-]+\/)?hair-profiles\.ts"/).sort();
     expect(users).toEqual(
@@ -55,6 +56,7 @@ describe("the hair profile's table", () => {
         "src/domain/privacy/data-export.ts",
         "src/domain/privacy/erasure-statements.ts",
         "src/domain/field/job-card.ts",
+        "src/domain/flows/visit-day.ts",
         "src/domain/purchasing/custom-orders.ts",
         "src/domain/purchasing/forecast-layers.ts",
         "src/domain/inventory/kit-check.ts",

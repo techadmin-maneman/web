@@ -33,12 +33,14 @@ import { jobsLastWell } from "../domain/platform/cron-runs.ts";
 import { alertAgedDeletions } from "../domain/privacy/deletion.ts";
 import { recordUtilisation } from "../domain/dispatch/dispatch-utilisation.ts";
 import { tellOfNewGrievances } from "../domain/ops/grievances.ts";
-import { queueCreditReminders } from "../domain/money/credit-reminders.ts";
-import { queueNextServiceReminders } from "../domain/visits/next-visit.ts";
 import { sendUnsentLinks } from "../domain/money/payment-links.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { readDatabaseBytes, tellOfDatabaseSize, tellOfStorage } from "../domain/platform/storage-meter.ts";
-import { queueReminders } from "../domain/messages/visit-messages.ts";
+import { AFTER_DEMO, AFTER_FIT } from "../domain/flows/after-visit.ts";
+import { CREDITS_ENDING } from "../domain/flows/credits-ending.ts";
+import { NEXT_SERVICE } from "../domain/flows/next-service.ts";
+import { OWN_PATCH_CARE } from "../domain/flows/own-patch.ts";
+import { EVENING_BEFORE } from "../domain/flows/visit-day.ts";
 import { queueHairQuestions } from "../domain/visits/hair-questions.ts";
 import { ALLOTMENT_HOURLY, eveningCheckJob, hoursOf, lockTomorrow } from "./allotment-jobs.ts";
 import type { StaticConfig } from "../guard.ts";
@@ -47,6 +49,7 @@ import type { MeteredDatabase } from "../lib/d1-meter.ts";
 import type { Logger } from "../log.ts";
 import { enqueueBatch, notifyMessage } from "../domain/platform/enqueue.ts";
 import { analyticsJob } from "./analytics.ts";
+import { sendDue } from "./flow-jobs.ts";
 import { NUDGE_JOBS } from "./nudge-jobs.ts";
 import { ATTRIBUTION_JOBS } from "./conversions.ts";
 import { USAGE_JOBS } from "./usage.ts";
@@ -76,7 +79,6 @@ import { tellOfUncoveredCities } from "../domain/clients/service-area.ts";
 import { runDueLaunches } from "../domain/clients/launch-runs.ts";
 import { tellOfUnreachedPincodes } from "../domain/clients/pincode-reach.ts";
 import { placePincodeCentres } from "../domain/cities/pincode-centres.ts";
-import { queueFollowUps } from "../domain/visits/follow-ups.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { techAlertsJob } from "./tech-alerts.ts";
 import { CARE_JOBS } from "./care-jobs.ts";
@@ -315,32 +317,29 @@ async function referralsJob({ env, deps, log, inputs }: CronContext): Promise<vo
 async function remindersJob({ env, deps, log, config, inputs }: CronContext): Promise<void> {
   const hours = await lockTomorrow({ env, deps, inputs });
   if (!isSwitchedOn("messaging", config)) return;
-  const reminders = await queueReminders(env.DB, deps.now(), await hours());
-  await queueMessages({ env, log }, reminders, "reminders");
-  if (reminders.length > 0) log.info("visit_reminders_queued", { count: reminders.length });
+  const given = { hours: await hours(), requestId: "reminders" };
+  const count = await sendDue({ env, deps, log, inputs }, [EVENING_BEFORE], given);
+  if (count > 0) log.info("visit_reminders_queued", { count });
   await queueMessages({ env, log }, await queueHairQuestions(env.DB, deps.now(), await hours()), "hair-questions");
 }
 
-async function nextServiceRemindersJob({ env, deps, log, inputs }: CronContext): Promise<void> {
-  const now = deps.now();
-  const { nextVisitDays, reminderHour } = await inputs();
-  const reminders = await queueNextServiceReminders(env.DB, now, nextVisitDays, await hoursOf(env.DB, reminderHour));
-  await queueMessages({ env, log }, reminders, "next-service-reminders");
-  if (reminders.length > 0) log.info("next_service_reminders_queued", { count: reminders.length });
+async function nextServiceRemindersJob(context: CronContext): Promise<void> {
+  const hours = await hoursOf(context.env.DB, (await context.inputs()).reminderHour);
+  const count = await sendDue(context, [NEXT_SERVICE], { hours, requestId: "next-service-reminders" });
+  if (count > 0) context.log.info("next_service_reminders_queued", { count });
 }
 
-/** What follows a visit, once a visit, from the reminder hour (src/domain/visits/follow-ups.ts). */
-async function followUpsJob({ env, deps, log, inputs }: CronContext): Promise<void> {
-  const { checkInDays, reminderHour } = await inputs();
-  const followUps = await queueFollowUps(env.DB, deps.now(), checkInDays, await hoursOf(env.DB, reminderHour));
-  await queueMessages({ env, log }, followUps, "follow-ups");
+/** What follows a visit, once a visit, from the reminder hour (src/domain/flows/after-visit.ts). */
+async function followUpsJob(context: CronContext): Promise<void> {
+  const hours = await hoursOf(context.env.DB, (await context.inputs()).reminderHour);
+  await sendDue(context, [AFTER_DEMO, AFTER_FIT, OWN_PATCH_CARE], { hours, requestId: "follow-ups" });
 }
 
-async function creditRemindersJob({ env, deps, log, inputs }: CronContext): Promise<void> {
-  const { reminderHour, creditReminderDays } = await inputs();
-  const reminders = await queueCreditReminders(env.DB, deps.now(), reminderHour, creditReminderDays);
-  await queueMessages({ env, log }, reminders, "credit-reminders");
-  if (reminders.length > 0) log.info("credit_reminders_queued", { count: reminders.length });
+/** At the national reminder hour, whatever hour a client's city has. */
+async function creditRemindersJob(context: CronContext): Promise<void> {
+  const { reminderHour } = await context.inputs();
+  const count = await sendDue(context, [CREDITS_ENDING], { hours: reminderHour, requestId: "credit-reminders" });
+  if (count > 0) context.log.info("credit_reminders_queued", { count });
 }
 
 async function paymentLinksJob({ env, deps, config, log, budget }: CronContext): Promise<void> {

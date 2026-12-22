@@ -33,6 +33,16 @@ export function clearStock(ids: string): string[] {
   ];
 }
 
+/** The flows of messages the test clients are in, once no message names one. */
+function clearFlows(persons: string): string[] {
+  return [
+    `UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL WHERE flow_run_id IN
+       (SELECT id FROM flow_runs WHERE person_id IN (${persons}));`,
+    `DELETE FROM flow_steps_done WHERE run_id IN (SELECT id FROM flow_runs WHERE person_id IN (${persons}));`,
+    `DELETE FROM flow_runs WHERE person_id IN (${persons});`,
+  ];
+}
+
 /** The statements that clear these test technicians and their clients, in the order they must run. */
 export function clearTester(technicianIds: readonly string[], personIds: readonly string[]): string[] {
   const ids = technicianIds.map(sqlLiteral).join(", ");
@@ -52,6 +62,7 @@ export function clearTester(technicianIds: readonly string[], personIds: readonl
        (SELECT id FROM appointments WHERE technician_id IN (${ids})));`,
     `DELETE FROM photo_sets WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     `DELETE FROM outbound_messages WHERE subject_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
+    ...clearFlows(persons),
     // Written if ops move one of the jobs on the dispatch board while the fixture stands.
     `DELETE FROM dispatch_moves WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,
     `DELETE FROM visit_changes WHERE appointment_id IN (SELECT id FROM appointments WHERE technician_id IN (${ids}));`,

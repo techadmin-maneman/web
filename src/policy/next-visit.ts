@@ -48,7 +48,7 @@ export const NEXT_VISIT_DAYS: NextVisitDays = {
 export const NEXT_VISIT_DAY_BOUNDS: Readonly<Record<NextVisitDayKey, { readonly min: number; readonly max: number }>> =
   {
     first_fit_lead: { min: 0, max: 30 },
-    // Never before the visit it follows: the reminder goes a day after it at the soonest (src/domain/visits/next-visit.ts).
+    // Never before the visit it follows: the reminder goes a day after it at the soonest (src/domain/flows/next-service.ts).
     reminder_before_due: { min: 1, max: 14 },
     at_risk_after_due: { min: 1, max: 60 },
     first_fit_to_book: { min: 1, max: 60 },
@@ -168,24 +168,15 @@ export function stripStart(
 }
 
 /**
- * The days a next service may fall due on for it to be reminded of today: up to `reminder_before_due` days from now,
- * or past its day but its client not yet at risk. A visit done today is never reminded of, whatever its due day.
- */
-export function remindedIfDueBetween(today: string, days: NextVisitDays): { from: string; to: string } {
-  // A reminder whose day passed unsent still goes, once, until the client is at risk and a task takes over.
-  return { from: addDays(today, 1 - days.at_risk_after_due), to: addDays(today, days.reminder_before_due) };
-}
-
-/**
- * The days a last visit may have been done on for its next service to be reminded of today, for services due
- * between `least` and `most` days after: the widest the reminders read, each then held to its own due day.
+ * The days a last visit may have been done on for its next service to be reminded of today, where one may fall due
+ * between the days `due` and services fall due between `least` and `most` days after: the widest the reminders read, each
+ * then held to its own due day. A visit done today is never reminded of, whatever its due day.
  */
 export function remindedIfDoneBetween(
   today: string,
-  days: NextVisitDays,
+  due: { readonly from: string; readonly to: string },
   every: { readonly least: number; readonly most: number },
 ): { from: string; to: string } {
-  const due = remindedIfDueBetween(today, days);
   return { from: addDays(due.from, -every.most), to: sooner(addDays(due.to, -every.least), addDays(today, -1)) };
 }
 

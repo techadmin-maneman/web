@@ -8,6 +8,8 @@ export const OWN_PATCH_TIER = "own_patch";
 
 /** How many days after the welcome someone who has booked nothing is nudged, once, until ops set it. */
 export const OWN_PATCH_NUDGE_DAYS = 3;
+/** As late as ops may set it. */
+export const OWN_PATCH_NUDGE_DAYS_AT_MOST = 30;
 
 /**
  * Each wording of that line, named by its date, the first first: the app says which it showed

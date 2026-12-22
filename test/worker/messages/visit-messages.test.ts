@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { renderMessage, type TemplateName } from "../../../src/config/message-templates.ts";
 import { confirmBooking } from "../../../src/domain/booking/bookings.ts";
 import { openSession } from "../../../src/domain/sign-in/sessions.ts";
-import { queueReminders, REMINDER_DAY_MOVED, visitMessage } from "../../../src/domain/messages/visit-messages.ts";
+import { REMINDER_DAY_MOVED, visitMessage } from "../../../src/domain/messages/visit-messages.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { MessagingProvider, OutboundMessage } from "../../../src/providers/messaging/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
@@ -22,6 +22,7 @@ import {
   request,
   savedAddress,
 } from "../helpers.ts";
+import { remindOfTomorrow } from "../flows/timed-pass.ts";
 import {
   PERSON,
   VISIT,
@@ -178,7 +179,7 @@ describe("sending a visit message", () => {
       await visit("consultation", "2026-09-22T06:30:00.000Z");
       const stale = await reminderWritten(mondayEvening);
       await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-23T06:30:00.000Z'").run();
-      const [fresh] = await queueReminders(env.DB, tuesdayEvening);
+      const [fresh] = await remindOfTomorrow(tuesdayEvening);
       expect(await sendAt(tuesdayEvening, stale)).toEqual([]);
       expect(await stateOf(stale)).toEqual({ state: "skipped", last_error: REMINDER_DAY_MOVED });
       const sent = await sendAt(tuesdayEvening, fresh ?? "");

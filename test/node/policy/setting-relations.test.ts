@@ -92,6 +92,14 @@ describe("rules held together", () => {
     ).toBeNull();
   });
 
+  it("keeps the review request between the two check-ins, either on its day at most", () => {
+    const days = (first: number, second: number) => nationalConflict("check_in_days", { first, second }, DEFAULTS);
+    expect(days(7, 8)).toBeNull();
+    expect(days(6, 7)).toBeNull();
+    expect(days(8, 21)).toEqual(["check_in_days.first", "review_request"]);
+    expect(days(2, 6)).toEqual(["check_in_days.second", "review_request"]);
+  });
+
   it("holds nothing against a rule no other is held to", () => {
     expect(HELD_TOGETHER.has("no_show_wait_min")).toBe(false);
     expect(nationalConflict("no_show_wait_min", 10, DEFAULTS)).toBeNull();
