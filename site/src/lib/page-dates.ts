@@ -1,5 +1,6 @@
-// When each page's words last changed, for the sitemap. Only a page whose date is kept with its words has one: a search
-// engine stops trusting a date that moves with every build, and does without one happily.
+// When each page's words last changed in the code, for the sitemap; a line reworded on the console's Words page does not
+// move its date. Only a page whose date is kept with its words has one: a search engine stops trusting a date that
+// moves with every build, and does without one happily.
 
 import { cityWords, guides } from "../content/guides.ts";
 import { legalPages } from "../content/site.ts";

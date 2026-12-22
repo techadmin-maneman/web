@@ -159,6 +159,9 @@ test("a guide tells search engines it is an article, dated, by the company, with
   });
   const trail = data.find((block) => block["@type"] === "BreadcrumbList");
   expect(trail?.itemListElement).toHaveLength(3);
+  const asked = data.find((block) => block["@type"] === "FAQPage") as { mainEntity: { name: string }[] } | undefined;
+  expect(first.questions?.length).toBeGreaterThan(0);
+  expect(asked?.mainEntity.map((question) => question.name)).toEqual(first.questions?.map((question) => question.q));
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
   await expect(page).toHaveTitle(first.searchTitle ?? `${first.title} — Mane Man`);
 
@@ -181,16 +184,17 @@ test("each city has its full page, linked from /areas, its areas left for the Wo
   await expect(cities.locator("li:not([data-city])")).toHaveCount(0);
   await cities.getByRole("link", { name: title }).click();
   await expect(page).toHaveURL(/\/areas\/gurgaon$/);
-  await expect(page).toHaveTitle(words?.pageTitle ?? guideCopy.cityPage.pageTitle.replace("{city}", city));
+  if (words === undefined) throw new Error("Gurgaon has no words of its own");
+  await expect(page).toHaveTitle(words.pageTitle);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(words.heading);
+  await expect(page.getByText(words.body, { exact: true })).toBeVisible();
   // A search may call the city by its other name.
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
-    "content",
-    words?.description ?? guideCopy.cityPage.description.replace("{searchCity}", "Gurgaon (Gurugram)"),
-  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", words.description);
   await expect(page.getByText(guideCopy.cityPage.area.replace("{city}", city), { exact: true })).toBeVisible();
   // Built hidden and empty: the Worker lists the areas served there, and shows them.
   const areas = page.locator(`[data-city-areas="${city}"]`);
   await expect(areas).toBeHidden();
+  await expect(areas.locator(".about")).toHaveText([...words.about]);
   await expect(areas.locator(`ul[data-areas-of="${city}"]`)).toHaveCount(1);
   await expect(areas.locator('a[href="/book"]')).toHaveText(guideCopy.cityPage.check);
   // The footer's link names its city too, so the Worker leaves it out once the city is served nowhere.
@@ -210,6 +214,8 @@ test("gives a city with no footage of its own the home page's hero, naming it, a
     "content",
     guideCopy.cityPage.description.replace("{searchCity}", "Noida"),
   );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(siteCopy.hero.title);
+  await expect(page.locator('[data-section="areas"] .about')).toHaveCount(0);
   await expect(page.getByText(guideCopy.cityPage.area.replace("{city}", "Noida"), { exact: true })).toBeVisible();
   await expect(page.locator("[data-hero-video]")).toHaveAttribute("data-phone-film", /fit-film-phone/);
   await expect(page.locator('[data-section="films"]')).toHaveCount(0);
