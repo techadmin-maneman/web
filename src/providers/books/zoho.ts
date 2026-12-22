@@ -26,7 +26,7 @@
 // 110802), so each invoice line carries its tax, found by rate (./zoho-taxes.ts).
 //
 // Read from Books' documentation and not yet tried on the org: writing a discount onto a draft (docs/open-points.md,
-// item 181). scripts/release/zoho-contract-probe.ts tries every read on the org.
+// item 181), and the invoices a payment is set against. scripts/release/zoho-contract-probe.ts tries every read on the org.
 
 import { invoiceLines } from "./zoho-invoice-lines.ts";
 import { purchaseCalls } from "./zoho-purchases.ts";
