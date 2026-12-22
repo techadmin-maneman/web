@@ -571,7 +571,12 @@ test("says on a phone's row what a supplier needs", async ({ page }) => {
   const row = page.getByRole("link", { name: /Lumina Hair Co/ });
   await expect(row).toContainText(`${copy.itemsMeta(1)}, ${copy.noPrice(1)}`);
   await expect(row).toContainText(`${copy.openMeta(2)}, ${copy.late(1)}`);
-  await expect(row).toContainText(copy.onTimeMeta(50));
+  // Its share on time stays on one line.
+  expect(await row.textContent()).toContain(copy.onTimeMeta(50).replaceAll(" ", "\u00a0"));
+  await page.getByRole("heading", { name: copy.retiredTitle }).click();
+  const retired = page.getByRole("link", { name: /Old Mill Traders/ });
+  await expect(retired).toBeVisible();
+  await expect(retired).not.toContainText(copy.itemsMeta(0));
 });
 
 test("leaves out the figures that did not come", async ({ page }) => {

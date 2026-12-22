@@ -190,7 +190,9 @@ function Counting({ task, onSend, onAnswer }: StepProps) {
         >
           {words.save}
         </Button>
-        {items.length > 0 && <span className={form.set}>{copy.progress(done, items.length)}</span>}
+        {items.length > 0 && (
+          <span className={classes(form.set, styles.progress)}>{copy.progress(done, items.length)}</span>
+        )}
       </FormActions>
     </div>
   );

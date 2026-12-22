@@ -734,7 +734,7 @@ export const settings = {
     /** "India, INR" */
     countryCurrency: (country: string, currency: string) => keptWhole(`${country}, ${currency}`),
     /** The share of a supplier's orders over the scorecard's window that came on time and whole. */
-    onTimeMeta: (percent: number) => keptWhole(`${String(percent)}% on time, in full`),
+    onTimeMeta: (percent: number) => `${String(percent)}% on time, in full`.replaceAll(" ", "\u00a0"),
     find: "Find a supplier",
     /** Those no longer bought from, folded in a panel beneath those who are. */
     retiredTitle: "Retired suppliers",

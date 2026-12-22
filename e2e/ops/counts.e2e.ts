@@ -95,9 +95,15 @@ test("opens a task and counts it blind", async ({ page }) => {
   await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
   const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
   await expect(panel).toContainText(copy.countNote);
+  // How many are counted stands level with the button, which keeps its shape.
+  const save = panel.getByRole("button", { name: copy.saveCount });
+  const [button, said] = [await save.boundingBox(), await panel.getByText(copy.progress(0, 1)).boundingBox()];
+  if (button === null || said === null) throw new Error("the count's button is not drawn");
+  expect(Math.abs(button.height - button.width)).toBeLessThan(1);
+  expect(Math.abs(button.y + button.height / 2 - (said.y + said.height / 2))).toBeLessThan(1);
   await panel.getByLabel(copy.inSkus(PIECE)).fill("2");
   const request = posted(page, "/api/count-tasks/ct-1/counts");
-  await panel.getByRole("button", { name: copy.saveCount }).click();
+  await save.click();
   expect((await request).postDataJSON()).toEqual({ lines: [{ consumable_code: "hs-1", counted: 2 }] });
   await expect(page.getByRole("status").filter({ hasText: copy.countSaid(0) })).toHaveText(copy.countSaid(0));
   expect(await axeViolations(page)).toEqual([]);

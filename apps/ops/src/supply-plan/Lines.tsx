@@ -91,7 +91,7 @@ export function Lines(props: {
     <Panel
       titleId={id}
       title={kind === "transfer" ? copy.transfers : copy.orders}
-      count={total}
+      count={lines.length}
       headingRef={props.headingRef}
     >
       {lines.length === 0 && <EmptyState look="panel" icon={ACTION_ICONS.search} line={tables.none} />}

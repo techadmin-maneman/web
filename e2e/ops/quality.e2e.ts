@@ -455,19 +455,24 @@ test("marks a group failing more than all fitted, and none too small to say", as
     { name: "Essential 8x10", fitted: 55, failed: 3, rate_percent: 5.5 },
     { name: "Skin base 8x10", fitted: 5, failed: 1, rate_percent: 20 },
   ];
+  let fewest_fitted = 10;
   await answer(page, {
     "GET /api/recalls": json(BOOK),
-    "GET /api/quality/failures": json({ ...RATES, by_code }),
+    "GET /api/quality/failures": (route) => json({ ...RATES, by_code, fewest_fitted })(route),
     "GET /api/stock/expiry-risk": json(RISK),
   });
-  await page.goto("/quality");
-  await show(page, copy.failures);
+  await page.goto("/quality?show=failures");
   const table = page.getByRole("region", { name: copy.failures }).getByRole("table");
   await expectTotals(page, table, [copy.allFitted, "100", "10", copy.rate(10)]);
   // A badge draws its rate in a box of its own; a plain rate is the cell's words alone.
   const marked = table.locator("tbody tr").filter({ has: page.locator("td:last-child > *") });
   await expect(marked).toHaveCount(1);
   await expect(marked).toContainText("Lace front 7x9");
+  // How few is too few is Settings' own figure.
+  fewest_fitted = 5;
+  await page.reload();
+  await expect(marked).toHaveCount(2);
+  await expect(marked.filter({ hasText: "Skin base 8x10" })).toHaveCount(1);
 });
 
 // "100%" stood at a line's end on a small phone, "density" alone beneath it.

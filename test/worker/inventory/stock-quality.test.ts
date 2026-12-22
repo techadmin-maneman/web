@@ -123,6 +123,15 @@ describe("failure rates", () => {
     expect(elsewhere.by_technician).toEqual([]);
   });
 
+  it("say how many must be fitted before a rate is marked, as Settings has it", async () => {
+    const fewest = async () =>
+      (await (await request(job.ops, "/api/quality/failures")).json<{ fewest_fitted: number }>()).fewest_fitted;
+    expect(await fewest()).toBe(10);
+    const value = { failure_days: 365, pace_days: 28, fewest_fitted: 5 };
+    expect((await job.opsPost("/api/settings/stock_quality", { value })).status).toBe(200);
+    expect(await fewest()).toBe(5);
+  });
+
   // Of every piece fitted, how many failed for each reason (docs/decisions/0273-why-a-hair-system-failed.md).
   it("count of every piece fitted those that failed for each reason, a reworded one once and one with none left out", async () => {
     const failures: [string | null, string | null][] = [
