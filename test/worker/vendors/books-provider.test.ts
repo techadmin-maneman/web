@@ -305,7 +305,7 @@ describe("Books: the invoices we raise", () => {
     expect(booksCalls(calls).filter((call) => call.url.includes("/settings/taxes"))).toHaveLength(1);
   });
 
-  it("puts each add-on on a line of its own after the visit's, on no item, under its SAC and the tax of its rate", async () => {
+  it("puts each add-on and custom order on a line of its own after the visit's, on no item, under its code and tax", async () => {
     const { books, calls } = zohoBooks({
       [ZOHO_TOKEN_URL]: () => tokenIssued(),
       [`${BOOKS_API}/settings/taxes`]: () => taxesListed(),
@@ -318,6 +318,7 @@ describe("Books: the invoices we raise", () => {
       addOns: [
         { name: "Dye", description: "Staging test visit", rate: 80_000, gstCode: "999721", tax },
         { name: "Scalp care", description: "", rate: 50_000, gstCode: "999721", tax: null },
+        { name: "Custom Order CU-0042", description: "", rate: 3_500_000, goods: true, gstCode: "67042090", tax: null },
       ],
     });
     const written = booksCalls(calls).find((call) => call.url.includes("/invoices"));
@@ -328,6 +329,10 @@ describe("Books: the invoices we raise", () => {
         ...{ product_type: "service", hsn_or_sac: "999721", tax_id: "tax-gst5" },
       },
       { name: "Scalp care", description: "", rate: 500, quantity: 1, product_type: "service", hsn_or_sac: "999721" },
+      {
+        ...{ name: "Custom Order CU-0042", description: "", rate: 35_000, quantity: 1 },
+        ...{ product_type: "goods", hsn_or_sac: "67042090" },
+      },
     ]);
   });
 

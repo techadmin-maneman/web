@@ -32,12 +32,33 @@ function depsOf(books: StubBooks) {
 }
 
 const shared = () => ({ db: env.DB, now: AFTER, log: createLogger(), budget: createCallBudget(Infinity) });
-const invoicePass = (books: StubBooks) =>
-  raiseBooksInvoices({ ...shared(), deps: depsOf(books), options: { labelAsTest: false, gst: GST } });
+const invoicePass = (books: StubBooks, gst: GstRegistration = GST) =>
+  raiseBooksInvoices({ ...shared(), deps: depsOf(books), options: { labelAsTest: false, gst } });
 const syncPass = (books: StubBooks) => {
   const accounts = { refundAccountId: null, settlementAccounts: null, billAccounts: null };
   return syncBooks({ ...shared(), deps: depsOf(books), options: { ...accounts, labelAsTest: false, gst: GST } });
 };
+
+/** A move of the order's piece, written after the last. */
+const pieceMoved = (state: string, visit: string) =>
+  env.DB.prepare(
+    `INSERT INTO stock_unit_events (unit_id, at, state, appointment_id, actor)
+     SELECT id, ?1, ?2, ?3, 'test' FROM stock_units WHERE custom_order_id IS NOT NULL`,
+  )
+    .bind(AFTER.toISOString(), state, visit)
+    .run();
+
+/** The fit whose invoice the order is kept as carried on. */
+const invoicedFit = () => env.DB.prepare("SELECT invoiced_fit_id FROM custom_orders").first<string>("invoiced_fit_id");
+
+/** Books holding, as the visit's, an invoice ops made and sent there, of the total given. */
+async function sentByHand(total: number): Promise<StubBooks> {
+  await env.DB.prepare("UPDATE appointments SET books_invoice_id = 'inv-hand' WHERE id = ?1").bind(VISIT).run();
+  const made = { id: "inv-hand", number: "INV-000077", date: "2026-09-23", total, balance: total };
+  return { ...createStubBooks(), invoice: () => Promise.resolve({ ...made, status: "sent", reference: null }) };
+}
+
+const amountsApplied = (books: StubBooks) => books.made.applied.map((set) => set.amount).toSorted((a, b) => a - b);
 
 /** The fit, Rs. 30,000 paid on it and Rs. 35,000 for the custom order fitted at it. */
 beforeEach(async () => {
@@ -82,8 +103,67 @@ describe("a custom order on its fit's invoice", () => {
       },
     ]);
     await syncPass(books);
-    expect(books.made.applied.map((set) => set.amount).toSorted((a, b) => a - b)).toEqual([3_000_000, 3_500_000]);
+    expect(amountsApplied(books)).toEqual([3_000_000, 3_500_000]);
+    expect(await invoicedFit()).toBe(VISIT);
     expect(told).toEqual([]);
+  });
+
+  it("has its payment, recorded long before the fit, set against the invoice once that is sent", async () => {
+    await env.DB.prepare(
+      "UPDATE payments SET books_payment_id = 'bp-early', books_customer_id = 'customer-early' WHERE id = 'order-paid'",
+    ).run();
+    const books = createStubBooks();
+    await invoicePass(books);
+    expect(books.made.invoices[0]?.customerId).toBe("customer-early");
+    await syncPass(books);
+    expect(books.made.applied).toContainEqual(expect.objectContaining({ paymentId: "bp-early", amount: 3_500_000 }));
+  });
+
+  it("keeps its line after a later visit takes the piece off", async () => {
+    await pieceMoved("returned", "a-later-visit");
+    const books = createStubBooks();
+    await invoicePass(books);
+    expect(books.made.invoices[0]?.addOns).toHaveLength(1);
+  });
+
+  it("is taxed at nothing while GST is off", async () => {
+    const books = createStubBooks();
+    await invoicePass(books, { gstin: null, stateCode: null });
+    expect(books.made.invoices[0]?.addOns).toMatchObject([{ rate: 3_500_000, tax: null }]);
+  });
+
+  it.each([
+    ["was refunded", () => env.DB.prepare("UPDATE custom_orders SET refunded_at = ?1").bind(AFTER.toISOString()).run()],
+    ["was free", () => env.DB.prepare("UPDATE custom_orders SET amount = 0, razorpay_payment_id = NULL").run()],
+    ["had its piece put back in the kit", () => pieceMoved("held", VISIT)],
+  ])("has no line where it %s, and the fit is invoiced alone", async (_, change) => {
+    await change();
+    const books = createStubBooks();
+    expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+    expect(books.made.invoices[0]).not.toHaveProperty("addOns");
+    expect(await invoicedFit()).toBeNull();
+  });
+
+  it("holds a draft without its line, and tells ops what the visit was sold for with it", async () => {
+    const stub = createStubBooks();
+    const books = { ...stub, createInvoice: stub.createInvoice.bind(stub) };
+    books.createInvoice = ({ addOns: _, ...invoice }) => stub.createInvoice(invoice);
+    expect(await invoicePass(books)).toEqual({ raised: 1, issued: 0 });
+    expect(told[0]).toContain("Rs. 65,000");
+    expect(await invoicedFit()).toBeNull();
+  });
+
+  it("counts an invoice ops sent by hand as carrying it only where its total holds the order", async () => {
+    const both = await sentByHand(6_500_000);
+    expect(await invoicePass(both)).toEqual({ raised: 0, issued: 1 });
+    expect(await invoicedFit()).toBe(VISIT);
+    await syncPass(both);
+    expect(amountsApplied(both)).toEqual([3_000_000, 3_500_000]);
+  });
+
+  it("counts an invoice ops sent by hand for the visit alone as sent without it", async () => {
+    await invoicePass(await sentByHand(3_000_000));
+    expect(await invoicedFit()).toBeNull();
   });
 
   it("is told to ops, once, where the fit's invoice was sent without it", async () => {
