@@ -3307,7 +3307,7 @@ export interface paths {
                         });
                     };
                 };
-                /** @description not_found: no such client, or one elsewhere */
+                /** @description not_found: no such client, a lead, or one elsewhere */
                 404: {
                     headers: {
                         [name: string]: unknown;

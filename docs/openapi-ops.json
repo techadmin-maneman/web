@@ -42931,7 +42931,7 @@
             }
           },
           "404": {
-            "description": "not_found: no such client, or one elsewhere",
+            "description": "not_found: no such client, a lead, or one elsewhere",
             "content": {
               "application/json": {
                 "schema": {

@@ -4391,7 +4391,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no such client, or one elsewhere
+**404**: not_found: no such client, a lead, or one elsewhere
 
 ```json
 {
