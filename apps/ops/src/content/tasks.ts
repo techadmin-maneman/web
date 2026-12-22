@@ -302,6 +302,9 @@ export const tasks = {
   done: {
     title: "Done",
     none: "Nothing left the board in these days.",
+    /** Nothing of those that left is of the kind, way out or person chosen. */
+    noMatch: "Nothing in Done matches.",
+    more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days to see the rest.`),
     how: "How",
     by: "By",
     when: "When",
@@ -742,7 +745,7 @@ export const needsAHand = {
   title: "Alerts",
   /** Tasks' views: the work people do, what of it is snoozed, and what the system needs a hand with, each counted. */
   views: {
-    label: "Tasks, snoozed or alerts",
+    label: "Tasks, snoozed, done or alerts",
     snoozed: (count: number | null) => (count === null ? "Snoozed" : keptWhole(`Snoozed · ${String(count)}`)),
     done: "Done",
     tasks: (count: number | null) => (count === null ? "Tasks" : keptWhole(`Tasks · ${String(count)}`)),

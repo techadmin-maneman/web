@@ -55,7 +55,7 @@ const EACH: DoneTask[] = [
     by: { kind: "staff", email: ASHA },
   }),
   left("3", {
-    group: "upi_due",
+    group: "payment_owed",
     person: { id: "p-3", name: "Rohan Bhalla" },
     how: "payment_recorded",
     by: { kind: "client" },
@@ -320,13 +320,20 @@ describe("Done on Tasks", () => {
     expect(rows()).toHaveLength(EACH.length);
   });
 
-  it("says the same when nothing matches what was chosen, with Clear to go back", async () => {
+  it("says nothing matches what was chosen, with Clear to go back, and nothing left where only the days are", async () => {
     await openDone();
     await choose(copy.how, "wrote_back");
     expect(page.querySelector("tbody")).toBeNull();
-    expect(page.textContent).toContain(copy.none);
+    expect(page.textContent).toContain(copy.noMatch);
+    expect(page.textContent).not.toContain(copy.none);
     await press(button(tables.clear));
     expect(rows()).toHaveLength(EACH.length);
+
+    answer = "none";
+    await chooseDays(tables.period, { from: "2026-12-01", to: "2026-12-13" }, page);
+    await settle();
+    expect(page.textContent).toContain(copy.none);
+    expect(page.textContent).not.toContain(copy.noMatch);
   });
 
   it("shows the refusal of a login with no View on Tasks as a read that failed, listing nothing", async () => {
@@ -337,16 +344,17 @@ describe("Done on Tasks", () => {
     expect(page.textContent).not.toContain(copy.none);
   });
 
-  it("says counts may be incomplete where more left than are listed", async () => {
+  it("says the latest are shown, and to choose fewer days, where more left than are listed", async () => {
     await openDone();
-    expect(page.textContent).not.toContain(tasks.truncated);
+    expect(page.textContent).not.toContain(copy.more(EACH.length));
     act(() => {
       root.unmount();
     });
     root = createRoot(page);
     answer = "cut";
     await openDone();
-    expect(page.textContent).toContain(tasks.truncated);
+    expect(page.textContent).toContain(copy.more(EACH.length));
+    expect(page.textContent).not.toContain(tasks.truncated);
   });
 
   it("lists them on a phone: whom it was about and how", async () => {

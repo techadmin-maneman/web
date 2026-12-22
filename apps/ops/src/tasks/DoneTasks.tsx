@@ -2,6 +2,7 @@
 // about, how it left, who cleared it and when, over some days, the newest first. At a desk a table; on a phone a list;
 // a row opens the same, read only, in a drawer. Narrowed as Activity is, each pill applying as it is chosen.
 
+import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { Choice } from "@maneman/ui/Field";
 import { DescriptionList } from "@maneman/ui/DescriptionList";
 import { Drawer } from "@maneman/ui/Drawer";
@@ -267,6 +268,9 @@ function askedOf(filters: Filters, city: string | null): DoneAsked {
   return asked;
 }
 
+/** Activity's own, where the kind, way out or person chosen finds none. */
+const NOTHING_MATCHES = <EmptyState look="panel" icon={ACTION_ICONS.search} line={copy.noMatch} />;
+
 export function DoneTasks() {
   const [signedIn] = useLoad(whoami);
   const me = signedIn.state === "loaded" ? signedIn.value.signed_in_as : null;
@@ -283,6 +287,7 @@ export function DoneTasks() {
   const answer = loaded.state === "loaded" ? loaded.value : null;
   const shown = answer?.tasks ?? [];
   const opening = shown.find((done) => done.id === open);
+  const chosen = filters.group !== "" || filters.how !== "" || filters.by !== "";
   const onOpen = (done: DoneTask) => {
     setOpen(done.id);
   };
@@ -299,12 +304,12 @@ export function DoneTasks() {
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
       {answer !== null && (
         <Panel titleId="tasks-done" title={copy.title}>
-          {shown.length === 0 && <EmptyState look="panel" line={copy.none} />}
+          {shown.length === 0 && (chosen ? NOTHING_MATCHES : <EmptyState look="panel" line={copy.none} />)}
           {shown.length > 0 && !phone && <DoneTable shown={shown} me={me} onOpen={onOpen} />}
           {shown.length > 0 && phone && <DoneList shown={shown} me={me} onOpen={onOpen} />}
         </Panel>
       )}
-      {answer?.truncated === true && <p className={styles.note}>{tasks.truncated}</p>}
+      {answer?.truncated === true && <p className={styles.note}>{copy.more(shown.length)}</p>}
       {opening !== undefined && (
         <DoneDrawer
           done={opening}
