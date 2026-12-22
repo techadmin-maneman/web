@@ -14,6 +14,10 @@ CREATE UNIQUE INDEX flow_versions_one_draft ON flow_versions (flow_id) WHERE in_
 ALTER TABLE flow_runs ADD COLUMN step_since TEXT;
 ALTER TABLE flow_runs ADD COLUMN step_left TEXT;
 
+-- The version it is on, where the release before cannot read that one: `version` is then the newest it can, by which it
+-- goes on with the run after a rollback. NULL where the two are one.
+ALTER TABLE flow_runs ADD COLUMN walked_version INTEGER;
+
 -- What changed about a person that a flow may move them by, kept until their runs are looked at.
 CREATE TABLE flow_events (
   id TEXT PRIMARY KEY,

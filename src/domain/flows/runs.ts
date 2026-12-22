@@ -20,14 +20,20 @@ export interface Starts {
 
 type EnteredFlow = { readonly id: string; readonly version: number };
 
-/** The write that enters the runs, answering what each is about and counts from (`enterRuns`). */
+/**
+ * The write that enters the runs, answering what each is about and counts from (`enterRuns`). Where the release before
+ * cannot read their version, `version` is the newest it can, so a rollback leaves no run it passes over.
+ */
 export const entering = (db: D1Database, flow: EnteredFlow, starts: Starts, now: Date): D1PreparedStatement =>
   db
     .prepare(
-      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
-       SELECT lower(hex(randomblob(16))), ?1, ?2, s.person_id, s.subject_kind, s.subject_id, s.event, s.counted_from,
-         s.moment_at, ?3
-       FROM (${starts.sql}) s
+      `WITH readable AS (SELECT COALESCE(MAX(v.version), ?2) AS version FROM flow_versions v
+         WHERE v.flow_id = ?1 AND v.published_at IS NOT NULL)
+       INSERT INTO flow_runs (id, flow_id, version, walked_version, person_id, subject_kind, subject_id, event,
+         counted_from, moment_at, started_at)
+       SELECT lower(hex(randomblob(16))), ?1, readable.version, NULLIF(?2, readable.version), s.person_id,
+         s.subject_kind, s.subject_id, s.event, s.counted_from, s.moment_at, ?3
+       FROM (${starts.sql}) s CROSS JOIN readable
        WHERE NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow_id = ?1 AND r.subject_id = s.subject_id
          AND r.counted_from = s.counted_from AND r.outcome IS NOT 'superseded')
          AND (s.came_at >= (SELECT f.begins_at FROM flows f WHERE f.id = ?1)

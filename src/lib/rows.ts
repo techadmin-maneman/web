@@ -850,6 +850,7 @@ export interface Rows {
     readonly outcome: string | null;
     readonly step_since: string | null;
     readonly step_left: string | null;
+    readonly walked_version: number | null;
   };
   readonly flow_steps_done: {
     readonly run_id: string;

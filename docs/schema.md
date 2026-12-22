@@ -1931,6 +1931,7 @@ Made by `0316_flow_runs.sql`; changed by `0317_flow_places.sql`.
 | `outcome` | TEXT | yes |  |  |  |
 | `step_since` | TEXT | yes |  |  | Since when it stands at its step, and the step a fall-off took it from, for the way back; NULL in a version that is walked from its start. |
 | `step_left` | TEXT | yes |  |  |  |
+| `walked_version` | INTEGER | yes |  |  | The version it is on, where the release before cannot read that one: `version` is then the newest it can, by which it goes on with the run after a rollback. NULL where the two are one. |
 
 Indexes:
 

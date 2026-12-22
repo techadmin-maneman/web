@@ -6,7 +6,7 @@
 - Amends [0436](0436-flows-as-data.md): a path has fall-offs, which take the place of `unless` and `leaves` (points 9 and
   10); a version is in force by a date of its own (point 1).
 - Amends [0439](0439-the-flow-engine.md): a run holds a place and goes on from there, not from its start (points 7 and
-  9); a rollback has a step to do.
+  9).
 
 ## Context
 
@@ -47,7 +47,9 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
    refused beside `falls`. The first walk goes once no run is on such a version.
 10. **A version comes into force by `in_force_at`.** The release before reads `published_at` alone and cannot read a flow
     with fall-offs, so the seven new versions have no `published_at` and it goes on with the version before. The API's
-    `published_at` is `in_force_at`.
+    `published_at` is `in_force_at`. A run on one of them keeps that in `flow_runs.walked_version`, with `version` the
+    newest the release before can read. So a rollback, which production makes by itself, silences nobody and has no step
+    to do for the messages: that release goes on with each run by the version before, and this one, once back, by its own.
 11. **Each message's step keeps its ID in both versions,** so what a run has sent is known whichever way it is walked.
 12. **The seven new versions send what the old ones do** to the same clients, by test, but for what is under Consequences.
     Two waits are set so that this holds:
@@ -80,8 +82,6 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
   trigger watches.
 - **A write that counts its rows exactly must not be on a table with such a trigger,** or must count by `RETURNING`: the count
   has the trigger's row in it. None is today, and the same test holds it.
-- **Rolling back has a step:** the release before passes over a run on a new version, so those are given the version before,
-  by the query in `docs/runbook/tryon-and-whatsapp.md`, "Rolling back a release of the flows".
 - While it is rolled back, the API's read of the flows gives each new version as a draft it cannot read. No page shows it,
   and nothing is sent from it.
 - The release before does not clear `flow_events`. Its rows wait, those of a client erased meanwhile included, until this

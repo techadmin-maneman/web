@@ -41,8 +41,8 @@ const OUTSIDE_KEYS = ["zoho_lead_id", "fsm_contact_id", "books_customer_id", "cr
 const CLIENT_CONTACT = ["name", "email", "mobile_e164", "contactable", "pincode", "said_city"];
 /** How one of our messages was sent. */
 const MESSAGE_SENDING = ["queued_at", "due_at", "sending_at", "provider_message_id", "attempts", "last_error"];
-/** What started a run of a flow, what it is about, and what its waits count from. */
-const RUN_START = ["subject_kind", "subject_id", "event", "counted_from", "moment_at"];
+/** The version of a flow a run is on, what started it, what it is about, and what its waits count from. */
+const RUN_START = ["version", "walked_version", "subject_kind", "subject_id", "event", "counted_from", "moment_at"];
 const CHAT_MENU = ["language", "asked_for_person_at", "menu_sent", "menu_sent_at"];
 
 const HAIR_PROFILE_FIELDS = [
@@ -495,7 +495,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     erasure: { deletes: true, why: "Deleted with their runs, as no flow of theirs goes on." },
   },
   flow_runs: {
-    leftOut: ["id", "flow_id", "version", "person_id", ...RUN_START, "step", "step_since", "step_left"],
+    leftOut: ["id", "flow_id", "person_id", ...RUN_START, "step", "step_since", "step_left"],
     whyLeftOut:
       "Our keys, what its waits count from and where it stands; the export names the flow, and gives each of its steps.",
     erasure: {

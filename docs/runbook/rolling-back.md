@@ -31,6 +31,7 @@ A production release rolls itself back when a smoke check or the soak fails once
 
 What a rollback does not undo:
 
+- **What the WhatsApp flows were told and have under way.** Messages go on by themselves, but going back past a release of the flows leaves rows to clear by hand for each client erased meanwhile: [Rolling back a release of the flows](tryon-and-whatsapp.md#rolling-back-a-release-of-the-flows).
 - **The database.** Every migration works with the code of the release before it (ADR 0006), so mm-api's previous version runs on the migrated schema. Going back further than one release is not promised: a contract step (`docs/migrations.md`) drops what older code still reads. Data a bad release wrote wrongly is [Restoring D1](restoring-d1.md).
 - **Triggers.** Cron schedules, queue consumers and routes are not part of a version. If the release was followed by `apply-triggers`, the older code runs with the newer triggers; attach the older ones by checking out the older commit and running `npm run apply-triggers -- --env <env>` from it.
 - **Staging's next merge.** A merge to `main` deploys every Worker again, so a rollback on staging lasts until then.

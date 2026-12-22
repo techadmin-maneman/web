@@ -15,13 +15,13 @@ function statement(start: string): string {
 }
 
 let db: ReturnType<typeof databaseThrough>;
-const runOf = (id: string, flow: string, person: string, subject: string, version = 2) =>
+const runOf = (id: string, flow: string, person: string, subject: string) =>
   db
     .prepare(
       `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
-         started_at, step) VALUES (?1, ?2, ?5, ?3, 'person', ?4, 'credits_ending', ?1, '2026-01-01', '2026-01-01', 'week')`,
+         started_at, step) VALUES (?1, ?2, 1, ?3, 'person', ?4, 'credits_ending', ?1, '2026-01-01', '2026-01-01', 'week')`,
     )
-    .run(id, flow, person, subject, version);
+    .run(id, flow, person, subject);
 
 beforeEach(() => {
   db = databaseThrough();
@@ -65,23 +65,6 @@ describe("the runbook's searches", () => {
 });
 
 describe("the runbook's rolling back", () => {
-  it("gives open runs the version the release before reads, and leaves one it reads already", () => {
-    runOf("new", "after", "placed", "a");
-    runOf("old", "after", "placed", "b", 1);
-    // A visit moved: its run opens again on the version it has, if the visit is moved back.
-    runOf("moved", "day", "placed", "c");
-    runOf("over", "day", "placed", "d");
-    db.exec("UPDATE flow_runs SET ended_at = '2026-01-02', outcome = 'superseded' WHERE id = 'moved'");
-    db.exec("UPDATE flow_runs SET ended_at = '2026-01-02', outcome = 'done' WHERE id = 'over'");
-    db.prepare(statement("UPDATE flow_runs SET step = NULL")).run();
-    expect(db.prepare("SELECT id, version, step FROM flow_runs ORDER BY id").all()).toMatchObject([
-      { id: "moved", version: 1, step: null },
-      { id: "new", version: 1, step: null },
-      { id: "old", version: 1, step: "week" },
-      { id: "over", version: 2, step: "week" },
-    ]);
-  });
-
   it("leaves nothing of a client erased meanwhile, and all of another's", () => {
     const people = ["placed", "not_placed"];
     for (const person of people) {

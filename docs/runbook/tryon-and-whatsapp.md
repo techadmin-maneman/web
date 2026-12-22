@@ -138,19 +138,9 @@ Search again, for each flow, and place who should be:
 
 ## Rolling back a release of the flows
 
-- **From the release where clients move as things change (ADR 0440) to the one before it.** That one starts everyone on
-  the version before, and passes over a run on a later one, so give those runs its version, straight after the rollback:
-  the open ones, and those of a visit moved, which open again if it is moved back. Nothing goes twice, as both versions
-  call each message's step the same:
-
-  ```sql
-  UPDATE flow_runs SET step = NULL, step_since = NULL, step_left = NULL, version = (SELECT MAX(v.version)
-    FROM flow_versions v WHERE v.flow_id = flow_runs.flow_id AND v.published_at IS NOT NULL)
-  WHERE (ended_at IS NULL OR outcome = 'superseded') AND EXISTS (SELECT 1 FROM flow_versions v
-    WHERE v.flow_id = flow_runs.flow_id AND v.version = flow_runs.version AND v.published_at IS NULL);
-  ```
-
-  While it is rolled back, an erasure leaves what the flows were told of that client. After each one:
+- **From the release where clients move as things change (ADR 0440) to the one before it.** Messages need nothing done: that
+  one goes on with every run by the version before, and nothing goes twice. While it is rolled back, an erasure leaves
+  what the flows were told of that client. After each one:
 
   ```sql
   DELETE FROM flow_events WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);

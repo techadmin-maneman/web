@@ -213,7 +213,7 @@ export async function openRuns(pass: Pass, source: Source, which: Which): Promis
   const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
   const { results } = await pass.db
     .prepare(
-      `SELECT r.id, r.version, r.event, r.person_id, r.step, r.step_left, r.subject_kind, r.moment_at,
+      `SELECT r.id, COALESCE(r.walked_version, r.version) AS version, r.event, r.person_id, r.step, r.step_left, r.subject_kind, r.moment_at,
          ${reads.about ?? "r.subject_id"} AS about, ${reads.moment.sql ?? "r.moment_at"} AS moment,
          ${reads.since ?? "NULL"} AS since, ${known?.result ?? "NULL"} AS known_result, ${known?.at ?? "NULL"} AS known_at,
          (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at))
