@@ -5,13 +5,16 @@
 // the range, the try-on and the home page's questions.
 import { buttonLook } from "@maneman/ui/Button";
 import { textLinkLook } from "@maneman/ui/TextLink";
-import { guides, guidesPage, type Guide } from "../../content/guides.ts";
+import { guidesPage, type Guide } from "../../content/guides.ts";
 import { range } from "../../content/site.ts";
 import TextPage from "../../layouts/TextPage.astro";
-import { isShown } from "../../lib/build.ts";
-import { breadcrumbs, guideArticle } from "../../lib/structured-data.ts";
+import { ENVIRONMENT } from "../../lib/build.ts";
+import { guidesFor } from "../../lib/guides.ts";
+import { breadcrumbs, faqPage, guideArticle } from "../../lib/structured-data.ts";
 import DesignPicture from "../../components/DesignPicture.astro";
 import LinkRows from "../../components/LinkRows.astro";
+import Compare from "../../components/Compare.astro";
+import Disclosure from "../../components/Disclosure.astro";
 
 /** How many of the other guides each guide links. */
 const RELATED = 3;
@@ -35,7 +38,7 @@ const anchorOf = (heading: string) =>
     .replace(/^-|-$/g, "");
 
 export function getStaticPaths() {
-  return guides.filter(isShown).map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+  return guidesFor(ENVIRONMENT).map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
 }
 
 interface Props {
@@ -43,7 +46,7 @@ interface Props {
 }
 
 const { guide } = Astro.props;
-const shown = guides.filter(isShown);
+const shown = guidesFor(ENVIRONMENT);
 const at = shown.indexOf(guide);
 // The guides after this one, coming round to the first, so each is linked from as many others.
 const related = [...shown.slice(at + 1), ...shown.slice(0, at)].slice(0, RELATED);
@@ -60,7 +63,11 @@ const trail = [
   title={guide.title}
   lead={guide.lead}
   publish={guide.publish}
-  structuredData={[guideArticle(guide), breadcrumbs(trail)]}
+  structuredData={[
+    guideArticle(guide),
+    ...(guide.questions === undefined ? [] : [faqPage(guide.questions)]),
+    breadcrumbs(trail),
+  ]}
   ogType="article"
   back={{ href: "/guides", label: guidesPage.title }}
 >
@@ -73,6 +80,18 @@ const trail = [
         widths={[390, 780, 1200]}
       />
     </div>
+  )}
+  {guide.inShort !== undefined && (
+    <aside class="in-short" aria-labelledby="in-short">
+      <h2 id="in-short" class="contents-head">
+        {guidesPage.inShort}
+      </h2>
+      <ul>
+        {guide.inShort.map((line) => (
+          <li>{line}</li>
+        ))}
+      </ul>
+    </aside>
   )}
   {guide.sections.length >= CONTENTS_FROM && (
     <nav class="contents" aria-labelledby="guide-contents">
@@ -103,8 +122,36 @@ const trail = [
           </p>
         );
       })}
+      {section.picture !== undefined && (
+        <figure class="figure">
+          <div class="frame picture">
+            <DesignPicture
+              file={section.picture.file}
+              alt={section.picture.alt}
+              sizes="(min-width: 761px) 720px, 100vw"
+              widths={[390, 780, 1200]}
+            />
+          </div>
+          <figcaption class="caption">{section.picture.caption}</figcaption>
+        </figure>
+      )}
+      {guide.compare !== undefined && guide.compare.after === section.heading && (
+        <div class="compare">
+          <Compare label={guide.title} columns={guide.compare.columns} rows={guide.compare.rows} ours />
+        </div>
+      )}
     </section>
   ))}
+  {guide.questions !== undefined && (
+    <section class="questions" aria-labelledby="guide-questions">
+      <h2 id="guide-questions">{guidesPage.questions}</h2>
+      {guide.questions.map((item, index) => (
+        <Disclosure summary={item.q} look="question" name="guide-questions" open={index === 0}>
+          <p class="answer">{item.a}</p>
+        </Disclosure>
+      ))}
+    </section>
+  )}
   <a class={buttonLook({ variant: "primary", size: "action", className: "book" })} href="/book">
     {guidesPage.book}
   </a>
@@ -159,6 +206,45 @@ const trail = [
   }
   .to {
     padding-block: var(--sp-8);
+  }
+  .in-short {
+    margin-top: var(--sp-24);
+    padding: var(--sp-16) 0 var(--site-space-6);
+    border-block: var(--hairline) solid var(--site-line);
+  }
+  .in-short .contents-head {
+    margin: 0;
+    font-size: var(--fs-14);
+    line-height: var(--lh-155);
+    color: var(--site-text-muted);
+  }
+  .in-short ul {
+    margin: var(--sp-8) 0 0;
+    padding-left: var(--sp-20);
+  }
+  .in-short li + li {
+    margin-top: var(--sp-4);
+  }
+  .in-short + .contents {
+    border-top: 0;
+  }
+  .figure {
+    margin: var(--sp-24) 0 0;
+  }
+  .figure .picture {
+    margin-top: 0;
+  }
+  .caption {
+    margin-top: var(--sp-8);
+    font-size: var(--fs-14);
+    line-height: var(--lh-155);
+    color: var(--site-text-muted);
+  }
+  .compare {
+    margin-top: var(--sp-24);
+  }
+  .questions .answer {
+    margin: 0;
   }
   h2[id] {
     scroll-margin-top: var(--bar-reserve);

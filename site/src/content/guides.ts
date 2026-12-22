@@ -10,6 +10,16 @@ import { visitLength } from "./service.ts";
 export interface GuideSection {
   readonly heading: string;
   readonly paragraphs: readonly string[];
+  /** A photograph beneath the section's words, with a line beneath it. */
+  readonly picture?: { readonly file: string; readonly alt: string; readonly caption: string };
+}
+
+/** Options side by side, as the home page's comparison: a table on a laptop, rows of toggles or cards on a phone. */
+export interface GuideComparison {
+  /** The heading of the section it stands beneath. */
+  readonly after: string;
+  readonly columns: readonly string[];
+  readonly rows: readonly { readonly label: string; readonly cells: readonly (string | boolean)[] }[];
 }
 
 export interface Guide {
@@ -25,6 +35,11 @@ export interface Guide {
   /** The sentence beneath the title on the page. */
   readonly lead: string;
   readonly sections: readonly GuideSection[];
+  /** The answer in a few lines, above the sections. */
+  readonly inShort?: readonly string[];
+  readonly compare?: GuideComparison;
+  /** Questions beneath the sections: the first open, one open at a time. */
+  readonly questions?: readonly { readonly q: string; readonly a: string }[];
   /** A photograph beneath the lead, from our own fits and hair systems; a guide of words alone has none. */
   readonly picture?: { readonly file: string; readonly alt: string };
   /** When it was first published and last changed, as search engines are told: change `updated` with the words. */
@@ -47,6 +62,7 @@ export const guidesPage = {
   home: "Home",
   /** Above a long guide's sections: a link to each. */
   contents: "On this page",
+  inShort: "In short",
 };
 
 export const guides: readonly Guide[] = [
@@ -343,6 +359,19 @@ export const areasPage = {
   /** Its list of the cities, each a page of its own. */
   cityPages: "City by city",
 };
+
+/** A city's own words, in place of its page's shared ones. */
+export interface CityWords {
+  /** When its words last changed, as search engines are told. */
+  readonly updated: string;
+  readonly pageTitle: string;
+  readonly description: string;
+  /** Over the hero, in place of the home page's title and the line beneath it. */
+  readonly heading: string;
+  readonly body: string;
+  /** Beneath "Areas we cover". */
+  readonly about: readonly string[];
+}
 
 /** The other name a search may use for a city ops serve. */
 export const cityOtherNames: Readonly<Record<string, string>> = { Gurgaon: "Gurugram" };

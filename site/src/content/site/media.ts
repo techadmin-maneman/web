@@ -150,11 +150,11 @@ export const resultPairs = {
       // Both cut to the same 4:5 with the eyes nearly level, and the face blurred from the brows to the chin.
       before: {
         file: "result-3-before.jpg",
-        alt: "A man bald on top, facing the camera, his face blurred, before the fit",
+        alt: "A man bald on top, facing the camera, the face blurred, before the fit",
       },
       after: {
         file: "result-3-after.jpg",
-        alt: "The same man after the fit, a full head of hair swept to the side, his face blurred",
+        alt: "The same man after the fit, a full head of hair swept to the side, the face blurred",
       },
       caption: "Head held high again.",
     },

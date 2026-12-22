@@ -2,13 +2,17 @@
 
 import { expect, test } from "./support.ts";
 import * as guideCopy from "../site/src/content/guides.ts";
+import { guidesFor } from "../site/src/lib/guides.ts";
 import * as siteCopy from "../site/src/content/site.ts";
+
+/** The guides as a build for anywhere but production shows them, drafts included. */
+const guides = guidesFor("staging");
 
 test("lists every guide, and each opens with its title, the way back and a way to book", async ({ page }) => {
   await page.goto("/guides");
   await expect(page.getByRole("heading", { level: 1, name: guideCopy.guidesPage.title })).toBeVisible();
   const [first] = guideCopy.guides;
-  await expect(page.getByRole("link")).toContainText(guideCopy.guides.map((guide) => guide.title));
+  await expect(page.getByRole("link")).toContainText(guides.map((guide) => guide.title));
   if (first === undefined) return;
 
   await page.getByRole("link", { name: first.title }).click();
@@ -30,7 +34,7 @@ test("lists every guide, and each opens with its title, the way back and a way t
 test("a long guide's contents: each link a finger's height, between two rules, opening its section", async ({
   page,
 }) => {
-  const guide = guideCopy.guides.find((each) => each.sections.length >= 4);
+  const guide = guides.find((each) => each.sections.length >= 4);
   if (guide === undefined) throw new Error("no guide is long enough to open with its contents");
   await page.goto(`/guides/${guide.slug}`);
   const contents = page.getByRole("navigation", { name: guideCopy.guidesPage.contents });
@@ -67,9 +71,27 @@ for (const path of ["/guides", "/hair-patches"]) {
   });
 }
 
+test("a guide answers in short, compares side by side, and opens one question at a time", async ({ page }) => {
+  const guide = guides.find((each) => each.compare !== undefined && each.questions !== undefined);
+  if (guide?.compare === undefined || guide.questions === undefined || guide.inShort === undefined)
+    throw new Error("no guide compares, asks and answers in short");
+  await page.goto(`/guides/${guide.slug}`);
+  await expect(
+    page.getByRole("complementary", { name: guideCopy.guidesPage.inShort }).getByRole("listitem"),
+  ).toHaveText([...guide.inShort]);
+  for (const row of guide.compare.rows)
+    await expect(page.getByText(row.label).filter({ visible: true })).toHaveCount(1);
+  const [first, second] = guide.questions;
+  if (first === undefined || second === undefined) throw new Error("a guide needs two questions");
+  await expect(page.getByText(first.a)).toBeVisible();
+  await page.getByText(second.q).click();
+  await expect(page.getByText(second.a)).toBeVisible();
+  await expect(page.getByText(first.a)).toBeHidden();
+});
+
 // A term with a figure in it, or of four words, was left plain beside its neighbours.
 test("sets each term a guide explains in bold, and no sentence", async ({ page }) => {
-  const guide = guideCopy.guides.find((each) => each.slug === "hair-patch-materials");
+  const guide = guides.find((each) => each.slug === "hair-patch-materials");
   const [first] = guide?.sections ?? [];
   const last = guide?.sections.at(-1);
   if (guide === undefined || first === undefined || last === undefined) throw new Error("the materials guide is gone");

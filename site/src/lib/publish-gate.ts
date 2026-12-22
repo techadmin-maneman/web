@@ -8,6 +8,7 @@
 // (docs/decisions/0107-referral-rewards-in-the-console.md). Staging builds never run it.
 
 import { DESIGN_PLACEHOLDERS, type PlaceholderBlockName } from "../content/design-placeholders.ts";
+import * as guideDrafts from "../content/guide-drafts.ts";
 import * as guides from "../content/guides.ts";
 import * as hairSystems from "../content/hair-systems.ts";
 import { referral } from "../content/referral.ts";
@@ -74,7 +75,7 @@ function typedVisits(pages: readonly unknown[]): string[] {
 export function publishProblems(
   blocks: Readonly<Record<PlaceholderBlockName, Block>> = BLOCKS,
   notices: Readonly<Record<string, site.Notice>> = site.notices,
-  pages: readonly unknown[] = [site, referral, guides, hairSystems],
+  pages: readonly unknown[] = [site, referral, guides, guideDrafts, hairSystems],
   legalPages: Readonly<Record<string, { readonly approved: boolean }>> = site.legalPages,
 ): string[] {
   const problems: string[] = [];
