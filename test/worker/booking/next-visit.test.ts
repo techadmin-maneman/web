@@ -451,6 +451,7 @@ describe("the reminder of the next service", () => {
     });
     expect(await composeNextServiceReminder(env.DB, done, PERSON, EVENING)).toEqual({ skip: "a visit is booked" });
     await env.DB.prepare("DELETE FROM flow_steps_done").run();
+    await env.DB.prepare("UPDATE flow_runs SET step = NULL").run();
     await env.DB.prepare("DELETE FROM outbound_messages WHERE id = ?1").bind(id).run();
     expect(await remindOfNextService(EVENING, NEXT_VISIT_DAYS)).toEqual([]);
 

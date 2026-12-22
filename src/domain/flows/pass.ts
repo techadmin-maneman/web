@@ -7,7 +7,7 @@ import { hasNumberSql } from "../../lib/mobile.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { Logger } from "../../log.ts";
-import { cameAt, openSpan, type Span, type ValueOf } from "../../policy/flow-times.ts";
+import { cameAt, cameIfBefore, openSpan, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
   isBranch,
   isEnd,
@@ -85,7 +85,7 @@ export interface Source {
   /** `reach` is what a moment must be in for a message of its waits to go now. */
   readonly starts: (pass: Pass, reach: Span) => Starts | Promise<Starts>;
   readonly reads: (pass: Pass, bind: Bind) => RunReads;
-  /** Whether the moment a run was entered with may have changed, so every open run is read. */
+  /** Whether the moment a run was entered with may have changed, so open runs are found by it as it stands now. */
   readonly momentMoves?: true;
   /**
    * Whether what went before a step's time settles it: `ever` where a message about the same goes once, `since` where
@@ -161,11 +161,22 @@ function runOf(row: Row, reads: RunReads): OpenRun {
   };
 }
 
-/** Which of a flow's open runs are read: those whose moment is in a span, every one, or one by its ID. */
-type Which = Span | { readonly run: string } | "every";
+/** The waits a run stands at with nothing left before them, and what its moment must be before for one to have come. */
+interface Later {
+  readonly waits: readonly string[];
+  readonly before: string;
+}
 
-function whichSql(which: Which, bind: Bind): string {
+/** Which of a flow's open runs are read: those whose moment is in a span, every one but those at a later wait, or one by its ID. */
+type Which = Span | { readonly run: string } | { readonly later: Later } | "every";
+
+function whichSql(which: Which, moment: string, bind: Bind): string {
   if (which === "every") return "1 = 1";
+  if ("later" in which) {
+    const { waits, before } = which.later;
+    const standsLater = `r.step IN (SELECT value FROM json_each(${bind(JSON.stringify(waits))}))`;
+    return `(r.step IS NULL OR NOT ${standsLater} OR ${moment} < ${bind(before)})`;
+  }
   if ("run" in which) return `r.id = ${bind(which.run)}`;
   const { from, to } = which;
   return `${from === null ? "" : `r.moment_at >= ${bind(from)} AND `}r.moment_at < ${bind(to)}`;
@@ -194,7 +205,7 @@ async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenR
          ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came
          ${facts.join("")}
        FROM flow_runs r JOIN people p ON p.id = r.person_id ${reads.joins ?? ""}
-       WHERE r.flow_id = ${bind(source.flow)} AND r.ended_at IS NULL AND ${whichSql(which, bind)} AND ${reads.stands}
+       WHERE r.flow_id = ${bind(source.flow)} AND r.ended_at IS NULL AND ${whichSql(which, reads.moment.sql ?? "r.moment_at", bind)} AND ${reads.stands}
        ORDER BY r.counted_from, r.id`,
     )
     .bind(...values)
@@ -338,6 +349,25 @@ function widest(spans: readonly Span[]): Span | null {
   return to === undefined ? null : { from: froms.length < spans.length ? null : (froms[0] ?? null), to };
 }
 
+/**
+ * The waits after `wait` in any version: a run at one has every step before it settled, so until one of them comes it has
+ * nothing to do. Null where there is none, or one counts from anything but the runs' own moment.
+ */
+function laterThan(flow: FlowToRun, wait: string, moment: string, { now, valueOf }: Pass): Later | null {
+  const later = [...flow.versions.values()].flatMap(({ steps }) => {
+    const at = steps.findIndex((step) => step.id === wait);
+    return steps.filter((step, index) => isWait(step) && index > at) as Wait[];
+  });
+  const befores = later.map((each) => (countsFrom(each) === moment ? cameIfBefore(each, now, valueOf) : null));
+  const before = befores.includes(null) ? undefined : befores.toSorted().at(-1);
+  return before === undefined || before === null ? null : { waits: later.map(({ id }) => id), before };
+}
+
+function countsFrom({ until }: Wait): unknown {
+  if ("events" in until) return null;
+  return "before" in until ? until.before : until.after;
+}
+
 /** The steps that do something and are judged by a wait: those reached from it before another wait. */
 function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
   const found = new Map<string, Action>();
@@ -372,8 +402,11 @@ export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promis
   const reach = widest(served.map(({ span }) => span));
   if (reach !== null) await enterRuns(pass.db, flow, await source.starts(pass, reach), pass.now);
   const written: string[] = [];
+  const { moment } = source.reads(pass, () => "NULL");
   for (const { wait, span } of served) {
-    const runs = await openRuns(pass, source, source.momentMoves === true ? "every" : span);
+    const later = laterThan(flow, wait, moment.name, pass);
+    const moving = later === null ? "every" : { later };
+    const runs = await openRuns(pass, source, source.momentMoves === true ? moving : span);
     written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: (after) => after === wait })));
   }
   const before = source.closesBefore(pass);

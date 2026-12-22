@@ -4,10 +4,10 @@
 // test/worker/booking/next-visit.test.ts. Every number here is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
-import { markDatabase } from "../helpers.ts";
+import { countRowsRead, markDatabase } from "../helpers.ts";
 import { remindOfNextService } from "./timed-pass.ts";
 
 const PERSON = "99999999-9999-4999-8999-999999999999";
@@ -92,6 +92,7 @@ describe("the reminder of the next service", () => {
     await remind(evening(), { reminder_before_due: 14 });
     await run("DELETE FROM flow_steps_done");
     await run("DELETE FROM outbound_messages");
+    await run("UPDATE flow_runs SET step = NULL");
     await aVisit({ id: "v2", person_id: PERSON, type: "service", status: "scheduled" });
     expect(await remind(evening(0, 1))).toEqual([]);
     await run("UPDATE appointments SET status = 'cancelled' WHERE id = 'v2'");
@@ -116,6 +117,33 @@ describe("the reminder of the next service", () => {
     await run("DELETE FROM flow_runs");
     expect(await remind(evening(0, 1))).toEqual([]);
     expect(await results()).toEqual([{ step: "due_reminder", result: "sent" }]);
+  });
+
+  it("reads little of a run that only waits for its client to be at risk, and ends it that evening", async () => {
+    const reads = async (now: Date) => {
+      const read = countRowsRead();
+      expect(await remind(now)).toEqual([]);
+      const rows = read();
+      vi.restoreAllMocks();
+      return rows;
+    };
+    const serve = async (from: number, to: number) => {
+      for (let each = from; each < to; each += 1) {
+        const { id } = await aPerson({ mobile_e164: `+9198100002${String(each + 10)}` });
+        await served(`v${String(each)}`, id);
+      }
+      expect(await remind(evening())).toHaveLength(to - from);
+    };
+    await serve(0, 5);
+    const five = await reads(evening(0, 1));
+    await serve(5, 10);
+    const ten = await reads(evening(0, 2));
+    expect((ten - five) / 5).toBeLessThanOrEqual(13);
+
+    // One client's service now falls due after 14 days, so they are at risk already; the rest are not yet.
+    await run("UPDATE people SET service_every_days = 14 WHERE id = (SELECT person_id FROM flow_runs LIMIT 1)");
+    expect(await remind(evening(7))).toEqual([]);
+    expect((await runs()).filter(({ outcome }) => outcome === "care_task")).toHaveLength(1);
   });
 
   it("leaves no run open past any day it could go, whatever ops set", async () => {
