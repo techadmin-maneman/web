@@ -76354,7 +76354,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Whose visit it is about and on what day, where it names one: \"Rohit Malhotra's visit on Tue 20 Oct 2026\"."
+      "description": "Whose visit it is about and on what day, where it names one: \"Rohit Malhotra's visit on Tue 20 Oct 2026\". Null too about a custom order whose client the caller may not see."
     },
     "link": {
       "anyOf": [

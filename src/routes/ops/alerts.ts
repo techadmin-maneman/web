@@ -12,7 +12,7 @@ import { json } from "../../http/openapi.ts";
 import { callerAccess, permits, reachOf } from "../../http/staff-access.ts";
 import { markDone, openAlert, openAlerts, sendAgain, type OpenAlert } from "../../domain/ops/needs-a-hand.ts";
 import type { AuditAction, AuditEntry } from "../../domain/platform/audit.ts";
-import { clientsLinkedWithin, namedForTheConsole } from "../../domain/ops/alert-names.ts";
+import { clientsSeenWithin, namedForTheConsole } from "../../domain/ops/alert-names.ts";
 import { maySendAgain } from "../../policy/alerts.ts";
 import { alertNeed, CLIENT_SEEN, markDoneNeed } from "../../policy/console-routes.ts";
 import { meetsNeed } from "../../policy/decide.ts";
@@ -29,7 +29,7 @@ const AlertSchema = z
     }),
     about: z.union([z.string(), z.null()]).openapi({
       description:
-        'Whose visit it is about and on what day, where it names one: "Rohit Malhotra\'s visit on Tue 20 Oct 2026".',
+        'Whose visit it is about and on what day, where it names one: "Rohit Malhotra\'s visit on Tue 20 Oct 2026". Null too about a custom order whose client the caller may not see.',
     }),
     link: z.union([z.string(), z.null()]).openapi({
       description:
@@ -126,9 +126,9 @@ export function registerOpsAlerts(app: App): void {
   app.openapi(listRoute, async (c) => {
     const [alerts, sees] = await Promise.all([openAlerts(c.env.DB), seenBy(c)]);
     const theirs = alerts.filter((alert) => sees(alert.kind));
-    const linked = await clientsLinkedWithin(c.env.DB, theirs.slice(0, ALERTS_SHOWN), await reachOf(c, CLIENT_SEEN));
-    const named = await namedForTheConsole(c.env.DB, linked);
-    return c.json({ count: theirs.length, alerts: named.map(shown) }, 200);
+    const named = await namedForTheConsole(c.env.DB, theirs.slice(0, ALERTS_SHOWN));
+    const given = await clientsSeenWithin(c.env.DB, named, await reachOf(c, CLIENT_SEEN));
+    return c.json({ count: theirs.length, alerts: given.map(shown) }, 200);
   });
 
   app.openapi(resolveRoute, async (c) => {

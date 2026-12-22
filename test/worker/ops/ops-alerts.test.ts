@@ -3,6 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { refundLeftToOps } from "../../../src/domain/money/refunds.ts";
 import type { AlertOnce } from "../../../src/domain/platform/alerts.ts";
 import type { App } from "../../../src/http/context.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -117,23 +118,32 @@ describe("the open alerts on Tasks", () => {
     expect(asFinance.alerts.map((alert) => alert.kind)).toEqual(["invoice_refused"]);
   });
 
-  it("links a custom order's alert to its client only for who may see them there", async () => {
+  it("names and links a custom order's client on every alert about it only for who may see them there", async () => {
     await servedPincode("122018", "Gurgaon");
     const { id: client = "" } = await aPerson();
     await anAddress(client);
-    const link = `/clients/${client}/payments`;
+    const { id: visit = "" } = await aVisit({ person_id: client, window_start: "2026-10-20T04:30:00.000Z" });
     const order = "CU-0042";
-    await alertOnce({
-      key: "custom_order_link:order-1",
-      message: ALERT_WORDS.custom_order_link({ order, reason: "HTTP 503" }),
-      link,
-    });
-    // Books' alert of a payment left off its fit's invoice is of a kind other payments share.
-    await alertOnce({
-      key: "books_unapplied:pay-1",
-      message: ALERT_WORDS.books_order_left_off({ payment: "pay-1", order, invoice: "inv-1", books: "bp-1" }),
-      link,
-    });
+    const paid = { payment: "pay-1", amount: 4_500_000 };
+    const held = { invoice: "INV-7 (inv-7)", visit, held: "price_differs", total: 100, soldFor: 200 } as const;
+    // Every alert raised about a custom order: those of its own kinds, then those of kinds other work shares.
+    const told = {
+      "custom_order_link:o": ALERT_WORDS.custom_order_link({ order, reason: "HTTP 503" }),
+      "custom_order_payment_stranded:p": ALERT_WORDS.custom_order_payment_stranded({ ...paid, order }),
+      "custom_order_po_not_drafted:o": ALERT_WORDS.custom_order_po_not_drafted({ order }),
+      "custom_order_link_not_cancelled:o": ALERT_WORDS.custom_order_link_not_cancelled({ order, link: "plink-1" }),
+      "custom_order_refund:o": refundLeftToOps("refused", `custom order ${order}`, paid.payment, paid.amount),
+      "books_unapplied:p": ALERT_WORDS.books_order_left_off({ ...paid, order, invoice: "inv-1", books: "bp-1" }),
+      "razorpay_payment_unheard:p": ALERT_WORDS.razorpay_payment_unheard({
+        ...paid,
+        paidFor: `custom order ${VISIT}`,
+        next: "Its order follows.",
+      }),
+      "invoice_draft:one": ALERT_WORDS.invoice_draft({ ...held, orders: [order] }),
+      "invoice_draft:two": ALERT_WORDS.invoice_draft({ ...held, orders: [order, "CU-0043"] }),
+    };
+    const link = `/clients/${client}/payments`;
+    for (const [key, message] of Object.entries(told)) await alertOnce({ key, message, link });
     await alertOnce({ key: "storage_nearly_full", message: "Storage is nearly full.", link: "/settings/storage" });
     const readers = {
       "system@maneman.test": [],
@@ -144,15 +154,19 @@ describe("the open alerts on Tasks", () => {
       await listStaff(email, ["settings_system:view:national", "money:view:national", ...clients]);
     }
     await enforce();
-    const readBy = async (email: keyof typeof readers) => {
-      const listed = await list(opsAs(staffPerson(email)));
-      return Object.fromEntries(listed.alerts.map((alert) => [alert.kind, alert.link]));
-    };
+    const readBy = (email: keyof typeof readers) => list(opsAs(staffPerson(email)));
 
-    const unlinked = { custom_order_link: null, books_unapplied: null, storage_nearly_full: "/settings/storage" };
-    expect(await readBy("system@maneman.test")).toEqual(unlinked);
-    expect(await readBy("elsewhere@maneman.test")).toEqual(unlinked);
-    expect(await readBy("both@maneman.test")).toEqual({ ...unlinked, custom_order_link: link, books_unapplied: link });
+    for (const email of ["system@maneman.test", "elsewhere@maneman.test"] as const) {
+      const listed = await readBy(email);
+      expect(listed.count).toBe(Object.keys(told).length + 1);
+      expect(listed.alerts.flatMap((alert) => alert.link ?? [])).toEqual(["/settings/storage"]);
+      for (const theirs of [client, "Rohit Malhotra"]) expect(JSON.stringify(listed)).not.toContain(theirs);
+    }
+    const { alerts } = await readBy("both@maneman.test");
+    expect(alerts.filter((alert) => alert.link === link)).toHaveLength(Object.keys(told).length);
+    expect(alerts.filter((alert) => alert.kind === "invoice_draft")).toMatchObject(
+      Array(2).fill({ about: "Rohit Malhotra's visit on 20 Oct 2026" }),
+    );
   });
 });
 

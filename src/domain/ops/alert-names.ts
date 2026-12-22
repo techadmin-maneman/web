@@ -1,6 +1,6 @@
 // The open alerts as the console shows them (src/routes/ops/alerts.ts). The chat is told of a kit and a visit by their
 // IDs; the console names a kit by its technician, and says whose visit an alert is about and on what day. One about a
-// custom order links to its client only for who may see them (docs/decisions/0174-custom-orders.md).
+// custom order names and links to its client only for who may see them (docs/decisions/0174-custom-orders.md).
 
 import { fullDate } from "@maneman/web-kit/dates";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -54,18 +54,22 @@ export async function namedForTheConsole<A extends { readonly message: string }>
   });
 }
 
-interface Linked {
+interface Named {
   readonly kind: string;
   readonly message: string;
+  readonly about: string | null;
   readonly link: string | null;
 }
 
-/** Whether an alert is about a custom order: by its kind, or, as Books' of a payment left off, by the order it names. */
-const ofCustomOrder = ({ kind, message }: Linked): boolean =>
-  kind.startsWith("custom_order_") || /\bcustom order CU-\d/.test(message);
+/**
+ * Whether an alert is about a custom order: by its kind, or by its words, since a held invoice, a payment found late and
+ * one left off an invoice are of kinds other work shares.
+ */
+const ofCustomOrder = ({ kind, message }: Named): boolean =>
+  kind.startsWith("custom_order_") || /\bcustom orders?\b/i.test(message);
 
-/** The alerts with no link on a custom order's whose client is outside the places the reader sees clients in. */
-export async function clientsLinkedWithin<A extends Linked>(
+/** The alerts, a custom order's without its client where they are outside the places the reader sees clients in. */
+export async function clientsSeenWithin<A extends Named>(
   db: D1Database,
   alerts: readonly A[],
   clients: PlacesReached,
@@ -81,5 +85,7 @@ export async function clientsLinkedWithin<A extends Linked>(
     .bind(JSON.stringify(alerts.filter(ofCustomOrder).map(clientOf)), reach)
     .all<{ id: string }>();
   const seen = new Set(results.map((row) => row.id));
-  return alerts.map((alert) => (ofCustomOrder(alert) && !seen.has(clientOf(alert)) ? { ...alert, link: null } : alert));
+  return alerts.map((alert) =>
+    ofCustomOrder(alert) && !seen.has(clientOf(alert)) ? { ...alert, about: null, link: null } : alert,
+  );
 }

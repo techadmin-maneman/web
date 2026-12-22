@@ -14,7 +14,7 @@ A client whose profile no stock code matches exactly is made a hair system to or
 2. **Raising it asks Razorpay for a payment link** of the whole price, under the order's ID as its reference, texted to the client. One whose answer never came is found by that reference; one that could not be made tells ops, who send it again.
 3. **Razorpay's word that it is paid** records the payment as the client's, marks the order paid, and drafts a purchase order of its own to the supplier: one piece, at the supplier's price, on the stock code made to its spec, found or added as ops add one. The line names the custom order. It is approved and sent as any order is. Each step is written once, however often Razorpay says so.
 4. **Where an order stands** is read from it and its purchase order: awaiting payment, paid, ordered once its order is sent, arrived once received, or cancelled. One not yet paid may be cancelled, its link with it.
-5. **Its client is given only to a login that may see them,** with Clients & care VIEW where the client is. For any other, its purchase order, its tasks (`custom_order_to_send`, `custom_piece_to_fit`), those tasks in Done, and the alerts about it go by the order's number, with no name, ID or link; `CLIENT_SEEN` (`src/policy/console-routes.ts`) is the right they all ask.
+5. **Its client is given only to a login that may see them,** with Clients & care VIEW where the client is. For any other, its purchase order, its tasks (`custom_order_to_send`, `custom_piece_to_fit`), those tasks in Done, and the alerts that say they are about it go by the order's number, with no name, ID or link; `CLIENT_SEEN` (`src/policy/console-routes.ts`) is the right they all ask.
 
 ## Consequences
 

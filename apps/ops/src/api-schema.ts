@@ -42316,7 +42316,7 @@ export interface components {
             kind: string;
             /** @description What happened and what to do, as the chat was told, with IDs only; a kit names its technician. */
             message: string;
-            /** @description Whose visit it is about and on what day, where it names one: "Rohit Malhotra's visit on Tue 20 Oct 2026". */
+            /** @description Whose visit it is about and on what day, where it names one: "Rohit Malhotra's visit on Tue 20 Oct 2026". Null too about a custom order whose client the caller may not see. */
             about: string | null;
             /** @description Where in the console to act on it, as a path: "/clients/<personId>". Null for one with nowhere to go, or about a custom order whose client the caller may not see. */
             link: string | null;

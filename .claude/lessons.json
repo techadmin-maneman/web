@@ -4361,7 +4361,7 @@
     "person"
    ],
    "check": "automated",
-   "text": "when an answer stops naming a client to a login, list every other answer that carries the same record (its task on the board, the same task in Done, a search by the client's ID, the link of an alert about it, by kind and by what its words name) and hold each to the same right; a low finding of a review that passed is fixed or listed, never dropped",
+   "text": "when an answer stops naming a client to a login, list every other answer that carries the same record (its task on the board, the same task in Done, a search by the client's ID, the link of an alert about it and the line saying whose visit it is, over every place that raises one: list them, never trust one wording) and hold each to the same right; a low finding of a review that passed is fixed or listed, never dropped",
    "source": "the audit after review round 2, PR 26",
    "added": "2026-12-22",
    "ref": "test/worker/purchasing/custom-orders-by-hand.test.ts",
