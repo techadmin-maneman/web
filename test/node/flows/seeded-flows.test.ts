@@ -1,4 +1,4 @@
-// The flows the migrations bring, in the versions in force (migrations/0314_flows.sql, 0318_flow_places.sql), against the code that sends today: each kind of message
+// The flows the migrations bring, in the versions in force (migrations/0314_flows.sql, 0317_flow_places.sql), against the code that sends today: each kind of message
 // has one owning flow or is left out by name, and each wait is the code's own or a link to its setting.
 
 import { describe, expect, it } from "vitest";

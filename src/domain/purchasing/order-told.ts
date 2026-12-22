@@ -1,4 +1,4 @@
-// The one change the database does not tell the flows of itself (migrations/0318_flow_places.sql): a custom order called
+// The one change the database does not tell the flows of itself (migrations/0317_flow_places.sql): a custom order called
 // off or refunded, which its write knows by how many rows it changed, and a trigger's row would be counted with them.
 
 /** Tells the flows of the client of an order just changed at `at`, in the batch that changed it, where they are in one. */

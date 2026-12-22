@@ -41105,16 +41105,19 @@ export interface components {
                     days: number | {
                         setting: string;
                         key?: string;
+                        plus?: number;
                     };
                 } | {
                     hours: number | {
                         setting: string;
                         key?: string;
+                        plus?: number;
                     };
                 } | {
                     minutes: number | {
                         setting: string;
                         key?: string;
+                        plus?: number;
                     };
                 };
                 unless?: ({
@@ -41131,16 +41134,19 @@ export interface components {
                         days: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         hours: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         minutes: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     };
                 } | {
@@ -41149,16 +41155,19 @@ export interface components {
                         days: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         hours: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         minutes: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     };
                 } | {
@@ -41206,16 +41215,19 @@ export interface components {
                     days: number | {
                         setting: string;
                         key?: string;
+                        plus?: number;
                     };
                 } | {
                     hours: number | {
                         setting: string;
                         key?: string;
+                        plus?: number;
                     };
                 } | {
                     minutes: number | {
                         setting: string;
                         key?: string;
+                        plus?: number;
                     };
                 };
                 if_none: string;
@@ -41234,16 +41246,19 @@ export interface components {
                         days: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         hours: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         minutes: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     };
                     if_past?: string;
@@ -41255,16 +41270,19 @@ export interface components {
                         days: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         hours: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         minutes: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     };
                     if_past?: string;
@@ -41274,16 +41292,19 @@ export interface components {
                         days: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         hours: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | {
                         minutes: number | {
                             setting: string;
                             key?: string;
+                            plus?: number;
                         };
                     } | null;
                     if_none: string | null;
@@ -41308,16 +41329,19 @@ export interface components {
                             days: number | {
                                 setting: string;
                                 key?: string;
+                                plus?: number;
                             };
                         } | {
                             hours: number | {
                                 setting: string;
                                 key?: string;
+                                plus?: number;
                             };
                         } | {
                             minutes: number | {
                                 setting: string;
                                 key?: string;
+                                plus?: number;
                             };
                         };
                     } | {
@@ -41326,16 +41350,19 @@ export interface components {
                             days: number | {
                                 setting: string;
                                 key?: string;
+                                plus?: number;
                             };
                         } | {
                             hours: number | {
                                 setting: string;
                                 key?: string;
+                                plus?: number;
                             };
                         } | {
                             minutes: number | {
                                 setting: string;
                                 key?: string;
+                                plus?: number;
                             };
                         };
                     } | {
@@ -41352,8 +41379,32 @@ export interface components {
                         known: true;
                     })[];
                     next: string;
+                    falls?: ({
+                        id: string;
+                        /** @enum {string} */
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        next: string;
+                    } | {
+                        id: string;
+                        /** @enum {string} */
+                        happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                        /** @enum {boolean} */
+                        back: true;
+                    })[];
                 }[];
                 otherwise: string;
+                else_falls?: ({
+                    id: string;
+                    /** @enum {string} */
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    next: string;
+                } | {
+                    id: string;
+                    /** @enum {string} */
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    /** @enum {boolean} */
+                    back: true;
+                })[];
             } | {
                 id: string;
                 /** @enum {string} */
@@ -41361,6 +41412,35 @@ export interface components {
                 /** @enum {string} */
                 outcome: "done" | "nothing_sent" | "care_task";
             })[];
+            falls?: ({
+                id: string;
+                /** @enum {string} */
+                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                next: string;
+            } | {
+                id: string;
+                /** @enum {string} */
+                happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                /** @enum {boolean} */
+                back: true;
+            })[];
+            asides?: {
+                id: string;
+                name: string;
+                next: string;
+                falls: ({
+                    id: string;
+                    /** @enum {string} */
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    next: string;
+                } | {
+                    id: string;
+                    /** @enum {string} */
+                    happens: "demo_lost" | "demo_put_right" | "first_fit_booked" | "fit_booked_or_ordered" | "fit_or_order_called_off" | "own_patch_marked" | "own_patch_unmarked" | "agreed_to_launches" | "next_visit_booked" | "next_visit_called_off" | "visit_called_off" | "questions_answered" | "own_patch_visit_booked" | "own_patch_visit_called_off" | "lost_or_unmarked" | "person_put_right" | "credits_used" | "credits_given_back";
+                    /** @enum {boolean} */
+                    back: true;
+                })[];
+            }[];
         };
         Words: {
             words: components["schemas"]["Word"][];
