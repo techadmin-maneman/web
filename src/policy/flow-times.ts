@@ -6,8 +6,8 @@ import { addDays, indiaDate, indiaInstant } from "../lib/india-time.ts";
 import type { FlowStep, SettingLink } from "./flows.ts";
 
 type Wait = Extract<FlowStep, { kind: "wait" }>;
-type Late = Extract<FlowStep, { kind: "message" }>["late"];
-type Length = Exclude<Late, string>;
+export type Late = Extract<FlowStep, { kind: "message" }>["late"];
+export type Length = Exclude<Late, string>;
 
 /** The number a link stands at; null where it names none. */
 export type ValueOf = (link: SettingLink) => number | null;
@@ -77,13 +77,20 @@ export function openSpan(
   }
 }
 
+/** When a wait's time comes, for its moment: the start of its day where it is in days. Null as above. */
+export function cameAt(wait: Wait, moment: Date, valueOf: ValueOf): Date | null {
+  const offset = offsetOf(wait, valueOf);
+  if (offset === null) return null;
+  if ("days" in offset) return new Date(startOf(addDays(indiaDate(moment), offset.days)));
+  return new Date(moment.getTime() + offset.ms);
+}
+
 /**
  * Whether a wait's time had come before what the flow is about was there, `since`, such as the visit booked. A time in
  * days had come on that day itself.
  */
 export function hadCome(wait: Wait, moment: Date, since: Date, valueOf: ValueOf): boolean {
-  const offset = offsetOf(wait, valueOf);
-  if (offset === null) return false;
-  if ("days" in offset) return indiaDate(since) >= addDays(indiaDate(moment), offset.days);
-  return since.getTime() > moment.getTime() + offset.ms;
+  const came = cameAt(wait, moment, valueOf);
+  if (came === null) return false;
+  return "events" in wait.until || !("days" in wait.until.by) ? since > came : since >= came;
 }

@@ -1,15 +1,40 @@
 // What of a flow is open for one run now (docs/decisions/0439-the-flow-engine.md). It is walked from its start at each
-// pass, as the facts stand. Each message is judged by the wait before it alone, so one held back, or a wait that has not
-// come, hides no later one. The way stops only at what cannot be known yet: an answer not in, or a step not done.
+// pass, as the facts stand. Each step that does something is judged by the wait before it alone, so one held back, or a
+// wait that has not come, hides no later one. The way stops only at what cannot be known yet: an answer not in, or a
+// moment not known.
 
 import { indiaDate } from "../lib/india-time.ts";
-import { hadCome, openSpan, type ValueOf } from "./flow-times.ts";
-import type { FLOW_EVENTS, FLOW_FACTS, FlowDefinition, FlowStep } from "./flows.ts";
+import { cameAt, cameIfBefore, hadCome, openSpan, type Late, type Length, type ValueOf } from "./flow-times.ts";
+import type { FLOW_EVENTS, FLOW_FACTS, FlowStep } from "./flows.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
 type Wait = Of<"wait">;
-type Condition = Of<"branch">["paths"][number]["when"][number];
+type Branch = Of<"branch">;
+type End = Of<"end">;
+type Condition = Branch["paths"][number]["when"][number];
 export type FlowFact = (typeof FLOW_FACTS)[number];
+
+/** A step that does something: a message, a call, or any other kind. One with `longest` waits for what comes of it. */
+export interface Action {
+  readonly id: string;
+  readonly kind: string;
+  readonly late?: Late | undefined;
+  readonly unless?: readonly Condition[] | undefined;
+  readonly off?: true | undefined;
+  readonly longest?: Length | undefined;
+  readonly if_none?: string | undefined;
+  readonly next: string;
+}
+type Step = Wait | Branch | End | Action;
+
+/** As much of a flow as a walk reads. */
+export interface Walkable {
+  readonly leaves: readonly FlowFact[];
+  readonly steps: readonly Step[];
+}
+
+/** What a step that waited came to when nothing had come by its longest. */
+export const NOTHING_CAME = "nothing_came";
 
 /** Asked by the message itself, last, so a branch on one is walked as though they had agreed. */
 const CONSENTS: ReadonlySet<FlowFact> = new Set<FlowFact>(["agreed_to_launches", "agreed_to_visits"]);
@@ -22,18 +47,34 @@ export interface RunNow {
   readonly since: Date | null;
   readonly facts: ReadonlySet<FlowFact>;
   readonly done: ReadonlyMap<string, { readonly result: string; readonly at: Date }>;
+  /** The steps begun whose result is not in. */
+  readonly waiting: ReadonlySet<string>;
   /** When the message of a step last went about the same subject, in any run or before runs were kept. */
   readonly sentAt: (step: string) => Date | null;
+  /** Whether what a step sends went outside this run, for a step whose time came at `came`. */
+  readonly gone: (step: string, came: Date) => boolean;
+}
+
+/** The time, and the settings as they stand. */
+interface Clock {
+  readonly now: Date;
+  readonly valueOf: ValueOf;
 }
 
 interface Walked {
-  /** The messages that may go now, each with the wait it follows. */
-  readonly open: { readonly step: Of<"message">; readonly wait: Wait }[];
-  /** The first wait whose message is not settled; null where none is left. */
+  /** What may be done now, each with the wait it follows, or the step whose result let it go on. */
+  readonly open: readonly { readonly step: Action; readonly after: string }[];
+  /** The steps whose message went outside this run. */
+  readonly gone: readonly string[];
+  /** The first wait whose step is not settled; null where none is left. */
   readonly standsAt: string | null;
-  /** The end reached, with every message on the way settled, one at least. */
-  readonly ended: Of<"end">["outcome"] | null;
+  /** The end reached, with every wait on the way come and every step settled, one at least; or left before it. */
+  readonly ended: End["outcome"] | "left" | null;
 }
+
+const isWait = (step: Step): step is Wait => step.kind === "wait";
+const isBranch = (step: Step): step is Branch => step.kind === "branch";
+const isEnd = (step: Step): step is End => step.kind === "end";
 
 function isMet(condition: Condition, run: RunNow, now: Date, asGiven: ReadonlySet<FlowFact> = new Set()): boolean {
   if ("fact" in condition) return asGiven.has(condition.fact) || run.facts.has(condition.fact);
@@ -51,7 +92,7 @@ function isMet(condition: Condition, run: RunNow, now: Date, asGiven: ReadonlySe
 }
 
 /** One day is today. */
-function isWithin(length: Extract<Condition, { sent: string[] }>["within"], at: Date, now: Date): boolean {
+function isWithin(length: Length, at: Date, now: Date): boolean {
   if ("days" in length) return length.days === 1 && indiaDate(at) === indiaDate(now);
   if ("hours" in length)
     return typeof length.hours === "number" && now.getTime() - at.getTime() <= length.hours * 3_600_000;
@@ -63,66 +104,119 @@ function momentOf({ until }: Wait, run: RunNow): Date | null {
   if ("events" in until) return null;
   const moment = "before" in until ? until.before : until.after;
   if (typeof moment === "string") return run.moments[moment] ?? null;
-  const step = run.done.get(moment.step);
-  return step?.result === "sent" ? step.at : null;
+  return run.done.get(moment.step)?.at ?? null;
 }
 
-/** A message, the wait before it and the step after it. */
+/** No wait at all, from what started the run or from an earlier step's result: how a step with none before it is judged. */
+const atOnce = (from: "trigger" | { readonly step: string }, id: string): Wait => ({
+  id,
+  kind: "wait",
+  until: { after: from, by: { minutes: 0 } },
+  next: id,
+});
+
+/** A step, the wait before it with the moment that counts from, and the step after it. */
 interface Placed {
-  readonly step: Of<"message">;
+  readonly step: Action;
   readonly wait: Wait;
-  readonly following: FlowStep | undefined;
+  readonly moment: Date;
+  readonly following: Step | undefined;
 }
 
-/** Whether a message may go now: its wait has come, it is not late, and nothing holds it back. */
-function mayGo({ step, wait, following }: Placed, run: RunNow, at: Clock): boolean {
-  const moment = momentOf(wait, run)?.toISOString();
-  const next = following?.kind === "wait" ? following : undefined;
-  const span = openSpan({ wait, late: step.late, next }, at.now, at.valueOf);
-  if (moment === undefined || span === null || step.off === true) return false;
-  const inTime = moment < span.to && (span.from === null || moment >= span.from);
+/** Whether a step may be done now: its wait has come, it is not late, and nothing holds it back. */
+function mayGo({ step, wait, moment, following }: Placed, run: RunNow, at: Clock): boolean {
+  if (run.waiting.has(step.id)) return false;
+  const next = following !== undefined && isWait(following) ? following : undefined;
+  const span = openSpan({ wait, late: step.late ?? "any", next }, at.now, at.valueOf);
+  if (span === null) return false;
+  const instant = moment.toISOString();
+  const inTime = instant < span.to && (span.from === null || instant >= span.from);
   return inTime && !(step.unless ?? []).some((each) => isMet(each, run, at.now));
 }
 
-/** The time, and the settings as they stand. */
-interface Clock {
-  readonly now: Date;
-  readonly valueOf: ValueOf;
+function isGone({ step, wait, moment }: Placed, run: RunNow, at: Clock): boolean {
+  const came = cameAt(wait, moment, at.valueOf);
+  return came !== null && run.gone(step.id, came);
 }
 
-/** Walks a run from the step `from`, or the flow's first. A message with no wait before it goes from the write it tells of. */
-export function walk({ steps: list }: FlowDefinition, run: RunNow, at: Clock, from?: string): Walked {
-  const steps = new Map(list.map((step) => [step.id, step]));
-  const open: Walked["open"] = [];
-  let standsAt: string | null = null;
-  let messages = 0;
-  let wait: Wait | null = null;
-  let step = from === undefined ? list[0] : steps.get(from);
-  while (step !== undefined) {
-    if (step.kind === "end") return { open, standsAt, ended: standsAt === null && messages > 0 ? step.outcome : null };
-    if (step.kind === "call") break;
-    if (step.kind === "branch") {
-      const path = step.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now, CONSENTS)));
-      step = steps.get(path?.next ?? step.otherwise);
-      continue;
-    }
-    if (step.kind === "wait") {
-      const moment = momentOf(step, run);
-      if (moment === null) return { open, standsAt: standsAt ?? step.id, ended: null };
-      const other = "events" in step.until ? undefined : step.until.if_past;
-      const past = other !== undefined && run.since !== null && hadCome(step, moment, run.since, at.valueOf);
-      if (!past) wait = step;
-      step = steps.get(past ? other : step.next);
-      continue;
-    }
-    if (wait !== null) {
-      messages += 1;
-      if (!run.done.has(step.id)) {
-        standsAt ??= wait.id;
-        if (mayGo({ step, wait, following: steps.get(step.next) }, run, at)) open.push({ step, wait });
-      }
-    }
-    step = steps.get(step.next);
+/** What a walk has found so far. */
+interface Way {
+  readonly steps: ReadonlyMap<string, Step>;
+  readonly open: { readonly step: Action; readonly after: string }[];
+  readonly gone: string[];
+  standsAt: string | null;
+  /** How many steps on the way are ones a run does. */
+  actions: number;
+  /** Whether every wait on the way has come. */
+  allCame: boolean;
+  /** What the next step is judged by; null before any wait. */
+  wait: Wait | null;
+}
+
+/** The step after a wait; null where its moment is not known yet. */
+function pastWait(step: Wait, way: Way, run: RunNow, at: Clock): string | null {
+  const moment = momentOf(step, run);
+  if (moment === null) return null;
+  const other = "events" in step.until ? undefined : step.until.if_past;
+  if (other !== undefined && run.since !== null && hadCome(step, moment, run.since, at.valueOf)) return other;
+  way.wait = step;
+  const before = cameIfBefore(step, at.now, at.valueOf);
+  if (before === null || moment.toISOString() >= before) way.allCame = false;
+  return step.next;
+}
+
+/** The step after one that does something; null where the way waits for what comes of it. */
+function pastAction(step: Action, way: Way, run: RunNow, at: Clock): string | null {
+  if (step.off === true) return step.if_none ?? step.next;
+  const following = way.steps.get(step.next);
+  const wait = way.wait ?? (step.kind === "message" ? null : atOnce("trigger", step.id));
+  // A message with no wait before it goes from the write it tells of.
+  if (wait === null) return step.next;
+  way.actions += 1;
+  const settled = run.done.get(step.id);
+  if (settled !== undefined) {
+    if (step.longest === undefined) return step.next;
+    way.wait = atOnce({ step: step.id }, step.id);
+    return settled.result === NOTHING_CAME ? (step.if_none ?? step.next) : step.next;
   }
-  return { open, standsAt, ended: null };
+  const moment = momentOf(wait, run);
+  if (moment !== null && isGone({ step, wait, moment, following }, run, at)) {
+    way.gone.push(step.id);
+    return step.next;
+  }
+  way.standsAt ??= wait.id;
+  if (moment !== null && mayGo({ step, wait, moment, following }, run, at)) way.open.push({ step, after: wait.id });
+  return step.longest === undefined ? step.next : null;
+}
+
+/** Walks a run from the step `from`, or the flow's first. */
+export function walk(flow: Walkable, run: RunNow, at: Clock, from?: string): Walked {
+  if (flow.leaves.some((fact) => run.facts.has(fact))) return { open: [], gone: [], standsAt: null, ended: "left" };
+  const steps = new Map(flow.steps.map((step) => [step.id, step]));
+  const way: Way = { steps, open: [], gone: [], standsAt: null, actions: 0, allCame: true, wait: null };
+  const found = (ended: Walked["ended"]): Walked => ({
+    open: way.open,
+    gone: way.gone,
+    standsAt: way.standsAt,
+    ended,
+  });
+  let step = from === undefined ? flow.steps[0] : steps.get(from);
+  while (step !== undefined) {
+    if (isEnd(step)) return found(way.standsAt === null && way.allCame && way.actions > 0 ? step.outcome : null);
+    let next: string | null;
+    if (isBranch(step)) {
+      next =
+        step.paths.find(({ when }) => when.some((each) => isMet(each, run, at.now, CONSENTS)))?.next ?? step.otherwise;
+    } else if (isWait(step)) {
+      next = pastWait(step, way, run, at);
+    } else {
+      next = pastAction(step, way, run, at);
+    }
+    if (next === null) {
+      way.standsAt ??= step.id;
+      return found(null);
+    }
+    step = steps.get(next);
+  }
+  return found(null);
 }
