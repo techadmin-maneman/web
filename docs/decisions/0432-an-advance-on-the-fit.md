@@ -4,7 +4,8 @@
 - Date: 2026-12-21
 - Topic: Money and Books
 - Amends [0358](0358-the-fit-is-paid-before-it-starts.md): a fit after an advance is paid its balance before it starts
-- Amends [0415](0415-gst-by-what-is-sold.md): an advance is charged GST at the fit's rate
+- Amends [0415](0415-gst-by-what-is-sold.md): no GST is due on an advance, as a fit is goods; the fit's invoice charges it
+  all
 
 ## Context
 
@@ -29,8 +30,12 @@ approved the plan on 20 December 2026 and the drawings on 21 December 2026.
    off its price on the fit's day, and counts against whichever hair system the client then picks.
 6. **Fully refundable.** Ops refund an advance from the Payments tab in full, never in part, through Razorpay, with
    `money: manage` as any refund. Cancelling the fit refunds it in full, whatever the notice.
-7. **Books waits.** Until Books takes a GST advance receipt, the sync leaves an advance alone and the Ledger shows it
-   grey, "Waiting for Books". Production waits for that.
+7. **In Books an advance is the client's own money, with no GST.** A fit is goods, so no GST is due when its advance is
+   paid (Notification 66/2017); the owner's accountant ruled so on 21 December 2026. The sync records a paid advance as
+   a payment from the client, "Advance for First fit", with no tax, and the Ledger reads Synced from then on. Once the
+   fit's invoice is sent, with the fit's full GST, the advance is set against it beside the balance's payment
+   (`paymentsToApply`). A refund, whether before the fit or on its cancel, is recorded from that same payment, with no
+   GST to reverse. An advance and its fit in different months change nothing.
 
 ## Consequences
 
