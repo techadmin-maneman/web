@@ -1,7 +1,7 @@
 // Inventory › Tools (docs/decisions/0378-tools-and-kits.md): each tool by its label, with whom and at what cost; its
 // record, where it is moved, lost, found, retired or sent to repair; and tools added by hand. Every name is made up.
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, fails, json, type Answers } from "./fixtures.ts";
@@ -20,7 +20,17 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
 
 const row = (page: Page, label: string) => page.getByRole("row").filter({ hasText: label });
 
+/** A kind of tool's own row, by the button that opens it to its pieces: the first panel's, or the lost and retired's. */
+const kind = (page: Page, name: string, panel: string = copy.title) =>
+  page.getByRole("region", { name: panel, exact: true }).getByRole("button", { name, exact: true });
+
+/** Its pieces shown, once each. */
+async function opened(page: Page, name: string): Promise<void> {
+  if ((await kind(page, name).getAttribute("aria-expanded")) === "false") await kind(page, name).click();
+}
+
 async function recordOf(page: Page, name: string, label: string) {
+  await opened(page, name);
   await page.getByRole("button", { name: copy.open(name, label), exact: true }).click();
   const record = page.getByRole("dialog", { name });
   await expect(record.getByRole("button", { name: `${EDITING.change} ${copy.columns.cost}` })).toBeVisible();
@@ -31,19 +41,31 @@ test("keeps a tool's long name inside the page on a narrow screen", async ({ pag
   await page.setViewportSize({ width: 1024, height: 768 });
   const name = "Cordless clipper for a fade, black, with a spare battery";
   await open(page, { "GET /api/tools": json({ ...TOOLS, tools: TOOLS.tools.map((tool) => ({ ...tool, name })) }) });
-  await expect(row(page, "T-0001")).toContainText(name);
+  await kind(page, name).first().click();
+  await kind(page, name).last().click();
+  await expect(row(page, "T-0001")).toBeVisible();
   const main = page.getByRole("main");
   expect(await main.evaluate((each) => each.scrollWidth - each.clientWidth), "scrolls sideways").toBe(0);
 });
 
-test("sets those lost or retired under their panel's title, on a phone", async ({ page }) => {
+test("sets those lost or retired under their panel's title, and a kind's pieces in from it, on a phone", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   const title = page.getByText(copy.gone, { exact: true });
   await title.click();
-  const name = page.getByText("T-0007");
-  await expect(name).toBeVisible();
-  expect((await name.boundingBox())?.x).toBe((await title.boundingBox())?.x);
+  const clipper = page.getByRole("region", { name: copy.gone }).getByRole("button", { name: /^Cordless clipper/ });
+  await expect(clipper).toHaveAttribute("aria-expanded", "false");
+  await expect(clipper).toContainText(copy.meta(2, "1 lost · 1 retired", "Rs. 12,000"));
+  const start = async (words: Locator) => (await words.boundingBox())?.x ?? 0;
+  expect(await start(clipper.getByText("Cordless clipper"))).toBe(await start(title));
+  await clipper.click();
+  await expect(clipper).toHaveAttribute("aria-expanded", "true");
+  const piece = page.getByText("T-0007");
+  await expect(piece).toBeVisible();
+  expect(await start(piece)).toBeGreaterThan(await start(title));
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("says what the tools cost in all beneath their list, on a phone", async ({ page }) => {
@@ -52,27 +74,58 @@ test("says what the tools cost in all beneath their list, on a phone", async ({ 
   await expect(page.locator("tfoot").first()).toContainText("Rs. 27,000");
 });
 
-test("lists every tool by its label, with whom, where it stands and what it cost, those lost or retired apart", async ({
+test("lists each kind of tool, how many and what they cost, opening to each by its label, those lost or retired apart", async ({
   page,
 }) => {
   await open(page);
   // Six of ours, at what they cost; one lost and one retired are ours no more.
   await expect(page.getByText(copy.sub(6, "Rs. 27,000"))).toBeVisible();
+  const kinds = page.getByRole("region", { name: copy.title, exact: true });
+  const summed = kinds
+    .getByRole("row")
+    .filter({ has: page.getByRole("button", { name: "Cordless clipper", exact: true }) });
+  await expect(summed).toContainText(copy.places(3));
+  await expect(summed).toContainText("1 in use · 1 spare · 1 missing");
+  await expect(summed).toContainText("Rs. 18,000");
+  await expect(kinds.locator("tfoot")).toContainText("6");
+  await expect(row(page, "T-0001")).toHaveCount(0);
+
+  await kind(page, "Cordless clipper").click();
+  await expect(kind(page, "Cordless clipper")).toHaveAttribute("aria-expanded", "true");
   const clipper = row(page, "T-0001");
-  await expect(clipper).toContainText("Cordless clipper");
   await expect(clipper).toContainText("Imran Qureshi");
   await expect(clipper).toContainText(copy.statuses.in_use);
   await expect(clipper).toContainText("Rs. 6,000");
-  await expect(row(page, "T-0006")).toContainText(copy.statuses.not_received);
   await expect(row(page, "T-0003")).toContainText(copy.statuses.missing);
-  await expect(row(page, "T-0007")).toBeHidden();
+  await kind(page, "Hair dryer").click();
+  await expect(row(page, "T-0006")).toContainText(copy.statuses.not_received);
+  await expect(row(page, "T-0007")).toHaveCount(0);
   await page.getByText(copy.gone, { exact: true }).click();
+  await kind(page, "Cordless clipper", copy.gone).click();
   await expect(row(page, "T-0007")).toContainText(copy.statuses.lost);
   expect(await axeViolations(page)).toEqual([]);
 
   await page.getByLabel(tables.search, { exact: true }).first().fill("T-0005");
   await expect(row(page, "T-0005")).toBeVisible();
-  await expect(row(page, "T-0001")).toBeHidden();
+  await expect(row(page, "T-0001")).toHaveCount(0);
+});
+
+test("narrows the pieces to one place, its kinds and total with them", async ({ page }) => {
+  await open(page);
+  const kinds = page.getByRole("region", { name: copy.title, exact: true });
+  const where = kinds.getByLabel(copy.columns.where, { exact: true });
+  await expect(where.getByRole("option")).toHaveText([
+    tables.allOf(copy.columns.where),
+    "Imran Qureshi",
+    "National warehouse",
+    "Sandeep Yadav",
+  ]);
+  await where.selectOption("Imran Qureshi");
+  await expect(kinds).toContainText(tables.count(2, 6));
+  await expect(kinds.locator("tfoot")).toContainText("Rs. 9,000");
+  await kind(page, "Hair dryer").click();
+  await expect(row(page, "T-0005")).toBeVisible();
+  await expect(row(page, "T-0004")).toHaveCount(0);
 });
 
 test("opens a tool's record with whom it was bought from and what became of it", async ({ page }) => {
@@ -203,6 +256,7 @@ test("shows no cost to those who do not see it, in the list and the record", asy
   await expect(page.getByText(copy.sub(6, null), { exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.cost })).toHaveCount(0);
   await expect(page.getByRole("main")).not.toContainText("Rs.");
+  await opened(page, "Cordless clipper");
   await page.getByRole("button", { name: copy.open("Cordless clipper", "T-0001"), exact: true }).click();
   const record = page.getByRole("dialog", { name: "Cordless clipper" });
   await expect(record).toContainText(copy.history.checked);
@@ -213,6 +267,7 @@ test("shows no cost to those who do not see it, in the list and the record", asy
 test("shows a tool and changes nothing, to those who may only look", async ({ page }) => {
   await open(page, { "GET /api/whoami": allBut((call) => call.includes(" /api/tools") && !call.startsWith("GET ")) });
   await expect(page.getByRole("button", { name: copy.add.title })).toHaveCount(0);
+  await opened(page, "Cordless clipper");
   await page.getByRole("button", { name: copy.open("Cordless clipper", "T-0001"), exact: true }).click();
   const record = page.getByRole("dialog", { name: "Cordless clipper" });
   await expect(record).toContainText("Rs. 6,000");
@@ -223,6 +278,7 @@ test("shows a tool and changes nothing, to those who may only look", async ({ pa
 
 test("keeps the tools to the page on a narrow screen, when each was bought beneath its name", async ({ page }) => {
   await open(page);
+  await opened(page, "Cordless clipper");
   await expectTableFits(page, page.getByRole("table").first(), { to: 700 });
   await expect(row(page, "T-0001").getByText(/2 Sep/).filter({ visible: true })).toHaveCount(1);
 });

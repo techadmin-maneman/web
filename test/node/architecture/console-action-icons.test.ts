@@ -49,7 +49,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "technician-pay/PayStatement.tsx": 1,
   "technician-pay/TechnicianPay.tsx": 1,
   "technicians/KitPanels.tsx": 1,
-  "tools/ToolsScreen.tsx": 1,
+  "tools/ToolTable.tsx": 1,
   "usage/UsageScreen.tsx": 1,
   "words/WordsScreen.tsx": 1,
   // The day the board shows, a visit's client or time, a day's routes.

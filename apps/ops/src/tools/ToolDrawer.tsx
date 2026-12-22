@@ -61,7 +61,7 @@ function Rows(props: {
   return (
     <div ref={props.box} className={form.record} tabIndex={-1} role="group" aria-label={tool.name}>
       <ReadRow label={copy.columns.label} value={tool.label} />
-      <ReadRow label={copy.columns.with} value={tool.place?.name ?? ""} />
+      <ReadRow label={copy.columns.where} value={tool.place?.name ?? ""} />
       {["spare", "in_use", "in_repair"].includes(tool.status) ? (
         <StatusRow tool={tool} mayChange={mayChange} save={save} />
       ) : (

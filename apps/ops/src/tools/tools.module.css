@@ -1,6 +1,26 @@
-/* A tool's long name runs on between its words, rather than running the table past its panel. */
-.table th[scope="row"] {
-  white-space: normal;
+/* The columns of a kind of tool and its pieces, the same whichever rows are open and in both panels (Table's `fixed`). */
+.kind {
+  width: 24%;
+}
+
+.pieces {
+  width: 8%;
+}
+
+.where {
+  width: 17%;
+}
+
+.standing {
+  width: 27%;
+}
+
+.bought {
+  width: 11%;
+}
+
+.cost {
+  width: 13%;
 }
 
 /* A tool's record (./ToolDrawer.tsx): beneath its values, what happened to it. */
