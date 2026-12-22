@@ -21,6 +21,10 @@ const PlaceSchema = z
     zone: z.union([z.string(), z.null()]),
     city: z.union([z.string(), z.null()]),
     active: z.boolean().openapi({ description: "Open; a kit is open while its technician is." }),
+    delivery_address: z.union([z.string(), z.null()]).openapi({
+      description:
+        "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set.",
+    }),
   })
   .strict();
 

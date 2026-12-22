@@ -6,6 +6,7 @@
 // read as they did. A technician's kit comes with them (migration 0133) and is named by them; ops with a national
 // grant add hubs and stockrooms, rename them, move them or a kit under another place, and close one that is empty.
 
+import { failedNotNullOn } from "../../lib/d1-errors.ts";
 import { reachBinding } from "../clients/places.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { auditStatement, type AuditEntry, type Written, opsEntry } from "../platform/audit.ts";
@@ -34,6 +35,8 @@ export interface StockPlace {
   readonly city: string | null;
   /** A kit is open while its technician is. */
   readonly active: boolean;
+  /** A hub's or a stockroom's, as a purchase order prints it; null for the warehouse, whose is the letterhead's. */
+  readonly deliveryAddress: string | null;
 }
 
 interface PlaceRow {
@@ -44,11 +47,12 @@ interface PlaceRow {
   readonly zone: string | null;
   readonly city: string | null;
   readonly active: number;
+  readonly delivery_address: string | null;
 }
 
 const PLACES = `SELECT p.id, p.kind, COALESCE(p.name, t.name) AS name, p.parent_id,
     COALESCE(p.zone, (SELECT c.zone FROM cities c WHERE c.name = COALESCE(p.city, t.city))) AS zone,
-    COALESCE(p.city, t.city) AS city, p.active * COALESCE(t.active, 1) AS active
+    COALESCE(p.city, t.city) AS city, p.active * COALESCE(t.active, 1) AS active, p.delivery_address
   FROM stock_places p LEFT JOIN technicians t ON t.id = p.technician_id`;
 
 const placeOf = (row: PlaceRow): StockPlace => ({
@@ -59,6 +63,7 @@ const placeOf = (row: PlaceRow): StockPlace => ({
   zone: row.zone,
   city: row.city,
   active: row.active === 1,
+  deliveryAddress: row.delivery_address,
 });
 
 /** A kit whose technician is gone, deleted as added by mistake, is no place. */
@@ -206,6 +211,20 @@ interface PlaceChange {
   readonly name?: string | undefined;
   readonly parentId?: Place | undefined;
   readonly active?: boolean | undefined;
+  /** A hub's or a stockroom's address for deliveries; null takes it away. */
+  readonly deliveryAddress?: string | null | undefined;
+}
+
+/** Whether an order not yet received in full is delivered to the place. */
+async function awaitedAt(db: D1Database, place: Place): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT 1 FROM purchase_orders WHERE delivery_place_id = ?1
+         AND state IN ('drafted', 'approved', 'sent', 'part_received') LIMIT 1`,
+    )
+    .bind(place)
+    .first();
+  return row !== null;
 }
 
 /** Why a change is refused, by the field it names: none when it may be made. */
@@ -217,10 +236,17 @@ async function refusedFields(db: D1Database, place: StockPlace, change: PlaceCha
   if (moved && (place.kind === "warehouse" || (await parentFor(db, change.parentId ?? "", place.kind)) === null)) {
     fields.push("parent_id");
   }
-  if (change.active === false && place.active && !(await mayClose(db, place))) fields.push("active");
+  const closing = change.active === false && place.active;
+  if (closing && !(await mayClose(db, place))) fields.push("active");
+  else if (closing && (await awaitedAt(db, place.id))) fields.push("active", "awaited");
   const reopened = change.active === true && !place.active;
   if (reopened && (place.kind === "kit" || (await parentFor(db, place.parentId ?? "", place.kind)) === null)) {
     fields.push("active");
+  }
+  const addressed = change.deliveryAddress !== undefined && change.deliveryAddress !== place.deliveryAddress;
+  const storeless = place.kind === "warehouse" || place.kind === "kit";
+  if (addressed && (storeless || (change.deliveryAddress === null && (await awaitedAt(db, place.id))))) {
+    fields.push("delivery_address");
   }
   return fields;
 }
@@ -240,7 +266,10 @@ async function mayClose(db: D1Database, place: StockPlace): Promise<boolean> {
   return busy === null;
 }
 
-/** A place renamed, moved under another, or closed or opened again; a kit only moved. */
+/**
+ * A place renamed, moved under another, closed or opened again, or a hub's or a stockroom's delivery address set; a kit
+ * only moved. A place an order still waits to be delivered to keeps its address and stays open.
+ */
 export async function changePlace(
   db: D1Database,
   id: Place,
@@ -254,19 +283,51 @@ export async function changePlace(
   const name = change.name ?? (place.kind === "kit" ? null : place.name);
   const parentId = change.parentId ?? place.parentId;
   const active = place.kind === "kit" ? 1 : Number(change.active ?? place.active);
-  await db.batch([
-    db
-      .prepare("UPDATE stock_places SET name = ?2, parent_id = ?3, active = ?4 WHERE id = ?1")
-      .bind(id, name, parentId, active),
-    auditStatement(
-      db,
-      entry("stock.place_change", id, written, {
-        renamed: name !== null && name !== place.name,
-        parent_id: parentId,
-        active,
-      }),
-      written.now,
-    ),
-  ]);
+  const address = change.deliveryAddress === undefined ? place.deliveryAddress : change.deliveryAddress;
+  const closing = active === 0 && place.active;
+  const emptying = address === null && place.deliveryAddress !== null;
+  const audit = auditStatement(
+    db,
+    entry("stock.place_change", id, written, {
+      renamed: name !== null && name !== place.name,
+      parent_id: parentId,
+      active,
+      addressed: address !== place.deliveryAddress,
+    }),
+    written.now,
+  );
+  try {
+    await db.batch([placeWrite(db, { id, name, parentId, active, address }, closing || emptying), audit]);
+  } catch (error) {
+    // An order was drafted to the place after `awaitedAt` read it: the write left it neither open nor closed, which
+    // fails the batch whole, and nothing is written.
+    if (!failedNotNullOn(error, "stock_places.active")) throw error;
+    return refusal("invalid_request", closing ? ["active", "awaited"] : ["delivery_address"]);
+  }
   return { ok: true, id };
+}
+
+/**
+ * The place's new values. Where it closes or loses its address (`holding`), it holds to no order awaiting it as it is
+ * written, as `awaitedAt` read it: one drafted since leaves `active` unset and fails the batch.
+ */
+function placeWrite(
+  db: D1Database,
+  to: {
+    readonly id: Place;
+    readonly name: string | null;
+    readonly parentId: string | null;
+    readonly active: number;
+    readonly address: string | null;
+  },
+  holding: boolean,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE stock_places SET name = ?2, parent_id = ?3, delivery_address = ?5,
+         active = CASE WHEN ?6 = 1 AND EXISTS (SELECT 1 FROM purchase_orders WHERE delivery_place_id = ?1
+                         AND state IN ('drafted', 'approved', 'sent', 'part_received')) THEN NULL ELSE ?4 END
+       WHERE id = ?1`,
+    )
+    .bind(to.id, to.name, to.parentId, to.active, to.address, Number(holding));
 }

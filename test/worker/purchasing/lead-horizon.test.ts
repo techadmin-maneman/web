@@ -59,6 +59,27 @@ describe("a lead time past the forecast", () => {
     });
   });
 
+  it("reads no item whose price or lead time is still to be filled in", async () => {
+    const at = NOW.toISOString();
+    await env.DB.prepare(
+      `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at)
+       VALUES ('sup-new', 'New', 'IN', 'INR', 30, 90, ?1, ?1)`,
+    )
+      .bind(at)
+      .run();
+    // Unpriced, each would sort first and stand as its item's cheapest; one has no lead time, the other a long one.
+    await env.DB.prepare(
+      `INSERT INTO supplier_items (supplier_id, consumable_code, unit_price, pack_size, minimum_order, lead_time_days,
+         updated_at)
+       VALUES ('sup-new', 'lace', 10, 1, 1, NULL, ?1), ('sup-new', 'tape', NULL, 1, 1, 400, ?1)`,
+    )
+      .bind(at)
+      .run();
+    expect((await plan()).past_horizon).toEqual([
+      expect.objectContaining({ code: "lace", lead_time_days: 70, days_needed: 77 }),
+    ]);
+  });
+
   it("refuses a horizon or a period that would leave one past the forecast, and takes one that reaches past it", async () => {
     // 70 days and a week take eleven weekly periods.
     const short = await post("/api/settings/planning_horizon_periods", { value: 10 });

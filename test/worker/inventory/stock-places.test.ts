@@ -66,6 +66,7 @@ describe("the tree", () => {
       zone: "NCR",
       city: "Gurgaon",
       active: true,
+      delivery_address: null,
     });
 
     await sendAndReceive(40, "central", id);
@@ -129,6 +130,20 @@ describe("the tree", () => {
     expect((await change(id, { active: true })).status).toBe(200);
     expect((await stock()).places.find((place) => place.id === id)?.active).toBe(true);
     expect((await errorOf(await change("central", { active: false }))).fields).toEqual(["active"]);
+  });
+
+  it("gives the warehouse the letterhead's delivery address, which is changed on the letterhead", async () => {
+    const warehouse = async () => (await stock()).places.find((place) => place.id === "central");
+    expect((await warehouse())?.delivery_address).toBeNull();
+    const letterhead = {
+      legal_name: "Mane Man Private Limited",
+      gstin: null,
+      deliver_to: "Warehouse 4, Sector 37\nGurgaon 122001",
+    };
+    expect((await job.opsPost("/api/purchase-orders/letterhead", letterhead)).status).toBe(200);
+    expect((await warehouse())?.delivery_address).toBe("Warehouse 4, Sector 37\nGurgaon 122001");
+    const refused = await change("central", { delivery_address: "Somewhere else, Sector 1" });
+    expect((await errorOf(refused)).fields).toEqual(["delivery_address"]);
   });
 
   it("answers not found for a place nobody added", async () => {

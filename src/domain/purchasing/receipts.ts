@@ -1,13 +1,15 @@
-// Receipts against purchase orders (docs/decisions/0167-receipts-and-landed-cost.md): what arrived at the warehouse of
-// each line, accepted into stock as a delivery is, in its lot and, of a hair system, each piece labelled
+// Receipts against purchase orders (docs/decisions/0167-receipts-and-landed-cost.md): what arrived of each line at the
+// place the order is delivered to, accepted into stock there as a delivery is, in its lot and, of a hair system, each piece labelled
 // (src/domain/inventory/stock.ts), its SKUs counted into stock in their units; what was damaged or failed its check,
 // which never enters stock and is claimed on the supplier (./supplier-claims.ts); and what one cost landed
 // (src/policy/purchasing.ts), kept on the line and on its lot. The order moves on to part received or received.
 
+import { failedNotNullOn } from "../../lib/d1-errors.ts";
 import { MICRO_PER_PAISA, MICRO_PER_RUPEE } from "../../config/currencies.ts";
 import { landedUnitCosts } from "../../policy/purchasing.ts";
 import { auditStatement, type Written } from "../platform/audit.ts";
 import { deliveryStatements } from "../inventory/stock.ts";
+import { isPlaceWithin, type Place, type PlaceKind } from "../inventory/stock-places.ts";
 import { receiptClaimStatements } from "./supplier-claims.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { receiptInBooks, type RECEIPT_IN_BOOKS } from "../books/in-books.ts";
@@ -50,6 +52,9 @@ type OrderLineRow = {
   state: string;
   /** 1 for a hair system, whose pieces are checked against ops' points as they arrive. */
   hair_system: number;
+  /** The place the order is delivered to, as stored on it. */
+  place_id: Place;
+  place_kind: PlaceKind;
 };
 
 /** Whether the order's supplier has had this invoice received already, on any of its orders. */
@@ -90,6 +95,7 @@ async function checkedReceipt(
     readonly supplierInvoice: string | null;
     /** The points ops check a hair system against. */
     readonly checks: readonly string[];
+    readonly within: ReadonlySet<Place> | null;
   },
 ): Promise<
   | {
@@ -103,14 +109,18 @@ async function checkedReceipt(
   const { results: orderLines } = await db
     .prepare(
       `SELECT l.id, l.consumable_code, l.unit_price, l.sku_size, l.quantity - l.received_quantity AS outstanding, o.number,
-         o.currency, o.state, EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = l.consumable_code) AS hair_system
+         o.currency, o.state, EXISTS (SELECT 1 FROM hair_systems h WHERE h.code = l.consumable_code) AS hair_system,
+         p.id AS place_id, p.kind AS place_kind
        FROM po_lines l
-       JOIN purchase_orders o ON o.id = l.po_id WHERE l.po_id = ?1`,
+       JOIN purchase_orders o ON o.id = l.po_id
+       JOIN stock_places p ON p.id = COALESCE(o.delivery_place_id, 'central')
+       WHERE l.po_id = ?1`,
     )
     .bind(receipt.poId)
     .all<OrderLineRow>();
   const order = orderLines[0];
-  if (order === undefined) return refusal("not_found");
+  // Received only by one whose places take in where it is delivered, whatever the request says.
+  if (order === undefined || !isPlaceWithin(receipt.within, order.place_id)) return refusal("not_found");
   if (order.state !== "sent" && order.state !== "part_received") return refusal("order_state");
   const rate = order.currency === "INR" ? MICRO_PER_RUPEE : receipt.rateMicro;
   if (rate === null || rate <= 0) return refusal("invalid_request", ["rate_micro_rupees"]);
@@ -163,8 +173,10 @@ function receiptRow(
 }
 
 /**
- * A receipt against an order sent or part received. Refused, naming the field, for a line not of the order, nothing
- * received at all, or an order in another currency with no rupee rate; or for an order past receiving.
+ * A receipt against an order sent or part received, its stock landing at the place stored on the order. Refused,
+ * naming the field, for a line not of the order, nothing received at all, or an order in another currency with no
+ * rupee rate; for an order past receiving, or moved to another place while this was written; or as not found, for one
+ * delivered to a place outside `within` (null for every place).
  */
 export async function receiveOrder(
   db: D1Database,
@@ -178,6 +190,7 @@ export async function receiveOrder(
     readonly rateMicro: number | null;
     readonly extras: { readonly freight: number; readonly duty: number; readonly clearing: number };
     readonly note: string | null;
+    readonly within: ReadonlySet<Place> | null;
   },
   written: Written,
 ): Promise<{ readonly ok: true; readonly id: string } | Refused> {
@@ -200,7 +213,13 @@ export async function receiveOrder(
       const note = `PO-${String(order.number).padStart(4, "0")}`;
       const delivered = await deliveryStatements(
         db,
-        { code: of.consumable_code, quantity: line.received * of.sku_size, note, lot },
+        {
+          code: of.consumable_code,
+          quantity: line.received * of.sku_size,
+          note,
+          lot,
+          place: { id: order.place_id, kind: order.place_kind },
+        },
         written,
         movementId,
       );
@@ -219,19 +238,22 @@ export async function receiveOrder(
     receivedAudit(db, { poId: receipt.poId, id, lines: receipt.lines.length }, written),
     receiptRow(db, { id, receipt, rate }, written),
     ...lines,
-    // What arrived settles the order: received once every line has all it ordered, part received until then.
+    // What arrived settles the order: received once every line has all it ordered, part received until then. An order
+    // moved to another place since it was read is left with no state, which fails the batch whole.
     db
       .prepare(
         `UPDATE purchase_orders SET change_id = ?3, updated_at = ?2,
-           state = CASE WHEN EXISTS (SELECT 1 FROM po_lines WHERE po_id = ?1 AND received_quantity < quantity)
+           state = CASE WHEN COALESCE(delivery_place_id, 'central') <> ?4 THEN NULL
+             WHEN EXISTS (SELECT 1 FROM po_lines WHERE po_id = ?1 AND received_quantity < quantity)
              THEN 'part_received' ELSE 'received' END
          WHERE id = ?1 AND state IN ('sent', 'part_received')`,
       )
-      .bind(receipt.poId, written.now.toISOString(), crypto.randomUUID()),
+      .bind(receipt.poId, written.now.toISOString(), crypto.randomUUID(), order.place_id),
   ];
   try {
     await db.batch(batch);
   } catch (error) {
+    if (failedNotNullOn(error, "purchase_orders.state")) return refusal("order_state");
     // A second receipt that landed beside this one took what was owed first.
     const field = refusedField(error);
     if (field === null) throw error;

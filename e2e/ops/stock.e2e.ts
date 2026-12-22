@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
 import {
   CLIPPER,
   NO_DEMAND,
@@ -26,10 +26,11 @@ import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
-import { review } from "../../apps/ops/src/content/common.ts";
+import { EDITING, review } from "../../apps/ops/src/content/common.ts";
 import { activity } from "../../apps/ops/src/content/activity.ts";
 
 const WAREHOUSE = "National warehouse";
@@ -453,6 +454,68 @@ test("adds a stockroom under the warehouse, and closes it again", async ({ page 
   expect(await axeViolations(page)).toEqual([]);
 });
 
+const ROOM_ADDRESS = "Unit 4, Sector 44\nGurgaon 122003";
+const addressed = {
+  ...withRoom,
+  places: withRoom.places.map((each) => (each.id === ROOM ? { ...each, delivery_address: ROOM_ADDRESS } : each)),
+} satisfies OpsReply<"/api/stock">;
+
+async function roomRecord(page: Page) {
+  await showView(page, stock.views.names.places);
+  const places = page.getByRole("region", { name: stockPlaces.title });
+  await places.getByRole("button", { name: stockPlaces.open("Gurgaon stockroom") }).click();
+  return page.getByRole("dialog", { name: "Gurgaon stockroom" });
+}
+
+test("gives a stockroom the address its orders are delivered to, a line at a time", async ({ page }) => {
+  const kept = keeping(withRoom);
+  await open(page, { "GET /api/stock": kept.read, [`POST /api/stock/places/${ROOM}`]: kept.to(addressed) });
+  const record = await roomRecord(page);
+  await expect(record).toContainText(stockPlaces.change.notSet);
+  await record.getByRole("button", { name: `${EDITING.change} ${stockPlaces.change.deliveryAddress}` }).click();
+  await record.getByRole("textbox", { name: stockPlaces.change.deliveryAddress }).fill(ROOM_ADDRESS);
+  const sent = posted(page, `/api/stock/places/${ROOM}`);
+  await record.getByRole("button", { name: EDITING.save, exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({ delivery_address: ROOM_ADDRESS });
+  await expect(record).toContainText("Unit 4, Sector 44");
+});
+
+test("keeps a stockroom's address while an order is still to arrive there", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(addressed),
+    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["delivery_address"]),
+  });
+  const record = await roomRecord(page);
+  await record.getByRole("button", { name: `${EDITING.change} ${stockPlaces.change.deliveryAddress}` }).click();
+  await record.getByRole("textbox", { name: stockPlaces.change.deliveryAddress }).fill("");
+  await record.getByRole("button", { name: EDITING.save, exact: true }).click();
+  await expect(record).toContainText(stockPlaces.change.awaited);
+});
+
+test("keeps a stockroom open while an order is still to arrive there", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(addressed),
+    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["active", "awaited"]),
+  });
+  const record = await roomRecord(page);
+  await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
+  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
+  await expect(record).toContainText(stockPlaces.closing.awaited);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("keeps a stockroom open while it still holds stock, and says to empty it", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(addressed),
+    [`POST /api/stock/places/${ROOM}`]: fails(400, "invalid_request", ["active"]),
+  });
+  const record = await roomRecord(page);
+  await record.getByRole("button", { name: stockPlaces.closing.label("Gurgaon stockroom") }).click();
+  await record.getByRole("button", { name: stockPlaces.closing.confirm, exact: true }).click();
+  await expect(record).toContainText(stockPlaces.errors.active);
+  await expect(record).not.toContainText(stockPlaces.closing.awaited);
+});
+
 const SENT = {
   consumable_code: "solvent",
   from: "central",
@@ -484,10 +547,12 @@ test("keeps what is on its way to the page on a narrow screen, where from beneat
 });
 
 test("receives a transfer short, saying what was lost on the way", async ({ page }) => {
+  const kept = keeping(ON_THE_WAY);
+  const receiving = heldBack(kept.to(withRoom));
   await open(page, {
-    "GET /api/stock": json(ON_THE_WAY),
-    "POST /api/stock/transfers/{id}/receive": json(withRoom),
-    "POST /api/stock/transfers/{id}/send-back": json(withRoom),
+    "GET /api/stock": kept.read,
+    "POST /api/stock/transfers/{id}/receive": receiving.reply,
+    "POST /api/stock/transfers/{id}/send-back": kept.to(withRoom),
   });
   const panel = page.getByRole("region", { name: stockTransit.title });
   await expect(panel.getByRole("row").filter({ hasText: "2 bottles" })).toHaveCount(1);
@@ -496,14 +561,72 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
     .getByRole("button", { name: stockTransit.receiveLabel("Solvent", "Gurgaon stockroom") })
     .first()
     .click();
-  const arrived = panel.getByLabel(stock.record.inUnit(stockTransit.arrived, "bottles"));
+  const drawer = page.getByRole("dialog", { name: stockTransit.receiveLabel("Solvent", "Gurgaon stockroom") });
+  await expect(drawer).toContainText(stockTransit.sentFrom("National warehouse"));
+  const arrived = drawer.getByLabel(stock.record.inUnit(stockTransit.arrived, "bottles"));
   await expect(arrived).toHaveValue("2");
   await arrived.fill("1");
-  await expect(panel).toContainText(stockTransit.short("1 bottle"));
+  await expect(drawer).toContainText(stockTransit.short("1 bottle"));
   expect(await axeViolations(page)).toEqual([]);
   const received = posted(page, "/api/stock/transfers/tr-1/receive");
-  await panel.getByRole("button", { name: stockTransit.confirm }).click();
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
   expect((await received).postDataJSON()).toEqual({ received: 100 });
+  await expectSending(drawer);
+  receiving.release();
+  await expect(drawer).toHaveCount(0);
+  // The panel goes with the last transfer, and the words stay.
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByText(stockTransit.received, { exact: true })).toBeVisible();
+});
+
+test("says each transfer is received while others are still on their way, and nothing of one sent back", async ({
+  page,
+}) => {
+  const receiving = changedBy(ON_THE_WAY, { ...ON_THE_WAY, in_transit: ON_THE_WAY.in_transit.slice(1) });
+  await open(page, {
+    "GET /api/stock": receiving.read,
+    "POST /api/stock/transfers/{id}/receive": receiving.write,
+    "POST /api/stock/transfers/{id}/send-back": json(ON_THE_WAY),
+  });
+  const panel = page.getByRole("region", { name: stockTransit.title });
+  const said = page.getByText(stockTransit.received, { exact: true });
+  const back = page.waitForResponse((response) => response.url().endsWith("/api/stock/transfers/tr-1/send-back"));
+  await panel
+    .getByRole("button", { name: stockTransit.sendBackLabel("Solvent", "National warehouse") })
+    .first()
+    .click();
+  await back;
+  await expect(said).toHaveCount(0);
+
+  const receive = stockTransit.receiveLabel("Solvent", "Gurgaon stockroom");
+  await panel.getByRole("button", { name: receive }).first().click();
+  await page.getByRole("dialog", { name: receive }).getByRole("button", { name: stockTransit.confirm }).click();
+  await expect(said).toBeVisible();
+  await expect(panel.getByRole("button", { name: receive })).toHaveCount(1);
+});
+
+test("says in its drawer why a transfer was not received, and closes it once received elsewhere", async ({ page }) => {
+  const elsewhere = changedBy(ON_THE_WAY, withRoom, fails(409, "transfer_settled"));
+  let tries = 0;
+  await open(page, {
+    "GET /api/stock": elsewhere.read,
+    "POST /api/stock/transfers/{id}/receive": (route) => {
+      tries += 1;
+      return tries === 1 ? fails(403, "not_permitted")(route) : elsewhere.write(route);
+    },
+  });
+  const panel = page.getByRole("region", { name: stockTransit.title });
+  const receive = stockTransit.receiveLabel("Solvent", "Gurgaon stockroom");
+  await panel.getByRole("button", { name: receive }).first().click();
+  const drawer = page.getByRole("dialog", { name: receive });
+  await drawer.getByLabel(stockTransit.note).fill("Box dented.");
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  await expect(drawer.getByText(stockTransit.errors.not_permitted, { exact: true })).toBeVisible();
+  await expect(drawer.getByLabel(stockTransit.note)).toHaveValue("Box dented.");
+
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  await expect(page.getByText(stockTransit.errors.transfer_settled)).toBeVisible();
+  for (const gone of [drawer, panel]) await expect(gone).toHaveCount(0);
 });
 
 // Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).

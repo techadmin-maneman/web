@@ -1,7 +1,8 @@
 // Purchase orders, behind Access (docs/decisions/0166-purchase-orders.md).
 //
-// Operations' to keep: drafting and sending with ACT, approving and cancelling with MANAGE. Every write answers the
-// whole of GET's answer, so the screen follows without reading again.
+// Operations' to keep: drafting and sending with ACT, approving and cancelling with MANAGE, and changing where an
+// approved order is delivered with MANAGE too. The list keeps to orders delivered to the caller's places. Every write
+// answers the whole of GET's answer, so the screen follows without reading again.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -12,9 +13,21 @@ import {
   cancelOrder,
   draftOrder,
   markSent,
+  moveDelivery,
+  purchaseOrder,
   purchaseOrders,
   type CustomOrderOf,
+  type PurchaseOrder,
 } from "../../domain/purchasing/purchase-orders.ts";
+import {
+  allPlaces,
+  isPlaceWithin,
+  placesWithin,
+  WAREHOUSE,
+  type StockPlace,
+} from "../../domain/inventory/stock-places.ts";
+import { permits, reachOf } from "../../http/staff-access.ts";
+import { need } from "../../policy/route-need.ts";
 import { receiptsOf } from "../../domain/purchasing/receipts.ts";
 import { allSuppliers, type Supplier } from "../../domain/purchasing/suppliers.ts";
 import { poLetterhead, setPoLetterhead } from "../../domain/purchasing/letterhead.ts";
@@ -26,9 +39,17 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { needsSecondApproval, ownApprovalNeedsSecond } from "../../policy/purchasing.ts";
 import { checkedPoints } from "../../domain/purchasing/qc-points.ts";
 import { chargesGst, CIN, GSTIN } from "../../policy/suppliers.ts";
+import { PlaceId } from "../schemas/stock.ts";
 import { ORDERS } from "./purchasing.schemas.ts";
 
 export const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
+/** One supplier's orders or claims alone, as their page lists them. */
+export const SupplierAsked = z
+  .string()
+  .min(1)
+  .max(64)
+  .optional()
+  .openapi({ description: "One supplier's alone, by its id; every supplier's, left out." });
 const ACCESS = errorResponse("access_required");
 const MISSING = errorResponse("not_found: no such order");
 const STATE = errorResponse(
@@ -39,6 +60,7 @@ const listRoute = opsRoute({
   method: "get",
   path: "/api/purchase-orders",
   summary: "Open orders and the latest settled, with the suppliers to order from",
+  request: { query: z.object({ supplier: SupplierAsked }) },
   responses: { 200: ORDERS, 403: ACCESS },
 });
 
@@ -118,6 +140,10 @@ const draftRoute = opsRoute({
               .max(100),
             expected_on: z.iso.date().nullable(),
             note: Note.nullable(),
+            delivery_place_id: PlaceId.default(WAREHOUSE).openapi({
+              description:
+                "The warehouse, or an open hub or stockroom with a delivery address; the warehouse when left out.",
+            }),
           })
           .strict()
           .openapi("PurchaseOrderDraft"),
@@ -127,7 +153,7 @@ const draftRoute = opsRoute({
   responses: {
     200: ORDERS,
     400: errorResponse(
-      "invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, or lines for one named twice",
+      "invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, lines.N.unit_price for one with no price yet, lines for one named twice, or delivery_place_id for a place an order may not be delivered to",
     ),
     403: ACCESS,
   },
@@ -160,6 +186,27 @@ const cancelRoute = opsRoute({
   },
 });
 
+const placeRoute = opsRoute({
+  method: "post",
+  path: "/api/purchase-orders/{id}/place",
+  summary: "Where an order is delivered and received, changed before anything of it arrives",
+  request: {
+    ...orderPath,
+    body: {
+      required: true,
+      ...json(z.object({ delivery_place_id: PlaceId }).strict().openapi("PurchaseOrderPlace")),
+    },
+  },
+  responses: {
+    ...STEP_ANSWERS,
+    400: errorResponse(
+      "invalid_request: fields names delivery_place_id for a place an order may not be delivered to, or an order carrying a custom order",
+    ),
+    403: errorResponse("access_required, or not_permitted: once approved, only Operations MANAGE changes it"),
+    409: errorResponse("order_state: something of it has arrived, or it was cancelled"),
+  },
+});
+
 /** The custom order a purchase order was drafted for, and its client, as the API names them. */
 const customOrderJson = (order: CustomOrderOf) => ({
   id: order.id,
@@ -168,8 +215,8 @@ const customOrderJson = (order: CustomOrderOf) => ({
   person_name: order.personName,
 });
 
-/** A receipt against an order, as the API names it. */
-const receiptJson = (receipt: Awaited<ReturnType<typeof receiptsOf>>[number]) => ({
+/** A receipt against an order, as the API names it; what each landed at only where costs are shown (`costed`). */
+const receiptJson = (receipt: Awaited<ReturnType<typeof receiptsOf>>[number], costed: boolean) => ({
   id: receipt.id,
   received_by: receipt.receivedBy,
   received_at: receipt.receivedAt,
@@ -183,13 +230,40 @@ const receiptJson = (receipt: Awaited<ReturnType<typeof receiptsOf>>[number]) =>
     qc_failed: line.qcFailed,
     lot_code: line.lotCode,
     expires_on: line.expiresOn,
-    landed_unit_paise: line.landedUnitPaise,
+    landed_unit_paise: costed ? line.landedUnitPaise : null,
   })),
 });
 
-export async function ordersAnswer(c: Context<AppEnv>) {
-  const [{ orders, more }, suppliers, consumables, inputs, letterhead] = await Promise.all([
-    purchaseOrders(c.env.DB),
+/** A place an order may name, as the API names it. */
+const placeJson = (place: StockPlace) => ({
+  id: place.id,
+  kind: place.kind,
+  name: place.name,
+  active: place.active,
+  delivery_address: place.deliveryAddress,
+});
+
+/** The places the caller's supply-chain View reaches; null for every place. */
+const viewedPlaces = async (c: Context<AppEnv>) =>
+  placesWithin(c.env.DB, await reachOf(c, { level: "view", area: "supply_chain" }));
+
+/** Every item with our cost; for one who reads only their own places (`theirs`), their orders' items alone, uncosted. */
+function costsShown<Item extends { readonly code: string; readonly sku_cost: number }>(
+  items: readonly Item[],
+  theirs: readonly PurchaseOrder[] | null,
+): (Omit<Item, "sku_cost"> & { sku_cost: number | null })[] {
+  if (theirs === null) return [...items];
+  const ordered = new Set(theirs.flatMap((order) => order.lines.map((line) => line.code)));
+  return items.filter((each) => ordered.has(each.code)).map((each) => ({ ...each, sku_cost: null }));
+}
+
+export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null = null) {
+  const [within, actsAt] = await Promise.all([
+    viewedPlaces(c),
+    reachOf(c, { level: "act", area: "supply_chain" }).then((reached) => placesWithin(c.env.DB, reached)),
+  ]);
+  const [{ orders, more }, suppliers, consumables, inputs, letterhead, places] = await Promise.all([
+    purchaseOrders(c.env.DB, within, supplierId),
     allSuppliers(c.env.DB),
     c.env.DB.prepare(
       `SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size,
@@ -198,7 +272,11 @@ export async function ordersAnswer(c: Context<AppEnv>) {
     ).all<{ code: string; name: string; unit: string; sku: string; sku_size: number; sku_cost: number }>(),
     opsInputs(c),
     poLetterhead(c.env.DB),
+    allPlaces(c.env.DB),
   ]);
+  // One who sees only their own places sees the suppliers of their orders, and drafts none.
+  const ordered = new Set(orders.map((order) => order.supplierId));
+  const shownSuppliers = within === null ? suppliers : suppliers.filter((supplier) => ordered.has(supplier.id));
   const above = inputs.poSecondApprovalAboveRupees;
   const receipts = await receiptsOf(
     c.env.DB,
@@ -213,6 +291,7 @@ export async function ordersAnswer(c: Context<AppEnv>) {
       state: order.state,
       expected_on: order.expectedOn,
       note: order.note,
+      delivery_place_id: order.deliveryPlaceId,
       gst: order.gst,
       total: order.total,
       lines: order.lines.map((line) => ({
@@ -236,11 +315,15 @@ export async function ordersAnswer(c: Context<AppEnv>) {
         needsSecondApproval(order, above, inputs.poRupeesToOne) ||
         (order.state === "drafted" && ownApprovalNeedsSecond(order, order.approvedBy, inputs.poOwnApproval)),
       custom_order: order.customOrder === null ? null : customOrderJson(order.customOrder),
-      receipts: receipts.filter((receipt) => receipt.poId === order.id).map(receiptJson),
+      receipts: receipts.filter((each) => each.poId === order.id).map((each) => receiptJson(each, within === null)),
     })),
     more,
-    suppliers: suppliers.map(supplierJson),
-    consumables: consumables.results,
+    suppliers: shownSuppliers.map((supplier) =>
+      within === null ? supplierJson(supplier) : { ...supplierJson(supplier), items: [] },
+    ),
+    consumables: costsShown(consumables.results, within === null ? null : orders),
+    delivery_places: places.filter((place) => place.kind !== "kit" && isPlaceWithin(within, place.id)).map(placeJson),
+    acts_at: actsAt === null ? null : [...actsAt],
     second_approval_above_rupees: above,
     receipt_checks: await checkedPoints(c.env.DB),
     letterhead:
@@ -264,7 +347,7 @@ export async function after(c: Context<AppEnv>, changed: Awaited<ReturnType<type
 }
 
 export function registerOpsPurchasing(app: App): void {
-  app.openapi(listRoute, async (c) => c.json(await ordersAnswer(c), 200));
+  app.openapi(listRoute, async (c) => c.json(await ordersAnswer(c, c.req.valid("query").supplier ?? null), 200));
 
   app.openapi(letterheadRoute, async (c) => {
     const body = c.req.valid("json");
@@ -286,6 +369,7 @@ export function registerOpsPurchasing(app: App): void {
       lines: body.lines.map((line) => ({ code: line.consumable_code, quantity: line.quantity })),
       expectedOn: body.expected_on,
       note: body.note,
+      deliveryPlaceId: body.delivery_place_id,
     };
     const drafted = await draftOrder(c.env.DB, draft, written(c));
     if (!drafted.ok) return refuse(c, "invalid_request", drafted.fields);
@@ -301,6 +385,19 @@ export function registerOpsPurchasing(app: App): void {
   app.openapi(stepRoute("send", "An approved order marked sent"), async (c) =>
     after(c, await markSent(c.env.DB, c.req.valid("param").id, written(c))),
   );
+
+  app.openapi(placeRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const order = await purchaseOrder(c.env.DB, id);
+    if (order === null) return refuse(c, "not_found");
+    // Once approved, only one who may approve it moves it; the write holds to the state this was asked in.
+    const afterApproval = order.state !== "drafted";
+    if (afterApproval && !(await permits(c, need("supply_chain", "manage")))) return refuse(c, "not_permitted");
+    const move = { id, placeId: c.req.valid("json").delivery_place_id, afterApproval };
+    const moved = await moveDelivery(c.env.DB, move, written(c));
+    if (moved.ok) return c.json(await ordersAnswer(c), 200);
+    return moved.code === "invalid_request" ? refuse(c, moved.code, moved.fields) : refuse(c, moved.code);
+  });
 
   app.openapi(cancelRoute, async (c) =>
     after(c, await cancelOrder(c.env.DB, c.req.valid("param").id, c.req.valid("json").reason, written(c))),

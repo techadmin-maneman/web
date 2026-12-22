@@ -10,6 +10,9 @@ export const STOCK_VIEW_NAMES = {
   places: "Places",
 } as const;
 
+/** A supplier's page, its tabs' names (../route.ts SUPPLIER_TABS). */
+export const supplierTabNames = { items: "Items", orders: "Orders", claims: "Claims" } as const;
+
 /** The five departments, as the navigation heads its sections and the Staff page names a grant. */
 export const DEPARTMENT_NAMES = {
   operations: "Operations",

@@ -13,6 +13,8 @@ export type SupplierItem = Sent<paths["/api/suppliers/{id}/items"]["post"]>;
 export const suppliersApi = {
   addSupplier: (body: SupplierFields) => client.post("/api/suppliers", { body }),
   changeSupplier: (id: string, body: SupplierFields) => client.post("/api/suppliers/{id}", { path: { id }, body }),
+  addSupplierItems: (id: string, codes: readonly string[]) =>
+    client.post("/api/suppliers/{id}/items/add", { path: { id }, body: { consumable_codes: [...codes] } }),
   removeSupplierItem: (id: string, code: string) =>
     client.post("/api/suppliers/{id}/items/{code}/remove", { path: { id, code } }),
   setSupplierItem: (id: string, body: SupplierItem) => client.post("/api/suppliers/{id}/items", { path: { id }, body }),

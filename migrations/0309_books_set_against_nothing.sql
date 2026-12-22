@@ -1,4 +1,4 @@
--- Migration number: 0307
+-- Migration number: 0309
 -- What the Ledger says of a payment Books could not finish (docs/decisions/0428-where-books-stands-and-why.md): a
 -- refund Books refused, in its words, and a payment left with nothing to be set against.
 -- backfill: under 100 payments on either database, one write each. A refused refund is asked again within the hour.

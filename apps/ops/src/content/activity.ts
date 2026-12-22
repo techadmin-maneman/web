@@ -212,6 +212,7 @@ const ACTIONS: Readonly<Record<ActivityAction, string>> = {
   "purchase_order.cancel": "Purchase order cancelled",
   "purchase_order.receive": "Purchase order received",
   "purchase_order.close": "Purchase order closed short",
+  "purchase_order.deliver_to": "Purchase order delivery place changed",
   "supplier_claim.send": "Supplier claim sent",
   "supplier_claim.withdraw": "Supplier claim withdrawn",
   "supplier_claim.decide": "Supplier claim settled",
