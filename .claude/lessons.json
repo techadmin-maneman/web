@@ -3895,6 +3895,35 @@
    "added": "2026-12-22",
    "ref": "e2e/ops/supplier-claims.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M382",
+   "class": "a drawer that says less than its row",
+   "triggers": [
+    "ui",
+    "form",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a record opened from its table row in a drawer says every fact the row says, the second lines included (a patch's code, the checks it failed), and labels its note and photo; row and drawer draw them with one part, and the test opens a record that has each fact",
+   "source": "FAIL review round 4, PR 17",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/supplier-claims.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M383",
+   "class": "a moved-on test whose page never changes",
+   "triggers": [
+    "tests",
+    "async"
+   ],
+   "check": "automated",
+   "text": "an e2e test of a write refused because the record has moved on answers it with changedBy(before, after, fails(409, ...)), so the read after it gives the changed record, and asserts what the page then shows (the row's new state, the drawer or panel gone); a fixed read passes on a page that never happens",
+   "source": "FAIL review round 4, PR 17",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/stock.e2e.ts",
+   "automate": "test"
   }
  ]
 }

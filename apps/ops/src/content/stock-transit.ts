@@ -19,6 +19,7 @@ export const stockTransit = {
   arrived: "Arrived",
   note: "Note (optional)",
   confirm: "Record",
+  received: "Received.",
   short: (lost: string) => keptWhole(`${lost} lost on the way.`),
   errors: {
     received: "More arrived than was sent. Check the figure.",

@@ -300,6 +300,57 @@ test("names what a hair system's pieces failed on a claim for its failed check",
   await expect(row).toContainText("Colour against the ring, Hair density");
 });
 
+test("says all a claim's row says in its drawer, with its note and photo, and leaves a settled one nothing to fill in", async ({
+  page,
+}) => {
+  const patch = { ...CLAIM, name: PIECE.name, quantity: 1, reason: "warranty" as const, piece_code: PIECE.piece_code };
+  const failed = {
+    ...CLAIM,
+    id: "cl-2",
+    number: 2,
+    name: PIECE.name,
+    reason: "qc_failed" as const,
+    failed_points: ["Colour against the ring", "Hair density"],
+    state: "sent" as const,
+    note: "Two pieces a shade lighter than the ring.",
+    photo_id: PHOTO_ID,
+  };
+  const credited = {
+    ...failed,
+    id: "cl-3",
+    number: 3,
+    state: "accepted" as const,
+    outcome: "credit" as const,
+    credit_amount: 500,
+  };
+  await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [patch, failed, credited] }) });
+  const openClaim = async (number: number) => {
+    await page.getByRole("button", { name: copy.claims.open(copy.claims.number(number)) }).click();
+    return claimDrawer(page, number);
+  };
+  const ofPatch = await openClaim(1);
+  for (const fact of [PIECE.name, PIECE.piece_code, copy.claims.reasons.warranty]) {
+    await expect(ofPatch).toContainText(fact);
+  }
+  await ofPatch.getByRole("button", { name: DISMISS.cancel }).click();
+
+  const ofFailed = await openClaim(2);
+  await expect(ofFailed).toContainText("Colour against the ring, Hair density");
+  await expect(ofFailed.getByText(copy.claims.noted, { exact: true })).toBeVisible();
+  await expect(ofFailed.getByText(failed.note, { exact: true })).toBeVisible();
+  await expect(ofFailed.getByRole("link", { name: copy.photo.view })).toHaveAttribute(
+    "href",
+    `/api/stock-photos/${PHOTO_ID}`,
+  );
+  expect(await axeViolations(page)).toEqual([]);
+  await ofFailed.getByRole("button", { name: DISMISS.cancel }).click();
+
+  const settled = await openClaim(3);
+  await expect(settled).toContainText(copy.claims.outcomes.credit);
+  await expect(settled.getByText(credited.note, { exact: true })).toBeVisible();
+  await expect(settled.locator("input, select, textarea")).toHaveCount(0);
+});
+
 test("keeps the returned hair patches and the suppliers' scores to the page on a narrow laptop", async ({ page }) => {
   await open(page);
   const tableOf = (title: string) => page.getByRole("region", { name: title, exact: true }).getByRole("table");

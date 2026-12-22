@@ -573,6 +573,35 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
   await expectSending(drawer);
   receiving.release();
   await expect(drawer).toHaveCount(0);
+  // The panel goes with the last transfer, and the words stay.
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByText(stockTransit.received, { exact: true })).toBeVisible();
+});
+
+test("says each transfer is received while others are still on their way, and nothing of one sent back", async ({
+  page,
+}) => {
+  const oneLeft = { ...ON_THE_WAY, in_transit: ON_THE_WAY.in_transit.slice(1) };
+  await open(page, {
+    "GET /api/stock": json(ON_THE_WAY),
+    "POST /api/stock/transfers/{id}/receive": json(oneLeft),
+    "POST /api/stock/transfers/{id}/send-back": json(ON_THE_WAY),
+  });
+  const panel = page.getByRole("region", { name: stockTransit.title });
+  const said = page.getByText(stockTransit.received, { exact: true });
+  const back = page.waitForResponse((response) => response.url().endsWith("/api/stock/transfers/tr-1/send-back"));
+  await panel
+    .getByRole("button", { name: stockTransit.sendBackLabel("Solvent", "National warehouse") })
+    .first()
+    .click();
+  await back;
+  await expect(said).toHaveCount(0);
+
+  const receive = stockTransit.receiveLabel("Solvent", "Gurgaon stockroom");
+  await panel.getByRole("button", { name: receive }).first().click();
+  await page.getByRole("dialog", { name: receive }).getByRole("button", { name: stockTransit.confirm }).click();
+  await expect(said).toBeVisible();
+  await expect(panel.getByRole("button", { name: receive })).toHaveCount(1);
 });
 
 test("says in its drawer why a transfer was not received, and closes it once received elsewhere", async ({ page }) => {

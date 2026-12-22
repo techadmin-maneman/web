@@ -270,6 +270,8 @@ export const purchasing = {
       keptWhole(piece === null ? `${name} × ${String(quantity)}` : name),
     from: (order: string) => keptWhole(`From ${order}`),
     note: "Note (optional)",
+    /** The note a claim already carries, read in its drawer. */
+    noted: "Note",
     send: "Mark sent",
     withdraw: "Withdraw",
     why: "Reason for withdrawing",
@@ -333,7 +335,8 @@ export const purchasing = {
     alt: "The photo",
     remove: "Remove photo",
     storing: "Storing the photo…",
-    view: "Photo",
+    photo: "Photo",
+    view: "View photo",
   },
   errors: ERRORS,
 };

@@ -97,6 +97,30 @@ function columnsFor(supplierOf: (id: string) => string): readonly Column<Claim>[
   ];
 }
 
+/** What a claim is for, a hair patch's code beneath it: the same in the table and the claim's drawer. */
+function ItemClaimed({ claim }: { claim: Claim }) {
+  return (
+    <>
+      {copy.claims.item(claim.name, claim.quantity, claim.piece_code)}
+      {claim.piece_code !== null && (
+        <CellDetail>
+          <WholeWords text={claim.piece_code} />
+        </CellDetail>
+      )}
+    </>
+  );
+}
+
+/** Why it is claimed, the checks its pieces failed beneath. */
+function ReasonClaimed({ claim }: { claim: Claim }) {
+  return (
+    <>
+      {copy.claims.reasons[claim.reason]}
+      {failedOn(claim) !== "" && <CellDetail>{failedOn(claim)}</CellDetail>}
+    </>
+  );
+}
+
 function ClaimRow(props: { claim: Claim; supplier: string; onOpen: (id: string) => void }) {
   const { claim } = props;
   return (
@@ -117,16 +141,10 @@ function ClaimRow(props: { claim: Claim; supplier: string; onOpen: (id: string) 
       </RowHead>
       <td>{props.supplier}</td>
       <td>
-        {copy.claims.item(claim.name, claim.quantity, claim.piece_code)}
-        {claim.piece_code !== null && (
-          <CellDetail>
-            <WholeWords text={claim.piece_code} />
-          </CellDetail>
-        )}
+        <ItemClaimed claim={claim} />
       </td>
       <td>
-        {copy.claims.reasons[claim.reason]}
-        {failedOn(claim) !== "" && <CellDetail>{failedOn(claim)}</CellDetail>}
+        <ReasonClaimed claim={claim} />
       </td>
       <td>
         {standingOf(claim)}
@@ -261,19 +279,22 @@ function ClaimDrawer(props: {
       onClose={props.onClose}
     >
       <div className={form.record}>
-        <ReadRow label={item} value={copy.claims.item(claim.name, claim.quantity, claim.piece_code)} />
-        <ReadRow label={reason} value={copy.claims.reasons[claim.reason]} />
+        <ReadRow label={item} value={<ItemClaimed claim={claim} />} />
+        <ReadRow label={reason} value={<ReasonClaimed claim={claim} />} />
         <ReadRow label={status} value={standingOf(claim)} />
         <ReadRow label={value} value={inCurrency(worthOf(claim), claim.currency)} />
+        {claim.note !== null && <ReadRow label={copy.claims.noted} value={claim.note} />}
+        {claim.photo_id !== null && (
+          <ReadRow
+            label={copy.photo.photo}
+            value={
+              <TextLink href={`/api/stock-photos/${claim.photo_id}`} newTab>
+                {copy.photo.view}
+              </TextLink>
+            }
+          />
+        )}
       </div>
-      {claim.note !== null && <Note>{claim.note}</Note>}
-      {claim.photo_id !== null && (
-        <Note>
-          <TextLink href={`/api/stock-photos/${claim.photo_id}`} newTab>
-            {copy.photo.view}
-          </TextLink>
-        </Note>
-      )}
       <ClaimSteps claim={claim} onDone={props.onDone} onClose={props.onClose} />
     </FormDrawer>
   );

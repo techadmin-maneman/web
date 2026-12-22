@@ -189,7 +189,13 @@ function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () =>
   );
 }
 
-export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stock: Stock) => void }) {
+export function InTransit(props: {
+  stock: Stock;
+  onChanged: (stock: Stock) => void;
+  /** Said by the screen: this panel goes with the last transfer received. */
+  onSaid: (words: string) => void;
+}) {
+  const { stock, onChanged } = props;
   const [receiving, setReceiving] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const transfer = stock.in_transit.find((each) => each.id === receiving);
@@ -259,7 +265,9 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
             transfer={transfer}
             onDone={(next) => {
               close();
-              if (next !== null) onChanged(next);
+              if (next === null) return;
+              onChanged(next);
+              props.onSaid(copy.received);
             }}
           />
         </FormDrawer>
