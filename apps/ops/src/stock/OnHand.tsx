@@ -18,7 +18,7 @@ import form from "@maneman/ui/forms.module.css";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { addDays, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
-import { dotsKept, dottedWhole, keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import type { Stock } from "../api.ts";
 import { shell } from "../content/shell.ts";
@@ -64,9 +64,13 @@ export function OnHandSwitch(props: {
   );
 }
 
-/** As the table narrows, when it was last counted goes beneath a row's name, then what is on its way beneath what is held. */
+/**
+ * As the table narrows, when it was last counted goes beneath a row's name, then what is on its way beneath what is
+ * held, then when that soonest expires.
+ */
 const COUNTED = "first";
 const COMING = "second";
+const EXPIRES = "third";
 
 /** The most pressing first: any below zero, then by how many are out, then low. */
 const pressing = (group: Group): number => needsOf(group.kept).reduce((sum, count) => sum * 1000 + count, 0);
@@ -153,7 +157,12 @@ function columnsOf(view: View): readonly Column<Group>[] {
       givesWay: COMING,
     },
     { label: copy.columns.status, sort: pressing, className: styles.status },
-    { label: copy.columns.expires, sort: (group) => soonest(group) ?? "9999", className: styles.expires },
+    {
+      label: copy.columns.expires,
+      sort: (group) => soonest(group) ?? "9999",
+      className: styles.expires,
+      givesWay: EXPIRES,
+    },
     {
       label: copy.columns.counted,
       ...(byItem ? {} : { sort: (group: Group) => lastCounted(group) ?? "" }),
@@ -217,9 +226,28 @@ function Status({ kept: { item, state, enough, level } }: { readonly kept: Kept 
   );
 }
 
-/** What is on its way, in its column, or once that has given way beneath what is held. */
-const ComingBeneath = ({ coming }: { readonly coming: string | null }) =>
-  coming === null ? null : <CellDetail once={COMING}>{copy.phone.onItsWay(coming)}</CellDetail>;
+/** The day the soonest lot expires, or expired, in a line of a row's detail. */
+function expiryLine(stock: Stock, on: string | null): string | null {
+  if (on === null) return null;
+  return copy.phone[on < stock.today ? "expired" : "expires"](listDate(on, Number(stock.today.slice(0, 4))));
+}
+
+interface BeneathHeldProps {
+  readonly stock: Stock;
+  readonly coming: string | null;
+  readonly expires: string | null;
+}
+
+/** What is on its way and when what is held soonest expires, once their own columns have given way. */
+function BeneathHeld({ stock, coming, expires }: BeneathHeldProps) {
+  const expiry = expiryLine(stock, expires);
+  return (
+    <>
+      {coming !== null && <CellDetail once={COMING}>{copy.phone.onItsWay(coming)}</CellDetail>}
+      {expiry !== null && <CellDetail once={EXPIRES}>{expiry}</CellDetail>}
+    </>
+  );
+}
 
 function KeptRow({ view, kept }: { readonly view: View; readonly kept: Kept }) {
   const { stock, costs } = view;
@@ -240,13 +268,13 @@ function KeptRow({ view, kept }: { readonly view: View; readonly kept: Kept }) {
           <td className={FIGURE}>
             {copy.held(kept.quantity, kept.item)}
             {kept.reserved > 0 && <CellDetail>{copy.reserved(kept.reserved)}</CellDetail>}
-            <ComingBeneath coming={coming} />
+            <BeneathHeld stock={stock} coming={coming} expires={kept.expires} />
           </td>
           <td className={classes(FIGURE, givesWay(COMING))}>{coming ?? <NoValue />}</td>
           <td>
             <Status kept={kept} />
           </td>
-          <td>
+          <td className={givesWay(EXPIRES)}>
             <Expires stock={stock} on={kept.expires} />
           </td>
           <td className={givesWay(COUNTED)}>{counted ?? copy.neverCounted}</td>
@@ -292,11 +320,11 @@ function DeskTable({ view, table, opened }: Drawn) {
                 <>
                   <td className={FIGURE}>
                     {heldIn(view, group)}
-                    <ComingBeneath coming={coming} />
+                    <BeneathHeld stock={stock} coming={coming} expires={soonest(group)} />
                   </td>
                   <td className={classes(FIGURE, givesWay(COMING))}>{coming ?? <NoValue />}</td>
                   <td>{standing(group)}</td>
-                  <td>
+                  <td className={givesWay(EXPIRES)}>
                     <Expires stock={stock} on={soonest(group)} />
                   </td>
                   <td className={givesWay(COUNTED)}>
@@ -330,17 +358,18 @@ function KeptListRow({ view, kept }: { readonly view: View; readonly kept: Kept 
   const { item, state, level, expires } = kept;
   const { stock } = view;
   const held = copy.held(kept.quantity, item);
-  const day = expires === null ? null : listDate(expires, Number(stock.today.slice(0, 4)));
   const coming = comingAt(kept);
   return (
     <ListRow
       title={nameOf(view, kept)}
-      meta={dottedWhole(
-        state === null ? null : held,
-        kept.reserved > 0 ? copy.reserved(kept.reserved) : null,
-        level === null ? null : copy.reorderAt(copy.held(level, item)),
-        day === null ? null : copy.phone[(expires ?? "") < stock.today ? "expired" : "expires"](day),
-        coming === null ? null : copy.phone.onItsWay(coming),
+      meta={keptWhole(
+        dotted(
+          state === null ? null : held,
+          kept.reserved > 0 ? copy.reserved(kept.reserved) : null,
+          level === null ? null : copy.reorderAt(copy.held(level, item)),
+          expiryLine(stock, expires),
+          coming === null ? null : copy.phone.onItsWay(coming),
+        ),
       )}
       end={state?.word ?? held}
       endTone={endToneOf(state)}
@@ -361,11 +390,13 @@ function PhoneList({ view, table, opened }: Drawn) {
               key={group.key}
               {...opened(group.key)}
               title={groupName(view, group)}
-              meta={dottedWhole(
-                heldIn(view, group),
-                coming === null ? null : copy.phone.onItsWay(coming),
-                standing(group) || null,
-                costs !== null && typeof costs === "object" ? roundRupees(valueOf(group.kept, costs.at)) : null,
+              meta={keptWhole(
+                dotted(
+                  heldIn(view, group),
+                  coming === null ? null : copy.phone.onItsWay(coming),
+                  standing(group) || null,
+                  costs !== null && typeof costs === "object" ? roundRupees(valueOf(group.kept, costs.at)) : null,
+                ),
               )}
               label={groupName(view, group)}
               {...(needsOf(group.kept)[0] === 0 ? {} : BELOW)}

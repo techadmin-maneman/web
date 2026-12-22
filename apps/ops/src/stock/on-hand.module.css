@@ -1,6 +1,6 @@
 /* On hand's columns, the same whichever rows are open and in both views (Table's `fixed`). */
 .name {
-  width: 26%;
+  width: 28%;
 }
 
 .held {
@@ -12,7 +12,7 @@
 }
 
 .status {
-  width: 16%;
+  width: 15%;
 }
 
 .expires {
@@ -24,7 +24,7 @@
 }
 
 .value {
-  width: 12%;
+  width: 11%;
 }
 
 @container table (width < 69rem) {
@@ -75,23 +75,42 @@
 /* What is on its way is beneath what is held from here. */
 @container table (width < 50rem) {
   .name {
-    width: 27%;
+    width: 22%;
   }
 
   .held {
+    width: 22%;
+  }
+
+  .status {
+    width: 18%;
+  }
+
+  .expires {
+    width: 18%;
+  }
+
+  .value {
     width: 20%;
+  }
+}
+
+/* When it soonest expires is beneath what is held from here. */
+@container table (width < 40rem) {
+  .name {
+    width: 28%;
+  }
+
+  .held {
+    width: 26%;
   }
 
   .status {
     width: 21%;
   }
 
-  .expires {
-    width: 16%;
-  }
-
   .value {
-    width: 16%;
+    width: 25%;
   }
 }
 
