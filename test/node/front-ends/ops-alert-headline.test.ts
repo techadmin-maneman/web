@@ -57,6 +57,20 @@ describe("an alert's headline", () => {
     for (const each of words) expect(each).toContain(`Use the visit's reference, ${visit}.`);
   });
 
+  it("reads whole for a custom order its fit's invoice was sent, or drafted, without", () => {
+    const { books_order_left_off, invoice_draft } = ALERT_WORDS;
+    const uuid = "6a000000-0000-4000-8000-000000000008";
+    const long = "9000000000000412345";
+    expect(headlineOf(books_order_left_off({ payment: uuid, order: "CU-0042", invoice: long, books: long }))).toBe(
+      "Invoice custom order CU-0042 in Books by hand, and set its payment against it: its fit's invoice was sent without it.",
+    );
+    const draft = { invoice: `INV-000412 (${long})`, visit: uuid, total: 3_000_000, soldFor: 6_500_000 };
+    expect(headlineOf(invoice_draft({ ...draft, held: "price_differs", orders: ["CU-0042"] }))).toBe(
+      "Correct invoice INV-000412 in Books to Rs. 65,000, what the visit was sold for with custom order CU-0042: " +
+        "it totals Rs. 30,000, so it is held as a draft until it matches.",
+    );
+  });
+
   it("reads past the stop of Rs. before an amount, and leaves out a code's own name", () => {
     expect(
       headlineOf("Correct invoice INV-000092 in Books to Rs. 2,200: it was raised at Rs. 2,000. Then send it."),

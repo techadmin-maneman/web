@@ -7,6 +7,7 @@ import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { keptCharge, refundedInPartWithNothingKept } from "./kept-charges.ts";
+import { invoicedVisit } from "./payment-invoice.ts";
 
 /**
  * Where Books stands with a payment: all done, as an advance on a fit is once recorded
@@ -64,7 +65,6 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly refunded_whole: number;
   readonly by_hand: number;
   readonly kept: number;
-  readonly custom_order: number;
   /** A payment of an advance's link beside the one that paid it, which no invoice takes. */
   readonly paid_again: number;
   readonly invoiced: number;
@@ -88,10 +88,8 @@ const personOf = (row: { person_id: string | null; person_name: string | null; e
 /** Why a payment Books has recorded is not set against an invoice yet. */
 function unappliedOf(row: PaymentRow): InBooks {
   if (row.by_hand === 1) return "by_hand";
-  // The sync never sets a custom order's payment against an invoice (src/domain/books/books-sync-payments.ts).
-  if (row.custom_order === 1) return "not_applied";
-  // An advance is the client's own money in Books until its fit is invoiced, so nothing is waited for.
-  if (row.kind === "advance") return row.paid_again === 1 ? "not_applied" : "applied";
+  // An advance is the client's own money in Books until its fit is invoiced, so nothing is waited for before that.
+  if (row.kind === "advance" && row.invoiced === 0) return row.paid_again === 1 ? "not_applied" : "applied";
   return row.invoiced === 1 || row.kept === 1 ? "next_sync" : "invoice";
 }
 
@@ -134,9 +132,9 @@ export async function ledgerPayments(
          ${refundedInPartWithNothingKept} AS by_hand, ${keptCharge} AS kept,
          p.kind = 'advance' AND NOT EXISTS (SELECT 1 FROM advance_links al
            WHERE al.id = p.advance_link_id AND al.razorpay_payment_id = p.razorpay_payment_id) AS paid_again,
-         ${paysForCustomOrder} AS custom_order, f.books_invoice_id IS NOT NULL AS invoiced
+         f.books_invoice_id IS NOT NULL AS invoiced
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
-         LEFT JOIN appointments f ON f.id = p.appointment_id
+         LEFT JOIN appointments f ON f.id = ${invoicedVisit}
        WHERE p.created_at >= ?1 AND p.created_at < ?2 AND ${withinReach("payment", "p", "?3")}
        ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?4`,
     )

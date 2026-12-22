@@ -51,13 +51,16 @@ it time on the day or put it on an invoice, and building each extra on its own w
    its price less a percent code's share, or under a capped one what the visit cost with it less what it would have cost
    without it; added at the visit, as its link asked. The visit's line is its own payment less
    the add-ons booked with it; an add-on's own link's payment is its line's (`src/domain/books/books-sold.ts`).
+   A custom order fitted at the visit is a line after them, as goods (ADR 0428).
    An add-on booked and paid with the visit, then taken off, gives its part of the visit's payment back, and that
    payment, refunded in part with nothing kept, is set against its invoice by hand: the Payments ledger says Settle by
    hand (ADR 0428).
 
 ## Consequences
 
-- A discount code and a free visit cover add-ons as they cover the visit.
+- A discount code and a free visit cover add-ons as they cover the visit. A percent code's limit is one for the visit
+  and the add-ons together, those added at the visit too: at 10%, at most Rs. 250, a visit of Rs. 2,000 takes Rs. 200
+  and an add-on of Rs. 800 added at it the Rs. 50 left.
 - Technician pay does not change.
 - A new add-on needs no new table, route, screen or wording: it is a row ops add in Settings.
 - `appointment_id` stays unique, and blank on an add-on's link, so the Worker before the release that rebuilds

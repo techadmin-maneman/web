@@ -108,7 +108,7 @@ async function recorded(
   await aPayment({ person_id: client, appointment_id: visit, reference, books_payment_id: `bp-${reference}`, ...row });
 }
 
-/** A custom order paid in Books' view, its piece fitted on a visit (invoiced or not), or not fitted yet. */
+/** A custom order paid in Books' view, its piece fitted on a visit (its invoice carrying it, or none), or not yet. */
 async function customOrderPaid(reference: string, fitted: { invoice: string | null } | null) {
   const client = crypto.randomUUID();
   await aPerson({ id: client, name: `Client ${reference}`, books_customer_id: `cust-${reference}` });
@@ -119,6 +119,8 @@ async function customOrderPaid(reference: string, fitted: { invoice: string | nu
   const visit = crypto.randomUUID();
   await aVisit({ id: visit, person_id: client, books_invoice_id: fitted.invoice });
   await aFittedPiece(order.id ?? "", visit);
+  if (fitted.invoice === null) return;
+  await env.DB.prepare("UPDATE custom_orders SET invoiced_fit_id = ?1 WHERE id = ?2").bind(visit, order.id).run();
 }
 
 const booksOf = async (reference: string) => {
@@ -135,13 +137,13 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-12")).toEqual({ kind: "visit", books: "next_sync", said: null });
   });
 
-  it("is a custom order's, recorded and never set against an invoice, fitted and invoiced or not", async () => {
+  it("is a custom order's, waiting for its fit's invoice, then for the next sync", async () => {
     await customOrderPaid("MM-R-21", null);
     await customOrderPaid("MM-R-22", { invoice: null });
     await customOrderPaid("MM-R-23", { invoice: "inv-23" });
-    expect(await booksOf("MM-R-21")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
-    expect(await booksOf("MM-R-22")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
-    expect(await booksOf("MM-R-23")).toEqual({ kind: "custom_order", books: "not_applied", said: null });
+    expect(await booksOf("MM-R-21")).toEqual({ kind: "custom_order", books: "invoice", said: null });
+    expect(await booksOf("MM-R-22")).toEqual({ kind: "custom_order", books: "invoice", said: null });
+    expect(await booksOf("MM-R-23")).toEqual({ kind: "custom_order", books: "next_sync", said: null });
   });
 
   it("has no Books customer once the sync tried to make one and could not; before then, it is the next sync's", async () => {
@@ -254,6 +256,21 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "applied", said: null });
     await now("books_refused = 'Invoice is void.'");
     expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "refused", said: "Invoice is void." });
+  });
+
+  it("is the next sync's with an advance once its fit is invoiced, until Books sets it against that invoice", async () => {
+    const client = crypto.randomUUID();
+    await aPerson({ id: client, name: "Sanjay Kapoor", books_customer_id: "cust-62" });
+    const fit = crypto.randomUUID();
+    await aVisit({ id: fit, person_id: client });
+    await anAdvance({ person_id: client, fit_id: fit }, { reference: "MM-R-62", books_payment_id: "bp-62" });
+    expect(await booksOf("MM-R-62")).toEqual({ kind: "advance", books: "applied", said: null });
+    await env.DB.prepare("UPDATE appointments SET books_invoice_id = 'inv-62' WHERE id = ?1").bind(fit).run();
+    expect(await booksOf("MM-R-62")).toEqual({ kind: "advance", books: "next_sync", said: null });
+    await env.DB.prepare("UPDATE payments SET books_applied_at = ?1 WHERE reference = 'MM-R-62'")
+      .bind(NOW.toISOString())
+      .run();
+    expect(await booksOf("MM-R-62")).toEqual({ kind: "advance", books: "applied", said: null });
   });
 
   it("has no Books customer with an advance once the sync tried to make one and could not; before then, it is the next sync's", async () => {

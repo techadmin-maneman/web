@@ -439,6 +439,8 @@ const HISTORY = [
    SELECT 'sup-' || i, 'hs-' || i, 12000, 1, 1, 21, '${AGO}' FROM n`,
   `INSERT INTO stock_units (id, code, serial, consumable_code, state, appointment_id, labelled_at, moved_at)
    SELECT 'su-' || i, 'MM-HIS-' || printf('%07d', i), i, 'hs-' || i, 'fitted', 'a-' || i, '${AGO}', '${AGO}' FROM n`,
+  `INSERT INTO stock_unit_events (unit_id, at, state, appointment_id, actor)
+   SELECT 'su-' || i, '${AGO}', 'fitted', 'a-' || i, 'ops@localhost' FROM n`,
   `INSERT INTO purchase_orders (id, number, supplier_id, currency, state, drafted_by, drafted_at, updated_at)
    SELECT 'po-' || i, i, 'sup-' || i, 'USD', 'received', 'ops@localhost', '${AGO}', '${AGO}' FROM n`,
   `INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price, received_quantity)

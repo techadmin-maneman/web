@@ -680,6 +680,7 @@ export interface Rows {
     readonly refund_asked_at: string | null;
     readonly payment_checked_at: string | null;
     readonly amount: number;
+    readonly invoiced_fit_id: string | null;
   };
   readonly deletion_requests: {
     readonly id: string;
