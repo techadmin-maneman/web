@@ -4,7 +4,7 @@ import type { VisitType } from "../../config/visit-types.ts";
 import type { ChannelCode } from "../../policy/channels.ts";
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
 import type { ContactOutcome, ContactWay } from "../../policy/leads.ts";
-import type { TaskGroup } from "../../policy/tasks.ts";
+import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
 import type { RefundReason } from "../money/custom-order-refunds.ts";
 
 export const TIMELINE_SIDES = ["client", "staff", "technician", "nobody"] as const;
@@ -61,6 +61,9 @@ export type TimelineLine =
       /** A task written by hand: its words. */
       readonly text: string | null;
       readonly opened_at: string;
+      /** Of one closed: how it left, and why where it was closed by hand; null for one that left before exits. */
+      readonly how: TaskExitHow | null;
+      readonly reason: string | null;
     })
   | (Line & {
       readonly kind: "visit";

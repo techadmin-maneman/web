@@ -14,6 +14,7 @@ import { correctByOps, versionsOf } from "../../domain/clients/hair-profiles.ts"
 import { offeredProducts } from "../../domain/booking/services.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import {
   BasedOnSchema,
@@ -105,15 +106,17 @@ export function registerOpsHairProfile(app: App): void {
     if (staff === null) return refuse(c, "access_required");
     if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
 
-    const written = await correctByOps(c.env.DB, {
-      personId: id,
-      staff: staff.id,
-      fit: fitSent(fit),
-      history,
-      basedOn: based_on,
-      now: deps.now(),
-      audit: { surface: "ops", actor: staff, requestId },
-    });
+    const written = await clearingTasks(c, { person: id, how: "other" }, () =>
+      correctByOps(c.env.DB, {
+        personId: id,
+        staff: staff.id,
+        fit: fitSent(fit),
+        history,
+        basedOn: based_on,
+        now: deps.now(),
+        audit: { surface: "ops", actor: staff, requestId },
+      }),
+    );
     if (written.kind === "invalid") return refuse(c, "invalid_request", written.fields);
     if (written.kind === "moved") return refuse(c, "superseded");
     return c.json(await pageOf(c, id), 200);

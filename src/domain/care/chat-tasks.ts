@@ -13,14 +13,16 @@ import { growthHasSql } from "../clients/leads.ts";
 import { waitsOnUs } from "./waiting-chats.ts";
 
 /**
- * Every chat waiting on us: open, with no reply gone through since the client last wrote but the after-hours one. A
- * lead's is Growth's, once one of them has the lead (../leads/lead-tasks.ts).
+ * Every chat waiting on us: open, with no reply gone through since the client last wrote but the after-hours one, and
+ * no contact logged with them since: a call answers it as a reply would. A lead's is Growth's, once one of them has the
+ * lead (../leads/lead-tasks.ts).
  */
 const CHATS_WAITING = `SELECT 'unanswered_chat' AS "group", c.id AS id, c.person_id AS person_id,
      pe.name AS person_name, c.mobile_e164 AS detail,
      json_object('mobile', c.mobile_e164, 'instagram', ${accountNameSql("c")}) AS facts, c.last_inbound_at AS since, NULL AS due_by, '' AS episode
   FROM conversations c LEFT JOIN people pe ON pe.id = c.person_id
- WHERE ${waitsOnUs("c")} AND NOT ${growthHasSql("c.person_id")}`;
+ WHERE ${waitsOnUs("c")} AND NOT ${growthHasSql("c.person_id")}
+   AND NOT EXISTS (SELECT 1 FROM lead_contacts lc WHERE lc.person_id = c.person_id AND lc.at >= c.last_inbound_at)`;
 
 /**
  * An erasure Care finish by hand in the CRM: the record found by its lead ID, or by the person's ID where the lead

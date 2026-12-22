@@ -93,6 +93,19 @@ test("offers each add-on under the visit, unticked, with how much longer it make
   await scanOf(page);
 });
 
+test("ticks and unticks an add-on from a tap near its box's edge", async ({ page }) => {
+  await addOnsOffered(page);
+  await openSheet(page);
+  const box = visits(page)
+    .locator("label")
+    .filter({ has: page.getByRole("checkbox", { name: /^Dye/ }) })
+    .locator("..");
+  await box.click({ position: { x: 4, y: 4 } });
+  await expect(boxOf(page, "Dye")).toBeChecked();
+  await box.click({ position: { x: 4, y: 4 } });
+  await expect(boxOf(page, "Dye")).not.toBeChecked();
+});
+
 test("asks the days and the hold with the add-ons ticked, and prices each on its own line at the review", async ({
   page,
 }) => {

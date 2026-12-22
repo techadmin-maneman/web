@@ -140,6 +140,8 @@ export interface FormRequest {
   readonly links: FormLinks | null;
   /** Books the free hold the form made (src/http/book-hold.ts). It never throws, so the lead is recorded whatever comes of it. */
   readonly bookHold: (holdId: string) => Promise<void>;
+  /** Reads the person's tasks before they book, so that bookHold records those the booking cleared (src/http/task-board.ts). */
+  readonly tasksBefore: (personId: string) => Promise<void>;
   /** Google, to check the drives either side of the start before it is held; null where the routes provider is off. */
   readonly drives: DriveCheck | null;
   /** The visitor the site's cookie names, and their address and browser, for the lead's touch (ADR 0288). */

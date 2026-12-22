@@ -2,8 +2,8 @@
 // task's id names, and that record's city. The board keeps to it in the statement that reads each queue (./tasks.ts),
 // so one city's queues never crowd another's out of a look.
 
-import { idWithinReach, type PlacedRecord } from "../clients/places.ts";
-import type { TaskGroup } from "../../policy/tasks.ts";
+import { cityOfId, idWithinReach, placedByClient, type PlacedRecord } from "../clients/places.ts";
+import { TASK_GROUPS, type TaskGroup } from "../../policy/tasks.ts";
 
 /** The record each group's task is read from, which its id names and which says where the task is. */
 const TASK_RECORDS: Readonly<Record<TaskGroup, PlacedRecord>> = {
@@ -69,3 +69,18 @@ const TASK_RECORDS: Readonly<Record<TaskGroup, PlacedRecord>> = {
  */
 export const taskWithinReach = (group: TaskGroup, id: string, param: string): string =>
   idWithinReach(TASK_RECORDS[group], id, param);
+
+/** The kinds of record in a city of their own, each with the groups read from it. */
+const OWN_PLACES = [...new Set(Object.values(TASK_RECORDS))]
+  .filter((kind) => !placedByClient(kind))
+  .map((kind) => ({ kind, groups: TASK_GROUPS.filter((group) => TASK_RECORDS[group] === kind) }));
+
+/**
+ * The city the board has a task in, in SQL over its group and id: its record's, or `kept` once that record is gone. For a
+ * group whose record is wherever its client is, `clients`.
+ */
+export const cityOnBoardSql = (task: { group: string; id: string }, clients: string, kept = "NULL"): string =>
+  `CASE ${OWN_PLACES.map(
+    ({ kind, groups }) =>
+      `WHEN ${task.group} IN (${groups.map((group) => `'${group}'`).join(", ")}) THEN COALESCE(${cityOfId(kind, task.id)}, ${kept})`,
+  ).join("\n    ")} ELSE ${clients} END`;

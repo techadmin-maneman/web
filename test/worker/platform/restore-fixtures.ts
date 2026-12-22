@@ -398,6 +398,10 @@ export const ROWS_AT_T: readonly string[] = [
      VALUES ('tc1', 'first_fit_to_book', 'p2', 'Not ready yet', 'ops@example.com', '${AT}')`,
   `INSERT INTO task_spans (id, task_group, subject_id, episode, city, opened_at)
      VALUES ('ts1', 'first_fit_to_book', 'p2', '', 'Gurgaon', '${AT}')`,
+  `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, city, opened_at, how, reason,
+       closed_by, closed_at)
+     VALUES ('te1', 'first_fit_to_book', 'p2', '', 'p2', 'Rohit Malhotra', 'Gurgaon', '${AT}', 'closed', 'Not ready yet',
+       'ops@example.com', '${AT}')`,
   `INSERT INTO payment_links (id, appointment_id, tier, amount, amount_ex_gst, gst_percent, created_at, updated_at)
      VALUES ('pl1', 'ap2', 'standard', 2500000, 2118644, 18, '${AT}', '${AT}')`,
   `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,

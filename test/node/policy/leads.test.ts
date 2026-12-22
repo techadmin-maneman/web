@@ -19,12 +19,14 @@ const QUIET: ContactFacts = {
   step: "talking",
   follow_up_at: null,
   follow_up_why: null,
+  follow_up_set_at: null,
   call_owed_since: null,
   waiting_since: null,
   patch_ends: null,
   patch_recorded_at: at("12:00", "2026-06-01").toISOString(),
   patch_service_due: null,
   contacted_at: null,
+  replied_at: null,
   seen_at: null,
 };
 const next = (facts: Partial<ContactFacts>) => nextContact({ ...QUIET, ...facts }, clock);
@@ -52,6 +54,39 @@ describe("when a lead is contacted next", () => {
     expect(next({ ...followUp, waiting_since: at("09:30").toISOString() })).toMatchObject({ why: "reply", late: true });
     expect(next({ ...followUp, follow_up_why: "try_again" })).toMatchObject({ why: "try_again" });
     expect(next({ follow_up_at: at("11:59").toISOString() })).toMatchObject({ late: true });
+  });
+
+  it("is no follow-up once one of us has written to them on the day it falls due, or since one overdue fell due", () => {
+    const followUp = { follow_up_at: at("17:00").toISOString(), follow_up_why: "contact" } as const;
+    expect(next({ ...followUp, replied_at: at("08:00").toISOString() })).toBeNull();
+    expect(next({ ...followUp, replied_at: at("23:59", "2026-09-20").toISOString() })).toMatchObject({
+      why: "follow_up",
+    });
+    const overdue = { follow_up_at: at("17:00", "2026-09-18").toISOString(), follow_up_why: "contact" } as const;
+    expect(next({ ...overdue, replied_at: at("17:00", "2026-09-18").toISOString() })).toBeNull();
+    expect(next({ ...overdue, replied_at: at("16:59", "2026-09-18").toISOString() })).toMatchObject({ late: true });
+  });
+
+  it("is still the follow-up set for later today where the last message to them went before it was set", () => {
+    const followUp = {
+      follow_up_at: at("17:00").toISOString(),
+      follow_up_why: "contact",
+      follow_up_set_at: at("11:00").toISOString(),
+    } as const;
+    expect(next({ ...followUp, replied_at: at("10:00").toISOString() })).toMatchObject({
+      why: "follow_up",
+      late: false,
+    });
+    expect(next({ ...followUp, replied_at: at("11:30").toISOString() })).toBeNull();
+  });
+
+  it("is still the follow-up set for a later day when one of us writes to them today", () => {
+    const tomorrow = { follow_up_at: at("17:00", "2026-09-22").toISOString(), follow_up_why: "contact" } as const;
+    expect(next({ ...tomorrow, replied_at: at("10:00").toISOString() })).toEqual({
+      at: tomorrow.follow_up_at,
+      why: "follow_up",
+      late: false,
+    });
   });
 
   it("is the call owed since they left their details, a first one or another", () => {

@@ -237,6 +237,38 @@ describe("GET /api/clients/{id}", () => {
     }
   });
 
+  // Only the deletion request's own route wrote them: from the client's page each left that night, by System.
+  it("takes each of an erased client's tasks off Tasks as erased, by whoever erased them, with no words kept", async () => {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO deletion_requests (id, person_id, created_at, state) VALUES ('d-1', ?1, ?2, 'requested')",
+      ).bind(PERSON, NOW.toISOString()),
+      env.DB.prepare(
+        "INSERT INTO grievances (id, person_id, text, state, created_at) VALUES ('g-1', ?1, 'My photos were shared.', 'open', ?2)",
+      ).bind(PERSON, NOW.toISOString()),
+    ]);
+    const erased = await request(
+      ops,
+      `/api/clients/${PERSON}/erasure`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+        body: JSON.stringify({ override_open_bookings: true }),
+      },
+      { CRM_QUEUE: fakeQueue() },
+    );
+    expect(erased.status).toBe(200);
+    const exits = await env.DB.prepare(
+      `SELECT task_group, subject_id, person_id, subject, facts, how, closed_by FROM task_exits
+       WHERE task_group IN ('erasure_request', 'grievance') ORDER BY task_group`,
+    ).all();
+    const theirs = { person_id: PERSON, subject: null, facts: null, how: "erased", closed_by: "ops@localhost" };
+    expect(exits.results).toEqual([
+      { task_group: "erasure_request", subject_id: "d-1", ...theirs },
+      { task_group: "grievance", subject_id: "g-1", ...theirs },
+    ]);
+  });
+
   it("still finds no photographs or consents of a client once erased", async () => {
     await record();
     await env.DB.prepare("UPDATE people SET erased_at = ?2, name = 'Erased' WHERE id = ?1")

@@ -164,6 +164,7 @@ export async function invoiceKept(pass: Pass, kept: KeptRow): Promise<boolean> {
     if (invoice.status === "void") {
       await tellUnapplied(pass.deps.alertOnce, kept, `its invoice ${invoice.id} is void`);
       await markApplied(pass, kept.id);
+      await closeFailures(pass, failed);
       return false;
     }
     if (invoice.status === "draft") await books.issueInvoice(invoice.id);

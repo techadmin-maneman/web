@@ -4,7 +4,8 @@
 
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { failureReason } from "../../log.ts";
-import { paymentsTab } from "../platform/alerts.ts";
+import { paymentsTab, resolveAlertStatement } from "../platform/alerts.ts";
+import { failedKey } from "./link-row.ts";
 import type { LinkDeps } from "./payment-links.ts";
 
 /** What closing a link asks: Razorpay, and ops told where it will not. */
@@ -67,6 +68,8 @@ export async function closeLinkUnpaid(
     )
     .bind(appointmentId, now.toISOString())
     .first<{ razorpay_link_id: string | null; refused_at: string | null; reference: string; person_id: string }>();
+  // Closed, it is asked for no more, so whatever ops were told of its failures is over.
+  if (link !== null) await resolveAlertStatement(db, failedKey(appointmentId), now).run();
   // Refused, Razorpay holds none: it was looked for by its reference then.
   if (link === null || (link.razorpay_link_id === null && link.refused_at !== null)) return;
   const razorpayLinkId = link.razorpay_link_id ?? (await madeUnanswered(deps, appointmentId, link));

@@ -6,8 +6,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { careCaseRows } from "../../../src/domain/analytics/care-cases.ts";
 import { recordTaskSpans } from "../../../src/domain/ops/task-spans.ts";
 import type { Task } from "../../../src/domain/ops/tasks.ts";
+import { createLogger } from "../../../src/log.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
 import { client } from "../clients.ts";
+import { aVisit } from "../fixtures/index.ts";
 import { NOW } from "../helpers.ts";
 
 const task = (group: TaskGroup, id: string, person: string | null): Task => ({
@@ -26,6 +28,7 @@ const task = (group: TaskGroup, id: string, person: string | null): Task => ({
 
 const board = (tasks: Task[], truncated = false) => ({ tasks, truncated });
 const LATER = new Date("2026-09-21T08:30:00Z");
+const look = (now: Date) => ({ now, lapseDays: 60, log: createLogger() });
 
 const spans = async () =>
   (
@@ -42,13 +45,14 @@ beforeEach(async () => {
 
 describe("each task's span", () => {
   it("opens from the task's own start, leaving out grievances and records marked as tests", async () => {
+    await aVisit({ id: "v1", person_id: "p-rohit" });
     const tasks = [
       task("at_risk_client", "v1", "p-rohit"),
       task("at_risk_client", "v2", "p-test"),
       task("grievance", "g1", "p-rohit"),
     ];
 
-    expect(await recordTaskSpans(env.DB, board(tasks), NOW)).toEqual({ opened: 2, closed: 0 });
+    expect(await recordTaskSpans(env.DB, board(tasks), look(NOW))).toEqual({ opened: 2, closed: 0, lapsed: 0 });
 
     expect(await spans()).toEqual([
       {
@@ -62,23 +66,23 @@ describe("each task's span", () => {
   });
 
   it("closes the span of a task gone from the board, and opens a new one if it comes back", async () => {
-    await recordTaskSpans(env.DB, board([task("first_fit_to_book", "p-rohit", "p-rohit")]), NOW);
+    await recordTaskSpans(env.DB, board([task("first_fit_to_book", "p-rohit", "p-rohit")]), look(NOW));
 
-    expect(await recordTaskSpans(env.DB, board([]), LATER)).toEqual({ opened: 0, closed: 1 });
+    expect(await recordTaskSpans(env.DB, board([]), look(LATER))).toEqual({ opened: 0, closed: 1, lapsed: 0 });
     expect((await spans())[0]?.closed_at).toBe(LATER.toISOString());
 
-    await recordTaskSpans(env.DB, board([task("first_fit_to_book", "p-rohit", "p-rohit")]), LATER);
+    await recordTaskSpans(env.DB, board([task("first_fit_to_book", "p-rohit", "p-rohit")]), look(LATER));
     expect((await spans()).map((span) => span.closed_at)).toEqual([LATER.toISOString(), null]);
   });
 
   it("closes nothing while the board is cut short, since a task still open may be missing from it", async () => {
-    await recordTaskSpans(env.DB, board([task("at_risk_client", "v1", "p-rohit")]), NOW);
+    await recordTaskSpans(env.DB, board([task("at_risk_client", "v1", "p-rohit")]), look(NOW));
 
-    expect(await recordTaskSpans(env.DB, board([], true), LATER)).toEqual({ opened: 0, closed: 0 });
+    expect(await recordTaskSpans(env.DB, board([], true), look(LATER))).toEqual({ opened: 0, closed: 0, lapsed: 0 });
   });
 
   it("makes each a Care case in the reporting copy, beside each grievance, marking one closed by hand", async () => {
-    await recordTaskSpans(env.DB, board([task("at_risk_client", "v1", "p-rohit")]), NOW);
+    await recordTaskSpans(env.DB, board([task("at_risk_client", "v1", "p-rohit")]), look(NOW));
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO task_closures (id, task_group, subject_id, reason, closed_by, closed_at)
@@ -89,7 +93,7 @@ describe("each task's span", () => {
          VALUES ('g1', 'p-rohit', 'Please call first.', 'resolved', '2026-09-20T05:00:00.000Z', '2026-09-19T05:00:00.000Z')`,
       ),
     ]);
-    await recordTaskSpans(env.DB, board([]), LATER);
+    await recordTaskSpans(env.DB, board([]), look(LATER));
 
     const cases = (await careCaseRows(env.DB)).rows;
 

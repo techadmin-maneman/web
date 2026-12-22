@@ -103,6 +103,8 @@ export interface Queue {
   readonly binds?: (at: ReadAt) => readonly SqlValue[];
 }
 
+// A task that stays when its client is erased has their name left out, never whose it is: `person_id` comes from the
+// record, so an erasure finds the task still there, and what decides it later finds it among their tasks.
 export const QUEUES: readonly Queue[] = [
   // Customer Care's: chats past their reply-by time, City matters and remedies awaiting a manager.
   ...CARE_QUEUES,
@@ -207,7 +209,7 @@ export const QUEUES: readonly Queue[] = [
   },
   {
     group: "no_show_decision",
-    sql: `SELECT 'no_show_decision' AS "group", n.id AS id, pe.id AS person_id, pe.name AS person_name, t.name AS detail,
+    sql: `SELECT 'no_show_decision' AS "group", n.id AS id, a.person_id AS person_id, pe.name AS person_name, t.name AS detail,
          json_object('technician', t.name) AS facts, n.created_at AS since, NULL AS due_by, '' AS episode
     FROM no_show_cases n JOIN checkins ci ON ci.id = n.checkin_id JOIN appointments a ON a.id = n.appointment_id
     LEFT JOIN people pe ON pe.id = a.person_id AND pe.erased_at IS NULL
@@ -253,7 +255,7 @@ export const QUEUES: readonly Queue[] = [
   },
   {
     group: "leave_conflict",
-    sql: `SELECT 'leave_conflict' AS "group", a.id AS id, pe.id AS person_id, pe.name AS person_name,
+    sql: `SELECT 'leave_conflict' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
          a.window_start || ' ' || t.name AS detail,
          json_object('starts_at', a.window_start, 'technician', t.name) AS facts,
          (SELECT MIN(l.created_at) FROM technician_leave l WHERE ${LEAVE_ON_THE_DAY}) AS since,
@@ -498,7 +500,7 @@ export const QUEUES: readonly Queue[] = [
   // client raised it. The index on the open disputes reads only those.
   {
     group: "no_show_dispute",
-    sql: `SELECT 'no_show_dispute' AS "group", d.id AS id, pe.id AS person_id, pe.name AS person_name,
+    sql: `SELECT 'no_show_dispute' AS "group", d.id AS id, d.person_id AS person_id, pe.name AS person_name,
          CAST(n.kept_amount AS TEXT) AS detail, json_object('kept', n.kept_amount) AS facts, d.created_at AS since, NULL AS due_by, '' AS episode
     FROM no_show_disputes d JOIN no_show_cases n ON n.id = d.case_id
     LEFT JOIN people pe ON pe.id = d.person_id AND pe.erased_at IS NULL

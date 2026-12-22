@@ -532,6 +532,38 @@ describe("a discount code or a free service visit", () => {
     expect(await dyeRow()).toBe(once.amount);
   });
 
+  const half = (exGst: number) => amountOff({ kind: "percent", value: 50, cap: null }, exGst);
+  const takenOff = () => env.DB.prepare("UPDATE discount_code_uses SET removed_at = ?1").bind(NOW.toISOString()).run();
+
+  it("swapped for another after an add-on was added under it takes the other's share off alone", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await aCode("HALF", "percent", 50);
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    await entered("TENOFF");
+    expect((await job.post(path("add-ons"), { code: "dye" }, "event-add-dye")).status).toBe(201);
+    await takenOff();
+    expect(await entered("HALF")).toMatchObject({ kind: "applied" });
+    const price = await lessCode(half);
+    expect((await (await theirApp()).agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(await dyeRow()).toBe(discounted(DYE.price, half(DYE.price.amount_ex_gst)).amount);
+  });
+
+  it("taken off before an add-on was added, and another entered after, takes the other's share off it", async () => {
+    await aCode("TENOFF", "percent", 10);
+    await aCode("HALF", "percent", 50);
+    await addOnsSet(NOW);
+    expect((await change()).status).toBe(201);
+    await entered("TENOFF");
+    await takenOff();
+    expect((await job.post(path("add-ons"), { code: "dye" }, "event-add-dye")).status).toBe(201);
+    expect(await dyeRow()).toBe(DYE.price.amount);
+    expect(await entered("HALF")).toMatchObject({ kind: "applied" });
+    const price = await lessCode(half);
+    expect((await (await theirApp()).agree(`&price=${String(price)}`)).status).toBe(204);
+    expect(await dyeRow()).toBe(discounted(DYE.price, half(DYE.price.amount_ex_gst)).amount);
+  });
+
   it("held by the client makes an add-on added before free, though it is no longer offered", async () => {
     await grantCredits(env.DB, { personId: PERSON, visits: 1, source: "ops", sourceId: "o1", now: NOW }).run();
     await addedFirst();
@@ -696,10 +728,16 @@ describe("the payment", () => {
     await agreedTo();
     unanswered.restore();
     expect(await links().first()).toMatchObject({ razorpay_link_id: null, cancelled_at: null });
+    const failed = env.DB.prepare("SELECT 1 FROM alerts WHERE key = ?1 AND resolved_at IS NULL").bind(
+      `payment_link_failed:${JOB}`,
+    );
+    expect(await failed.first()).not.toBeNull();
     await photographed();
     expect((await job.post(path("outcome"), CANNOT, "event-close-01")).status).toBe(202);
     expect(payments.made.cancelledLinks).toEqual(unanswered.made);
     expect(unanswered.made).toHaveLength(1);
+    // Closed with its visit, the link is asked for no more, so its failures are over too.
+    expect(await failed.first()).toBeNull();
   });
 
   it("is ops' to find by its reference where Razorpay can't say whether it made it", async () => {

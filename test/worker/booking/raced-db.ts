@@ -2,6 +2,7 @@
 // (src/domain/booking/replan-day.ts), as a hold, or ops, can change the day between the two, unless a test names another.
 
 import { env } from "cloudflare:workers";
+import { wroteSomething } from "../helpers.ts";
 
 /** The database, with `raced` done just before the batch that holds `write`, the re-plan's moves unless another is named. */
 export function racedBy(raced: () => Promise<unknown>, write = "INSERT INTO dispatch_moves"): D1Database {
@@ -30,7 +31,7 @@ export function racedBy(raced: () => Promise<unknown>, write = "INSERT INTO disp
   });
 }
 
-/** The database, with `then` done just after its first batch has committed. */
+/** The database, with `then` done just after its first batch that writes has committed. */
 export function followedBy(then: () => Promise<unknown>): D1Database {
   let done = false;
   return new Proxy(env.DB, {
@@ -38,7 +39,7 @@ export function followedBy(then: () => Promise<unknown>): D1Database {
       if (key === "batch") {
         return async (statements: D1PreparedStatement[]) => {
           const results = await target.batch(statements);
-          if (!done) {
+          if (!done && wroteSomething(results)) {
             done = true;
             await then();
           }

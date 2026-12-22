@@ -101,6 +101,8 @@ interface LandingInput extends EventInput {
   readonly records: readonly D1PreparedStatement[];
   /** Written in the event's own batch, and only if the event lands: a check-in's own row. */
   readonly withEvent?: readonly D1PreparedStatement[];
+  /** A read of the caller's own that must end before the event lands, waited on beside the checks. */
+  readonly readFirst?: Promise<unknown>;
 }
 
 /**
@@ -113,6 +115,7 @@ export async function landJobEvent(db: D1Database, input: LandingInput): Promise
     eventByClientId(db, input.job.id, input.eventId),
     closedAt(db, input.job.id),
     kindsLanded(db, input.job.id),
+    input.readFirst,
   ]);
   const answered = await answeredWith(db, input, { held, closed });
   if (answered !== null) return answered;

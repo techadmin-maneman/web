@@ -161,6 +161,26 @@ describe("taken off its client", () => {
     ]);
   });
 
+  it("takes the number with it from a task that left the board while the chat was nobody's", async () => {
+    await merge();
+    const chat = await aChat({ mobile_e164: SECOND, person_id: null });
+    const other = await aChat({ mobile_e164: "+919810009911", person_id: null });
+    for (const [id, { id: subject = "" }, number] of [
+      ["x1", chat, SECOND],
+      ["x2", other, "+919810009911"],
+    ] as const)
+      await writeRow(
+        "task_exits",
+        { id, task_group: "unanswered_chat", subject_id: subject, episode: "", how: "chat_replied" },
+        { subject: number, facts: JSON.stringify({ mobile: number }), closed_at: AT },
+      );
+    await remove();
+    expect(await rows("SELECT id, subject, facts FROM task_exits ORDER BY id")).toEqual([
+      { id: "x1", subject: null, facts: null },
+      { id: "x2", subject: "+919810009911", facts: '{"mobile":"+919810009911"}' },
+    ]);
+  });
+
   it("closes their chat on it, which keeps its words and is theirs still, and leaves their other as it was", async () => {
     await aChat({ mobile_e164: FIRST, person_id: KEPT, state: "waiting" });
     const { id = "" } = await aChat({ mobile_e164: SECOND, person_id: MERGED });

@@ -356,16 +356,12 @@ export async function clientVisitCodes(db: D1Database, personId: string): Promis
 // ---------------------------------------------------------------------------
 
 /**
- * What an add-on added at a visit costs the client: nothing where a credit pays for the visit, else its price less the
- * share a code takes off the visit. A code of a fixed amount was used on the visit, so takes nothing more.
+ * What an add-on added at a visit costs the client, under the visit's code as read (`codeOnVisit`): nothing where a
+ * credit pays for the visit, else its price less the share the code takes off the visit. A code of a fixed amount was
+ * used on the visit, so takes nothing more.
  */
-export async function addOnPriceOnVisit(
-  db: D1Database,
-  visit: { readonly id: string; readonly withCredit: boolean },
-  price: Price,
-): Promise<Price> {
-  if (visit.withCredit) return { amount: 0, amount_ex_gst: 0, gst_percent: price.gst_percent };
-  const code = await codeOnVisit(db, visit.id);
+export function addOnPriceUnder(code: VisitCode | null, withCredit: boolean, price: Price): Price {
+  if (withCredit) return { amount: 0, amount_ex_gst: 0, gst_percent: price.gst_percent };
   if (code?.terms.kind !== "percent") return price;
   return discounted(price, amountOff(code.terms, price.amount_ex_gst));
 }

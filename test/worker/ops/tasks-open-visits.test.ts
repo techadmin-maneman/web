@@ -8,6 +8,8 @@ import { tellOfUnassignedToday } from "../../../src/domain/dispatch/unassigned.t
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { A, B, IMRAN, ROHIT, TUESDAY, insertJob } from "../dispatch/dispatch-fixtures.ts";
+import { aCheckin, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 
 let ops: App;
 
@@ -101,4 +103,53 @@ describe("a visit still open once its day is over", () => {
       [B, "in_progress 2026-09-20T03:30:00.000Z"],
     ]);
   });
+});
+
+// Ops close a visit for its technician from the console; the task it was is the client's, so the close writes its exit.
+describe("a visit not begun or left open, closed by ops", () => {
+  const today = (time: string) => new Date(`2026-09-21T${time}:00+05:30`).toISOString();
+  const yesterday = (time: string) => new Date(`2026-09-20T${time}:00+05:30`).toISOString();
+  /** Imran's check-in at the door that passed, landed at `at`. */
+  const checkedIn = async (visit: string, at: string) => {
+    const event = { kind: "check_in", body: "{}", occurred_at: at, received_at: at, superseded: 0, updated_at: at };
+    const { id = "" } = await writeRow(
+      "job_events",
+      { id: crypto.randomUUID(), appointment_id: visit, event_id: `checkin-${visit}`, technician_id: IMRAN, ...event },
+      {},
+    );
+    await aCheckin({ id: visit, technicianId: IMRAN }, { job_event_id: id, at, created_at: at });
+  };
+
+  // Rohit's and another client's, with Imran; closing Rohit's takes his task alone off the board. A no-show closes on
+  // the technician's check-in, which takes a visit off the board as not begun, so only one left open closes so.
+  it.each([
+    ["visit_not_begun", "done", "visit_done", today],
+    ["visit_left_open", "no_show", "other", yesterday],
+  ] as const)(
+    "takes a client's %s off the board closed as %s, as %s, by who closed it",
+    async (group, outcome, how, on) => {
+      await insertJob(A, { type: "service", start: on("09:00"), technician: IMRAN });
+      const { id: other = "" } = await aVisit({ technician_id: IMRAN, window_start: on("09:00") });
+      const waiting = async () => (await tasksOf(group)).map((task) => task.id).sort();
+      expect(await waiting()).toEqual([A, other].sort());
+
+      if (outcome === "no_show") await checkedIn(A, on("09:05"));
+      const times = outcome === "done" ? { started_at: on("09:20"), ended_at: on("10:50") } : {};
+      const closed = await request(ops, `/api/visits/${A}/close`, {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+        body: JSON.stringify({ outcome, ...times, reason: "Phone lost" }),
+      });
+
+      expect(closed.status).toBe(200);
+      expect(await waiting()).toEqual([other]);
+      const exits = await env.DB.prepare(
+        "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+      ).all();
+      expect(exits.results.filter((exit) => exit.task_group === group)).toEqual([
+        { task_group: group, subject_id: A, person_id: ROHIT, how, closed_by: "ops@localhost" },
+      ]);
+      expect(exits.results.filter((exit) => exit.person_id !== ROHIT)).toEqual([]);
+    },
+  );
 });

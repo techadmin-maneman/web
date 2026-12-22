@@ -31,6 +31,7 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import { countOf, CursorQuery, cursorOf, NextCursor } from "../../http/paging.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { clientInReach, routeReach } from "../../http/staff-access.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 import { DAY_MS, MINUTE_MS } from "../../lib/durations.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
@@ -303,13 +304,15 @@ export function registerOpsLeads(app: App): void {
     const next = followUpAt === undefined ? null : new Date(followUpAt);
     const worn = monthsWorn((await opsInputs(c)).patchWear);
     const said = { personId: id, worn, callsStopped: "as_before", now: by.now, audit } as const;
-    const saved = await db.batch([
+    const statements = [
       ...(patch === undefined ? [] : await currentPatchStatements(db, { ...said, patch })),
       ...(city === undefined ? [] : saidCityStatements(db, { ...by, city })),
       ...contactStatements(db, { ...by, way, outcome, note, followUpAt: next }),
       ...(lost === undefined ? [] : lostStatements(db, { ...by, lost: lostOf(lost) })),
       ...(patch === undefined ? [] : [welcomeStatement(db, by)]),
-    ]);
+    ];
+    const how = lost === undefined ? "call_logged" : "marked_lost";
+    const saved = await clearingTasks(c, { person: id, how }, () => db.batch(statements));
     const welcome = patch === undefined ? null : welcomeWritten(saved);
     if (welcome !== null) await queueMessage(c, welcome);
     if (lost?.no_contact === true) await queueCrmContact(c, id);

@@ -32,6 +32,7 @@ import { scrubString } from "../../log.ts";
 import { ErasureRefusedSchema, erasureRefused } from "./erasure.ts";
 import { erasureBlockers } from "../../domain/privacy/erasure.ts";
 import { erasureRefusal } from "../../policy/account-deletion.ts";
+import { decidingTasks } from "../../http/task-board.ts";
 
 const Reason = z.string().trim().max(REASON_MAX_CHARS).nullable().openapi({
   description: "Required to reject; kept with the decision, and the client reads it (src/policy/decision-reasons.ts).",
@@ -217,15 +218,17 @@ export function registerOpsProfile(app: App): void {
     }
     if (!(await withinRouteReach(c, "number_change", id))) return refuse(c, "not_found");
     const now = c.var.deps.now();
-    const outcome = await decideNumberChange(c.env.DB, {
-      id,
-      decision,
-      staff: actorOf(c).id,
-      reason,
-      audit: decisionAudit(c, "number_change.decide", { kind: "number_change", id }, decision),
-      alongside: (change) => chatsFollowNumber(c.env.DB, change, now),
-      now,
-    });
+    const outcome = await decidingTasks(c, { record: "number_change", id }, () =>
+      decideNumberChange(c.env.DB, {
+        id,
+        decision,
+        staff: actorOf(c).id,
+        reason,
+        audit: decisionAudit(c, "number_change.decide", { kind: "number_change", id }, decision),
+        alongside: (change) => chatsFollowNumber(c.env.DB, change, now),
+        now,
+      }),
+    );
     if (outcome === "not_waiting") return refuse(c, "not_found");
     if (outcome === "number_in_use") return refuse(c, "number_in_use");
     if (decision === "reject") return c.json({ state: "rejected" as const }, 200);
@@ -325,18 +328,21 @@ function registerDeletionRequests(app: App): void {
     }
     const now = c.var.deps.now();
     // Recorded in the same batch as the erasure: an erasure cannot be undone, and one that failed did not happen.
-    const outcome = await decideDeletion(c.env, {
-      id,
-      decision,
-      staff: actorOf(c).id,
-      reason,
-      audit: decisionAudit(c, "deletion.decide", { kind: "deletion", id }, decision),
-      payments: c.var.deps.payments,
-      alertOnce: c.var.deps.alertOnce,
-      requestId: c.var.requestId,
-      now,
-      log: c.var.log,
-    });
+    const how = decision === "delete" ? "erased" : "other";
+    const outcome = await decidingTasks(c, { record: "deletion_request", id, how }, () =>
+      decideDeletion(c.env, {
+        id,
+        decision,
+        staff: actorOf(c).id,
+        reason,
+        audit: decisionAudit(c, "deletion.decide", { kind: "deletion", id }, decision),
+        payments: c.var.deps.payments,
+        alertOnce: c.var.deps.alertOnce,
+        requestId: c.var.requestId,
+        now,
+        log: c.var.log,
+      }),
+    );
     if (outcome.kind === "not_waiting") return refuse(c, "not_found");
     if (outcome.kind === "refused") {
       return c.json(erasureRefused(outcome.refusal, outcome.blockers, c.var.requestId), 409);

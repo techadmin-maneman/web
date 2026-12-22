@@ -323,3 +323,26 @@ export const STAFF_SEEN_WITHIN_DAYS = 90;
  * would make the task nobody's.
  */
 export const mayOwnTasks = (email: string, staff: readonly string[]): boolean => staff.includes(email.toLowerCase());
+
+/**
+ * How a task left the board (docs/decisions/0434-task-exits.md), which Tasks' Done view lists: closed by hand with a
+ * reason, a task written by hand marked done, or what was logged that did its thing. Lapsed: past the lapse days.
+ * Erased: its client was. Other: it went with nothing logged that says why.
+ */
+export const TASK_EXIT_HOWS = [
+  "closed",
+  "done",
+  "call_logged",
+  "chat_replied",
+  "wrote_back",
+  "visit_booked",
+  "visit_done",
+  "marked_lost",
+  "follow_up_moved",
+  "payment_recorded",
+  "lapsed",
+  "erased",
+  "other",
+] as const;
+
+export type TaskExitHow = (typeof TASK_EXIT_HOWS)[number];

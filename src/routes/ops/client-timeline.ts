@@ -15,7 +15,7 @@ import { groupsSeenOf } from "../../http/task-board.ts";
 import { CHANNEL_CODES } from "../../policy/channels.ts";
 import { CONSENT_PURPOSES, CONSENT_SOURCES } from "../../policy/consents.ts";
 import { CONTACT_OUTCOMES, CONTACT_WAYS } from "../../policy/leads.ts";
-import { TASK_GROUPS } from "../../policy/tasks.ts";
+import { TASK_EXIT_HOWS, TASK_GROUPS } from "../../policy/tasks.ts";
 
 const words = z.union([z.string(), z.null()]);
 const instant = z.iso.datetime();
@@ -84,6 +84,11 @@ const TimelineLineSchema = z
         group: z.enum(TASK_GROUPS),
         text: words.openapi({ description: "The words of a task written by hand." }),
         opened_at: instant,
+        how: z
+          .enum(TASK_EXIT_HOWS)
+          .nullable()
+          .openapi({ description: "Of one closed, how it left; null for one opened, or one that left before exits." }),
+        reason: words.openapi({ description: "Of one closed by hand, why." }),
       })
       .strict(),
     z

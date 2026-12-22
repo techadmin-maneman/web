@@ -73,6 +73,19 @@ test("ticked, asks for the days with them, says the longer visit and its price, 
   expect(requests[0]?.postDataJSON()).toMatchObject({ own_patch: true, add_ons: ["dye", "scalp_care"] });
 });
 
+test("ticks and unticks an add-on from a tap near its box's edge", async ({ page }) => {
+  await atTheVisit(page);
+  await ownPatch(page).check();
+  const box = page
+    .locator("label")
+    .filter({ has: dye(page) })
+    .locator("..");
+  await box.click({ position: { x: 4, y: 4 } });
+  await expect(dye(page)).toBeChecked();
+  await box.click({ position: { x: 4, y: 4 } });
+  await expect(dye(page)).not.toBeChecked();
+});
+
 test("unticked again, books the service alone", async ({ page }) => {
   const { requests } = await atTheVisit(page);
   await ownPatch(page).check();

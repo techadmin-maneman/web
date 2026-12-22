@@ -20,10 +20,13 @@ import { jobRecordOf, type LandingStep } from "../../domain/field/job-record.ts"
 import { type PieceField } from "../../domain/inventory/pieces.ts";
 import { progressOf } from "../../domain/field/job-card.ts";
 import { workableJob, type WorkableJob } from "../../domain/field/workable-job.ts";
+import { clientMadeLate } from "../../domain/dispatch/late-for-next.ts";
 import { errorBody, type ErrorResponse, refuse } from "../../http/errors.ts";
+import { boardTimesAhead, tasksBefore } from "../../http/task-board.ts";
 import { technicianOf } from "../../http/technician-session.ts";
 import { timeOfUuidV7 } from "../../lib/uuidv7.ts";
 import { type JobEventKind } from "../../policy/in-job-steps.ts";
+import { type TaskExitHow } from "../../policy/tasks.ts";
 import { noShowWaitEnds } from "../../policy/no-show.ts";
 import { boundedPhoneTime } from "../../policy/phone-clock.ts";
 import { inputsIn } from "../../domain/cities/city-rules.ts";
@@ -54,10 +57,44 @@ export type StepBody =
   | { labelTaken: PieceField }
   | { refused: "not_paid" | "own_patch_not_accepted" };
 
+/** The steps that clear tasks of the client's, and how each exit says it went. */
+const CLEARS_TASKS: Partial<Record<JobEventKind, TaskExitHow>> = { start: "other", outcome: "visit_done" };
+
+/**
+ * What a step that clears tasks needs before their boards are read, read beside the job itself: the board's times, and
+ * the next visit's client whom an add-on added late made late. Null for a step that clears none.
+ */
+async function clearingAhead(c: Ctx, jobId: string, kind: JobEventKind) {
+  const how = CLEARS_TASKS[kind];
+  if (how === undefined) return null;
+  const [times, late] = await Promise.all([boardTimesAhead(c), clientMadeLate(c.env.DB, jobId, c.var.deps.now())]);
+  return { how, times, late };
+}
+
+/**
+ * What records the tasks a step clears, by this technician: the client's own, and the task of the next visit's client
+ * that an add-on added late made, where that is another client.
+ */
+async function tasksBeforeStep(
+  c: Ctx,
+  job: WorkableJob,
+  ahead: Awaited<ReturnType<typeof clearingAhead>>,
+): Promise<() => Promise<void>> {
+  if (ahead === null) return () => Promise.resolve();
+  const { how, times, late } = ahead;
+  const by = `technician:${technicianOf(c).technicianId}`;
+  const people = late === null || late === job.personId ? [job.personId] : [job.personId, late];
+  const records = await Promise.all(people.map((person) => tasksBefore(c, { person, how, by }, times)));
+  return async () => {
+    await Promise.all(records.map((record) => record()));
+  };
+}
+
 /**
  * One in-job step: check it, land it once, and record what it does with the event.
  * What a step keeps of its own, `afterRecorded` does once it has landed, first time
  * or replayed, told which; called again, it changes nothing it kept the first time.
+ * A step that begins or closes the visit records each of the client's tasks it cleared, by this technician.
  */
 export async function step(
   c: Ctx,
@@ -65,7 +102,8 @@ export async function step(
   build: (job: WorkableJob) => StepBody | Promise<StepBody>,
   afterRecorded?: (job: WorkableJob, accepted: z.infer<typeof AcceptedSchema>) => Promise<void>,
 ) {
-  const job = await namedJob(c, c.req.param("id") ?? "");
+  const id = c.req.param("id") ?? "";
+  const [job, ahead] = await Promise.all([namedJob(c, id), clearingAhead(c, id, kind)]);
   if (job === null) return refuse(c, "not_found");
   const built = await build(job);
   if ("invalid" in built && Array.isArray(built.invalid)) {
@@ -77,9 +115,16 @@ export async function step(
   if ("refused" in built && (built.refused === "not_paid" || built.refused === "own_patch_not_accepted")) {
     return refuse(c, built.refused);
   }
-  const landing = await recordStep(c, job, kind, built);
+  const before = tasksBeforeStep(c, job, ahead);
+  const write = await writeOf({ c, job, kind, body: built });
+  // Where the step does nothing more once it lands, the board is read again beside where the job then stands.
+  const landing = await recordStep(c, write, { before, thenRecord: afterRecorded === undefined });
   if (!landing.ok) return c.json(refusalOf(c, landing), 409);
-  if (afterRecorded !== undefined) await afterRecorded(job, landing.accepted);
+  if (afterRecorded !== undefined) {
+    await afterRecorded(job, landing.accepted);
+    const recordExits = await before;
+    await recordExits();
+  }
   return c.json(landing.accepted, 202);
 }
 
@@ -171,16 +216,22 @@ export async function writeOf({
   };
 }
 
-/** Records one event, and the step's work, in one batch. */
+/**
+ * Records one event, and the step's work, in one batch, once the board's look before it has ended; then, where asked,
+ * the exits of the tasks it cleared.
+ */
 async function recordStep(
   c: Ctx,
-  job: WorkableJob,
-  kind: JobEventKind,
-  body: Record<string, unknown>,
+  write: EventInput,
+  { before, thenRecord }: { readonly before: Promise<() => Promise<void>>; readonly thenRecord: boolean },
 ): Promise<StepResult> {
-  const write = await writeOf({ c, job, kind, body });
-  const landing = await landJobEvent(c.env.DB, { ...write, records: await recordsOf(c, write) });
-  return resultOf(c, write, landing);
+  const landing = await landJobEvent(c.env.DB, { ...write, records: await recordsOf(c, write), readFirst: before });
+  const recordExits = await before;
+  const [result] = await Promise.all([
+    resultOf(c, write, landing),
+    thenRecord && landing.kind === "landed" ? recordExits() : undefined,
+  ]);
+  return result;
 }
 
 type Refusal = Exclude<Landing, { kind: "landed" }>;

@@ -98,7 +98,7 @@ describe("the Payments ledger", () => {
 async function recorded(
   reference: string,
   invoice: string | null,
-  row: { amount?: number; refunded_amount?: number; status?: string } = {},
+  row: { amount?: number; refunded_amount?: number; status?: string; kind?: string } = {},
 ) {
   const client = crypto.randomUUID();
   await aPerson({ id: client, name: `Client ${reference}`, books_customer_id: `cust-${reference}` });
@@ -214,8 +214,10 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-42")).toMatchObject({ books: "by_hand" });
   });
 
-  it("waits for the next sync with a payment refunded in part whose change kept the rest", async () => {
-    await recorded("MM-R-38", "inv-38", { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });
+  it("waits for the next sync, not the visit's invoice, with a charge kept, which the sync invoices on its own", async () => {
+    // A visit cancelled late has no invoice of its own, nor does a late fee need one.
+    await recorded("MM-R-38", null, { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });
+    await recorded("MM-R-39", null, { kind: "late_fee" });
     await env.DB.prepare(
       `INSERT INTO visit_changes (id, appointment_id, person_id, kind, notice, was_start, refund_amount, kept_amount,
          payment_id, created_at)
@@ -225,6 +227,7 @@ describe("why a payment is not yet in Books", () => {
       .bind(crypto.randomUUID(), NOW.toISOString())
       .run();
     expect(await booksOf("MM-R-38")).toMatchObject({ books: "next_sync" });
+    expect(await booksOf("MM-R-39")).toMatchObject({ kind: "late_fee", books: "next_sync" });
   });
 
   it("quotes what Books said when it refused, until the payment is refunded in full", async () => {
