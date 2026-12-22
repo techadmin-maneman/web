@@ -3,7 +3,7 @@
 
 import type { Context } from "hono";
 import { copyPhoto } from "../domain/care/chat-photos.ts";
-import { leadWhoWroteFirst } from "../domain/leads/lead-steps.ts";
+import { leadWhoseTasksItClears } from "../domain/leads/lead-steps.ts";
 import { leadStopStatements } from "../domain/leads/stopped.ts";
 import type { InboundContext } from "../domain/messages/inbound.ts";
 import { whyNoLook } from "../domain/try-on/whatsapp-look.ts";
@@ -60,7 +60,11 @@ export function inboundContext(c: Context<AppEnv>): InboundContext {
     alsoStops: (personId) => leadStopStatements(c.env.DB, { personId, now: c.var.deps.now() }),
     // What their message clears is by System: they wrote, and nobody did anything.
     clearing: async (mobileE164, how) =>
-      tasksBefore(c, { person: await leadWhoWroteFirst(c.env.DB, mobileE164), how, by: null }),
+      tasksBefore(c, {
+        person: await leadWhoseTasksItClears(c.env.DB, mobileE164, how === "wrote_back" ? "words" : "stop"),
+        how,
+        by: null,
+      }),
     copyPhoto: (photoId) =>
       afterResponse(
         c,

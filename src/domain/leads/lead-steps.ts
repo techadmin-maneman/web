@@ -44,21 +44,6 @@ const WROTE_FIRST = (person: string): string => `(EXISTS (SELECT 1 FROM leads w 
     AND w.source = 'whatsapp')
   AND NOT EXISTS (SELECT 1 FROM leads s WHERE s.person_id = ${person} AND s.source IN ('form', 'tryon')))`;
 
-/**
- * The lead who wrote to us first from the number `mobileE164`, by their chat there, or by the number where it has none
- * yet, as their message will be filed; null for anyone else, whose message clears none of their tasks.
- */
-export async function leadWhoWroteFirst(db: D1Database, mobileE164: string): Promise<string | null> {
-  return db
-    .prepare(
-      `SELECT p.id FROM people p
-        WHERE p.id = COALESCE((SELECT wc.person_id FROM conversations wc WHERE wc.mobile_e164 = ?1), ${personOfNumberSql("?1")})
-          AND ${leadSql("p")} AND ${WROTE_FIRST("p.id")}`,
-    )
-    .bind(mobileE164)
-    .first<string>("id");
-}
-
 /** That they wrote to us after one of us reached out from `since` on, by a message written or a call logged. */
 const WROTE_BACK = (person: string, since: string): string => `EXISTS (SELECT 1 FROM conversations bc
     JOIN chat_messages bm ON bm.conversation_id = bc.id
@@ -117,3 +102,31 @@ export const owedACallSql = (left: string, person: string): string => `(((
       AND NOT EXISTS (SELECT 1 FROM appointments d WHERE d.person_id = ${person}.id AND d.deleted_at IS NULL
         AND d.status = 'completed' AND d.window_start >= ${left}.created_at)))
     AND ${latestConsentSql(`${person}.id`, "whatsapp_visits")} IS NOT 0)`;
+
+/** What of a lead's message can clear a task: a STOP not asked before, or words back to us that close a call owed. */
+const CLEARS = {
+  stop: `NOT ${askedNotSql("p.id")}`,
+  words: `EXISTS (SELECT 1 FROM leads o WHERE o.person_id = p.id AND ${owedACallSql("o", "p")}
+    AND (${lastRepliedSql("p.id")} >= o.created_at
+      OR EXISTS (SELECT 1 FROM lead_contacts t WHERE t.person_id = p.id AND t.at >= o.created_at)))`,
+};
+
+/**
+ * The lead who wrote to us first from the number `mobileE164`, by their chat there, or by the number where it has none
+ * yet, as their message will be filed; null for anyone else, and where the message can clear none of their tasks, so
+ * one message after another reads no board.
+ */
+export async function leadWhoseTasksItClears(
+  db: D1Database,
+  mobileE164: string,
+  message: keyof typeof CLEARS,
+): Promise<string | null> {
+  return db
+    .prepare(
+      `SELECT p.id FROM people p
+        WHERE p.id = COALESCE((SELECT wc.person_id FROM conversations wc WHERE wc.mobile_e164 = ?1), ${personOfNumberSql("?1")})
+          AND ${leadSql("p")} AND ${WROTE_FIRST("p.id")} AND ${CLEARS[message]}`,
+    )
+    .bind(mobileE164)
+    .first<string>("id");
+}
