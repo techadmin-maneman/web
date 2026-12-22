@@ -29,12 +29,9 @@ const DoneTaskSchema = z
       .object({
         id: z.string(),
         name: z.string(),
-        mobile: z
-          .string()
-          .optional()
-          .openapi({
-            description: "Their number now, for one who has given no name, to name them by. Left out elsewhere.",
-          }),
+        mobile: z.string().optional().openapi({
+          description: "Their number now, for one who has given no name, to name them by. Left out elsewhere.",
+        }),
       })
       .strict()
       .nullable()
