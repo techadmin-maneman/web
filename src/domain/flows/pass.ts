@@ -28,8 +28,10 @@ import { messageKindOf, type StepKind } from "./step-kinds.ts";
 /** How many of a wait's steps a pass does, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
 
-/** The messages that go once a client, whatever they are about. */
-const ONCE_A_CLIENT: ReadonlySet<MessageKind> = new Set<MessageKind>([
+/** The messages a client is sent one of a pass, whatever each is about: a second, about another visit, goes at the next. */
+const ONE_A_PASS: ReadonlySet<MessageKind> = new Set<MessageKind>([
+  "fit_nudge",
+  "fit_last_nudge",
   "review_request",
   "referral_nudge",
   "own_patch_nudge",
@@ -229,7 +231,7 @@ function nowOf(
   };
 }
 
-/** The steps taken by one pass: at most so many after each wait, and one message of a kind about the same thing. */
+/** The steps taken by one pass: at most so many after each wait, and one message of a kind about the same thing, or to a client. */
 class Taking {
   readonly taken: Taken[] = [];
   readonly #after = new Map<string, number>();
@@ -242,7 +244,7 @@ class Taking {
   add(taken: Taken, after: string): void {
     const kind = messageKindOf(taken.step);
     if (kind !== null) {
-      const key = `${kind} ${ONCE_A_CLIENT.has(kind) ? taken.run.personId : taken.run.about.id}`;
+      const key = `${kind} ${ONE_A_PASS.has(kind) ? taken.run.personId : taken.run.about.id}`;
       if (this.#once.has(key)) return;
       this.#once.add(key);
     }

@@ -12,10 +12,10 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
 import { isMessageStale } from "../../../src/domain/messages/visit-messages.ts";
-import { composeNudge, queueNudges, type NudgeKind } from "../../../src/domain/visits/nudges.ts";
+import { composeNudge, type NudgeKind } from "../../../src/domain/visits/nudges.ts";
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { aConsent, aPerson, aTechnician, aVisit, dropTemplates, markTemplate } from "../fixtures/index.ts";
-import { remindOfDemosSoon } from "../flows/timed-pass.ts";
+import { nudge, remindOfDemosSoon } from "../flows/timed-pass.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -129,9 +129,9 @@ describe("the nudges to book the fit", () => {
     const aWeek = await visit("consultation", "2026-09-14T04:30:00.000Z");
     await visit("consultation", "2026-09-18T04:30:00.000Z"); // three days before: neither
 
-    expect(await queueNudges(env.DB, NOW, HOUR, APPROVED)).toEqual([]);
-    expect(await queueNudges(env.DB, EVENING, HOUR, APPROVED)).toHaveLength(2);
-    expect(await queueNudges(env.DB, EVENING, HOUR, APPROVED)).toEqual([]);
+    expect(await nudge(NOW, HOUR, APPROVED)).toEqual([]);
+    expect(await nudge(EVENING, HOUR, APPROVED)).toHaveLength(2);
+    expect(await nudge(EVENING, HOUR, APPROVED)).toEqual([]);
     expect(await queued()).toEqual([
       { kind: "fit_last_nudge", subject_id: aWeek },
       { kind: "fit_nudge", subject_id: twoDays },
@@ -142,15 +142,15 @@ describe("the nudges to book the fit", () => {
 
   it("go to no one with a reason not to go ahead or a fit booked, and one queued is let go once a fit is", async () => {
     await visit("consultation", "2026-09-19T04:30:00.000Z", { lostReason: "price" });
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([]);
 
     const consulted = await visit("consultation", "2026-09-14T04:30:00.000Z");
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     await visit("first_fit", "2026-09-25T04:30:00.000Z", { status: "scheduled" });
     expect(await compose("fit_last_nudge", consulted)).toEqual({ skip: "a fit is booked" });
     await env.DB.prepare("DELETE FROM outbound_messages").run();
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([]);
   });
 });
@@ -164,7 +164,7 @@ describe("the nudges to book the fit, for a client whose hair system is on order
     )
       .bind(PERSON)
       .run();
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([]);
     expect(await compose("fit_nudge", consulted)).toEqual({ skip: "a hair patch is on order" });
 
@@ -181,11 +181,11 @@ describe("the nudges to book the fit, for a client whose hair system is on order
            ?2, ?2)`,
       ).bind(PERSON, NOW.toISOString()),
     ]);
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([]);
 
     await env.DB.prepare("UPDATE custom_orders SET state = 'cancelled'").run();
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([{ kind: "fit_nudge", subject_id: consulted }]);
   });
 });
@@ -193,7 +193,7 @@ describe("the nudges to book the fit, for a client whose hair system is on order
 describe("the review request", () => {
   it("goes a week after a first fit, once a client, with our review link", async () => {
     const fitted = await visit("first_fit", "2026-09-14T05:30:00.000Z");
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([{ kind: "review_request", subject_id: fitted }]);
     expect(await compose("review_request", fitted)).toEqual({
       template: "review_request_v1",
@@ -203,7 +203,7 @@ describe("the review request", () => {
 
     // A second first fit, a week later: the client was asked once.
     await visit("first_fit", "2026-09-21T05:30:00.000Z");
-    await queueNudges(env.DB, new Date(EVENING.getTime() + 7 * 24 * 60 * MINUTE), HOUR, APPROVED);
+    await nudge(new Date(EVENING.getTime() + 7 * 24 * 60 * MINUTE), HOUR, APPROVED);
     expect(await queued()).toHaveLength(1);
   });
 
@@ -215,7 +215,7 @@ describe("the review request", () => {
     )
       .bind(PERSON)
       .run();
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([{ kind: "review_request", subject_id: fitted }]);
   });
 });
@@ -224,19 +224,19 @@ describe("the invite for a friend", () => {
   it("goes after the second service visit, once a client", async () => {
     await visit("service", "2026-08-21T04:30:00.000Z");
     const second = await visit("service", "2026-09-21T04:30:00.000Z");
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([{ kind: "referral_nudge", subject_id: second }]);
     expect(await compose("referral_nudge", second)).toEqual({ template: "referral_nudge_v1", params: ["Rohit"] });
   });
 
   it("does not go after the first service visit, nor the third", async () => {
     await visit("service", "2026-09-21T04:30:00.000Z");
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([]);
     // Two done before it, as a client whose second came before the nudges did.
     await visit("service", "2026-07-21T04:30:00.000Z");
     await visit("service", "2026-08-21T04:30:00.000Z");
-    await queueNudges(env.DB, EVENING, HOUR, APPROVED);
+    await nudge(EVENING, HOUR, APPROVED);
     expect(await queued()).toEqual([]);
   });
 });
@@ -262,9 +262,9 @@ describe("while WhatsApp has not approved their templates", () => {
     await visit("first_fit", "2026-09-14T05:30:00.000Z");
     const templates = ["fit_nudge_v1", "fit_last_nudge_v1", "review_request_v1", "referral_nudge_v1"] as const;
     for (const template of templates) await markTemplate("awaiting", template);
-    expect(await queueNudges(env.DB, EVENING, HOUR, { reviewLink: REVIEW })).toEqual([]);
+    expect(await nudge(EVENING, HOUR, { reviewLink: REVIEW })).toEqual([]);
     for (const template of templates) await markTemplate("approved", template);
-    expect(await queueNudges(env.DB, EVENING, HOUR, { reviewLink: null })).toHaveLength(1);
+    expect(await nudge(EVENING, HOUR, { reviewLink: null })).toHaveLength(1);
     expect(await queued()).toEqual([{ kind: "fit_nudge", subject_id: expect.any(String) as string }]);
   });
 });

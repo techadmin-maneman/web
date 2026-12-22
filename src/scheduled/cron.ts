@@ -38,6 +38,8 @@ import { queueNextServiceReminders } from "../domain/visits/next-visit.ts";
 import { sendUnsentLinks } from "../domain/money/payment-links.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { readDatabaseBytes, tellOfDatabaseSize, tellOfStorage } from "../domain/platform/storage-meter.ts";
+import { AFTER_DEMO, AFTER_FIT } from "../domain/flows/after-visit.ts";
+import { OWN_PATCH_CARE } from "../domain/flows/own-patch.ts";
 import { EVENING_BEFORE } from "../domain/flows/visit-day.ts";
 import { queueHairQuestions } from "../domain/visits/hair-questions.ts";
 import { ALLOTMENT_HOURLY, eveningCheckJob, hoursOf, lockTomorrow } from "./allotment-jobs.ts";
@@ -77,7 +79,6 @@ import { tellOfUncoveredCities } from "../domain/clients/service-area.ts";
 import { runDueLaunches } from "../domain/clients/launch-runs.ts";
 import { tellOfUnreachedPincodes } from "../domain/clients/pincode-reach.ts";
 import { placePincodeCentres } from "../domain/cities/pincode-centres.ts";
-import { queueFollowUps } from "../domain/visits/follow-ups.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 import { techAlertsJob } from "./tech-alerts.ts";
 import { CARE_JOBS } from "./care-jobs.ts";
@@ -330,11 +331,10 @@ async function nextServiceRemindersJob({ env, deps, log, inputs }: CronContext):
   if (reminders.length > 0) log.info("next_service_reminders_queued", { count: reminders.length });
 }
 
-/** What follows a visit, once a visit, from the reminder hour (src/domain/visits/follow-ups.ts). */
-async function followUpsJob({ env, deps, log, inputs }: CronContext): Promise<void> {
-  const { checkInDays, reminderHour } = await inputs();
-  const followUps = await queueFollowUps(env.DB, deps.now(), checkInDays, await hoursOf(env.DB, reminderHour));
-  await queueMessages({ env, log }, followUps, "follow-ups");
+/** What follows a visit, once a visit, from the reminder hour (src/domain/flows/after-visit.ts). */
+async function followUpsJob(context: CronContext): Promise<void> {
+  const hours = await hoursOf(context.env.DB, (await context.inputs()).reminderHour);
+  await sendDue(context, [AFTER_DEMO, AFTER_FIT, OWN_PATCH_CARE], { hours, requestId: "follow-ups" });
 }
 
 async function creditRemindersJob({ env, deps, log, inputs }: CronContext): Promise<void> {

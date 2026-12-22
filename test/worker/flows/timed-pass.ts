@@ -2,6 +2,8 @@
 
 import { env } from "cloudflare:workers";
 import type { ReminderHours } from "../../../src/domain/cities/city-rules.ts";
+import { AFTER_DEMO, AFTER_FIT, FIT_NUDGES, INVITE, REVIEW } from "../../../src/domain/flows/after-visit.ts";
+import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-patch.ts";
 import type { Source } from "../../../src/domain/flows/pass.ts";
 import { serveTimed, type TimedFigures } from "../../../src/domain/flows/timed.ts";
 import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
@@ -35,6 +37,16 @@ export async function passOf(sources: readonly Source[], now: Date, given: Given
 
 export const remindOfTomorrow = (now: Date, hours?: ReminderHours) =>
   passOf([EVENING_BEFORE], now, hours === undefined ? {} : { hours });
+
+export const followUp = (now: Date, checkInDays: TimedFigures["checkInDays"], hours: ReminderHours) =>
+  passOf([AFTER_DEMO, AFTER_FIT, OWN_PATCH_CARE], now, { hours, figures: { checkInDays } });
+
+/** The nudges of the visits done; the one about a patch of their own is apart. */
+export const nudge = (now: Date, hours: ReminderHours, held: Held) =>
+  passOf([FIT_NUDGES, REVIEW, INVITE], now, { hours, held });
+
+export const nudgeOwnPatch = (now: Date, ownPatchNudgeDays: number, hours: ReminderHours) =>
+  passOf([OWN_PATCH_NUDGE], now, { hours, figures: { ownPatchNudgeDays } });
 
 export const remindOfDemosSoon = (now: Date, awaiting?: Held["awaiting"]) =>
   passOf([TWO_HOURS_BEFORE], now, awaiting === undefined ? {} : { held: { awaiting } });

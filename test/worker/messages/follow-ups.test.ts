@@ -7,8 +7,9 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { composeFollowUp, queueFollowUps, type FollowUpKind } from "../../../src/domain/visits/follow-ups.ts";
+import { composeFollowUp, type FollowUpKind } from "../../../src/domain/visits/follow-ups.ts";
 import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
+import { followUp } from "../flows/timed-pass.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -75,9 +76,9 @@ describe("what follows a visit", () => {
     const consulted = await visit("consultation", "2026-09-21T04:30:00.000Z");
     // A replacement the same day: a first fit after the consultation would be one booked since.
     const fitted = await visit("replacement", "2026-09-21T05:30:00.000Z");
-    expect(await queueFollowUps(env.DB, NOW, CHECK_IN_DAYS, HOUR)).toEqual([]);
-    expect(await queueFollowUps(env.DB, EVENING, CHECK_IN_DAYS, HOUR)).toHaveLength(2);
-    expect(await queueFollowUps(env.DB, EVENING, CHECK_IN_DAYS, HOUR)).toEqual([]);
+    expect(await followUp(NOW, CHECK_IN_DAYS, HOUR)).toEqual([]);
+    expect(await followUp(EVENING, CHECK_IN_DAYS, HOUR)).toHaveLength(2);
+    expect(await followUp(EVENING, CHECK_IN_DAYS, HOUR)).toEqual([]);
     expect(await queued()).toEqual([
       { kind: "consultation_follow_up", subject_id: consulted },
       { kind: "fit_aftercare", subject_id: fitted },
@@ -97,7 +98,7 @@ describe("what follows a visit", () => {
     const second = await visit("replacement", "2026-08-31T05:30:00.000Z"); // 21 days before
     const first = await visit("first_fit", "2026-09-19T05:30:00.000Z"); // 2 days before
     await visit("first_fit", "2026-09-18T05:30:00.000Z"); // 3 days before: neither
-    await queueFollowUps(env.DB, EVENING, CHECK_IN_DAYS, HOUR);
+    await followUp(EVENING, CHECK_IN_DAYS, HOUR);
     expect(await queued()).toEqual([
       { kind: "first_check_in", subject_id: first },
       { kind: "second_check_in", subject_id: second },
@@ -106,7 +107,7 @@ describe("what follows a visit", () => {
 
   it("follows no consultation the client is not going ahead from, nor one with a fit booked since", async () => {
     await visit("consultation", "2026-09-21T04:30:00.000Z", "price");
-    await queueFollowUps(env.DB, EVENING, CHECK_IN_DAYS, HOUR);
+    await followUp(EVENING, CHECK_IN_DAYS, HOUR);
     expect(await queued()).toEqual([]);
     await env.DB.prepare("DELETE FROM visit_outcomes").run();
     await env.DB.prepare("DELETE FROM appointments").run();
@@ -118,7 +119,7 @@ describe("what follows a visit", () => {
     )
       .bind(PERSON, NOW.toISOString())
       .run();
-    await queueFollowUps(env.DB, EVENING, CHECK_IN_DAYS, HOUR);
+    await followUp(EVENING, CHECK_IN_DAYS, HOUR);
     expect(await queued()).toEqual([]);
   });
 
