@@ -3789,6 +3789,46 @@
   },
   {
    "id": "M375",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a rule that guesses meaning from a sentence's shape (a guide's bold terms) read against every new line of copy it will meet, not only the page it was made for",
+   "source": "logic review of plan/19-site-seo-card at d7f0759d1",
+   "added": "2026-12-22",
+   "ref": "test/node/site/site-guides.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M376",
+   "class": "tests",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a prop or a structured-data field that falls back to a shared default needs a test naming the new value, so taking it out fails",
+   "source": "logic review of plan/19-site-seo-card at d7f0759d1",
+   "added": "2026-12-22",
+   "ref": "e2e/launch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M377",
+   "class": "docs",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a printed file made from words in the code carries the mark of those words, so changed words beside an old print fail",
+   "source": "logic review of plan/19-site-seo-card at d7f0759d1",
+   "added": "2026-12-22",
+   "ref": "test/node/tooling/care-card.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M378",
    "class": "authz",
    "triggers": [
     "list",
@@ -3802,7 +3842,7 @@
    "automate": "test"
   },
   {
-   "id": "M376",
+   "id": "M379",
    "class": "ui",
    "triggers": [
     "list",
@@ -3816,7 +3856,7 @@
    "automate": "test"
   },
   {
-   "id": "M377",
+   "id": "M380",
    "class": "state",
    "triggers": [
     "list"
@@ -3829,7 +3869,7 @@
    "automate": "test"
   },
   {
-   "id": "M378",
+   "id": "M381",
    "class": "privacy",
    "triggers": [
     "person",
@@ -3843,7 +3883,7 @@
    "automate": "test"
   },
   {
-   "id": "M379",
+   "id": "M382",
    "class": "privacy",
    "triggers": [
     "person",
@@ -3858,7 +3898,7 @@
    "automate": "test"
   },
   {
-   "id": "M380",
+   "id": "M383",
    "class": "routes",
    "triggers": [
     "api",
@@ -3873,7 +3913,7 @@
    "automate": "test"
   },
   {
-   "id": "M381",
+   "id": "M384",
    "class": "ui",
    "triggers": [
     "list",
@@ -3887,7 +3927,7 @@
    "automate": "test"
   },
   {
-   "id": "M382",
+   "id": "M385",
    "class": "authz",
    "triggers": [
     "list",
@@ -3901,7 +3941,7 @@
    "automate": "test"
   },
   {
-   "id": "M383",
+   "id": "M386",
    "class": "privacy",
    "triggers": [
     "jobs",
@@ -3915,7 +3955,7 @@
    "automate": "test"
   },
   {
-   "id": "M384",
+   "id": "M387",
    "class": "state",
    "triggers": [
     "messaging",
@@ -3929,7 +3969,7 @@
    "automate": "test"
   },
   {
-   "id": "M385",
+   "id": "M388",
    "class": "async",
    "triggers": [
     "write",

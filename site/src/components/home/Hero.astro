@@ -24,11 +24,14 @@ interface Props {
   footage?: HeroFootage | undefined;
   /** Where the service is, at the top left: the home page's own line unless a city's page names its city. */
   area?: string;
+  /** A city's own title and the line beneath it, in place of the home page's. */
+  title?: string | undefined;
+  body?: string | undefined;
   /** A city's page: the booking form in the buttons' place. */
   form?: boolean;
 }
 
-const { area = hero.area, form = false } = Astro.props;
+const { area = hero.area, title = hero.title, body = hero.body, form = false } = Astro.props;
 const footage: HeroFootage = Astro.props.footage ?? heroFootage;
 const posters = await heroPosters(footage);
 const showFootage = isShown(footage);
@@ -80,8 +83,8 @@ const showFootage = isShown(footage);
         </span>
       ))}
     </p>
-    <h1>{hero.title}</h1>
-    <p class="body">{hero.body}</p>
+    <h1>{title}</h1>
+    <p class="body">{body}</p>
     {form ? (
       <>
         {/* It wakes once the page is idle: its scripts would otherwise queue ahead of the poster, the largest paint. */}

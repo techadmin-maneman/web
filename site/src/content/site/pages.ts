@@ -135,3 +135,15 @@ export const pageDescriptions = {
   offers: "The terms of Mane Man’s discount codes, referral rewards and free service visits.",
   notices: "What each agreement on Mane Man’s site and app covers: the try-on, your photos and WhatsApp.",
 };
+
+/** The pages llms.txt lists beside the guides, for an AI assistant answering about us. */
+export const llmsWords = {
+  service: "The service",
+  pages: [
+    { name: "Home", path: "/", about: "What a hair patch is, how a visit goes, the guarantee and common questions." },
+    { name: "The range", path: "/hair-patches", about: "Our four hair patches side by side." },
+    { name: "Areas we cover", path: "/areas", about: "The cities where we fit at home." },
+    { name: "Book a free demo", path: "/book", about: "Check your pincode and pick a time." },
+    { name: "Aftercare Policy", path: "/aftercare", about: "How to look after a hair patch between visits." },
+  ],
+};
