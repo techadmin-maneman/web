@@ -174,6 +174,27 @@ describe("marking an alert done", () => {
     expect(await env.DB.prepare("SELECT books_refused FROM refunds").first("books_refused")).toBeNull();
   });
 
+  it("marks a payment settled in Books by hand once ops mark its task done, and one set against nothing not", async () => {
+    await aPerson({ id: PERSON, name: "Kabir Sethi" });
+    const inPart = { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" };
+    const part = await aPayment({ person_id: PERSON, books_payment_id: "bp-71", ...inPart });
+    const nothing = await aPayment({ person_id: PERSON, books_payment_id: "bp-72" });
+    const nobody = await aPayment({ person_id: null });
+    const recorded = await aPayment({ person_id: PERSON, books_payment_id: "bp-73" });
+    const settledOnce = async (key: string, id: string | undefined) => {
+      await alertOnce({ key: `${key}:${id ?? ""}`, message: "Settle it." });
+      const open = await env.DB.prepare("SELECT id FROM alerts WHERE key = ?1 AND resolved_at IS NULL")
+        .bind(`${key}:${id ?? ""}`)
+        .first<string>("id");
+      expect((await post(`/api/alerts/${open ?? ""}/resolve`)).status).toBe(204);
+      return env.DB.prepare("SELECT books_settled_at FROM payments WHERE id = ?1").bind(id).first("books_settled_at");
+    };
+    expect(await settledOnce("books_unapplied", part.id)).toBe(NOW.toISOString());
+    expect(await settledOnce("books_unapplied", nothing.id)).toBeNull();
+    expect(await settledOnce("books_no_client", nobody.id)).toBe(NOW.toISOString());
+    expect(await settledOnce("books_no_client", recorded.id)).toBeNull();
+  });
+
   it("asks Manage to record an erasure as done in the CRM, as any erasure does", async () => {
     await env.DB.prepare(
       "INSERT INTO people (id, created_at, mobile_e164, name, erased_at) VALUES (?1, ?2, '', '', ?2)",

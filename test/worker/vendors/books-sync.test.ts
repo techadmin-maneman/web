@@ -128,6 +128,50 @@ describe("payments and refunds", () => {
       expect((await paymentRow())?.books_payment_id).toBe(await books.findPayment("books-customer-9", "MM-2026-0841"));
     });
 
+    it("tells Finance once to record by hand a payment with no client, or an erased one, and never records it itself", async () => {
+      await payment();
+      await secondPayment();
+      await env.DB.batch([
+        env.DB.prepare("UPDATE payments SET person_id = NULL, refunded_amount = 500000 WHERE id = ?1").bind(PAYMENT),
+        env.DB.prepare("UPDATE people SET erased_at = ?2, name = '' WHERE id = ?1").bind(PERSON, NOW.toISOString()),
+      ]);
+      const books = createStubBooks();
+      await pass(books, null);
+      await pass(books, null, later(RECHECK_AFTER_MS * 2));
+      expect(told).toEqual([
+        expect.stringContaining(
+          "Record payment MM-2026-0841 of Rs. 30,000 in Books by hand: it has no client, so the sync has no customer " +
+            `to record it under. Rs. 5,000 of it was refunded. Payment ${PAYMENT}.`,
+        ),
+        expect.stringContaining(
+          "Record payment MM-2026-0842 of Rs. 30,000 in Books by hand: its client was erased, so the sync has no " +
+            `customer to record it under. Payment ${SECOND}.`,
+        ),
+      ]);
+      // Recorded by hand and marked done: told no more, and never recorded twice once its client is known.
+      await env.DB.batch([
+        env.DB.prepare("UPDATE payments SET books_settled_at = ?1").bind(NOW.toISOString()),
+        env.DB.prepare("UPDATE alerts SET resolved_at = ?1").bind(NOW.toISOString()),
+        env.DB.prepare("UPDATE people SET erased_at = NULL"),
+        env.DB.prepare("UPDATE payments SET person_id = ?1 WHERE id = ?2").bind(PERSON, PAYMENT),
+      ]);
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 4));
+      expect(told).toHaveLength(2);
+      expect(books.made.payments).toEqual([]);
+    });
+
+    it("closes the task to record a payment by hand once the sync records it under a client found since", async () => {
+      await payment();
+      await env.DB.prepare("UPDATE payments SET person_id = NULL").run();
+      const books = createStubBooks();
+      await pass(books, null);
+      expect(await openAlerts()).toEqual({ n: 1 });
+      await env.DB.prepare("UPDATE payments SET person_id = ?1").bind(PERSON).run();
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2));
+      expect(books.made.payments).toHaveLength(1);
+      expect(await openAlerts()).toEqual({ n: 0 });
+    });
+
     it("gives production's no label", async () => {
       await payment();
       const books = createStubBooks();

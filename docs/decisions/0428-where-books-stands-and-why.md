@@ -28,10 +28,12 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
    custom order's payment Books has, and for one the pass found nothing to set against and told ops of
    (`books_unapplied`), which is kept on the payment (`books_unapplied_at`, migration 0309) and so stays once ops mark the
    alert done; No Books customer, once the pass has looked, and for a payment with no client
-   or an erased one, as none is ever made; Books refused, with Books' words beneath; Settle by hand, for a payment
+   or an erased one, as none is ever made; Books refused; Settle by hand, for a payment
    refunded in part with nothing kept, which the pass never sets against an invoice; Next sync, for a record the pass
    has not reached. A payment not taken shows a dash. The reasons come from
    the pass's own queries (`src/domain/money/payment-ledger.ts`), and the "In the books" filter picks each.
+   The badge has a column of its own at every width, one status a cell; Books' words are in the row's drawer, which a
+   payment's date and a claim's number open.
 3. **A custom order's payment is recorded in Books and set against no invoice,** a payment by hand (ADR 0427) too. The
    fit's invoice is made out for the visit alone, so the order's money set against it would use up what the visit's own
    payment is owed. The Ledger says "Recorded, not applied", and ops are not told (no `books_unapplied`). Setting it
@@ -44,7 +46,10 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
 5. **Only a real failure tells ops.** A refusal tells ops at once, as before; a payment waiting for its invoice, a custom
    order's recorded and not applied, and a receipt or claim waiting on a refused vendor, tell nothing beyond the
    vendor's own refusal. A payment to settle by hand waits on ops alone, so Finance is told as each refund of it reaches
-   Books (`books_unapplied`).
+   Books (`books_unapplied`). So does a payment with no client, or one erased before a customer was made: Finance is told
+   once, to record it by hand (`books_no_client`). Marking either task done keeps the day on the payment
+   (`books_settled_at`, migration 0311): it then reads Synced, and the pass never records it as well. More of it
+   refunded in part, it waits on Finance again.
 6. **A free custom order may be cancelled until its purchase order is sent;** the same write cancels that purchase
    order. Care may while it is drafted. Once it is approved, only Supply chain MANAGE may, the right that cancels any
    purchase order. The ask stands on its own line beneath the order's row, as a supply plan line's does.

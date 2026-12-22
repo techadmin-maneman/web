@@ -104,6 +104,7 @@ const FINANCE_KINDS = [
   "invoice_failed",
   "books_item",
   "books_unapplied",
+  "books_no_client",
   "books_customer_refused",
   "books_customer_failed",
   "books_customer_update_refused",

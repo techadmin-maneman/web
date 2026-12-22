@@ -1385,6 +1385,7 @@ export interface Rows {
     readonly kind: string;
     readonly advance_link_id: string | null;
     readonly books_unapplied_at: string | null;
+    readonly books_settled_at: string | null;
   };
   readonly people: {
     readonly id: string;

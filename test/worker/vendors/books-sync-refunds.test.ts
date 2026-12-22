@@ -248,6 +248,19 @@ describe("payments and refunds", () => {
         ) as string,
       ]);
       expect(told[0]).toContain(PAYMENTS_TAB);
+      // Settled and marked done, then more of it refunded: it waits on ops again.
+      await env.DB.batch([
+        env.DB.prepare("UPDATE payments SET books_settled_at = ?1, refunded_amount = 1500000").bind(NOW.toISOString()),
+        env.DB.prepare("UPDATE alerts SET resolved_at = ?1").bind(NOW.toISOString()),
+        env.DB.prepare(
+          `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, processed_at,
+             updated_at) VALUES ('refund-more', ?1, 'rfnd_more', 500000, 'processed', 'normal', ?2, ?2, ?2)`,
+        ).bind(PAYMENT, NOW.toISOString()),
+      ]);
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS / 2));
+      expect(told).toHaveLength(2);
+      expect(told[1]).toContain("sets the Rs. 15,000 left");
+      expect(await env.DB.prepare("SELECT books_settled_at FROM payments").first("books_settled_at")).toBeNull();
       // Its refund in full closes it, as any payment's left to ops does.
       await env.DB.prepare("UPDATE payments SET refunded_amount = amount, status = 'refunded' WHERE id = ?1")
         .bind(PAYMENT)
