@@ -20,9 +20,117 @@ CREATE TABLE flow_events (
   person_id TEXT NOT NULL REFERENCES people (id),
   -- What changed, by the name the code tells it by; for reading, as the facts themselves are asked.
   event TEXT NOT NULL,
-  at TEXT NOT NULL
+  at TEXT NOT NULL,
+  -- When their runs were first looked at for it: it goes a minute after, once a pass under way by then has written.
+  looked_at TEXT
 );
 CREATE INDEX flow_events_by_person ON flow_events (person_id);
+
+-- Each change is told by the write that makes it, whoever makes it, and only of a person in a flow. A row a trigger writes
+-- is counted among those its statement changed, and an order called off is known by that count, so the code tells of it
+-- (src/domain/flows/told.ts), and a grant of free visits is left to the pass that reads it.
+CREATE TRIGGER flow_events_visit_booked AFTER INSERT ON appointments
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'visit', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_visit_changed AFTER UPDATE OF person_id, type, tier, status, one_visit, window_start, deleted_at ON appointments
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'visit', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_outcome_given AFTER INSERT ON visit_outcomes
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = (SELECT a.person_id FROM appointments a WHERE a.id = NEW.appointment_id) AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), (SELECT a.person_id FROM appointments a WHERE a.id = NEW.appointment_id), 'visit_outcome', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_outcome_changed AFTER UPDATE OF outcome, lost_reason ON visit_outcomes
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = (SELECT a.person_id FROM appointments a WHERE a.id = NEW.appointment_id) AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), (SELECT a.person_id FROM appointments a WHERE a.id = NEW.appointment_id), 'visit_outcome', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_hold_made AFTER INSERT ON slot_holds
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'paid_booking', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_hold_changed AFTER UPDATE OF person_id, state, confirmed_at, expires_at ON slot_holds
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'paid_booking', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_person_lost AFTER INSERT ON person_attribution
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'person_lost', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_person_lost_changed AFTER UPDATE OF lost_reason, lost_no_contact, calls_stopped_at ON person_attribution
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'person_lost', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_consent AFTER INSERT ON consents
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'consent', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_credit AFTER INSERT ON credit_ledger
+WHEN NEW.grant_id IS NOT NULL AND EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'free_visit', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_patch_asked AFTER INSERT ON made_to_order_asks
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'patch_ordered', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_patch_ask_changed AFTER UPDATE OF person_id, settled_at ON made_to_order_asks
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'patch_ordered', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_patch_ordered AFTER INSERT ON custom_orders
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'patch_ordered', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_own_patch AFTER INSERT ON current_patches
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'own_patch', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_own_patch_changed AFTER UPDATE OF person_id, kind, replaced_at ON current_patches
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'own_patch', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_hair_answered AFTER INSERT ON hair_profiles
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'hair_questions', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
+CREATE TRIGGER flow_events_hair_changed AFTER UPDATE OF person_id, norwood_stage, remedies ON hair_profiles
+WHEN EXISTS (SELECT 1 FROM flow_runs r WHERE r.person_id = NEW.person_id AND r.ended_at IS NULL)
+BEGIN
+  INSERT INTO flow_events (id, person_id, event, at)
+  VALUES (lower(hex(randomblob(16))), NEW.person_id, 'hair_questions', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+END;
 
 INSERT INTO flow_versions (flow_id, version, in_force_at, definition) VALUES
   ('day', 2, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), '{"starts":[{"event":"visit_booked","often":"anew"},{"event":"visit_moved","often":"anew"},{"event":"technician_on_the_way","often":"every_time"},{"event":"technician_at_gate","often":"every_time"},{"event":"technician_running_late","often":"every_time"},{"event":"technician_arrived","often":"once_a_subject"}],"only_for":[],"leaves":[],"falls":[{"id":"cancelled","happens":"visit_called_off","next":"end"}],"steps":[

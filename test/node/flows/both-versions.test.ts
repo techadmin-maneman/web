@@ -10,6 +10,7 @@ import { figuresOf } from "../../../src/domain/flows/timed.ts";
 import { settle, type Place } from "../../../src/policy/flow-place.ts";
 import { walk, type Action, type Clock, type FlowFact, type RunNow } from "../../../src/policy/flow-walk.ts";
 import { FlowDefinition } from "../../../src/policy/flows.ts";
+import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
 const HOUR = 3_600_000;
@@ -26,7 +27,7 @@ function versionOf(flow: string, version: number): FlowDefinition {
 const valueOf = figuresOf({
   checkInDays: { first: 2, second: 21 },
   creditReminderDays: { first: 30, last: 7 },
-  nextVisitDays: { first_fit_lead: 0, reminder_before_due: 7, at_risk_after_due: 7, first_fit_to_book: 7, horizon: 45 },
+  nextVisitDays: NEXT_VISIT_DAYS,
   ownPatchNudgeDays: 3,
 });
 

@@ -5,6 +5,7 @@
 // is paid back from the bank by ops, who record it here (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 // Either way the client is told.
 
+import { tellOfOrder } from "../flows/told.ts";
 import { rupees } from "@maneman/web-kit/money";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
@@ -149,6 +150,7 @@ export async function refundCustomOrder(
          WHERE id = ?1 AND refunded_at IS NULL`,
       )
       .bind(asked.orderId, asked.reason, outcome.refundId, at),
+    tellOfOrder(db, asked.orderId, at),
     cancelDraftPo(db, order, written),
     // Once an order, so a second press racing this one sends no second message.
     queueMessageOnce(db, {
@@ -203,6 +205,7 @@ function handRefundWrites(db: D1Database, order: PaidRow & { paymentId: string }
          WHERE id = ?1 AND refunded_at IS NULL`,
       )
       .bind(asked.orderId, asked.reason, refundId, at),
+    tellOfOrder(db, asked.orderId, at),
     db
       .prepare(
         `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, processed_at, updated_at)

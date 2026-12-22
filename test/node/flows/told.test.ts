@@ -1,0 +1,100 @@
+// Every write that changes what a flow asks of a client tells the flows (docs/decisions/0440-flows-move-by-events.md): by
+// a trigger on the table, or, for an order's own changes, in the code's batch.
+
+import { globSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import type { Pass } from "../../../src/domain/flows/pass.ts";
+import { databaseThrough } from "../database/migrations.ts";
+import { SOURCES } from "./sources.ts";
+
+const db = databaseThrough();
+const pass = { now: new Date("2026-03-03T12:45:00.000Z"), valueOf: () => 1 } as unknown as Pass;
+
+/** Read by the facts, and no change of a client by itself. */
+const NOT_TOLD: Readonly<Record<string, string>> = {
+  outbound_messages: "what went out is asked by the message as it goes",
+  pieces: "when the next service falls due, which its pass asks as it stands",
+  packages: "the same",
+  people: "an erasure, a merge and a number change see to the runs themselves",
+};
+/** Set once, or by a write that sets a column told of with it. */
+const SET_ONCE = new Set([
+  "id",
+  "kind",
+  "type",
+  "tier",
+  "grace_seconds",
+  "pay_by_link",
+  "window_end",
+  "created_at",
+  "appointment_id",
+  "technician_id",
+  "staff",
+  "grant_id",
+  "purpose",
+  "granted",
+]);
+
+const facts = SOURCES.flatMap(([source]) => Object.values(source.reads(pass, () => "?1").facts)).join("\n");
+const consents = "FROM consents c WHERE c.person_id";
+const tables = [
+  ...new Set([...`${facts}\n${consents}`.matchAll(/(?:FROM|JOIN) ([a-z_]+)/g)].map(([, name]) => name ?? "")),
+]
+  .filter((name) => !(name in NOT_TOLD) && !name.startsWith("flow_"))
+  .toSorted();
+const triggers = db
+  .prepare("SELECT tbl_name AS name, sql FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'flow_events_%'")
+  .all()
+  .map(({ name, sql }) => ({ table: String(name), sql: String(sql) }));
+const changedOf = (table: string) =>
+  triggers
+    .filter((each) => each.table === table)
+    .flatMap(({ sql }) => /UPDATE OF ([a-z_, ]+) ON/.exec(sql)?.[1]?.split(", ") ?? []);
+
+describe("what tells the flows of a change", () => {
+  it.each(tables)("is there for a row written in %s", (table) => {
+    expect(triggers.some((each) => each.table === table && each.sql.includes("AFTER INSERT"))).toBe(true);
+  });
+
+  it.each(tables.filter((table) => table !== "custom_orders"))(
+    "is there for each column of %s they ask of",
+    (table) => {
+      const columns = db
+        .prepare("SELECT name FROM pragma_table_info(?)")
+        .all(table)
+        .map(({ name }) => String(name));
+      // Only the facts that read this table, so a column of the same name elsewhere asks nothing of it.
+      const reading = facts.split("\n").join(" ");
+      const aliases = [...reading.matchAll(new RegExp(`(?:FROM|JOIN) ${table}(?: ([a-z_]+))?`, "g"))].map(
+        ([, alias]) => alias ?? table,
+      );
+      const asked = columns.filter((column) =>
+        aliases.some((alias) => new RegExp(`\\b${alias}\\.${column}\\b`).test(reading)),
+      );
+      const told = changedOf(table);
+      expect(
+        asked.filter(
+          (column) =>
+            !SET_ONCE.has(column) &&
+            !told.includes(column) &&
+            `${table}.${column}` !== "person_attribution.person_id" &&
+            !["consents", "credit_ledger"].includes(table),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("is in the batch of each write that calls an order off or gives its money back", () => {
+    const writes = globSync("src/domain/**/*.ts").flatMap((file) => {
+      const text = readFileSync(file, "utf8");
+      return [
+        ...text.matchAll(
+          /UPDATE custom_orders[^`]*(?:state = 'cancelled'|refunded_at = \?)[^`]*`,?\s*\)\s*\.bind\([^)]*\),\s*(\w+)/g,
+        ),
+      ].map(([, next]) => ({ file, next }));
+    });
+    expect(writes).toHaveLength(3);
+    expect(writes.filter(({ next }) => next !== "tellOfOrder")).toEqual([]);
+  });
+});

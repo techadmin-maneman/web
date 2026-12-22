@@ -5,6 +5,7 @@
 // A client whose first fit is paid pays nothing for it: the order is raised paid, at 0, and ordered at once
 // (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
 
+import { tellOfOrder } from "../flows/told.ts";
 import { drawnNumbers, freshNumber } from "../../lib/references.ts";
 import { latestFits } from "../clients/hair-profiles.ts";
 import { auditStatement, auditStatementWhen } from "../platform/audit.ts";
@@ -287,6 +288,7 @@ export async function cancelCustomOrder(db: D1Database, id: string, by: Cancelle
         `UPDATE custom_orders AS k SET state = 'cancelled', updated_at = ?2 WHERE k.id = ?1 AND ${cancellableSql(states)}`,
       )
       .bind(id, at),
+    tellOfOrder(db, id, at),
     db
       .prepare(
         `UPDATE purchase_orders SET state = 'cancelled', cancelled_by = ?3, cancelled_at = ?2, cancel_reason =
