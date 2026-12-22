@@ -30,8 +30,8 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
    payment (`books_unapplied_at`, migration 0309) and so stays once ops mark the alert done; No Books customer, once the
    pass has looked, and for a payment with no client
    or an erased one, as none is ever made; Books refused; Settle by hand, for a payment
-   refunded in part with nothing kept, which the pass never sets against an invoice; Next sync, for a record the pass
-   has not reached. A payment not taken shows a dash. The reasons come from
+   refunded in part with nothing kept, which the pass never sets against an invoice, unless all that went back was for
+   add-ons taken off its visit (ADR 0431); Next sync, for a record the pass has not reached. A payment not taken shows a dash. The reasons come from
    the pass's own queries (`src/domain/money/payment-ledger.ts`), and the "In the books" filter picks each.
    The badge has a column of its own at every width, one status a cell; Books' words are in the row's drawer, which a
    payment's date and a claim's number open.

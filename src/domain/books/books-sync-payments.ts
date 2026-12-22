@@ -21,7 +21,8 @@ import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { MANUAL_MARK, paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import type { NewBooksPayment } from "../../providers/books/index.ts";
-import { refundedInPartWithNothingKept } from "../money/kept-charges.ts";
+import { onlyAddOnsGivenBack, refundedInPartWithNothingKept } from "../money/kept-charges.ts";
+import { LEFT_TO_SEND } from "../money/payment-refunds.ts";
 import { invoicedVisit } from "../money/payment-invoice.ts";
 
 // ---------------------------------------------------------------------------
@@ -204,23 +205,34 @@ interface PaymentToApply {
   id: string;
   person_id: string;
   books_payment_id: string;
+  /** What is left of it once its refunds are out, in paise. */
   amount: number;
   books_invoice_id: string;
 }
 
 /**
+ * An add-on taken off gave back part of the payment `p`, and Books does not have every refund of it yet: one still on
+ * its way or not recorded there, or one that failed with some of it still to send.
+ */
+const waitsOnAddOnRefund = `EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.for_add_on = 1)
+    AND (EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status <> 'failed' AND r.books_refund_id IS NULL)
+      OR ${LEFT_TO_SEND} > 0)`;
+
+/**
  * A visit's payment, and an advance taken off a fit's price, set against its invoice once Books has sent it: an advance
  * stays the client's in Books until then, with no GST, as the invoice charges it all. A late fee is not the visit's
  * price, so it is never set against the visit's invoice: it is kept money (below). A custom order's payment names no
- * visit: it is set against the fit's invoice that carries the order (./books-custom-orders.ts).
+ * visit: it is set against the fit's invoice that carries the order (./books-custom-orders.ts). What is left of a
+ * payment that only add-ons taken off gave part of back is set too, once Books has those refunds.
  */
 export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
   const { results } = await pass.db
     .prepare(
-      `SELECT p.id, p.person_id, p.books_payment_id, p.amount, a.books_invoice_id
+      `SELECT p.id, p.person_id, p.books_payment_id, p.amount - p.refunded_amount AS amount, a.books_invoice_id
        FROM payments p JOIN appointments a ON a.id = ${invoicedVisit}
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND a.books_invoice_id IS NOT NULL
-         AND p.status = 'captured' AND (${paidAtVisit("p")} OR p.kind = 'advance')
+         AND p.books_settled_at IS NULL AND (${paidAtVisit("p")} OR p.kind = 'advance')
+         AND (p.status = 'captured' OR (${onlyAddOnsGivenBack})) AND NOT (${waitsOnAddOnRefund})
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )
@@ -279,7 +291,7 @@ export async function applyPayment(pass: Pass, payment: PaymentToApply): Promise
   return true;
 }
 
-/** Books has it set against its invoice: the sync is done with it, and ops are told of any left over. */
+/** Books has it set against its invoice: the sync is done with it, nothing is left by hand but what is left over. */
 async function finishApplied(
   pass: Pass,
   payment: PaymentToApply,
@@ -288,6 +300,7 @@ async function finishApplied(
 ): Promise<void> {
   await markApplied(pass, payment.id);
   await closeFailures(pass, failed);
+  await pass.deps.resolveAlert(`books_unapplied:${payment.id}`);
   if (applied < payment.amount) await tellLeftOver(pass, payment, applied);
 }
 

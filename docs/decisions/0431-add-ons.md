@@ -52,9 +52,13 @@ it time on the day or put it on an invoice, and building each extra on its own w
    without it; added at the visit, as its link asked. The visit's line is its own payment less
    the add-ons booked with it; an add-on's own link's payment is its line's (`src/domain/books/books-sold.ts`).
    A custom order fitted at the visit is a line after them, as goods (ADR 0428).
-   An add-on booked and paid with the visit, then taken off, gives its part of the visit's payment back, and that
-   payment, refunded in part with nothing kept, is set against its invoice by hand: the Payments ledger says Settle by
-   hand (ADR 0428).
+   An add-on booked and paid with the visit, then taken off, gives its part of the visit's payment back, and the Books
+   sync sets the rest of that payment against the visit's invoice by itself. Each refund keeps whether it gave back an
+   add-on (`refunds.for_add_on`, migration 0318), from the receipt it was asked for under; one made before that was kept
+   is told by its sum, once (`src/domain/money/older-add-on-refunds.ts`). The payment waits, with nobody told, until
+   Books has every refund of it and nothing that failed is still to send (ADR 0434): what ops send again makes good the
+   add-on's refund that failed. Closed for less, the rest is set and ops are told of what is left over. Any other part
+   back, beside the add-on's or alone, leaves the payment to be settled by hand (ADR 0428).
 
 ## Consequences
 

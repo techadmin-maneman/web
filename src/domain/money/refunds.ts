@@ -32,6 +32,13 @@ type RefundFor =
 
 const NO_SHOW_RECEIPTS = { waived: "nw", charged: "nc", "refunded on dispute": "nd" } as const;
 
+/** The receipts of add-ons taken off, told by their first letters from every other refund's. */
+const ADD_ON_RECEIPT = "ao-";
+
+/** Whether the refund under the receipt gave back an add-on taken off, as `refunds.for_add_on` keeps it. */
+export const givesBackAddOn = (receipt: string | null | undefined): 0 | 1 =>
+  receipt?.startsWith(ADD_ON_RECEIPT) === true ? 1 : 0;
+
 /** The refund's receipt: a letter or two for what it is for, then its ID, within the 40 characters a receipt takes. */
 export function refundReceipt(refund: RefundFor): string {
   switch (refund.kind) {
@@ -50,7 +57,7 @@ export function refundReceipt(refund: RefundFor): string {
     case "not_fitted":
       return `nf-${refund.appointmentId}`;
     case "add_on":
-      return `ao-${refund.key}`;
+      return `${ADD_ON_RECEIPT}${refund.key}`;
   }
 }
 
@@ -69,17 +76,18 @@ export interface RefundRecord {
 
 /**
  * A refund Razorpay took, kept as on its way from that moment, so what is left of the payment counts it before its
- * webhook lands; the webhook then finds the row by its refund ID and moves it on (recordRefund, ./payments.ts).
+ * webhook lands; the webhook then finds the row by its refund ID and moves it on (recordRefund, ./payments.ts). Where
+ * the webhook came first, its row only learns what the refund was for.
  */
-async function recordAsked(record: RefundRecord, razorpayPaymentId: string, refundId: string, amount: number) {
+async function recordAsked(record: RefundRecord, razorpayPaymentId: string, refundId: string, asked: RefundAsked) {
   const at = record.now.toISOString();
   await record.db
     .prepare(
-      `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at)
-       SELECT ?1, p.id, ?2, ?3, 'created', ?4, ?4 FROM payments p WHERE p.razorpay_payment_id = ?5
-       ON CONFLICT (razorpay_refund_id) DO NOTHING`,
+      `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, created_at, updated_at, for_add_on)
+       SELECT ?1, p.id, ?2, ?3, 'created', ?4, ?4, ?6 FROM payments p WHERE p.razorpay_payment_id = ?5
+       ON CONFLICT (razorpay_refund_id) DO UPDATE SET for_add_on = excluded.for_add_on`,
     )
-    .bind(crypto.randomUUID(), refundId, amount, at, razorpayPaymentId)
+    .bind(crypto.randomUUID(), refundId, asked.amount, at, razorpayPaymentId, givesBackAddOn(asked.receipt))
     .run();
 }
 
@@ -102,7 +110,7 @@ export async function askRefund(
   if (paidOutsideRazorpay(paymentId)) return { kind: "refused", error: new Error("paid by UPI: refund it by UPI") };
   const made = await askRazorpay(payments, paymentId, refund, options.askedBefore ?? false);
   if (made.kind === "refunded" && made.refundId !== null) {
-    await recordAsked(options.record, paymentId, made.refundId, refund.amount);
+    await recordAsked(options.record, paymentId, made.refundId, refund);
   }
   return made;
 }

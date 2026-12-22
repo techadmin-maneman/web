@@ -47,7 +47,7 @@ Tasks could not show what was done, by whom.
    'closed' by hand. A technician's leave request has no client, so its decision writes nothing and the look writes
    its exit. A payment to refund is closed by hand only where its refund failed and part of it was sent since, for the
    sum the closer saw left (`closeRefundLeft`, `src/domain/ops/task-closures.ts`): each refund is marked with what it
-   was (`refunds.left_closed`, migration 0316), so what failed is owed no more, and one that fails or is heard of later
+   was (`refunds.left_closed`, migration 0317), so what failed is owed no more, and one that fails or is heard of later
    opens a task of its own.
 8. **Tasks' Done view** (`GET /api/tasks/done`, `src/routes/ops/tasks.done.ts`, `src/domain/ops/tasks-done.ts`,
    `apps/ops/src/tasks/DoneTasks.tsx`) lists the exits within the login's areas and places, as `GET /api/tasks` is

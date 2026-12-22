@@ -205,7 +205,7 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-41")).toMatchObject({ books: "by_hand" });
   });
 
-  it("settles by hand a visit's own payment that an add-on taken off gave part of back (docs/decisions/0428-where-books-stands-and-why.md)", async () => {
+  it("leaves a visit's payment that only an add-on taken off gave part of back to the next sync, and by hand with any other part back (docs/decisions/0431-add-ons.md)", async () => {
     await recorded("MM-R-42", "inv-42", { amount: 280_000, refunded_amount: 80_000, status: "partially_refunded" });
     await env.DB.prepare(
       `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
@@ -214,6 +214,12 @@ describe("why a payment is not yet in Books", () => {
     )
       .bind(NOW.toISOString())
       .run();
+    const paymentId =
+      (await env.DB.prepare("SELECT id FROM payments WHERE reference = 'MM-R-42'").first<string>("id")) ?? "";
+    await aRefund({ payment_id: paymentId, amount: 80_000, status: "processed", for_add_on: 1 });
+    expect(await booksOf("MM-R-42")).toMatchObject({ books: "next_sync" });
+    await aRefund({ payment_id: paymentId, amount: 10_000, status: "processed", for_add_on: 0 });
+    await env.DB.prepare("UPDATE payments SET refunded_amount = 90000 WHERE id = ?1").bind(paymentId).run();
     expect(await booksOf("MM-R-42")).toMatchObject({ books: "by_hand" });
   });
 

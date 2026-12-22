@@ -17,6 +17,7 @@ import type { RazorpayPayment, RazorpayRefund } from "../../providers/payments/r
 import { confirmPaidHold } from "../booking/bookings.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
 import { LEFT_TO_TELL } from "./payment-refunds.ts";
+import { givesBackAddOn } from "./refunds.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
 type PaymentStatus = "authorized" | "captured" | "failed" | "refunded" | "partially_refunded";
@@ -340,8 +341,9 @@ export async function recordRefund(
   await db.batch([
     db
       .prepare(
-        `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, processed_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+        `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, processed_at,
+           updated_at, for_add_on)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
          ON CONFLICT (razorpay_refund_id) DO UPDATE SET
            status = CASE WHEN refunds.status = 'processed' OR excluded.status = 'created' THEN refunds.status
                          ELSE excluded.status END,
@@ -360,6 +362,7 @@ export async function recordRefund(
         new Date(refund.created_at * 1000).toISOString(),
         status === "processed" ? at : null,
         status === "failed" ? failedAt(refund, eventAt, now) : at,
+        givesBackAddOn(refund.receipt),
       ),
     db
       .prepare(

@@ -151,10 +151,10 @@ const OWED_RUNS = `SELECT at, SUM(owed) OVER (ORDER BY at DESC, owed DESC, id RO
           SELECT e.id, MAX(e.updated_at, e.created_at), e.amount FROM refunds e
            WHERE e.payment_id = p.id AND e.status = 'failed' AND e.left_closed IS NOT 'failed')`;
 
-const OWED = `(SELECT MAX(run) FROM (${OWED_RUNS}))`;
+const OWED = `(SELECT COALESCE(MAX(run), 0) FROM (${OWED_RUNS}))`;
 
 /** What is still to send of the payment `p`'s failed refunds, in paise: never more than is left of the payment. */
-const LEFT_TO_SEND = `MAX(0, MIN(${OWED}, p.amount - ${GIVEN_BACK}))`;
+export const LEFT_TO_SEND = `MAX(0, MIN(${OWED}, p.amount - ${GIVEN_BACK}))`;
 
 /**
  * The same as ops are told of it when a refund fails: a cancel or a ruling still to hear that its own refund was made
