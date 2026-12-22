@@ -232,8 +232,12 @@ test("Home's prompt offers no first fit in place of their own hair patch while o
 test("Visits says nothing is booked once the first fit it was told of is held no more", async ({ page }) => {
   await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [] } }));
   await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
+  // It ran out since: where they stand is read again, and the first fit is offered again.
+  const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Bookable>);
+  await page.route("**/api/me", (route) => route.fulfill({ json: { ...me, first_fit_held: false } }));
   await page.getByRole("link", { name: appCopy.visits.title, exact: true }).click();
   await expect(page.getByText(appCopy.visits.none)).toBeVisible();
+  await expect(firstFitButton(page)).toBeVisible();
 });
 
 test("Visits offers to try again where the held first fit cannot be read", async ({ page }) => {

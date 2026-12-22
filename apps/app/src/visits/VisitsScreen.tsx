@@ -14,7 +14,7 @@ import { buttonLook } from "@maneman/ui/Button";
 import { Badge } from "@maneman/ui/Badge";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Segmented } from "@maneman/ui/Segmented";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookNext } from "../booking/index.ts";
 import { HeldLines, stageText, payAtVisitLine } from "../home/index.ts";
 import { capsLook } from "@maneman/ui/Caps";
@@ -203,10 +203,17 @@ const NoneUpcoming = () => <p className={styles.none}>{visits.none}</p>;
 /** What waits on its payment link, in Home's words, while a first fit is held and nothing is booked. */
 function Held() {
   const [loaded, retry] = useLoad(api.heldBookings);
+  const { refresh } = useSession();
+  const readAgain = useRef(refresh);
+  readAgain.current = refresh;
+  // Paid, or run out, since the app opened: nothing is held any more, and where they stand is read again.
+  const gone = loaded.state === "loaded" && loaded.value.held.length === 0;
+  useEffect(() => {
+    if (gone) readAgain.current();
+  }, [gone]);
   return whenLoaded(loaded, {
     loading: <Loading />,
     failed: <PageFailed onRetry={retry} offlineLine={visits.offline} />,
-    // Paid, or run out, since the app opened: nothing is held any more.
     loaded: ({ held }) =>
       held.length === 0 ? (
         <NoneUpcoming />
