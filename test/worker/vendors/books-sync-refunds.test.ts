@@ -1,6 +1,7 @@
 // Payments and refunds recorded in Books, where the pass makes each client's Books customer itself. Every name and
 // number here is made up.
 
+import { aRefund, anAdvance } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAlertOnce, createResolveAlert } from "../../../src/domain/platform/alerts.ts";
@@ -32,6 +33,10 @@ const REFUND = "55555555-5555-4555-8555-555555555555";
 
 /** Where Razorpay's settlements post, the bank's account among them. */
 const ACCOUNTS = { razorpay: "acct-razorpay", bank: "acct-kotak", fees: "acct-fees", feesGst: null };
+
+/** Books' refusal kept on the refund, in its words. */
+const refused = () =>
+  env.DB.prepare("SELECT books_refused FROM refunds WHERE id = ?1").bind(REFUND).first<string | null>("books_refused");
 
 /** What the pass told ops. */
 let told: string[];
@@ -129,6 +134,29 @@ describe("payments and refunds", () => {
       expect(books.made.refunds).toHaveLength(1);
     });
 
+    it.each([
+      { of: "before any fit", fit: null },
+      { of: "of a fit cancelled", fit: VISIT },
+    ])("refunds the client's advance $of from its own payment in Books, set against no invoice", async ({ fit }) => {
+      await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(VISIT).run();
+      const { payment: advance } = await anAdvance(
+        { person_id: PERSON, fit_id: fit },
+        { captured_at: "2026-09-20T20:00:00.000Z", status: "refunded", refunded_amount: 600_000 },
+      );
+      const back = {
+        payment_id: advance.id ?? "",
+        amount: 600_000,
+        status: "processed",
+        processed_at: NOW.toISOString(),
+      };
+      await aRefund(back);
+      const books = createStubBooks();
+      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1, refunded: 1 }));
+      expect(books.made.refunds).toEqual([expect.objectContaining({ amount: 600_000 })]);
+      expect(books.made.applied).toEqual([]);
+      expect(told).toEqual([]);
+    });
+
     it("finds by Razorpay's refund ID a refund Books recorded whose answer never came, rather than recording it twice", async () => {
       await payment();
       await refund("processed");
@@ -173,6 +201,7 @@ describe("payments and refunds", () => {
       expect(told).toEqual([
         `Books refused refund ${REFUND} (Razorpay rfnd_test7), saying "Involved account types are not applicable". It is asked again every hour. ${PAYMENTS_TAB}`,
       ]);
+      expect(await refused()).toBe("Involved account types are not applicable");
 
       refusing = false;
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS / 2));
@@ -180,6 +209,7 @@ describe("payments and refunds", () => {
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS + 1000));
       expect(books.made.refunds).toHaveLength(1);
       expect(await openAlerts()).toEqual({ n: 0 });
+      expect(await refused()).toBeNull();
     });
 
     it("records a refund once when two passes run at the same time", async () => {

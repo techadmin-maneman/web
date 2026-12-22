@@ -10,9 +10,9 @@ import { visitOwnPayment } from "../../config/statuses.ts";
 import { STANDARD_TIER, VISIT_TYPE_NAMES, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import type { NewBooksInvoice } from "../../providers/books/index.ts";
-import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
+import { paymentsTab } from "../platform/alerts.ts";
 import { supplyFor } from "../cities/gst-registrations.ts";
-import { claimToApply, closeFailures, markApplied, tellFailure, type Pass } from "./books-pass.ts";
+import { claimToApply, closeFailures, markApplied, tellFailure, type FailedRecord, type Pass } from "./books-pass.ts";
 import { titled } from "./books-invoices.ts";
 import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -135,15 +135,11 @@ export async function invoiceKept(pass: Pass, kept: KeptRow): Promise<boolean> {
     then: "It is asked again every hour.",
   } as const;
   if (kept.erased === 1) {
-    await tellUnapplied(pass.deps.alertOnce, kept, "the client was erased before its invoice was raised");
-    await markApplied(pass, kept.id);
-    await closeFailures(pass, failed);
+    await leaveUnapplied(pass, kept, failed, "the client was erased before its invoice was raised");
     return false;
   }
   if (pass.options.gst.gstin !== null && (kept.gst_percent ?? 0) === 0) {
-    await tellUnapplied(pass.deps.alertOnce, kept, "it was taken with no GST in its price");
-    await markApplied(pass, kept.id);
-    await closeFailures(pass, failed);
+    await leaveUnapplied(pass, kept, failed, "it was taken with no GST in its price");
     return false;
   }
   // The hourly item check tells ops of a service Books has no item for.
@@ -162,9 +158,7 @@ export async function invoiceKept(pass: Pass, kept: KeptRow): Promise<boolean> {
       .bind(invoice.id, kept.id)
       .run();
     if (invoice.status === "void") {
-      await tellUnapplied(pass.deps.alertOnce, kept, `its invoice ${invoice.id} is void`);
-      await markApplied(pass, kept.id);
-      await closeFailures(pass, failed);
+      await leaveUnapplied(pass, kept, failed, `its invoice ${invoice.id} is void`);
       return false;
     }
     if (invoice.status === "draft") await books.issueInvoice(invoice.id);
@@ -180,15 +174,24 @@ export async function invoiceKept(pass: Pass, kept: KeptRow): Promise<boolean> {
   return true;
 }
 
-/** Ops settle it by hand: refund it, or keep it in Books as the client's credit. */
-export async function tellUnapplied(
-  alertOnce: AlertOnce,
+/**
+ * Nothing in Books to set the payment against, so the sync is done with it and a refusal before is over. Ops settle it
+ * by hand: refund it, or keep it in Books as the client's credit. The Ledger says so even once ops mark the alert done.
+ */
+export async function leaveUnapplied(
+  pass: Pass,
   payment: { id: string; person_id: string; books_payment_id: string },
+  failed: FailedRecord,
   why: string,
 ): Promise<void> {
-  await alertOnce({
+  await pass.deps.alertOnce({
     key: `books_unapplied:${payment.id}`,
     message: ALERT_WORDS.books_unapplied({ what: `payment ${payment.id}`, why, books: payment.books_payment_id }),
     link: paymentsTab(payment.person_id),
   });
+  await pass.db
+    .prepare("UPDATE payments SET books_applied_at = ?1, books_unapplied_at = ?1 WHERE id = ?2")
+    .bind(pass.at, payment.id)
+    .run();
+  await closeFailures(pass, failed);
 }

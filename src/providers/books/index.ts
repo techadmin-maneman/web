@@ -292,6 +292,8 @@ export interface BooksProvider {
   receiptPdf(paymentId: string): Promise<BooksPdf | null>;
   /** Applies a recorded payment, taken in advance, to the visit's invoice. */
   applyToInvoice(paymentId: string, invoiceId: string, amount: number): Promise<void>;
+  /** What of a recorded payment is already set against the invoice, in paise; 0 for none of it. */
+  appliedToInvoice(paymentId: string, invoiceId: string): Promise<number>;
   /** The refund of a recorded payment Books holds under this reference, Razorpay's refund ID; null if none. */
   findRefund(paymentId: string, reference: string): Promise<string | null>;
   /** Records money given back from a payment; returns Books' ID for the refund. */
@@ -368,6 +370,7 @@ export function createBooksProvider(
     recordPayment: off,
     receiptPdf: off,
     applyToInvoice: off,
+    appliedToInvoice: off,
     findRefund: off,
     recordRefund: off,
     findTransfer: off,

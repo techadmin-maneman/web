@@ -12,6 +12,7 @@ import {
   aPayment,
   aPaymentLink,
   aPerson,
+  aRefund,
   aTechnician,
   aVisit,
 } from "../fixtures/index.ts";
@@ -243,11 +244,69 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-42")).toEqual({ kind: "visit", books: "applied", said: null });
   });
 
-  it("waits for Books with an advance on a fit, which the sync leaves alone", async () => {
+  it("is the next sync's with an advance on a fit, then done once Books has it, unless Books refused it", async () => {
+    const client = crypto.randomUUID();
+    await aPerson({ id: client, name: "Sanjay Kapoor", books_customer_id: "cust-61" });
+    await anAdvance({ person_id: client }, { reference: "MM-R-61" });
+    expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "next_sync", said: null });
+    const now = (set: string) => env.DB.prepare(`UPDATE payments SET ${set} WHERE reference = 'MM-R-61'`).run();
+    await now("books_payment_id = 'bp-61'");
+    expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "applied", said: null });
+    await now("books_refused = 'Invoice is void.'");
+    expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "refused", said: "Invoice is void." });
+  });
+
+  it("has no Books customer with an advance once the sync tried to make one and could not; before then, it is the next sync's", async () => {
     const client = crypto.randomUUID();
     await aPerson({ id: client, name: "Sanjay Kapoor" });
-    await anAdvance({ person_id: client }, { reference: "MM-R-61", created_at: daysAgo(1) });
-    expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "advance", said: null });
+    await anAdvance({ person_id: client }, { reference: "MM-R-68" });
+    expect(await booksOf("MM-R-68")).toEqual({ kind: "advance", books: "next_sync", said: null });
+    await env.DB.prepare("UPDATE people SET books_checked_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), client).run();
+    expect(await booksOf("MM-R-68")).toEqual({ kind: "advance", books: "customer", said: null });
+  });
+
+  it("is recorded and not applied with a second payment of one advance's link, which no invoice will take", async () => {
+    const client = crypto.randomUUID();
+    await aPerson({ id: client, name: "Sanjay Kapoor", books_customer_id: "cust-65" });
+    const { payment } = await anAdvance({ person_id: client }, { reference: "MM-R-65", books_payment_id: "bp-65" });
+    await aPayment({
+      ...{ person_id: client, reference: "MM-R-66", books_payment_id: "bp-66", razorpay_payment_id: "pay_again66" },
+      ...{ kind: "advance", advance_link_id: payment.advance_link_id ?? "" },
+    });
+    expect(await booksOf("MM-R-65")).toEqual({ kind: "advance", books: "applied", said: null });
+    expect(await booksOf("MM-R-66")).toEqual({ kind: "advance", books: "not_applied", said: null });
+  });
+
+  it("is settled by hand once part of a payment with nothing to be set against is refunded", async () => {
+    await recorded("MM-R-67", "inv-67", { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });
+    await env.DB.prepare(
+      "UPDATE payments SET books_applied_at = ?1, books_unapplied_at = ?1 WHERE reference = 'MM-R-67'",
+    )
+      .bind(NOW.toISOString())
+      .run();
+    expect(await booksOf("MM-R-67")).toEqual({ kind: "visit", books: "by_hand", said: null });
+  });
+
+  it("quotes the latest refund Books refused of a payment refunded in full, never of one refunded in part", async () => {
+    await recorded("MM-R-62", null, { amount: 200_000, refunded_amount: 200_000, status: "refunded" });
+    await recorded("MM-R-63", null, { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });
+    for (const reference of ["MM-R-62", "MM-R-63"]) {
+      const paid = await env.DB.prepare("SELECT id FROM payments WHERE reference = ?1").bind(reference).first("id");
+      const refund = { payment_id: String(paid), status: "processed" };
+      await aRefund({ ...refund, created_at: daysAgo(1), books_refused: "Amount exceeds balance." });
+      await aRefund({ ...refund, created_at: daysAgo(2), books_refused: "Account is inactive." });
+    }
+    expect(await booksOf("MM-R-62")).toEqual({ kind: "visit", books: "refused", said: "Amount exceeds balance." });
+    expect(await booksOf("MM-R-63")).toEqual({ kind: "visit", books: "by_hand", said: null });
+  });
+
+  it("is recorded and not applied once Books has nothing to set it against, until it is refunded in full", async () => {
+    await recorded("MM-R-64", "inv-64");
+    const now = (set: string) => env.DB.prepare(`UPDATE payments SET ${set} WHERE reference = 'MM-R-64'`).run();
+    await now(`books_applied_at = '${NOW.toISOString()}', books_unapplied_at = '${NOW.toISOString()}'`);
+    expect(await booksOf("MM-R-64")).toEqual({ kind: "visit", books: "not_applied", said: null });
+    await now("refunded_amount = amount, status = 'refunded'");
+    expect(await booksOf("MM-R-64")).toEqual({ kind: "visit", books: "applied", said: null });
   });
 
   it("is done with a payment refunded in full, and has nothing for one never taken", async () => {

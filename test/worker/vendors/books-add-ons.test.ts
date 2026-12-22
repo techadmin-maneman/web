@@ -151,6 +151,47 @@ describe("an add-on on a visit's invoice", () => {
     expect(invoice?.line).toMatchObject({ rate: 210_000, discount: 20_000 });
   });
 
+  describe("under a code in percent whose cap the whole reached", () => {
+    // 10% off before GST and Rs. 250 at most: Rs. 1,890 for the visit alone, Rs. 2,637 with dye, Rs. 3,137 with both.
+    beforeEach(async () => {
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO discount_codes (id, code, kind, value, cap, covers_first_fit, covers_service, covers_replacement,
+             once_per_client, created_by, created_at)
+           VALUES ('code-1', 'CAPPED', 'percent', 10, 25000, 0, 1, 0, 1, 'ops@localhost', ?1)`,
+        ).bind(NOW.toISOString()),
+        env.DB.prepare(
+          `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+           VALUES ('use-1', 'code-1', ?1, ?2, 'ops', 'ops@localhost', ?3)`,
+        ).bind(PERSON, VISIT, NOW.toISOString()),
+      ]);
+    });
+
+    it("sells each for what the visit cost with it less what it would have cost without it", async () => {
+      await addOn(DYE, "booking");
+      await addOn(SCALP, "booking");
+      await paid(313_700);
+      const books = createStubBooks();
+
+      expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+      const [invoice] = books.made.invoices;
+      expect(invoice?.addOns?.map((line) => line.rate)).toEqual([74_700, 50_000]);
+      expect(invoice?.line).toMatchObject({ rate: 210_000, discount: 20_000 });
+    });
+
+    it("leaves the visit and the one kept at what they cost without the one taken off", async () => {
+      await addOn(DYE, "booking", { removed: true });
+      await addOn(SCALP, "booking");
+      await paid(313_700);
+      const books = createStubBooks();
+
+      expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+      const [invoice] = books.made.invoices;
+      expect(invoice?.addOns?.map((line) => line.rate)).toEqual([45_000]);
+      expect(invoice?.line).toMatchObject({ rate: 210_000, discount: 20_000 });
+    });
+  });
+
   it("takes what a fixed code left over from the visit off one booked with it, never selling the visit below nothing", async () => {
     // Rs. 2,500 off before GST, more than the visit's Rs. 2,000: the visit is sold for nothing, and the Rs. 275 paid is
     // dye's.
