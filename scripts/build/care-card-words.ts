@@ -19,7 +19,7 @@ export const careCard = {
   whatsapp: "WhatsApp",
   front: [
     {
-      heading: "The first 24 hours",
+      heading: "The first 48 hours",
       lines: [
         "Don’t wash it or get it wet.",
         "No gym, swimming, hot showers, steam or heavy sweating.",

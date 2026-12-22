@@ -215,7 +215,7 @@ export const guideRewrites: Readonly<Record<string, Partial<Guide>>> = {
       {
         heading: "Living with it",
         paragraphs: [
-          "Keep it dry at first, for as long as your technician tells you, while the bond sets. After that, wash it gently with the products they recommend, and pat it dry rather than rubbing it.",
+          "Keep it dry for the first 48 hours, while the bond sets. After that, wash it gently with the products they recommend, and pat it dry rather than rubbing it.",
           "Brush from the ends towards the roots with a wide-tooth comb or a paddle brush. Keep a hair dryer on cool, and oils away from the hairline.",
           "Sleep with it dry, on a smooth pillowcase. If an edge lifts, don’t glue it yourself: message us, and your technician will put it right.",
         ],

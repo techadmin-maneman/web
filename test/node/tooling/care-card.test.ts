@@ -10,6 +10,10 @@ describe("the printed care card", () => {
     expect(careCard.policyName).toBe(aftercarePolicy.title);
   });
 
+  it("opens with the same hours of keeping dry as the policy", () => {
+    expect(careCard.front[0]?.heading).toBe(aftercarePolicy.sections[0]?.heading);
+  });
+
   it("opens the policy's page, at the address it prints", () => {
     expect(careCard.link).toBe(`https://${careCard.shownLink}`);
     expect(new URL(careCard.link).pathname).toBe("/aftercare");
