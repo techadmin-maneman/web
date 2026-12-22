@@ -10,14 +10,14 @@
 //
 // The reminder: one WhatsApp a last visit, from `reminder_before_due` days before its next service falls due, while
 // nothing is booked and no such link is open; one whose day passed unsent goes until the client becomes an At-risk
-// client task. The cron's pass writes it from the evening's reminder hour; the messaging consumer sends it only with the
+// client task. The flow engine writes it (src/domain/flows/next-service.ts); the messaging consumer sends it only with the
 // client's consent to WhatsApp about their visits, and only while that still stands, checking both as it sends
 // (src/queues/messaging.ts), as the visit messages do.
 
 import { shortDate } from "@maneman/web-kit/dates";
 import type { BookingWindow } from "../../config/scheduling.ts";
 import { VISIT_TYPE_NAMES, type VisitType } from "../../config/visit-types.ts";
-import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
+import { addDays, indiaDate } from "../../lib/india-time.ts";
 import { firstNameOf } from "../../lib/names.ts";
 import {
   firstFitDue,
@@ -27,15 +27,12 @@ import {
   nextVisitType,
   offeredDay,
   offeredWindow,
-  remindedIfDoneBetween,
-  remindedIfDueBetween,
   replacedAs,
   replacementOpens,
   serviceDue,
   type NextVisitDays,
   type NextVisitType,
 } from "../../policy/next-visit.ts";
-import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
 import { countsOnce, WORN_DUE_ON } from "../booking/availability.ts";
 import { loadSlotSchedule } from "../booking/slot-times.ts";
 import { consentGiven } from "../privacy/consents.ts";
@@ -43,23 +40,19 @@ import { serviceToOffer } from "../booking/services.ts";
 import { FITTED, theirsDueOnSql } from "../clients/fitted.ts";
 import { recommendedProduct } from "../clients/hair-profiles.ts";
 import { clientPackage } from "../clients/client-package.ts";
-import { cadenceRange, everyDaysSql } from "../booking/packages.ts";
+import { everyDaysSql } from "../booking/packages.ts";
 import { NO_VISITS_CONSENT, type Composed } from "../messages/visit-message-text.ts";
 import { heldOnLink, paidNotBooked } from "../booking/hold-stages.ts";
 import { statusIn, statusNotIn, VISIT_CALLED_OFF, VISIT_LIVE } from "../../config/statuses.ts";
-import { queueMessage } from "../messages/queued-messages.ts";
-import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 
 /** A visit a next service follows: a first fit, a service or a replacement, done. Migration 0048 indexes these. */
-const DONE = "a.status = 'completed' AND a.type IN ('first_fit', 'service', 'replacement') AND a.deleted_at IS NULL";
+export const SERVICE_FOLLOWS =
+  "a.status = 'completed' AND a.type IN ('first_fit', 'service', 'replacement') AND a.deleted_at IS NULL";
 
 /** A visit of the client's still to happen, or one paid for and still to be booked (ADR 0068). */
 const BOOKED = `(EXISTS (SELECT 1 FROM appointments b WHERE b.person_id = ?1 AND b.deleted_at IS NULL
       AND ${statusIn("b.status", VISIT_LIVE)})
     OR EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = ?1 AND ${paidNotBooked("h")}))`;
-
-/** How many reminders a cron pass writes, well inside its 50 outside calls. */
-const REMINDERS_PER_PASS = 20;
 
 /** What the app offers the client next, pre-filled in the booking sheet. */
 export interface NextOffer {
@@ -95,7 +88,7 @@ const ownPatchOnLink = (hold: string, now: string): string =>
   `${hold}.type = 'service' AND ${countsOnce(hold)} AND ${heldOnLink(hold, now)}`;
 
 const FACTS = `SELECT
-  (SELECT a.window_start FROM appointments a WHERE a.person_id = ?1 AND ${DONE}
+  (SELECT a.window_start FROM appointments a WHERE a.person_id = ?1 AND ${SERVICE_FOLLOWS}
     ORDER BY a.window_start DESC LIMIT 1) AS last_start,
   (SELECT a.window_start FROM appointments a WHERE a.person_id = ?1 AND a.status = 'completed'
      AND a.type = 'consultation' AND a.deleted_at IS NULL ORDER BY a.window_start DESC LIMIT 1) AS consulted_start,
@@ -264,72 +257,13 @@ export async function bookableDays({
  * Something booked since the done visit `a`: a later visit that is not cancelled, any visit still to happen, one paid
  * for and still to be booked, or, after a service of their own patch, the next one's payment link open at `now`.
  */
-const bookedSince = (
+export const bookedSinceSql = (
   now: string,
 ): string => `(EXISTS (SELECT 1 FROM appointments later WHERE later.person_id = a.person_id
       AND later.deleted_at IS NULL AND (${statusIn("later.status", VISIT_LIVE)}
         OR (later.window_start > a.window_start AND ${statusNotIn("later.status", VISIT_CALLED_OFF)})))
     OR EXISTS (SELECT 1 FROM slot_holds h WHERE h.person_id = a.person_id
       AND (${paidNotBooked("h")} OR (${countsOnce("a")} AND a.type = 'service' AND ${ownPatchOnLink("h", now)}))))`;
-
-/**
- * Writes the next service's reminder for each client it is due to, once a last visit, from the reminder hour in
- * India that the day-before reminders go from. Returns the messages' IDs, for the queue; the consumer decides at
- * sending whether each goes.
- */
-export async function queueNextServiceReminders(
-  db: D1Database,
-  now: Date,
-  days: NextVisitDays,
-  hour: ReminderHours = DAY_BEFORE_REMINDER_HOUR,
-): Promise<string[]> {
-  const came = reminderHourCame("a.service_city", 7, hour, now);
-  if (came === null) return [];
-  const today = indiaDate(now);
-  const { from, to } = remindedIfDoneBetween(today, days, await cadenceRange(db));
-  if (to < from) return [];
-  const due = remindedIfDueBetween(today, days);
-  // The visits done in the widest range any package's cadence reads, each then held to its own client's due day.
-  const { results } = await db
-    .prepare(
-      `SELECT a.id, a.person_id FROM appointments a JOIN people p ON p.id = a.person_id
-       WHERE ${DONE} AND a.window_start >= ?1 AND a.window_start < ?2 AND p.erased_at IS NULL AND NOT ${bookedSince("?6")}
-         AND date(a.window_start, '+330 minutes', '+' || ${everyDaysSql("p.package", "p.service_every_days")} || ' days') BETWEEN ?4 AND ?5
-         AND NOT EXISTS (SELECT 1 FROM outbound_messages m WHERE m.subject_id = a.id AND m.kind = 'next_service_reminder')
-         AND ${came.sql}
-       ORDER BY a.window_start LIMIT ?3`,
-    )
-    .bind(
-      indiaInstant(from, "00:00").toISOString(),
-      indiaInstant(addDays(to, 1), "00:00").toISOString(),
-      REMINDERS_PER_PASS,
-      due.from,
-      due.to,
-      now.toISOString(),
-      ...came.values,
-    )
-    .all<{ id: string; person_id: string }>();
-  const at = now.toISOString();
-  const messages = results.map((visit) => ({
-    id: crypto.randomUUID(),
-    personId: visit.person_id,
-    visitId: visit.id,
-  }));
-  if (messages.length > 0) {
-    await db.batch(
-      messages.map((message) =>
-        queueMessage(db, {
-          id: message.id,
-          personId: message.personId,
-          kind: "next_service_reminder",
-          subject: { kind: "appointment", id: message.visitId },
-          at,
-        }),
-      ),
-    );
-  }
-  return messages.map((message) => message.id);
-}
 
 /**
  * What the reminder says, as things stand when it is sent: the next visit and the day it falls due. Not sent without
@@ -347,9 +281,9 @@ export async function composeNextServiceReminder(
       `SELECT a.window_start, p.name,
          (SELECT MIN(replacement_due_at) FROM pieces WHERE person_id = ?1 AND deleted_at IS NULL AND failed_at IS NULL
             AND replaced_at IS NULL AND replacement_due_at IS NOT NULL) AS piece_due,
-         ${theirsDueOnSql("?1")} AS theirs_due, ${bookedSince("?3")} AS booked, ${everyDaysSql("p.package", "p.service_every_days")} AS every
+         ${theirsDueOnSql("?1")} AS theirs_due, ${bookedSinceSql("?3")} AS booked, ${everyDaysSql("p.package", "p.service_every_days")} AS every
        FROM appointments a JOIN people p ON p.id = a.person_id
-       WHERE a.id = ?2 AND a.person_id = ?1 AND ${DONE}`,
+       WHERE a.id = ?2 AND a.person_id = ?1 AND ${SERVICE_FOLLOWS}`,
     )
     .bind(personId, visitId, now.toISOString())
     .first<{

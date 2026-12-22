@@ -7,7 +7,6 @@ import type { MessageKind } from "../../../src/config/message-kinds.ts";
 import { TEMPLATES, type TemplateName } from "../../../src/config/message-templates.ts";
 import { CONSULTATION_SOON_MINUTES } from "../../../src/domain/messages/visit-messages.ts";
 import { STILL_HELPS_MINUTES } from "../../../src/domain/messages/technician-updates.ts";
-import { NUDGE_DAYS } from "../../../src/domain/visits/nudges.ts";
 import { isTransactional } from "../../../src/policy/consents.ts";
 import {
   FLOW_EVENTS,
@@ -19,7 +18,7 @@ import {
   StepLocks,
   type FlowStep,
 } from "../../../src/policy/flows.ts";
-import { FOLLOW_UP_AFTER_HOURS, FOLLOW_UP_WITHIN_HOURS } from "../../../src/policy/follow-ups.ts";
+import { FOLLOW_UP_WITHIN_HOURS, REVIEW_REQUEST_DAY } from "../../../src/policy/follow-ups.ts";
 import { isChoice, settingNamed } from "../../../src/policy/ops-settings.ts";
 import { databaseThrough } from "../database/migrations.ts";
 
@@ -441,21 +440,21 @@ describe("the flows a release brings", () => {
 
   it("wait as long as the code does", () => {
     const waits: readonly (readonly [string, string, unknown])[] = [
-      ["after", "few_hours", { hours: FOLLOW_UP_AFTER_HOURS }],
-      ["fit", "few_hours", { hours: FOLLOW_UP_AFTER_HOURS }],
-      ["service", "few_hours", { hours: FOLLOW_UP_AFTER_HOURS }],
-      ["own", "few_hours", { hours: FOLLOW_UP_AFTER_HOURS }],
-      ["after", "two_days", { days: NUDGE_DAYS.fit_nudge }],
-      ["after", "week", { days: NUDGE_DAYS.fit_last_nudge }],
-      ["fit", "week", { days: NUDGE_DAYS.review_request }],
+      ["after", "few_hours", { hours: 3 }],
+      ["fit", "few_hours", { hours: 3 }],
+      ["service", "few_hours", { hours: 3 }],
+      ["own", "few_hours", { hours: 3 }],
+      ["after", "two_days", { days: 2 }],
+      ["after", "week", { days: 7 }],
+      ["fit", "week", { days: REVIEW_REQUEST_DAY }],
       ["day", "two_hours_before", { minutes: CONSULTATION_SOON_MINUTES }],
     ];
     for (const [flow, id, by] of waits) expect(step(flow, id)).toMatchObject({ until: { by } });
     const late: readonly (readonly [string, string, unknown])[] = [
-      ["after", "follow_up", { hours: FOLLOW_UP_WITHIN_HOURS - FOLLOW_UP_AFTER_HOURS }],
-      ["fit", "aftercare", { hours: FOLLOW_UP_WITHIN_HOURS - FOLLOW_UP_AFTER_HOURS }],
-      ["service", "invite", { hours: FOLLOW_UP_WITHIN_HOURS - FOLLOW_UP_AFTER_HOURS }],
-      ["own", "care", { hours: FOLLOW_UP_WITHIN_HOURS - FOLLOW_UP_AFTER_HOURS }],
+      ["after", "follow_up", { hours: FOLLOW_UP_WITHIN_HOURS - 3 }],
+      ["fit", "aftercare", { hours: FOLLOW_UP_WITHIN_HOURS - 3 }],
+      ["service", "invite", { hours: FOLLOW_UP_WITHIN_HOURS - 3 }],
+      ["own", "care", { hours: FOLLOW_UP_WITHIN_HOURS - 3 }],
       ["day", "on_the_way", { minutes: STILL_HELPS_MINUTES.on_the_way }],
       ["day", "at_gate", { minutes: STILL_HELPS_MINUTES.at_gate }],
       ["day", "running_late", { minutes: STILL_HELPS_MINUTES.running_late }],

@@ -5,12 +5,12 @@ import { AD_LIMIT_KEYS, AD_LIMITS } from "./ad-limits.ts";
 import { ARRIVAL_NOTICE_MIN } from "./check-in.ts";
 import { CREDIT_REMINDER_DAYS, CREDIT_REMINDER_KEYS, creditReminderConflicts } from "./credit-reminders.ts";
 import { PATCH_RULE, PATCH_RULE_KEYS } from "./current-patch.ts";
-import { CHECK_IN_DAYS, CHECK_IN_KEYS, checkInConflicts } from "./follow-ups.ts";
+import { CHECK_IN_DAYS, CHECK_IN_DAYS_AT_MOST, CHECK_IN_KEYS, checkInConflicts } from "./follow-ups.ts";
 import { COHORT_MESSAGE_DAYS } from "./cohort-messages.ts";
 import { MOVE_PROPOSAL_HOURS } from "./dispatch.ts";
 import { GUARANTEE_DAYS } from "./fit-guarantee.ts";
 import { LEAD_RULE_KEYS, LEAD_RULES } from "./leads.ts";
-import { OWN_PATCH_NUDGE_DAYS } from "./own-patch.ts";
+import { OWN_PATCH_NUDGE_DAYS, OWN_PATCH_NUDGE_DAYS_AT_MOST } from "./own-patch.ts";
 import { RATING_KEYS, RATINGS } from "./ratings.ts";
 import { REFERRAL_MONTHLY_CAP } from "./fraud-holds.ts";
 import type { OpsSetting } from "./ops-settings.ts";
@@ -110,11 +110,11 @@ export const CLIENT_SETTINGS = [
     note: "Days after a fit or a replacement that the client is asked how it is, first and second.",
     unit: "days",
     min: 1,
-    max: 90,
+    max: CHECK_IN_DAYS_AT_MOST,
     keys: CHECK_IN_KEYS,
     bounds: {
       first: { min: 1, max: 14 },
-      second: { min: 2, max: 90 },
+      second: { min: 2, max: CHECK_IN_DAYS_AT_MOST },
     },
     fallback: CHECK_IN_DAYS,
     conflicts: (value) => checkInConflicts(value),
@@ -145,7 +145,7 @@ export const CLIENT_SETTINGS = [
     note: "Days after the welcome to someone who wears another brand's hair patch that they are asked once more to book its service, if nothing is booked.",
     unit: "days",
     min: 1,
-    max: 30,
+    max: OWN_PATCH_NUDGE_DAYS_AT_MOST,
     keys: null,
     fallback: OWN_PATCH_NUDGE_DAYS,
   },

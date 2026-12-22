@@ -8,6 +8,9 @@ import { join } from "node:path";
 /** What follows "key:" in a type, never a key. */
 const TYPE_NAMES = new Set(["string", "number", "boolean"]);
 
+/** A literal or template given as `key:`; the key of a setting's figure, as in `{ setting: "booking_days", key: ... }`, is none. */
+const ALERT_KEY = /(?<!\bsetting: "[a-z_]+", )\bkey:\s*["`]([a-z][a-z0-9_]*)/g;
+
 /** A key's fixed start: up to its first ":" or interpolation, as "payment_link" for `payment_link:${visit}`. */
 const prefixOf = (key: string): string => key.split(/[:$<]/)[0] ?? key;
 
@@ -21,14 +24,14 @@ function sourcesUnder(dir: string): { path: string; text: string }[] {
 
 /**
  * Every key an alert is raised under: a literal or template given as `key:`, or a constant or helper given there
- * whose own definition starts with the key, as `lowStockKey` does.
+ * whose own definition starts with the key, as `lowStockKey` does, or a `key` of the file's own given by its name alone.
  */
 export function raisedKeys(srcDir = "src"): string[] {
   const sources = sourcesUnder(srcDir);
   const all = sources.map((source) => source.text).join("\n");
   const keys = new Set<string>();
   for (const { text } of sources) {
-    for (const [, literal] of text.matchAll(/\bkey:\s*["`]([a-z][a-z0-9_]*)/g)) keys.add(prefixOf(literal ?? ""));
+    for (const [, literal] of text.matchAll(ALERT_KEY)) keys.add(prefixOf(literal ?? ""));
     for (const [, name] of text.matchAll(/\bkey:\s*([A-Za-z_][A-Za-z0-9_]*)\s*[(,}]/g)) {
       if (name === undefined || TYPE_NAMES.has(name)) continue;
       const defined = new RegExp(
@@ -36,6 +39,8 @@ export function raisedKeys(srcDir = "src"): string[] {
       ).exec(all);
       if (defined?.[1] !== undefined) keys.add(prefixOf(defined[1]));
     }
+    if (/\balertOnce\(\{\s*key,/.test(text))
+      for (const [, own] of text.matchAll(/\bconst key = ["`]([a-z][a-z0-9_]*)/g)) keys.add(prefixOf(own ?? ""));
   }
   return [...keys].sort();
 }

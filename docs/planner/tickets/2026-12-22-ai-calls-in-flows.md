@@ -37,7 +37,7 @@ company that places the calls can be changed without touching a flow, a screen o
 ### Calls themselves (PR 36)
 
 - **One interface for any provider:** place a call, stop one not yet made, ask how one ended, read what it posts back. The provider's own names, statuses and ids stay in
-  its own file under `src/providers/calling/*`; a second, made-up provider in the tests proves nothing else knows which one is in use. Which one is used is configuration.
+  its own file in a new `calling` folder of `src/providers/`; a second, made-up provider in the tests proves nothing else knows which one is in use. Which one is used is configuration.
 - **What to find out is set in the step** (answer 3): ops name each answer they want from the call, and its type (yes or no, one of a list, a day, a number, words). The interface asks the
   provider for them, checks what comes back against the type, and keeps it. A branch can read any of them; one that is missing or does not fit is "not known", never guessed.
 - **The script belongs to the flow** (answer 2): kept, versioned and approved with us, and sent to the provider by its interface. Nothing is written only on the provider's side.
@@ -66,7 +66,7 @@ company that places the calls can be changed without touching a flow, a screen o
 ## Done when
 
 - PRs 29 and 30: a made-up step kind in a test, which answers late, twice, or never, runs through the engine, branches and goes on, with no change to a table or to the engine.
-- PR 36: the same tests pass with two providers; no file outside `src/providers/calling/*` names one.
+- PR 36: the same tests pass with two providers; no file outside that `calling` folder names one.
 - PR 37: ops add a call to a flow, choose what follows each result, test it on a staff phone and publish, with no release.
 
 ## Questions asked

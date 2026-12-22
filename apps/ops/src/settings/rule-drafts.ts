@@ -27,8 +27,9 @@ export function ruleRefusal(rule: OpsSetting, code: string, fields: readonly str
   const [field, reached] = fields;
   if (code === "figures_conflict" && field !== undefined && reached !== undefined) {
     // Held against another rule, the two named together as the console reads them.
-    const across = copy.crossConflicts[`${ruleOf(field)}|${ruleOf(reached)}`];
-    if (ruleOf(reached) !== rule.name && across !== undefined) return across;
+    const held = ruleOf(reached);
+    const across = copy.crossConflicts[`${field}|${held}`] ?? copy.crossConflicts[`${ruleOf(field)}|${held}`];
+    if (held !== rule.name && across !== undefined) return across;
     return copy.figures_conflict(fieldLabel(rule, field), fieldLabel(rule, reached));
   }
   if (code !== "invalid_request") return errorText(copy.errors, { code });

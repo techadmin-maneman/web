@@ -10,16 +10,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import { bookedPatchStatements, setCurrentPatch } from "../../../src/domain/clients/current-patch.ts";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
-import { composeFollowUp, queueFollowUps } from "../../../src/domain/visits/follow-ups.ts";
-import { queueNudges } from "../../../src/domain/visits/nudges.ts";
-import {
-  composeOwnPatchMessage,
-  queueOwnPatchNudges,
-  type OwnPatchMessageKind,
-} from "../../../src/domain/visits/own-patch-messages.ts";
+import { composeFollowUp } from "../../../src/domain/visits/follow-ups.ts";
+import { composeOwnPatchMessage, type OwnPatchMessageKind } from "../../../src/domain/visits/own-patch-messages.ts";
 import { PATCH_RULE } from "../../../src/policy/current-patch.ts";
 import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
 import { aConsent, aLead, aPayment, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { followUp, nudge, nudgeOwnPatch } from "../flows/timed-pass.ts";
 import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { JOB, PERSON as CLIENT, working } from "../job-fixtures.ts";
 import { contact } from "../leads/lead-fixtures.ts";
@@ -58,7 +54,7 @@ const welcomeSent = () =>
   env.DB.prepare(
     "UPDATE outbound_messages SET state = 'sent', sent_at = created_at WHERE kind = 'own_patch_welcome'",
   ).run();
-const nudges = (days: number) => queueOwnPatchNudges(env.DB, evening(days), DAYS, HOUR);
+const nudges = (days: number) => nudgeOwnPatch(evening(days), DAYS, HOUR);
 const compose = (kind: OwnPatchMessageKind) =>
   composeOwnPatchMessage(env.DB, { kind, personId: PERSON, origin: ORIGIN });
 
@@ -168,7 +164,7 @@ describe("the nudge", () => {
 
   it("goes once, on the evening of the day ops set, and not where the welcome never went", async () => {
     expect(await nudges(2)).toEqual([]);
-    expect(await queueOwnPatchNudges(env.DB, new Date(evening(3).getTime() - 60 * 60_000), DAYS, HOUR)).toEqual([]);
+    expect(await nudgeOwnPatch(new Date(evening(3).getTime() - 60 * 60_000), DAYS, HOUR)).toEqual([]);
     await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped'").run();
     expect(await nudges(3)).toEqual([]);
     await welcomeSent();
@@ -209,9 +205,9 @@ describe("the nudge", () => {
       window_start: "2026-09-19T04:30:00.000Z",
     });
     const approved = { awaiting: new Set<never>(), reviewLink: null };
-    expect(await queueNudges(env.DB, evening(), HOUR, approved)).toEqual([]);
+    expect(await nudge(evening(), HOUR, approved)).toEqual([]);
     await env.DB.prepare("DELETE FROM outbound_messages").run();
-    expect(await queueNudges(env.DB, evening(), HOUR, approved)).toHaveLength(1);
+    expect(await nudge(evening(), HOUR, approved)).toHaveLength(1);
   });
 });
 
@@ -253,7 +249,7 @@ describe("the first service of their own hair patch", () => {
   it("is followed by the care guide three hours after, the first time alone", async () => {
     const done = { ...OWN, status: "completed" } as const;
     await aVisit({ ...done, id: "first", window_start: "2026-09-21T06:30:00.000Z" });
-    const due = (now: Date) => queueFollowUps(env.DB, now, CHECK_IN_DAYS, HOUR);
+    const due = (now: Date) => followUp(now, CHECK_IN_DAYS, HOUR);
     expect(await due(evening())).toHaveLength(1);
     expect(await due(evening())).toEqual([]);
     const about = { kind: "own_patch_care", visitId: "first", personId: PERSON, origin: ORIGIN } as const;

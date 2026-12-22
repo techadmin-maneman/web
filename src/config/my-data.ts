@@ -10,7 +10,7 @@ import { MONEY_PARTS } from "./my-data-money.ts";
 import { ATTRIBUTION_PARTS, COOKIE_ANSWERS } from "./my-data-attribution.ts";
 import { CONCERNS_PART, REPORTS_PART } from "./my-data-reports.ts";
 import { RATINGS_PART, SIGN_OFFS_PART } from "./my-data-sign-offs.ts";
-import { CODE_WORDS, PURPOSE_WORDS } from "./my-data-words.ts";
+import { CODE_WORDS, PURPOSE_WORDS, RUN_ENDS, STEP_RESULTS } from "./my-data-words.ts";
 
 // No design draws the readable copy of a client's data; every word here is ours.
 export const MY_DATA = {
@@ -311,11 +311,30 @@ export const MY_DATA = {
       fields: {
         kind: words("Message"),
         text: text("What it said"),
-        state: words("Status"),
+        state: named("Status", STEP_RESULTS),
         created_at: time("Written"),
         sent_at: time("Sent"),
         delivered_at: time("Delivered"),
         read_at: time("Read"),
+      },
+    },
+    flow_runs: {
+      title: "Our reminders and follow-ups to you",
+      fields: {
+        name: text("About"),
+        started_at: time("Started"),
+        ended_at: time("Ended"),
+        outcome: named("How it ended", RUN_ENDS),
+      },
+    },
+    flow_steps: {
+      title: "What each reminder or follow-up did",
+      fields: {
+        name: text("About"),
+        kind: code("What it did"),
+        message: words("Message"),
+        result: named("Status", STEP_RESULTS),
+        at: time("When"),
       },
     },
     current_patches: CURRENT_PATCH_PART,

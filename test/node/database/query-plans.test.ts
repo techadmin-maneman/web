@@ -14,7 +14,7 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import * as STATUSES from "../../../src/config/statuses.ts";
@@ -28,6 +28,7 @@ import {
 import { fittedOn } from "../../../src/domain/money/custom-order-invoice.ts";
 import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
+import { serveTimed } from "../../../src/domain/flows/timed.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
 import { notAClientSql, onlyWroteSql } from "../../../src/domain/clients/not-a-client.ts";
 import { isAskedBefore } from "../../../src/domain/visits/hair-questions.ts";
@@ -47,6 +48,13 @@ import {
   signInNumberSql,
   standingRecordSql,
 } from "../../../src/lib/second-numbers.ts";
+import { createLogger } from "../../../src/log.ts";
+import { CREDIT_REMINDER_DAYS } from "../../../src/policy/credit-reminders.ts";
+import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
+import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
+import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
+import { OWN_PATCH_NUDGE_DAYS } from "../../../src/policy/own-patch.ts";
+import { SOURCES } from "../flows/sources.ts";
 import { databaseThrough } from "./migrations.ts";
 
 /**
@@ -196,6 +204,12 @@ const SMALL_TABLES = new Set([
 
 /** Statements that do read a whole table, each with why that is all right. */
 const ALLOWED = [
+  // What one pass of a flow came to, handed over as JSON lists (docs/decisions/0439-the-flow-engine.md): at most 500
+  // runs entered, and the few steps of a pass; each row they name is found by its key.
+  { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?2) entered JOIN flow_runs r" },
+  { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?1) s" },
+  { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?1) e" },
+  { file: "src/domain/messages/queued-messages.ts", sql: "FROM json_each(?1) m JOIN flow_steps_done d" },
   {
     // A paid custom order's purchase order, drafted once: the guard reads the custom order by its key. The scan is SQLite's
     // look for custom orders pointing at the new purchase order, which it skips while no foreign key is broken.
@@ -259,6 +273,9 @@ const ALLOWED = [
  * no growing table from end to end.
  */
 const UNPLANNED = [
+  // A flow's runs entered and read, over its source's own SQL: planned as a pass builds them, below.
+  { file: "src/domain/flows/runs.ts", source: "FROM (${starts.sql}) s" },
+  { file: "src/domain/flows/pass.ts", source: "FROM flow_runs r JOIN people p ON p.id = r.person_id" },
   // The weekly backup reads every table whole, a page at a time, once a week in the hour from 3 am in India.
   { file: "src/domain/platform/backups.ts", source: "SELECT * FROM ${quoted(table.name)}" },
   { file: "src/domain/platform/backups.ts", source: "SELECT rowid AS backup_rowid, * FROM ${quoted(table.name)}" },
@@ -450,6 +467,7 @@ function fullReads(db: DatabaseSync, sql: string): string[] {
       const [, name = "", index] = scan;
       // A constant, a JSON value taken apart, or a result SQLite made itself from a subquery.
       if (name === "CONSTANT" || name === "json_each" || name.startsWith("(")) return false;
+      if (!tables.has(name) && new RegExp(`\\)\\s+(?:AS\\s+)?${name}\\b`, "i").test(sql)) return false;
       if (SMALL_TABLES.has(tables.get(name) ?? name)) return false;
       if (pointsAtWritten(db, sql, name)) return false;
       return index === undefined || !isPartial(db, index);
@@ -559,6 +577,50 @@ describe("what came late to a merged record", () => {
   });
 });
 
+/** A database read for real, `built` keeping each statement it is handed. */
+function recording(db: DatabaseSync, built: string[]): D1Database {
+  const prepare = (sql: string, values: SQLInputValue[] = []): unknown => ({
+    bind: (...given: SQLInputValue[]) => prepare(sql, given),
+    all: () => {
+      built.push(sql);
+      return Promise.resolve({ results: db.prepare(sql).all(...values) });
+    },
+    first: () => {
+      built.push(sql);
+      return Promise.resolve(db.prepare(sql).get(...values) ?? null);
+    },
+    run: () => {
+      built.push(sql);
+      return Promise.resolve(db.prepare(sql).run(...values));
+    },
+  });
+  return { prepare } as unknown as D1Database;
+}
+
+describe("a pass of the timed flows", () => {
+  const db = databaseThrough();
+
+  it.each(SOURCES.map(([source]) => [`${source.flow}: ${source.waits.join(", ")}`, source] as const))(
+    "enters its runs and reads them with no growing table read from end to end, %s",
+    async (_, source) => {
+      const built: string[] = [];
+      // Eight in the evening in India: the reminder hour has come in every city.
+      const pass = { now: new Date("2026-09-21T14:30:00.000Z"), log: createLogger(), hours: DAY_BEFORE_REMINDER_HOUR };
+      const figures = {
+        checkInDays: CHECK_IN_DAYS,
+        creditReminderDays: CREDIT_REMINDER_DAYS,
+        nextVisitDays: NEXT_VISIT_DAYS,
+        ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
+      };
+      const { flows } = await serveTimed({ ...pass, db: recording(db, built), figures }, [source]);
+      expect(flows).toMatchObject([{ id: source.flow, problems: [] }]);
+      expect(built.filter((sql) => sql.includes("INSERT INTO flow_runs"))).toHaveLength(1);
+      expect(built.filter((sql) => sql.includes("FROM flow_runs r JOIN people p"))).not.toEqual([]);
+      expect(built.flatMap((sql) => fullReads(db, sql))).toEqual([]);
+    },
+  );
+});
+
 describe("the statements let through", () => {
   // An entry for a file or a statement since gone let through nothing, and hid that the list had gone stale.
   it("each name a file that is there, and a statement still in it", () => {
@@ -615,6 +677,9 @@ describe("the check itself", () => {
     const union = `SELECT asked FROM (SELECT requested_window AS asked FROM consultation_requests WHERE person_id = ?1
       UNION ALL SELECT window_label FROM slot_holds WHERE person_id = ?1) LIMIT 1`;
     expect(fullReads(db, union)).toEqual([]);
+    const named = "SELECT made.id FROM (SELECT id, MAX(created_at) FROM people WHERE id = ?1 GROUP BY id) made";
+    expect(fullReads(db, named)).toEqual([]);
+    expect(fullReads(db, named.replace("WHERE id = ?1", "WHERE name IS NOT NULL"))).not.toEqual([]);
   });
 
   it("lets a partial index through, since it holds only the rows still waiting", () => {

@@ -9,10 +9,11 @@ import { HINDI_TEXTS } from "../../../src/config/hindi-templates.ts";
 import { renderMessage } from "../../../src/config/message-templates.ts";
 import { recordFromClient } from "../../../src/domain/clients/hair-profiles.ts";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
-import { isMessageStale, queueReminders } from "../../../src/domain/messages/visit-messages.ts";
+import { isMessageStale } from "../../../src/domain/messages/visit-messages.ts";
 import { askedInReminder, queueHairQuestions } from "../../../src/domain/visits/hair-questions.ts";
 import { hindiParams } from "../../../src/policy/hindi-messages.ts";
 import { aConsent, aHairProfile, aPerson, aTechnician, aVisit, markTemplate } from "../fixtures/index.ts";
+import { remindOfTomorrow } from "../flows/timed-pass.ts";
 import { markDatabase, NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -29,7 +30,7 @@ const aBooking = (row: Parameters<typeof aVisit>[0] = {}) =>
 
 /** The evening's reminders, gone. */
 async function reminded(now = EVENING): Promise<void> {
-  await queueReminders(env.DB, now);
+  await remindOfTomorrow(now);
   await env.DB.prepare("UPDATE outbound_messages SET state = 'sent' WHERE kind = 'visit_reminder'").run();
 }
 
@@ -62,7 +63,7 @@ describe("the questions' message", () => {
   it("waits for the visit's reminder to go, sent or held back", async () => {
     await aBooking();
     expect(await ask()).toEqual([]);
-    await queueReminders(env.DB, EVENING);
+    await remindOfTomorrow(EVENING);
     expect(await ask()).toEqual([]);
     await env.DB.prepare("UPDATE outbound_messages SET state = 'skipped'").run();
     expect(await ask()).toHaveLength(1);

@@ -38,7 +38,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
-| Messages | `outbound_messages`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
+| Messages | `outbound_messages`, `flow_runs`, `flow_steps_done`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a reminder or follow-up written since is written again; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
 | The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `instagram_reads`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
@@ -136,6 +136,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [first_fit_requests](#first_fit_requests): A first fit asked for on the site's form with the consultation; a person's latest stands (ADR 0086). The form no longer asks for one (ADR 0105), and only the data export, erasure and an old consultation request's line still read it.
 - [fit_approvals](#fit_approvals): A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).
 - [fit_sign_offs](#fit_sign_offs): The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).
+- [flow_runs](#flow_runs): Each person's way through a flow: what started it and what it is about, the instant its waits count from, the wait it stands at, and how it ended (ADR 0439).
+- [flow_steps_done](#flow_steps_done): Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).
 - [flow_versions](#flow_versions): Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest published is in force, and one with no date is the draft (ADR 0436).
 - [flows](#flows): Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).
 - [forecast_accuracy](#forecast_accuracy): How right each forecast run was: its first period's expected use and high case of each stock code in each city beside what the kits used (ADR 0183).
@@ -1883,6 +1885,56 @@ Indexes:
 
 Triggers: `client_app_alerts_sign_off_asked`, `client_app_alerts_sign_off_asked_again`.
 
+## flow_runs
+
+Each person's way through a flow: what started it and what it is about, the instant its waits count from, the wait it stands at, and how it ended (ADR 0439).
+
+Made by `0316_flow_runs.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `flow_id` | TEXT | no |  | → `flow_versions.flow_id` |  |
+| `version` | INTEGER | no |  | → `flow_versions.version` | The version it was started on, which it keeps to its end. |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `subject_kind` | TEXT | no |  |  | What the event is about, such as a visit: its table's name for it, and its ID. |
+| `subject_id` | TEXT | no |  |  |  |
+| `event` | TEXT | no |  |  | What started it. |
+| `counted_from` | TEXT | no |  |  | What makes this start another one about the same subject, such as the time a visit was moved to. |
+| `moment_at` | TEXT | no |  |  | The instant its waits count from. |
+| `step` | TEXT | yes |  |  | The wait it stands at; NULL before the first pass that walks it. |
+| `started_at` | TEXT | no |  |  |  |
+| `ended_at` | TEXT | yes |  |  | Both NULL while it is open. Superseded: its visit moved, or the days it was started for changed. |
+| `outcome` | TEXT | yes |  |  |  |
+
+Indexes:
+
+- `flow_runs_by_person`: on (`person_id`)
+- `flow_runs_ended`: on (`ended_at`), where `ended_at IS NOT NULL`
+- `flow_runs_open`: on (`flow_id`, `moment_at`), where `ended_at IS NULL`
+- A `UNIQUE` constraint: unique on (`flow_id`, `subject_id`, `counted_from`)
+
+## flow_steps_done
+
+Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).
+
+Made by `0316_flow_runs.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `run_id` | TEXT | no |  | primary key; → `flow_runs.id` |  |
+| `step` | TEXT | no |  | primary key | The step's ID in the run's version. The key is what lets a step be done once. |
+| `kind` | TEXT | no |  |  | message, or any kind a later release can run. |
+| `state` | TEXT | no |  |  |  |
+| `result` | TEXT | yes |  |  | What it came to, once done. |
+| `made_id` | TEXT | yes |  |  | What the step made, such as its message. |
+| `at` | TEXT | no |  |  |  |
+| `due_at` | TEXT | yes |  |  | For a step that waits, when the run goes on without a result. |
+
+Indexes:
+
+- `flow_steps_waiting`: on (`due_at`), where `state = 'waiting'`
+
 ## flow_versions
 
 Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest published is in force, and one with no date is the draft (ADR 0436).
@@ -1905,7 +1957,7 @@ Indexes:
 
 Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).
 
-Made by `0314_flows.sql`.
+Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1915,6 +1967,7 @@ Made by `0314_flows.sql`.
 | `is_on` | INTEGER | no |  |  |  |
 | `locked` | INTEGER | no |  |  | 1 where no one may change it. |
 | `step_locks` | TEXT | no |  |  | The steps no edit may change, by ID (JSON): "all" of one, or its "place". |
+| `begins_at` | TEXT | yes |  |  | When the engine took the flow over. Only what is recorded from then on starts it; empty, nothing does. |
 
 ## forecast_accuracy
 
@@ -2840,7 +2893,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0316_flow_runs.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2863,10 +2916,13 @@ Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand
 | `text` | TEXT | yes |  |  | The words as they went, never the address a button opens; NULL for one sent before they were kept, and once erased. |
 | `buttons` | TEXT | yes |  |  | The words on its buttons, a JSON array; NULL where it had none. |
 | `template_version` | TEXT | yes |  |  | NULL where it went as a message with buttons in the chat, or before versions were kept. No foreign key: a message already sent must be marked so even where its template's row is missing, or it would go again. |
+| `flow_run_id` | TEXT | yes |  | → `flow_runs.id` | The run and step a message was sent by; NULL for one sent by the write it tells of. |
+| `flow_step` | TEXT | yes |  |  |  |
 
 Indexes:
 
 - `outbound_messages_by_created`: on (`created_at`)
+- `outbound_messages_by_flow_step`: unique on (`flow_run_id`, `flow_step`), where `flow_run_id IS NOT NULL`
 - `outbound_messages_by_person`: on (`person_id`, `sent_at`)
 - `outbound_messages_by_provider_id`: on (`provider_message_id`)
 - `outbound_messages_by_state`: on (`state`, `queued_at`)

@@ -13,17 +13,23 @@ import {
   NEXT_VISIT_DAY_BOUNDS,
   NEXT_VISIT_DAY_KEYS,
   NEXT_VISIT_DAYS,
+  type NextVisitDayKey,
+  type NextVisitDays,
   nextVisitAfter,
   nextVisitType,
   offeredDay,
   offeredWindow,
   daysPastHorizon,
   remindedIfDoneBetween,
-  remindedIfDueBetween,
   serviceDue,
 } from "../../../src/policy/next-visit.ts";
+import { addDays, indiaDate } from "../../../src/lib/india-time.ts";
+import { openSpan, type ValueOf } from "../../../src/policy/flow-times.ts";
+import { isWait } from "../../../src/policy/flow-walk.ts";
+import { FlowDefinition } from "../../../src/policy/flows.ts";
 import { SERVICE_EVERY_DAYS } from "../../../src/policy/packages.ts";
 import { TASK_GROUPS, TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
+import { databaseThrough } from "../database/migrations.ts";
 
 /** Monday 21 September 2026, and the Tuesday after it. */
 const TODAY = "2026-09-21";
@@ -31,6 +37,19 @@ const TOMORROW = "2026-09-22";
 
 /** A package's service visit, every 30 days as a new package's is (src/policy/packages.ts). */
 const EVERY = SERVICE_EVERY_DAYS.start;
+
+const { definition } =
+  databaseThrough().prepare("SELECT definition FROM flow_versions WHERE flow_id = 'next'").get() ?? {};
+const [beforeDue, pastDue] = FlowDefinition.parse(JSON.parse(String(definition))).steps.filter(isWait);
+
+/** The days a service may fall due on for its reminder to go on the evening of `today`, as the flow's waits have it. */
+function remindedIfDueBetween(today: string, days: NextVisitDays) {
+  const valueOf: ValueOf = ({ key }) => days[key as NextVisitDayKey];
+  if (beforeDue === undefined) throw new Error("no wait before the due day");
+  const evening = new Date(`${today}T12:30:00.000Z`);
+  const span = openSpan({ wait: beforeDue, late: "until_next_wait", next: pastDue }, evening, valueOf);
+  return { from: indiaDate(new Date(span?.from ?? 0)), to: addDays(indiaDate(new Date(span?.to ?? 0)), -1) };
+}
 
 describe("the next visit", () => {
   it("makes the next service due 30 days on, with a reminder 7 days before and an At-risk task 7 days after", () => {
@@ -113,16 +132,24 @@ describe("the next visit", () => {
   it("reminds of a service due up to a week from now, one past its day until the client is at risk, and never of one done today", () => {
     const one = { least: EVERY, most: EVERY };
     expect(remindedIfDueBetween(TODAY, NEXT_VISIT_DAYS)).toEqual({ from: "2026-09-15", to: "2026-09-28" });
-    expect(remindedIfDoneBetween(TODAY, NEXT_VISIT_DAYS, one)).toEqual({ from: "2026-08-16", to: "2026-08-29" });
+    expect(remindedIfDoneBetween(TODAY, remindedIfDueBetween(TODAY, NEXT_VISIT_DAYS), one)).toEqual({
+      from: "2026-08-16",
+      to: "2026-08-29",
+    });
     // A reminder as long as the cadence would fall the day the visit was done: it goes the day after instead.
     expect(
-      remindedIfDoneBetween(TODAY, { ...NEXT_VISIT_DAYS, reminder_before_due: 14 }, { least: 14, most: 14 }),
+      remindedIfDoneBetween(TODAY, remindedIfDueBetween(TODAY, { ...NEXT_VISIT_DAYS, reminder_before_due: 14 }), {
+        least: 14,
+        most: 14,
+      }),
     ).toEqual({ from: "2026-09-01", to: "2026-09-20" });
     // Packages of different cadences read the widest range, each visit then held to its own due day.
-    expect(remindedIfDoneBetween(TODAY, NEXT_VISIT_DAYS, { least: 21, most: 45 })).toEqual({
-      from: "2026-08-01",
-      to: "2026-09-07",
-    });
+    expect(remindedIfDoneBetween(TODAY, remindedIfDueBetween(TODAY, NEXT_VISIT_DAYS), { least: 21, most: 45 })).toEqual(
+      {
+        from: "2026-08-01",
+        to: "2026-09-07",
+      },
+    );
   });
 
   it("offers the next visit in the window of the one it follows, where a visit of its kind can start in it", () => {
