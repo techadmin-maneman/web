@@ -14,6 +14,8 @@ export interface TaskExitAct {
   readonly by: string | null;
   readonly at: Date;
   readonly reason?: string | null;
+  /** The client the action was about, whose exit it is even where the board no longer names them, once erased. */
+  readonly person?: string | null;
 }
 
 /** Who an exit names: a member of staff by e-mail, the client, a technician by ID; nobody for the system. */
@@ -89,14 +91,14 @@ const subjectOf = (task: Task): string | null => task.person?.name ?? task.detai
 const factsKept = ({ facts, person }: Task): string =>
   JSON.stringify("mobile" in facts && person !== null ? { ...facts, mobile: null } : facts);
 
-const listOf = (tasks: readonly Task[]) =>
+const listOf = (tasks: readonly Task[], about: string | null) =>
   JSON.stringify(
     tasks.map((task) => ({
       id: crypto.randomUUID(),
       group: task.group,
       subject: task.id,
       episode: task.episode,
-      person: task.person?.id ?? null,
+      person: task.person?.id ?? about,
       name: subjectOf(task),
       since: task.since,
       facts: factsKept(task),
@@ -106,7 +108,9 @@ const listOf = (tasks: readonly Task[]) =>
 
 /** The statement that writes an exit for each task given. */
 export function exitStatement(db: D1Database, tasks: readonly Task[], act: TaskExitAct): D1PreparedStatement {
-  return db.prepare(EXIT).bind(listOf(tasks), act.how, act.reason ?? null, act.by, act.at.toISOString());
+  return db
+    .prepare(EXIT)
+    .bind(listOf(tasks, act.person ?? null), act.how, act.reason ?? null, act.by, act.at.toISOString());
 }
 
 /** The statements that write an exit for each task gone and close its span; none where nothing went. */

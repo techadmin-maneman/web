@@ -20,7 +20,7 @@ const NEXT_VISIT = `SELECT x.id FROM appointments x
  * add-on added late. `minutes` is how far the visit under way now runs past the next one's start, before any drive.
  * `?1` is the start of today, `?2` the start of tomorrow.
  */
-export const LATE_FOR_NEXT_VISIT = `SELECT 'late_for_next_visit' AS "group", n.id AS id, pe.id AS person_id,
+export const LATE_FOR_NEXT_VISIT = `SELECT 'late_for_next_visit' AS "group", n.id AS id, n.person_id AS person_id,
          pe.name AS person_name, n.window_start AS detail,
          json_object('kind', n.type, 'starts_at', n.window_start, 'technician', COALESCE(t.name, ''),
            'minutes', MAX(0, CAST(ROUND((julianday(MAX(a.window_end)) - julianday(n.window_start)) * 1440) AS INTEGER)))
@@ -43,13 +43,12 @@ export async function clientMadeLate(db: D1Database, visitId: string, now: Date)
   const today = indiaDate(now);
   return db
     .prepare(
-      `SELECT pe.id FROM appointments a
+      `SELECT n.person_id FROM appointments a
          JOIN appointments n ON n.id = (${NEXT_VISIT})
-         JOIN people pe ON pe.id = n.person_id AND pe.erased_at IS NULL
         WHERE a.id = ?1 AND a.window_start >= ?3 AND ${VISIT_UNDER_WAY}
           AND EXISTS (SELECT 1 FROM appointment_add_ons d INDEXED BY appointment_add_ons_late
                        WHERE d.appointment_id = a.id AND d.late = 1 AND d.removed_at IS NULL AND d.added_from = 'visit')`,
     )
     .bind(visitId, indiaInstant(addDays(today, 1), "00:00").toISOString(), indiaInstant(today, "00:00").toISOString())
-    .first<string>("id");
+    .first<string>("person_id");
 }

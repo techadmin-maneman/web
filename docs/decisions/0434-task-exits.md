@@ -30,8 +30,8 @@ Tasks could not show what was done, by whom.
    Closing by hand and marking a written task done write their one exit directly. Every writer, the look too, writes
    an exit only where none has been written for that task since it opened, so two that race over one task write one.
 3. **The look stays nightly** (`recordTaskSpans`, `src/domain/ops/task-spans.ts`, from 11 pm in India). Each span it
-   closes with no exit written since it opened gets 'erased' where its client is erased, else 'other'. A task still on
-   the board past the lapse days gets 'lapsed' once; its span stays open, so it gets no second exit when it goes. All
+   closes with no exit written since it opened gets 'erased' where its client was erased in the day before, else 'other'. A task still
+   on the board past the lapse days gets 'lapsed' once; its span stays open, so it gets no second exit when it goes. All
    by System, at the look's time, so these exits are dated the night they are found, not when the task went. Run each
    hour, it would read the whole board each hour, its rows read growing with the history, past what
    `test/worker/jobs/cron-reads.test.ts` allows. Grievances have no span (0147), so their exit is the resolve's alone.
@@ -55,7 +55,9 @@ Tasks could not show what was done, by whom.
    written shows only when, from its span, with how and by as a dash. A client who gave no name is called by their
    number now, which the exit does not keep, and no other client's number is answered beside their name; a task about
    nobody is named as the board names it, by its technician or its chat, or "No client" where staff wrote it; a chat that is nobody's keeps the number or account it came from until the
-   chat is deleted, a year after it closed (`src/domain/privacy/retention.ts`), or lets the number go to another client.
+   chat is deleted, a year after it closed (`src/domain/privacy/retention.ts`), or lets the number go,
+   as another client takes it or a second number is taken off its client. A technician deleted takes their name and
+   leave from the exits about them.
 9. **The client's Timeline** (`src/domain/timeline/timeline.ts`, `apps/ops/src/clients/timeline-words.ts`) shows on
    each closed task line the first exit written between its span's opening and its close: how, and who, "System" for nobody.
 
@@ -122,9 +124,11 @@ written by the look, as 'other', by System. Tests are under `test/worker/`; "the
 
 \* A kind that needs a person's judgment.
 
-Every group also leaves as 'erased' when its client's erasure is carried out, and, but for heard_from_missing, as
-'lapsed' past the lapse days. The look's own exits ('other', 'erased', 'lapsed', and none for a hidden service call)
-are proved in `ops/task-exits.test.ts`.
+Every group also leaves as 'erased' when its client's erasure is carried out, by the staff who decided their request or
+erased them from their page (`ops/ops-client-record.test.ts`), but for those the board keeps for an erased client: a
+no-show or a dispute still to decide, a payment to refund and an open visit. Those leave later, by what settles them.
+Every group but heard_from_missing leaves as 'lapsed' past the lapse days. The look's own exits ('other', 'erased',
+'lapsed', and none for a hidden service call) are proved in `ops/task-exits.test.ts`.
 
 ## Consequences
 

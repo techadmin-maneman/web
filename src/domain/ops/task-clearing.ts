@@ -67,7 +67,8 @@ export async function tasksBeforeClearing(basis: ClearingBasis, cleared: Clearin
       const after = await read();
       const now = basis.now();
       const gone = tasksGone(before.tasks, after.tasks, { now, lapseDays: inputs.taskLapseDays });
-      await recordTaskExits(db, gone, { how: cleared.how, by: cleared.by, at: now, reason: cleared.reason ?? null });
+      const { how, by, reason = null } = cleared;
+      await recordTaskExits(db, gone, { how, by, at: now, reason, person });
     } catch (error) {
       notWritten(error);
     }

@@ -32,13 +32,14 @@ const HELD = `SELECT s.id, s.task_group, s.subject_id, s.episode, s.person_id, $
   FROM task_spans s WHERE s.closed_at IS NULL`;
 
 /**
- * An exit for each span given, as a JSON list of the span and the exit's ID: erased where its client is, else other;
- * none for a task an action wrote one for since the look read.
+ * An exit for each span given, as a JSON list of the span and the exit's ID: erased where its client was since the
+ * night before, as a task kept past an erasure goes some other way; else other. None for a task an action wrote one for
+ * since the look read.
  */
 const GONE_EXITS = `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, city, opened_at, how,
     closed_at)
   SELECT ${field("exit")}, s.task_group, s.subject_id, s.episode, s.person_id, p.name, s.city, s.opened_at,
-    CASE WHEN p.erased_at IS NOT NULL THEN 'erased' ELSE 'other' END, ?2
+    CASE WHEN p.erased_at >= strftime('%Y-%m-%dT%H:%M:%fZ', ?2, '-1 day') THEN 'erased' ELSE 'other' END, ?2
   FROM json_each(?1) t JOIN task_spans s ON s.id = ${field("span")} LEFT JOIN people p ON p.id = s.person_id
   WHERE NOT ${exitedSql}`;
 

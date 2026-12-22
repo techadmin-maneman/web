@@ -86,6 +86,19 @@ const noShowNote = async () =>
   (await (await request(client, `/api/visits/${VISIT}`, { headers: { Cookie: cookie } })).json<{ no_show: unknown }>())
     .no_show;
 
+/** Ops erase the client from their page. */
+const erase = (app: App) =>
+  request(
+    app,
+    `/api/clients/${PERSON}/erasure`,
+    {
+      method: "POST",
+      headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ override_open_bookings: true }),
+    },
+    { CRM_QUEUE: fakeQueue() },
+  );
+
 async function raised(): Promise<string> {
   expect((await dispute("I was home all morning; the bell is broken")).status).toBe(201);
   const row = await env.DB.prepare("SELECT id FROM no_show_disputes").first<{ id: string }>();
@@ -273,6 +286,24 @@ describe("POST /api/no-shows/disputes/:id/ruling", () => {
     ).all();
     expect(exits.results).toEqual([
       { task_group: "no_show_dispute", subject_id: id, person_id: PERSON, how: "other", closed_by: "ops@localhost" },
+    ]);
+  });
+
+  // The erasure's look at their board lost the dispute with their name, and said it had left as erased.
+  it("keeps an erased client's dispute on Tasks until it is ruled on, by whoever rules", async () => {
+    const id = await raised();
+    const { app } = opsApp();
+    expect((await erase(app)).status).toBe(200);
+    expect(
+      (await env.DB.prepare("SELECT 1 FROM task_exits WHERE task_group = 'no_show_dispute'").all()).results,
+    ).toEqual([]);
+
+    await rule(app, id, { ruling: "upheld", reason: "They waited at the door and rang twice" });
+    const exits = await env.DB.prepare(
+      "SELECT subject_id, person_id, subject, facts, how, closed_by FROM task_exits WHERE task_group = 'no_show_dispute'",
+    ).all();
+    expect(exits.results).toEqual([
+      { subject_id: id, person_id: PERSON, subject: null, facts: null, how: "other", closed_by: "ops@localhost" },
     ]);
   });
 

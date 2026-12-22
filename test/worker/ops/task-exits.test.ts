@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { COMMITTED } from "../../../src/domain/platform/ops-settings.ts";
 import { tasksBeforeClearing } from "../../../src/domain/ops/task-clearing.ts";
 import { recordTaskExits, tasksGone } from "../../../src/domain/ops/task-exits.ts";
+import { QUEUES } from "../../../src/domain/ops/task-queues.ts";
 import { recordTaskSpans } from "../../../src/domain/ops/task-spans.ts";
 import type { Task } from "../../../src/domain/ops/tasks.ts";
 import { createLogger } from "../../../src/log.ts";
@@ -153,6 +154,14 @@ describe("an exit written by the look", () => {
     expect(await exits()).toEqual([expect.objectContaining({ how: "erased", closed_by: null })]);
   });
 
+  it("is 'other' for a task kept past its client's erasure, and settled days later", async () => {
+    await recordTaskSpans(env.DB, board([task("payment_to_refund", "pay-1", "p-rohit")]), look(OPENED));
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = 'p-rohit'").bind(OPENED.toISOString()).run();
+    await recordTaskSpans(env.DB, board([]), look(LOOKED));
+
+    expect(await exits()).toEqual([expect.objectContaining({ task_group: "payment_to_refund", how: "other" })]);
+  });
+
   it("writes none for a service call hidden beside another task of the same lead's", async () => {
     await recordTaskSpans(env.DB, board([task("patch_service_due", "p-rohit", "p-rohit")]), look(OPENED));
     await recordTaskSpans(env.DB, board([task("lead_to_contact", "p-rohit", "p-rohit")]), look(LOOKED));
@@ -201,6 +210,16 @@ describe("an exit written by the look", () => {
     expect(open).toEqual([{ task_group: "lead_to_contact" }]);
     expect(logs.lines()).toEqual([expect.objectContaining({ event: "task_exits_not_written", writer: "look" })]);
   });
+});
+
+// A task that stays when its client is erased went from their board with their name: the erasure said it had left, and
+// what decided it later wrote nothing.
+it("reads whose each task is from its record, never from a join that leaves out the erased", () => {
+  const lost = QUEUES.filter(({ sql }) => {
+    const [, joined] = /LEFT JOIN people (\w+) ON [^\n]*erased_at IS NULL/.exec(sql) ?? [];
+    return joined !== undefined && sql.includes(`${joined}.id AS person_id`);
+  });
+  expect(lost.map(({ group }) => group)).toEqual([]);
 });
 
 describe("a board read that fails around a clearing action", () => {
