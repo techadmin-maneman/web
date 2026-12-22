@@ -34,7 +34,7 @@ const DONE: Done = {
   tasks: [
     left("1", { facts: { group: "lead_to_contact", mobile: "+919810000001" } }),
     left("2", {
-      group: "upi_due",
+      group: "payment_owed",
       person: { id: "p-2", name: "Rohan Bhalla" },
       how: "payment_recorded",
       by: { kind: "client" },

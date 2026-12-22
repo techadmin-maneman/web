@@ -89,7 +89,7 @@ test("says how each task closed and who cleared it, the system where nobody did"
   expect((await told(page)).map(([words]) => words)).toEqual([
     "Task closed: Recall call · Farah AliCall logged · Opened Mon 20 Sep, 11:30 am9:15 am",
     "Task closed: Address to confirm · SystemLapsed · Opened Mon 20 Sep, 11:30 am12 pm",
-    "Task closed: UPI to record · RohitPayment recorded · Opened Mon 20 Sep, 11:30 am11 am",
+    "Task closed: Payment owed · RohitPayment recorded · Opened Mon 20 Sep, 11:30 am11 am",
     "Task closed: Address to confirm · NehaClosed by hand: Wrong number · Opened Mon 20 Sep, 11:30 am10 am",
     "Task closed: Address to confirmOpened Mon 20 Sep, 11:30 am4:05 pm",
   ]);

@@ -166,7 +166,7 @@ export const TASKS_CLOSED_STORY: Timeline = {
     },
     {
       ...{ ...TASK, id: "closed t-2", at: "2027-09-21T05:30:00.000Z", event: "closed", opened_at: SPAN },
-      ...{ by: THEIRS, group: "upi_due", how: "payment_recorded" },
+      ...{ by: THEIRS, group: "payment_owed", how: "payment_recorded" },
     },
     {
       ...{ ...TASK, id: "closed t-1", at: "2027-09-21T04:30:00.000Z", event: "closed", opened_at: SPAN },
