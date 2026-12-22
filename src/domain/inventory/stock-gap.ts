@@ -63,7 +63,20 @@ export async function stockFitsFrom(
 const IN_REACH = `(SELECT ?2 UNION ALL SELECT r.id FROM stock_places r JOIN technicians t ON t.id = ?2
                    WHERE r.kind = 'stockroom' AND r.city = t.city AND r.active = 1)`;
 
-type Reach = { held: number; moving: number; lead: number | null; name: string | null; city: string | null };
+type Reach = {
+  held: number;
+  moving: number;
+  sold: number;
+  lead: number | null;
+  name: string | null;
+  city: string | null;
+};
+
+/** How soon a supplier could bring it; one that sells it may not have said. */
+function quickestOf({ sold, lead }: Reach): string {
+  if (sold === 0) return "no supplier sells it";
+  return lead === null ? "no lead time set" : `the quickest supplier takes ${String(lead)} days`;
+}
 
 export async function tellOfStockGap(
   db: D1Database,
@@ -86,25 +99,25 @@ export async function tellOfStockGap(
           WHERE b.consumable_code = ?1 AND b.place IN ${IN_REACH}) AS held,
          (SELECT COALESCE(SUM(x.quantity), 0) FROM stock_transfers x INDEXED BY stock_transfers_in_transit
           WHERE x.state = 'in_transit' AND x.consumable_code = ?1 AND x.to_place IN ${IN_REACH}) AS moving,
-         (SELECT MIN(i.lead_time_days) FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id
-          WHERE i.consumable_code = ?1 AND i.unit_price IS NOT NULL AND s.retired_at IS NULL) AS lead,
+         sells.sold, sells.lead,
          (SELECT name FROM consumables WHERE code = ?1) AS name,
-         (SELECT city FROM technicians WHERE id = ?2) AS city`,
+         (SELECT city FROM technicians WHERE id = ?2) AS city
+       FROM (SELECT COUNT(*) AS sold, MIN(i.lead_time_days) AS lead
+             FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id
+             WHERE i.consumable_code = ?1 AND i.unit_price IS NOT NULL AND s.retired_at IS NULL) sells`,
     )
     .bind(code, fit.technicianId)
     .first<Reach>();
   if (reach === null || reach.held + reach.moving > 0) return;
   // Time enough for the quickest supplier to deliver before the visit: the supply plan orders it.
   if (reach.lead !== null && addDays(indiaDate(deps.now), reach.lead) < fit.date) return;
-  const quickest =
-    reach.lead === null ? "no supplier sells it" : `the quickest supplier takes ${String(reach.lead)} days`;
   await deps.alertOnce({
     key: `fit_without_piece:${fit.appointmentId}`,
     message: ALERT_WORDS.fit_without_piece({
       day: fit.date,
       item: reach.name ?? code,
       city: reach.city ?? "its city",
-      quickest,
+      quickest: quickestOf(reach),
     }),
     link: "/supply-plan",
   });
