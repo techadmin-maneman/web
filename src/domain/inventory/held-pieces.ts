@@ -2,7 +2,7 @@
 // (docs/decisions/0161-pieces-as-units.md).
 
 import type { Place } from "./stock-places.ts";
-import { piecesOf, type UnitRow } from "./stock-units.ts";
+import type { UnitRow } from "./stock-units.ts";
 
 /** A unit a place holds, to print its label. */
 interface HeldUnit {
@@ -24,6 +24,16 @@ interface HeldUnitRow extends UnitRow {
   readonly lot_code: string | null;
   readonly expires_on: string | null;
   readonly labelled_at: string;
+}
+
+/** How many of a place's pieces carry no label: what it holds of each lot, and of none, less the units of it. */
+function unlabelledOf(total: number, lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]) {
+  const labelled = Map.groupBy(units, (unit) => unit.lot_id);
+  const inLots = lots.reduce((sum, lot) => sum + lot.quantity, 0);
+  return [...lots, { id: null, quantity: total - inLots }].reduce(
+    (sum, lot) => sum + Math.max(0, lot.quantity - (labelled.get(lot.id)?.length ?? 0)),
+    0,
+  );
 }
 
 /** What a place holds of each hair system and tool, by stock code. */
@@ -59,7 +69,6 @@ export async function heldPieces(db: D1Database, place: Place): Promise<HeldPiec
   const totals = new Map(held.results.map((row) => [row.code, row.quantity]));
   return [...new Set([...totals.keys(), ...unitsOf.keys()])].sort().map((code) => {
     const labelled = unitsOf.get(code) ?? [];
-    const pieces = piecesOf(totals.get(code) ?? 0, lotsOf.get(code) ?? [], labelled);
     return {
       code,
       units: labelled.map((row) => ({
@@ -68,7 +77,7 @@ export async function heldPieces(db: D1Database, place: Place): Promise<HeldPiec
         expiresOn: row.expires_on,
         labelledAt: row.labelled_at,
       })),
-      unlabelled: pieces.filter((piece) => piece.unit === null).length,
+      unlabelled: unlabelledOf(totals.get(code) ?? 0, lotsOf.get(code) ?? [], labelled),
     };
   });
 }

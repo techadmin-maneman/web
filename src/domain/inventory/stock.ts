@@ -26,9 +26,10 @@
 
 import { countDifference } from "../../policy/stock.ts";
 import { auditStatement, auditStatementIfWritten, type AuditEntry, type Written, opsEntry } from "../platform/audit.ts";
+import { heldOf, takeOut } from "./stock-leaving.ts";
 import { lotMoves, receivedLotMoves, type ReceivedLot } from "./stock-lots.ts";
 import { placeById, WAREHOUSE, type Place, type PlaceKind } from "./stock-places.ts";
-import { labelledAs, lotShort, MAX_LABELLED, newUnits, takenFrom, unitChanges } from "./stock-units.ts";
+import { labelledAs, MAX_LABELLED, newUnits, takenFrom, unitChanges } from "./stock-units.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
 /** Why a row moved stock: a delivery, a transfer, a job's use, a count's difference, or a loss. */
@@ -108,24 +109,6 @@ export function movementStatementWhen(
     .bind(...movementValues(row.id, row.movement, written), ...condition.binds);
 }
 
-/**
- * What a movement out of a place by ops is written under: the place holds at least what leaves, and every unit named
- * is still held there. A job's use is not held to it, as a fit can take a piece no count found.
- */
-export function leavingCondition(out: {
-  readonly code: string;
-  readonly place: Place;
-  readonly quantity: number;
-  readonly units: readonly string[];
-}): { readonly sql: string; readonly binds: readonly (string | number)[] } {
-  return {
-    sql: `COALESCE((SELECT quantity FROM stock_balances WHERE consumable_code = ?13 AND place = ?14), 0) >= ?15
-      AND (SELECT COUNT(*) FROM stock_units WHERE id IN (SELECT value FROM json_each(?16)) AND place = ?14
-        AND state = 'held') = ?17`,
-    binds: [out.code, out.place, out.quantity, JSON.stringify(out.units), out.units.length],
-  };
-}
-
 /** A movement's row written only where the movement `id` earlier in the same batch was. */
 const afterMovement = (id: string) => ({
   sql: "EXISTS (SELECT 1 FROM stock_movements WHERE id = ?13)",
@@ -169,15 +152,6 @@ export async function consumableExists(db: D1Database, code: string): Promise<bo
 /** A place's kind, open or closed: a kit of a technician who left, or a closed stockroom, may still hold stock. */
 export async function kindOf(db: D1Database, place: Place): Promise<PlaceKind | null> {
   return (await placeById(db, place))?.kind ?? null;
-}
-
-/** What a place holds of one consumable: the sum of its rows, as its balance keeps it. */
-async function heldOf(db: D1Database, code: string, place: Place): Promise<number> {
-  const row = await db
-    .prepare("SELECT quantity FROM stock_balances WHERE consumable_code = ?1 AND place = ?2")
-    .bind(code, place)
-    .first<{ quantity: number }>();
-  return row?.quantity ?? 0;
 }
 
 /** Stock arriving at the warehouse: a delivery, or a receipt against a purchase order. */
@@ -265,13 +239,7 @@ export async function transferStock(db: D1Database, input: Moving, written: Writ
   const transferId = crypto.randomUUID();
   const [out, into] = [crypto.randomUUID(), crypto.randomUUID()];
   const moved = { code: input.code, reason: "transferred", transferId, note: null } as const;
-  const taken = await takenFrom(db, { ...input, place: input.from, named: input.units ?? null });
-  if (taken === null) return refusal("invalid_request", ["units"]);
-  const short = lotShort(input, taken.takes);
-  if (short !== null) return refusal("invalid_request", [short]);
-  const takes = taken.takes;
-  const leaving = leavingCondition({ ...input, place: input.from, units: taken.units });
-  const [left] = await db.batch([
+  const left = await takeOut(db, { ...input, place: input.from }, ({ units, takes }, leaving) => [
     movementStatementWhen(
       db,
       { movement: { ...moved, place: input.from, kind: fromKind, quantity: -input.quantity }, id: out },
@@ -293,7 +261,7 @@ export async function transferStock(db: D1Database, input: Moving, written: Writ
     ...lotMoves(db, { movementId: out, place: input.from, takes, sign: -1 }),
     ...lotMoves(db, { movementId: into, place: input.to, takes, sign: 1 }),
     ...unitChanges(db, {
-      units: taken.units,
+      units,
       state: "held",
       place: input.to,
       movementId: into,
@@ -301,9 +269,7 @@ export async function transferStock(db: D1Database, input: Moving, written: Writ
       ...unitWritten(written),
     }),
   ]);
-  // More than the place holds, or a unit that left it since it was read.
-  if (left?.meta.changes === 0) return refusal("invalid_request", ["quantity.held"]);
-  return { ok: true, lowered: [input.from] };
+  return left.ok ? { ok: true, lowered: [input.from] } : left;
 }
 
 interface Counted {
@@ -446,11 +412,6 @@ export async function writeOff(
   const kind = await kindOf(db, input.place);
   if (kind === null) return refusal("invalid_request", ["place_id"]);
   const id = crypto.randomUUID();
-  const taken = await takenFrom(db, { ...input, lotId: input.lotId ?? null, named: input.units ?? null });
-  if (taken === null) return refusal("invalid_request", ["units"]);
-  const takes = taken.takes;
-  const short = lotShort(input, takes);
-  if (short !== null) return refusal("invalid_request", [short]);
   const movement = {
     code: input.code,
     place: input.place,
@@ -459,8 +420,8 @@ export async function writeOff(
     reason: "written_off",
     note: input.note,
   } as const;
-  const [left] = await db.batch([
-    movementStatementWhen(db, { movement, id }, written, leavingCondition({ ...input, units: taken.units })),
+  const left = await takeOut(db, input, ({ units, takes }, leaving) => [
+    movementStatementWhen(db, { movement, id }, written, leaving),
     auditStatementIfWritten(
       db,
       entry("stock.write_off", input.code, written, { place: input.place, quantity: input.quantity }),
@@ -469,7 +430,7 @@ export async function writeOff(
     ),
     ...lotMoves(db, { movementId: id, place: input.place, takes, sign: -1 }),
     ...unitChanges(db, {
-      units: taken.units,
+      units,
       state: "written_off",
       place: null,
       movementId: id,
@@ -477,8 +438,7 @@ export async function writeOff(
       ...unitWritten(written),
     }),
   ]);
-  if (left?.meta.changes === 0) return refusal("invalid_request", ["quantity.held"]);
-  return { ok: true, lowered: [input.place] };
+  return left.ok ? { ok: true, lowered: [input.place] } : left;
 }
 
 function entry(

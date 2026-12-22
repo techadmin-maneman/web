@@ -10,13 +10,13 @@
 // stays in transit.
 
 import { auditStatementIfWritten, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
+import { takeOut } from "./stock-leaving.ts";
 import { lotMoves, type LotTake } from "./stock-lots.ts";
 import { placeById, type Place } from "./stock-places.ts";
-import { labelledAs, lotShort, piecesArriving, takenFrom, unitChanges } from "./stock-units.ts";
+import { labelledAs, piecesArriving, unitChanges } from "./stock-units.ts";
 import {
   consumableExists,
   kindOf,
-  leavingCondition,
   movementStatementWhen,
   transferStock,
   unitWritten,
@@ -100,19 +100,14 @@ export async function sendStock(db: D1Database, input: Moving, written: Written)
   if (fromKind === null) return refusal("invalid_request", ["from"]);
   const transferId = crypto.randomUUID();
   const out = crypto.randomUUID();
-  const taken = await takenFrom(db, { ...input, place: input.from, named: input.units ?? null });
-  if (taken === null) return refusal("invalid_request", ["units"]);
-  const short = lotShort(input, taken.takes);
-  if (short !== null) return refusal("invalid_request", [short]);
-  const takes = taken.takes;
   const detail = { quantity: input.quantity, from: input.from, to: input.to, transfer: transferId };
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;
-  const [left] = await db.batch([
+  const left = await takeOut(db, { ...input, place: input.from }, ({ units, takes }, leaving) => [
     movementStatementWhen(
       db,
       { movement: { ...movement, place: input.from, kind: fromKind, quantity: -input.quantity }, id: out },
       written,
-      leavingCondition({ ...input, place: input.from, units: taken.units }),
+      leaving,
     ),
     db
       .prepare(
@@ -135,7 +130,7 @@ export async function sendStock(db: D1Database, input: Moving, written: Written)
     }),
     ...lotMoves(db, { movementId: out, place: input.from, takes, sign: -1 }),
     ...unitChanges(db, {
-      units: taken.units,
+      units,
       state: "in_transit",
       place: input.to,
       movementId: out,
@@ -144,9 +139,7 @@ export async function sendStock(db: D1Database, input: Moving, written: Written)
       ...unitWritten(written),
     }),
   ]);
-  // More than the place holds, or a unit that left it since it was read.
-  if (left?.meta.changes === 0) return refusal("invalid_request", ["quantity.held"]);
-  return { ok: true, lowered: [input.from] };
+  return left.ok ? { ok: true, lowered: [input.from] } : left;
 }
 
 /**
