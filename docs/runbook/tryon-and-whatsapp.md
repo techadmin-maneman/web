@@ -159,10 +159,10 @@ Search again, for each flow, and place who should be:
 
   ```sql
   UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL WHERE flow_run_id IN (SELECT r.id FROM flow_runs r
-    JOIN people p ON p.id = r.person_id WHERE p.erased_at IS NOT NULL);
+    JOIN people p ON p.id = r.person_id WHERE p.erased_at IS NOT NULL AND p.merged_into IS NULL);
   DELETE FROM flow_steps_done WHERE run_id IN (SELECT r.id FROM flow_runs r
-    JOIN people p ON p.id = r.person_id WHERE p.erased_at IS NOT NULL);
-  DELETE FROM flow_runs WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
+    JOIN people p ON p.id = r.person_id WHERE p.erased_at IS NOT NULL AND p.merged_into IS NULL);
+  DELETE FROM flow_runs WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL AND merged_into IS NULL);
   ```
 
   Then search again for each flow, as above: what came about meanwhile is entered by itself, and what was part-way is not.

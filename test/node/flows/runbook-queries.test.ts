@@ -97,9 +97,22 @@ describe("the runbook's rolling back", () => {
     ]);
   });
 
-  it("moves the runs of a record merged meanwhile to the one kept", () => {
+  it("moves the runs of a record merged meanwhile to the one kept, and never deletes them as an erased client's", () => {
     runOf("r", "after", "placed", "a");
-    db.prepare("UPDATE people SET merged_into = 'not_placed' WHERE id = 'placed'").run();
+    db.exec(`INSERT INTO flow_steps_done (run_id, step, kind, state, result, at)
+      VALUES ('r', 'nudge', 'message', 'done', 'sent', '2026-01-01');
+      INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, flow_run_id, flow_step)
+      VALUES ('m', '2026-01-01', 'placed', 'fit_nudge', 'person', 'placed', 'sent', '2026-01-01', 'r', 'nudge')`);
+    // The record let go is marked erased too.
+    db.exec("UPDATE people SET merged_into = 'not_placed', erased_at = '2026-01-02' WHERE id = 'placed'");
+    for (const start of [
+      "UPDATE outbound_messages SET flow_run_id",
+      "DELETE FROM flow_steps_done",
+      "DELETE FROM flow_runs",
+    ])
+      db.prepare(statement(start)).run();
+    expect(db.prepare("SELECT flow_run_id FROM outbound_messages").all()).toMatchObject([{ flow_run_id: "r" }]);
+    expect(db.prepare("SELECT run_id FROM flow_steps_done").all()).toMatchObject([{ run_id: "r" }]);
     db.prepare(statement("UPDATE flow_runs SET person_id")).run();
     expect(db.prepare("SELECT person_id FROM flow_runs").all()).toMatchObject([{ person_id: "not_placed" }]);
   });
