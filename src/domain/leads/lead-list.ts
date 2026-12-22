@@ -56,7 +56,7 @@ interface LightRow extends ContactFacts {
 
 const LIGHT = `SELECT p.id, ${joinedSql("p")} AS joined_at, ${clientCityOf("p")} AS city, o.email AS owner,
     ${clientChannelSql("pa")} AS channel, ${stepSql("p.id", "pa.lost_reason")} AS step, f.at AS follow_up_at,
-    f.why AS follow_up_why,
+    f.why AS follow_up_why, f.set_at AS follow_up_set_at,
     (SELECT MIN(g.created_at) FROM leads g WHERE g.person_id = p.id AND ${owedACallSql("g", "p")}) AS call_owed_since,
     (SELECT MAX(c.last_inbound_at) FROM conversations c INDEXED BY conversations_by_person
       WHERE c.person_id = p.id AND ${waitsOnUs("c")}) AS waiting_since,

@@ -19,6 +19,7 @@ const QUIET: ContactFacts = {
   step: "talking",
   follow_up_at: null,
   follow_up_why: null,
+  follow_up_set_at: null,
   call_owed_since: null,
   waiting_since: null,
   patch_ends: null,
@@ -64,6 +65,19 @@ describe("when a lead is contacted next", () => {
     const overdue = { follow_up_at: at("17:00", "2026-09-18").toISOString(), follow_up_why: "contact" } as const;
     expect(next({ ...overdue, replied_at: at("17:00", "2026-09-18").toISOString() })).toBeNull();
     expect(next({ ...overdue, replied_at: at("16:59", "2026-09-18").toISOString() })).toMatchObject({ late: true });
+  });
+
+  it("is still the follow-up set for later today where the last message to them went before it was set", () => {
+    const followUp = {
+      follow_up_at: at("17:00").toISOString(),
+      follow_up_why: "contact",
+      follow_up_set_at: at("11:00").toISOString(),
+    } as const;
+    expect(next({ ...followUp, replied_at: at("10:00").toISOString() })).toMatchObject({
+      why: "follow_up",
+      late: false,
+    });
+    expect(next({ ...followUp, replied_at: at("11:30").toISOString() })).toBeNull();
   });
 
   it("is still the follow-up set for a later day when one of us writes to them today", () => {

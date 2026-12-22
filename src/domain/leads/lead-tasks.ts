@@ -37,7 +37,7 @@ const NEW_LEADS = `SELECT 'lead_to_contact' AS "group", p.id AS id, p.id AS pers
 /**
  * The follow-ups of the leads still open that fall before ?1, tomorrow's first moment; each time set is its own task. One
  * tried again has why they were lost: in the words ops saved, or by its code where they saved none (../ops/task-facts.ts).
- * A message one of us writes them from the day it falls due answers it as a call would.
+ * A message one of us writes them once it is set, from the day it falls due, answers it as a call would.
  */
 const FOLLOW_UPS = `SELECT 'lead_follow_up' AS "group", f.person_id AS id, f.person_id AS person_id, p.name AS person_name,
     f.at AS detail, json_object('at', f.at, 'why', f.why, 'mobile', p.mobile_e164, 'was_lost',
@@ -45,7 +45,8 @@ const FOLLOW_UPS = `SELECT 'lead_follow_up' AS "group", f.person_id AS id, f.per
     f.at AS due_by, f.at AS episode
   FROM lead_follow_ups f JOIN people p ON p.id = f.person_id
  WHERE f.at < ?1 AND ${leadSql("p")} AND NOT ${lostSql("p.id")} AND NOT ${BOOKED("p.id")} AND ${followUpStandsSql("f")}
-   AND NOT COALESCE(${lastRepliedSql("f.person_id")} >= MIN(f.at, strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-1 day')), 0)`;
+   AND NOT COALESCE(${lastRepliedSql("f.person_id")} >=
+     MAX(f.set_at, MIN(f.at, strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-1 day'))), 0)`;
 
 /**
  * A consultation asked for is read only while the client has no consultation booked or done, `booked`, which the
