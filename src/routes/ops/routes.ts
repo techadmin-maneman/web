@@ -87,6 +87,7 @@ import { registerOpsSettings } from "./settings.ts";
 import { registerOpsSlotTimes } from "./slot-times.ts";
 import { registerOpsClientExport } from "./client-export.ts";
 import { registerOpsSpend } from "./spend.ts";
+import { registerOpsFlows } from "./flows.ts";
 import { registerOpsFunnel } from "./funnel.ts";
 import { registerOpsMarketing } from "./marketing.ts";
 import { registerOpsAttribution } from "./attribution.ts";
@@ -215,6 +216,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   registerOpsCareNumbers,
   registerOpsMessageAlerts,
   registerOpsReferralChannels,
+  registerOpsFlows,
   registerOpsWords,
   registerOpsGrievances,
   registerOpsActivity,

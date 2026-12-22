@@ -1,6 +1,6 @@
 # 0172. Supplier scorecard
 
-- Status: accepted. Amended by [ADR 0436](0436-the-buying-screens-by-what-waits.md): its figures stand in the Suppliers list and on a supplier's own page, no longer on Purchasing (item 1).
+- Status: accepted. Amended by [ADR 0438](0438-the-buying-screens-by-what-waits.md): its figures stand in the Suppliers list and on a supplier's own page, no longer on Purchasing (item 1).
 - Date: 2026-10-12
 - Topic: Field work
 

@@ -51,8 +51,9 @@ Each pull request is a section of the plan. The drawings are in `../web-pr-21/.h
   subject, is never sent again. Only one sender exists for a flow at any time.
 - **The way back** is the release before: its senders look for what was already sent, so they carry on without repeats. After ops first publish a change, it is
   to republish the earlier version, or switch the flow off.
-- **Twice:** a unique run-and-step key, and the claim on each row (`claimSend`). **Opted out:** every message passes through `sendMessage`, which checks consent
-  as it goes; a new message's general kind does too, by test. **Promotional without the launches opt-in:** refused at saving, publishing and sending;
+- **Twice:** a unique run-and-step key, and the claim on each row (`claimSend`). **Opted out:** consent is checked as each message goes, but by the code that
+  writes that kind of message (`underVisitsConsent`, `nudges.ts`), not by `sendMessage` for all: the engine asks it before every step, and a new message's
+  general kind does too, by test. **Promotional without the launches opt-in:** refused at saving, publishing and sending;
   what WhatsApp files as marketing counts as promotional whatever ops chose, and if it re-files reworded text as marketing the old words stay.
 
 ### Risks, most serious first
@@ -71,6 +72,7 @@ Each pull request is a section of the plan. The drawings are in `../web-pr-21/.h
 ## Not in scope
 
 - Growth's cohort messages, the STOP answer and the after-hours reply (answer 7).
+- AI calls: the engine is made ready for them in PRs 29 and 30, and they are built in PRs 36 and 37: [ai-calls-in-flows](2026-12-22-ai-calls-in-flows.md).
 - Delaying or re-routing a message that goes at once (answer 1).
 
 ## Done when

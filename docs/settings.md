@@ -262,3 +262,4 @@ In D1, each row from a day on, so a document already issued keeps what was true 
 | `not_fitted_reasons` | Why a hair patch could not be fitted today | Settings · Job sheet |
 | `failure_reasons` | Why a hair patch failed | Settings · Job sheet |
 | `word_versions` | The words the site and the apps show, as ops edit them | Words |
+| `flow_versions` | What starts each flow of messages, its waits and its steps | none yet: a migration |

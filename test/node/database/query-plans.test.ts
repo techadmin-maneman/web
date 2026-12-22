@@ -167,6 +167,9 @@ const SMALL_TABLES = new Set([
   // A row a version of a WhatsApp template, and one a language it is in.
   "message_template_versions",
   "message_template_texts",
+  // A row a flow of messages, and one a version of it: they grow with ops' work, not with clients.
+  "flows",
+  "flow_versions",
   // One row for each Zoho product.
   "zoho_access_tokens",
   "cron_jobs",

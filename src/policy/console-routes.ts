@@ -280,6 +280,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/clients/{id}/lost": orGrowthsLead("clients_care", "act"),
   "POST /api/clients/{id}/stop-sharing": inOwnPlaces("clients_care", "manage"),
   "POST /api/spend/{id}/remove": need("growth", "manage"),
+  "GET /api/flows": need("growth", "view"),
+  "GET /api/flows/{id}": need("growth", "view"),
   "GET /api/words": need("growth", "view"),
   "GET /api/words/history": need("growth", "view"),
   "POST /api/words": need("growth", "manage"),

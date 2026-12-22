@@ -1,6 +1,6 @@
 # 0188. Failure rates and value at risk
 
-- Status: accepted. Amended by [ADR 0436](0436-the-buying-screens-by-what-waits.md): a group failing more than the rest is marked, and a one-city login is told no supplier (item 2).
+- Status: accepted. Amended by [ADR 0438](0438-the-buying-screens-by-what-waits.md): a group failing more than the rest is marked, and a one-city login is told no supplier (item 2).
 - Date: 2026-10-12
 - Topic: Field work
 
