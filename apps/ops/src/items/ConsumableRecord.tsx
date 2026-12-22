@@ -9,6 +9,7 @@ import { type Consumable, type ConsumableChange, type Consumables } from "../api
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { figureOrNone, FigureRow, MoneyRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import form from "@maneman/ui/forms.module.css";
+import { RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
 import { Restoring, Retiring, stateWords } from "./Retirement.tsx";
@@ -129,6 +130,7 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
   const access = useAccess();
   const mayChange = access.mayCall("POST /api/consumables/{code}");
   const save = useSave(props);
+  const deleteErrors = consumable.retired_from === null ? copy.errors : { ...copy.errors, ...RETIRED_ITEM_KEPT };
   return (
     <>
       <div className={form.record}>
@@ -157,7 +159,7 @@ export function ConsumableRecord(props: Props & { readonly onDeleted: (consumabl
           <DeleteAction
             name={consumable.name}
             send={() => itemsApi.deleteConsumable(consumable.code)}
-            refusal={(code) => errorText(copy.errors, { code })}
+            refusal={(code) => errorText(deleteErrors, { code })}
             onDeleted={props.onDeleted}
           />
         )}

@@ -9,7 +9,7 @@ import { answer, changedBy, CONSUMABLES, fails, json, type Answers } from "./fix
 import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { deleting, EDITING } from "../../apps/ops/src/content/common.ts";
-import { ITEM_KEPT } from "../../apps/ops/src/content/item-kept.ts";
+import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../../apps/ops/src/content/item-kept.ts";
 
 const copy = settingsCopy.consumables;
 
@@ -319,6 +319,9 @@ test.describe("a tool", () => {
     await expect(tools(page)).not.toContainText(retired.name);
     await page.getByText(copy.retiredTools, { exact: true }).click();
     const record = await recordOf(page, retired.name);
+    await record.getByRole("button", { name: deleting.label(retired.name) }).click();
+    await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
+    await expect(record.getByRole("alert")).toHaveText(RETIRED_ITEM_KEPT.has_pieces);
     const sent = posted(page, "/api/consumables/old_trimmer/restore");
     await record.getByRole("button", { name: copy.restoreLabel(retired.name) }).click();
     await sent;
