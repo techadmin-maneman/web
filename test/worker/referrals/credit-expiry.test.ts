@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderMessage } from "../../../src/config/message-templates.ts";
-import { composeCreditsExpiring, queueCreditReminders } from "../../../src/domain/money/credit-reminders.ts";
+import { composeCreditsExpiring } from "../../../src/domain/money/credit-reminders.ts";
 import { clawBack, expireCredits, grantCredits } from "../../../src/domain/money/credits.ts";
 import { createLogger } from "../../../src/log.ts";
 import { creditExpiry } from "../../../src/policy/referral-reward.ts";
@@ -13,6 +13,7 @@ import type { MessagingProvider } from "../../../src/providers/messaging/index.t
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
+import { remindOfCredits } from "../flows/timed-pass.ts";
 import { captureLogs, fakeDependencies, fakeQueue, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -62,27 +63,27 @@ beforeEach(async () => {
 describe("the reminder that free service visits are running out", () => {
   it("goes a month before their last day, and again a week before, once each", async () => {
     await grant({ visits: 3, expiresAt: LAST_DAY_EXPIRY });
-    const [month] = await queueCreditReminders(env.DB, evening("2026-09-21"));
+    const [month] = await remindOfCredits(evening("2026-09-21"));
     expect(await told(month ?? "", evening("2026-09-21"))).toBe(
       "Hi Rohit, you have 3 service visits to book by 21 Oct 2026.\nA visit booked by then is covered, even on a later date.",
     );
-    expect(await queueCreditReminders(env.DB, evening("2026-09-21"))).toEqual([]);
-    expect(await queueCreditReminders(env.DB, evening("2026-10-13"))).toEqual([]);
-    expect(await queueCreditReminders(env.DB, evening("2026-10-14"))).toHaveLength(1);
-    expect(await queueCreditReminders(env.DB, evening("2026-10-21"))).toEqual([]);
+    expect(await remindOfCredits(evening("2026-09-21"))).toEqual([]);
+    expect(await remindOfCredits(evening("2026-10-13"))).toEqual([]);
+    expect(await remindOfCredits(evening("2026-10-14"))).toHaveLength(1);
+    expect(await remindOfCredits(evening("2026-10-21"))).toEqual([]);
   });
 
   it("is one message for visits from several grants that end the same day, counting them all", async () => {
     await grant({ visits: 2, expiresAt: LAST_DAY_EXPIRY, sourceId: "o1" });
     await grant({ visits: 1, expiresAt: LAST_DAY_EXPIRY, sourceId: "o2" });
-    const queued = await queueCreditReminders(env.DB, evening("2026-09-21"));
+    const queued = await remindOfCredits(evening("2026-09-21"));
     expect(queued).toHaveLength(1);
     expect(await told(queued[0] ?? "", evening("2026-09-21"))).toMatch(/^Hi Rohit, you have 3 service visits to book/);
   });
 
   it("says how many are left as it is sent, and is not sent once none are, or without consent", async () => {
     await grant({ visits: 3, expiresAt: LAST_DAY_EXPIRY });
-    const [queued] = await queueCreditReminders(env.DB, evening("2026-09-21"));
+    const [queued] = await remindOfCredits(evening("2026-09-21"));
     await clawBack(env.DB, "ops", "o1", evening("2026-09-21"));
     expect(await told(queued ?? "", evening("2026-09-21"))).toEqual({ skip: "no free service visits left to book" });
     await env.DB.prepare(
@@ -96,10 +97,10 @@ describe("the reminder that free service visits are running out", () => {
 
   it("is not written before the reminder hour, for visits spent or given inside the month, or to an erased client", async () => {
     await grant({ visits: 3, expiresAt: LAST_DAY_EXPIRY });
-    expect(await queueCreditReminders(env.DB, NOW)).toEqual([]);
-    expect(await queueCreditReminders(env.DB, evening("2026-09-21"), 19)).toEqual([]);
+    expect(await remindOfCredits(NOW)).toEqual([]);
+    expect(await remindOfCredits(evening("2026-09-21"), 19)).toEqual([]);
     await clawBack(env.DB, "ops", "o1", NOW);
-    expect(await queueCreditReminders(env.DB, evening("2026-09-21"))).toEqual([]);
+    expect(await remindOfCredits(evening("2026-09-21"))).toEqual([]);
 
     // Given on 11 September to use by 1 October: the message giving them said so, and the week's reminder follows.
     await grant({
@@ -108,12 +109,12 @@ describe("the reminder that free service visits are running out", () => {
       givenAt: new Date(NOW.getTime() - 10 * DAY),
       sourceId: "o2",
     });
-    expect(await queueCreditReminders(env.DB, evening("2026-09-21"))).toEqual([]);
-    expect(await queueCreditReminders(env.DB, evening("2026-09-24"))).toHaveLength(1);
+    expect(await remindOfCredits(evening("2026-09-21"))).toEqual([]);
+    expect(await remindOfCredits(evening("2026-09-24"))).toHaveLength(1);
 
     await grant({ visits: 1, expiresAt: LAST_DAY_EXPIRY, sourceId: "o3" });
     await env.DB.prepare("UPDATE people SET erased_at = ?1").bind(NOW.toISOString()).run();
-    expect(await queueCreditReminders(env.DB, evening("2026-09-21"))).toEqual([]);
+    expect(await remindOfCredits(evening("2026-09-21"))).toEqual([]);
   });
 
   it("rides the cron, and the messaging consumer sends it", async () => {

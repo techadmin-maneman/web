@@ -33,11 +33,11 @@ import { jobsLastWell } from "../domain/platform/cron-runs.ts";
 import { alertAgedDeletions } from "../domain/privacy/deletion.ts";
 import { recordUtilisation } from "../domain/dispatch/dispatch-utilisation.ts";
 import { tellOfNewGrievances } from "../domain/ops/grievances.ts";
-import { queueCreditReminders } from "../domain/money/credit-reminders.ts";
 import { sendUnsentLinks } from "../domain/money/payment-links.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { readDatabaseBytes, tellOfDatabaseSize, tellOfStorage } from "../domain/platform/storage-meter.ts";
 import { AFTER_DEMO, AFTER_FIT } from "../domain/flows/after-visit.ts";
+import { CREDITS_ENDING } from "../domain/flows/credits-ending.ts";
 import { NEXT_SERVICE } from "../domain/flows/next-service.ts";
 import { OWN_PATCH_CARE } from "../domain/flows/own-patch.ts";
 import { EVENING_BEFORE } from "../domain/flows/visit-day.ts";
@@ -335,11 +335,11 @@ async function followUpsJob(context: CronContext): Promise<void> {
   await sendDue(context, [AFTER_DEMO, AFTER_FIT, OWN_PATCH_CARE], { hours, requestId: "follow-ups" });
 }
 
-async function creditRemindersJob({ env, deps, log, inputs }: CronContext): Promise<void> {
-  const { reminderHour, creditReminderDays } = await inputs();
-  const reminders = await queueCreditReminders(env.DB, deps.now(), reminderHour, creditReminderDays);
-  await queueMessages({ env, log }, reminders, "credit-reminders");
-  if (reminders.length > 0) log.info("credit_reminders_queued", { count: reminders.length });
+/** At the national reminder hour, whatever hour a client's city has. */
+async function creditRemindersJob(context: CronContext): Promise<void> {
+  const { reminderHour } = await context.inputs();
+  const count = await sendDue(context, [CREDITS_ENDING], { hours: reminderHour, requestId: "credit-reminders" });
+  if (count > 0) context.log.info("credit_reminders_queued", { count });
 }
 
 async function paymentLinksJob({ env, deps, config, log, budget }: CronContext): Promise<void> {

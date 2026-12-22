@@ -42,9 +42,6 @@ export type VisitMessageKind = (typeof VISIT_MESSAGE_KINDS)[number];
 /** Why an arrival notice was not sent: the no-show evidence reads it back. */
 const ARRIVAL_TOO_LATE = "the check-in reached us too late to tell the client";
 
-/** The time in India reminders go from, on the day before a visit: "18:00" for the hour 18, "08:00" for 8. */
-export const remindersFrom = (hour: number): string => `${String(hour).padStart(2, "0")}:00`;
-
 /** A message about a visit, to go in the same batch as the change it tells of; send its ID to the queue after. */
 export function visitMessage(
   db: D1Database,

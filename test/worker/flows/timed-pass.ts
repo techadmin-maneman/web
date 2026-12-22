@@ -3,6 +3,7 @@
 import { env } from "cloudflare:workers";
 import type { ReminderHours } from "../../../src/domain/cities/city-rules.ts";
 import { AFTER_DEMO, AFTER_FIT, FIT_NUDGES, INVITE, REVIEW } from "../../../src/domain/flows/after-visit.ts";
+import { CREDITS_ENDING } from "../../../src/domain/flows/credits-ending.ts";
 import { NEXT_SERVICE } from "../../../src/domain/flows/next-service.ts";
 import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "../../../src/domain/flows/own-patch.ts";
 import type { Source } from "../../../src/domain/flows/pass.ts";
@@ -54,3 +55,6 @@ export const remindOfDemosSoon = (now: Date, awaiting?: Held["awaiting"]) =>
 
 export const remindOfNextService = (now: Date, nextVisitDays: TimedFigures["nextVisitDays"], hours?: ReminderHours) =>
   passOf([NEXT_SERVICE], now, { figures: { nextVisitDays }, ...(hours === undefined ? {} : { hours }) });
+
+export const remindOfCredits = (now: Date, hours?: ReminderHours, creditReminderDays = CREDIT_REMINDER_DAYS) =>
+  passOf([CREDITS_ENDING], now, { figures: { creditReminderDays }, ...(hours === undefined ? {} : { hours }) });
