@@ -55,6 +55,8 @@ export const kit = {
   opening: {
     title: "A row that opens",
     rows: (count: number) => keptWhole(`${String(count)} rows`),
+    /** A group's line on a phone, where its figure has no column. */
+    summed: (count: number, figure: number) => keptWhole(`${String(count)} rows · ${String(figure)}`),
     detail: "Detail",
     groups: [
       {

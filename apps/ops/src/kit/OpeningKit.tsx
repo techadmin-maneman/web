@@ -5,9 +5,11 @@ import { ExpandedRow, ExpandListRow, ExpandRows, useOpened } from "@maneman/ui/E
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { Panel } from "@maneman/ui/Panel";
 import { FIGURE, Table } from "@maneman/ui/Table";
+import { TextButton } from "@maneman/ui/TextLink";
 import { sumOf } from "@maneman/web-kit/figures";
 import { kit as words } from "../content/kit.ts";
 import { useIsPhone } from "../lib/media.ts";
+import styles from "./kit.module.css";
 
 const inAll = (rows: readonly { readonly figure: number }[]): number => sumOf(rows, (row) => row.figure);
 
@@ -24,11 +26,17 @@ export function OpeningKit() {
               key={name}
               {...opened(name)}
               title={name}
-              meta={words.opening.rows(rows.length)}
+              meta={words.opening.summed(rows.length, inAll(rows))}
               label={name}
             >
               {rows.map((row) => (
-                <ListRow key={row.name} title={row.name} end={row.figure} onClick={() => undefined} />
+                <ListRow
+                  key={row.name}
+                  title={row.name}
+                  meta={words.opening.detail}
+                  end={row.figure}
+                  onClick={() => undefined}
+                />
               ))}
             </ExpandListRow>
           ))}
@@ -37,8 +45,12 @@ export function OpeningKit() {
         <Table fixed>
           <thead>
             <tr>
-              <th scope="col">{words.column}</th>
-              <th scope="col">{words.opening.detail}</th>
+              <th scope="col" className={styles.openingName}>
+                {words.column}
+              </th>
+              <th scope="col" className={styles.openingDetail}>
+                {words.opening.detail}
+              </th>
               <th scope="col" className={FIGURE}>
                 {words.figure}
               </th>
@@ -59,7 +71,11 @@ export function OpeningKit() {
               {rows.map((row) => (
                 <ExpandedRow
                   key={row.name}
-                  head={row.name}
+                  head={
+                    <TextButton compact onClick={() => undefined}>
+                      {row.name}
+                    </TextButton>
+                  }
                   cells={
                     <>
                       <td>{words.opening.detail}</td>
