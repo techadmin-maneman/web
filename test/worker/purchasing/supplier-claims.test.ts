@@ -469,6 +469,15 @@ describe("the list of claims", () => {
     expect(cut.claims).toHaveLength(SETTLED_SHOWN + 2);
     expect(cut.more).toBe(true);
     expect(cut.claims.slice(0, 2).map((claim) => claim.state)).toEqual(["drafted", "drafted"]);
+
+    // The one left out is still read where a link names it, alone.
+    const listed = new Set(cut.claims.map((claim) => claim.id));
+    const all = await env.DB.prepare("SELECT id FROM supplier_claims").all<{ id: string }>();
+    const left = all.results.map((each) => each.id).filter((id) => !listed.has(id));
+    expect(left).toHaveLength(1);
+    const one = await (await request(job.ops, `/api/supplier-claims?id=${left[0] ?? ""}`)).json<Claims>();
+    expect(one.claims.map((claim) => claim.id)).toEqual(left);
+    expect(one.more).toBe(false);
   });
 
   it("holds one supplier's claims alone where the supplier is named", async () => {

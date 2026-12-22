@@ -174,26 +174,38 @@ async function withLines(db: D1Database, rows: readonly OrderRow[]): Promise<Pur
   });
 }
 
+/** What a list of orders, or of claims, is narrowed to: one supplier's, or the one a link names. */
+export interface Only {
+  readonly supplierId?: string | undefined;
+  readonly id?: string | undefined;
+}
+
 /**
  * Every open order, then the latest settled, newest first, of those delivered to a place within reach (null for every
- * place) and, where one is named, placed with that supplier; `more` where settled ones are left out. A custom order's
- * client is named only where `clients` reaches them.
+ * place) and, where `only` names one, placed with that supplier or that one order; `more` where settled ones are left
+ * out. A custom order's client is named only where `clients` reaches them.
  */
 export async function purchaseOrders(
   db: D1Database,
   within: ReadonlySet<Place> | null,
   clients: PlacesReached,
-  supplierId: string | null = null,
+  only: Only = {},
 ): Promise<{ readonly orders: readonly PurchaseOrder[]; readonly more: boolean }> {
   const { results } = await db
     .prepare(
       `SELECT ${orderColumns("?4")}
        FROM purchase_orders
        WHERE (?2 IS NULL OR COALESCE(delivery_place_id, 'central') IN (SELECT value FROM json_each(?2)))
-         AND (?3 IS NULL OR supplier_id = ?3)
+         AND (?3 IS NULL OR supplier_id = ?3) AND (?5 IS NULL OR id = ?5)
        ORDER BY state IN ('received', 'closed', 'cancelled'), drafted_at DESC, rowid DESC LIMIT ?1`,
     )
-    .bind(ORDERS_SHOWN + 1, within === null ? null : JSON.stringify([...within]), supplierId, reachBinding(clients))
+    .bind(
+      ORDERS_SHOWN + 1,
+      within === null ? null : JSON.stringify([...within]),
+      only.supplierId ?? null,
+      reachBinding(clients),
+      only.id ?? null,
+    )
     .all<OrderRow>();
   return { orders: await withLines(db, results.slice(0, ORDERS_SHOWN)), more: results.length > ORDERS_SHOWN };
 }

@@ -400,6 +400,19 @@ describe("a custom order's money, wherever it goes", () => {
       expect(said).not.toContain(PERSON);
       expect(said).not.toContain(client);
     }
+    // Asked for alone, as a link names it, it keeps to the same reach.
+    const MUMBAI = "stock.mumbai@maneman.test";
+    await listStaff(MUMBAI, ["supply_chain:view:city:Mumbai"]);
+    const alone = async (email: string) =>
+      (
+        await (
+          await request(opsAs(person(email)), `/api/purchase-orders?id=${po?.id ?? ""}`)
+        ).json<{
+          orders: { custom_order: unknown }[];
+        }>()
+      ).orders.map((each) => each.custom_order);
+    expect(await alone(STOCK)).toEqual([unnamed]);
+    expect(await alone(MUMBAI)).toEqual([]);
 
     const line = { po_line_id: po?.line, received: 1, damaged: 0, qc_failed: 0, lot_code: null, expires_on: null };
     const costs = { rupee_rate: 8325, freight_paise: 0, duty_paise: 0, clearing_paise: 0 };

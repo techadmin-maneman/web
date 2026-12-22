@@ -276,6 +276,15 @@ describe("the list of orders", () => {
     expect(cut.orders).toHaveLength(ORDERS_SHOWN);
     expect(cut.more).toBe(true);
     expect(cut.orders[0]?.state).toBe("drafted");
+
+    // The one left out is still read where a link names it, alone.
+    const listed = new Set(cut.orders.map((order) => order.id));
+    const all = await env.DB.prepare("SELECT id FROM purchase_orders").all<{ id: string }>();
+    const left = all.results.map((each) => each.id).filter((id) => !listed.has(id));
+    expect(left).toHaveLength(1);
+    const one = await (await request(job.ops, `/api/purchase-orders?id=${left[0] ?? ""}`)).json<Orders>();
+    expect(one.orders.map((order) => order.id)).toEqual(left);
+    expect(one.more).toBe(false);
   });
 
   it("lists one supplier's orders alone where the supplier is named", async () => {

@@ -7,6 +7,7 @@ import { auditStatementWhen, type AuditAction } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { claimInBooks, type CLAIM_IN_BOOKS } from "../books/in-books.ts";
+import type { Only } from "./purchase-orders.ts";
 
 export const CLAIM_REASONS = ["damaged", "qc_failed", "warranty"] as const;
 export const CLAIM_STATES = ["drafted", "sent", "accepted", "rejected", "withdrawn"] as const;
@@ -128,12 +129,12 @@ type ClaimRow = {
 };
 
 /**
- * Every open claim, newest first, then the latest settled, of one supplier where one is named; `more` where settled
- * ones are left out.
+ * Every open claim, newest first, then the latest settled, of one supplier, or the one claim, where `only` names it;
+ * `more` where settled ones are left out.
  */
 export async function supplierClaims(
   db: D1Database,
-  supplierId: string | null = null,
+  only: Only = {},
 ): Promise<{ readonly claims: readonly SupplierClaim[]; readonly more: boolean }> {
   const columns = `k.id, k.number, k.supplier_id, k.consumable_code, c.name, k.quantity, k.reason, o.number AS order_number,
     u.code AS piece_code, k.unit_price, k.currency, k.state, k.outcome, k.credit_amount, k.note, k.note_sent,
@@ -146,17 +147,18 @@ export async function supplierClaims(
     db
       .prepare(
         `SELECT ${columns} FROM supplier_claims k INDEXED BY supplier_claims_open ${joins}
-       WHERE k.state IN ('drafted', 'sent') AND (?1 IS NULL OR k.supplier_id = ?1)
+       WHERE k.state IN ('drafted', 'sent') AND (?1 IS NULL OR k.supplier_id = ?1) AND (?2 IS NULL OR k.id = ?2)
        ORDER BY k.drafted_at DESC, k.rowid DESC`,
       )
-      .bind(supplierId),
+      .bind(only.supplierId ?? null, only.id ?? null),
     db
       .prepare(
         `SELECT ${columns} FROM supplier_claims k ${joins}
          WHERE k.state NOT IN ('drafted', 'sent') AND (?2 IS NULL OR k.supplier_id = ?2)
+           AND (?3 IS NULL OR k.id = ?3)
          ORDER BY k.drafted_at DESC, k.rowid DESC LIMIT ?1`,
       )
-      .bind(SETTLED_SHOWN + 1, supplierId),
+      .bind(SETTLED_SHOWN + 1, only.supplierId ?? null, only.id ?? null),
   ]);
   const latest = settled?.results ?? [];
   const claims = [...(open?.results ?? []), ...latest.slice(0, SETTLED_SHOWN)].map((row) => ({

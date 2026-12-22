@@ -17,6 +17,7 @@ import {
   purchaseOrder,
   purchaseOrders,
   type CustomOrderOf,
+  type Only,
   type PurchaseOrder,
 } from "../../domain/purchasing/purchase-orders.ts";
 import {
@@ -43,13 +44,12 @@ import { PlaceId } from "../schemas/stock.ts";
 import { ORDERS } from "./purchasing.schemas.ts";
 
 export const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
-/** One supplier's orders or claims alone, as their page lists them. */
-export const SupplierAsked = z
-  .string()
-  .min(1)
-  .max(64)
-  .optional()
-  .openapi({ description: "One supplier's alone, by its id; every supplier's, left out." });
+const Asked = z.string().min(1).max(64).optional();
+/** Orders or claims narrowed to one supplier's, as their page lists them, or to the one a link names. */
+export const OnlyAsked = z.object({
+  supplier: Asked.openapi({ description: "One supplier's alone, by its id; every supplier's, left out." }),
+  id: Asked.openapi({ description: "One alone, by its id, however long ago it was settled." }),
+});
 const ACCESS = errorResponse("access_required");
 const MISSING = errorResponse("not_found: no such order");
 const STATE = errorResponse(
@@ -60,7 +60,7 @@ const listRoute = opsRoute({
   method: "get",
   path: "/api/purchase-orders",
   summary: "Open orders and the latest settled, with the suppliers to order from",
-  request: { query: z.object({ supplier: SupplierAsked }) },
+  request: { query: OnlyAsked },
   responses: { 200: ORDERS, 403: ACCESS },
 });
 
@@ -262,7 +262,7 @@ function printedAs(suppliers: readonly Supplier[], supplierId: string, code: str
   return { their_code: item?.theirCode ?? null, pack_size: item?.packSize ?? null };
 }
 
-export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null = null) {
+export async function ordersAnswer(c: Context<AppEnv>, only: Only = {}) {
   const [within, clients, actsAt] = await Promise.all([
     viewedPlaces(c),
     // As their own page is reached (src/policy/client-routes.ts).
@@ -270,7 +270,7 @@ export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null
     reachOf(c, { level: "act", area: "supply_chain" }).then((reached) => placesWithin(c.env.DB, reached)),
   ]);
   const [{ orders, more }, suppliers, consumables, inputs, letterhead, places] = await Promise.all([
-    purchaseOrders(c.env.DB, within, clients, supplierId),
+    purchaseOrders(c.env.DB, within, clients, only),
     allSuppliers(c.env.DB),
     c.env.DB.prepare(
       `SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size,
@@ -355,7 +355,10 @@ export async function after(c: Context<AppEnv>, changed: Awaited<ReturnType<type
 }
 
 export function registerOpsPurchasing(app: App): void {
-  app.openapi(listRoute, async (c) => c.json(await ordersAnswer(c, c.req.valid("query").supplier ?? null), 200));
+  app.openapi(listRoute, async (c) => {
+    const { supplier, id } = c.req.valid("query");
+    return c.json(await ordersAnswer(c, { supplierId: supplier, id }), 200);
+  });
 
   app.openapi(letterheadRoute, async (c) => {
     const body = c.req.valid("json");
