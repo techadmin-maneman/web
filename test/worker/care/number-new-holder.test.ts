@@ -186,6 +186,16 @@ it("keeps a question when a client takes the number it was asked from", async ()
   expect(await toAnswer()).toEqual([["p-first", "+919810000022", "+919810000022", true]]);
 });
 
+it("asks nothing once a client takes the number they moved to as well, with none left to answer on", async () => {
+  await writes("Is Saturday free?", 0);
+  await movesTo("nc-1", "p-first", "+919810000022", 10);
+  await aPerson({ id: "p-client", name: "Om Pillai", mobile_e164: "+919810000024" });
+  await movesTo("nc-2", "p-client", "+919810000022", 20);
+  await writes("Who is this?", 30);
+  expect(await rows("SELECT mobile_e164 LIKE '+%' AS has FROM people WHERE id = 'p-first'")).toEqual([{ has: 0 }]);
+  expect(await toAnswer()).toEqual([[undefined, PASSED_ON, PASSED_ON, false]]);
+});
+
 it("leaves a merged client's chat on the number that is theirs too", async () => {
   await twoRecords();
   await writes("Is Saturday free?", 0, SECOND);

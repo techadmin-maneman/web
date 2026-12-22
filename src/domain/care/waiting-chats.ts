@@ -4,7 +4,7 @@
 
 import { addDays, indiaDateSql, indiaInstant } from "../../lib/india-time.ts";
 import { accountNameSql } from "../../lib/instagram-account.ts";
-import { goneNumberSql } from "../../lib/mobile.ts";
+import { goneNumberSql, hasNumberSql } from "../../lib/mobile.ts";
 import { LIVE_VISIT_STATUSES } from "../../policy/account-deletion.ts";
 import { REACHED_THEM } from "../../policy/leads.ts";
 import type { PriorityFacts } from "../../policy/message-alerts.ts";
@@ -34,10 +34,11 @@ const offItsNumber = (c: string): string =>
 /**
  * That what the client last wrote in the chat `c`, off its number since, has no answer: none of ours in any chat of
  * theirs, and none closed by hand. A chat they wrote in later asks in its place, and one whose words are archived asks
- * no more.
+ * no more, nor one whose client has no number now to answer on.
  */
 const keptItsQuestion = (c: string): string =>
   `(${offItsNumber(c)} AND ${c}.last_inbound_at IS NOT NULL AND ${c}.closed_by IS NULL
+     AND EXISTS (SELECT 1 FROM people asker WHERE asker.id = ${c}.person_id AND ${hasNumberSql("asker.mobile_e164")})
      AND (${c}.archived_through IS NULL OR ${c}.archived_through < ${c}.last_inbound_at)
      AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE ${ourReply(c)} AND m.sent_at >= ${c}.last_inbound_at)
      AND NOT EXISTS (SELECT 1 FROM conversations o WHERE o.person_id = ${c}.person_id AND o.id <> ${c}.id
