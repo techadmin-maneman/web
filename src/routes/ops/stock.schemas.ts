@@ -69,7 +69,7 @@ export const StockSchema = z
     }),
     other_places: z.array(PlaceSchema).openapi({
       description:
-        "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was; none with its address.",
+        "The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address.",
     }),
     holdings: z.array(
       z

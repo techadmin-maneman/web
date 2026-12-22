@@ -43671,7 +43671,7 @@ export interface components {
                 /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
-            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was; none with its address. */
+            /** @description The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address. */
             other_places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;
@@ -43897,7 +43897,7 @@ export interface components {
                 /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
-            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was; none with its address. */
+            /** @description The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address. */
             other_places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;

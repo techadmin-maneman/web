@@ -1,6 +1,6 @@
 // What the Stock screen reads (docs/decisions/0087-consumables-and-stock.md, 0155-the-stock-place-tree.md): every place
-// within reach, what each holds of each consumable from its balance, which is low, the lots each holds, and the
-// latest movements (./stock-movements.ts).
+// within reach, what each holds of each consumable from its balance, which is low, the lots each holds, the latest
+// movements (./stock-movements.ts) and the transfers on the way (./stock-transit.ts).
 
 import { indiaDate } from "../../lib/india-time.ts";
 import { isLow, levelAt } from "../../policy/stock.ts";
@@ -8,6 +8,7 @@ import { allConsumables, isOffered, type Consumable } from "./consumables.ts";
 import { heldLots, type HeldLot } from "./stock-lots.ts";
 import { stockMovements, type Movements } from "./stock-movements.ts";
 import { allPlaces, isPlaceWithin, type Place, type StockPlace } from "./stock-places.ts";
+import { inTransit, type InTransit } from "./stock-transit.ts";
 
 interface Holding {
   readonly code: string;
@@ -30,7 +31,12 @@ interface StockView {
   readonly holdings: readonly Holding[];
   /** The latest movements, newest first. */
   readonly movements: Movements["movements"];
-  /** The places those movements name that `places` does not hold: a kit of a technician who left, a closed room. */
+  /** The transfers on the way from or to a place within reach. */
+  readonly transfers: readonly InTransit[];
+  /**
+   * The places those movements and transfers name that `places` does not hold: a kit of a technician who left, a closed
+   * room, the warehouse for a city's own staff.
+   */
   readonly otherPlaces: readonly StockPlace[];
 }
 
@@ -51,10 +57,11 @@ export async function stockView(
   within: ReadonlySet<Place> | null = null,
 ): Promise<StockView> {
   const today = indiaDate(now);
-  const [balances, every, recent, lots, reserved, offered] = await Promise.all([
+  const [balances, every, recent, moving, lots, reserved, offered] = await Promise.all([
     db.prepare("SELECT consumable_code, place, quantity, counted_at FROM stock_balances").all<BalanceRow>(),
     allPlaces(db),
     stockMovements(db, { within }),
+    inTransit(db),
     heldLots(db),
     db
       .prepare(
@@ -94,7 +101,11 @@ export async function stockView(
   );
 
   const listed = new Set(places.map((place) => place.id));
-  const named = new Set(recent.movements.flatMap((each) => [each.place, each.by]));
+  const transfers = moving.filter((each) => isPlaceWithin(within, each.from) || isPlaceWithin(within, each.to));
+  const named = new Set([
+    ...recent.movements.flatMap((each) => [each.place, each.by]),
+    ...transfers.flatMap((each) => [each.from, each.to]),
+  ]);
   const otherPlaces = every.filter((place) => !listed.has(place.id) && named.has(place.id));
-  return { consumables, places, holdings, movements: recent.movements, otherPlaces };
+  return { consumables, places, holdings, movements: recent.movements, transfers, otherPlaces };
 }
