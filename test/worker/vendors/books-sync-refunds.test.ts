@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAlertOnce, createResolveAlert } from "../../../src/domain/platform/alerts.ts";
 import { syncBooks, type BooksSyncSummary } from "../../../src/domain/books/books-sync.ts";
-import type { BooksSyncOptions } from "../../../src/domain/books/books-pass.ts";
+import { settledByHand, type BooksSyncOptions } from "../../../src/domain/books/books-pass.ts";
 import { createCallBudget, type CallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { type BooksProvider } from "../../../src/providers/books/index.ts";
@@ -169,6 +169,58 @@ describe("payments and refunds", () => {
       expect(books.made.refunds).toHaveLength(1);
       const recorded = books.made.refunds[0];
       expect((await refundId())?.books_refund_id).toBe(await books.findRefund(recorded?.paymentId ?? "", "rfnd_test7"));
+    });
+
+    describe("of a payment recorded in Books by hand, with no client", () => {
+      const SETTLE = "UPDATE payments SET person_id = NULL, books_settled_at = ?1";
+      const WORDS =
+        "Record the refund of Rs. 30,000 of payment MM-2026-0841 in Books by hand, as the payment was: " +
+        `Razorpay rfnd_test7. Refund ${REFUND}.`;
+
+      /** Finance mark the refund's task done, as the console does. */
+      const done = async (at: Date) => {
+        const settled = settledByHand(env.DB, `books_refund_no_client:${REFUND}`, at);
+        if (settled === null) throw new Error("Done keeps nothing on the refund");
+        await env.DB.batch([settled, env.DB.prepare("UPDATE alerts SET resolved_at = ?1").bind(at.toISOString())]);
+      };
+
+      it("gives Finance one task, however often the job looks, until they mark it done", async () => {
+        await payment();
+        await env.DB.prepare(SETTLE).bind(NOW.toISOString()).run();
+        await refund("processed");
+        const books = createStubBooks();
+        await pass(books, null, NOW, { refundAccountId: null });
+        await pass(books, null, later(RECHECK_AFTER_MS * 2));
+        expect(told).toEqual([expect.stringContaining(WORDS)]);
+        await done(later(RECHECK_AFTER_MS * 3));
+        await pass(books, null, later(RECHECK_AFTER_MS * 4));
+        expect(told).toHaveLength(1);
+        expect(books.made.refunds).toEqual([]);
+      });
+
+      it("gives them one for an erased client's too", async () => {
+        await payment();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE payments SET books_settled_at = ?1").bind(NOW.toISOString()),
+          env.DB.prepare("UPDATE people SET erased_at = ?1, name = ''").bind(NOW.toISOString()),
+        ]);
+        await refund("processed");
+        await pass(createStubBooks(), null);
+        expect(told).toEqual([expect.stringContaining(WORDS)]);
+      });
+
+      it("gives none for one its payment's own task named", async () => {
+        await payment();
+        await env.DB.prepare("UPDATE payments SET person_id = NULL, refunded_amount = 3000000").run();
+        await refund("processed");
+        await pass(createStubBooks(), null);
+        await env.DB.batch([
+          env.DB.prepare(SETTLE).bind(NOW.toISOString()),
+          env.DB.prepare("UPDATE alerts SET resolved_at = ?1").bind(NOW.toISOString()),
+        ]);
+        await pass(createStubBooks(), null, later(RECHECK_AFTER_MS * 2));
+        expect(told).toEqual([expect.stringContaining("Rs. 30,000 of it was refunded.")]);
+      });
     });
 
     it("records none until Razorpay has processed it, or while no refund account is set", async () => {

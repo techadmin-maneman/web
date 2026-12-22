@@ -148,6 +148,51 @@ export async function tellPaymentsWithNoClient(pass: Pass): Promise<void> {
       }),
       link: "/ledger",
     });
+    // Those processed by now are in the words just told, and need no task of their own.
+    await pass.db
+      .prepare(
+        `UPDATE refunds SET books_settled_at = ?2
+         WHERE payment_id = ?1 AND status = 'processed' AND COALESCE(processed_at, created_at) <= ?2`,
+      )
+      .bind(payment.id, pass.at)
+      .run();
+  }
+}
+
+interface RefundWithNoClient {
+  id: string;
+  razorpay_refund_id: string;
+  amount: number;
+  payment: string;
+}
+
+/**
+ * Finance told once of each refund of a payment they recorded in Books by hand, to record by hand too: the sync has no
+ * payment there to take it from. Done takes it away for good.
+ */
+export async function tellRefundsWithNoClient(pass: Pass): Promise<void> {
+  const { results } = await pass.db
+    .prepare(
+      `SELECT r.id, r.razorpay_refund_id, r.amount, COALESCE(p.reference, p.razorpay_payment_id) AS payment
+       FROM refunds r JOIN payments p ON p.id = r.payment_id
+       WHERE r.status = 'processed' AND r.books_refund_id IS NULL AND r.books_settled_at IS NULL
+         AND p.books_payment_id IS NULL AND p.books_settled_at IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM alerts a WHERE a.key = 'books_refund_no_client:' || r.id AND a.resolved_at IS NULL)
+       ORDER BY r.created_at LIMIT ?1`,
+    )
+    .bind(PER_PASS)
+    .all<RefundWithNoClient>();
+  for (const refund of results) {
+    await pass.deps.alertOnce({
+      key: `books_refund_no_client:${refund.id}`,
+      message: ALERT_WORDS.books_refund_no_client({
+        refund: refund.id,
+        went: refundedAs(refund.razorpay_refund_id),
+        amount: refund.amount,
+        payment: refund.payment,
+      }),
+      link: "/ledger",
+    });
   }
 }
 

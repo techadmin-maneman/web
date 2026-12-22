@@ -130,6 +130,15 @@ export const MONEY_ALERT_WORDS = {
     `${a.erased ? "its client was erased" : "it has no client"}, so the sync has no customer to record it under. ` +
     (a.refunded === 0 ? "" : `${rupees(a.refunded)} of it was refunded. `) +
     `Payment ${a.payment}.`,
+  /** A refund of a payment recorded in Books by hand, which the sync cannot find there. */
+  books_refund_no_client: (a: {
+    readonly refund: string;
+    readonly went: string;
+    readonly amount: number;
+    readonly payment: string;
+  }) =>
+    `Record the refund of ${rupees(a.amount)} of payment ${a.payment} in Books by hand, as the payment was: ` +
+    `${a.went}. Refund ${a.refund}.`,
 
   // The fit paid for before it starts (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
   fit_unpaid: (a: { readonly visit: string; readonly product: string; readonly minutes: number }) =>

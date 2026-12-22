@@ -3691,7 +3691,7 @@ Indexes:
 
 The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`, `0313_refund_recorded_by_hand.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3707,6 +3707,7 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_in
 | `books_refund_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  |  |
 | `books_refused` | TEXT | yes |  |  | What Books said when it last refused to record the refund; null once it goes through. |
+| `books_settled_at` | TEXT | yes |  |  | When Finance were told of it with its payment, or marked its own task done; null while neither. |
 
 Indexes:
 

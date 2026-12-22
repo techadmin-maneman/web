@@ -249,6 +249,18 @@ describe("marking an alert done", () => {
     expect(await settledOnce("books_no_client", recorded.id)).toBeNull();
   });
 
+  it("marks a refund recorded in Books by hand once ops mark its task done", async () => {
+    const payment = await aPayment({ person_id: null, books_settled_at: NOW.toISOString() });
+    const refund = await aRefund({ payment_id: payment.id ?? "" });
+    const other = await aRefund({ payment_id: payment.id ?? "" });
+    await alertOnce({ key: `books_refund_no_client:${refund.id ?? ""}`, message: "Record it." });
+
+    expect((await post(`/api/alerts/${await idOf("books_refund_no_client")}/resolve`)).status).toBe(204);
+    const settled = (id: string | undefined) =>
+      env.DB.prepare("SELECT books_settled_at FROM refunds WHERE id = ?1").bind(id).first("books_settled_at");
+    expect([await settled(refund.id), await settled(other.id)]).toEqual([NOW.toISOString(), null]);
+  });
+
   it("asks Manage to record an erasure as done in the CRM, as any erasure does", async () => {
     await env.DB.prepare(
       "INSERT INTO people (id, created_at, mobile_e164, name, erased_at) VALUES (?1, ?2, '', '', ?2)",

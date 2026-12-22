@@ -50,6 +50,7 @@ import {
   paymentsToRecord,
   recordPayment,
   tellPaymentsWithNoClient,
+  tellRefundsWithNoClient,
   paymentsToApply,
   applyPayment,
   refundsToRecord,
@@ -155,6 +156,7 @@ export async function syncBooks({
     if (await recordPayment(pass, payment)) summary.recorded += 1;
   }
   await tellPaymentsWithNoClient(pass);
+  await tellRefundsWithNoClient(pass);
   for (const payment of await paymentsToApply(pass)) {
     if (!budget.spend(CALLS_PER_APPLY)) return summary;
     if (await applyPayment(pass, payment)) summary.applied += 1;
