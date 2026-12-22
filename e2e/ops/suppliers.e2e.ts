@@ -12,7 +12,7 @@ import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
-import { tables } from "../../packages/ui/words.ts";
+import { LIST_TOOLS, tables } from "../../packages/ui/words.ts";
 
 const copy = settingsCopy.suppliers;
 
@@ -239,12 +239,13 @@ test("keeps the items ticked as a search hides them, and says how many may be ad
   await search.fill("Item");
   await expect(all).toBeChecked();
   await search.fill("Clip");
-  // Fifty at a time: the box takes the rows shown, so every one is shown first.
-  for (const shown of [100, 150, 200, 201]) {
-    await picker.getByRole("button", { name: tables.more }).click();
-    await expect(picker.locator("tbody tr")).toHaveCount(shown);
-  }
+  // Fifty a page: the box takes the rows shown, so each page is ticked in turn.
   await all.check();
+  for (const from of [51, 101, 151, 201]) {
+    await picker.getByRole("button", { name: LIST_TOOLS.pages.next }).click();
+    await expect(picker.getByText(LIST_TOOLS.pages.range(from, Math.min(from + 49, 201), 201))).toBeVisible();
+    await all.check();
+  }
   await expect(picker.getByText(`${tables.chosen(212)} · ${copy.item.atOnce}`, { exact: true })).toBeVisible();
   await expect(picker.getByRole("button", { name: copy.item.addCount(212) })).toBeDisabled();
 });

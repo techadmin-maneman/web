@@ -167,6 +167,15 @@ test("opens an order its link names past the list's end, and closes it short", a
       return tries === 1 ? fails(403, "not_permitted")(route) : closing.write(route);
     },
   });
+  // Drawn some frames after the answer, as on a slow computer: the keyboard waits for the button to go.
+  await page.addInitScript(() => {
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function late(this: MessagePort, message: unknown) {
+      setTimeout(() => {
+        post.call(this, message);
+      }, 60);
+    };
+  });
   await page.goto("/purchasing#order-po-0");
   const panel = page.getByRole("region", { name: "PO-0003 · Kesh Supplies" });
   await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
