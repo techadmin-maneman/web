@@ -130,9 +130,9 @@ export function missingInvoice(entry: PaymentEntry, today: string): "invoiceAfte
 
 /**
  * Whether the visit's invoice is this payment's, issued or still to come. It is never a charge's or a no-show's
- * (the visit did not happen), a late fee's (not the visit) or an advance's (its fit's is the balance's). One already issued stays, even once the payment is
- * refunded in full under the guarantee. Otherwise none comes for a payment refunded in full, or for a booking
- * refunded or let go before it became a visit.
+ * (the visit did not happen), a late fee's (not the visit) or an advance's (its fit's is the balance's). One already
+ * issued stays, even once the payment is refunded in full under the guarantee. Otherwise none comes for a payment
+ * refunded in full, or for a booking refunded or let go before it became a visit.
  */
 function invoiceComes(entry: PaymentDetail): boolean {
   if (entry.charge !== null || entry.no_show !== null) return false;
