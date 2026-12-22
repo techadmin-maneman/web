@@ -4,8 +4,12 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { CancelButton } from "@maneman/ui/CancelButton";
-import { Field, TextInput } from "@maneman/ui/Field";
-import { useState } from "react";
+import { Field, Fieldset, TextInput } from "@maneman/ui/Field";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { Held } from "@maneman/ui/hold-open";
+import { Refusal } from "@maneman/ui/Refusal";
+import { errorText, type Failure } from "@maneman/web-kit/refusal";
+import { useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
@@ -21,26 +25,79 @@ export type ClaimAnswer = Awaited<ReturnType<typeof purchasingApi.sendClaim>>;
 /** The claim's whole value in its currency's main unit, as the credit box starts: "250.00" for 25,000 cents. */
 const wholeValue = (claim: Claim) => ((claim.unit_price * claim.quantity) / 100).toFixed(2);
 
+type OnDone = (answer: ClaimAnswer, said: string) => void;
+
+interface StepProps {
+  readonly claim: Claim;
+  /** A step taken: the claims as they now are, and what to say of it. */
+  readonly onDone: OnDone;
+  readonly onClose: () => void;
+}
+
+/** Sends one step at a time, and what it was refused for. */
+function useStep(onDone: OnDone) {
+  const [busy, once] = useOneAtATime();
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const send = (step: () => Promise<ClaimAnswer>, said: string) =>
+    once(async () => {
+      setFailure(null);
+      const answer = await step();
+      if (answer.ok) onDone(answer, said);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
+  const refusal = failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />;
+  /** Another step asked for: what the last was refused for is not its answer. */
+  const clear = () => {
+    setFailure(null);
+  };
+  return { busy, send, refusal, clear };
+}
+
+type Step = ReturnType<typeof useStep>;
+
+/** Whether withdrawing is being asked for: the keyboard goes to the box it opens, and back to its button on Keep it. */
+function useWithdrawing(step: Step) {
+  const [withdrawing, setWithdrawing] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const last = useRef(withdrawing);
+  useEffect(() => {
+    if (last.current === withdrawing) return;
+    last.current = withdrawing;
+    (withdrawing ? box : opener).current?.focus();
+  }, [withdrawing]);
+  const ask = (asked: boolean) => {
+    step.clear();
+    setWithdrawing(asked);
+  };
+  return { withdrawing, ask, box, opener };
+}
+
 /** Withdrawing a drafted claim: asked first, then sent with why. */
 function Withdraw({
   claim,
   note,
   withdrawing,
   onWithdrawing,
-  onAnswer,
+  opener,
+  step,
 }: {
   claim: Claim;
   note: string;
   withdrawing: boolean;
   onWithdrawing: (withdrawing: boolean) => void;
-  onAnswer: (answer: ClaimAnswer, said: string) => void;
+  opener: RefObject<HTMLButtonElement | null>;
+  step: Step;
 }) {
+  const held = useContext(Held);
   if (!withdrawing) {
     return (
       <Button
+        ref={opener}
         icon={ACTION_ICONS.fileX}
         variant="outline"
         size="small"
+        disabled={held}
         onClick={() => {
           onWithdrawing(true);
         }}
@@ -55,12 +112,9 @@ function Withdraw({
         icon={ACTION_ICONS.fileX}
         variant="danger"
         size="small"
+        busy={step.busy}
         disabled={note === ""}
-        onClick={() =>
-          void purchasingApi.withdrawClaim(claim.id, note).then((answer) => {
-            onAnswer(answer, copy.claims.withdrawnSaid);
-          })
-        }
+        onClick={() => void step.send(() => purchasingApi.withdrawClaim(claim.id, note), copy.claims.withdrawnSaid)}
       >
         {copy.claims.confirmWithdraw}
       </Button>
@@ -74,39 +128,51 @@ function Withdraw({
   );
 }
 
-function Drafted({ claim, onAnswer }: { claim: Claim; onAnswer: (answer: ClaimAnswer, said: string) => void }) {
+function Drafted({ claim, onDone, onClose }: StepProps) {
   const access = useAccess();
   const [note, setNote] = useState("");
   const [photoId, setPhotoId] = useState<string | null>(null);
-  const [withdrawing, setWithdrawing] = useState(false);
+  const step = useStep(onDone);
+  const { withdrawing, ask, box, opener } = useWithdrawing(step);
+  // The photograph's own upload holds it too, or the claim would be sent without it.
+  const held = useContext(Held);
   const said = note.trim();
   return (
-    <div className={form.group}>
-      <Field label={withdrawing ? copy.claims.why : copy.claims.note} className={form.field}>
-        {(control) => (
-          <TextInput
-            {...control}
-            maxLength={200}
-            value={note}
-            onChange={(event) => {
-              setNote(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      {!withdrawing && <StockPhoto label={copy.photo.claim} photoId={photoId} onPhoto={setPhotoId} />}
+    <>
+      <Fieldset
+        className={form.fields}
+        legend={copy.claims.number(claim.number)}
+        legendLook="hidden"
+        disabled={step.busy}
+      >
+        <Field label={withdrawing ? copy.claims.why : copy.claims.note} className={classes(form.field, form.wide)}>
+          {(control) => (
+            <TextInput
+              {...control}
+              ref={box}
+              maxLength={200}
+              value={note}
+              onChange={(event) => {
+                setNote(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        {!withdrawing && <StockPhoto label={copy.photo.claim} photoId={photoId} onPhoto={setPhotoId} />}
+      </Fieldset>
       <FormActions>
         {!withdrawing && access.mayCall("POST /api/supplier-claims/{id}/send") && (
           <Button
             icon={ACTION_ICONS.send}
             variant="primary"
             size="small"
+            busy={step.busy}
+            disabled={held && !step.busy}
             onClick={() =>
-              void purchasingApi
-                .sendClaim(claim.id, { note: said === "" ? null : said, photo_id: photoId })
-                .then((answer) => {
-                  onAnswer(answer, copy.claims.sentSaid);
-                })
+              void step.send(
+                () => purchasingApi.sendClaim(claim.id, { note: said === "" ? null : said, photo_id: photoId }),
+                copy.claims.sentSaid,
+              )
             }
           >
             {copy.claims.send}
@@ -117,27 +183,46 @@ function Drafted({ claim, onAnswer }: { claim: Claim; onAnswer: (answer: ClaimAn
             claim={claim}
             note={said}
             withdrawing={withdrawing}
-            onWithdrawing={setWithdrawing}
-            onAnswer={onAnswer}
+            onWithdrawing={ask}
+            opener={opener}
+            step={step}
           />
         )}
+        {!withdrawing && <CancelButton onClick={onClose} />}
       </FormActions>
-    </div>
+      {step.refusal}
+    </>
   );
 }
 
-function Sent({ claim, onAnswer }: { claim: Claim; onAnswer: (answer: ClaimAnswer, said: string) => void }) {
+type Outcome = "credit" | "replacement" | "rejected";
+
+/** Settles a sent claim by the supplier's answer; `going` is the one being sent, whose button shows it. */
+function useSettling(claim: Claim, onDone: OnDone) {
+  const step = useStep(onDone);
+  const [going, setGoing] = useState<Outcome | null>(null);
+  const settle = (outcome: Outcome, amount: number, said: string) => {
+    setGoing(outcome);
+    const body = { outcome, credit_amount: outcome === "credit" ? amount : null, note: said === "" ? null : said };
+    return step.send(() => purchasingApi.decideClaim(claim.id, body), copy.claims.settledSaid);
+  };
+  return { step, going, settle };
+}
+
+function Sent({ claim, onDone, onClose }: StepProps) {
   const [credit, setCredit] = useState(wholeValue(claim));
   const [note, setNote] = useState("");
   const amount = paiseFromRupees(credit);
-  const decide = async (outcome: "credit" | "replacement" | "rejected") => {
-    const said = note.trim();
-    const body = { outcome, credit_amount: outcome === "credit" ? amount : null, note: said === "" ? null : said };
-    onAnswer(await purchasingApi.decideClaim(claim.id, body), copy.claims.settledSaid);
-  };
+  const { step, going, settle } = useSettling(claim, onDone);
+  const decide = (outcome: Outcome) => settle(outcome, amount, note.trim());
   return (
-    <div className={form.group}>
-      <div className={form.fields}>
+    <>
+      <Fieldset
+        className={form.fields}
+        legend={copy.claims.number(claim.number)}
+        legendLook="hidden"
+        disabled={step.busy}
+      >
         <Field label={copy.claims.credit(claim.currency)} className={form.field}>
           {(control) => (
             <TextInput
@@ -162,13 +247,14 @@ function Sent({ claim, onAnswer }: { claim: Claim; onAnswer: (answer: ClaimAnswe
             />
           )}
         </Field>
-      </div>
+      </Fieldset>
       <FormActions>
         <Button
           icon={ACTION_ICONS.handCoins}
           variant="primary"
           size="small"
-          disabled={!Number.isFinite(amount) || amount < 1}
+          busy={step.busy && going === "credit"}
+          disabled={!Number.isFinite(amount) || amount < 1 || (step.busy && going !== "credit")}
           onClick={() => void decide("credit")}
         >
           {copy.claims.credited}
@@ -177,29 +263,37 @@ function Sent({ claim, onAnswer }: { claim: Claim; onAnswer: (answer: ClaimAnswe
           icon={ACTION_ICONS.packageCheck}
           variant="outline"
           size="small"
+          busy={step.busy && going === "replacement"}
+          disabled={step.busy && going !== "replacement"}
           onClick={() => void decide("replacement")}
         >
           {copy.claims.replaced}
         </Button>
-        <Button icon={ACTION_ICONS.circleX} variant="outline" size="small" onClick={() => void decide("rejected")}>
+        <Button
+          icon={ACTION_ICONS.circleX}
+          variant="outline"
+          size="small"
+          busy={step.busy && going === "rejected"}
+          disabled={step.busy && going !== "rejected"}
+          onClick={() => void decide("rejected")}
+        >
           {copy.claims.rejected}
         </Button>
+        <CancelButton onClick={onClose} />
       </FormActions>
-    </div>
+      {step.refusal}
+    </>
   );
 }
 
-export function ClaimSteps({
-  claim,
-  onAnswer,
-}: {
-  claim: Claim;
-  onAnswer: (answer: ClaimAnswer, said: string) => void;
-}) {
+export function ClaimSteps(props: StepProps) {
   const access = useAccess();
-  if (claim.state === "drafted") return <Drafted claim={claim} onAnswer={onAnswer} />;
-  if (claim.state === "sent" && access.mayCall("POST /api/supplier-claims/{id}/decide")) {
-    return <Sent claim={claim} onAnswer={onAnswer} />;
+  // Sending and withdrawing ask the same of whoever does them: with neither, there is nothing to fill in.
+  if (props.claim.state === "drafted" && access.mayCall("POST /api/supplier-claims/{id}/withdraw")) {
+    return <Drafted {...props} />;
+  }
+  if (props.claim.state === "sent" && access.mayCall("POST /api/supplier-claims/{id}/decide")) {
+    return <Sent {...props} />;
   }
   return null;
 }

@@ -62,7 +62,8 @@ async function standing(db: D1Database, runId: string) {
         .prepare(
           `SELECT i.consumable_code AS code, i.supplier_id, i.unit_price, i.pack_size, i.minimum_order, i.lead_time_days
          FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id
-         WHERE i.consumable_code IN (SELECT value FROM json_each(?1)) AND s.retired_at IS NULL`,
+         WHERE i.consumable_code IN (SELECT value FROM json_each(?1)) AND s.retired_at IS NULL
+           AND i.unit_price IS NOT NULL AND i.lead_time_days IS NOT NULL`,
         )
         .bind(codes),
     ),

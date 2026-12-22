@@ -4,10 +4,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { changedBy, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
+import { changedBy, fails, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
 import { CLIPPER, open, posted, recording, ROOM, showView, withLot, withRoom, withTool } from "./stock-fixtures.ts";
 import { expectFingerLines } from "./finger-lines.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { allBut } from "./fixtures/whoami.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { tools as toolsCopy } from "../../apps/ops/src/content/tools.ts";
@@ -117,19 +119,43 @@ test("labels the pieces a place held before labels", async ({ page }) => {
 });
 
 test("prints a lot’s label for each of its boxes", async ({ page }) => {
+  const first = heldBack(fails(403, "not_permitted"));
+  let tries = 0;
   await open(page, {
     "GET /api/stock": json(withLot),
-    "POST /api/stock/lots/{id}/label": json({ label: "MM-LT-0000001-B" }),
+    "POST /api/stock/lots/{id}/label": (route) => {
+      tries += 1;
+      return tries === 1 ? first.reply(route) : json({ label: "MM-LT-0000001-B" })(route);
+    },
   });
   const printed = await catchPrints(page);
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
   await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: "Tape strips" });
-  await labels.getByLabel(stockLabels.copies).fill("3");
-  await labels.getByRole("button", { name: stockLabels.print(3) }).click();
+  await labels.getByRole("button", { name: stockLabels.printLots }).click();
+  const drawer = page.getByRole("dialog", { name: stockLabels.printLots });
+  await drawer.getByLabel(stockLabels.copies).fill("3");
+  await drawer.getByRole("button", { name: stockLabels.print(3) }).click();
+  await expectSending(drawer);
+  first.release();
+  await expect(drawer.getByText(stockLabels.noLabel, { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: stockLabels.print(3) }).click();
+  await expect(drawer).toHaveCount(0);
   await expect
     .poll(printed)
     .toEqual(Array.from({ length: 3 }, () => "MM-LT-0000001-BTape stripsTS-0901 · Exp 31 Oct 2027"));
+});
+
+test("offers no lot labels to someone who may not print them", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(withLot),
+    "GET /api/whoami": allBut((call) => call === "POST /api/stock/lots/{id}/label"),
+  });
+  await showView(page, stock.views.names.labels);
+  const labels = page.getByRole("region", { name: stockLabels.title });
+  await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: "Tape strips" });
+  await expect(labels.getByLabel(stockLabels.find)).toBeVisible();
+  await expect(labels.getByRole("button", { name: stockLabels.printLots })).toHaveCount(0);
 });
 
 test("prints each tool’s own label", async ({ page }) => {
@@ -163,7 +189,11 @@ test("prints the labels alone on the page", async ({ page }) => {
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
   await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: "Tape strips" });
-  await labels.getByRole("button", { name: stockLabels.print(1) }).click();
+  await labels.getByRole("button", { name: stockLabels.printLots }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: stockLabels.print(1) })
+    .click();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#label-sheet")).toBeVisible();
   await expect(page.locator("main")).toBeHidden();
@@ -218,13 +248,14 @@ test("receives a hair system’s transfer by the pieces scanned, the rest missin
   });
   const panel = page.getByRole("region", { name: stockTransit.title });
   await panel.getByRole("button", { name: stockTransit.receiveLabel(HAIR.name, "Gurgaon stockroom") }).click();
-  const scan = panel.getByLabel(stockLabels.scan.label, { exact: true });
+  const drawer = page.getByRole("dialog", { name: stockTransit.receiveLabel(HAIR.name, "Gurgaon stockroom") });
+  const scan = drawer.getByLabel(stockLabels.scan.label, { exact: true });
   await scan.fill("MM-ESS-0000001-B");
   await scan.press("Enter");
-  await expect(panel.getByLabel(stock.record.inUnit(stockTransit.arrived, "pieces"))).toHaveValue("1");
-  await expect(panel).toContainText(stockTransit.short("1 piece"));
+  await expect(drawer.getByLabel(stock.record.inUnit(stockTransit.arrived, "pieces"))).toHaveValue("1");
+  await expect(drawer).toContainText(stockTransit.short("1 piece"));
   const received = posted(page, "/api/stock/transfers/tr-9/receive");
-  await panel.getByRole("button", { name: stockTransit.confirm }).click();
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
   expect((await received).postDataJSON()).toEqual({ received: 1, units: ["MM-ESS-0000001-B"] });
 });
 

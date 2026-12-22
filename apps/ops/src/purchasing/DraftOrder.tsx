@@ -59,13 +59,17 @@ function LineBoxes(props: {
     const each = consumable(code);
     return each === undefined ? code : sizedName(each.name, each);
   };
-  const times =
-    item === undefined || listed === undefined || listed.sku_cost === 0 ? 0 : item.unit_price / listed.sku_cost;
-  const questioned = currency === "INR" && times >= FAR_ABOVE && item !== undefined && listed !== undefined;
-  const minimum =
-    item === undefined
+  const price = item?.unit_price ?? null;
+  // No cost to judge by, as one who reads only their own places is shown none: nothing is questioned.
+  const cost = listed?.sku_cost ?? 0;
+  const times = price === null || cost === 0 ? 0 : price / cost;
+  const questioned =
+    price !== null && currency === "INR" && times >= FAR_ABOVE && item !== undefined && listed !== undefined;
+  const priced =
+    item === undefined || price === null
       ? undefined
-      : copy.draft.minimum(item.minimum_order, item.pack_size, sku, inCurrency(item.unit_price, currency));
+      : copy.draft.minimum(item.minimum_order, item.pack_size, sku, inCurrency(price, currency));
+  const minimum = item !== undefined && price === null ? copy.draft.noPrice : priced;
   return (
     <ItemLine
       words={copy.draft}
@@ -87,12 +91,7 @@ function LineBoxes(props: {
       {questioned && (
         <Refusal
           className={form.error}
-          said={copy.draft.farAbove(
-            inCurrency(item.unit_price, currency),
-            sku,
-            Math.round(times),
-            inCurrency(listed.sku_cost, "INR"),
-          )}
+          said={copy.draft.farAbove(inCurrency(price, currency), sku, Math.round(times), inCurrency(cost, "INR"))}
         />
       )}
     </ItemLine>
@@ -131,6 +130,77 @@ function SupplierPick(props: {
       </Field>
     </div>
   );
+}
+
+/** The order as drafted: whole SKUs per line, and a blank date or note sent as none. */
+function draftBody(draft: {
+  supplierId: string;
+  lines: readonly Line[];
+  expected: string;
+  note: string;
+  placeId: string;
+}) {
+  return {
+    supplier_id: draft.supplierId,
+    lines: draft.lines.map((line) => ({ consumable_code: line.code, quantity: Number(line.quantity) })),
+    expected_on: draft.expected === "" ? null : draft.expected,
+    note: draft.note.trim() === "" ? null : draft.note.trim(),
+    delivery_place_id: draft.placeId,
+  };
+}
+
+/** The open places an order may be delivered to: the warehouse, then hubs and stockrooms, in the tree's order. */
+const openPlaces = (orders: Orders) => orders.delivery_places.filter((each) => each.active);
+
+/** Where the supplier delivers, its address beneath as the order will print it. */
+function PlacePick(props: { orders: Orders; placeId: string; onPick: (id: string) => void }) {
+  const { placeId, onPick } = props;
+  const places = openPlaces(props.orders);
+  const place = places.find((each) => each.id === placeId);
+  const address = place?.kind === "warehouse" ? props.orders.letterhead?.deliver_to : place?.delivery_address;
+  return (
+    <div className={form.fields}>
+      <Field
+        label={copy.draft.deliveredTo}
+        className={form.field}
+        hint={place === undefined ? undefined : <span className={styles.address}>{address ?? copy.draft.notSet}</span>}
+      >
+        {(control) => (
+          <Select
+            {...control}
+            width="choice"
+            value={placeId}
+            onChange={(event) => {
+              onPick(event.target.value);
+            }}
+          >
+            {places.map((each) => (
+              <option key={each.id} value={each.id}>
+                {each.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+    </div>
+  );
+}
+
+/** The words for a refused draft, naming the unpriced line's item or the place with no address. */
+function draftErrors(
+  failure: Failure | null,
+  draft: { lines: readonly Line[]; orders: Orders; supplier: string; placeId: string },
+) {
+  const unpriced = /^lines\.(\d+)\.unit_price$/.exec(failure?.fields?.[0] ?? "");
+  const code = unpriced === null ? undefined : draft.lines[Number(unpriced[1])]?.code;
+  const each = draft.orders.consumables.find((consumable) => consumable.code === code);
+  const place = draft.orders.delivery_places.find((one) => one.id === draft.placeId)?.name ?? "";
+  const item = each === undefined ? (code ?? "") : sizedName(each.name, each);
+  return {
+    ...copy.errors,
+    unit_price: copy.draft.unpriced(item, draft.supplier),
+    delivery_place_id: copy.draft.noAddress(place),
+  };
 }
 
 /** The order's lines, each of a stock code the supplier lists, and a way to add the next it lists. */
@@ -235,19 +305,27 @@ function OrderTotal({ supplier, lines }: { supplier: Supplier; lines: readonly L
   return <Note>{totalWords(before, gst, supplier.currency)}</Note>;
 }
 
-export function DraftOrder({
-  orders,
-  onDrafted,
-}: {
-  orders: Orders;
-  onDrafted: (orders: Orders, said: string) => void;
-}) {
+/**
+ * The supplier a new order opens on: the one chosen, kept where it lists nothing so the drawer says so, else the first
+ * that lists anything.
+ */
+const openingOn = (stocked: Orders["suppliers"], chosen: string | undefined): string => chosen ?? stocked[0]?.id ?? "";
+
+interface DraftProps {
+  readonly orders: Orders;
+  readonly onDrafted: (orders: Orders, said: string) => void;
+  /** The supplier it opens on, as the supplier's own page opens it. */
+  readonly chosen?: string;
+}
+
+export function DraftOrder({ orders, onDrafted, chosen }: DraftProps) {
   const stocked = orders.suppliers.filter((each) => each.items.length > 0);
-  const [supplierId, setSupplierId] = useState(stocked[0]?.id ?? "");
+  const [supplierId, setSupplierId] = useState(() => openingOn(stocked, chosen));
   const supplier = stocked.find((each) => each.id === supplierId);
   const [lines, setLines] = useState(() => firstLine(supplier));
   const [expected, setExpected] = useState("");
   const [note, setNote] = useState("");
+  const [placeId, setPlaceId] = useState(openPlaces(orders)[0]?.id ?? "central");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, once] = useOneAtATime();
   if (supplier === undefined) return <Note>{copy.draft.noItems}</Note>;
@@ -257,15 +335,12 @@ export function DraftOrder({
   };
   const consumable = (code: string) => orders.consumables.find((each) => each.code === code);
   const ready = lines.length > 0 && lines.every(isWhole);
+  const errors = draftErrors(failure, { lines, orders, supplier: supplier.name, placeId });
   const draft = async () => {
     setFailure(null);
-    const body = {
-      supplier_id: supplier.id,
-      lines: lines.map((line) => ({ consumable_code: line.code, quantity: Number(line.quantity) })),
-      expected_on: expected === "" ? null : expected,
-      note: note.trim() === "" ? null : note.trim(),
-    };
-    const answer = await purchasingApi.draftOrder(body);
+    const answer = await purchasingApi.draftOrder(
+      draftBody({ supplierId: supplier.id, lines, expected, note, placeId }),
+    );
     if (!answer.ok) {
       setFailure({ code: answer.code, fields: answer.fields });
       return;
@@ -285,6 +360,7 @@ export function DraftOrder({
           onPick={pick}
           error={boxError(copy.errors, failure, "supplier_id")}
         />
+        <PlacePick orders={orders} placeId={placeId} onPick={setPlaceId} />
         <LinesEditor supplier={supplier} lines={lines} consumable={consumable} onLines={setLines} />
         <WhenAndNote
           expected={expected}
@@ -309,7 +385,7 @@ export function DraftOrder({
       </FormActions>
       <FormRefusal
         className={form.error}
-        errors={copy.errors}
+        errors={errors}
         failure={failure}
         boxes={["supplier_id", "expected_on", "note"]}
       />

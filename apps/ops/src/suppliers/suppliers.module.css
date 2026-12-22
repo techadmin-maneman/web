@@ -1,29 +1,11 @@
-/* A supplier's record (./SupplierRecord.tsx): beneath its values, what it supplies, a line an item. */
+/* A supplier's items (./SupplierItems.tsx). */
 
-.items {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-8);
-  margin-top: var(--sp-24);
+/* The picker's SKU column, as wide as its words need. */
+.sku {
+  width: 30%;
 }
 
-.itemsTitle {
-  margin: 0;
-  font-size: var(--fs-15);
-  font-weight: var(--weight-medium);
-}
-
-.itemList {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* An item opened: its values beneath its line. */
-.item {
-  margin-top: var(--sp-8);
-  border-top: var(--hairline) solid var(--ui-line);
+/* A row chosen, shaded as a control pressed, as Tasks shades it. */
+.chosen > * {
+  background: var(--ui-shade);
 }

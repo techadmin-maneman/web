@@ -18,7 +18,7 @@ import { AddForm } from "@maneman/ui/AddForm";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
-import { ChoiceRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
+import { ChoiceRow, LinesRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { stockPlaces as copy } from "../content/stock-places.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -179,7 +179,9 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
           tone="danger"
           words={copy.closing}
           send={() => stockApi.changeStockPlace(place.id, { active: false })}
-          refusal={(code) => errorText(copy.errors, { code })}
+          refusal={(code, fields) =>
+            fields.includes("awaited") ? copy.closing.awaited : errorText(copy.errors, { code, fields })
+          }
           onDeleted={props.onChanged}
         />
       ) : (
@@ -196,6 +198,32 @@ function PlaceFoot(props: { place: Place; name: string; onChanged: (stock: Stock
       )}
       {refused !== null && <Refusal said={refused} />}
     </div>
+  );
+}
+
+/**
+ * Where a supplier delivers to this place, as a purchase order prints it, a line at a time: a hub's or stockroom's
+ * changed here, the warehouse's read from the letterhead, where it is changed. A kit has none.
+ */
+function DeliveryAddress(props: { place: Place; save: (change: StockPlaceChange) => Promise<string | null> }) {
+  const { place } = props;
+  const shown = <span className={styles.address}>{place.delivery_address ?? copy.change.notSet}</span>;
+  if (place.kind === "kit") return null;
+  if (place.kind === "warehouse") return <ReadRow label={copy.change.deliveryAddress} value={shown} />;
+  return (
+    <LinesRow
+      label={copy.change.deliveryAddress}
+      value={place.delivery_address ?? ""}
+      shown={shown}
+      maxLength={400}
+      lines={4}
+      mayChange
+      save={async (typed) => {
+        const address = typed.trim() === "" ? null : typed.trim();
+        const refused = await props.save({ delivery_address: address });
+        return address === null && refused === copy.errors.delivery_address ? copy.change.awaited : refused;
+      }}
+    />
   );
 }
 
@@ -231,6 +259,7 @@ function PlaceRecord(props: { stock: Stock; place: Place; onChanged: (stock: Sto
         )}
         <ReadRow label={copy.columns[1] ?? ""} value={copy.kinds[place.kind]} />
         <ReadRow label={copy.columns[2] ?? ""} value={(place.kind === "hub" ? place.zone : place.city) ?? ""} />
+        <DeliveryAddress place={place} save={save} />
       </div>
       <PlaceFoot place={place} name={placeName(stock, place.id)} onChanged={props.onChanged} />
     </>

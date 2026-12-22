@@ -24,7 +24,7 @@ import type { App, AppEnv } from "../../http/context.ts";
 import { CLAIM_IN_BOOKS } from "../../domain/books/in-books.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { Note, orderPath, written } from "./purchasing.ts";
+import { Note, orderPath, SupplierAsked, written } from "./purchasing.ts";
 
 const ClaimSchema = z.object({
   id: z.string(),
@@ -101,6 +101,7 @@ const listRoute = opsRoute({
   method: "get",
   path: "/api/supplier-claims",
   summary: "Open claims on suppliers and the latest settled, and the returned pieces handed in to settle",
+  request: { query: z.object({ supplier: SupplierAsked }) },
   responses: { 200: CLAIMS, 403: ACCESS },
 });
 
@@ -204,8 +205,11 @@ const writeOffRoute = opsRoute({
   },
 });
 
-async function claimsAnswer(c: Context<AppEnv>) {
-  const [{ claims, more }, returns] = await Promise.all([supplierClaims(c.env.DB), returnedPieces(c.env.DB)]);
+async function claimsAnswer(c: Context<AppEnv>, supplierId: string | null = null) {
+  const [{ claims, more }, returns] = await Promise.all([
+    supplierClaims(c.env.DB, supplierId),
+    returnedPieces(c.env.DB),
+  ]);
   return {
     claims: claims.map((claim) => ({
       id: claim.id,
@@ -261,7 +265,7 @@ async function afterPiece(c: Context<AppEnv>, settled: Settled) {
 }
 
 export function registerOpsClaims(app: App): void {
-  app.openapi(listRoute, async (c) => c.json(await claimsAnswer(c), 200));
+  app.openapi(listRoute, async (c) => c.json(await claimsAnswer(c, c.req.valid("query").supplier ?? null), 200));
 
   app.openapi(sendRoute, async (c) => {
     const { note, photo_id: photoId } = c.req.valid("json");

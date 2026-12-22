@@ -435,6 +435,17 @@ describe("the list of claims", () => {
     expect(cut.more).toBe(true);
     expect(cut.claims.slice(0, 2).map((claim) => claim.state)).toEqual(["drafted", "drafted"]);
   });
+
+  it("holds one supplier's claims alone where the supplier is named", async () => {
+    const theirs = await env.DB.prepare("SELECT DISTINCT supplier_id FROM supplier_claims").all<{
+      supplier_id: string;
+    }>();
+    expect(theirs.results).toHaveLength(1);
+    const named = async (id: string) => (await request(job.ops, `/api/supplier-claims?supplier=${id}`)).json<Claims>();
+
+    expect((await named(theirs.results[0]?.supplier_id ?? "")).claims).toHaveLength((await claims()).claims.length);
+    expect((await named("none-such")).claims).toEqual([]);
+  });
 });
 
 describe("a photograph of stock", () => {

@@ -184,7 +184,7 @@ const holding = (code: string, place: string, quantity: number, low = false, cou
 });
 
 /** A kit, under the warehouse until ops move it, in its technician's city. */
-const KIT = { kind: "kit", parent_id: "central", zone: "NCR", city: "Gurgaon" } as const;
+const KIT = { kind: "kit", parent_id: "central", zone: "NCR", city: "Gurgaon", delivery_address: null } as const;
 
 export const STOCK = {
   consumables: [
@@ -224,6 +224,7 @@ export const STOCK = {
       zone: null,
       city: null,
       active: true,
+      delivery_address: null,
     },
     { ...KIT, id: IMRAN, name: "Imran Qureshi", active: true },
     { ...KIT, id: SAMEER, name: "Sameer Bhatt", active: false },

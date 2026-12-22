@@ -54,14 +54,27 @@ const addRoute = opsRoute({
 const changeRoute = opsRoute({
   method: "post",
   path: "/api/stock/places/{id}",
-  summary: "A place renamed, moved under another, or closed or opened again; a kit only moved",
+  summary:
+    "A place renamed, moved under another, closed or opened again, or a hub's or stockroom's delivery address set; a kit only moved",
   request: {
     params: z.object({ id: PlaceId }),
     body: {
       required: true,
       ...json(
         z
-          .object({ name: Name.optional(), parent_id: PlaceId.optional(), active: z.boolean().optional() })
+          .object({
+            name: Name.optional(),
+            parent_id: PlaceId.optional(),
+            active: z.boolean().optional(),
+            delivery_address: z
+              .string()
+              .trim()
+              .min(5)
+              .max(400)
+              .nullable()
+              .optional()
+              .openapi({ description: "As the lines a purchase order prints; null takes it away." }),
+          })
           .strict()
           .refine((change) => Object.keys(change).length > 0)
           .openapi("StockPlaceChange"),
@@ -71,7 +84,7 @@ const changeRoute = opsRoute({
   responses: {
     200: STOCK,
     400: errorResponse(
-      "invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, or active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place",
+      "invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to",
     ),
     403: errorResponse(MANAGE_ONLY),
     404: errorResponse("not_found: no such place"),
@@ -97,7 +110,7 @@ export function registerOpsStockPlaces(app: App): void {
     const changed = await changePlace(
       c.env.DB,
       id,
-      { name: body.name, parentId: body.parent_id, active: body.active },
+      { name: body.name, parentId: body.parent_id, active: body.active, deliveryAddress: body.delivery_address },
       written(c),
     );
     if (!changed.ok) return refuse(c, changed.code, changed.fields);

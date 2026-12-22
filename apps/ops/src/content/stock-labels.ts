@@ -23,6 +23,8 @@ export const stockLabels = {
   noUnits: "No labelled items here.",
   print: (count: number) => keptWhole(`Print ${String(count)} ${count === 1 ? "label" : "labels"}`),
   printing: "Printing…",
+  /** Opens a lot's labels: which lot, and how many. */
+  printLots: "Print lot labels",
   copies: "Copies",
   noLots: "No lots here to label.",
   lot: "Lot",

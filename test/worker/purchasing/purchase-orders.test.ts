@@ -3,14 +3,19 @@
 //
 // What these hold: an order is drafted from an active supplier's list at its prices, at least its minimum of each; it
 // needs two approvers, never the same one twice, unless it is in rupees and worth no more than the amount ops set; and
-// it is marked sent, or cancelled with why, once. The list says when it is not every order there is.
+// it is marked sent, or cancelled with why, once. The list says when it is not every order there is. An item with no
+// price yet is refused on an order. An order names where it is delivered: the warehouse, or a hub or stockroom with a
+// delivery address; once approved, only one who may approve it changes that, and a city login sees only the orders
+// delivered to its places.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { needsSecondApproval } from "../../../src/policy/purchasing.ts";
-import { ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
+import { draftOrder, moveDelivery, ORDERS_SHOWN } from "../../../src/domain/purchasing/purchase-orders.ts";
+import { changePlace } from "../../../src/domain/inventory/stock-places.ts";
 import { A_NUMBER, markDatabase, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
+import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 let job: Working;
 let supplier: string;
@@ -20,6 +25,7 @@ interface Orders {
   orders: {
     id: string;
     number: number;
+    supplier_id: string;
     state: string;
     total: number;
     currency: string;
@@ -28,7 +34,11 @@ interface Orders {
     cancel_reason: string | null;
     needs_second_approval: boolean;
     lines: { consumable_code: string; quantity: number; unit_price: number }[];
+    delivery_place_id: string;
   }[];
+  suppliers: { id: string; items: unknown[] }[];
+  delivery_places: { id: string; kind: string; delivery_address: string | null }[];
+  consumables: { code: string; sku_cost: number | null }[];
 }
 
 const fieldsOf = async (res: Response) => (await res.json<{ error: { code: string; fields?: string[] } }>()).error;
@@ -261,6 +271,40 @@ describe("the list of orders", () => {
     expect(cut.more).toBe(true);
     expect(cut.orders[0]?.state).toBe("drafted");
   });
+
+  it("lists one supplier's orders alone where the supplier is named", async () => {
+    const other = await job.opsPost("/api/suppliers", {
+      name: "Hairline Supplies",
+      gstin: null,
+      country: "IN",
+      currency: "INR",
+      contact_name: null,
+      contact_phone: null,
+      contact_email: null,
+      payment_terms_days: 30,
+      warranty_days: 0,
+    });
+    const hairline =
+      (await other.json<{ suppliers: { id: string; name: string }[] }>()).suppliers.find(
+        (each) => each.name === "Hairline Supplies",
+      )?.id ?? "";
+    await job.opsPost(`/api/suppliers/${hairline}/items`, {
+      consumable_code: "solvent",
+      their_code: null,
+      unit_price: 4000,
+      pack_size: 1,
+      minimum_order: 1,
+      lead_time_days: 5,
+    });
+    await draft([{ consumable_code: "solvent", quantity: 24 }]);
+    await draft([{ consumable_code: "solvent", quantity: 2 }], hairline);
+    const read = async (path: string) => (await request(job.ops, path)).json<Orders>();
+
+    expect((await read("/api/purchase-orders")).orders).toHaveLength(2);
+    const theirs = await read(`/api/purchase-orders?supplier=${hairline}`);
+    expect(theirs.orders.map((order) => order.supplier_id)).toEqual([hairline]);
+    expect((await read("/api/purchase-orders?supplier=none-such")).orders).toEqual([]);
+  });
 });
 
 describe("the letterhead a printed order carries", () => {
@@ -298,5 +342,201 @@ describe("the letterhead a printed order carries", () => {
     });
     expect(refused.status).toBe(400);
     expect((await fieldsOf(refused)).fields).toEqual(expect.arrayContaining(["cin", "gstin", "deliver_to"]));
+  });
+});
+
+describe("an item with no price yet", () => {
+  it("is refused on an order, its line named", async () => {
+    await job.opsPost(`/api/suppliers/${supplier}/items/add`, { consumable_codes: ["tape_strips"] });
+    const lines = [
+      { consumable_code: "solvent", quantity: 24 },
+      { consumable_code: "tape_strips", quantity: 5 },
+    ];
+    const refused = await fieldsOf(await draft(lines));
+    expect(refused).toMatchObject({ code: "invalid_request", fields: ["lines.1.unit_price"] });
+  });
+});
+
+describe("where an order is delivered", () => {
+  const ROOM_ADDRESS = "Unit 4, Sector 44\nGurgaon 122003";
+  let room: string;
+
+  const ordered = (place: string) =>
+    job.opsPost("/api/purchase-orders", {
+      supplier_id: supplier,
+      lines: [{ consumable_code: "solvent", quantity: 24 }],
+      expected_on: null,
+      note: null,
+      delivery_place_id: place,
+    });
+  const addressed = (address: string | null) => job.opsPost(`/api/stock/places/${room}`, { delivery_address: address });
+
+  beforeEach(async () => {
+    const added = await job.opsPost("/api/stock/places", {
+      kind: "stockroom",
+      name: "Gurgaon stockroom",
+      parent_id: "central",
+      city: "Gurgaon",
+    });
+    room =
+      (await added.json<{ places: { id: string; name: string }[] }>()).places.find(
+        (place) => place.name === "Gurgaon stockroom",
+      )?.id ?? "";
+  });
+
+  /** The database, with `first` run just before each batch: another login's write landing between read and write. */
+  const racedBy = (first: () => Promise<unknown>) =>
+    new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          await first();
+          return db.batch(statements);
+        };
+      },
+    });
+  const WRITTEN = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "race", now: new Date() } as const;
+  const orderCount = async () => env.DB.prepare("SELECT COUNT(*) AS n FROM purchase_orders").first<number>("n");
+
+  it("takes no order to a place emptied of its address after it was read, and moves none to one closed so", async () => {
+    await addressed(ROOM_ADDRESS);
+    const emptied = racedBy(() =>
+      env.DB.prepare("UPDATE stock_places SET delivery_address = NULL WHERE id = ?1").bind(room).run(),
+    );
+    const before = await orderCount();
+    const line = { code: "solvent", quantity: 24 };
+    const asked = { supplierId: supplier, lines: [line], expectedOn: null, note: null, deliveryPlaceId: room };
+    expect(await draftOrder(emptied, asked, WRITTEN)).toEqual({
+      ok: false,
+      code: "invalid_request",
+      fields: ["delivery_place_id"],
+    });
+    expect(await orderCount()).toBe(before);
+
+    await addressed(ROOM_ADDRESS);
+    const id = (await firstOrder(await draft([{ consumable_code: "solvent", quantity: 24 }])))?.id ?? "";
+    const closed = racedBy(() => env.DB.prepare("UPDATE stock_places SET active = 0 WHERE id = ?1").bind(room).run());
+    const move = { id, placeId: room, afterApproval: false };
+    expect(await moveDelivery(closed, move, WRITTEN)).toEqual({
+      ok: false,
+      code: "invalid_request",
+      fields: ["delivery_place_id"],
+    });
+    const stored = await env.DB.prepare("SELECT delivery_place_id FROM purchase_orders WHERE id = ?1").bind(id).first();
+    expect(stored).toEqual({ delivery_place_id: "central" });
+  });
+
+  it("keeps a place's address when an order is drafted to it after the removal read none waiting", async () => {
+    await addressed(ROOM_ADDRESS);
+    const drafted = racedBy(() => ordered(room));
+    expect(await changePlace(drafted, room, { deliveryAddress: null }, WRITTEN)).toEqual({
+      ok: false,
+      code: "invalid_request",
+      fields: ["delivery_address"],
+    });
+    const kept = await env.DB.prepare("SELECT delivery_address, active FROM stock_places WHERE id = ?1")
+      .bind(room)
+      .first();
+    expect(kept).toEqual({ delivery_address: ROOM_ADDRESS, active: 1 });
+  });
+
+  it("is the warehouse unless named, and a stockroom only once it has a delivery address", async () => {
+    expect((await firstOrder(await draft([{ consumable_code: "solvent", quantity: 24 }])))?.delivery_place_id).toBe(
+      "central",
+    );
+    expect((await fieldsOf(await ordered(room))).fields).toEqual(["delivery_place_id"]);
+    expect((await fieldsOf(await ordered("nowhere"))).fields).toEqual(["delivery_place_id"]);
+
+    expect((await addressed(ROOM_ADDRESS)).status).toBe(200);
+    const drafted = await ordered(room);
+    expect(drafted.status).toBe(200);
+    const answer = await drafted.json<Orders>();
+    expect(answer.orders.find((order) => order.delivery_place_id === room)).toBeDefined();
+    expect(answer.delivery_places).toContainEqual(
+      expect.objectContaining({ id: room, kind: "stockroom", delivery_address: ROOM_ADDRESS }),
+    );
+  });
+
+  it("keeps a place an open order awaits open and addressed", async () => {
+    await addressed(ROOM_ADDRESS);
+    await ordered(room);
+    expect((await addressed(null)).status).toBe(400);
+    const closing = await job.opsPost(`/api/stock/places/${room}`, { active: false });
+    expect((await fieldsOf(closing)).fields).toEqual(["active", "awaited"]);
+  });
+
+  it("keeps a place open when an order is drafted to it after the close read none waiting", async () => {
+    await addressed(ROOM_ADDRESS);
+    const drafted = racedBy(() => ordered(room));
+    expect(await changePlace(drafted, room, { active: false }, WRITTEN)).toEqual({
+      ok: false,
+      code: "invalid_request",
+      fields: ["active", "awaited"],
+    });
+    const kept = await env.DB.prepare("SELECT active FROM stock_places WHERE id = ?1").bind(room).first();
+    expect(kept).toEqual({ active: 1 });
+  });
+
+  it("changes before approval by whoever drafts, after it only by one who approves, and never once cancelled", async () => {
+    await addressed(ROOM_ADDRESS);
+    const id = (await firstOrder(await draft([{ consumable_code: "solvent", quantity: 24 }])))?.id ?? "";
+    await listStaff("buyer@maneman.test", ["supply_chain:act:national"]);
+    await listStaff("head@maneman.test", ["supply_chain:manage:national"]);
+    await enforce();
+    const buyer = opsAs(person("buyer@maneman.test"));
+    const head = opsAs(person("head@maneman.test"));
+    const placeOf = async (res: Response) =>
+      (await res.json<Orders>()).orders.find((order) => order.id === id)?.delivery_place_id;
+
+    expect(await placeOf(await post(buyer, `/api/purchase-orders/${id}/place`, { delivery_place_id: room }))).toBe(
+      room,
+    );
+    expect((await post(head, `/api/purchase-orders/${id}/approve`, {})).status).toBe(200);
+    const late = await post(buyer, `/api/purchase-orders/${id}/place`, { delivery_place_id: "central" });
+    expect(late.status).toBe(403);
+    expect((await fieldsOf(late)).code).toBe("not_permitted");
+    expect(await placeOf(await post(head, `/api/purchase-orders/${id}/place`, { delivery_place_id: "central" }))).toBe(
+      "central",
+    );
+    const moves = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'purchase_order.deliver_to'",
+    ).first<number>("n");
+    expect(moves).toBe(2);
+
+    await post(head, `/api/purchase-orders/${id}/cancel`, { reason: "Ordered twice" });
+    const cancelled = await post(head, `/api/purchase-orders/${id}/place`, { delivery_place_id: room });
+    expect((await fieldsOf(cancelled)).code).toBe("order_state");
+  });
+
+  it("are shown to a city login only for its own places, the suppliers of those orders without their lists", async () => {
+    await addressed(ROOM_ADDRESS);
+    await draft([{ consumable_code: "solvent", quantity: 24 }]);
+    await ordered(room);
+    await listStaff("ops.gurgaon@maneman.test", ["supply_chain:view:city:Gurgaon"]);
+    await enforce();
+    const answer = await (
+      await request(opsAs(person("ops.gurgaon@maneman.test")), "/api/purchase-orders")
+    ).json<Orders>();
+    expect(answer.orders.map((order) => order.delivery_place_id)).toEqual([room]);
+    expect(answer.suppliers).toEqual([expect.objectContaining({ id: supplier, items: [] })]);
+    expect(answer.delivery_places.map((place) => place.id)).toEqual([room]);
+    // Our costs stay with those who read every place; a city login reads only its own orders' items, without them.
+    expect(answer.consumables).toEqual([expect.objectContaining({ code: "solvent", sku_cost: null })]);
+    const national = await (await request(job.ops, "/api/purchase-orders")).json<Orders>();
+    expect(national.consumables.map((each) => [each.code, typeof each.sku_cost])).toEqual([
+      ["solvent", "number"],
+      ["tape_strips", "number"],
+    ]);
+  });
+
+  it("name the places a login acts at, so one who views everywhere is offered Receive only at its own", async () => {
+    await addressed(ROOM_ADDRESS);
+    await listStaff("head@maneman.in", ["supply_chain:view:national", "supply_chain:act:city:Gurgaon"]);
+    await enforce();
+    const answer = await (
+      await request(opsAs(person("head@maneman.in")), "/api/purchase-orders")
+    ).json<Orders & { acts_at: string[] | null }>();
+    expect(answer.acts_at).toEqual([room]);
+    expect((await (await request(job.ops, "/api/purchase-orders")).json<{ acts_at: unknown }>()).acts_at).toBeNull();
   });
 });

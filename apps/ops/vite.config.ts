@@ -11,11 +11,16 @@ import { pwa } from "../../packages/web-kit/pwa.ts";
 import { OPS_APP } from "./pwa.ts";
 
 // The copy every page loads, in one chunk: its words compress best together, and scattered over the shared chunks
-// they cost the first load more than a kilobyte. Those are the files src/content.ts exports; the rest stay with the
-// page that loads them.
+// they cost the first load more than a kilobyte. Those are the files src/content.ts exports and the two Today, the
+// landing page, reads besides; the rest stay with the page that loads them.
 const firstLoad = [
-  ...readFileSync(`${import.meta.dirname}/src/content.ts`, "utf8").matchAll(/from "\.\/content\/([a-z-]+)\.ts"/g),
-].map((match) => match[1]);
+  "today",
+  "ledger",
+  ...Array.from(
+    readFileSync(`${import.meta.dirname}/src/content.ts`, "utf8").matchAll(/from "\.\/content\/([a-z-]+)\.ts"/g),
+    (match) => match[1],
+  ),
+];
 const output = {
   advancedChunks: {
     groups: [
@@ -24,6 +29,7 @@ const output = {
         test: new RegExp(`[\\\\/]src[\\\\/]content(?:[\\\\/](?:${firstLoad.join("|")}))?\\.ts$`),
       },
       // An open dialog's parts, which the first load holds and a sheet opened later shares: one file, not one each.
+      // A part with styles, added here, moves them in the console's one stylesheet, and the last of two equal rules wins.
       { name: "modal", test: /[\\/]ui[\\/](?:sheetHistory|useModal|WholeWords)\.tsx?$/ },
     ],
   },

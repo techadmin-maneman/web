@@ -9,13 +9,14 @@ import { type Refusal, refusal } from "../../lib/refusal.ts";
 export interface SupplierItem {
   readonly code: string;
   readonly theirCode: string | null;
-  /** One SKU's price before GST, in the supplier's currency, in its smallest unit. */
-  readonly unitPrice: number;
+  /** One SKU's price before GST, in the supplier's currency, in its smallest unit. Null until ops fill it in. */
+  readonly unitPrice: number | null;
   /** The GST charged on it; nought for none. */
   readonly gstPercent: number;
   readonly packSize: number;
   readonly minimumOrder: number;
-  readonly leadTimeDays: number;
+  /** Null until ops fill it in. */
+  readonly leadTimeDays: number | null;
 }
 
 export interface SupplierFields {
@@ -54,11 +55,11 @@ type ItemRow = {
   supplier_id: string;
   consumable_code: string;
   their_code: string | null;
-  unit_price: number;
+  unit_price: number | null;
   gst_percent: number;
   pack_size: number;
   minimum_order: number;
-  lead_time_days: number;
+  lead_time_days: number | null;
 };
 
 const SUPPLIER_COLUMNS = `id, name, gstin, country, currency, contact_name, contact_phone, contact_email,
@@ -187,9 +188,11 @@ export async function setSupplierItem(
   const known = await db.prepare("SELECT 1 FROM consumables WHERE code = ?1").bind(set.code).first();
   if (known === null) return refusal("invalid_request", ["consumable_code"]);
   const action = set.item === null ? "supplier.item_remove" : "supplier.item_set";
+  const price = set.item?.unitPrice ?? null;
   const detail = {
     consumable: set.code,
-    ...(set.item === null ? {} : { unit_price: set.item.unitPrice, gst_percent: set.item.gstPercent }),
+    ...(set.item === null ? {} : { gst_percent: set.item.gstPercent }),
+    ...(price === null ? {} : { unit_price: price }),
   };
   const audit = auditStatement(db, entry(written, action, set.supplierId, detail), written.now);
   if (set.item === null) {
@@ -223,5 +226,47 @@ export async function setSupplierItem(
         written.now.toISOString(),
       ),
   ]);
+  return { ok: true };
+}
+
+/** The GST most of what we buy carries, which an item added without its figures starts at. */
+const USUAL_GST_PERCENT = 18;
+
+/**
+ * Stock codes put on a supplier's list together, their price and lead time left for ops to fill in, a pack of one, a
+ * minimum order of one and the usual GST. A code already on the list keeps its figures. Refused, naming the field,
+ * for no such supplier or an unknown stock code.
+ */
+export async function addSupplierItems(
+  db: D1Database,
+  add: { readonly supplierId: string; readonly codes: readonly string[] },
+  written: Written,
+): Promise<{ readonly ok: true } | Refusal<"invalid_request">> {
+  const supplier = await db.prepare("SELECT 1 FROM suppliers WHERE id = ?1").bind(add.supplierId).first();
+  if (supplier === null) return refusal("invalid_request", ["id"]);
+  const known = await db
+    .prepare("SELECT COUNT(*) AS n FROM consumables WHERE code IN (SELECT value FROM json_each(?1))")
+    .bind(JSON.stringify(add.codes))
+    .first<{ n: number }>();
+  if (known?.n !== add.codes.length) return refusal("invalid_request", ["consumable_codes"]);
+  const listed = await db
+    .prepare("SELECT consumable_code AS code FROM supplier_items WHERE supplier_id = ?1")
+    .bind(add.supplierId)
+    .all<{ code: string }>();
+  const already = new Set(listed.results.map((row) => row.code));
+  const fresh = add.codes.filter((code) => !already.has(code));
+  if (fresh.length === 0) return { ok: true };
+  const at = written.now.toISOString();
+  await db.batch(
+    fresh.flatMap((code) => [
+      auditStatement(db, entry(written, "supplier.item_set", add.supplierId, { consumable: code }), written.now),
+      db
+        .prepare(
+          `INSERT INTO supplier_items (${ITEM_COLUMNS}, updated_at) VALUES (?1, ?2, NULL, NULL, 1, 1, NULL, ?3, ?4)
+           ON CONFLICT (supplier_id, consumable_code) DO NOTHING`,
+        )
+        .bind(add.supplierId, code, USUAL_GST_PERCENT, at),
+    ]),
+  );
   return { ok: true };
 }

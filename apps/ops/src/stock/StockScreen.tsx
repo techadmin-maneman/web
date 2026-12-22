@@ -4,6 +4,7 @@
 // alert (src/domain/inventory/stock.ts), so Tasks has no group for it.
 
 import { Panel } from "@maneman/ui/Panel";
+import { Toast } from "@maneman/ui/Toast";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { Suspense, useState } from "react";
 import { go } from "@maneman/ui/router";
@@ -11,6 +12,7 @@ import { type Stock } from "../api.ts";
 import { stockPath, type StockView } from "../route.ts";
 import { stock as copy } from "../content/stock.ts";
 import { useAccess } from "../lib/access.ts";
+import { useSaid } from "../lib/said.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { withoutTools } from "./holdings.ts";
 import { Movements } from "./Movements.tsx";
@@ -90,8 +92,10 @@ function OnHandView(props: { stock: Stock; onChanged: (next: Stock) => void }) {
   const [narrowed, setNarrowed] = useState<Narrowed>({ narrowing: "all", found: "" });
   // One read of the weeks ahead, for the figures and the table both.
   const [demand, retryDemand] = useLoad(stockApi.demand);
+  const [said, say] = useSaid();
   return (
     <>
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <StockFigures stock={stock} showing={showing} demand={demand} />
       <OnHandTools stock={stock} showing={showing} onShow={setShowing} narrowed={narrowed} onNarrow={setNarrowed} />
       <Panel titleId="stock-on-hand" title={copy.onHand}>
@@ -108,7 +112,7 @@ function OnHandView(props: { stock: Stock; onChanged: (next: Stock) => void }) {
       </Suspense>
       {stock.in_transit.length > 0 && (
         <Suspense fallback={<PanelLoading />}>
-          <InTransit stock={props.stock} onChanged={props.onChanged} />
+          <InTransit stock={props.stock} onChanged={props.onChanged} onSaid={say} />
         </Suspense>
       )}
     </>

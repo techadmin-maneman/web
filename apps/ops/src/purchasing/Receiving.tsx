@@ -6,6 +6,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { roundRupees } from "@maneman/web-kit/money";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { purchasing as copy } from "../content/purchasing.ts";
@@ -40,7 +41,7 @@ function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
                 damaged: line.damaged,
                 failed: line.qc_failed,
                 // Whole rupees, as every other amount is: what a unit landed at, freight shared, is never to the paisa.
-                landed: roundRupees(line.landed_unit_paise),
+                landed: line.landed_unit_paise === null ? null : roundRupees(line.landed_unit_paise),
               })}
             </Note>
           ))}
@@ -55,10 +56,13 @@ type OnChanged = (orders: Orders, said: string) => void;
 /** Receive, and close short, where the order can be and the person may. */
 export function ReceiveButtons({
   order,
+  reached,
   onReceive,
   onChanged,
 }: {
   order: Order;
+  /** The caller acts where the order is delivered; elsewhere they may see it but not receive it. */
+  reached: boolean;
   onReceive: () => void;
   onChanged: OnChanged;
 }) {
@@ -70,7 +74,7 @@ export function ReceiveButtons({
   };
   return (
     <>
-      {receivable && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
+      {receivable && reached && access.mayCall("POST /api/purchase-orders/{id}/receipts") && (
         <Button icon={ACTION_ICONS.packageCheck} variant="primary" size="small" onClick={onReceive}>
           {copy.receive.open}
         </Button>
@@ -95,20 +99,23 @@ export function Receiving(props: {
   onRead: (orders: Orders) => void;
 }) {
   const { orders, order, onDone } = props;
+  const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
   return (
     <>
       <ReceiptList orders={orders} order={order} />
       {props.receiving && (
-        <ReceiveForm
-          orders={orders}
-          order={order}
-          onReceived={(next, said) => {
-            onDone();
-            props.onChanged(next, said);
-          }}
-          onRead={props.onRead}
-          onCancel={onDone}
-        />
+        <FormDrawer wide title={copy.receive.open} sub={`${copy.number(order.number)} · ${supplier}`} onClose={onDone}>
+          <ReceiveForm
+            orders={orders}
+            order={order}
+            onReceived={(next, said) => {
+              onDone();
+              props.onChanged(next, said);
+            }}
+            onRead={props.onRead}
+            onCancel={onDone}
+          />
+        </FormDrawer>
       )}
     </>
   );

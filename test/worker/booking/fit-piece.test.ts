@@ -130,7 +130,7 @@ describe("a fit booked", () => {
     date,
     technicianId: IMRAN,
   });
-  const supplied = async (leadDays: number) => {
+  const supplied = async (leadDays: number, price: number | null = 1_200_000) => {
     const added = await job.opsPost("/api/suppliers", {
       name: "Kesh Supplies",
       gstin: null,
@@ -146,7 +146,7 @@ describe("a fit booked", () => {
     await job.opsPost(`/api/suppliers/${id}/items`, {
       consumable_code: code,
       their_code: null,
-      unit_price: 1_200_000,
+      unit_price: price,
       pack_size: 1,
       minimum_order: 1,
       lead_time_days: leadDays,
@@ -202,6 +202,12 @@ describe("a fit booked", () => {
       { alertOnce, now: NOW },
     );
     expect(told).toEqual([expect.stringContaining("Move or order Mane Man Natural")]);
+  });
+
+  it("reads a supplier that lists the piece with no price yet as selling none: no order can name it", async () => {
+    await supplied(3, null);
+    await tellOfStockGap(env.DB, fit("2026-10-30"), { alertOnce, now: NOW });
+    expect(told).toEqual([expect.stringContaining("none is in Gurgaon or on its way; no supplier sells it.")]);
   });
 
   it("says nothing where a supplier delivers before the visit, or a piece is in the city's stockroom", async () => {

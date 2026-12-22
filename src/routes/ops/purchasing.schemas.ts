@@ -6,6 +6,7 @@ import { json } from "../../http/openapi.ts";
 import { ORDERS_SHOWN } from "../../domain/purchasing/purchase-orders.ts";
 import { RECEIPT_IN_BOOKS } from "../../domain/books/in-books.ts";
 import { PO_STATES } from "../../policy/purchasing.ts";
+import { PLACE_KINDS } from "../../domain/inventory/stock-places.ts";
 
 const Text = z.string();
 const MaybeText = z.union([z.string(), z.null()]);
@@ -22,6 +23,9 @@ const OrdersSchema = z
           state: z.enum(PO_STATES),
           expected_on: z.union([z.iso.date(), z.null()]),
           note: MaybeText,
+          delivery_place_id: Text.openapi({
+            description: "The warehouse, hub or stockroom it is delivered to and received at, of delivery_places.",
+          }),
           gst: z.number().int().openapi({ description: "The GST in the total." }),
           total: z.number().int().openapi({ description: "With GST, in the order's currency, its smallest unit." }),
           lines: z.array(
@@ -82,7 +86,9 @@ const OrdersSchema = z
                       qc_failed: z.number().int(),
                       lot_code: MaybeText,
                       expires_on: z.union([z.iso.date(), z.null()]),
-                      landed_unit_paise: z.number().int().openapi({ description: "What one cost landed, in paise." }),
+                      landed_unit_paise: z.union([z.number().int(), z.null()]).openapi({
+                        description: "What one cost landed, in paise; null to one who sees only their own places.",
+                      }),
                     })
                     .strict(),
                 ),
@@ -110,11 +116,13 @@ const OrdersSchema = z
                   their_code: MaybeText.openapi({
                     description: "The supplier's own code for it, which the order prints.",
                   }),
-                  unit_price: z.number().int(),
+                  unit_price: z.union([z.number().int(), z.null()]).openapi({
+                    description: "Null until filled in; an order refuses the item until it is.",
+                  }),
                   gst_percent: z.number().int().openapi({ description: "Nought where the supplier charges none." }),
                   pack_size: z.number().int(),
                   minimum_order: z.number().int(),
-                  lead_time_days: z.number().int(),
+                  lead_time_days: z.union([z.number().int(), z.null()]),
                 })
                 .strict(),
             ),
@@ -133,10 +141,36 @@ const OrdersSchema = z
           unit: Text,
           sku: Text,
           sku_size: z.number().int(),
-          sku_cost: z.number().int().openapi({ description: "What one SKU costs us, in paise." }),
+          sku_cost: z.number().int().nullable().openapi({
+            description:
+              "What one SKU costs us, in paise; null for one who reads only their own places, whom costs are not shown.",
+          }),
         })
         .strict(),
     ),
+    delivery_places: z
+      .array(
+        z
+          .object({
+            id: Text,
+            kind: z.enum(PLACE_KINDS),
+            name: Text,
+            active: z.boolean(),
+            delivery_address: MaybeText.openapi({
+              description:
+                "A hub's or stockroom's, as the order prints it; null for the warehouse, whose is deliver_to.",
+            }),
+          })
+          .strict(),
+      )
+      .openapi({
+        description:
+          "The warehouse, hubs and stockrooms within reach, in the tree's order: an order is delivered to the warehouse or an open one with an address.",
+      }),
+    acts_at: z.array(Text).nullable().openapi({
+      description:
+        "The places where the caller may receive an order or change where it goes, by id; null for every place.",
+    }),
     second_approval_above_rupees: z.number().int(),
     receipt_checks: z.array(z.object({ id: z.string(), name: z.string() }).strict()).openapi({
       description: "The points ops check a hair system against as it arrives, in order.",

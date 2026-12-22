@@ -275,6 +275,7 @@ export const AUDIT_ACTIONS = [
   "purchase_order.cancel",
   "purchase_order.receive",
   "purchase_order.close",
+  "purchase_order.deliver_to",
   "supplier_claim.send",
   "supplier_claim.withdraw",
   "supplier_claim.decide",

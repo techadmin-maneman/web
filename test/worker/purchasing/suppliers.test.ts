@@ -3,7 +3,8 @@
 //
 // What these hold: a supplier is added, changed and retired, never under another's name; what it supplies of a stock
 // code is set afresh and taken off its list; a stock code nobody added is refused; and a consumable a supplier lists
-// is not deleted.
+// is not deleted. Many stock codes go on its list at once with their price and lead time left blank, and each blank is
+// filled in afterwards.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -19,7 +20,14 @@ interface Suppliers {
     currency: string;
     warranty_days: number;
     retired_at: string | null;
-    items: { consumable_code: string; unit_price: number; pack_size: number; lead_time_days: number }[];
+    items: {
+      consumable_code: string;
+      unit_price: number | null;
+      pack_size: number;
+      minimum_order: number;
+      gst_percent: number;
+      lead_time_days: number | null;
+    }[];
   }[];
 }
 
@@ -100,5 +108,56 @@ describe("a supplier", () => {
     ).first<number>("n");
     expect(audit).toBe(5);
     expect((await request(job.ops, "/api/suppliers")).status).toBe(200);
+  });
+});
+
+describe("many stock codes put on a supplier's list at once", () => {
+  const TEN = ["Glue", "Tape", "Shampoo", "Comb", "Scissors", "Cape", "Brush", "Spray", "Wipes", "Gloves"];
+  const codes = TEN.map((name) => name.toLowerCase());
+
+  beforeEach(async () => {
+    for (const name of TEN) await job.opsPost("/api/consumables", { name, unit: "piece", sku_cost: 100 });
+  });
+
+  it("go on together, price and lead time blank, and each blank is filled in afterwards", async () => {
+    const id = (await (await job.opsPost("/api/suppliers", SUPPLIER)).json<Suppliers>()).suppliers[0]?.id ?? "";
+    const added = await job.opsPost(`/api/suppliers/${id}/items/add`, { consumable_codes: codes });
+    expect(added.status).toBe(200);
+    const items = (await added.json<Suppliers>()).suppliers[0]?.items ?? [];
+    expect(items.map((item) => item.consumable_code).sort()).toEqual([...codes].sort());
+    for (const item of items) {
+      expect(item).toMatchObject({ unit_price: null, lead_time_days: null, pack_size: 1, minimum_order: 1 });
+      expect(item.gst_percent).toBe(18);
+    }
+
+    const filled = await job.opsPost(`/api/suppliers/${id}/items`, {
+      consumable_code: "glue",
+      their_code: null,
+      unit_price: 900,
+      pack_size: 1,
+      minimum_order: 1,
+      gst_percent: 18,
+      lead_time_days: 10,
+    });
+    const glue = (await filled.json<Suppliers>()).suppliers[0]?.items.find((item) => item.consumable_code === "glue");
+    expect(glue).toMatchObject({ unit_price: 900, lead_time_days: 10 });
+  });
+
+  it("keep the figures of a code already listed, and refuse a code nobody added or one named twice", async () => {
+    const id = (await (await job.opsPost("/api/suppliers", SUPPLIER)).json<Suppliers>()).suppliers[0]?.id ?? "";
+    await job.opsPost(`/api/suppliers/${id}/items`, ITEM);
+    const added = await job.opsPost(`/api/suppliers/${id}/items/add`, { consumable_codes: ["solvent", "glue"] });
+    const items = (await added.json<Suppliers>()).suppliers[0]?.items ?? [];
+    expect(items.find((item) => item.consumable_code === "solvent")).toMatchObject({
+      unit_price: 1250,
+      lead_time_days: 21,
+    });
+
+    const unknown = await job.opsPost(`/api/suppliers/${id}/items/add`, { consumable_codes: ["glue", "nothing"] });
+    expect(await fieldsOf(unknown)).toEqual(["consumable_codes"]);
+    expect((await job.opsPost(`/api/suppliers/${id}/items/add`, { consumable_codes: ["tape", "tape"] })).status).toBe(
+      400,
+    );
+    expect((await job.opsPost("/api/suppliers/nobody/items/add", { consumable_codes: ["tape"] })).status).toBe(400);
   });
 });

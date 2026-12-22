@@ -4,14 +4,20 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
+import { shell } from "../../apps/ops/src/content/shell.ts";
+import { tables } from "../../packages/ui/words.ts";
 
 const copy = settingsCopy.suppliers;
 
+const LUMINA_ID = "e2e00000-0000-4000-8000-0000000000c1";
+const KESH_ID = "e2e00000-0000-4000-8000-0000000000c2";
+
 const LUMINA = {
-  id: "sup-1",
+  id: LUMINA_ID,
   name: "Lumina Hair Co",
   gstin: null,
   country: "CN",
@@ -53,14 +59,35 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
 const posted = (page: Page, path: string) =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
-async function recordOf(page: Page, name = "Lumina Hair Co") {
-  await page.getByRole("button", { name: copy.open(name) }).click();
-  return page.getByRole("dialog", { name });
+/** A supplier's page, opened from its row: its details beside the tab, or beneath it on a phone. */
+async function pageOf(page: Page, name = "Lumina Hair Co") {
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  return page.getByRole("complementary", { name });
 }
+
+/** Ten stock items no supplier lists yet, beside the one Lumina lists. */
+const TEN = Array.from({ length: 10 }, (_, n) => ({
+  code: `item_${String(n + 1).padStart(2, "0")}`,
+  name: `Item ${String(n + 1).padStart(2, "0")}`,
+  unit: "ml",
+  sku: "bottle",
+  sku_size: 30,
+}));
+
+const blank = (code: string) => ({
+  consumable_code: code,
+  their_code: null,
+  unit_price: null,
+  gst_percent: 0,
+  pack_size: 1,
+  minimum_order: 1,
+  lead_time_days: null,
+});
 
 test("lists each supplier with its terms, and adds one", async ({ page }) => {
   await open(page, { "POST /api/suppliers": json(BOOK) });
-  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: copy.open("Lumina Hair Co") }) });
+  const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Lumina Hair Co" }) });
   await expect(row).toContainText(copy.countryCurrency("China", "USD"));
   await expect(row).toContainText(copy.terms(30));
   await expect(row).toContainText(copy.warranty(90));
@@ -87,14 +114,31 @@ test("lists each supplier with its terms, and adds one", async ({ page }) => {
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("opens a supplier's own page from its row, its items first, its details beside them", async ({ page }) => {
+  await open(page);
+  const details = await pageOf(page);
+  await expect(page).toHaveURL(new RegExp(`/suppliers/${LUMINA_ID}/items$`));
+  await expect(
+    page.getByRole("navigation", { name: shell.crumbs }).getByRole("link", { name: copy.title }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(`^${copy.tabs.items}\\s?1$`) })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByText(copy.termsFact(copy.terms(30)))).toBeVisible();
+  await expect(details.getByRole("heading", { name: copy.details })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Solvent (500 ml)" })).toContainText("USD 12.50 per bottle");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 test("changes a supplier's value where it reads, the rest sent as they stand", async ({ page }) => {
   await open(page, { "POST /api/suppliers/{id}": json(BOOK) });
-  const record = await recordOf(page);
+  const record = await pageOf(page);
   await record.getByRole("button", { name: `${EDITING.change} ${copy.rows.terms}` }).click();
   const terms = record.getByRole("textbox", { name: copy.rows.terms });
   await expect(terms).toHaveValue("30");
   await terms.fill("45");
-  const sent = posted(page, "/api/suppliers/sup-1");
+  const sent = posted(page, `/api/suppliers/${LUMINA_ID}`);
   await terms.press("Enter");
   expect((await sent).postDataJSON()).toEqual({
     name: "Lumina Hair Co",
@@ -111,62 +155,109 @@ test("changes a supplier's value where it reads, the rest sent as they stand", a
 
 test("retires a supplier once asked", async ({ page }) => {
   await open(page, { "POST /api/suppliers/{id}/retire": json(BOOK) });
-  const record = await recordOf(page);
+  const record = await pageOf(page);
   await record.getByRole("button", { name: copy.retiring.label("Lumina Hair Co") }).click();
   await expect(record.getByText(copy.retiring.warning("Lumina Hair Co"))).toBeVisible();
-  const sent = posted(page, "/api/suppliers/sup-1/retire");
+  const sent = posted(page, `/api/suppliers/${LUMINA_ID}/retire`);
   await record.getByRole("button", { name: copy.retiring.confirm, exact: true }).click();
   await sent;
 });
 
-test("shows what a supplier supplies, sets a price where it reads, and adds an item", async ({ page }) => {
-  await open(page, { "POST /api/suppliers/{id}/items": json(BOOK) });
-  const record = await recordOf(page);
-  const items = record.getByRole("region", { name: copy.item.title("Lumina Hair Co") });
-  await items.getByRole("button", { name: /^Solvent \(500 ml\) · USD 12.50 per bottle · Pack 12 bottles · / }).click();
-
-  const solvent = items.getByRole("group", { name: "Solvent (500 ml)" });
-  // A supplier abroad charges no GST, so none is asked.
-  await expect(solvent.getByText(copy.item.gst, { exact: true })).toHaveCount(0);
-  await solvent.getByRole("button", { name: `${EDITING.change} ${copy.item.rows.price("bottle", false)}` }).click();
-  const price = solvent.getByRole("textbox", { name: copy.item.rows.price("bottle", false) });
-  await expect(price).toHaveValue("12.5");
-  await price.fill("13");
-  let sent = posted(page, "/api/suppliers/sup-1/items");
-  await price.press("Enter");
-  expect((await sent).postDataJSON()).toEqual({
-    consumable_code: "solvent",
-    their_code: "SV-500",
-    unit_price: 1300,
-    gst_percent: 0,
-    pack_size: 12,
-    minimum_order: 24,
-    lead_time_days: 21,
+test("adds ten items in one go, each blank figure a badge, and fills one through its Change", async ({ page }) => {
+  const added = { ...LUMINA, items: [...LUMINA.items, ...TEN.map((each) => blank(each.code))] };
+  const priced = {
+    ...added,
+    items: added.items.map((item) => (item.consumable_code === "item_01" ? { ...item, unit_price: 900 } : item)),
+  };
+  const book = { ...BOOK, consumables: [...BOOK.consumables, ...TEN] };
+  const kept = keeping(book);
+  await open(page, {
+    "GET /api/suppliers": kept.read,
+    "POST /api/suppliers/{id}/items/add": kept.to({ ...book, suppliers: [added] }),
+    "POST /api/suppliers/{id}/items": kept.to({ ...book, suppliers: [priced] }),
   });
+  await pageOf(page);
+  await page.getByRole("button", { name: copy.item.addItems }).click();
+  const picker = page.getByRole("dialog", { name: copy.item.addItemsTo("Lumina Hair Co") });
+  await picker.getByRole("searchbox", { name: copy.item.find }).fill("Item");
+  await picker.getByRole("checkbox", { name: tables.chooseAll }).check();
+  await expect(picker.getByText(tables.chosen(10))).toBeVisible();
+  const sent = posted(page, `/api/suppliers/${LUMINA_ID}/items/add`);
+  await picker.getByRole("button", { name: copy.item.addCount(10) }).click();
+  expect((await sent).postDataJSON()).toEqual({ consumable_codes: TEN.map((each) => each.code) });
+  await expect(page.getByRole("status").filter({ hasText: copy.item.added(10) })).toBeVisible();
+  await expect(page.getByText(copy.item.noPrice, { exact: true })).toHaveCount(10);
+  await expect(page.getByText(copy.item.noLead, { exact: true })).toHaveCount(10);
 
-  await items.getByRole("button", { name: copy.item.addOne }).click();
-  const add = items.getByRole("group", { name: copy.item.addOne });
-  await expect(add.getByLabel(copy.item.consumable)).toHaveValue("tape_strips");
-  await add.getByLabel(copy.item.price("USD", "strip", false)).fill("0.4");
-  await add.getByLabel(copy.item.lead).fill("14");
-  sent = posted(page, "/api/suppliers/sup-1/items");
-  await add.getByRole("button", { name: copy.form.add, exact: true }).click();
-  expect((await sent).postDataJSON()).toEqual({
-    consumable_code: "tape_strips",
-    their_code: null,
-    unit_price: 40,
-    gst_percent: 0,
-    pack_size: 1,
-    minimum_order: 1,
-    lead_time_days: 14,
-  });
+  await page.getByRole("button", { name: "Item 01 (30 ml)" }).click();
+  const item = page.getByRole("dialog", { name: "Item 01 (30 ml)" });
+  await expect(item.getByText(copy.item.notSet)).toHaveCount(2);
+  await item.getByRole("button", { name: `${EDITING.change} ${copy.item.rows.price("bottle", false)}` }).click();
+  await item.getByRole("textbox", { name: copy.item.rows.price("bottle", false) }).fill("9");
+  const price = posted(page, `/api/suppliers/${LUMINA_ID}/items`);
+  await item.getByRole("textbox", { name: copy.item.rows.price("bottle", false) }).press("Enter");
+  expect((await price).postDataJSON()).toEqual({ ...blank("item_01"), unit_price: 900 });
+  await expect(page.getByText(copy.item.noPrice, { exact: true })).toHaveCount(9);
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("asks a supplier registered in India what GST each item carries, 18% to start", async ({ page }) => {
+test("takes the last item off a supplier's list once asked, the list then empty", async ({ page }) => {
+  const removing = changedBy(BOOK, { ...BOOK, suppliers: [{ ...LUMINA, items: [] }] });
+  await open(page, {
+    "GET /api/suppliers": removing.read,
+    "POST /api/suppliers/{id}/items/{code}/remove": removing.write,
+  });
+  await pageOf(page);
+  await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
+  const item = page.getByRole("dialog", { name: "Solvent (500 ml)" });
+  await item.getByRole("button", { name: copy.item.removing.label("Solvent (500 ml)") }).click();
+  await expect(item.getByText(copy.item.removeQuestion("Solvent (500 ml)", "Lumina Hair Co"))).toBeVisible();
+  const sent = posted(page, `/api/suppliers/${LUMINA_ID}/items/solvent/remove`);
+  await item.getByRole("button", { name: copy.item.removing.confirm, exact: true }).click();
+  await sent;
+  await expect(page.getByText(copy.item.none)).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Solvent (500 ml)" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: new RegExp(`^${copy.tabs.items}\\s?0$`) })).toBeVisible();
+});
+
+test("goes back to the list while Add items sends, the write landing and nothing said on the list", async ({
+  page,
+}) => {
+  const book = { ...BOOK, consumables: [...BOOK.consumables, ...TEN] };
+  const added = { ...book, suppliers: [{ ...LUMINA, items: [...LUMINA.items, blank("item_01")] }] };
+  let land: () => void = () => undefined;
+  const landed = new Promise<void>((resolve) => {
+    land = resolve;
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await open(page, {
+    "GET /api/suppliers": json(book),
+    "POST /api/suppliers/{id}/items/add": async (route) => {
+      await landed;
+      await json(added)(route);
+    },
+  });
+  await pageOf(page);
+  await page.getByRole("button", { name: copy.item.addItems }).click();
+  const picker = page.getByRole("dialog", { name: copy.item.addItemsTo("Lumina Hair Co") });
+  await picker.getByRole("checkbox", { name: tables.choose("Item 01 (30 ml)") }).check();
+  const sent = posted(page, `/api/suppliers/${LUMINA_ID}/items/add`);
+  await picker.getByRole("button", { name: copy.item.addCount(1) }).click();
+  await sent;
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
+  land();
+  await page.waitForResponse((response) => response.url().endsWith("/items/add"));
+  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: copy.item.added(1) })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("asks a supplier registered in India what GST each item carries", async ({ page }) => {
   const kesh = {
     ...LUMINA,
-    id: "sup-2",
+    id: KESH_ID,
     name: "Kesh Supplies",
     gstin: "07AABCK1234M1Z5",
     country: "IN",
@@ -177,26 +268,134 @@ test("asks a supplier registered in India what GST each item carries, 18% to sta
     "GET /api/suppliers": json({ ...BOOK, suppliers: [kesh] }),
     "POST /api/suppliers/{id}/items": json({ ...BOOK, suppliers: [kesh] }),
   });
-  const record = await recordOf(page, "Kesh Supplies");
-  const items = record.getByRole("region", { name: copy.item.title("Kesh Supplies") });
-  await items.getByRole("button", { name: /^Solvent \(500 ml\) · Rs. 650 per bottle \+ 18% GST · / }).click();
-  const solvent = items.getByRole("group", { name: "Solvent (500 ml)" });
+  await pageOf(page, "Kesh Supplies");
+  await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
+  const solvent = page.getByRole("dialog", { name: "Solvent (500 ml)" });
   await expect(solvent).toContainText(copy.item.rows.price("bottle", true));
   await solvent.getByRole("button", { name: `${EDITING.change} ${copy.item.gst}` }).click();
   await solvent.getByRole("combobox", { name: copy.item.gst }).selectOption("5");
-  let sent = posted(page, "/api/suppliers/sup-2/items");
+  const sent = posted(page, `/api/suppliers/${KESH_ID}/items`);
   await solvent.getByRole("button", { name: EDITING.save, exact: true }).click();
   expect((await sent).postDataJSON()).toMatchObject({ consumable_code: "solvent", unit_price: 65_000, gst_percent: 5 });
+});
 
-  await items.getByRole("button", { name: copy.item.addOne }).click();
-  const add = items.getByRole("group", { name: copy.item.addOne });
-  await expect(add.getByLabel(copy.item.gst, { exact: true })).toHaveValue("18");
-  await add.getByLabel(copy.item.price("INR", "strip", true)).fill("12");
-  await add.getByLabel(copy.item.lead).fill("3");
-  sent = posted(page, "/api/suppliers/sup-2/items");
-  await add.getByRole("button", { name: copy.form.add, exact: true }).click();
-  expect((await sent).postDataJSON()).toMatchObject({ consumable_code: "tape_strips", gst_percent: 18 });
-  expect(await axeViolations(page)).toEqual([]);
+test("offers New order before the supplier's orders are read, the drawer waiting for them", async ({ page }) => {
+  await open(page, { "GET /api/purchase-orders": () => new Promise<void>(() => undefined) });
+  await pageOf(page);
+  await page.getByRole("button", { name: purchasing.draft.title }).click();
+  await expect(page.getByRole("dialog", { name: purchasing.draft.title })).toBeVisible();
+});
+
+test("drafts a new order from a supplier's page with that supplier chosen", async ({ page }) => {
+  const orders = {
+    orders: [],
+    suppliers: [
+      { id: KESH_ID, name: "Kesh Supplies", currency: "INR", payment_terms_days: 15, items: LUMINA.items },
+      { id: LUMINA_ID, name: "Lumina Hair Co", currency: "USD", payment_terms_days: 30, items: LUMINA.items },
+    ],
+    consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
+    second_approval_above_rupees: 0,
+    acts_at: null,
+    more: false,
+    delivery_places: [
+      { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
+    ],
+    receipt_checks: [],
+    letterhead: null,
+  } satisfies OpsReply<"/api/purchase-orders">;
+  const order = {
+    id: "po-1",
+    number: 1,
+    supplier_id: LUMINA_ID,
+    currency: "USD",
+    state: "drafted" as const,
+    expected_on: null,
+    note: null,
+    gst: 0,
+    total: 30_000,
+    lines: [
+      {
+        id: "pl-1",
+        consumable_code: "solvent",
+        quantity: 24,
+        sku_size: 500,
+        unit_price: 1250,
+        gst_percent: 0,
+        received: 0,
+        hair_system: false,
+      },
+    ],
+    drafted_by: "ops@maneman.in",
+    drafted_at: "2026-12-22T06:30:00.000Z",
+    approved_by: null,
+    approved_by_name: null,
+    second_approved_by: null,
+    sent_at: null,
+    cancel_reason: null,
+    needs_second_approval: false,
+    custom_order: null,
+    receipts: [],
+    delivery_place_id: "central",
+  };
+  const drafting = changedBy(orders, { ...orders, orders: [order] });
+  await open(page, { "GET /api/purchase-orders": drafting.read, "POST /api/purchase-orders": drafting.write });
+  await pageOf(page);
+  await expect(page.getByRole("link", { name: /^Orders\s?0$/ })).toBeVisible();
+  await page.getByRole("button", { name: purchasing.draft.title }).click();
+  const draft = page.getByRole("dialog", { name: purchasing.draft.title });
+  await expect(draft.getByLabel(purchasing.draft.supplier)).toHaveValue(LUMINA_ID);
+  await draft.getByRole("button", { name: purchasing.draft.send }).click();
+  // The supplier's orders are read again: the tab counts the new one.
+  await expect(page.getByRole("link", { name: /^Orders\s?1$/ })).toBeVisible();
+});
+
+test("drafts at the price an item was just given on the supplier's page", async ({ page }) => {
+  const unpriced = { ...LUMINA, items: LUMINA.items.map((each) => ({ ...each, unit_price: null })) };
+  const ordersOf = (items: OpsReply<"/api/purchase-orders">["suppliers"][number]["items"]) =>
+    ({
+      orders: [],
+      suppliers: [{ id: LUMINA_ID, name: "Lumina Hair Co", currency: "USD", payment_terms_days: 30, items }],
+      consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
+      second_approval_above_rupees: 0,
+      acts_at: null,
+      more: false,
+      delivery_places: [
+        { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
+      ],
+      receipt_checks: [],
+      letterhead: null,
+    }) satisfies OpsReply<"/api/purchase-orders">;
+  const orders = keeping(ordersOf(unpriced.items));
+  await open(page, {
+    "GET /api/suppliers": json({ ...BOOK, suppliers: [unpriced] }),
+    "GET /api/purchase-orders": orders.read,
+    "POST /api/suppliers/{id}/items": orders.to(ordersOf(LUMINA.items), json(BOOK)),
+  });
+  await pageOf(page);
+  await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
+  const item = page.getByRole("dialog", { name: "Solvent (500 ml)" });
+  const label = copy.item.rows.price("bottle", false);
+  await item.getByRole("button", { name: `${EDITING.change} ${label}` }).click();
+  await item.getByRole("textbox", { name: label }).fill("12.5");
+  await item.getByRole("textbox", { name: label }).press("Enter");
+  await expect(item.getByText(copy.item.notSet)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(item).toHaveCount(0);
+
+  await page.getByRole("button", { name: purchasing.draft.title }).click();
+  const draft = page.getByRole("dialog", { name: purchasing.draft.title });
+  await expect(draft.getByLabel(purchasing.draft.supplier)).toHaveValue(LUMINA_ID);
+  await expect(draft.getByText(purchasing.draft.noItems)).toHaveCount(0);
+  await expect(draft.getByText(purchasing.draft.noPrice, { exact: true })).toHaveCount(0);
+});
+
+test("keeps a supplier that lists nothing chosen in New order, and says so", async ({ page }) => {
+  const bare = { ...LUMINA, items: [] };
+  await open(page, { "GET /api/suppliers": json({ ...BOOK, suppliers: [bare] }) });
+  await pageOf(page);
+  await page.getByRole("button", { name: purchasing.draft.title }).click();
+  const draft = page.getByRole("dialog", { name: purchasing.draft.title });
+  await expect(draft.getByText(purchasing.draft.noItems)).toBeVisible();
 });
 
 // The redesign's on-time column, from the scorecard (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
@@ -204,7 +403,7 @@ test("says what share of each supplier's orders came on time and whole", async (
   const scores = {
     suppliers: [
       {
-        supplier_id: "sup-1",
+        supplier_id: LUMINA_ID,
         name: "Lumina Hair Co",
         currency: "USD",
         orders: 2,
