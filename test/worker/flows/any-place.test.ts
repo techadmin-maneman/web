@@ -1,6 +1,6 @@
 // Someone at each place in the flow after a demo (docs/decisions/0440-flows-move-by-events.md) who is merged, changes
 // number, says STOP or is erased as they or staff do it: a merge and a new number leave them where they were, with what
-// is still to come going once, and after a STOP or an erasure nothing does. The demo was on Saturday 19 September 2026.
+// is still to come going once, and after a STOP or an erasure nothing does. The demo is on a Saturday morning.
 // Everyone is made up.
 
 import { env } from "cloudflare:workers";
