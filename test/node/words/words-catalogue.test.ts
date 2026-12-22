@@ -24,6 +24,10 @@ describe("the Words page's lines", () => {
     expect(lines.some((line) => /^\{[a-zA-Z]+\}$/.test(line.text))).toBe(false);
   });
 
+  it("leave out llms.txt's words, which no publish reaches", () => {
+    expect(lines.some((line) => line.key.startsWith("site:pages/llmsWords"))).toBe(false);
+  });
+
   it("leave out the one visit's length, which Settings sets", () => {
     expect(lines.map((line) => line.key)).not.toContain("site:service/visitLength.oneVisit");
     expect(lines.map((line) => line.key)).toContain("site:service/visitLength.consultation");

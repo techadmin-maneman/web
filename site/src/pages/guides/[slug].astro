@@ -9,23 +9,17 @@ import { guides, guidesPage, type Guide } from "../../content/guides.ts";
 import { range } from "../../content/site.ts";
 import TextPage from "../../layouts/TextPage.astro";
 import { isShown } from "../../lib/build.ts";
-import { breadcrumbs, guideArticle } from "../../lib/structured-data.ts";
+import { termsIn } from "../../lib/guide-terms.ts";
+import { breadcrumbs, faqPage, guideArticle } from "../../lib/structured-data.ts";
 import DesignPicture from "../../components/DesignPicture.astro";
 import LinkRows from "../../components/LinkRows.astro";
+import Compare from "../../components/Compare.astro";
+import Disclosure from "../../components/Disclosure.astro";
 
 /** How many of the other guides each guide links. */
 const RELATED = 3;
 /** A guide of this many sections or more opens with a link to each. */
 const CONTENTS_FROM = 4;
-
-/**
- * A paragraph that names a term first, "Single knot: one small knot…", "80%, light: the scalp shows…": the term, up to
- * five words, and the rest. One that opens with The or A is a sentence.
- */
-function termOf(paragraph: string): { term: string; rest: string } | null {
-  const found = /^(?!The |A )([A-Z\d][\w%,-]*(?:\s[\w%.,-]+){0,4}): (.+)$/.exec(paragraph);
-  return found === null ? null : { term: found[1] ?? "", rest: found[2] ?? "" };
-}
 
 /** A section's place on the page, from its heading: "the-base-lace-mono-skin-and-silk". */
 const anchorOf = (heading: string) =>
@@ -60,7 +54,11 @@ const trail = [
   title={guide.title}
   lead={guide.lead}
   publish={guide.publish}
-  structuredData={[guideArticle(guide), breadcrumbs(trail)]}
+  structuredData={[
+    guideArticle(guide),
+    ...(guide.questions === undefined ? [] : [faqPage(guide.questions)]),
+    breadcrumbs(trail),
+  ]}
   ogType="article"
   back={{ href: "/guides", label: guidesPage.title }}
 >
@@ -73,6 +71,18 @@ const trail = [
         widths={[390, 780, 1200]}
       />
     </div>
+  )}
+  {guide.inShort !== undefined && (
+    <aside class="in-short" aria-labelledby="in-short">
+      <h2 id="in-short" class="contents-head">
+        {guidesPage.inShort}
+      </h2>
+      <ul>
+        {guide.inShort.map((line) => (
+          <li>{line}</li>
+        ))}
+      </ul>
+    </aside>
   )}
   {guide.sections.length >= CONTENTS_FROM && (
     <nav class="contents" aria-labelledby="guide-contents">
@@ -93,18 +103,45 @@ const trail = [
   {guide.sections.map((section) => (
     <section>
       <h2 id={anchorOf(section.heading)}>{section.heading}</h2>
-      {section.paragraphs.map((paragraph) => {
-        const term = termOf(paragraph);
-        return term === null ? (
-          <p>{paragraph}</p>
+      {termsIn(section.paragraphs).map((term, index) =>
+        term === null ? (
+          <p>{section.paragraphs[index]}</p>
         ) : (
           <p>
             <strong class="term">{term.term}</strong>: {term.rest}
           </p>
-        );
-      })}
+        ),
+      )}
+      {section.picture !== undefined && (
+        <figure class="figure">
+          <div class="frame picture">
+            <DesignPicture
+              file={section.picture.file}
+              alt={section.picture.alt}
+              sizes="(min-width: 761px) 720px, 100vw"
+              widths={[390, 780, 1200]}
+            />
+          </div>
+          <figcaption class="caption">{section.picture.caption}</figcaption>
+        </figure>
+      )}
+      {section.compare !== undefined && (
+        <div class="compare">
+          <Compare label={guide.title} columns={section.compare.columns} rows={section.compare.rows} ours />
+        </div>
+      )}
     </section>
   ))}
+  {guide.questions !== undefined && (
+    <section class="questions" aria-labelledby="guide-questions">
+      <h2 id="guide-questions">{guidesPage.questions}</h2>
+      {guide.questions.map((item, index) => (
+        <Disclosure summary={item.q} look="question" name="guide-questions" open={index === 0}>
+          <p class="answer">{item.a}</p>
+        </Disclosure>
+      ))}
+    </section>
+  )}
   <a class={buttonLook({ variant: "primary", size: "action", className: "book" })} href="/book">
     {guidesPage.book}
   </a>
@@ -159,6 +196,46 @@ const trail = [
   }
   .to {
     padding-block: var(--sp-8);
+  }
+  .in-short {
+    margin-top: var(--sp-24);
+    padding: var(--sp-16) 0 var(--site-space-6);
+    border-block: var(--hairline) solid var(--site-line);
+  }
+  .in-short .contents-head {
+    margin: 0;
+    font-size: var(--fs-14);
+    line-height: var(--lh-155);
+    color: var(--site-text-muted);
+  }
+  .in-short ul {
+    margin: var(--sp-8) 0 0;
+    padding-left: var(--sp-20);
+  }
+  .in-short li + li {
+    margin-top: var(--sp-4);
+  }
+  .in-short + .contents {
+    border-top: 0;
+  }
+  .figure {
+    margin: var(--sp-24) 0 0;
+  }
+  .figure .picture {
+    margin-top: 0;
+  }
+  .caption {
+    margin-top: var(--sp-8);
+    font-size: var(--fs-14);
+    line-height: var(--lh-155);
+    color: var(--site-text-muted);
+  }
+  .compare {
+    margin-top: var(--sp-24);
+  }
+  .questions .answer {
+    margin: 0;
+    padding-bottom: var(--site-gap-block);
   }
   h2[id] {
     scroll-margin-top: var(--bar-reserve);

@@ -52,6 +52,7 @@
     "packages/web-kit/usage-library.ts",
     "packages/web-kit/usage-recorder.ts",
     "packages/web-kit/web-push.ts",
+    "scripts/build/make-care-card.ts",
     "scripts/dev/seed-local.ts",
     "scripts/fidelity/*.ts",
     "scripts/lib/fidelity.ts",

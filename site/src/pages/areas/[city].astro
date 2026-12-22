@@ -14,7 +14,7 @@ import GuaranteeFounder from "../../components/home/GuaranteeFounder.astro";
 import Hero from "../../components/home/Hero.astro";
 import HowItWorks from "../../components/home/HowItWorks.astro";
 import TryOnTeaser from "../../components/home/TryOnTeaser.astro";
-import { areasPage, cityOtherNames, cityPage, guidesPage } from "../../content/guides.ts";
+import { areasPage, cityOtherNames, cityPage, cityWords, guidesPage } from "../../content/guides.ts";
 import { cityMedia, founderFilm } from "../../content/site.ts";
 import Site from "../../layouts/Site.astro";
 import { isShown } from "../../lib/build.ts";
@@ -36,6 +36,7 @@ const { city } = Astro.props;
 const otherName = cityOtherNames[city];
 const searchCity = otherName === undefined ? city : `${city} (${otherName})`;
 const words = (text: string) => fill(text, { city, searchCity });
+const own = cityWords[city];
 const media = cityMedia[city];
 const trail = [
   { name: guidesPage.home, path: "/" },
@@ -46,8 +47,8 @@ const structuredData = [organization(), localBusiness(), faqPage(), breadcrumbs(
 ---
 
 <Site
-  title={words(cityPage.pageTitle)}
-  description={words(cityPage.description)}
+  title={own?.pageTitle ?? words(cityPage.pageTitle)}
+  description={own?.description ?? words(cityPage.description)}
   structuredData={structuredData}
   sections={["faq"]}
   home
@@ -56,12 +57,12 @@ const structuredData = [organization(), localBusiness(), faqPage(), breadcrumbs(
        so drawn before then they would stand lower, and jump up as the form came in. A browser without the hint draws
        as before. */}
   <link slot="head" rel="expect" href="#hero-sending" blocking="render" />
-  <Hero footage={media?.hero} area={words(cityPage.area)} form />
+  <Hero footage={media?.hero} area={words(cityPage.area)} title={own?.heading} body={own?.body} form />
   {media !== undefined && <Films films={media.films} />}
   <GuaranteeFounder film={isShown(founderFilm) ? founderFilm : undefined} />
   <HowItWorks />
   <TryOnTeaser />
-  <CityAreas city={city} />
+  <CityAreas city={city} about={own?.about} />
   <Faq />
   <Closing />
 </Site>

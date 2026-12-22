@@ -88,6 +88,9 @@ test("the home page describes the business and its FAQ as structured data", asyn
     openingHoursSpecification: [hours],
     contactPoint: { contactType: "customer service", url: "https://wa.me/919034572990", hoursAvailable: hours },
   });
+  // Our Google Business Profile, by the number its review link carries (src/config/reviews.ts).
+  const profile = "https://www.google.com/maps?cid=8557889806003376392";
+  expect(business).toMatchObject({ hasMap: profile, sameAs: [profile] });
   // The site gives no prices (ADR 0103).
   expect(business).not.toHaveProperty("priceRange");
   const faq = data.find((item) => item["@type"] === "FAQPage") as { mainEntity: { name: string }[] } | undefined;

@@ -20,6 +20,8 @@ import { ANALYTICS_IDS } from "./src/lib/analytics-ids.ts";
 import { areasPage, guides } from "./src/content/guides.ts";
 import { business } from "./src/content/site/contact.ts";
 import { shownIn, siteEnvironment } from "./src/lib/environment.ts";
+import { llmsText } from "./src/lib/llms.ts";
+import { pageDates } from "./src/lib/page-dates.ts";
 import { assertPublishable } from "./src/lib/publish-gate.ts";
 import { publishedWordsPlugin, readPublishedWords } from "./src/lib/published-words.ts";
 import { CONTENT_FILES, contentProblems } from "../scripts/lib/content-gate.ts";
@@ -148,7 +150,11 @@ export default defineConfig({
           await writeFile(new URL("robots.txt", dir), robotsFile(indexed));
           await mkdir(new URL(".well-known/", dir), { recursive: true });
           await writeFile(new URL(".well-known/security.txt", dir), securityTxt(new Date()));
-          await writeFile(new URL("sitemap.xml", dir), sitemapFile(paths.sort()));
+          await writeFile(
+            new URL("sitemap.xml", dir),
+            sitemapFile(paths.sort(), pageDates(environment, servedCities())),
+          );
+          await writeFile(new URL("llms.txt", dir), llmsText(environment));
           if (environment === "production") await removeUnreferencedAssets(dir);
         },
       },
