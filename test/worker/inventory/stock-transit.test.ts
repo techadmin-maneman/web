@@ -3,12 +3,14 @@
 //
 // What these hold: stock sent to a stockroom leaves its place at once and arrives when received, of the same lots, in
 // full or short; one sent back returns where it left; a transfer is settled once, however many settle it at once; a
-// kit is handed stock at once, as before; and receiving keeps to the caller's cities at the place it went to.
+// kit is handed stock at once, as before; receiving keeps to the caller's cities at the place it went to; and a city's
+// staff are told the name of a place out of their reach that one comes from.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, request } from "../helpers.ts";
 import { IMRAN, working, type Working } from "../job-fixtures.ts";
+import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 let job: Working;
 let room: string;
@@ -104,6 +106,19 @@ describe("a transfer to a stockroom", () => {
     expect(codes.sort()).toEqual(["ok", "transfer_settled"]);
     const total = ((await heldAt("central"))?.quantity ?? 0) + ((await heldAt(room))?.quantity ?? 0);
     expect(total).toBe(500);
+  });
+
+  it("names the warehouse it left to a city's staff, who have no column for it", async () => {
+    await send(200, "central", room);
+    await listStaff("head@maneman.in", ["supply_chain:view:city:Gurgaon"]);
+    await enforce();
+    const answer = await request(opsAs(person("head@maneman.in")), "/api/stock");
+    const theirs = await answer.json<Book & Record<"places" | "other_places", { id: string }[]>>();
+    expect(theirs.in_transit).toMatchObject([{ from: "central", to: room }]);
+    expect(theirs.places.map((place) => place.id)).not.toContain("central");
+    expect(theirs.other_places).toEqual([
+      expect.objectContaining({ id: "central", kind: "warehouse", delivery_address: null }),
+    ]);
   });
 
   it("hands stock to a kit at once, as before", async () => {

@@ -118,6 +118,18 @@ export const MONEY_ALERT_WORDS = {
     `Settle payment ${a.payment} in Books by hand: it was refunded in part, so the sync sets the ${rupees(a.left)} ` +
     `left against no invoice. Set it against its invoice, refund it, or keep it as the client's credit. ` +
     `Books payment ${a.books}.`,
+  /** A payment the sync cannot record: it has no client of ours, or an erased one, so no customer in Books. */
+  books_no_client: (a: {
+    readonly payment: string;
+    readonly reference: string;
+    readonly amount: number;
+    readonly refunded: number;
+    readonly erased: boolean;
+  }) =>
+    `Record payment ${a.reference} of ${rupees(a.amount)} in Books by hand: ` +
+    `${a.erased ? "its client was erased" : "it has no client"}, so the sync has no customer to record it under. ` +
+    (a.refunded === 0 ? "" : `${rupees(a.refunded)} of it was refunded. `) +
+    `Payment ${a.payment}.`,
 
   // The fit paid for before it starts (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
   fit_unpaid: (a: { readonly visit: string; readonly product: string; readonly minutes: number }) =>

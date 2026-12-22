@@ -8,7 +8,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { unread, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useRowPanel } from "@maneman/ui/useRowPanel";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -40,6 +40,28 @@ function listedIn(claims: Loaded<SupplierClaims>): number {
   return read === null ? 0 : read.claims.length + read.returns.length;
 }
 
+/** An order a link names that the list, cut short, leaves out: read by itself, and again after each step. */
+function OlderOrder(props: { id: string; panelId: string; onChanged: (orders: Orders, words: string) => void }) {
+  const { id } = props;
+  const [loaded, retry, , reread] = useLoad(useCallback(() => purchasingApi.orders({ id }), [id]));
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  const [order] = loaded.value.orders;
+  if (order === undefined) return null;
+  return (
+    <OrderPanel
+      id={props.panelId}
+      orders={loaded.value}
+      order={order}
+      onChanged={async (next, words) => {
+        await reread();
+        props.onChanged(next, words);
+      }}
+      onRead={reread}
+    />
+  );
+}
+
 /** The row kind an order's link names: "#order-<id>". */
 const ORDER_ROW = "order-";
 
@@ -65,6 +87,15 @@ function Views(props: {
   );
 }
 
+/** Opens the order a link names (a paid custom order's task, say: rowPath("/purchasing", "order", id)) once loaded. */
+function useOrderAsked(loaded: boolean, open: (id: string) => void): void {
+  const target = useTargetRow(loaded);
+  useEffect(() => {
+    if (!loaded || !target?.startsWith(ORDER_ROW)) return;
+    open(target.slice(ORDER_ROW.length));
+  }, [loaded, target, open]);
+}
+
 export function PurchasingScreen() {
   const [loaded, retry, setOrders] = useLoad(loadOrders);
   const { open, setOpen, panelId, opener } = useRowPanel();
@@ -84,13 +115,7 @@ export function PurchasingScreen() {
     say(words);
   };
   const opened = current?.orders.find((each) => each.id === open) ?? null;
-  // A link to one order (a paid custom order's task, say: rowPath("/purchasing", "order", id)) opens it once loaded.
-  const loadedOrders = current !== null;
-  const target = useTargetRow(loadedOrders);
-  useEffect(() => {
-    if (!loadedOrders || !target?.startsWith(ORDER_ROW)) return;
-    setOpen(target.slice(ORDER_ROW.length));
-  }, [loadedOrders, target, setOpen]);
+  useOrderAsked(current !== null, setOpen);
   return (
     <>
       {loaded.state === "loading" && <PanelLoading />}
@@ -114,9 +139,18 @@ export function PurchasingScreen() {
               id={panelId}
               orders={current}
               order={opened}
-              onChanged={changed}
-              onRead={setOrders}
+              onChanged={(next, words) => {
+                changed(next, words);
+                return Promise.resolve();
+              }}
+              onRead={(next) => {
+                setOrders(next);
+                return Promise.resolve();
+              }}
             />
+          )}
+          {view === "orders" && opened === null && open !== null && current.more && (
+            <OlderOrder key={open} id={open} panelId={panelId} onChanged={changed} />
           )}
           {access.mayCall("POST /api/purchase-orders") && (
             <PageActions>

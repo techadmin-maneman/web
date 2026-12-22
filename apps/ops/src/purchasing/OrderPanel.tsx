@@ -21,6 +21,7 @@ import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useAccess, whoami } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { lineName, totalWords } from "./order-words.ts";
 import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
@@ -220,6 +221,19 @@ function LinesTable({ orders, order }: { orders: Orders; order: Order }) {
   );
 }
 
+/** The custom order it is for, leading to its client for one who may see them. */
+function CustomFor({ custom }: { custom: NonNullable<Order["custom_order"]> }) {
+  const words = copy.customFor(custom.number, custom.person_name);
+  if (custom.person_id === null) return <Note>{words}</Note>;
+  return (
+    <Note>
+      <OpsLink className={textLinkLook({ compact: true })} to={clientPath(custom.person_id, "pieces")}>
+        {words}
+      </OpsLink>
+    </Note>
+  );
+}
+
 /** Where the order stands, over its lines, and the custom order it is for where there is one. */
 function Standing({ order }: { order: Order }) {
   return (
@@ -230,13 +244,7 @@ function Standing({ order }: { order: Order }) {
         {order.expected_on !== null && ` · ${copy.order.expected(plainDate(order.expected_on))}`}
         {order.cancel_reason !== null && ` · ${copy.order.cancelledWhy(order.cancel_reason)}`}
       </Note>
-      {order.custom_order !== null && (
-        <Note>
-          <OpsLink className={textLinkLook({ compact: true })} to={clientPath(order.custom_order.person_id, "pieces")}>
-            {copy.customFor(order.custom_order.number, order.custom_order.person_name)}
-          </OpsLink>
-        </Note>
-      )}
+      {order.custom_order !== null && <CustomFor custom={order.custom_order} />}
     </>
   );
 }
@@ -247,17 +255,15 @@ const actsAt = (orders: Orders, order: Order): boolean =>
 
 /**
  * Where the order is delivered and received, changed where it reads until something of it arrives: while drafted by
- * whoever may draft, once approved only by whoever may approve, and only by one who acts where it is delivered. One
- * carrying a client's custom order stays at the warehouse.
+ * whoever may draft, once approved only by whoever may approve, and only by one who acts where it is delivered.
  */
-function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Orders) => void }) {
+function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Orders) => Promise<void> }) {
   const { order, orders } = props;
   const access = useAccess();
   const drafted = order.state === "drafted";
   const open = drafted || order.state === "approved" || order.state === "sent";
   const mayChange =
     open &&
-    order.custom_order === null &&
     access.mayCall("POST /api/purchase-orders/{id}/place") &&
     actsAt(orders, order) &&
     (drafted || access.mayCall("POST /api/purchase-orders/{id}/approve"));
@@ -281,13 +287,21 @@ function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Ord
             const named = places.find((each) => each.id === chosen)?.name ?? "";
             return errorText({ ...errors, delivery_place_id: copy.draft.noAddress(named) }, answer);
           }
-          props.onRead(answer.body);
+          await props.onRead(answer.body);
           return null;
         }}
       />
     </div>
   );
 }
+
+const titleOf = (orders: Orders, order: Order): string => {
+  const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
+  return `${copy.number(order.number)} · ${supplier}`;
+};
+
+/** The order's own heading, by its id. */
+const HEADING = "order-panel";
 
 export function OrderPanel({
   id,
@@ -299,21 +313,26 @@ export function OrderPanel({
   id: string;
   orders: Orders;
   order: Order;
-  onChanged: (orders: Orders, said: string) => void;
-  onRead: (orders: Orders) => void;
+  /** Each done once the panel shows the order as it now stands. */
+  onChanged: (orders: Orders, said: string) => Promise<void>;
+  onRead: (orders: Orders) => Promise<void>;
 }) {
   const [printing, setPrinting] = useState(false);
   const [receiving, setReceiving] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
+  // A step taken goes with its button: the keyboard goes on to the order's own heading.
+  const changed = async (next: Orders, said: string) => {
+    await onChanged(next, said);
+    goOnFrom(() => document.getElementById(HEADING));
+  };
   const answered = (answer: Answer, said: string) => {
     if (answer.ok) {
       setFailure(null);
-      onChanged(answer.body, said);
+      void changed(answer.body, said);
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
-    <Panel id={id} opened titleId="order-panel" title={`${copy.number(order.number)} · ${supplier}`}>
+    <Panel id={id} opened titleId={HEADING} title={titleOf(orders, order)}>
       <Standing order={order} />
       <DeliveredTo order={order} orders={orders} onRead={onRead} />
       <LinesTable orders={orders} order={order} />
@@ -325,7 +344,7 @@ export function OrderPanel({
           <ReceiveButtons
             order={order}
             reached={actsAt(orders, order)}
-            onChanged={onChanged}
+            onAnswer={answered}
             onReceive={() => {
               setReceiving(true);
             }}
@@ -347,7 +366,7 @@ export function OrderPanel({
         orders={orders}
         order={order}
         receiving={receiving}
-        onChanged={onChanged}
+        onChanged={(next, said) => void changed(next, said)}
         onRead={onRead}
         onDone={() => {
           setReceiving(false);

@@ -1,7 +1,7 @@
 // Custom orders, on the client's page in the console (docs/decisions/0174-custom-orders.md).
 //
 // Within the reader's places, as the client's page is: reading with Customer care VIEW, refunding with MANAGE, the rest
-// with ACT. Each write answers the client's whole list. Recording a payment or a refund made outside Razorpay is
+// with ACT; a free order whose purchase order is approved is cancelled with Supply chain MANAGE. Each write answers the client's whole list. Recording a payment or a refund made outside Razorpay is
 // ./custom-orders.record.ts.
 
 import { opsRoute } from "../../http/session-routes.ts";
@@ -23,7 +23,8 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { clientInReach } from "../../http/staff-access.ts";
+import { clientInReach, permits, wouldPermit } from "../../http/staff-access.ts";
+import { need } from "../../policy/route-need.ts";
 import { MAX_NOTE } from "../../config/consumables.ts";
 import { written } from "../../http/audit.ts";
 import { paymentsTab } from "../../domain/platform/alerts.ts";
@@ -165,7 +166,7 @@ const stepRoute = (step: "send-link" | "cancel", summary: string) =>
     },
   });
 
-const orderOut = (order: CustomOrder) => ({
+const orderOut = (order: CustomOrder, managesSupply: boolean) => ({
   id: order.id,
   number: order.number,
   product: order.product,
@@ -191,20 +192,24 @@ const orderOut = (order: CustomOrder) => ({
   piece_at: order.pieceAt,
   refund_reason: order.refundReason,
   raised_at: order.raisedAt,
-  may_cancel: order.mayCancel,
+  may_cancel: order.cancelledBy === "care" || (order.cancelledBy === "supply_manager" && managesSupply),
 });
 
+/** What cancelling an approved purchase order asks, as POST /api/purchase-orders/{id}/cancel asks. */
+const CANCELS_APPROVED = need("supply_chain", "manage");
+
 export async function ordersAnswer(c: Context<AppEnv>, personId: string) {
-  const [orders, suppliers, profileReady, firstFitPaidAt] = await Promise.all([
+  const [orders, suppliers, profileReady, firstFitPaidAt, managesSupply] = await Promise.all([
     customOrdersOf(c.env.DB, personId),
     c.env.DB.prepare(
       "SELECT id, name, currency FROM suppliers WHERE retired_at IS NULL ORDER BY name COLLATE NOCASE",
     ).all<{ id: string; name: string; currency: string }>(),
     specReady(c.env.DB, personId),
     paidFirstFit(c.env.DB, personId),
+    wouldPermit(c, CANCELS_APPROVED),
   ]);
   return {
-    orders: orders.map(orderOut),
+    orders: orders.map((order) => orderOut(order, managesSupply)),
     suppliers: suppliers.results,
     profile_ready: profileReady,
     first_fit_paid_at: firstFitPaidAt,
@@ -331,12 +336,16 @@ export function registerOpsCustomOrders(app: App): void {
   app.openapi(
     stepRoute(
       "cancel",
-      "A custom order not yet paid cancelled with its link, or a free one with its draft purchase order",
+      "A custom order not yet paid cancelled with its link, or a free one with its purchase order: a draft, or one approved, by Supply chain MANAGE",
     ),
     async (c) => {
       const order = await reachedOrder(c, c.req.valid("param").id);
       if (order === null) return refuse(c, "not_found");
-      if (!(await cancelCustomOrder(c.env.DB, order.id, written(c)))) return refuse(c, "order_state");
+      if (order.cancelledBy === "supply_manager" && !(await permits(c, CANCELS_APPROVED))) {
+        return refuse(c, "not_permitted");
+      }
+      const by = (await wouldPermit(c, CANCELS_APPROVED)) ? "supply_manager" : "care";
+      if (!(await cancelCustomOrder(c.env.DB, order.id, by, written(c)))) return refuse(c, "order_state");
       const linkId = await c.env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
         .bind(order.id)
         .first<string | null>("razorpay_link_id");

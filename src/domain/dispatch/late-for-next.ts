@@ -1,6 +1,7 @@
 // A visit whose technician added an add-on on the day that may run into their next visit (docs/decisions/0431-add-ons.md):
 // the add-on is still added, and ops hear of it on Tasks, the task naming the next visit, its client and its time, so
-// they can tell that client. It goes once the visit under way closes, the add-on is taken off, or the next visit begins.
+// they can tell that client. It goes once the visit under way closes, the add-on is taken off, the next visit begins, or
+// a call with that client is logged as dealing with it.
 
 import { statusIn, VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
@@ -33,6 +34,8 @@ export const LATE_FOR_NEXT_VISIT = `SELECT 'late_for_next_visit' AS "group", n.i
     LEFT JOIN technicians t ON t.id = a.technician_id
    WHERE d.late = 1 AND d.removed_at IS NULL AND d.added_from = 'visit' AND a.window_start >= ?1
      AND ${VISIT_UNDER_WAY}
+     AND NOT EXISTS (SELECT 1 FROM task_closures k
+       WHERE k.task_group = 'late_for_next_visit' AND k.subject_id = n.id AND k.closed_at >= d.added_at)
    GROUP BY n.id`;
 
 /**

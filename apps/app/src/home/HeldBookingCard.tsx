@@ -7,7 +7,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { rupees } from "@maneman/web-kit/money";
-import { api, type HeldBooking } from "../api.ts";
+import { api, type HeldBooking, type Me } from "../api.ts";
 import { home, VISIT_TYPES } from "../content.ts";
 import styles from "./home.module.css";
 
@@ -26,12 +26,20 @@ function untilOf(held: HeldBooking): string {
   return day === held.date ? copy.thatDay(clock) : `${shortDate(day)} at ${clock}`;
 }
 
+/** Whether the prompt offers a first fit while one is held, which its own line asks them to pay for instead. */
+export const offersHeldFit = ({ prompt, first_fit_held: held }: Me): boolean =>
+  held && prompt?.kind === "next_visit" && prompt.type === "first_fit";
+
 export function HeldBookingCard() {
   const [loaded] = useLoad(api.heldBookings);
-  if (loaded.state !== "loaded") return null;
+  return loaded.state === "loaded" ? <HeldLines held={loaded.value.held} /> : null;
+}
+
+/** Each held booking's line and the link to pay it, which Visits shows too while a first fit is held. */
+export function HeldLines({ held: bookings }: { held: readonly HeldBooking[] }) {
   return (
     <>
-      {loaded.value.held.map((held) => (
+      {bookings.map((held) => (
         <div className={styles.prompt} key={held.pay_url}>
           <p className={styles.promptLine}>
             {copy.line(VISIT_TYPES[held.type].toLowerCase(), whenOf(held), untilOf(held))}

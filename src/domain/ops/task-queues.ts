@@ -187,6 +187,8 @@ export const QUEUES: readonly Queue[] = [
     JOIN people pe ON pe.id = p.person_id
    WHERE r.closed_at IS NULL AND p.replacement_booked = 0 AND p.replaced_at IS NULL AND p.deleted_at IS NULL
      AND pe.erased_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM task_closures c
+       WHERE c.task_group = 'recall_call' AND c.subject_id = pe.id AND c.closed_at >= r.raised_at)
    GROUP BY pe.id`,
   },
   // A fit booked ahead whose hair system its city does not hold, found each hour (../inventory/stock-risks.ts).

@@ -8,7 +8,7 @@ import { openTechnicianSession } from "../../../src/domain/dispatch/technicians.
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { aPerson } from "../fixtures/index.ts";
-import { NOW, request } from "../helpers.ts";
+import { NOW, request, slowBoards } from "../helpers.ts";
 import {
   AS_THE_BOARD_SHOWS_IT,
   AT_THE_DOOR,
@@ -221,6 +221,21 @@ describe("a visit not begun, as the check-in takes it off the board", () => {
       },
     ]);
     expect(exits.results.filter((exit) => exit.person_id !== PERSON)).toEqual([]);
+  });
+
+  const checkInOn = (db: D1Database) =>
+    postAt(minutesAfterStart(90), `/api/tech/jobs/${TODAY_JOB}/checkin`, AT_THE_DOOR, uuidv7At(88), {}, { DB: db });
+  const wentAs = async () =>
+    (await env.DB.prepare("SELECT how FROM task_exits WHERE task_group = 'visit_not_begun'").all()).results;
+
+  it("has its exit written before a check-in whose arrival message fails is answered", async () => {
+    expect((await checkInOn(slowBoards(env.DB, "'arrival_notice', 'appointment'"))).status).toBe(500);
+    expect(await wentAs()).toEqual([{ how: "other" }]);
+  });
+
+  it("goes the same where the board's times could not be read ahead", async () => {
+    expect(await (await checkInOn(slowBoards(env.DB, "MIN(days) AS least"))).json()).toMatchObject({ passed: true });
+    expect(await wentAs()).toEqual([{ how: "other" }]);
   });
 });
 

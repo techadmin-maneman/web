@@ -1,5 +1,5 @@
 // Operations · Purchasing (docs/decisions/0166-purchase-orders.md): orders listed with their state and total, each
-// opened to approve, mark sent, cancel with why, or print; and a new order drafted from a supplier's list.
+// opened to approve, mark sent or print; and a new order drafted from a supplier's list.
 
 import type { Page } from "@playwright/test";
 import { firstShown } from "../../packages/ui/words.ts";
@@ -133,6 +133,60 @@ test("names the client a custom order's purchase order is for, and opens it from
   const named = page.getByRole("link", { name: copy.customFor(42, "Neha Kapoor") });
   await expect(named).toHaveAttribute("href", "/clients/22000000-0000-4000-8000-000000000001/pieces");
   await expect(page.getByRole("heading", { name: /PO-0008/ })).toBeVisible();
+});
+
+test("opens an order its link names past the list's end, and closes it short", async ({ page }) => {
+  const old = { ...ORDER, id: "po-0", number: 3, state: "part_received" as const };
+  const closing = changedBy(
+    { ...BOOK, orders: [old] },
+    { ...BOOK, orders: [{ ...old, state: "closed" as const }] },
+    json({ ...BOOK, more: true }),
+  );
+  let tries = 0;
+  await answer(page, {
+    "GET /api/purchase-orders": (route) => {
+      const asked = new URL(route.request().url()).searchParams.get("id");
+      return asked === "po-0" ? closing.read(route) : json({ ...BOOK, more: true })(route);
+    },
+    "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
+    "GET /api/supplier-scorecard": json({ suppliers: [] }),
+    "POST /api/purchase-orders/{id}/close": (route) => {
+      tries += 1;
+      return tries === 1 ? fails(403, "not_permitted")(route) : closing.write(route);
+    },
+  });
+  // Drawn some frames after the answer, as on a slow computer: the keyboard waits for the button to go.
+  await page.addInitScript(() => {
+    const post = Reflect.get(MessagePort.prototype, "postMessage") as (this: MessagePort, message: unknown) => void;
+    MessagePort.prototype.postMessage = function late(this: MessagePort, message: unknown) {
+      setTimeout(() => {
+        post.call(this, message);
+      }, 60);
+    };
+  });
+  await page.goto("/purchasing#order-po-0");
+  const panel = page.getByRole("region", { name: "PO-0003 · Kesh Supplies" });
+  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+  const close = panel.getByRole("button", { name: copy.receive.close });
+  await close.click();
+  await expect(panel.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  await close.click();
+  await expect(page.getByText(copy.receive.closed, { exact: true })).toBeVisible();
+  await expect(panel).toContainText(copy.states.closed);
+  await expect(close).toHaveCount(0);
+  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
+});
+
+test("names no client of a custom order to one who may not see them, and still offers its delivery place", async ({
+  page,
+}) => {
+  const unseen = { id: "co-1", number: 42, person_id: null, person_name: null };
+  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [{ ...ORDER, custom_order: unseen }] }) });
+  await page.getByRole("button", { name: copy.open("PO-0007") }).click();
+  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  await expect(panel.getByText(copy.customFor(42, null), { exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: copy.customFor(42, null) })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: new RegExp(copy.draft.deliveredTo) })).toBeVisible();
 });
 
 test("lists each order, opens one, and approves it, awaiting a second approver", async ({ page }) => {
@@ -351,6 +405,8 @@ function hairOrder(checks: readonly string[]) {
     gst_percent: 5,
     received: 0,
     hair_system: true,
+    their_code: null,
+    pack_size: 1,
   };
   return {
     ...BOOK,

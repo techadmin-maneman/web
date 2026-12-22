@@ -5,4 +5,4 @@ export { SupplierClaimsTable } from "./SupplierClaimsTable.tsx";
 export { DraftOrder } from "./DraftOrder.tsx";
 export { isLate, isOpen } from "./open-orders.ts";
 export { OrdersTable } from "./OrdersTable.tsx";
-export type { Orders } from "./types.ts";
+export type { Orders, SupplierClaims } from "./types.ts";

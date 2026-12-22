@@ -210,6 +210,13 @@ describe("a fit booked", () => {
     expect(told).toEqual([expect.stringContaining("none is in Gurgaon or on its way; no supplier sells it.")]);
   });
 
+  it("says no lead time is set where one sells it at a price but gives none: an order can name it", async () => {
+    await supplied(3);
+    await env.DB.prepare("UPDATE supplier_items SET lead_time_days = NULL").run();
+    await tellOfStockGap(env.DB, fit("2026-10-30"), { alertOnce, now: NOW });
+    expect(told).toEqual([expect.stringContaining("none is in Gurgaon or on its way; no lead time set.")]);
+  });
+
   it("says nothing where a supplier delivers before the visit, or a piece is in the city's stockroom", async () => {
     await supplied(3);
     await tellOfStockGap(env.DB, fit("2026-10-05"), { alertOnce, now: NOW });

@@ -17,6 +17,7 @@ import {
   purchaseOrder,
   purchaseOrders,
   type CustomOrderOf,
+  type Only,
   type PurchaseOrder,
 } from "../../domain/purchasing/purchase-orders.ts";
 import {
@@ -27,10 +28,11 @@ import {
   type StockPlace,
 } from "../../domain/inventory/stock-places.ts";
 import { permits, reachOf } from "../../http/staff-access.ts";
+import { CLIENT_SEEN } from "../../policy/console-routes.ts";
 import { need } from "../../policy/route-need.ts";
 import { receiptsOf } from "../../domain/purchasing/receipts.ts";
 import { allSuppliers, type Supplier } from "../../domain/purchasing/suppliers.ts";
-import { poLetterhead, setPoLetterhead } from "../../domain/purchasing/letterhead.ts";
+import { poLetterhead, setPoLetterhead, type Letterhead } from "../../domain/purchasing/letterhead.ts";
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -43,13 +45,12 @@ import { PlaceId } from "../schemas/stock.ts";
 import { ORDERS } from "./purchasing.schemas.ts";
 
 export const orderPath = { params: z.object({ id: z.string().min(1).max(64) }) };
-/** One supplier's orders or claims alone, as their page lists them. */
-export const SupplierAsked = z
-  .string()
-  .min(1)
-  .max(64)
-  .optional()
-  .openapi({ description: "One supplier's alone, by its id; every supplier's, left out." });
+const Asked = z.string().min(1).max(64).optional();
+/** Orders or claims narrowed to one supplier's, as their page lists them, or to the one a link names. */
+export const OnlyAsked = z.object({
+  supplier: Asked.openapi({ description: "One supplier's alone, by its id; every supplier's, left out." }),
+  id: Asked.openapi({ description: "One alone, by its id, however long ago it was settled." }),
+});
 const ACCESS = errorResponse("access_required");
 const MISSING = errorResponse("not_found: no such order");
 const STATE = errorResponse(
@@ -60,7 +61,7 @@ const listRoute = opsRoute({
   method: "get",
   path: "/api/purchase-orders",
   summary: "Open orders and the latest settled, with the suppliers to order from",
-  request: { query: z.object({ supplier: SupplierAsked }) },
+  request: { query: OnlyAsked },
   responses: { 200: ORDERS, 403: ACCESS },
 });
 
@@ -74,7 +75,6 @@ const supplierJson = (supplier: Supplier) => ({
     supplier.retiredAt === null
       ? supplier.items.map((item) => ({
           consumable_code: item.code,
-          their_code: item.theirCode,
           unit_price: item.unitPrice,
           gst_percent: chargesGst(supplier) ? item.gstPercent : 0,
           pack_size: item.packSize,
@@ -243,6 +243,15 @@ const placeJson = (place: StockPlace) => ({
   delivery_address: place.deliveryAddress,
 });
 
+/** Whose the prints are, and where they ask for the goods, as the API names it. */
+const letterheadJson = (letterhead: Letterhead) => ({
+  legal_name: letterhead.legalName,
+  registered_office: letterhead.registeredOffice,
+  cin: letterhead.cin,
+  gstin: letterhead.gstin,
+  deliver_to: letterhead.deliverTo,
+});
+
 /** The places the caller's supply-chain View reaches; null for every place. */
 const viewedPlaces = async (c: Context<AppEnv>) =>
   placesWithin(c.env.DB, await reachOf(c, { level: "view", area: "supply_chain" }));
@@ -257,13 +266,20 @@ function costsShown<Item extends { readonly code: string; readonly sku_cost: num
   return items.filter((each) => ordered.has(each.code)).map((each) => ({ ...each, sku_cost: null }));
 }
 
-export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null = null) {
-  const [within, actsAt] = await Promise.all([
+/** What the print says of a line beside its price: the supplier's own code for the item, and how many SKUs its pack holds. */
+function printedAs(suppliers: readonly Supplier[], supplierId: string, code: string) {
+  const item = suppliers.find((each) => each.id === supplierId)?.items.find((each) => each.code === code);
+  return { their_code: item?.theirCode ?? null, pack_size: item?.packSize ?? null };
+}
+
+export async function ordersAnswer(c: Context<AppEnv>, only: Only = {}) {
+  const [within, clients, actsAt] = await Promise.all([
     viewedPlaces(c),
+    reachOf(c, CLIENT_SEEN),
     reachOf(c, { level: "act", area: "supply_chain" }).then((reached) => placesWithin(c.env.DB, reached)),
   ]);
   const [{ orders, more }, suppliers, consumables, inputs, letterhead, places] = await Promise.all([
-    purchaseOrders(c.env.DB, within, supplierId),
+    purchaseOrders(c.env.DB, within, clients, only),
     allSuppliers(c.env.DB),
     c.env.DB.prepare(
       `SELECT code, name, unit, COALESCE(sku, unit) AS sku, sku_size,
@@ -303,6 +319,7 @@ export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null
         gst_percent: line.gstPercent,
         received: line.received,
         hair_system: line.hairSystem,
+        ...printedAs(suppliers, order.supplierId, line.code),
       })),
       drafted_by: order.draftedBy,
       drafted_at: order.draftedAt,
@@ -326,16 +343,7 @@ export async function ordersAnswer(c: Context<AppEnv>, supplierId: string | null
     acts_at: actsAt === null ? null : [...actsAt],
     second_approval_above_rupees: above,
     receipt_checks: await checkedPoints(c.env.DB),
-    letterhead:
-      letterhead === null
-        ? null
-        : {
-            legal_name: letterhead.legalName,
-            registered_office: letterhead.registeredOffice,
-            cin: letterhead.cin,
-            gstin: letterhead.gstin,
-            deliver_to: letterhead.deliverTo,
-          },
+    letterhead: letterhead === null ? null : letterheadJson(letterhead),
   };
 }
 
@@ -347,7 +355,10 @@ export async function after(c: Context<AppEnv>, changed: Awaited<ReturnType<type
 }
 
 export function registerOpsPurchasing(app: App): void {
-  app.openapi(listRoute, async (c) => c.json(await ordersAnswer(c, c.req.valid("query").supplier ?? null), 200));
+  app.openapi(listRoute, async (c) => {
+    const { supplier, id } = c.req.valid("query");
+    return c.json(await ordersAnswer(c, { supplierId: supplier, id }), 200);
+  });
 
   app.openapi(letterheadRoute, async (c) => {
     const body = c.req.valid("json");
@@ -391,6 +402,7 @@ export function registerOpsPurchasing(app: App): void {
     const order = await purchaseOrder(c.env.DB, id);
     if (order === null) return refuse(c, "not_found");
     // Once approved, only one who may approve it moves it; the write holds to the state this was asked in.
+    if (!["drafted", "approved", "sent"].includes(order.state)) return refuse(c, "order_state");
     const afterApproval = order.state !== "drafted";
     if (afterApproval && !(await permits(c, need("supply_chain", "manage")))) return refuse(c, "not_permitted");
     const move = { id, placeId: c.req.valid("json").delivery_place_id, afterApproval };

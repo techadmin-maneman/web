@@ -48,6 +48,7 @@ export async function paymentsToRecord(pass: Pass): Promise<PaymentToRecord[]> {
          LEFT JOIN appointments a ON a.id = p.appointment_id
          LEFT JOIN slot_holds h ON h.razorpay_order_id = p.razorpay_order_id
        WHERE p.books_payment_id IS NULL AND p.captured_at IS NOT NULL AND pe.books_customer_id IS NOT NULL
+         AND p.books_settled_at IS NULL
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )
@@ -103,7 +104,51 @@ export async function recordPayment(pass: Pass, payment: PaymentToRecord): Promi
     return false;
   }
   await closeFailures(pass, failed);
+  await deps.resolveAlert(noClientKey(payment.id));
   return true;
+}
+
+const noClientKey = (paymentId: string): string => `books_no_client:${paymentId}`;
+
+interface PaymentWithNoClient {
+  id: string;
+  reference: string | null;
+  razorpay_payment_id: string;
+  amount: number;
+  refunded_amount: number;
+  erased: number;
+}
+
+/**
+ * Finance told once of each payment no customer in Books will ever be made for, to record by hand: one with no client
+ * of ours, or one erased before a customer was made.
+ */
+export async function tellPaymentsWithNoClient(pass: Pass): Promise<void> {
+  const { results } = await pass.db
+    .prepare(
+      `SELECT p.id, p.reference, p.razorpay_payment_id, p.amount, p.refunded_amount, pe.id IS NOT NULL AS erased
+       FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
+       WHERE p.books_payment_id IS NULL AND p.captured_at IS NOT NULL AND p.books_settled_at IS NULL
+         AND (pe.id IS NULL OR pe.erased_at IS NOT NULL)
+         AND COALESCE(p.books_customer_id, pe.books_customer_id) IS NULL
+         AND NOT EXISTS (SELECT 1 FROM alerts a WHERE a.key = 'books_no_client:' || p.id AND a.resolved_at IS NULL)
+       ORDER BY p.captured_at LIMIT ?1`,
+    )
+    .bind(PER_PASS)
+    .all<PaymentWithNoClient>();
+  for (const payment of results) {
+    await pass.deps.alertOnce({
+      key: noClientKey(payment.id),
+      message: ALERT_WORDS.books_no_client({
+        payment: payment.id,
+        reference: payment.reference ?? payment.razorpay_payment_id,
+        amount: payment.amount,
+        refunded: payment.refunded_amount,
+        erased: payment.erased === 1,
+      }),
+      link: "/ledger",
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -317,18 +362,20 @@ export async function recordRefund(pass: Pass, refund: RefundToRecord): Promise<
 
 /**
  * Its payment, refunded in part with none of it kept as a charge, is one the sync never sets against an invoice: ops
- * settle it in Books, told as each refund of it reaches Books.
+ * settle it in Books, told as each refund of it reaches Books, so one settled before waits on them again.
  */
 async function tellSettleByHand(pass: Pass, refund: RefundToRecord): Promise<void> {
   const payment = await pass.db
     .prepare(
       `SELECT p.id, p.person_id, p.books_payment_id, p.amount - p.refunded_amount AS left
        FROM refunds r JOIN payments p ON p.id = r.payment_id
-       WHERE r.id = ?1 AND p.books_applied_at IS NULL AND ${refundedInPartWithNothingKept}`,
+       WHERE r.id = ?1 AND (p.books_applied_at IS NULL OR p.books_unapplied_at IS NOT NULL)
+         AND ${refundedInPartWithNothingKept}`,
     )
     .bind(refund.id)
     .first<{ id: string; person_id: string; books_payment_id: string; left: number }>();
   if (payment === null) return;
+  await pass.db.prepare("UPDATE payments SET books_settled_at = NULL WHERE id = ?1").bind(payment.id).run();
   await pass.deps.alertOnce({
     key: `books_unapplied:${payment.id}`,
     message: ALERT_WORDS.books_by_hand({ payment: payment.id, left: payment.left, books: payment.books_payment_id }),

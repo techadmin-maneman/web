@@ -3239,6 +3239,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients/{id}/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a call with a client: what came of it, a note, and the call tasks it dealt with */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClientCall"];
+                };
+            };
+            responses: {
+                /** @description Logged, and its tasks closed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: fields names tasks where the call did not reach them */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required, or not_permitted: a task of a department the caller may not act in */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such client, a lead, or one elsewhere */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clients/{id}/referral": {
         parameters: {
             query?: never;
@@ -6442,7 +6536,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A custom order not yet paid cancelled with its link, or a free one with its draft purchase order */
+        /** A custom order not yet paid cancelled with its link, or a free one with its purchase order: a draft, or one approved, by Supply chain MANAGE */
         post: {
             parameters: {
                 query?: never;
@@ -32287,6 +32381,8 @@ export interface paths {
                 query?: {
                     /** @description One supplier's alone, by its id; every supplier's, left out. */
                     supplier?: string;
+                    /** @description One alone, by its id, however long ago it was settled. */
+                    id?: string;
                 };
                 header?: never;
                 path?: never;
@@ -33170,6 +33266,8 @@ export interface paths {
                 query?: {
                     /** @description One supplier's alone, by its id; every supplier's, left out. */
                     supplier?: string;
+                    /** @description One alone, by its id, however long ago it was settled. */
+                    id?: string;
                 };
                 header?: never;
                 path?: never;
@@ -36905,9 +37003,9 @@ export interface components {
             date: string;
             /** @description In paise, GST included: the main figure. */
             amount: number;
-            /** @description In paise, before GST; null where no rate was recorded for it. */
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
             amount_ex_gst: number | null;
-            /** @description The GST rate the amount includes; null where none was recorded. */
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
             gst_percent: number | null;
             /** @description The visit it paid for, when known. */
             visit: {
@@ -37015,9 +37113,9 @@ export interface components {
             date: string;
             /** @description In paise, GST included: the main figure. */
             amount: number;
-            /** @description In paise, before GST; null where no rate was recorded for it. */
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
             amount_ex_gst: number | null;
-            /** @description The GST rate the amount includes; null where none was recorded. */
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
             gst_percent: number | null;
             /** @description The visit it paid for, when known. */
             visit: {
@@ -38251,6 +38349,20 @@ export interface components {
         UpiPayment: {
             /** @description The UPI transaction's reference (UTR), as the bank's statement or the client's app shows it. */
             utr: string;
+        };
+        ClientCall: {
+            /** @enum {string} */
+            outcome: "spoke" | "no_answer" | "wrong";
+            note?: string;
+            /**
+             * @description The client's open call tasks it closes; one closed meanwhile is left as it is.
+             * @default []
+             */
+            tasks: {
+                /** @enum {string} */
+                group: "recall_call" | "at_risk_client" | "fit_unsigned" | "low_rating" | "message_undelivered" | "visit_not_begun" | "late_for_next_visit";
+                id: string;
+            }[];
         };
         AlreadyInvited: {
             error: {
@@ -42160,7 +42272,7 @@ export interface components {
             id: string;
             /** @enum {string} */
             group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
-            /** @description The client it was about; null for a task about nobody, or one erased since. */
+            /** @description The client it was about; null for a task about nobody, one erased since, or a custom order's to a login that may not see its client. */
             person: {
                 id: string;
                 name: string;
@@ -42168,7 +42280,7 @@ export interface components {
                 mobile?: string;
             } | null;
             erased: boolean;
-            /** @description What a task written by hand about nobody asks for. */
+            /** @description What a task written by hand asks for. */
             detail: string | null;
             /**
              * @description How it left; null for one that left before this was recorded.
@@ -42216,9 +42328,9 @@ export interface components {
             kind: string;
             /** @description What happened and what to do, as the chat was told, with IDs only; a kit names its technician. */
             message: string;
-            /** @description Whose visit it is about and on what day, where it names one: "Rohit Malhotra's visit on Tue 20 Oct 2026". */
+            /** @description Whose visit it is about and on what day, where it names one: "Rohit Malhotra's visit on Tue 20 Oct 2026". Null too about a custom order whose client the caller may not see. */
             about: string | null;
-            /** @description Where in the console to act on it, as a path: "/clients/<personId>". */
+            /** @description Where in the console to act on it, as a path: "/clients/<personId>". Null for one with nowhere to go, or about a custom order whose client the caller may not see. */
             link: string | null;
             /** @description How many times it has happened. */
             count: number;
@@ -43570,7 +43682,7 @@ export interface components {
                 /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
-            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was. */
+            /** @description The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address. */
             other_places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;
@@ -43744,7 +43856,7 @@ export interface components {
             }[];
             /** @description Whether older ones of the days asked are left out. */
             more: boolean;
-            /** @description The places these movements name that Stock's own places and other_places may not hold. */
+            /** @description The places these movements name that Stock's own places and other_places may not hold; none with its address. */
             other_places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;
@@ -43798,7 +43910,7 @@ export interface components {
                 /** @description Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set. */
                 delivery_address: string | null;
             }[];
-            /** @description The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was. */
+            /** @description The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address. */
             other_places: {
                 /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
                 id: string;
@@ -44359,6 +44471,10 @@ export interface components {
                     received: number;
                     /** @description Its pieces are checked against receipt_checks. */
                     hair_system: boolean;
+                    /** @description The supplier's own code for it, which the order prints; null where they list none. */
+                    their_code: string | null;
+                    /** @description How many SKUs the supplier's pack holds; null once they no longer list the item. */
+                    pack_size: number | null;
                 }[];
                 drafted_by: string;
                 /** Format: date-time */
@@ -44373,7 +44489,8 @@ export interface components {
                 custom_order: {
                     id: string;
                     number: number;
-                    person_id: string;
+                    /** @description Null, with the name, where the caller may not see them. */
+                    person_id: string | null;
                     /** @description The client's name; null once they are erased. */
                     person_name: string | null;
                 } | null;
@@ -44412,8 +44529,6 @@ export interface components {
                 payment_terms_days: number;
                 items: {
                     consumable_code: string;
-                    /** @description The supplier's own code for it, which the order prints. */
-                    their_code: string | null;
                     /** @description Null until filled in; an order refuses the item until it is. */
                     unit_price: number | null;
                     /** @description Nought where the supplier charges none. */
@@ -44533,7 +44648,14 @@ export interface components {
                 /** @enum {string|null} */
                 outcome: "credit" | "replacement" | null;
                 credit_amount: number | null;
+                /** @description The one note of a claim from before each step kept its own; null on any since. */
                 note: string | null;
+                /** @description What the supplier was told as it was sent. */
+                note_sent: string | null;
+                /** @description What was written as it was settled. */
+                note_settled: string | null;
+                /** @description Why it was withdrawn. */
+                note_withdrawn: string | null;
                 drafted_at: string;
                 sent_at: string | null;
                 decided_at: string | null;

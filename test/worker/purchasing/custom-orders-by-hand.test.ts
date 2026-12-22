@@ -1,15 +1,21 @@
 // A custom order free for a client with a paid first fit, and one paid and refunded outside Razorpay, recorded by ops
-// (docs/decisions/0427-free-and-hand-recorded-custom-orders.md).
+// (docs/decisions/0427-free-and-hand-recorded-custom-orders.md); and who a paid one's tasks name its client to
+// (docs/decisions/0174-custom-orders.md).
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { composeCustomOrderPaid } from "../../../src/domain/money/custom-order-payments.ts";
 import { composeCustomOrderRefunded } from "../../../src/domain/money/custom-order-refunds.ts";
+import { exitStatement } from "../../../src/domain/ops/task-exits.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { indiaDate } from "../../../src/lib/india-time.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
+import { servedPincode } from "../app/client-profile-fixtures.ts";
 import { captureLogs, deliverRazorpay, markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, working, type Working } from "../job-fixtures.ts";
 import { aPayment, aPaymentLink } from "../fixtures/index.ts";
+import { AT, nextSerial, writeRow } from "../fixtures/rows.ts";
 import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 interface Order {
@@ -124,7 +130,7 @@ describe("a custom order for a client whose first fit is paid", () => {
     expect(JSON.parse((await audited("custom_order.raise"))?.detail ?? "{}")).toMatchObject({ amount: 0, free: true });
   });
 
-  it("is cancelled with its purchase order while that is a draft, approved or not, and not once it is sent", async () => {
+  it("is cancelled with its purchase order while that is a draft or approved, and not once it is sent", async () => {
     await fitPaid();
     const poState = (id: string) =>
       env.DB.prepare("SELECT state, cancel_reason FROM purchase_orders WHERE id = ?1").bind(id).first();
@@ -166,6 +172,46 @@ describe("a custom order for a client whose first fit is paid", () => {
     expect((await orders()).orders.find((each) => each.id === dropped.id)?.status).toBe("paid");
     expect(await mayCancel(dropped.id)).toBe(false);
     expect((await job.opsPost(`/api/custom-orders/${dropped.id}/cancel`)).status).toBe(409);
+  });
+
+  it("is cancelled by Care only while its purchase order is a draft: once approved, by who may cancel that", async () => {
+    await fitPaid();
+    const CARE = "care@maneman.test";
+    const BOTH = "supply@maneman.test";
+    await listStaff(CARE, ["customer_care:act:national"]);
+    await listStaff(BOTH, ["customer_care:act:national", "supply_chain:manage:national"]);
+    const approved = await raised(0);
+    const drafted = await raised(0);
+    await enforce();
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'approved' WHERE id = ?1").bind(approved.po_id).run();
+    const as = (email: string) => {
+      const app = opsAs(person(email));
+      return {
+        may: async (id: string) =>
+          (await (await request(app, `/api/clients/${PERSON}/custom-orders`)).json<Orders>()).orders.find(
+            (each) => each.id === id,
+          )?.may_cancel,
+        cancel: (id: string) => post(app, `/api/custom-orders/${id}/cancel`, {}),
+      };
+    };
+    const [care, supply] = [as(CARE), as(BOTH)];
+
+    const logs = captureLogs();
+    const refusals = () => logs.lines().filter(({ event }) => event === "staff_access_refused").length;
+    expect([await care.may(drafted.id), await care.may(approved.id)]).toEqual([true, false]);
+    // Only what is asked for and refused is logged as refused.
+    expect(refusals()).toBe(0);
+    const refused = await care.cancel(approved.id);
+    expect(refusals()).toBe(1);
+    expect(refused.status).toBe(403);
+    expect(await codeOf(refused)).toMatchObject({ code: "not_permitted" });
+    const state = "SELECT state FROM purchase_orders WHERE id = ?1";
+    expect(await env.DB.prepare(state).bind(approved.po_id).first("state")).toBe("approved");
+    expect((await care.cancel(drafted.id)).status).toBe(200);
+
+    expect(await supply.may(approved.id)).toBe(true);
+    expect((await supply.cancel(approved.id)).status).toBe(200);
+    expect(await env.DB.prepare(state).bind(approved.po_id).first("state")).toBe("cancelled");
   });
 
   it("is read on the server when it is raised: a fit paid in the app counts, a waived or cancelled one does not", async () => {
@@ -414,3 +460,108 @@ function linkPaid(link: { id: string; reference_id: string }) {
     },
   };
 }
+
+describe("a paid custom order's tasks", () => {
+  /** A paid order for a client in Gurgaon, and logins that may and may not see them. */
+  async function seenByRoles() {
+    const { id, number } = await raised();
+    expect((await pay(id)).status).toBe(200);
+    await servedPincode("122018", "Gurgaon");
+    const STOCK = "stock.gurgaon@maneman.test";
+    const BOTH = "ops.gurgaon@maneman.test";
+    const ELSEWHERE = "head@maneman.test";
+    await listStaff(STOCK, ["supply_chain:act:city:Gurgaon", "dispatch:view:city:Gurgaon"]);
+    await listStaff(BOTH, [
+      "supply_chain:act:city:Gurgaon",
+      "dispatch:view:city:Gurgaon",
+      "clients_care:view:city:Gurgaon",
+    ]);
+    await listStaff(ELSEWHERE, [
+      "supply_chain:view:national",
+      "dispatch:view:national",
+      "clients_care:view:city:Mumbai",
+    ]);
+    await enforce();
+    const client = await env.DB.prepare("SELECT name, mobile_e164 AS mobile FROM people WHERE id = ?1")
+      .bind(PERSON)
+      .first<{ name: string; mobile: string }>();
+    const readBy = async (email: string, path: string) => {
+      const answer = await request(opsAs(person(email)), path);
+      expect(answer.status).toBe(200);
+      return answer.text();
+    };
+    const expectKept = (said: string) => {
+      for (const theirs of [PERSON, client?.name, client?.mobile]) expect(said).not.toContain(theirs);
+    };
+    return { id, STOCK, BOTH, ELSEWHERE, named: { id: PERSON, name: client?.name }, number, readBy, expectKept };
+  }
+
+  const tasksOn = (said: string, group: string) =>
+    (JSON.parse(said) as { groups: { group: string; tasks: unknown[] }[] }).groups.find((each) => each.group === group)
+      ?.tasks ?? [];
+
+  it("names its client on the board only to who may see them, and goes by its number for the rest", async () => {
+    const { id, STOCK, BOTH, ELSEWHERE, named, number, readBy, expectKept } = await seenByRoles();
+    const boardOf = (said: string) => tasksOn(said, "custom_order_to_send");
+
+    expect(boardOf(await readBy(BOTH, "/api/tasks"))).toMatchObject([{ id, person: named, facts: { order: number } }]);
+    for (const email of [STOCK, ELSEWHERE]) {
+      const said = await readBy(email, "/api/tasks");
+      expect(boardOf(said)).toMatchObject([{ id, person: null, facts: { order: number } }]);
+      expectKept(said);
+    }
+    // Asked for by the client's ID, it is not said to be theirs.
+    expect(boardOf(await readBy(BOTH, `/api/tasks?person=${PERSON}`))).toHaveLength(1);
+    expect(boardOf(await readBy(STOCK, `/api/tasks?person=${PERSON}`))).toEqual([]);
+  });
+
+  it("names the client of its piece to fit on the board only to who may see them", async () => {
+    const { id, STOCK, BOTH, ELSEWHERE, named, number, readBy, expectKept } = await seenByRoles();
+    // A client with a fit still to come has no piece to book.
+    await env.DB.prepare("UPDATE appointments SET status = 'completed' WHERE id = ?1").bind(JOB).run();
+    const serial = nextSerial();
+    const made =
+      (await env.DB.prepare("SELECT consumable_code FROM po_lines WHERE custom_order_id = ?1")
+        .bind(id)
+        .first<string>("consumable_code")) ?? "";
+    const unit = { code: `MM-TST-${String(serial).padStart(7, "0")}-K`, serial, consumable_code: made };
+    const held = { state: "held", place: "central", custom_order_id: id, labelled_at: AT, moved_at: AT };
+    await writeRow("stock_units", { id: crypto.randomUUID(), ...unit, ...held }, {});
+    const toFit = (said: string) => tasksOn(said, "custom_piece_to_fit");
+
+    const facts = { order: number, piece_code: unit.code };
+    expect(toFit(await readBy(BOTH, "/api/tasks"))).toMatchObject([{ id, person: named, facts }]);
+    for (const email of [STOCK, ELSEWHERE]) {
+      const said = await readBy(email, "/api/tasks");
+      expect(toFit(said)).toMatchObject([{ id, person: null, facts }]);
+      expectKept(said);
+    }
+  });
+
+  it("names its client in Done only to who may see them, by its exit or an older span", async () => {
+    const { id, STOCK, BOTH, ELSEWHERE, named, number, readBy, expectKept } = await seenByRoles();
+    const { tasks } = await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS, { person: PERSON });
+    const sent = tasks.filter((task) => task.id === id);
+    await exitStatement(env.DB, sent, { how: "other", by: null, at: NOW }).run();
+    await env.DB.prepare(
+      `INSERT INTO task_spans (id, task_group, subject_id, episode, city, person_id, opened_at, closed_at)
+       VALUES ('s-1', 'custom_piece_to_fit', ?1, '', 'Gurgaon', ?2, ?3, ?3)`,
+    )
+      .bind(id, PERSON, NOW.toISOString())
+      .run();
+    const day = indiaDate(NOW);
+    const done = (group: string) => `/api/tasks/done?from=${day}&to=${day}&group=${group}`;
+    const doneOf = (said: string) => (JSON.parse(said) as { tasks: unknown[] }).tasks;
+
+    const exit = done("custom_order_to_send");
+    expect(doneOf(await readBy(BOTH, exit))).toMatchObject([{ person: named, facts: { order: number } }]);
+    for (const email of [STOCK, ELSEWHERE]) {
+      const said = await readBy(email, exit);
+      expect(doneOf(said)).toMatchObject([{ person: null, erased: false, facts: { order: number } }]);
+      expectKept(said);
+    }
+    const span = await readBy(STOCK, done("custom_piece_to_fit"));
+    expect(doneOf(span)).toMatchObject([{ person: null, erased: false }]);
+    expectKept(span);
+  });
+});

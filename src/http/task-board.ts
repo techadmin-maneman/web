@@ -19,7 +19,7 @@ import { exitActorOf, recordTaskExits, type TaskExitAct } from "../domain/ops/ta
 import { boardTimes, outstandingTasks, type BoardTimes, type Task } from "../domain/ops/tasks.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { narrowedTo, reachesCity, type Level } from "../policy/access.ts";
-import { taskNeed } from "../policy/console-routes.ts";
+import { CLIENT_SEEN, taskNeed } from "../policy/console-routes.ts";
 import { selfServeKinds } from "../policy/self-serve.ts";
 import { hasLapsed, lapsesFrom, TASK_GROUPS, type TaskExitHow, type TaskGroup } from "../policy/tasks.ts";
 import { meetsNeed, reached } from "../policy/decide.ts";
@@ -33,6 +33,7 @@ export async function readTheBoard(c: Context<AppEnv>, level: Level, person?: st
   return outstandingTasks(c.env.DB, c.var.deps.now(), inputs.taskSlaHours, {
     ...figuresOf(c, inputs),
     reach: (group: TaskGroup) => narrowedTo(reached(access, taskNeed(group, level)), city),
+    clients: reached(access, CLIENT_SEEN),
     person,
     awake: true,
   });

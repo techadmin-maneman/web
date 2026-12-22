@@ -69,7 +69,7 @@ export const StockSchema = z
     }),
     other_places: z.array(PlaceSchema).openapi({
       description:
-        "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was.",
+        "The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address.",
     }),
     holdings: z.array(
       z
@@ -138,7 +138,8 @@ export const MovementsSchema = z
     movements: z.array(MovementSchema).openapi({ description: "Newest first." }),
     more: z.boolean().openapi({ description: "Whether older ones of the days asked are left out." }),
     other_places: z.array(PlaceSchema).openapi({
-      description: "The places these movements name that Stock's own places and other_places may not hold.",
+      description:
+        "The places these movements name that Stock's own places and other_places may not hold; none with its address.",
     }),
   })
   .strict()

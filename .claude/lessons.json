@@ -4310,6 +4310,62 @@
    "added": "2026-12-22",
    "ref": "e2e/ops/counts.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M412",
+   "class": "logic",
+   "triggers": [
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a second screen that writes a kind of row others already read (a contact, a visit): every task and count that reads the row, for each outcome, and for a lead as well as a client",
+   "source": "PR 26 review round 1",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/client-calls.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M413",
+   "class": "ui",
+   "triggers": [
+    "write",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a write that closes a task, and the menu's count beside the page that did it",
+   "source": "PR 26 review round 1",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/client-calls.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M414",
+   "class": "ui",
+   "triggers": [
+    "list",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "a table read as cards on a phone, each value named by its column, its picture taken once they are",
+   "source": "PR 26 review round 1",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/suppliers.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M415",
+   "class": "a client named by another road to a reader who may not see them",
+   "triggers": [
+    "api",
+    "person"
+   ],
+   "check": "automated",
+   "text": "when an answer stops naming a client to a login, list every other answer that carries the same record (its task on the board, the same task in Done, a search by the client's ID, the link of an alert about it and the line saying whose visit it is, over every place that raises one: list them, never trust one wording) and hold each to the same right; a low finding of a review that passed is fixed or listed, never dropped",
+   "source": "the audit after review round 2, PR 26",
+   "added": "2026-12-22",
+   "ref": "test/worker/purchasing/custom-orders-by-hand.test.ts",
+   "automate": "test"
   }
  ]
 }

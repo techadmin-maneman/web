@@ -340,4 +340,28 @@ describe("a change of number", () => {
     await writes("Hello", later(5), NEW_NUMBER);
     expect(await listed("open")).toMatchObject([{ person: { id: "p1" }, last_line: "Hello" }]);
   });
+
+  it("starts a new chat for whoever writes from the number they left, and keeps theirs with them", async () => {
+    await writes("What does it cost?", days(2));
+    await confirmed();
+
+    await writes("Who is this?", later(5));
+
+    const [theirs, stranger] = [await listed("closed"), await listed("open")];
+    expect(theirs).toMatchObject([{ person: { id: "p1" }, last_line: "What does it cost?", waiting_since: null }]);
+    expect(stranger).toMatchObject([{ mobile: VIVEK, person: null, last_line: "Who is this?", state: "open" }]);
+  });
+
+  it("goes on in the same chat when they write from a second number of theirs", async () => {
+    await writes("What does it cost?", days(2));
+    await confirmed();
+    await env.DB.prepare("INSERT INTO second_numbers (mobile_e164, person_id, added_at) VALUES (?1, 'p1', ?2)")
+      .bind(VIVEK, NOW.toISOString())
+      .run();
+
+    await writes("Still me", later(5));
+
+    expect(await listed("open")).toMatchObject([{ mobile: VIVEK, person: { id: "p1" }, last_line: "Still me" }]);
+    expect(await listed("closed")).toEqual([]);
+  });
 });

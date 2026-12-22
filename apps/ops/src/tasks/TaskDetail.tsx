@@ -11,7 +11,7 @@ import type { Task, TaskGroup } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { CLOSE, tasks } from "../content.ts";
 import { Left } from "../lib/Left.tsx";
-import { taskClientPath, technicianOf } from "../lib/task-links.ts";
+import { orderCalled, taskClientPath, technicianOf } from "../lib/task-links.ts";
 import { nameParts } from "../lib/who.ts";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { BookFromTask } from "./BookFromTask.tsx";
@@ -76,6 +76,12 @@ interface Props {
   readonly onDismiss: () => void;
 }
 
+/** What a task's subject is: its technician, a custom order by its number, or else its client. */
+function termOf(task: Task): string {
+  if (technicianOf(task) !== null) return tasks.about.technician;
+  return task.person === null && orderCalled(task.facts) !== null ? tasks.about.customOrder : tasks.about.client;
+}
+
 function Facts({
   group,
   task,
@@ -89,7 +95,7 @@ function Facts({
       layout="list"
       items={[
         { term: tasks.columns.what, details: tasks.groups[group] },
-        { term: technicianOf(task) === null ? tasks.about.client : tasks.about.technician, details: who },
+        { term: termOf(task), details: who },
         ...(task.facts.group === "kit_request" ? [{ term: tasks.about.why, details: whyAsked(task.facts) }] : []),
         { term: tasks.columns.owner, details: owner === null ? <NoValue /> : ownerName(owner) },
       ]}

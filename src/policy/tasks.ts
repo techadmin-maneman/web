@@ -136,6 +136,15 @@ export const TASK_GROUPS = [
 ] as const;
 export type TaskGroup = (typeof TASK_GROUPS)[number];
 
+/**
+ * The groups about a paid custom order: their client is named, and linked, only to a reader who may see that client; for
+ * any other they go by the order's number.
+ */
+export const CUSTOM_ORDER_GROUPS = ["custom_order_to_send", "custom_piece_to_fit"] as const satisfies TaskGroup[];
+
+/** Whether a group's tasks are about a paid custom order. */
+export const isCustomOrderTask = (group: TaskGroup): boolean => CUSTOM_ORDER_GROUPS.some((each) => each === group);
+
 /** Whether a group is a department's tasks written by hand. */
 export const isWrittenTask = (group: string): boolean => group.startsWith("staff_task_");
 
@@ -308,6 +317,20 @@ export const CLOSABLE_TASK_GROUPS = [
   "message_undelivered",
 ] as const satisfies readonly TaskGroup[];
 
+/**
+ * The groups whose thing is a call to the client, which a call logged on their page closes
+ * (docs/decisions/0434-task-exits.md). Those not closed by hand above are closed by that call alone.
+ */
+export const CALL_TASK_GROUPS = [
+  "recall_call",
+  "at_risk_client",
+  "fit_unsigned",
+  "low_rating",
+  "message_undelivered",
+  "visit_not_begun",
+  "late_for_next_visit",
+] as const satisfies readonly TaskGroup[];
+
 export const isClosable = (group: TaskGroup): boolean => (CLOSABLE_TASK_GROUPS as readonly TaskGroup[]).includes(group);
 
 /**
@@ -325,7 +348,7 @@ export const STAFF_SEEN_WITHIN_DAYS = 90;
 export const mayOwnTasks = (email: string, staff: readonly string[]): boolean => staff.includes(email.toLowerCase());
 
 /**
- * How a task left the board (docs/decisions/0434-task-exits.md), which Tasks' Done view lists: closed by hand with a
+ * How a task left the board, which Tasks' Done view lists: closed by hand with a
  * reason, a task written by hand marked done, or what was logged that did its thing. Lapsed: past the lapse days.
  * Erased: its client was. Other: it went with nothing logged that says why.
  */

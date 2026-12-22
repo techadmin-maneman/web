@@ -85,6 +85,11 @@ export type OpsCall = {
   }[Method];
 }[keyof paths];
 
+/** A read the person may not make is not made: it answers as the API would refuse it. */
+export function notPermitted<T>(): Promise<Answer<T>> {
+  return Promise.resolve({ ok: false, status: 403, code: "not_permitted", fields: [], moved: null, requestId: null });
+}
+
 export interface Access {
   /** Whether the call goes ahead for them. */
   readonly mayCall: (call: OpsCall) => boolean;

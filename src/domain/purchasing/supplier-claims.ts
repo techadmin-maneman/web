@@ -7,6 +7,7 @@ import { auditStatementWhen, type AuditAction } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { claimInBooks, type CLAIM_IN_BOOKS } from "../books/in-books.ts";
+import type { Only } from "./purchase-orders.ts";
 
 export const CLAIM_REASONS = ["damaged", "qc_failed", "warranty"] as const;
 export const CLAIM_STATES = ["drafted", "sent", "accepted", "rejected", "withdrawn"] as const;
@@ -27,7 +28,11 @@ export interface SupplierClaim {
   readonly state: (typeof CLAIM_STATES)[number];
   readonly outcome: (typeof CLAIM_OUTCOMES)[number] | null;
   readonly creditAmount: number | null;
+  /** The one note of a claim from before each step kept its own; null on any since. */
   readonly note: string | null;
+  readonly noteSent: string | null;
+  readonly noteSettled: string | null;
+  readonly noteWithdrawn: string | null;
   readonly draftedAt: string;
   readonly sentAt: string | null;
   readonly decidedAt: string | null;
@@ -111,6 +116,9 @@ type ClaimRow = {
   outcome: SupplierClaim["outcome"];
   credit_amount: number | null;
   note: string | null;
+  note_sent: string | null;
+  note_settled: string | null;
+  note_withdrawn: string | null;
   drafted_at: string;
   sent_at: string | null;
   decided_at: string | null;
@@ -121,16 +129,16 @@ type ClaimRow = {
 };
 
 /**
- * Every open claim, newest first, then the latest settled, of one supplier where one is named; `more` where settled
- * ones are left out.
+ * Every open claim, newest first, then the latest settled, of one supplier, or the one claim, where `only` names it;
+ * `more` where settled ones are left out.
  */
 export async function supplierClaims(
   db: D1Database,
-  supplierId: string | null = null,
+  only: Only = {},
 ): Promise<{ readonly claims: readonly SupplierClaim[]; readonly more: boolean }> {
   const columns = `k.id, k.number, k.supplier_id, k.consumable_code, c.name, k.quantity, k.reason, o.number AS order_number,
-    u.code AS piece_code, k.unit_price, k.currency, k.state, k.outcome, k.credit_amount, k.note, k.drafted_at, k.sent_at,
-    k.decided_at, k.photo_id, COALESCE(k.failed_point_names, ${heldPoints("k.failed_points", "name")}) AS failed_points,
+    u.code AS piece_code, k.unit_price, k.currency, k.state, k.outcome, k.credit_amount, k.note, k.note_sent,
+    k.note_settled, k.note_withdrawn, k.drafted_at, k.sent_at, k.decided_at, k.photo_id, COALESCE(k.failed_point_names, ${heldPoints("k.failed_points", "name")}) AS failed_points,
     ${claimInBooks("k", "r")} AS books, k.books_refused`;
   const joins = `JOIN consumables c ON c.code = k.consumable_code JOIN receipt_lines l ON l.id = k.receipt_line_id
     JOIN receipts r ON r.id = l.receipt_id JOIN purchase_orders o ON o.id = r.po_id
@@ -139,17 +147,18 @@ export async function supplierClaims(
     db
       .prepare(
         `SELECT ${columns} FROM supplier_claims k INDEXED BY supplier_claims_open ${joins}
-       WHERE k.state IN ('drafted', 'sent') AND (?1 IS NULL OR k.supplier_id = ?1)
+       WHERE k.state IN ('drafted', 'sent') AND (?1 IS NULL OR k.supplier_id = ?1) AND (?2 IS NULL OR k.id = ?2)
        ORDER BY k.drafted_at DESC, k.rowid DESC`,
       )
-      .bind(supplierId),
+      .bind(only.supplierId ?? null, only.id ?? null),
     db
       .prepare(
         `SELECT ${columns} FROM supplier_claims k ${joins}
          WHERE k.state NOT IN ('drafted', 'sent') AND (?2 IS NULL OR k.supplier_id = ?2)
+           AND (?3 IS NULL OR k.id = ?3)
          ORDER BY k.drafted_at DESC, k.rowid DESC LIMIT ?1`,
       )
-      .bind(SETTLED_SHOWN + 1, supplierId),
+      .bind(SETTLED_SHOWN + 1, only.supplierId ?? null, only.id ?? null),
   ]);
   const latest = settled?.results ?? [];
   const claims = [...(open?.results ?? []), ...latest.slice(0, SETTLED_SHOWN)].map((row) => ({
@@ -168,6 +177,9 @@ export async function supplierClaims(
     outcome: row.outcome,
     creditAmount: row.credit_amount,
     note: row.note,
+    noteSent: row.note_sent,
+    noteSettled: row.note_settled,
+    noteWithdrawn: row.note_withdrawn,
     draftedAt: row.drafted_at,
     sentAt: row.sent_at,
     decidedAt: row.decided_at,
@@ -221,7 +233,7 @@ export function sendClaim(
   written: Written,
 ): Promise<ClaimChanged> {
   const update = {
-    sql: `UPDATE supplier_claims SET change_id = ?1, state = 'sent', sent_by = ?3, sent_at = ?4, note = COALESCE(?5, note),
+    sql: `UPDATE supplier_claims SET change_id = ?1, state = 'sent', sent_by = ?3, sent_at = ?4, note_sent = ?5,
             photo_id = COALESCE(?6, photo_id)
           WHERE id = ?2 AND state = 'drafted'`,
     values: [written.actor.id, written.now.toISOString(), sent.note, sent.photoId],
@@ -232,7 +244,7 @@ export function sendClaim(
 /** A drafted claim withdrawn, with why: not worth sending. */
 export function withdrawClaim(db: D1Database, id: string, note: string, written: Written): Promise<ClaimChanged> {
   const update = {
-    sql: `UPDATE supplier_claims SET change_id = ?1, state = 'withdrawn', decided_by = ?3, decided_at = ?4, note = ?5
+    sql: `UPDATE supplier_claims SET change_id = ?1, state = 'withdrawn', decided_by = ?3, decided_at = ?4, note_withdrawn = ?5
           WHERE id = ?2 AND state = 'drafted'`,
     values: [written.actor.id, written.now.toISOString(), note],
   };
@@ -255,7 +267,7 @@ export function decideClaim(
   const accepted = answer.outcome !== "rejected";
   const update = {
     sql: `UPDATE supplier_claims SET change_id = ?1, state = ?5, outcome = ?6, credit_amount = ?7,
-            note = COALESCE(?8, note), decided_by = ?3, decided_at = ?4
+            note_settled = ?8, decided_by = ?3, decided_at = ?4
           WHERE id = ?2 AND state = 'sent'`,
     values: [
       written.actor.id,

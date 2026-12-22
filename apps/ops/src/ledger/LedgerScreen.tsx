@@ -19,6 +19,7 @@ import {
   type ColumnWidth,
   givesWay,
   type GivesWay,
+  RowOpener,
   Table,
   TableScroll,
 } from "@maneman/ui/Table";
@@ -40,12 +41,13 @@ import { useTableView, type Column, type TableView } from "@maneman/ui/useTableV
 import form from "@maneman/ui/forms.module.css";
 import { firstShown } from "../content/common.ts";
 import { ledger as copy } from "../content/ledger.ts";
-import { BooksBadge, booksWords } from "../lib/BooksBadge.tsx";
+import { BooksState, booksWords } from "../lib/BooksBadge.tsx";
 import { csvText } from "../lib/csv.ts";
 import { saveFile } from "../lib/save-file.ts";
 import styles from "./ledger.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ledgerApi, type Ledger } from "./ledger-api.ts";
+import { PaymentDrawer } from "./PaymentDrawer.tsx";
 import { apiNow } from "@maneman/web-kit/clock";
 
 type Payment = Ledger["payments"][number];
@@ -81,7 +83,7 @@ function sortOf(at: number): (row: Payment) => string | number {
 }
 
 /** The payments' columns by what each holds: the date, the reference, the client, what it was for, the method, the
- * amount and what was refunded, and its state. Whether the books have it takes the room Books' words need, as they wrap. */
+ * amount and what was refunded, its state, and where Books stands with it. */
 const PAYMENT_WIDTHS: readonly (ColumnWidth | undefined)[] = [
   "count",
   "amount",
@@ -95,18 +97,19 @@ const PAYMENT_WIDTHS: readonly (ColumnWidth | undefined)[] = [
 ];
 
 /**
- * The payments' columns that give way as the table narrows, each to the column before it: never the reference, which
- * is what a payment is found by in the bank's statement and in Books.
+ * The payments' columns that give way as the table narrows, each to the column before it; the client, on the narrowest,
+ * beneath the date with what the payment was for. Never In the books, whose badge is a column of its own at every width.
  */
 const PAYMENTS_GIVE_WAY: Readonly<Partial<Record<number, GivesWay>>> = {
+  1: "early",
+  2: "third",
   3: "second",
   4: "first",
   6: "first",
-  8: "early",
 };
 
-/** Of those, the columns named where they stand: their values alone would not say what they are. */
-const NAMED_BENEATH = new Set([6, 8]);
+/** Of those, the column named where it stands: its value alone would not say what it is. */
+const REFUNDED = 6;
 
 /** The links' columns: when it was made, the reference, the client, the amount and its state. */
 const LINK_WIDTHS: readonly (ColumnWidth | undefined)[] = ["short", "amount", undefined, "amount", "state"];
@@ -145,7 +148,7 @@ const STATUS_TONES: Readonly<Record<string, BadgeTone | undefined>> = {
 
 /** A cell as the table shows it: a state as a badge, a gap as NoValue, the rest as the CSV words it. */
 function shown(row: Payment, at: number, words: string): ReactNode {
-  if (at === BOOKS) return <BooksBadge books={row.books} refused={row.books_refused} />;
+  if (at === BOOKS) return <BooksState books={row.books} />;
   if (words === GAP) return <NoValue />;
   if (at === STATUS) return <Badge tone={STATUS_TONES[row.status] ?? "neutral"}>{words}</Badge>;
   return words;
@@ -153,31 +156,33 @@ function shown(row: Payment, at: number, words: string): ReactNode {
 
 /**
  * The next column's value, beneath this one's once that column has given way: beneath the client, what it was for with
- * its method, whose own column has gone by then; beneath the status, In the books as its own column draws it.
+ * its method, whose own column has gone by then. The client goes beneath the date (BeneathDate), not the reference.
  */
-function NextBeneath({
-  row,
-  cells,
-  at,
-}: {
-  readonly row: Payment;
-  readonly cells: readonly string[];
-  readonly at: number;
-}) {
+function NextBeneath({ cells, at }: { readonly cells: readonly string[]; readonly at: number }) {
   const words = at === CLIENT ? dotted(cells[FOR], cells[METHOD]) : (cells[at + 1] ?? GAP);
   const once = PAYMENTS_GIVE_WAY[at + 1];
-  if (once === undefined || words === GAP) return null;
-  if (at + 1 === BOOKS) {
-    return (
-      <CellDetail once={once}>
-        <BooksBadge books={row.books} refused={row.books_refused} named={copy.payments.columns[BOOKS]} />
-      </CellDetail>
-    );
-  }
+  if (once === undefined || words === GAP || at + 1 === CLIENT) return null;
   return (
-    <CellDetail once={once} name={NAMED_BENEATH.has(at + 1) ? copy.payments.columns[at + 1] : undefined}>
+    <CellDetail once={once} name={at + 1 === REFUNDED ? copy.payments.columns[REFUNDED] : undefined}>
       {keptWhole(words)}
     </CellDetail>
+  );
+}
+
+/** On the narrowest table, beneath the date and the reference: the client, and what they paid for and how. */
+function BeneathDate({ cells }: { readonly cells: readonly string[] }) {
+  const client = cells[CLIENT] ?? GAP;
+  return (
+    <>
+      {client !== GAP && (
+        <CellDetail once="third">
+          <span className={styles.beneathDate}>{client}</span>
+        </CellDetail>
+      )}
+      <CellDetail once="third">
+        <span className={styles.beneathWrap}>{dotted(cells[FOR], cells[METHOD])}</span>
+      </CellDetail>
+    </>
   );
 }
 
@@ -210,53 +215,79 @@ function Payments({ loaded, retry, days }: { loaded: Loaded<Ledger>; retry: () =
   );
 }
 
+/** One payment: its date opens it, read only. */
+function PaymentRow({ row, onOpen }: { row: Payment; onOpen: (row: Payment) => void }) {
+  const cells = cellsOf(row);
+  const [date, ...rest] = cells;
+  return (
+    <tr>
+      <th scope="row">
+        <RowOpener
+          onOpen={() => {
+            onOpen(row);
+          }}
+        >
+          {date}
+          {row.reference !== null && <VisuallyHidden>{` ${row.reference}`}</VisuallyHidden>}
+        </RowOpener>
+        <NextBeneath cells={cells} at={0} />
+        <BeneathDate cells={cells} />
+      </th>
+      {rest.map((cell, at) => (
+        <td
+          key={copy.payments.columns[at + 1]}
+          className={classes(
+            FIGURES.has(at + 1) && styles.figure,
+            at + 1 === CLIENT && styles.client,
+            givesWay(PAYMENTS_GIVE_WAY[at + 1]),
+          )}
+        >
+          {shown(row, at + 1, cell)}
+          <NextBeneath cells={cells} at={at + 1} />
+        </td>
+      ))}
+      {/* Finance give back what is left of a payment here, without opening the client's page. */}
+      <td className={ACTIONS}>
+        <RefundPayment entry={row} inFull={row.kind === "advance"} />
+      </td>
+    </tr>
+  );
+}
+
 /** `whole`: every payment of the days is listed; a list cut short has no total, which would leave out the rest. */
 function PaymentsTable({ view, whole }: { view: TableView<Payment>; whole: boolean }) {
+  const [opened, setOpened] = useState<Payment | null>(null);
   return (
-    <TableScroll labelledBy="ledger-payments">
-      <Table>
-        <thead>
-          <tr>
-            <SortHeads view={view} />
-            <th scope="col" className={columnWidth("fit")}>
-              <VisuallyHidden>{copy.payments.refund}</VisuallyHidden>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.shown.map((row) => {
-            const cells = cellsOf(row);
-            const [date, ...rest] = cells;
-            return (
-              <tr key={row.id}>
-                <RowHead>
-                  {date}
-                  <NextBeneath row={row} cells={cells} at={0} />
-                </RowHead>
-                {rest.map((cell, at) => (
-                  <td
-                    key={copy.payments.columns[at + 1]}
-                    className={classes(
-                      FIGURES.has(at + 1) && styles.figure,
-                      at + 1 === CLIENT && styles.client,
-                      givesWay(PAYMENTS_GIVE_WAY[at + 1]),
-                    )}
-                  >
-                    {shown(row, at + 1, cell)}
-                    <NextBeneath row={row} cells={cells} at={at + 1} />
-                  </td>
-                ))}
-                {/* Finance give back what is left of a payment here, without opening the client's page. */}
-                <td className={ACTIONS}>
-                  <RefundPayment entry={row} inFull={row.kind === "advance"} />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-        {whole && <TableTotal view={view} label={copy.payments.total} after={1} />}
-      </Table>
-    </TableScroll>
+    <>
+      <TableScroll labelledBy="ledger-payments">
+        <Table className={styles.payments}>
+          <thead>
+            <tr>
+              <SortHeads view={view} />
+              <th scope="col" className={columnWidth("fit")}>
+                <VisuallyHidden>{copy.payments.refund}</VisuallyHidden>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.shown.map((row) => (
+              <PaymentRow key={row.id} row={row} onOpen={setOpened} />
+            ))}
+          </tbody>
+          {whole && <TableTotal view={view} label={copy.payments.total} after={1} />}
+        </Table>
+      </TableScroll>
+      {opened !== null && (
+        <PaymentDrawer
+          payment={opened}
+          cells={cellsOf(opened).map((words, at) => shown(opened, at, words))}
+          date={plainDate(dayOf(opened.created_at))}
+          onDismiss={() => {
+            setOpened(null);
+          }}
+        />
+      )}
+    </>
   );
 }
 

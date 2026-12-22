@@ -4,7 +4,7 @@
 import type { ChatPress } from "../../config/whatsapp-menu.ts";
 import { IN_INSTAGRAM } from "../../policy/instagram.ts";
 import { giveCarePerson } from "./care-people.ts";
-import { chatTakes, FROM_APP, pressLeaves } from "./chat-opened.ts";
+import { chatLeavesNumber, chatTakes, FROM_APP, pressLeaves } from "./chat-opened.ts";
 import { photoComes } from "./chat-photos.ts";
 import { ourReply } from "./waiting-chats.ts";
 
@@ -64,7 +64,8 @@ export async function fileInbound(db: D1Database, inbound: Inbound): Promise<boo
   const at = inbound.at.toISOString();
   const { mobileE164, press = null, photo = null, filedAt } = inbound;
   const messageId = crypto.randomUUID();
-  const [, message] = await db.batch([
+  const [, , message] = await db.batch([
+    chatLeavesNumber(db, mobileE164, at),
     chatTakes(db, mobileE164, at, press),
     db
       .prepare(

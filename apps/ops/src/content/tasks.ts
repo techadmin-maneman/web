@@ -90,7 +90,7 @@ export const tasks = {
   /** The table's columns, as the redesign heads them, and the task's details' terms. */
   columns: { what: "Task", who: "Who", due: "Due", owner: "Assigned" },
   /** In a task's detail, who it is about: a client, or a technician for their leave or kit. */
-  about: { client: "Client", technician: "Technician", why: "Why" },
+  about: { client: "Client", technician: "Technician", customOrder: "Custom order", why: "Why" },
   /** Why a technician asked for items: "Used extra: two long refits this week". */
   itemsAsked: {
     reasons: {
@@ -473,10 +473,13 @@ export const tasks = {
     /** "Mane Man Essential · Replacement": the hair system to order in the client's size, and the visit it is for. */
     made_to_order_ask: (hairSystem: string, visit: string) => keptWhole(`${hairSystem} · ${visit}`),
     /** "CU-0042 · PO-0042 to approve and send": the client has paid; the order goes to the supplier. */
-    custom_order_to_send: (order: string, purchaseOrder: string, approved: boolean) =>
-      keptWhole(`${order} · ${purchaseOrder} ${approved ? "approved, to send" : "to approve and send"}`),
+    custom_order_to_send: (order: string | null, purchaseOrder: string, approved: boolean) =>
+      keptWhole(
+        `${order === null ? "" : `${order} · `}${purchaseOrder} ${approved ? "approved, to send" : "to approve and send"}`,
+      ),
     /** "CU-0042 · at National warehouse": the piece has arrived; book the fit it is for. */
-    custom_piece_to_fit: (order: string, heldAt: string) => keptWhole(`${order} · at ${heldAt}`),
+    custom_piece_to_fit: (order: string | null, heldAt: string) =>
+      keptWhole(order === null ? `At ${heldAt}` : `${order} · at ${heldAt}`),
     /**
      * "The piece was not ready · 20 Sep": book the visit that finishes it. The reason is in the
      * words the job sheet gives it, which ops set in Settings (docs/decisions/0087-consumables-and-stock.md).

@@ -1,7 +1,7 @@
 // A visit its technician has not begun once its arrival window is over (docs/decisions/0277-alerts-that-come-sooner.md):
 // today's, with a technician, and no check-in of theirs that passed. The client is waiting at home, so ops hear of it
 // at once, on Tasks and in the alert space, and call the technician and the client. A check-in, a close or a cancel
-// puts it right; once the day is over, a visit still open is Tasks' "Visit left open" instead (./unassigned.ts).
+// puts it right, and a call with the client logged as dealing with it ends the task and its alert both; once the day is over, a visit still open is Tasks' "Visit left open" instead (./unassigned.ts).
 
 import { statusIn, VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -34,7 +34,9 @@ const VISITS_NOT_BEGUN = `SELECT 'visit_not_begun' AS "group", a.id AS id, a.per
                        JOIN job_events e ON e.id = c.job_event_id
                       WHERE c.appointment_id = a.id AND c.technician_id = a.technician_id AND c.passed = 1
                         AND e.superseded = 0)
-     AND NOT EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id)`;
+     AND NOT EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = a.id)
+     AND NOT EXISTS (SELECT 1 FROM task_closures k
+       WHERE k.task_group = 'visit_not_begun' AND k.subject_id = a.id AND k.closed_at >= a.window_start)`;
 
 /** What the board's visit queues are read at: now, the start of today and of tomorrow, and the arrival window's minutes. */
 interface VisitsReadAt {

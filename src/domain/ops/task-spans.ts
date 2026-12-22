@@ -95,10 +95,12 @@ export async function recordTaskSpans(
   const onBoard = new Set(tasks.map((task) => identity(task.group, task.id, task.episode)));
 
   const fresh = tasks.filter((task) => !held.has(identity(task.group, task.id, task.episode))).slice(0, SPANS_PER_RUN);
+  // Whose each is comes from its span: the board leaves out an erased client, whose exit keeps no words.
   const lapsed = tasks
-    .filter((task) => {
+    .flatMap((task) => {
       const span = held.get(identity(task.group, task.id, task.episode));
-      return span?.exited === 0 && hasLapsed(lapsesFrom(task), now, look.lapseDays);
+      if (span?.exited !== 0 || !hasLapsed(lapsesFrom(task), now, look.lapseDays)) return [];
+      return [{ ...task, about: span.person_id }];
     })
     .slice(0, SPANS_PER_RUN);
   const gone = board.truncated

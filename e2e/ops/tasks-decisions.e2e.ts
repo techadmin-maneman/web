@@ -137,6 +137,30 @@ test("books nothing from a hair patch to order or a custom piece of someone who 
   await expect(page.getByRole("button", { name: new RegExp(`^${opsCopy.tasks.book} · `) })).toHaveCount(0);
 });
 
+test("goes by a custom order's number where the login may not see its client", async ({ page }) => {
+  const task = { person: null, detail: null, owner: null };
+  const waits = { since: "2027-09-20T06:00:00.000Z", due: "2027-09-22T06:00:00.000Z" };
+  const purchase = { purchase_order: 8, purchase_order_id: "7b000000-0000-4000-8000-000000000002", approved: false };
+  const toSend = { group: "custom_order_to_send", order: 42, ...purchase } as const;
+  const held = { piece_code: "MM-0039", held_at: "Gurgaon stockroom", fit: "replacement", no_contact: false } as const;
+  const toFit = { group: "custom_piece_to_fit", order: 39, ...held } as const;
+  const board: OpsReply<"/api/tasks"> = {
+    ...{ overdue: 0, truncated: false, low_stock_places: 0, snoozed: [], lapsed: 0, staff: [] },
+    groups: [toSend, toFit].map((facts, at) => ({
+      ...{ group: facts.group, count: 1, ...PLAIN },
+      tasks: [{ ...task, ...waits, id: `98000000-0000-4000-8000-00000000002${String(at)}`, facts }],
+    })),
+  };
+  await open(page, board, NO_ALERTS);
+  await expect(row(page, "CU-0039")).toContainText(opsCopy.tasks.subs.custom_piece_to_fit(null, "Gurgaon stockroom"));
+  // Its fit is booked by one who may see whom it is for.
+  await expect(page.getByRole("button", { name: new RegExp(`^${opsCopy.tasks.book} · `) })).toHaveCount(0);
+  const drawer = await detail(page, "CU-0042");
+  await expect(drawer.getByText(opsCopy.tasks.about.customOrder, { exact: true })).toBeVisible();
+  await expect(drawer.getByText(opsCopy.tasks.about.client, { exact: true })).toHaveCount(0);
+  await expect(drawer.locator('a[href*="/clients/"]')).toHaveCount(0);
+});
+
 test("books nothing from a first fit left partly done of someone who asked us not to contact them", async ({
   page,
 }) => {

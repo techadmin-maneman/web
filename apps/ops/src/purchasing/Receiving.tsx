@@ -51,26 +51,23 @@ function ReceiptList({ orders, order }: { orders: Orders; order: Order }) {
   );
 }
 
-type OnChanged = (orders: Orders, said: string) => void;
-
 /** Receive, and close short, where the order can be and the person may. */
 export function ReceiveButtons({
   order,
   reached,
   onReceive,
-  onChanged,
+  onAnswer,
 }: {
   order: Order;
   /** The caller acts where the order is delivered; elsewhere they may see it but not receive it. */
   reached: boolean;
   onReceive: () => void;
-  onChanged: OnChanged;
+  onAnswer: (answer: Awaited<ReturnType<typeof purchasingApi.closeOrder>>, said: string) => void;
 }) {
   const access = useAccess();
   const receivable = order.state === "sent" || order.state === "part_received";
   const close = async () => {
-    const answer = await purchasingApi.closeOrder(order.id);
-    if (answer.ok) onChanged(answer.body, copy.receive.closed);
+    onAnswer(await purchasingApi.closeOrder(order.id), copy.receive.closed);
   };
   return (
     <>
@@ -94,9 +91,9 @@ export function Receiving(props: {
   order: Order;
   receiving: boolean;
   onDone: () => void;
-  onChanged: OnChanged;
+  onChanged: (orders: Orders, said: string) => void;
   /** The orders read again while the form is open. */
-  onRead: (orders: Orders) => void;
+  onRead: (orders: Orders) => Promise<void>;
 }) {
   const { orders, order, onDone } = props;
   const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;

@@ -1,9 +1,11 @@
 // The Tasks board's queues of patches we did not supply (docs/decisions/0407-the-patch-they-wear.md): Growth call the
 // person the days ops set (`patch_wear`) before theirs ends, or at once where it is recorded later than that. A call goes
-// once ops close it with what came of it, a contact with them is logged, another patch is recorded, they ask not to be
-// called about it or contacted at all, they are lost, or we fit them.
+// once ops close it with what came of it, a contact with them is logged (a lead's, which sets the next one, whatever came
+// of it; a client's where it reached them), another patch is recorded, they ask not to be called about it or contacted at
+// all, they are lost, or we fit them.
 
 import { endsForCallOn } from "../../policy/current-patch.ts";
+import { REACHED_THEM } from "../../policy/leads.ts";
 import { VISIT_LIVE, statusIn } from "../../config/statuses.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { paidNotBooked } from "../booking/hold-stages.ts";
@@ -13,6 +15,8 @@ import { serviceDueSql } from "../clients/own-patch-list.ts";
 import { lostSql } from "../leads/lead-tasks.ts";
 import { lastRepliedSql } from "../leads/lead-steps.ts";
 import type { Queue } from "./task-queues.ts";
+
+const reachedThem = REACHED_THEM.map((outcome) => `'${outcome}'`).join(", ");
 
 /** When the call comes up: the month `cp` ends, ?2 days before it, or when it was recorded if that was later. */
 const CALL_UP = `MAX(cp.recorded_at, strftime('%Y-%m-%dT%H:%M:%fZ', cp.ends_month || '-01', '-' || ?2 || ' days',
@@ -30,7 +34,8 @@ export const PATCH_QUEUE: Queue = {
      AND pe.erased_at IS NULL AND NOT ${fittedSql("cp.person_id")} AND NOT ${lostSql("cp.person_id")}
      AND NOT ${askedNotSql("cp.person_id")}
      AND NOT EXISTS (SELECT 1 FROM task_closures c WHERE c.task_group = 'patch_ending' AND c.subject_id = cp.id)
-     AND NOT EXISTS (SELECT 1 FROM lead_contacts t WHERE t.person_id = cp.person_id AND t.at >= ${CALL_UP})`,
+     AND NOT EXISTS (SELECT 1 FROM lead_contacts t WHERE t.person_id = cp.person_id AND t.at >= ${CALL_UP}
+       AND (t.outcome IN (${reachedThem}) OR ${leadSql("pe")}))`,
   binds: (at) => [endsForCallOn(at.today, at.patchCallDays), at.patchCallDays],
 };
 

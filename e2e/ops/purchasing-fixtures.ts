@@ -25,6 +25,8 @@ export const ORDER = {
       gst_percent: 18,
       received: 0,
       hair_system: false,
+      their_code: "KS-SOL-500",
+      pack_size: 12,
     },
   ],
   drafted_by: "ops@maneman.in",
@@ -51,7 +53,6 @@ export const BOOK = {
       items: [
         {
           consumable_code: "solvent",
-          their_code: "KS-SOL-500",
           unit_price: 4500,
           gst_percent: 18,
           pack_size: 12,

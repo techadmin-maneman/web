@@ -185,10 +185,15 @@ test("prints a batch and a lot chosen together, the lot’s label once a box", a
   const drawer = page.getByRole("dialog", { name: stockLabels.title });
   await expect(drawer).toContainText(tables.chosen(2));
   const copies = drawer.getByLabel(stockLabels.copiesOf("Tape strips", "TS-0901"));
-  for (const wrong of ["", "0", "201"]) {
+  const whole = drawer.getByText(stockLabels.wholeCopies(200), { exact: true });
+  for (const wrong of ["0", "201", "1.5"]) {
     await copies.fill(wrong);
+    await expect(whole).toBeVisible();
     await expect(drawer.getByRole("button", { name: /^Print/ })).toBeDisabled();
   }
+  await copies.fill("");
+  await expect(whole).toHaveCount(0);
+  await expect(drawer.getByRole("button", { name: /^Print/ })).toBeDisabled();
   await copies.fill("3");
   await drawer.getByRole("button", { name: stockLabels.print(5) }).click();
   await expectSending(drawer);
