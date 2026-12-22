@@ -29,6 +29,7 @@ export const stockLabels = {
   printing: "Printing…",
   /** "Copies: Bonding glue · GL-2611" */
   copiesOf: (item: string, lot: string | null) => keptWhole(`Copies: ${dotted(item, lot)}`),
+  wholeCopies: (most: number) => keptWhole(`A whole number from 1 to ${String(most)}.`),
   /** A batch of pieces: "12 labels, one an item". */
   onePerItem: (count: number) => keptWhole(`${labels(count)}, one an item`),
   again: "Print one again",

@@ -21,7 +21,7 @@ import type { Context } from "hono";
 import { CONSUMABLE_BOUNDS } from "../../config/consumables.ts";
 import { count, receiveStock, tellOfLowStock, writeOff, type Moved } from "../../domain/inventory/stock.ts";
 import { hairSystemSpecs } from "../../domain/inventory/hair-systems.ts";
-import { inTransit, sendStock } from "../../domain/inventory/stock-transit.ts";
+import { sendStock } from "../../domain/inventory/stock-transit.ts";
 import type { Movements } from "../../domain/inventory/stock-movements.ts";
 import { stockView } from "../../domain/inventory/stock-view.ts";
 import { poLetterhead } from "../../domain/purchasing/letterhead.ts";
@@ -185,7 +185,7 @@ const writeOffRoute = opsRoute({
 export const supplyPlaces = (c: Context<AppEnv>, level: "view" | "act") =>
   reachOf(c, { level, area: "supply_chain" }).then((reach) => placesWithin(c.env.DB, reach));
 
-export const placeJson = (place: StockPlace) => ({
+const placeJson = (place: StockPlace) => ({
   id: place.id,
   kind: place.kind,
   name: place.name,
@@ -195,6 +195,9 @@ export const placeJson = (place: StockPlace) => ({
   active: place.active,
   delivery_address: place.deliveryAddress,
 });
+
+/** A place only named, by a movement or a transfer: no address goes with it, as nothing is delivered there from here. */
+export const namedPlaceJson = (place: StockPlace) => ({ ...placeJson(place), delivery_address: null });
 
 export const movementJson = (movement: Movements["movements"][number]) => ({
   at: movement.at,
@@ -238,7 +241,7 @@ export async function stockAnswer(c: Context<AppEnv>) {
       reorder_store: consumable.reorderStore,
     })),
     places: view.places.map(addressed),
-    other_places: view.otherPlaces.map(placeJson),
+    other_places: view.otherPlaces.map(namedPlaceJson),
     holdings: view.holdings.map((holding) => ({
       consumable_code: holding.code,
       place_id: holding.place,
@@ -257,17 +260,15 @@ export async function stockAnswer(c: Context<AppEnv>) {
     today,
     expiry_warning_days: (await opsInputs(c)).stockWatch.expiry_warning_days,
     max_quantity: CONSUMABLE_BOUNDS.maxQuantity,
-    in_transit: (await inTransit(c.env.DB))
-      .filter((transfer) => isPlaceWithin(within, transfer.from) || isPlaceWithin(within, transfer.to))
-      .map((transfer) => ({
-        id: transfer.id,
-        consumable_code: transfer.code,
-        quantity: transfer.quantity,
-        from: transfer.from,
-        to: transfer.to,
-        sent_at: transfer.sentAt,
-        sent_by: transfer.sentBy,
-      })),
+    in_transit: view.transfers.map((transfer) => ({
+      id: transfer.id,
+      consumable_code: transfer.code,
+      quantity: transfer.quantity,
+      from: transfer.from,
+      to: transfer.to,
+      sent_at: transfer.sentAt,
+      sent_by: transfer.sentBy,
+    })),
     recordable_places: acts === null ? null : [...acts],
     ...areas,
   };

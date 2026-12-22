@@ -263,5 +263,7 @@ test("Home and Payments name an open advance link by the hair system it is towar
   const toPay = page.getByRole("region", { name: appCopy.home.owed.label });
   await expect(toPay).toContainText(appCopy.home.owed.advanceFor("Mane Man Natural"));
   await expect(toPay).toContainText("Sent ");
+  await expect(toPay).toContainText("Rs. 9,000");
+  await expect(toPay.getByText(appCopy.includingGst, { exact: true })).toHaveCount(0);
   await expect(toPay).not.toContainText(appCopy.payments.owed.meta("").trim());
 });

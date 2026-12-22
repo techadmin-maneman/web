@@ -31,6 +31,8 @@ const ORDER = {
       gst_percent: 18,
       received: 0,
       hair_system: false,
+      their_code: "KS-SOL-500",
+      pack_size: 12,
     },
   ],
   drafted_by: "ops@maneman.in",
@@ -57,7 +59,6 @@ const BOOK = {
       items: [
         {
           consumable_code: "solvent",
-          their_code: "KS-SOL-500",
           unit_price: 4500,
           gst_percent: 18,
           pack_size: 12,
@@ -176,6 +177,20 @@ test("says only an Operations manager may move an order once it is approved", as
   await panel.getByRole("combobox", { name: copy.draft.deliveredTo }).selectOption(GURGAON_ROOM);
   await panel.getByRole("button", { name: EDITING.save, exact: true }).click();
   await expect(panel).toContainText(copy.draft.approvedOnly);
+});
+
+test("prints the supplier's codes and packs for a city login, sent no price list", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => undefined;
+  });
+  const suppliers = BOOK.suppliers.map((supplier) => ({ ...supplier, items: [] }));
+  const orders = [{ ...ORDER, approved_by: "ops@maneman.in", approved_by_name: "Ops desk" }];
+  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders, suppliers }) });
+  const panel = await openedOrder(page);
+  await panel.getByRole("button", { name: copy.order.print }).click();
+  const sheet = page.locator("#order-sheet");
+  await expect(sheet).toContainText("KS-SOL-500");
+  await expect(sheet).toContainText(copy.sheet.quantity(ORDER.lines[0]?.quantity ?? 0, "bottle", 12));
 });
 
 test("prints a stockroom's own address on an order delivered there, not the warehouse's", async ({ page }) => {

@@ -49,7 +49,7 @@ function countOf(row: LabelRow, copies: Readonly<Record<string, string>>): numbe
 
 /** What a row prints: a label a piece, said; or a lot's, as many copies as are typed. */
 function RowLabels(props: { row: LabelRow; copies: string; onCopies: (typed: string) => void }) {
-  const { row } = props;
+  const { row, copies } = props;
   if (row.lotId === null) {
     const line = dotted(keptWhole(row.item.name), row.lot, copy.onePerItem(row.units.length));
     return (
@@ -58,14 +58,19 @@ function RowLabels(props: { row: LabelRow; copies: string; onCopies: (typed: str
       </Note>
     );
   }
+  const wrong = copies !== "" && countOf(row, { [row.key]: copies }) === null;
   return (
-    <Field label={<WholeWords text={copy.copiesOf(row.item.name, row.lot)} />} className={form.field}>
+    <Field
+      label={<WholeWords text={copy.copiesOf(row.item.name, row.lot)} />}
+      className={form.field}
+      error={wrong ? copy.wholeCopies(MAX_COPIES) : undefined}
+    >
       {(control) => (
         <NumberInput
           {...control}
           min={1}
           max={MAX_COPIES}
-          value={props.copies}
+          value={copies}
           onChange={(event) => {
             props.onCopies(event.target.value);
           }}

@@ -6,14 +6,17 @@ import type { Sent } from "@maneman/web-kit/api";
 import { client } from "../api.ts";
 import type { paths } from "../api-schema.ts";
 
+/** One supplier's orders or claims, or the one with this id; all of them, both left out. */
+type Only = NonNullable<paths["/api/purchase-orders"]["get"]["parameters"]["query"]>;
+
 export const purchasingApi = {
   claimReturned: (id: string) => client.post("/api/returned-pieces/{id}/claim", { path: { id } }),
-  claims: (supplier?: string) => client.get("/api/supplier-claims", { query: { supplier } }),
+  claims: (only: Only = {}) => client.get("/api/supplier-claims", { query: only }),
   closeOrder: (id: string) => client.post("/api/purchase-orders/{id}/close", { path: { id } }),
   decideClaim: (id: string, body: Sent<paths["/api/supplier-claims/{id}/decide"]["post"]>) =>
     client.post("/api/supplier-claims/{id}/decide", { path: { id }, body }),
   draftOrder: (body: Sent<paths["/api/purchase-orders"]["post"]>) => client.post("/api/purchase-orders", { body }),
-  orders: (supplier?: string) => client.get("/api/purchase-orders", { query: { supplier } }),
+  orders: (only: Only = {}) => client.get("/api/purchase-orders", { query: only }),
   moveDelivery: (id: string, placeId: string) =>
     client.post("/api/purchase-orders/{id}/place", { path: { id }, body: { delivery_place_id: placeId } }),
   setLetterhead: (body: Sent<paths["/api/purchase-orders/letterhead"]["post"]>) =>

@@ -65,7 +65,6 @@ export function OrderSheet({ orders, order, onPrinted }: { orders: Orders; order
   const supplier = orders.suppliers.find((each) => each.id === order.supplier_id);
   const consumable = (code: string) => orders.consumables.find((each) => each.code === code);
   const columns = order.gst > 0 ? sheet.columns.toSpliced(-1, 0, sheet.gst) : sheet.columns;
-  const listed = (code: string) => supplier?.items.find((each) => each.consumable_code === code);
   const place = orders.delivery_places.find((each) => each.id === order.delivery_place_id);
   return createPortal(
     <div id="order-sheet" className={styles.sheet}>
@@ -94,15 +93,9 @@ export function OrderSheet({ orders, order, onPrinted }: { orders: Orders; order
         <tbody>
           {order.lines.map((line) => (
             <tr key={line.id}>
-              <td>{listed(line.consumable_code)?.their_code ?? ""}</td>
+              <td>{line.their_code ?? ""}</td>
               <td>{lineName(orders, line)}</td>
-              <td>
-                {sheet.quantity(
-                  line.quantity,
-                  consumable(line.consumable_code)?.sku ?? "",
-                  listed(line.consumable_code)?.pack_size ?? null,
-                )}
-              </td>
+              <td>{sheet.quantity(line.quantity, consumable(line.consumable_code)?.sku ?? "", line.pack_size)}</td>
               <td>{inCurrency(line.unit_price, order.currency)}</td>
               {order.gst > 0 && <td>{sheet.gstRate(line.gst_percent)}</td>}
               <td>{inCurrency(line.unit_price * line.quantity, order.currency)}</td>

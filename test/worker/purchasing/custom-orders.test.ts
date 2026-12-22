@@ -15,10 +15,12 @@ import { catchUpWithRazorpay } from "../../../src/domain/money/razorpay-catch-up
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { draftCustomOrderPo } from "../../../src/domain/purchasing/custom-order-po.ts";
+import { servedPincode } from "../app/client-profile-fixtures.ts";
 import { asClient, signedIn } from "../clients.ts";
 import { aHold } from "../fixtures/index.ts";
 import { A_NUMBER, captureLogs, deliverRazorpay, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, working, type Working } from "../job-fixtures.ts";
+import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 interface Orders {
   orders: {
@@ -360,26 +362,66 @@ describe("a custom order's money, wherever it goes", () => {
     expect(await env.DB.prepare("SELECT state FROM purchase_orders").first<string>("state")).toBe("drafted");
   });
 
-  it("keeps its purchase order at the warehouse, its client shown only to national reach", async () => {
+  it("has its purchase order received at a stockroom, its client named only to who may see them", async () => {
     const [order] = (await (await raise()).json<Orders>()).orders;
     await deliverRazorpay(linkPaid(await linkOf(order?.id ?? "")), { deps: job.deps });
-    const po = (await env.DB.prepare("SELECT id FROM purchase_orders").first<string>("id")) ?? "";
-    const added = await job.opsPost("/api/stock/places", {
-      kind: "stockroom",
-      name: "Gurgaon stockroom",
-      parent_id: "central",
-      city: "Gurgaon",
-    });
-    const room =
-      (await added.json<{ places: { id: string; name: string }[] }>()).places.find(
-        (place) => place.name === "Gurgaon stockroom",
-      )?.id ?? "";
+    const po = await env.DB.prepare(
+      "SELECT o.id, l.id AS line FROM purchase_orders o JOIN po_lines l ON l.po_id = o.id",
+    ).first<{ id: string; line: string }>();
+    const path = `/api/purchase-orders/${po?.id ?? ""}`;
+    const place = { kind: "stockroom", name: "Gurgaon stockroom", parent_id: "central", city: "Gurgaon" };
+    const added = await job.opsPost("/api/stock/places", place);
+    const { places } = await added.json<{ places: { id: string; name: string }[] }>();
+    const room = places.find((each) => each.name === place.name)?.id ?? "";
     await job.opsPost(`/api/stock/places/${room}`, { delivery_address: "Unit 4, Sector 44\nGurgaon 122003" });
-    const moved = await job.opsPost(`/api/purchase-orders/${po}/place`, { delivery_place_id: room });
-    expect(moved.status).toBe(400);
-    expect(await codeOf(moved)).toMatchObject({ code: "invalid_request", fields: ["delivery_place_id"] });
-    const stored = await env.DB.prepare("SELECT delivery_place_id FROM purchase_orders WHERE id = ?1").bind(po).first();
-    expect(stored).toEqual({ delivery_place_id: null });
+    expect((await job.opsPost(`${path}/place`, { delivery_place_id: room })).status).toBe(200);
+    await env.DB.prepare("UPDATE purchase_orders SET state = 'sent'").run();
+
+    // The client's own address is in Gurgaon.
+    await servedPincode("122018", "Gurgaon");
+    const STOCK = "stock.gurgaon@maneman.test";
+    const BOTH = "ops.gurgaon@maneman.test";
+    const ELSEWHERE = "head@maneman.test";
+    await listStaff(STOCK, ["supply_chain:act:city:Gurgaon"]);
+    await listStaff(BOTH, ["supply_chain:act:city:Gurgaon", "clients_care:view:city:Gurgaon"]);
+    await listStaff(ELSEWHERE, ["supply_chain:view:national", "clients_care:view:city:Mumbai"]);
+    await enforce();
+    const client = await env.DB.prepare("SELECT name FROM people WHERE id = ?1").bind(PERSON).first<string>("name");
+    const named = { id: order?.id, number: order?.number, person_id: PERSON, person_name: client };
+    const unnamed = { ...named, person_id: null, person_name: null };
+    const readBy = async (email: string) => {
+      const said = await (await request(opsAs(person(email)), "/api/purchase-orders")).text();
+      return { said, order: (JSON.parse(said) as { orders: { custom_order: unknown }[] }).orders[0]?.custom_order };
+    };
+    expect((await readBy(BOTH)).order).toEqual(named);
+    for (const email of [STOCK, ELSEWHERE]) {
+      const { said, order: read } = await readBy(email);
+      expect(read).toEqual(unnamed);
+      expect(said).not.toContain(PERSON);
+      expect(said).not.toContain(client);
+    }
+    // Asked for alone, as a link names it, it keeps to the same reach.
+    const MUMBAI = "stock.mumbai@maneman.test";
+    await listStaff(MUMBAI, ["supply_chain:view:city:Mumbai"]);
+    const alone = async (email: string) =>
+      (
+        await (
+          await request(opsAs(person(email)), `/api/purchase-orders?id=${po?.id ?? ""}`)
+        ).json<{
+          orders: { custom_order: unknown }[];
+        }>()
+      ).orders.map((each) => each.custom_order);
+    expect(await alone(STOCK)).toEqual([unnamed]);
+    expect(await alone(MUMBAI)).toEqual([]);
+
+    const line = { po_line_id: po?.line, received: 1, damaged: 0, qc_failed: 0, lot_code: null, expires_on: null };
+    const costs = { rupee_rate: 8325, freight_paise: 0, duty_paise: 0, clearing_paise: 0 };
+    const receipt = { lines: [line], supplier_invoice: null, ...costs, note: null };
+    const received = await post(opsAs(person(STOCK)), `${path}/receipts`, receipt);
+    expect(received.status).toBe(200);
+    expect(await received.text()).not.toContain(PERSON);
+    const units = await env.DB.prepare("SELECT place, custom_order_id FROM stock_units").all();
+    expect(units.results).toEqual([{ place: room, custom_order_id: order?.id }]);
   });
 
   it("paid while Razorpay's word never came, is found by the hourly catch-up and its order drafted", async () => {

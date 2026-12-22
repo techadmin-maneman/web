@@ -301,6 +301,41 @@ describe("a claim on a supplier", () => {
     ]);
   });
 
+  it("keeps what each step was written with apart, and one from before them as it was", async () => {
+    const [failed, damaged] = (await claims()).claims;
+    const one = async (id = "") => (await claims()).claims.find((each) => each.id === id);
+    await job.opsPost(`/api/supplier-claims/${damaged?.id ?? ""}/send`, { note: "Photos emailed.", photo_id: null });
+    await job.opsPost(`/api/supplier-claims/${damaged?.id ?? ""}/decide`, {
+      outcome: "rejected",
+      credit_amount: null,
+      note: "Packed badly by the courier.",
+    });
+    expect(await one(damaged?.id)).toMatchObject({
+      note: null,
+      note_sent: "Photos emailed.",
+      note_settled: "Packed badly by the courier.",
+      note_withdrawn: null,
+    });
+    await job.opsPost(`/api/supplier-claims/${failed?.id ?? ""}/withdraw`, { note: "Under a dollar." });
+    expect(await one(failed?.id)).toMatchObject({ note: null, note_sent: null, note_withdrawn: "Under a dollar." });
+
+    await env.DB.prepare(
+      "UPDATE supplier_claims SET state = 'sent', note = 'Asked by phone.', note_withdrawn = NULL WHERE id = ?1",
+    )
+      .bind(failed?.id ?? "")
+      .run();
+    await job.opsPost(`/api/supplier-claims/${failed?.id ?? ""}/decide`, {
+      outcome: "replacement",
+      credit_amount: null,
+      note: "Two sent on Monday.",
+    });
+    expect(await one(failed?.id)).toMatchObject({
+      note: "Asked by phone.",
+      note_sent: null,
+      note_settled: "Two sent on Monday.",
+    });
+  });
+
   it("is sent, then settled by the supplier's answer, or withdrawn before it is sent, each step once", async () => {
     const [failed, damaged] = (await claims()).claims;
     const sent = await job.opsPost(`/api/supplier-claims/${damaged?.id ?? ""}/send`, {
@@ -434,6 +469,15 @@ describe("the list of claims", () => {
     expect(cut.claims).toHaveLength(SETTLED_SHOWN + 2);
     expect(cut.more).toBe(true);
     expect(cut.claims.slice(0, 2).map((claim) => claim.state)).toEqual(["drafted", "drafted"]);
+
+    // The one left out is still read where a link names it, alone.
+    const listed = new Set(cut.claims.map((claim) => claim.id));
+    const all = await env.DB.prepare("SELECT id FROM supplier_claims").all<{ id: string }>();
+    const left = all.results.map((each) => each.id).filter((id) => !listed.has(id));
+    expect(left).toHaveLength(1);
+    const one = await (await request(job.ops, `/api/supplier-claims?id=${left[0] ?? ""}`)).json<Claims>();
+    expect(one.claims.map((claim) => claim.id)).toEqual(left);
+    expect(one.more).toBe(false);
   });
 
   it("holds one supplier's claims alone where the supplier is named", async () => {

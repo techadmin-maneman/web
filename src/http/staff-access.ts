@@ -79,6 +79,12 @@ export async function reaches(c: Context<AppEnv>, need: RouteNeed): Promise<bool
   return meets(await callerAccess(c), need);
 }
 
+/** Whether `permits` would say yes, for what an answer offers: nothing is refused by asking, so nothing is logged. */
+export async function wouldPermit(c: Context<AppEnv>, need: RouteNeed): Promise<boolean> {
+  const access = await callerAccess(c);
+  return !access.enforced || meets(access, need);
+}
+
 /** For a choice inside a route that asks more than the route does, as waiving a no-show's charge does. */
 export async function permits(c: Context<AppEnv>, need: RouteNeed): Promise<boolean> {
   const access = await callerAccess(c);

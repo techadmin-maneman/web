@@ -26,6 +26,7 @@ import type { WindowLabel } from "../../config/booking.ts";
 import type { BookingWindow } from "../../config/scheduling.ts";
 import { isAFitting, type VisitType } from "../../config/visit-types.ts";
 import { bookableTypes } from "../../domain/booking/availability.ts";
+import { heldToPayOf } from "../../domain/booking/held-bookings.ts";
 import { bookingUnderWay, type BookingUnderWay } from "../../domain/booking/holds.ts";
 import {
   askedFor,
@@ -254,6 +255,13 @@ async function usageOf(c: Context<AppEnv>, personId: string) {
   return { usage_measured: measured, person_key: key };
 }
 
+/** What the settings let the client book by themselves, and whether a fit is paid for before it. */
+const bookingSettings = (c: Context<AppEnv>) => ({
+  self_serve: c.var.config.settings.selfServeBooking,
+  pay_before_fit: c.var.config.settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments),
+  self_serve_kinds: [...selfServeKinds(c.var.config.settings)],
+});
+
 export function registerClientMe(app: App): void {
   app.openapi(meRoute, async (c) => {
     const personId = clientOf(c).subjectId;
@@ -265,6 +273,7 @@ export function registerClientMe(app: App): void {
     // Each read is a trip to D1 and back, so the reads that need nothing from each other go together.
     const nameOnInvite = c.var.config.settings.referrerNameOnInvite;
     const missed = missedVisit(db, personId);
+    const heldToPay = heldToPayOf(db, personId, now);
     const usage = usageOf(c, personId);
     const refers = canRefer(db, personId);
     const alerts = homeAlerts(c, personId, now);
@@ -314,6 +323,7 @@ export function registerClientMe(app: App): void {
         next_visit: upcoming,
         consulted: fitted ? null : recap,
         being_booked: await beingBookedBody(db, underWay),
+        first_fit_held: (await heldToPay).some((each) => each.type === "first_fit"),
         missed_visit: await missed,
         payment_owed: owed[0] ?? null,
         ...(await alerts),
@@ -322,9 +332,7 @@ export function registerClientMe(app: App): void {
         prompt,
         invoice,
         booking: {
-          self_serve: c.var.config.settings.selfServeBooking,
-          pay_before_fit: c.var.config.settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments),
-          self_serve_kinds: [...selfServeKinds(c.var.config.settings)],
+          ...bookingSettings(c),
           types,
           services: offered,
           one_visit: await oneVisitOffered(c, types, { date: tomorrow, city: sold.city }),

@@ -11,6 +11,7 @@ import { tasks } from "./tasks.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { CONSUMABLE_BOUNDS } from "@rules/config/consumables.ts";
 import { ADD_ON_MINUTES_BOUNDS, ADD_ON_NAME_MAX } from "@rules/policy/add-ons.ts";
+import { SUPPLIER_BOUNDS } from "@rules/policy/suppliers.ts";
 import { PATCH_NAMES } from "@rules/config/patch-kinds.ts";
 
 /** A unit's noun in the plural, its end left out of the groups: one of it is "1 visit", "1 hair patch". */
@@ -368,6 +369,8 @@ export const settings = {
         first_fit_lead: "Demo to first fit",
         /** Named where a package's cadence reaches past the horizon (Settings · Packages). */
         service_every_days: "A package’s service visits",
+        /** Named where a client's own does, set by a technician at a service. */
+        own_service_every_days: "A client’s own service interval",
         reminder_before_due: "Reminder before a service is due",
         at_risk_after_due: "At risk after the due date",
         first_fit_to_book: "First fit booked within",
@@ -784,6 +787,7 @@ export const settings = {
       addItems: "Add items",
       addItemsTo: (name: string) => keptWhole(`Add items to ${name}`),
       addCount: (count: number) => (count === 1 ? "Add 1 item" : `Add ${String(count)} items`),
+      atOnce: `Up to ${String(SUPPLIER_BOUNDS.itemsAtOnce)} at once`,
       added: (count: number) => (count === 1 ? "1 item added" : `${String(count)} items added`),
       find: "Find an item",
       /** A figure not filled in yet: a badge in the items table, and the row's value in the item's own drawer. */

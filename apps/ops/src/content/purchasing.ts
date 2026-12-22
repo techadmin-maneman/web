@@ -270,7 +270,10 @@ export const purchasing = {
       keptWhole(piece === null ? `${name} × ${String(quantity)}` : name),
     from: (order: string) => keptWhole(`From ${order}`),
     note: "Note (optional)",
-    /** The note a claim already carries, read in its drawer. */
+    /** Each step's own words, read in its drawer; `noted` on a claim from before they were kept apart. */
+    sentWith: "Sent with",
+    settledWith: "Settled with",
+    withdrawnFor: "Withdrawn for",
     noted: "Note",
     send: "Mark sent",
     withdraw: "Withdraw",
@@ -278,6 +281,7 @@ export const purchasing = {
     confirmWithdraw: "Withdraw the claim",
     /** Only a supplier in rupees may charge GST. */
     credit: (currency: string) => keptWhole(`Credit${currency === "INR" ? " before GST" : ""}, ${currency}`),
+    creditUpTo: (most: string) => keptWhole(`Enter an amount, up to ${most}.`),
     credited: "Record credit",
     replaced: "Replaced",
     rejected: "Rejected",

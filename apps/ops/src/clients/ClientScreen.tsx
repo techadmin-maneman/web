@@ -212,6 +212,8 @@ function ClientPage({
   onMerged: (merged: Merged) => void;
 }) {
   const [news, setNews] = useState<InviteNews | null>(null);
+  // A call logged closes tasks and is on the Timeline: both are read again.
+  const [calls, setCalls] = useState(0);
   const booking = useBookVisit(clientId, read, retry);
   const record = useNamed(clientId, read);
   return (
@@ -219,6 +221,9 @@ function ClientPage({
       <ClientHead
         record={record}
         booking={booking}
+        onLogged={() => {
+          setCalls((times) => times + 1);
+        }}
         edit={
           <EditClient
             client={{ id: clientId, name: read.name, mobile: read.mobile, secondNumbers: read.second_numbers }}
@@ -242,8 +247,9 @@ function ClientPage({
       )}
       <SameAs record={record} />
       {booking.panel}
-      <OpenTasks clientId={clientId} name={record.name} />
+      <OpenTasks key={`tasks-${String(calls)}`} clientId={clientId} name={record.name} />
       <TabBody
+        key={`tab-${String(calls)}`}
         clientId={clientId}
         tab={tab}
         record={record}

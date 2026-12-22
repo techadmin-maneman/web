@@ -115,7 +115,7 @@ function OwedRow({ owed, thisYear }: { owed: OwedPayment; thisYear: number }) {
       </span>
       <span className={styles.money}>
         <span className={styles.amount}>{rupees(owed.amount)}</span>
-        <span className={styles.meta}>{includingGst}</span>
+        {!advance && <span className={styles.meta}>{includingGst}</span>}
       </span>
     </>
   );

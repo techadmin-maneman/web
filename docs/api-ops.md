@@ -4304,6 +4304,129 @@ Request body:
 }
 ```
 
+### POST /api/clients/{id}/calls
+
+Log a call with a client: what came of it, a note, and the call tasks it dealt with
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientCall"
+}
+```
+
+**204**: Logged, and its tasks closed
+
+**400**: invalid_request: fields names tasks where the call did not reach them
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: a task of a department the caller may not act in
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, a lead, or one elsewhere
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/referral
 
 Attach an invite to a client who booked away from its page, with the reason
@@ -8657,7 +8780,7 @@ A custom order's payment link sent again, where it could not be made
 
 ### POST /api/custom-orders/{id}/cancel
 
-A custom order not yet paid cancelled with its link, or a free one with its draft purchase order
+A custom order not yet paid cancelled with its link, or a free one with its purchase order: a draft, or one approved, by Supply chain MANAGE
 
 **200**: The client's custom orders, and the suppliers one may be raised with
 
@@ -52418,7 +52541,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "In paise, before GST; null where no rate was recorded for it."
+      "description": "In paise, before GST; null for an advance, and where no rate is known for it."
     },
     "gst_percent": {
       "anyOf": [
@@ -52429,7 +52552,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The GST rate the amount includes; null where none was recorded."
+      "description": "The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is."
     },
     "visit": {
       "anyOf": [
@@ -52839,7 +52962,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "In paise, before GST; null where no rate was recorded for it."
+      "description": "In paise, before GST; null for an advance, and where no rate is known for it."
     },
     "gst_percent": {
       "anyOf": [
@@ -52850,7 +52973,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "The GST rate the amount includes; null where none was recorded."
+      "description": "The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is."
     },
     "visit": {
       "anyOf": [
@@ -58127,6 +58250,66 @@ Request body:
   },
   "required": [
     "utr"
+  ],
+  "additionalProperties": false
+}
+```
+
+### ClientCall
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "spoke",
+        "no_answer",
+        "wrong"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "recall_call",
+              "at_risk_client",
+              "fit_unsigned",
+              "low_rating",
+              "message_undelivered",
+              "visit_not_begun",
+              "late_for_next_visit"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "group",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50,
+      "default": [],
+      "description": "The client's open call tasks it closes; one closed meanwhile is left as it is."
+    }
+  },
+  "required": [
+    "outcome"
   ],
   "additionalProperties": false
 }
@@ -75945,7 +76128,7 @@ Request body:
         "name"
       ],
       "additionalProperties": false,
-      "description": "The client it was about; null for a task about nobody, or one erased since."
+      "description": "The client it was about; null for a task about nobody, one erased since, or a custom order's to a login that may not see its client."
     },
     "erased": {
       "type": "boolean"
@@ -75955,7 +76138,7 @@ Request body:
         "string",
         "null"
       ],
-      "description": "What a task written by hand about nobody asks for."
+      "description": "What a task written by hand asks for."
     },
     "how": {
       "type": [
@@ -76171,7 +76354,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Whose visit it is about and on what day, where it names one: \"Rohit Malhotra's visit on Tue 20 Oct 2026\"."
+      "description": "Whose visit it is about and on what day, where it names one: \"Rohit Malhotra's visit on Tue 20 Oct 2026\". Null too about a custom order whose client the caller may not see."
     },
     "link": {
       "anyOf": [
@@ -76182,7 +76365,7 @@ Request body:
           "type": "null"
         }
       ],
-      "description": "Where in the console to act on it, as a path: \"/clients/<personId>\"."
+      "description": "Where in the console to act on it, as a path: \"/clients/<personId>\". Null for one with nowhere to go, or about a custom order whose client the caller may not see."
     },
     "count": {
       "type": "integer",
@@ -82442,7 +82625,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was."
+      "description": "The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address."
     },
     "holdings": {
       "type": "array",
@@ -83230,7 +83413,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The places these movements name that Stock's own places and other_places may not hold."
+      "description": "The places these movements name that Stock's own places and other_places may not hold; none with its address."
     }
   },
   "required": [
@@ -83503,7 +83686,7 @@ Request body:
         ],
         "additionalProperties": false
       },
-      "description": "The places the latest movements name that places does not hold: a kit of a technician who left, or a closed room, so each movement says where it was."
+      "description": "The places the latest movements and the transfers on the way name that places does not hold: a kit of a technician who left, a closed room, or the warehouse for a city's own staff, so each says where it was; none with its address."
     },
     "holdings": {
       "type": "array",
@@ -85980,6 +86163,28 @@ Request body:
                 "hair_system": {
                   "type": "boolean",
                   "description": "Its pieces are checked against receipt_checks."
+                },
+                "their_code": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The supplier's own code for it, which the order prints; null where they list none."
+                },
+                "pack_size": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "How many SKUs the supplier's pack holds; null once they no longer list the item."
                 }
               },
               "required": [
@@ -85990,7 +86195,9 @@ Request body:
                 "unit_price",
                 "gst_percent",
                 "received",
-                "hair_system"
+                "hair_system",
+                "their_code",
+                "pack_size"
               ],
               "additionalProperties": false
             }
@@ -86069,7 +86276,15 @@ Request body:
                 "type": "integer"
               },
               "person_id": {
-                "type": "string"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null, with the name, where the caller may not see them."
               },
               "person_name": {
                 "anyOf": [
@@ -86269,17 +86484,6 @@ Request body:
                 "consumable_code": {
                   "type": "string"
                 },
-                "their_code": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The supplier's own code for it, which the order prints."
-                },
                 "unit_price": {
                   "anyOf": [
                     {
@@ -86314,7 +86518,6 @@ Request body:
               },
               "required": [
                 "consumable_code",
-                "their_code",
                 "unit_price",
                 "gst_percent",
                 "pack_size",
@@ -86901,7 +87104,29 @@ Request body:
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "The one note of a claim from before each step kept its own; null on any since."
+          },
+          "note_sent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the supplier was told as it was sent."
+          },
+          "note_settled": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was written as it was settled."
+          },
+          "note_withdrawn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it was withdrawn."
           },
           "drafted_at": {
             "type": "string"
@@ -86970,6 +87195,9 @@ Request body:
           "outcome",
           "credit_amount",
           "note",
+          "note_sent",
+          "note_settled",
+          "note_withdrawn",
           "drafted_at",
           "sent_at",
           "decided_at",

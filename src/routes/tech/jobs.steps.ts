@@ -153,11 +153,17 @@ function registerArrival(app: App): void {
     }
     // The board is read again, and its exits written, beside where the job stands and the client's message.
     const recorded = landing.kind === "landed" ? recordExits() : undefined;
-    const landed = await resultOf(c, checkIn, landing);
-    if (!landed.ok) return c.json(refusalOf(c, landed), 409);
-    await Promise.all([recorded, tellOfArrival(c, { personId: job.personId, appointmentId: job.id, arrivedAt: at })]);
-    const waitEndsAt = noShowWaitEnds({ at, receivedAt: now }, job.windowStart, job.type, inputs.noShowWaitMin);
-    return c.json({ passed: true, ...answer, wait_ends_at: waitEndsAt.toISOString(), accepted: landed.accepted }, 200);
+    try {
+      const landed = await resultOf(c, checkIn, landing);
+      if (!landed.ok) return c.json(refusalOf(c, landed), 409);
+      await tellOfArrival(c, { personId: job.personId, appointmentId: job.id, arrivedAt: at });
+      const waitEndsAt = noShowWaitEnds({ at, receivedAt: now }, job.windowStart, job.type, inputs.noShowWaitMin);
+      const accepted = landed.accepted;
+      return c.json({ passed: true, ...answer, wait_ends_at: waitEndsAt.toISOString(), accepted }, 200);
+    } finally {
+      // The exits end before the answer, a failure's too: the check-in has landed whatever its message did.
+      await recorded;
+    }
   });
 
   app.openapi(startRoute, (c) => step(c, "start", () => ({})));

@@ -1,7 +1,7 @@
 // The rows chosen in a list (packages/ui/useRowSelection.ts): one by its box, a run with Shift, every row shown by the
 // head's box, a row no longer shown let go, and a choice made as the rows are drawn again kept.
 
-import { act, useEffect, useLayoutEffect, useRef } from "react";
+import { act, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { describe, expect, it } from "vitest";
 import { useRowSelection, type RowSelection } from "../../packages/ui/useRowSelection.ts";
 import { renderHook } from "./render-hook.ts";
@@ -22,7 +22,37 @@ function usePressedAsDrawn({ rows, press }: { rows: readonly string[]; press?: (
   return selection;
 }
 
+/** A list that holds the choice itself, and how many it holds, shown or not. */
+function useKept(rows: readonly string[]) {
+  const kept = useState<ReadonlySet<string>>(new Set());
+  return { ...useRowSelection(rows, [], kept), held: [...kept[0]].sort() };
+}
+
 describe("the rows chosen in a list", () => {
+  it("keeps what a search hides where the list holds the choice, the head's box taking the rows shown alone", () => {
+    const hook = renderHook(useKept, ROWS);
+    act(() => {
+      hook.current().toggle("a", false);
+    });
+    act(() => {
+      hook.rerender(["c", "d"]);
+    });
+    expect(chosen(hook)).toEqual([]);
+    act(() => {
+      hook.current().toggleAll();
+    });
+    expect(hook.current().all).toBe(true);
+    expect(hook.current().held).toEqual(["a", "c", "d"]);
+    act(() => {
+      hook.current().toggleAll();
+    });
+    act(() => {
+      hook.rerender(ROWS);
+    });
+    expect(chosen(hook)).toEqual(["a"]);
+    hook.unmount();
+  });
+
   it("ticks one, then a run to it with Shift, and clears a run the same way", () => {
     const hook = renderHook(useRowSelection, ROWS);
     act(() => {

@@ -53,10 +53,10 @@ const money = {
   amount: z.number().int().openapi({ description: "In paise, GST included: the main figure." }),
   amount_ex_gst: z
     .union([z.number().int(), z.null()])
-    .openapi({ description: "In paise, before GST; null where no rate was recorded for it." }),
-  gst_percent: z
-    .union([z.number(), z.null()])
-    .openapi({ description: "The GST rate the amount includes; null where none was recorded." }),
+    .openapi({ description: "In paise, before GST; null for an advance, and where no rate is known for it." }),
+  gst_percent: z.union([z.number(), z.null()]).openapi({
+    description: "The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is.",
+  }),
   visit: VisitRefSchema,
   booking: BookingRefSchema,
 };

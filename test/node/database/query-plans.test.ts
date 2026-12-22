@@ -283,7 +283,7 @@ const UNPLANNED = [
   { file: "src/domain/clients/places.ts", source: "FROM ${table} record WHERE record.id = ?1" },
   // The Tasks board, read once a night by the task spans job, as the console reads it at each look
   // (docs/decisions/0147-task-spans.md), each queue kept to the caller's cities by each task's record, by its key.
-  { file: "src/domain/ops/tasks.ts", source: "read(queue.sql, kept)" },
+  { file: "src/domain/ops/tasks.ts", source: "read(arms, kept)" },
   // One reason list's row, by its code (docs/decisions/0149-lost-reasons.md).
   { file: "src/domain/field/job-sheet-settings.ts", source: "INSERT INTO ${REASON_LISTS[which.list].table}" },
   // A person written once for their number, by its key, or left as they are.

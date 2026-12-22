@@ -59,14 +59,15 @@ export const PHOTO_ALLOWANCE = {
  * (src/domain/visits/own-patch-messages.ts), and the cancelled fits whose advance is still to give back
  * (src/domain/money/advance-links.ts), and the evening's look for tasks done about strangers' chats it deletes
  * (src/domain/privacy/retention.ts), six rows, and the custom orders' payments whose fit was invoiced without them
- * (src/domain/books/books-custom-orders.ts), two, and whether WhatsApp has approved the messages a run may write
+ * (src/domain/books/books-custom-orders.ts), two, and the payments with no client, which Finance is told of to record
+ * by hand (src/domain/books/books-sync-payments.ts), one, and whether WhatsApp has approved the messages a run may write
  * (src/domain/messages/template-rows.ts), three rows in a daytime run and twenty-one in an evening one, read a few more;
  * and beside it, each job's own record, its lease taken and its outcome noted,
  * and the hour's look for a job missed: about four rows a job, whatever the history
- * (docs/decisions/0195-the-cron-a-job-at-a-time.md). An evening run over the test's history read 615 rows with 85 jobs
+ * (docs/decisions/0195-the-cron-a-job-at-a-time.md). An evening run over the test's history read 616 rows with 85 jobs
  * (22 December 2026), which leaves ten.
  */
-export const cronRowsReadPerQuietRun = (jobs: number): number => 285 + 4 * jobs;
+export const cronRowsReadPerQuietRun = (jobs: number): number => 286 + 4 * jobs;
 /**
  * The most statements one minute's run may send D1, its own record's included: a fifth of the 1,000 an invocation may
  * send, so a job that loops over a table fails here before it fails in a run.

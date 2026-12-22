@@ -9,7 +9,7 @@ import type { SqlValue } from "../../lib/sql.ts";
 import { replyBy, type CareHours } from "../../policy/care-hours.ts";
 import { firstContactBy, type LeadRules } from "../../policy/leads.ts";
 import type { TaskGroup } from "../../policy/tasks.ts";
-import { waitsOnUs } from "../care/waiting-chats.ts";
+import { owedAnAnswer } from "../care/waiting-chats.ts";
 import { growthHasSql, leadSql } from "../clients/leads.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import { followUpStandsSql, lastRepliedSql, owedACallSql } from "./lead-steps.ts";
@@ -75,16 +75,15 @@ const CONSULTATIONS_ASKED = `SELECT 'consultation_request' AS "group", r.id AS i
           AND ${statusNotIn("fit.status", VISIT_CALLED_OFF)}))`;
 
 /**
- * The chats waiting on us whose client is a lead of somebody's in Growth, until a contact with them is logged after
- * their last message: a call answers it as a reply would.
+ * The chats waiting on us whose client is a lead of somebody's in Growth, until a call that reached them is logged
+ * after their last message: it answers them as a reply would.
  */
 const LEAD_CHATS = `SELECT 'lead_chat' AS "group", c.id AS id, c.person_id AS person_id, p.name AS person_name,
     c.mobile_e164 AS detail, json_object('mobile', c.mobile_e164, 'instagram', ${accountNameSql("c")}) AS facts,
     c.last_inbound_at AS since, NULL AS due_by,
     '' AS episode
   FROM conversations c JOIN people p ON p.id = c.person_id
- WHERE ${waitsOnUs("c")} AND ${growthHasSql("c.person_id")}
-   AND NOT EXISTS (SELECT 1 FROM lead_contacts lc WHERE lc.person_id = c.person_id AND lc.at >= c.last_inbound_at)`;
+ WHERE ${owedAnAnswer("c")} AND ${growthHasSql("c.person_id")}`;
 
 export const LEAD_QUEUES: readonly {
   readonly group: TaskGroup;

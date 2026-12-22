@@ -37,7 +37,8 @@ approved the plan on 20 December 2026 and the drawings on 21 December 2026.
    refused it, its place on the invoice or its refund; and "Recorded, not applied", for a second payment of the same
    link, which no invoice takes, and for one whose invoice was void, missing or already paid. Once the fit's invoice is
    sent, with the fit's full GST, the advance is set against it beside the balance's payment (`paymentsToApply`). A refund, whether before the fit or on its cancel, is recorded from that same payment, with no
-   GST to reverse. An advance and its fit in different months change nothing.
+   GST to reverse. An advance and its fit in different months change nothing. In the app an advance, its refund and its
+   open link show their amount alone, with no GST beside it.
 
 ## Consequences
 

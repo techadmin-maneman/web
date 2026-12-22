@@ -88,6 +88,11 @@ export const MeSchema = z
         "The soonest visit paid for, or booked free, that is not booked yet: neither booked nor refunded. It is " +
         "on its way, and becomes a visit once it is booked (ADR 0068).",
     }),
+    first_fit_held: z.boolean().openapi({
+      description:
+        "True while a first fit ops booked for them waits on its payment link, which GET /api/me/held-bookings " +
+        "gives: the app offers no first fit beside it.",
+    }),
     remake: z.union([RemakeSchema, z.null()]).openapi({
       description: "Null when none; a partly done visit's while another visit is booked, a recall's never.",
     }),

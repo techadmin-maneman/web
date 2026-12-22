@@ -288,7 +288,7 @@ interface ReceiveProps {
   readonly order: Order;
   readonly onReceived: (orders: Orders, said: string) => void;
   /** The orders read again, as the checks ops make have changed; what is typed stays. */
-  readonly onRead: (orders: Orders) => void;
+  readonly onRead: (orders: Orders) => Promise<void>;
   readonly onCancel: () => void;
 }
 
@@ -318,7 +318,7 @@ function useReceipt(props: ReceiveProps) {
         setFailure({ code: latest.code });
         return;
       }
-      props.onRead(latest.body);
+      await props.onRead(latest.body);
       const checks = latest.body.receipt_checks;
       setFailure(namesOneGone(body, checks) && sendsAs(checks) ? { code: "checks_changed" } : refused);
     });

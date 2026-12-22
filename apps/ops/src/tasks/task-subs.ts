@@ -10,6 +10,7 @@ import { dispatch, referrals, tasks } from "../content.ts";
 import { untoldMoveOf } from "./untold-move.ts";
 import { care } from "../content/care.ts";
 import { messageKindName } from "../lib/message-kind.ts";
+import { customOrderNumber } from "../lib/task-links.ts";
 
 type Facts = Task["facts"];
 type Group = Facts["group"];
@@ -17,8 +18,7 @@ type Sub<G extends Group> = (facts: Extract<Facts, { group: G }>, task: Task, no
 
 const copy = tasks.subs;
 
-/** "CU-0042" and "PO-0042", as the Custom orders and Purchasing pages write them; their words load only with them. */
-const customOrderNumber = (number: number) => `CU-${String(number).padStart(4, "0")}`;
+/** "PO-0042", as Purchasing writes it; its words load only with it. */
 const purchaseOrderNumber = (number: number) => `PO-${String(number).padStart(4, "0")}`;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -79,16 +79,19 @@ const SUBS: { readonly [G in Group]: Sub<G> } = {
   recall_call: (facts) => copy.recall_call(facts.piece_codes.join(" ")),
   // The hair system to order in the client's size, and the visit it is for.
   made_to_order_ask: (facts) => copy.made_to_order_ask(facts.name, dispatch.typeNames[facts.kind]),
-  // A paid custom order's number and its purchase order's, and whether only sending it is left.
-  custom_order_to_send: (facts) =>
+  // A paid custom order's number, unless the task goes by it, and its purchase order's, and whether only sending it is left.
+  custom_order_to_send: (facts, task) =>
     copy.custom_order_to_send(
-      customOrderNumber(facts.order),
+      task.person === null ? null : customOrderNumber(facts.order),
       purchaseOrderNumber(facts.purchase_order),
       facts.approved,
     ),
   // The arrived piece's order, and where it is held, so ops know whether it must go to a kit first.
-  custom_piece_to_fit: (facts) =>
-    saying(facts, copy.custom_piece_to_fit(customOrderNumber(facts.order), facts.held_at)),
+  custom_piece_to_fit: (facts, task) =>
+    saying(
+      facts,
+      copy.custom_piece_to_fit(task.person === null ? null : customOrderNumber(facts.order), facts.held_at),
+    ),
   stock_at_risk: (facts) => copy.stock_at_risk(facts.name ?? facts.consumable_code ?? ""),
   referral_review: (facts) => SIGNALS[facts.signal ?? ""] ?? copy.unknown,
   grievance: () => copy.grievance,

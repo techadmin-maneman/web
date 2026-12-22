@@ -247,6 +247,9 @@ describe("a booking held on its payment link", () => {
     const cookie = await signedIn(ROHIT);
     const mine = async () =>
       (await (await asClient(cookie, "/api/me/held-bookings")).json<{ held: Record<string, unknown>[] }>()).held;
+    const firstFitHeld = async () =>
+      (await (await asClient(cookie, "/api/me")).json<{ first_fit_held: boolean }>()).first_fit_held;
+    expect(await firstFitHeld()).toBe(true);
     // Its own end, not the grace a late payment is given past it.
     const until = (await holdOf(first.hold_id))?.expires_at;
     expect(await mine()).toEqual([
@@ -256,5 +259,6 @@ describe("a booking held on its payment link", () => {
       .bind(first.hold_id, NOW.toISOString())
       .run();
     expect(await mine()).toEqual([]);
+    expect(await firstFitHeld()).toBe(false);
   });
 });

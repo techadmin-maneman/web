@@ -304,6 +304,21 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-67")).toEqual({ kind: "visit", books: "by_hand", said: null });
   });
 
+  it("is synced once ops settle by hand one refunded in part, or record one with no client", async () => {
+    const settled = (reference: string) =>
+      env.DB.prepare("UPDATE payments SET books_settled_at = ?2 WHERE reference = ?1")
+        .bind(reference, NOW.toISOString())
+        .run();
+    await recorded("MM-R-73", null, { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });
+    await aPayment({ person_id: null, reference: "MM-R-74" });
+    expect(await booksOf("MM-R-73")).toMatchObject({ books: "by_hand" });
+    expect(await booksOf("MM-R-74")).toMatchObject({ books: "customer" });
+    await settled("MM-R-73");
+    await settled("MM-R-74");
+    expect(await booksOf("MM-R-73")).toMatchObject({ books: "applied", said: null });
+    expect(await booksOf("MM-R-74")).toMatchObject({ books: "applied", said: null });
+  });
+
   it("quotes the latest refund Books refused of a payment refunded in full, never of one refunded in part", async () => {
     await recorded("MM-R-62", null, { amount: 200_000, refunded_amount: 200_000, status: "refunded" });
     await recorded("MM-R-63", null, { amount: 200_000, refunded_amount: 50_000, status: "partially_refunded" });

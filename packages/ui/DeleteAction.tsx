@@ -42,7 +42,7 @@ function Asking(props: {
   typed: string | undefined;
   sending: boolean;
   disabled: boolean;
-  focus: ReturnType<typeof useAskFocus>;
+  focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -98,7 +98,7 @@ function Opener(props: {
   readonly open: string;
   readonly beside: boolean;
   readonly disabled: boolean;
-  readonly focus: ReturnType<typeof useAskFocus>;
+  readonly focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
   readonly onOpen: () => void;
 }) {
   const button = (

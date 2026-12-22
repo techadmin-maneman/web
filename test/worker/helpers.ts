@@ -22,6 +22,7 @@ import { erasePerson, personWithMobile, type ErasureSummary } from "../../src/do
 import { mobileHashOf } from "../../src/domain/clients/number-codes.ts";
 import { toE164 } from "../../src/lib/mobile.ts";
 import { CODE_TTL_MS } from "../../src/policy/one-time-code.ts";
+import { TASK_GROUPS } from "../../src/policy/tasks.ts";
 import type { StaticConfig } from "../../src/guard.ts";
 import { createAccessVerifier } from "../../src/providers/cloudflare-access.ts";
 import { createLogger } from "../../src/log.ts";
@@ -411,6 +412,27 @@ export function failingAfterTheFirstBatch(db: D1Database): D1Database {
     },
   };
   return failing as D1Database;
+}
+
+/** The database, slow to read a board of tasks, and refusing the first statement that holds `refuses`, where given. */
+export function slowBoards(db: D1Database, refuses?: string): D1Database {
+  let refused = false;
+  const slow: Pick<D1Database, "prepare" | "batch"> = {
+    prepare: (sql) => {
+      // Once, as a connection lost for one call.
+      if (refuses !== undefined && !refused && sql.includes(refuses)) {
+        refused = true;
+        throw new Error("D1_ERROR: Network connection lost.");
+      }
+      return db.prepare(sql);
+    },
+    batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
+      // A board is a statement a group; nothing else sends as many at once.
+      if (statements.length >= TASK_GROUPS.length / 2) await new Promise((resolve) => setTimeout(resolve, 100));
+      return db.batch<T>(statements);
+    },
+  };
+  return slow as D1Database;
 }
 
 /** The database, refusing a booking the lease on its hold, as a request whose connection is lost just then. */

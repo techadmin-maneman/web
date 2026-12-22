@@ -7472,6 +7472,8 @@ export interface components {
                 /** @description Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes whatever their consent, else only with their consent to WhatsApp about visits. */
                 told: boolean;
             } | null;
+            /** @description True while a first fit ops booked for them waits on its payment link, which GET /api/me/held-bookings gives: the app offers no first fit beside it. */
+            first_fit_held: boolean;
             /** @description Null when none; a partly done visit's while another visit is booked, a recall's never. */
             remake: components["schemas"]["Remake"] | null;
             /** @description A visit nobody was home for, while ops are still to decide it and nothing is booked since; null for none. */
@@ -8612,9 +8614,9 @@ export interface components {
             date: string;
             /** @description In paise, GST included: the main figure. */
             amount: number;
-            /** @description In paise, before GST; null where no rate was recorded for it. */
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
             amount_ex_gst: number | null;
-            /** @description The GST rate the amount includes; null where none was recorded. */
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
             gst_percent: number | null;
             /** @description The visit it paid for, when known. */
             visit: {
@@ -8698,9 +8700,9 @@ export interface components {
             date: string;
             /** @description In paise, GST included: the main figure. */
             amount: number;
-            /** @description In paise, before GST; null where no rate was recorded for it. */
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
             amount_ex_gst: number | null;
-            /** @description The GST rate the amount includes; null where none was recorded. */
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
             gst_percent: number | null;
             /** @description The visit it paid for, when known. */
             visit: {
@@ -8773,9 +8775,9 @@ export interface components {
             date: string;
             /** @description In paise, GST included: the main figure. */
             amount: number;
-            /** @description In paise, before GST; null where no rate was recorded for it. */
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
             amount_ex_gst: number | null;
-            /** @description The GST rate the amount includes; null where none was recorded. */
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
             gst_percent: number | null;
             /** @description The visit it paid for, when known. */
             visit: {
@@ -8869,9 +8871,9 @@ export interface components {
             date: string;
             /** @description In paise, GST included: the main figure. */
             amount: number;
-            /** @description In paise, before GST; null where no rate was recorded for it. */
+            /** @description In paise, before GST; null for an advance, and where no rate is known for it. */
             amount_ex_gst: number | null;
-            /** @description The GST rate the amount includes; null where none was recorded. */
+            /** @description The GST rate the amount includes, a custom order's its fit's; null as amount_ex_gst is. */
             gst_percent: number | null;
             /** @description The visit it paid for, when known. */
             visit: {

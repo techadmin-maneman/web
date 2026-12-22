@@ -39,6 +39,12 @@ const OrdersSchema = z
                 gst_percent: z.number().int(),
                 received: z.number().int(),
                 hair_system: z.boolean().openapi({ description: "Its pieces are checked against receipt_checks." }),
+                their_code: MaybeText.openapi({
+                  description: "The supplier's own code for it, which the order prints; null where they list none.",
+                }),
+                pack_size: z.union([z.number().int(), z.null()]).openapi({
+                  description: "How many SKUs the supplier's pack holds; null once they no longer list the item.",
+                }),
               })
               .strict(),
           ),
@@ -54,7 +60,7 @@ const OrdersSchema = z
             .object({
               id: Text,
               number: z.number().int(),
-              person_id: Text,
+              person_id: MaybeText.openapi({ description: "Null, with the name, where the caller may not see them." }),
               person_name: MaybeText.openapi({ description: "The client's name; null once they are erased." }),
             })
             .strict()
@@ -113,9 +119,6 @@ const OrdersSchema = z
               z
                 .object({
                   consumable_code: Text,
-                  their_code: MaybeText.openapi({
-                    description: "The supplier's own code for it, which the order prints.",
-                  }),
                   unit_price: z.union([z.number().int(), z.null()]).openapi({
                     description: "Null until filled in; an order refuses the item until it is.",
                   }),
