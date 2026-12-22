@@ -2,6 +2,9 @@
 // front. A card in a drawer can't be corrected, so it names the policy version it was printed from;
 // test/node/tooling/care-card.test.ts fails when the policy moves on and the card has not been made again.
 
+import { createHash } from "node:crypto";
+import { whatsapp } from "../../site/src/content/site/contact.ts";
+
 export interface CareCardSection {
   readonly heading: string;
   readonly lines: readonly string[];
@@ -74,3 +77,10 @@ export const careCard = {
     },
   ],
 } satisfies { front: readonly CareCardSection[]; back: readonly CareCardSection[]; [word: string]: unknown };
+
+/** The mark of the words a card is printed from, kept beside the PDF: any other mark means the PDF is an old one. */
+export const CARE_CARD_MARK = "design/print/care-card.sha256";
+export const careCardMark = () =>
+  createHash("sha256")
+    .update(JSON.stringify([careCard, whatsapp.display]))
+    .digest("hex");

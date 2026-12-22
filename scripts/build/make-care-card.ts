@@ -3,13 +3,14 @@
 //
 //   node scripts/build/make-care-card.ts [folder for a picture of each side]
 //
-// Writes design/print/care-card.pdf, for the printer. Its words are in care-card-words.ts.
+// Writes design/print/care-card.pdf, for the printer, and the mark of the words it was made from beside it. Its words
+// are in care-card-words.ts.
 
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { renderSVG } from "uqr";
 import { whatsapp } from "../../site/src/content/site/contact.ts";
-import { careCard, type CareCardSection } from "./care-card-words.ts";
+import { CARE_CARD_MARK, careCard, careCardMark, type CareCardSection } from "./care-card-words.ts";
 
 const OUTPUT = "design/print/care-card.pdf";
 const TRIM = { width: 105, height: 148 };
@@ -85,6 +86,7 @@ for (const [index, side] of sides.entries()) {
 }
 mkdirSync("design/print", { recursive: true });
 await tab.pdf({ path: OUTPUT, ...PAGE, printBackground: true, preferCSSPageSize: true });
+writeFileSync(CARE_CARD_MARK, `${careCardMark()}\n`);
 const pictures = process.argv[2];
 if (pictures !== undefined)
   for (const [index, side] of sides.entries())
