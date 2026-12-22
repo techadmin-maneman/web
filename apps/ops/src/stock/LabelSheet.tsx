@@ -1,5 +1,6 @@
 // What the label printer prints (docs/decisions/0161-pieces-as-units.md): one label to a page, 50 by 25 mm, the QR code
-// beside the label it holds, the item's name, and its lot and expiry. The sheet prints as soon as it is drawn, alone.
+// beside the label it holds, the item's name, and its lot and expiry. The sheet prints as soon as it is drawn, alone;
+// one label is shown on screen as it will print, before it does.
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -26,6 +27,28 @@ function QrCode({ text }: { text: string }) {
   );
 }
 
+/** What a label says beside its QR code. */
+function Words({ code, name, lot }: { code: string; name: string; lot: string | null }) {
+  return (
+    <div className={styles.words}>
+      <span className={styles.code}>{code}</span>
+      <span className={styles.name}>{name}</span>
+      {lot !== null && <span>{lot}</span>}
+    </div>
+  );
+}
+
+/** A label as it will print, twice its size; a lot's, before the API has given it, with its code left blank. */
+export function LabelPreview({ label }: { label: Omit<PrintedLabel, "code"> & { readonly code: string | null } }) {
+  const { code, name, lot } = label;
+  return (
+    <div className={styles.preview} data-testid="label-preview">
+      {code === null ? <span /> : <QrCode text={code} />}
+      <Words code={code ?? "\u00a0"} name={name} lot={lot} />
+    </div>
+  );
+}
+
 export function LabelSheet({ labels, onPrinted }: { labels: readonly PrintedLabel[]; onPrinted: () => void }) {
   const done = useRef(onPrinted);
   const printed = useRef(false);
@@ -47,11 +70,7 @@ export function LabelSheet({ labels, onPrinted }: { labels: readonly PrintedLabe
       {labels.map((label, index) => (
         <div className={styles.label} key={`${label.code}-${String(index)}`}>
           <QrCode text={label.code} />
-          <div className={styles.words}>
-            <span className={styles.code}>{label.code}</span>
-            <span className={styles.name}>{label.name}</span>
-            {label.lot !== null && <span>{label.lot}</span>}
-          </div>
+          <Words {...label} />
         </div>
       ))}
     </div>,

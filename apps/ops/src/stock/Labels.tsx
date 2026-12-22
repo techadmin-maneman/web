@@ -1,256 +1,150 @@
-// Stock · Labels (docs/decisions/0161-pieces-as-units.md): the labels of the pieces a place holds of a hair system or a
-// tool, by each batch labelled together, the latest ticked to print; the pieces a place held before labels, labelled
-// here; and a consumable lot's label, for its boxes, in as many copies as there are boxes. Any label scanned here finds
-// its piece (docs/decisions/0162-scanning-labels.md).
+// Stock · Labels (docs/decisions/0161-pieces-as-units.md): everything a place has labels for in one table, each batch of
+// pieces labelled together and each consumable lot a row, printed from a drawer; and the pieces a place held before
+// labels, labelled here. Any label scanned here finds its piece (docs/decisions/0162-scanning-labels.md).
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
-import { Panel } from "@maneman/ui/Panel";
-import { Button, RowButton } from "@maneman/ui/Button";
-import { Checkbox, type Choice, ChoiceGroup, ChoiceOptions, Field, Select } from "@maneman/ui/Field";
+import { Button } from "@maneman/ui/Button";
+import { ChosenPlace } from "@maneman/ui/ChosenActions";
+import { EmptyState } from "@maneman/ui/EmptyState";
+import { ChoiceOptions, Field, Select } from "@maneman/ui/Field";
+import { FormActions } from "@maneman/ui/FormActions";
+import form from "@maneman/ui/forms.module.css";
 import { Note } from "@maneman/ui/Note";
-import { NoValue } from "@maneman/ui/NoValue";
-import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, columnWidth, RowActions, Table, TableScroll } from "@maneman/ui/Table";
-import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
+import { Panel } from "@maneman/ui/Panel";
+import { Refusal } from "@maneman/ui/Refusal";
+import { PanelFailed, PanelLoading } from "@maneman/ui/States";
 import { useLoad } from "@maneman/ui/useLoad";
-import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
+import { dotsKept } from "@maneman/web-kit/kept-whole";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Stock, type StockUnits } from "../api.ts";
+import type { Stock, StockUnits } from "../api.ts";
 import { stockLabels as copy } from "../content/stock-labels.ts";
 import { useAccess } from "../lib/access.ts";
-import form from "@maneman/ui/forms.module.css";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { type LabelRow, labelRows } from "./label-rows.ts";
 import { LabelFound } from "./LabelFound.tsx";
 import { LabelSheet, type PrintedLabel } from "./LabelSheet.tsx";
-import { placeChoices } from "./StockForm.tsx";
-import styles from "./labels.module.css";
-import { holdingOf } from "./holdings.ts";
-import { lotLine, LotLabels } from "./LotLabels.tsx";
-import { Refusal } from "@maneman/ui/Refusal";
-import { FormActions } from "@maneman/ui/FormActions";
+import { LabelTable } from "./LabelTable.tsx";
+import { PrintLabels } from "./PrintLabels.tsx";
 import { stockApi } from "./stock-api.ts";
+import { placeChoices } from "./StockForm.tsx";
 
-/** The item and place whose labels the panel shows. */
+/** The item and place whose latest labels the panel opens on, chosen to print. */
 export interface LabelsFor {
   readonly code: string;
   readonly place: string;
 }
 
-type Unit = StockUnits["units"][number];
-
-/** The units labelled together, by when, the latest first, as the API lists them. */
-function batchesOf(units: readonly Unit[]): { readonly at: string; readonly units: readonly Unit[] }[] {
-  const batches: { at: string; units: Unit[] }[] = [];
-  for (const unit of units) {
-    const last = batches.at(-1);
-    if (last?.at === unit.labelled_at) last.units.push(unit);
-    else batches.push({ at: unit.labelled_at, units: [unit] });
-  }
-  return batches;
-}
-
-/** The batches labelled together, the latest ticked, and the labels of those ticked printed. */
-function Batches({ units, name }: { units: readonly Unit[]; name: string }) {
-  const batches = batchesOf(units);
-  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(batches.slice(0, 1).map((each) => each.at)));
-  const [printing, setPrinting] = useState<readonly PrintedLabel[] | null>(null);
-  if (batches.length === 0) return <Note>{copy.noUnits}</Note>;
-  const toPrint = batches.filter((batch) => ticked.has(batch.at)).flatMap((batch) => batch.units);
-  const toggle = (batch: string) => {
-    const next = new Set(ticked);
-    if (!next.delete(batch)) next.add(batch);
-    setTicked(next);
-  };
-  return (
-    <div className={styles.batches}>
-      <ChoiceGroup className={styles.batchList} legend={copy.batchesLegend} legendLook="hidden">
-        {batches.map((batch) => (
-          <Checkbox
-            key={batch.at}
-            label={copy.batch(`${shortDate(indiaDate(batch.at))}, ${indiaClock(batch.at)}`, batch.units.length)}
-            checked={ticked.has(batch.at)}
-            onChange={() => {
-              toggle(batch.at);
-            }}
-          />
-        ))}
-      </ChoiceGroup>
-      {toPrint.length > 0 && (
-        <FormActions>
-          <Button
-            icon={ACTION_ICONS.printer}
-            variant="primary"
-            size="small"
-            disabled={printing !== null}
-            onClick={() => {
-              setPrinting(
-                toPrint.map((unit) => ({ code: unit.code, name, lot: lotLine(unit.lot_code, unit.expires_on, true) })),
-              );
-            }}
-          >
-            {printing === null ? copy.print(toPrint.length) : copy.printing}
-          </Button>
-        </FormActions>
-      )}
-      {printing !== null && (
-        <LabelSheet
-          labels={printing}
-          onPrinted={() => {
-            setPrinting(null);
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-/**
- * The pieces the place holds, a label a row as the redesign draws them: its lot, when it was labelled, and a way to
- * print that one label again.
- */
-function UnitTable({ units, name }: { units: readonly Unit[]; name: string }) {
-  const [printing, setPrinting] = useState<readonly PrintedLabel[] | null>(null);
-  if (units.length === 0) return null;
-  const [label, lot, received] = copy.columns;
-  return (
-    <>
-      <TableScroll labelledBy="stock-labels">
-        <Table>
-          <thead>
-            <tr>
-              <th scope="col">{label}</th>
-              <th scope="col" className={columnWidth("short")}>
-                {lot}
-              </th>
-              <th scope="col" className={columnWidth("short")}>
-                {received}
-              </th>
-              <th scope="col" className={columnWidth("fit")}>
-                <VisuallyHidden>{copy.printOne}</VisuallyHidden>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {units.map((unit) => (
-              <tr key={unit.code}>
-                <RowHead>{unit.code}</RowHead>
-                <td>{unit.lot_code ?? <NoValue />}</td>
-                <td>{shortDate(indiaDate(unit.labelled_at))}</td>
-                <td className={ACTIONS}>
-                  <RowActions>
-                    <RowButton
-                      icon={ACTION_ICONS.printer}
-                      aria-label={copy.printOneLabel(unit.code)}
-                      disabled={printing !== null}
-                      onClick={() => {
-                        setPrinting([{ code: unit.code, name, lot: lotLine(unit.lot_code, unit.expires_on, true) }]);
-                      }}
-                    >
-                      {copy.printOne}
-                    </RowButton>
-                  </RowActions>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </TableScroll>
-      {printing !== null && (
-        <LabelSheet
-          labels={printing}
-          onPrinted={() => {
-            setPrinting(null);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-function PieceLabels({ name, at }: { name: string; at: LabelsFor }) {
-  const load = useCallback(() => stockApi.units({ consumable_code: at.code, place_id: at.place }), [at.code, at.place]);
-  const [loaded, retry, setUnits] = useLoad(load);
-  /** How many labellings: each ticks its own batch afresh. */
-  const [times, setTimes] = useState(0);
-  const [labelling, setLabelling] = useState<"idle" | "busy" | "failed">("idle");
+/** The pieces the place holds unlabelled, a line and a button an item, labelled an item at a time. */
+function Unlabelled(props: {
+  readonly stock: Stock;
+  readonly units: StockUnits;
+  readonly onLabelled: (units: StockUnits) => void;
+}) {
+  const { stock, units, onLabelled } = props;
   const access = useAccess();
+  const [busy, once] = useOneAtATime();
+  /** The item last labelled, and whether it was refused. */
+  const [last, setLast] = useState<{ readonly code: string; readonly failed: boolean } | null>(null);
+  const waiting = units.items.filter((each) => each.unlabelled > 0);
+  const label = (code: string, quantity: number) =>
+    once(async () => {
+      setLast({ code, failed: false });
+      const answer = await stockApi.addUnits({ consumable_code: code, place_id: units.place_id, quantity });
+      if (answer.ok) onLabelled(answer.body);
+      else setLast({ code, failed: true });
+    });
+  return (
+    <ChosenPlace count={waiting.length}>
+      {waiting.map(({ consumable_code: code, unlabelled }) => {
+        const name = stock.consumables.find((each) => each.code === code)?.name ?? code;
+        const toLabel = Math.min(unlabelled, units.max_labelled);
+        const sending = busy && last?.code === code;
+        return (
+          <div key={code} className={form.group}>
+            <Note>{dotsKept(copy.unlabelledOf(name, unlabelled))}</Note>
+            {access.mayCall("POST /api/stock/units") && (
+              <FormActions>
+                <Button
+                  icon={ACTION_ICONS.printer}
+                  variant="outline"
+                  size="small"
+                  busy={sending}
+                  disabled={busy}
+                  aria-label={sending ? undefined : copy.labelThemOf(name, toLabel)}
+                  onClick={() => void label(code, toLabel)}
+                >
+                  {sending ? copy.labelling : copy.labelThem(toLabel)}
+                </Button>
+              </FormActions>
+            )}
+            {last?.code === code && last.failed && <Refusal className={form.error} said={copy.notLabelled} />}
+          </div>
+        );
+      })}
+    </ChosenPlace>
+  );
+}
+
+const some = (rows: readonly LabelRow[]): rows is readonly [LabelRow, ...LabelRow[]] => rows.length > 0;
+
+/** What one place has to label and to print; `latest`, an item whose latest batch is chosen as it opens. */
+function PlaceLabels({ stock, place, latest }: { stock: Stock; place: string; latest: string | null }) {
+  const load = useCallback(() => stockApi.units({ place_id: place }), [place]);
+  const [loaded, retry, setUnits] = useLoad(load, `stock-units/${place}`);
+  const [opened, setOpened] = useState<readonly LabelRow[]>([]);
+  const [printing, setPrinting] = useState<readonly PrintedLabel[] | null>(null);
+  const { mayCall } = useAccess();
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   const units = loaded.value;
-  const toLabel = Math.min(units.unlabelled, units.max_labelled);
-
-  const label = async () => {
-    setLabelling("busy");
-    const body = { consumable_code: at.code, place_id: at.place, quantity: toLabel };
-    const answer = await stockApi.addUnits(body);
-    if (!answer.ok) {
-      setLabelling("failed");
-      return;
-    }
-    setUnits(answer.body);
-    setTimes((before) => before + 1);
-    setLabelling("idle");
+  const rows = labelRows(stock, units, latest);
+  const mayLabelLots = mayCall("POST /api/stock/lots/{id}/label");
+  const close = () => {
+    setOpened([]);
   };
-
   return (
     <>
-      {units.unlabelled > 0 && <Note>{copy.unlabelled(units.unlabelled)}</Note>}
-      {units.unlabelled > 0 && access.mayCall("POST /api/stock/units") && (
-        <FormActions>
-          <Button
-            icon={ACTION_ICONS.printer}
-            variant="outline"
-            size="small"
-            disabled={labelling === "busy"}
-            onClick={() => void label()}
-          >
-            {labelling === "busy" ? copy.labelling : copy.labelThem(toLabel)}
-          </Button>
-        </FormActions>
+      <Unlabelled stock={stock} units={units} onLabelled={setUnits} />
+      {rows.length === 0 && units.items.every((each) => each.unlabelled === 0) && (
+        <EmptyState look="panel" line={copy.none} />
       )}
-      {labelling === "failed" && <Refusal className={form.error} said={copy.notLabelled} />}
-      <Batches key={times} units={units.units} name={name} />
-      <UnitTable units={units.units} name={name} />
-    </>
-  );
-}
-
-/** One of the items or the places, by name. */
-function LabelChoice(props: {
-  label: string;
-  value: string;
-  options: readonly Choice[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Field label={props.label} labelHidden className={styles.choice}>
-      {(control) => (
-        <Select
-          {...control}
-          width="choice"
-          value={props.value}
-          onChange={(event) => {
-            props.onChange(event.target.value);
+      {rows.length > 0 && (
+        <LabelTable
+          rows={rows}
+          first={rows.find((row) => row.item.code === latest)?.key ?? null}
+          may={(row) => row.lotId === null || mayLabelLots}
+          onPrint={setOpened}
+        />
+      )}
+      {some(opened) && (
+        <PrintLabels
+          rows={opened}
+          onMade={(labels) => {
+            close();
+            setPrinting(labels);
           }}
-        >
-          <ChoiceOptions choices={props.options} />
-        </Select>
+          onClose={close}
+        />
       )}
-    </Field>
+      {printing !== null && (
+        <LabelSheet
+          labels={printing}
+          onPrinted={() => {
+            setPrinting(null);
+          }}
+        />
+      )}
+    </>
   );
 }
 
 /** The panel, opened on `focus` where given: a hair system's delivery opens its labels at the warehouse. */
 export function Labels({ stock, focus }: { stock: Stock; focus: LabelsFor | null }) {
-  const [code, setCode] = useState(focus?.code ?? stock.consumables.find((each) => !each.retired)?.code ?? "");
   const [place, setPlace] = useState(focus?.place ?? stock.places[0]?.id ?? "");
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     if (focus !== null) panel.current?.scrollIntoView({ block: "start" });
   }, [focus]);
-  const consumable = stock.consumables.find((each) => each.code === code);
-  const labelledEach = consumable !== undefined && (consumable.hair_system || consumable.tool);
-  const at = { code, place };
   const access = useAccess();
   return (
     <Panel
@@ -258,27 +152,24 @@ export function Labels({ stock, focus }: { stock: Stock; focus: LabelsFor | null
       title={copy.title}
       ref={panel}
       actions={
-        <>
-          <LabelChoice
-            label={copy.item}
-            value={code}
-            options={stock.consumables.map((each) => [each.code, each.name] as const)}
-            onChange={setCode}
-          />
-          <LabelChoice label={copy.place} value={place} options={placeChoices(stock)} onChange={setPlace} />
-        </>
+        <Field label={copy.place} labelHidden>
+          {(control) => (
+            <Select
+              {...control}
+              width="choice"
+              value={place}
+              onChange={(event) => {
+                setPlace(event.target.value);
+              }}
+            >
+              <ChoiceOptions choices={placeChoices(stock)} />
+            </Select>
+          )}
+        </Field>
       }
     >
       {access.mayCall("GET /api/stock/units/{code}") && <LabelFound stock={stock} />}
-      {labelledEach ? (
-        <PieceLabels key={`${code}:${place}`} name={consumable.name} at={at} />
-      ) : (
-        <LotLabels
-          key={`${code}:${place}`}
-          lots={holdingOf(stock, code, place)?.lots ?? []}
-          name={consumable?.name ?? code}
-        />
-      )}
+      <PlaceLabels key={place} stock={stock} place={place} latest={focus?.place === place ? focus.code : null} />
     </Panel>
   );
 }

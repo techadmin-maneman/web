@@ -60,17 +60,43 @@ export const deletingChosen = <Row,>(nameOf: (row: Row) => string) => ({
   notDone: deleting.notDone,
 });
 
-export interface Choosing<Row> {
+/** Rows chosen with boxes, whatever is done with them. */
+export interface ChoosingRows<Row> {
   readonly selection: RowSelection;
-  readonly actions: readonly ChosenAction<Row>[];
   readonly chosen: readonly Row[];
   readonly keyOf: (row: Row) => string;
-  /** Whether an action reaches the row: one that none does has no box. */
+  /** Whether the row can be chosen: one that cannot has no box. */
   readonly may: (row: Row) => boolean;
-  /** How many of the rows shown an action reaches. */
+  /** How many of the rows shown can be chosen. */
   readonly reached: number;
   /** The columns the boxes take before the table's own, for its total row: none where nothing can be done. */
   readonly columns: 0 | 1;
+}
+
+export interface Choosing<Row> extends ChoosingRows<Row> {
+  readonly actions: readonly ChosenAction<Row>[];
+}
+
+/**
+ * Rows chosen for what a page does with them together, as printing their labels from a drawer, with no question asked
+ * first. `may`: the rows with a box; null draws none. `first`: those chosen as the table opens.
+ */
+export function useChoosingRows<Row>(
+  rows: readonly Row[],
+  keyOf: (row: Row) => string,
+  may: ((row: Row) => boolean) | null,
+  first?: readonly string[],
+): ChoosingRows<Row> {
+  const reached = may === null ? [] : rows.filter(may).map(keyOf);
+  const selection = useRowSelection(reached, first);
+  return {
+    selection,
+    chosen: rows.filter((row) => selection.selected.has(keyOf(row))),
+    keyOf,
+    may: may ?? (() => false),
+    reached: reached.length,
+    columns: may === null ? 0 : 1,
+  };
 }
 
 /** `rows`: those shown, in the order shown. `actions`: those the person may take; with none, no boxes are drawn. */
@@ -79,24 +105,14 @@ export function useChoosing<Row>(
   keyOf: (row: Row) => string,
   actions: readonly ChosenAction<Row>[],
 ): Choosing<Row> {
-  const may = (row: Row) => actions.some((action) => action.reaches(row));
-  const reached = rows.filter(may).map(keyOf);
-  const selection = useRowSelection(reached);
-  return {
-    selection,
-    actions,
-    chosen: rows.filter((row) => selection.selected.has(keyOf(row))),
-    keyOf,
-    may,
-    reached: reached.length,
-    columns: actions.length === 0 ? 0 : 1,
-  };
+  const reaches = (row: Row) => actions.some((action) => action.reaches(row));
+  return { ...useChoosingRows(rows, keyOf, actions.length === 0 ? null : reaches), actions };
 }
 
-/** The head's box, which takes every row shown that an action reaches. */
-export function ChooseHead<Row>({ choosing }: { readonly choosing: Choosing<Row> }) {
+/** The head's box, which takes every row shown that can be chosen. */
+export function ChooseHead<Row>({ choosing }: { readonly choosing: ChoosingRows<Row> }) {
   const { selection } = choosing;
-  if (choosing.actions.length === 0) return null;
+  if (choosing.columns === 0) return null;
   return (
     <th scope="col" className={CHOOSE}>
       <ChooseAll
@@ -111,7 +127,11 @@ export function ChooseHead<Row>({ choosing }: { readonly choosing: Choosing<Row>
 }
 
 /** A row's box, read with its name; ticked with Shift held, the run from the last one ticked. */
-export function ChooseBox<Row>(props: { readonly choosing: Choosing<Row>; readonly row: Row; readonly name: string }) {
+export function ChooseBox<Row>(props: {
+  readonly choosing: ChoosingRows<Row>;
+  readonly row: Row;
+  readonly name: string;
+}) {
   const { choosing, row, name } = props;
   const key = choosing.keyOf(row);
   if (!choosing.may(row)) return null;
@@ -126,9 +146,13 @@ export function ChooseBox<Row>(props: { readonly choosing: Choosing<Row>; readon
   );
 }
 
-/** The same in a table, in a cell of its own, empty for a row no action reaches. */
-export function ChooseRow<Row>(props: { readonly choosing: Choosing<Row>; readonly row: Row; readonly name: string }) {
-  if (props.choosing.actions.length === 0) return null;
+/** The same in a table, in a cell of its own, empty for a row that cannot be chosen. */
+export function ChooseRow<Row>(props: {
+  readonly choosing: ChoosingRows<Row>;
+  readonly row: Row;
+  readonly name: string;
+}) {
+  if (props.choosing.columns === 0) return null;
   return (
     <td className={CHOOSE}>
       <ChooseBox {...props} />
@@ -138,13 +162,13 @@ export function ChooseRow<Row>(props: { readonly choosing: Choosing<Row>; readon
 
 /** The same at the head of a list's line, what the line says beside it. */
 export function ChooseLine<Row>(props: {
-  readonly choosing: Choosing<Row>;
+  readonly choosing: ChoosingRows<Row>;
   readonly row: Row;
   readonly name: string;
   readonly children: ReactNode;
 }) {
   const { children, ...box } = props;
-  if (box.choosing.actions.length === 0) return children;
+  if (box.choosing.columns === 0) return children;
   return (
     <div className={styles.line}>
       <div className={styles.lineBox}>

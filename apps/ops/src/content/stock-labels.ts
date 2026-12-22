@@ -1,33 +1,36 @@
-import { keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 // The Stock page's labels, and the pieces scanned by them (docs/decisions/0161-pieces-as-units.md,
-// 0162-scanning-labels.md). No design draws them; every word here is ours. Only the Stock page reads it.
+// 0162-scanning-labels.md). Only the Stock page reads it.
 
 const items = (count: number) => keptWhole(`${String(count)} ${count === 1 ? "item" : "items"}`);
+const labels = (count: number) => keptWhole(`${String(count)} ${count === 1 ? "label" : "labels"}`);
 
 export const stockLabels = {
-  /** A piece a row, as the redesign draws Labels. */
-  columns: ["Label", "Lot", "Received"] as const,
-  printOne: "Print label",
-  printOneLabel: (code: string) => keptWhole(`Print label ${code}`),
+  items,
+  /** On hand stands between Expires and Labelled, in Stock's own words. */
+  columns: ["Item", "Lot", "Expires", "Labelled"] as const,
+  findRow: "Find an item or lot",
+  printOne: "Print labels",
+  /** "Print labels: Bonding glue · GL-2611" */
+  printRow: (row: string) => keptWhole(`Print labels: ${row}`),
   title: "Labels",
-  item: "Item",
   place: "Place",
-  unlabelled: (count: number) => keptWhole(`${items(count)} here without a label.`),
+  /** Nothing the place holds has a label, or waits for one. */
+  none: "Nothing here to label.",
+  /** "Mane Man Essential · 8 × 10 in: 4 items here without a label." */
+  unlabelledOf: (item: string, count: number) => keptWhole(`${item}: ${items(count)} here without a label.`),
   labelThem: (count: number) => keptWhole(`Label ${items(count)}`),
+  labelThemOf: (item: string, count: number) => keptWhole(`Label ${items(count)}: ${item}`),
   labelling: "Labelling…",
   notLabelled: "Those items weren’t labelled. Try again.",
-  /** "Labelled 21 Sep, 12:00 · 3 pieces" */
-  batch: (when: string, count: number) => keptWhole(`Labelled ${when} · ${items(count)}`),
-  /** Said to a screen reader: the batches to print labels for. */
-  batchesLegend: "Batches to print",
-  noUnits: "No labelled items here.",
-  print: (count: number) => keptWhole(`Print ${String(count)} ${count === 1 ? "label" : "labels"}`),
+  /** "Labelled Mon 21 Sep" */
+  labelled: (day: string) => keptWhole(`Labelled ${day}`),
+  print: (count: number) => keptWhole(`Print ${labels(count)}`),
   printing: "Printing…",
-  /** Opens a lot's labels: which lot, and how many. */
-  printLots: "Print lot labels",
-  copies: "Copies",
-  noLots: "No lots here to label.",
-  lot: "Lot",
+  /** "Copies: Bonding glue · GL-2611" */
+  copiesOf: (item: string, lot: string | null) => keptWhole(`Copies: ${dotted(item, lot)}`),
+  /** A batch of pieces: "12 labels, one an item". */
+  onePerItem: (count: number) => keptWhole(`${labels(count)}, one an item`),
   expires: (date: string) => keptWhole(`Expires ${date}`),
   /** On the printed label, where room is short: the abbreviation labels use. */
   printedExpires: (date: string) => keptWhole(`Exp ${date}`),
