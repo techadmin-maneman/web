@@ -306,7 +306,9 @@ test("brings in a Google Ads report by the day, read in the browser, its total s
   await expect(form).toBeHidden();
 });
 
-test("locks the file box while a report is being imported, and opens it again if refused", async ({ page }) => {
+test("locks the report and its ad account while it is being imported, and opens both again if refused", async ({
+  page,
+}) => {
   const { promise: held, resolve: letGo } = Promise.withResolvers<undefined>();
   await open(page, {
     "POST /api/spend/import": async (route: Route) => {
@@ -316,14 +318,18 @@ test("locks the file box while a report is being imported, and opens it again if
   });
   const form = await chooseReport(page);
   const file = form.getByLabel(copy.import.file);
+  const account = form.getByLabel(copy.import.platform);
   await expect(file).toBeEnabled();
+  await expect(account).toBeEnabled();
   await form.getByRole("button", { name: copy.import.submit }).click();
   await expect(form.getByRole("button", { name: copy.import.importing })).toBeVisible();
   await expect(file).toBeDisabled();
+  await expect(account).toBeDisabled();
 
   letGo(undefined);
   await expect(form.getByText(copy.errors.rows)).toBeVisible();
   await expect(file).toBeEnabled();
+  await expect(account).toBeEnabled();
 });
 
 // It was told to a screen reader alone: the form named a box for it that it does not draw.
