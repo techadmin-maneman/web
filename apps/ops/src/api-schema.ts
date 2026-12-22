@@ -42265,7 +42265,7 @@ export interface components {
                 mobile?: string;
             } | null;
             erased: boolean;
-            /** @description What a task written by hand about nobody asks for. */
+            /** @description What a task written by hand asks for. */
             detail: string | null;
             /**
              * @description How it left; null for one that left before this was recorded.

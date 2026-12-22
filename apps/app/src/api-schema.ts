@@ -7472,6 +7472,8 @@ export interface components {
                 /** @description Whether the client is told on WhatsApp once it is booked: always for a payment, whose receipt goes whatever their consent, else only with their consent to WhatsApp about visits. */
                 told: boolean;
             } | null;
+            /** @description True while a first fit ops booked for them waits on its payment link, which GET /api/me/held-bookings gives: the app offers no first fit beside it. */
+            first_fit_held: boolean;
             /** @description Null when none; a partly done visit's while another visit is booked, a recall's never. */
             remake: components["schemas"]["Remake"] | null;
             /** @description A visit nobody was home for, while ops are still to decide it and nothing is booked since; null for none. */
