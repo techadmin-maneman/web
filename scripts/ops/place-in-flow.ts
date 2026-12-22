@@ -32,7 +32,7 @@ if (!isEnvironmentName(env) || flow === undefined || wait === undefined || peopl
 
 const STATES = {
   none: "nothing of theirs starts this flow",
-  in_it: "in it already, for all that starts it, and left as they are",
+  in_it: "in it already, and left as they are (but for a fit, a visit before their last is never placed)",
   to_place: "would be placed",
   placed: "placed",
   changed: "not placed: something of theirs changed meanwhile, so look again",

@@ -114,7 +114,9 @@ async function nearestStarts(pass: Pass, source: Source, people: readonly string
     .all<Start>();
   const away = ({ moment_at: moment }: Start) => Math.abs(Date.parse(moment) - pass.now.getTime());
   const at = pass.now.toISOString();
+  // Each fit has check-ins of its own; of any other flow only the last visit done is followed.
   const overtaken = (start: Start) =>
+    source.flow !== "fit" &&
     results.some((one) => one.person_id === start.person_id && start.moment_at < one.moment_at && one.moment_at <= at);
   const nearestLast = results
     .filter((start) => !overtaken(start))

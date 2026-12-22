@@ -230,6 +230,20 @@ describe("placing one from before", () => {
     expect((await placed(5))[0]).toBe("in_it");
   });
 
+  it("places an earlier fit too, whose later check-in is still to come", async () => {
+    await env.DB.prepare("DELETE FROM appointments").run();
+    await done("first_fit", "2026-09-08T04:30:00.000Z");
+    await done("replacement", "2026-09-19T04:30:00.000Z");
+    const weeks = { flow: "fit", wait: "weeks", people: [PERSON], apply: true };
+    const moments: unknown[] = [];
+    for (const ms of [1, 2, 3]) moments.push((await placePeople(env.DB, weeks, later(NOW, ms)))[0]);
+    expect(moments).toMatchObject([
+      { state: "placed", about: { moment: "2026-09-19T04:30:00.000Z" } },
+      { state: "placed", about: { moment: "2026-09-08T04:30:00.000Z" } },
+      { state: "in_it" },
+    ]);
+  });
+
   it("places nobody erased since they were read", async () => {
     const erasedFirst = Object.assign(Object.create(env.DB) as D1Database, {
       prepare: (sql: string) => env.DB.prepare(sql),
