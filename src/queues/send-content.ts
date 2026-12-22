@@ -1,7 +1,7 @@
 // A message handed to the provider (./messaging.ts): in the chat with its buttons, where it has them and WhatsApp takes
 // them; else as its template. What went is given back in words, for the client's chat to keep.
 
-import { approvedParams } from "../config/approved-templates.ts";
+import { approvedParams, approvedTemplate } from "../config/approved-templates.ts";
 import { renderMessage, type TemplateName } from "../config/message-templates.ts";
 import type { Dependencies } from "../dependencies.ts";
 import { buttonWords } from "../domain/care/automatic-messages.ts";
@@ -53,9 +53,13 @@ export async function inItsTemplate(
   return { ...worded, form: forms[worded.language] };
 }
 
-/** A template as the client reads it, its values filled in. Null where the bridge sent the Words page's own. */
-function templateSaid({ template, params, language, wording, form = null }: Sendable): Said | null {
+/**
+ * A template as the client reads it, its values filled in: in the form handed over, else the code's, as the provider
+ * takes it (src/providers/messaging/msg91.ts). Null where the bridge sent the Words page's own.
+ */
+function templateSaid({ template, params, language, wording, ...content }: Sendable): Said | null {
   if (language === undefined && wording?.text !== undefined) return null;
+  const form = content.form ?? approvedTemplate(template, language);
   const text = form === null ? renderMessage(template, params) : bodyOf(form.body, approvedParams(form, params));
   if (text === null) return null;
   return { text, buttons: (form?.buttons ?? []).flatMap((button) => ("label" in button ? [button.label] : [])) };
