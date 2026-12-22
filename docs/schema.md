@@ -4588,7 +4588,7 @@ Made by `0055_storage_meter.sql`.
 
 Each claim on a supplier: what arrived damaged or failed its check, or a returned piece in warranty, and whether it was sent, credited, replaced, rejected or withdrawn (ADR 0169).
 
-Made by `0144_supplier_claims.sql`; changed by `0145_stock_photos.sql`, `0146_vendor_credits.sql`, `0224_claim_failed_points.sql`, `0226_qc_points.sql`, `0300_books_refused.sql`, `0310_claim_notes_apart.sql`.
+Made by `0144_supplier_claims.sql`; changed by `0145_stock_photos.sql`, `0146_vendor_credits.sql`, `0224_claim_failed_points.sql`, `0226_qc_points.sql`, `0300_books_refused.sql`, `0312_claim_notes_apart.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |

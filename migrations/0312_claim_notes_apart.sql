@@ -1,4 +1,4 @@
--- Migration number: 0310
+-- Migration number: 0312
 -- What each step of a supplier claim was written with, kept apart (docs/decisions/0169-supplier-claims.md). The one
 -- `note` each step wrote over stays on the claims it was written on, as it does not say which step's it is.
 
