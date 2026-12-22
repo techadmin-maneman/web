@@ -70,7 +70,7 @@ export function decidedAt(group: Group, task: Task): string | null {
 }
 
 /** The technician a task is about, rather than a client: their leave, or their kit; null for any other. */
-export function technicianOf({ facts }: Task): string | null {
+export function technicianOf({ facts }: Pick<Task, "facts">): string | null {
   return facts.group === "leave_request" ||
     facts.group === "kit_request" ||
     facts.group === "items_missing" ||

@@ -93,6 +93,16 @@ export const MY_DATA = {
       },
     },
     changed_demos: CHANGED_DEMOS_PART,
+    visit_add_ons: {
+      title: "Add-ons on your visits",
+      fields: {
+        visit: time("Visit"),
+        name: text("Add-on"),
+        amount: money("Price"),
+        agreed_at: time("You agreed"),
+        removed_at: time("Taken off"),
+      },
+    },
     bookings_started: {
       title: "Bookings you started",
       fields: {

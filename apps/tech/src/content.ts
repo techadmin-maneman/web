@@ -967,6 +967,7 @@ export const steps = localised({
     remove: "Remove",
     removing: "Removing…",
     removeOne: (name: string) => `Remove ${inLine(name)}`,
+    removingOne: (name: string) => `Removing ${inLine(name)}…`,
     /** Said once it has gone: "Dye is off the visit." */
     takenOff: (name: string) => `${name} is off the visit.`,
     resend: "Resend",
@@ -1078,8 +1079,8 @@ export const steps = localised({
     wasDays: (day: string, days: number) => `${shortDate(day)}. Was ${String(days)} days.`,
     /** "Mon 4 Jan. Their package’s is 30 days.": their own days, not changed. */
     packageIs: (day: string, days: number) => `${shortDate(day)}. Their package’s is ${String(days)} days.`,
-    /** "7 to 45 days.": as far as clients may book ahead, 90 at most. */
-    daysBetween: (least: number, most: number) => `${String(least)} to ${String(most)} days.`,
+    /** "Between 7 and 45 days.": as far as clients may book ahead, 90 at most. */
+    daysBetween: (least: number, most: number) => `Between ${String(least)} and ${String(most)} days.`,
     dayFewer: "One day fewer",
     dayMore: "One day more",
     typeDays: "Type the days",

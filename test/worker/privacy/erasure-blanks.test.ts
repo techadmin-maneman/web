@@ -295,4 +295,29 @@ describe("erasure and the export reach a chat begun before the client was one", 
     expect(await statusOf(PERSON)).toBe(200);
     expect(await thread("thread-1")).toEqual({ person_id: PERSON, mobile_e164: "erased:thread-1", text: null });
   });
+
+  it("blanks the number on an exit written while the chat was nobody's", async () => {
+    await threadFrom(MOBILE, "thread-1");
+    await threadFrom("+919810000057", "thread-3");
+    const exit = env.DB.prepare(
+      `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, facts, how, closed_at)
+       VALUES (?1, ?2, ?3, '', NULL, ?4, ?5, 'lapsed', ?6)`,
+    );
+    const facts = (mobile: string) => JSON.stringify({ mobile, instagram: null });
+    const at = NOW.toISOString();
+    await env.DB.batch([
+      exit.bind("exit-1", "unanswered_chat", "thread-1", MOBILE, facts(MOBILE), at),
+      exit.bind("exit-2", "lead_chat", "thread-1", MOBILE, facts(MOBILE), at),
+      exit.bind("exit-3", "unanswered_chat", "thread-3", "+919810000057", facts("+919810000057"), at),
+    ]);
+    await addPerson(PERSON, MOBILE);
+
+    expect(await statusOf(PERSON)).toBe(200);
+    const kept = await env.DB.prepare("SELECT id, subject, facts FROM task_exits ORDER BY id").all();
+    expect(kept.results).toEqual([
+      { id: "exit-1", subject: null, facts: null },
+      { id: "exit-2", subject: null, facts: null },
+      { id: "exit-3", subject: "+919810000057", facts: facts("+919810000057") },
+    ]);
+  });
 });

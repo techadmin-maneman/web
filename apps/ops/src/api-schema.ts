@@ -19326,6 +19326,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tasks/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tasks that left the board over some days, how and who cleared each, the newest first */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description India's date, the first included. */
+                    from?: string;
+                    /** @description India's date, the last included. */
+                    to?: string;
+                    /** @description One city to narrow to, within those the caller's roles reach; every city they reach when left out. */
+                    city?: string;
+                    group?: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+                    how?: "closed" | "done" | "call_logged" | "chat_replied" | "wrote_back" | "visit_booked" | "visit_done" | "marked_lost" | "follow_up_moved" | "payment_recorded" | "lapsed" | "erased" | "other";
+                    /** @description A member of staff's e-mail, or system for those nobody cleared. */
+                    by?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The first 200, of the groups and places the caller's board is read in */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TasksDone"];
+                    };
+                };
+                /** @description invalid_request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required, or not_permitted: no View in any department */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tasks/{group}/{id}/unsnooze": {
         parameters: {
             query?: never;
@@ -37212,6 +37295,13 @@ export interface components {
             text: string | null;
             /** Format: date-time */
             opened_at: string;
+            /**
+             * @description Of one closed, how it left; null for one opened, or one that left before exits.
+             * @enum {string|null}
+             */
+            how: "closed" | "done" | "call_logged" | "chat_replied" | "wrote_back" | "visit_booked" | "visit_done" | "marked_lost" | "follow_up_moved" | "payment_recorded" | "lapsed" | "erased" | "other" | null;
+            /** @description Of one closed by hand, why. */
+            reason: string | null;
         } | {
             /** @description One line's alone, within its kind. */
             id: string;
@@ -42045,6 +42135,58 @@ export interface components {
             due: string;
             /** @description The Access e-mail of the member of staff it is theirs; null while it is nobody's. */
             owner: string | null;
+        };
+        TasksDone: {
+            tasks: components["schemas"]["DoneTask"][];
+            /** @description More left in those days than are listed. */
+            truncated: boolean;
+            /** @description The groups tasks left from in those days, whatever else was asked. */
+            groups: ("untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin")[];
+            /** @description Who of staff cleared a task in those days. */
+            staff: string[];
+        };
+        DoneTask: {
+            id: string;
+            /** @enum {string} */
+            group: "untold_move" | "move_unanswered" | "reschedule_request" | "visit_not_begun" | "late_for_next_visit" | "visit_left_open" | "unassigned_visit" | "recall_call" | "unanswered_chat" | "message_undelivered" | "city_matter" | "remedy_approval" | "leave_conflict" | "leave_request" | "fit_details_missing" | "address_to_confirm" | "lead_to_contact" | "lead_follow_up" | "lead_chat" | "consultation_request" | "first_fit_to_book" | "patch_ending" | "patch_service_due" | "heard_from_missing" | "replacement_order" | "made_to_order_ask" | "custom_order_to_send" | "custom_piece_to_fit" | "stock_at_risk" | "at_risk_client" | "partial_visit" | "consumables_short" | "fit_unsigned" | "fit_guarantee_claim" | "low_rating" | "erasure_follow_up" | "kit_request" | "items_missing" | "kit_to_issue" | "referral_review" | "no_show_decision" | "no_show_dispute" | "number_change" | "erasure_request" | "grievance" | "draft_invoice" | "payment_owed" | "upi_due" | "payment_to_refund" | "staff_task_operations" | "staff_task_customer_care" | "staff_task_finance" | "staff_task_growth" | "staff_task_admin";
+            /** @description The client it was about; null for a task about nobody, or one erased since. */
+            person: {
+                id: string;
+                name: string;
+                /** @description Their number now, for one who has given no name, to name them by. Left out elsewhere. */
+                mobile?: string;
+            } | null;
+            erased: boolean;
+            /** @description What a task written by hand about nobody asks for. */
+            detail: string | null;
+            /**
+             * @description How it left; null for one that left before this was recorded.
+             * @enum {string|null}
+             */
+            how: "closed" | "done" | "call_logged" | "chat_replied" | "wrote_back" | "visit_booked" | "visit_done" | "marked_lost" | "follow_up_moved" | "payment_recorded" | "lapsed" | "erased" | "other" | null;
+            /** @description Closed by hand: why. */
+            reason: string | null;
+            /** @description Who cleared it; the system where nobody did; null for one that left before this was recorded. */
+            by: {
+                /** @enum {string} */
+                kind: "staff";
+                email: string;
+            } | {
+                /** @enum {string} */
+                kind: "client";
+            } | {
+                /** @enum {string} */
+                kind: "technician";
+                name: string;
+            } | {
+                /** @enum {string} */
+                kind: "system";
+            } | null;
+            opened_at: string | null;
+            closed_at: string;
+            facts?: components["schemas"]["TaskFacts"];
+            /** @description When it fell due, as it left. */
+            due: string | null;
         };
         TaskSnoozed: {
             /** Format: date-time */

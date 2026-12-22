@@ -15,7 +15,7 @@ import {
   type OwnPatchAsked,
 } from "../clients/own-patch.ts";
 import { redeemCreditForChange, spendableCredits } from "./credits.ts";
-import { addOnPriceOnVisit, codeAsRead, priceAfterCode } from "./discount-code-uses.ts";
+import { addOnPriceUnder, codeAsRead, codeOnVisit, priceAfterCode } from "./discount-code-uses.ts";
 import type { Price } from "./price-lookup.ts";
 import { referenceLink } from "./payments.ts";
 
@@ -136,33 +136,45 @@ export async function agreeToPrice(
 
 /**
  * The add-ons the technician added before the client agreed to the change, priced again as the agreement pays for the
- * visit, from the price each was added at: free with the free service visit it uses; less a code's share where the code
- * went on after it and none stood on the visit as it was added, as one added under a code was priced with its share. Each is written only where the agreement was, and while the
- * client has not yet agreed to the add-on at its old price.
+ * visit: free with the free service visit it uses; else, where the visit's code is no longer the one each was priced
+ * under, its price before any code less the share the code now on the visit takes. Each is written only where the
+ * agreement was, and while the client has not yet agreed to the add-on at its old price.
  */
+interface AddedRow {
+  readonly add_on: string;
+  readonly amount: number;
+  readonly amount_ex_gst: number;
+  readonly gst_percent: number;
+  readonly listed_amount: number | null;
+  readonly listed_amount_ex_gst: number | null;
+  readonly code_use_id: string | null;
+}
+
 async function addOnsAsAgreed(
   db: D1Database,
   agreed: { readonly visitId: string; readonly withCredit: boolean; readonly at: string },
 ): Promise<D1PreparedStatement[]> {
   const { visitId, withCredit, at } = agreed;
-  const { results: added } = await db
-    .prepare(
-      `SELECT d.add_on, d.amount, d.amount_ex_gst, d.gst_percent,
-         (EXISTS (SELECT 1 FROM discount_code_uses u WHERE u.appointment_id = d.appointment_id AND u.removed_at IS NULL
-                    AND u.created_at >= d.added_at)
-          AND NOT EXISTS (SELECT 1 FROM discount_code_uses p WHERE p.appointment_id = d.appointment_id
-                            AND p.created_at < d.added_at AND (p.removed_at IS NULL OR p.removed_at > d.added_at)))
-           AS code_after
-       FROM appointment_add_ons d
-       WHERE d.appointment_id = ?1 AND d.added_from = 'visit' AND d.agreed_at IS NULL AND d.removed_at IS NULL`,
-    )
-    .bind(visitId)
-    .all<{ add_on: string; amount: number; amount_ex_gst: number; gst_percent: number; code_after: number }>();
+  const [{ results: added }, code] = await Promise.all([
+    db
+      .prepare(
+        `SELECT add_on, amount, amount_ex_gst, gst_percent, listed_amount, listed_amount_ex_gst, code_use_id
+         FROM appointment_add_ons
+         WHERE appointment_id = ?1 AND added_from = 'visit' AND agreed_at IS NULL AND removed_at IS NULL`,
+      )
+      .bind(visitId)
+      .all<AddedRow>(),
+    withCredit ? null : codeOnVisit(db, visitId),
+  ]);
   const statements: D1PreparedStatement[] = [];
   for (const row of added) {
     const asAdded = { amount: row.amount, amount_ex_gst: row.amount_ex_gst, gst_percent: row.gst_percent };
-    const price =
-      withCredit || row.code_after === 1 ? await addOnPriceOnVisit(db, { id: visitId, withCredit }, asAdded) : asAdded;
+    const listed =
+      row.listed_amount === null || row.listed_amount_ex_gst === null
+        ? asAdded
+        : { amount: row.listed_amount, amount_ex_gst: row.listed_amount_ex_gst, gst_percent: row.gst_percent };
+    const codeChanged = row.code_use_id !== (code?.useId ?? null);
+    const price = withCredit || codeChanged ? addOnPriceUnder(code, withCredit, listed) : asAdded;
     if (price.amount === row.amount) continue;
     statements.push(
       db

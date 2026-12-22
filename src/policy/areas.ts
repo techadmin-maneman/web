@@ -151,8 +151,16 @@ export const TASK_AREAS: Readonly<Record<TaskGroup, Area>> = {
   staff_task_admin: "settings_team",
 };
 
-/** The alerts about stock: Operations' today, Supply chain's in the areas. */
-const SUPPLY_ALERTS: readonly string[] = ["low_stock", "stock_expiring", "transfer_overdue"];
+/** The alerts about stock, and Books on a receipt's bill or a claim's credit: Supply chain's in the areas. */
+const SUPPLY_ALERTS: readonly string[] = [
+  "low_stock",
+  "stock_expiring",
+  "transfer_overdue",
+  "books_bill_refused",
+  "books_bill_failed",
+  "books_credit_refused",
+  "books_credit_failed",
+];
 
 /** Each department's other alerts, by the area they go to; Admin's are about the system itself. */
 const ALERT_AREA_OF = {

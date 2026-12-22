@@ -7,7 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { FORM_EXPIRED, FORM_WORDS } from "../../../src/config/whatsapp-forms.ts";
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
-import { aConsent, aGenericFirstFit, anAddress, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aGenericFirstFit, aLead, anAddress, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
 import { captureLogs, fakeQueue, markDatabase, NOW } from "../helpers.ts";
 import { pincode } from "../site/consultations-fixtures.ts";
 import { fakeChat, MOBILE, newLock, press, says, tokenFor, type FormOptions, type Lock } from "./form-fixtures.ts";
@@ -390,6 +390,16 @@ describe("Book, in the form", () => {
   it("records the lead as reached on WhatsApp", async () => {
     await pressed("book", ADDRESS);
     expect(await rows("SELECT via FROM touches")).toEqual([{ via: "whatsapp" }]);
+  });
+
+  it("takes the call a lead was owed off the board as booked, by the client", async () => {
+    const id = (await aPerson({ mobile_e164: MOBILE, name: "Karan Bhatia", contactable: 1 })).id ?? "";
+    await aLead(id, { source: "form", created_at: new Date(NOW.getTime() - 5 * 60_000).toISOString() });
+    expect(await pressed("book", ADDRESS)).toMatchObject(DONE);
+
+    expect(await rows("SELECT task_group, subject_id, how, closed_by FROM task_exits")).toEqual([
+      { task_group: "lead_to_contact", subject_id: id, how: "visit_booked", closed_by: "client" },
+    ]);
   });
 
   it.each([

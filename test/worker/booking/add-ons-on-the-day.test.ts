@@ -8,7 +8,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { addOnTheDay } from "../../../src/domain/booking/add-ons-on-the-day.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createLogger } from "../../../src/log.ts";
-import { aHold, aVisit } from "../fixtures/index.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
+import { aHold, aPerson, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import { captureLogs, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
@@ -173,6 +176,121 @@ describe("what is offered", () => {
   });
 });
 
+// The task is the next visit's client's, so the action that clears it writes its exit from their board.
+describe("the next visit's task, as the action that clears it takes it off the board", () => {
+  const NEXT = "44444444-4444-4444-8444-444444444441";
+  const steps = async () => {
+    for (const [step, body] of [
+      ["checklist", { done: [] }],
+      ["consumables", { items: [], short_reason: "other" }],
+      ["photos", { phase: "after" }],
+    ] as const)
+      await job.post(`/api/tech/jobs/${JOB}/${step}`, body, `event-${step}-02`);
+  };
+
+  it.each([
+    ["the add-on taken off", "other", `technician:${IMRAN}`, () => job.remove(`${path}/${DYE.code}`)],
+    [
+      "the visit closed",
+      "visit_done",
+      `technician:${IMRAN}`,
+      async () => {
+        await steps();
+        return job.post(`/api/tech/jobs/${JOB}/outcome`, { outcome: "done" }, "event-outcome-01");
+      },
+    ],
+    [
+      "the visit closed for the technician",
+      "visit_done",
+      "ops@localhost",
+      async () => {
+        // Its phone lost after the add-on went, the visit is closed once its window has begun.
+        await env.DB.prepare("UPDATE appointments SET window_start = ?2 WHERE id = ?1")
+          .bind(JOB, "2026-09-21T05:00:00.000Z")
+          .run();
+        return job.opsPost(`/api/visits/${JOB}/close`, {
+          ...{ outcome: "done", reason: "Phone lost" },
+          ...{ started_at: "2026-09-21T05:00:00.000Z", ended_at: "2026-09-21T06:20:00.000Z" },
+        });
+      },
+    ],
+  ] as const)("goes with %s, as %s, by whoever did it, and no one else's", async (_action, how, by, act) => {
+    await theVisit();
+    await aPerson({ id: NEXT, name: "Kabir Sood" });
+    await aVisit({
+      ...{ id: "visit-next", person_id: NEXT, type: "service", status: "scheduled", technician_id: IMRAN },
+      ...{ window_start: "2026-09-21T09:40:00.000Z", window_end: "2026-09-21T10:40:00.000Z" },
+    });
+    expect((await add(DYE.code)).status).toBe(201);
+    const late = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.filter(
+        (task) => task.group === "late_for_next_visit",
+      );
+    expect((await late()).map((task) => task.person?.id)).toEqual([NEXT]);
+
+    expect((await act()).status).toBeLessThan(300);
+
+    expect(await late()).toEqual([]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results.filter((exit) => exit.task_group === "late_for_next_visit")).toEqual([
+      { task_group: "late_for_next_visit", subject_id: "visit-next", person_id: NEXT, how, closed_by: by },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id === NEXT)).toHaveLength(1);
+  });
+
+  it("goes with the next visit begun, as other, by its technician, and no one else's", async () => {
+    const NEXT_VISIT = "22222222-2222-4222-8222-222222222229";
+    const TODAY = (time: string) => `2026-09-21T${time}:00.000Z`;
+    await theVisit();
+    await aPerson({ id: NEXT, name: "Kabir Sood" });
+    // At the start of the visit under way, so it takes a check-in now, an hour before.
+    await aVisit({ id: NEXT_VISIT, person_id: NEXT, technician_id: IMRAN, window_start: TODAY("07:30") });
+    expect((await add(DYE.code)).status).toBe(201);
+    // Sameer's visit under way, an add-on added there late, and his next client's visit after it.
+    const { id: under = "" } = await aVisit({
+      status: "in_progress",
+      technician_id: SAMEER,
+      window_start: TODAY("06:00"),
+    });
+    const priced = { minutes: 30, amount: 0, amount_ex_gst: 0, gst_percent: 18, late: 1 };
+    const added = { add_on: DYE.code, added_at: NOW.toISOString(), added_from: "visit", ...priced };
+    await writeRow("appointment_add_ons", { appointment_id: under, ...added }, {});
+    const { id: theirs = "" } = await aVisit({ technician_id: SAMEER, window_start: TODAY("07:30") });
+    const late = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
+        .filter((task) => task.group === "late_for_next_visit")
+        .map((task) => task.id)
+        .sort();
+    expect(await late()).toEqual([NEXT_VISIT, theirs].sort());
+
+    const arrived = await job.post(
+      `/api/tech/jobs/${NEXT_VISIT}/checkin`,
+      { lat: 28.3988, lng: 77.07 },
+      "event-next-01",
+    );
+    expect(await arrived.json()).toMatchObject({ passed: true });
+    // Arrived and not yet begun, it may still be late.
+    expect(await late()).toEqual([NEXT_VISIT, theirs].sort());
+
+    expect((await job.post(`/api/tech/jobs/${NEXT_VISIT}/start`, undefined, "event-next-02")).status).toBe(202);
+
+    expect(await late()).toEqual([theirs]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    // Every other task of Kabir's the start takes off goes with it; none of anyone else's.
+    expect(exits.results.filter((exit) => exit.task_group === "late_for_next_visit")).toEqual([
+      {
+        ...{ task_group: "late_for_next_visit", subject_id: NEXT_VISIT, person_id: NEXT },
+        ...{ how: "other", closed_by: `technician:${IMRAN}` },
+      },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id !== NEXT)).toEqual([]);
+  });
+});
+
 describe("adding one", () => {
   beforeEach(() => theVisit());
 
@@ -211,6 +329,44 @@ describe("adding one", () => {
     const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: DYE.code };
     expect(await addOnTheDay(scalpBetween, asked)).toMatchObject({ ok: true });
     expect(await visitEnd()).toBe("2026-09-21T09:50:00.000Z");
+  });
+
+  it("is written with the code it was priced under, and not at all where a code went on after its price was read", async () => {
+    await env.DB.prepare(
+      `INSERT INTO discount_codes (id, code, kind, value, covers_first_fit, covers_service, covers_replacement,
+         once_per_client, created_by, created_at)
+       VALUES ('TENOFF', 'TENOFF', 'percent', 10, 1, 1, 1, 0, 'ops@example.test', ?1)`,
+    )
+      .bind(NOW.toISOString())
+      .run();
+    const use = (id: string) =>
+      env.DB.prepare(
+        `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+         VALUES (?1, 'TENOFF', ?2, ?3, 'technician', ?4, ?5)`,
+      ).bind(id, PERSON, JOB, IMRAN, NOW.toISOString());
+    let entered = false;
+    const codeBetween = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          if (!entered) await use("u1").run();
+          entered = true;
+          return db.batch(statements);
+        };
+      },
+    });
+    const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: DYE.code };
+    expect(await addOnTheDay(codeBetween, asked)).toEqual({ ok: false, refusal: "not_offered" });
+    expect(await visitEnd()).toBe("2026-09-21T09:00:00.000Z");
+
+    // Asked again, it is priced under the code and kept with it, and its price before the code.
+    expect(await addOnTheDay(env.DB, asked)).toMatchObject({ ok: true, added: { price: 72_000 } });
+    const row = await env.DB.prepare(
+      "SELECT amount, listed_amount, code_use_id FROM appointment_add_ons WHERE appointment_id = ?1",
+    )
+      .bind(JOB)
+      .first();
+    expect(row).toEqual({ amount: 72_000, listed_amount: DYE.price.amount, code_use_id: "u1" });
   });
 
   it("is refused for one not offered, switched off, or unknown", async () => {

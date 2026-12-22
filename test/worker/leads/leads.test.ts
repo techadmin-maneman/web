@@ -216,7 +216,7 @@ describe("where a lead stands", () => {
     expect(await leadOf(id)).toMatchObject({ step: "talking", tries: 0 });
   });
 
-  it("is in touch once they wrote and were answered, and waits on us while they were not", async () => {
+  it("is owed a call once they wrote first, through our answer, and in touch once they write back", async () => {
     const id = await aPersonsId({ created_at: ago(90) });
     const chat = await chatOf(id, 90);
     await aLead(id, { source: "whatsapp", created_at: ago(90) });
@@ -234,7 +234,7 @@ describe("where a lead stands", () => {
       sent_at: ago(89),
       text: "We are closed.",
     });
-    expect(await leadOf(id)).toMatchObject({ step: "new", next: { why: "reply", late: true } });
+    expect(await leadOf(id)).toMatchObject({ step: "new", next: { why: "new", late: true } });
     await aChatMessage({
       conversation_id: chat,
       direction: "out",
@@ -242,7 +242,10 @@ describe("where a lead stands", () => {
       sent_at: ago(10),
       text: "From Rs. 40,000.",
     });
-    expect(await leadOf(id)).toMatchObject({ step: "talking", last: { kind: "replied" }, next: null });
+    expect(await leadOf(id)).toMatchObject({ step: "trying", last: { kind: "replied" }, next: { why: "again" } });
+    await aChatMessage({ conversation_id: chat, direction: "in", author: "client", sent_at: ago(5), text: "Okay." });
+    expect(await leadOf(id)).toMatchObject({ step: "talking" });
+    expect((await leadOf(id)).next?.why).not.toBe("new");
   });
 
   it("is booked while a visit is to come, deciding once consulted, and gone from Leads once fitted", async () => {

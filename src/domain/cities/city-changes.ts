@@ -38,6 +38,7 @@ export const CITY_COLUMNS: readonly (readonly [table: string, column: string])[]
   ["stock_places", "city"],
   ["stock_risks", "city"],
   ["targets", "city"],
+  ["task_exits", "city"],
   ["task_spans", "city"],
   ["technicians", "city"],
   ["visit_pay_rates", "city"],

@@ -169,6 +169,47 @@ describe("a reply", () => {
   });
 });
 
+describe("the chat's task on Tasks", () => {
+  const exits = () =>
+    env.DB.prepare(
+      "SELECT task_group, subject_id, how, reason, person_id, closed_by IS NOT NULL AS named FROM task_exits",
+    )
+      .all()
+      .then(({ results }) => results);
+  beforeEach(async () => {
+    const written = new Date(NOW.getTime() - 3 * 60 * 60_000).toISOString();
+    await env.DB.prepare("UPDATE conversations SET last_inbound_at = ?1, opened_at = ?1").bind(written).run();
+  });
+
+  it("leaves with a reply, as replied, by whoever wrote it", async () => {
+    const { messaging } = provider();
+    expect((await post(messaging, `/api/conversations/${THREAD}/replies`, { text: "Calling you now." })).status).toBe(
+      200,
+    );
+    expect(await exits()).toEqual([
+      {
+        task_group: "unanswered_chat",
+        subject_id: THREAD,
+        how: "chat_replied",
+        reason: null,
+        person_id: "p1",
+        named: 1,
+      },
+    ]);
+  });
+
+  it("leaves with the chat closed, as closed by hand with why", async () => {
+    const { messaging } = provider();
+    await post(messaging, `/api/conversations/${THREAD}/close`, { reason: "move_or_cancel" });
+    expect(await exits()).toEqual([
+      {
+        ...{ task_group: "unanswered_chat", subject_id: THREAD, how: "closed", reason: "move_or_cancel" },
+        ...{ person_id: "p1", named: 1 },
+      },
+    ]);
+  });
+});
+
 describe("a note and closing", () => {
   it("keeps a note for staff, never sending it", async () => {
     const { messaging, sent } = provider();

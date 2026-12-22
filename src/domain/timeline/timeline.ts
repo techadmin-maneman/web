@@ -5,23 +5,30 @@
 // console words each line; nothing here is a sentence.
 
 import type { ConsentPurpose, ConsentSource } from "../../policy/consents.ts";
-import type { TaskGroup } from "../../policy/tasks.ts";
+import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
 import { lookMadeSql } from "../try-on/client-try-ons.ts";
 import { chatLines, chatNoteLines, contactLines, stageLines } from "./lead-lines.ts";
-import { CLIENT, newest, NOBODY, rowsOf, staff, type TimelineLine } from "./lines.ts";
+import { CLIENT, newest, NOBODY, rowsOf, staff, technician, type TimelineBy, type TimelineLine } from "./lines.ts";
 import { taskIsAbout } from "./task-people.ts";
 import { orderLines, paymentLines, visitLines } from "./visit-lines.ts";
 
 /**
  * Those of the groups ?2 lists, which the reader's roles see (docs/decisions/0302-tasks-written-by-hand.md). A concern
- * has no span (../ops/task-spans.ts): its own row says when it was raised and answered.
+ * has no span (../ops/task-spans.ts): its own row says when it was raised and answered. One closed has how it left and
+ * who cleared it, where an exit was written for it (docs/decisions/0434-task-exits.md); none for one that left before.
  */
-const TASKS = `SELECT s.id, s.task_group, s.opened_at, s.closed_at,
-    (SELECT w.what FROM staff_tasks w WHERE w.id = s.subject_id) AS what
+const TASKS = `SELECT t.*, e.how, e.reason, e.closed_by, h.name AS technician FROM (
+  SELECT s.id, s.task_group, s.opened_at, s.closed_at,
+    (SELECT w.what FROM staff_tasks w WHERE w.id = s.subject_id) AS what, s.subject_id, s.episode
   FROM task_spans s WHERE s.task_group IN (SELECT value FROM json_each(?2)) AND ${taskIsAbout("s.subject_id", "?1")}
   UNION ALL
-  SELECT g.id, 'grievance', g.created_at, g.resolved_at, NULL FROM grievances g
-  WHERE g.person_id = ?1 AND 'grievance' IN (SELECT value FROM json_each(?2)) ${newest("3")}`;
+  SELECT g.id, 'grievance', g.created_at, g.resolved_at, NULL, g.id, NULL FROM grievances g
+  WHERE g.person_id = ?1 AND 'grievance' IN (SELECT value FROM json_each(?2)) ${newest("3")}) t
+  LEFT JOIN task_exits e ON t.closed_at IS NOT NULL AND e.id = (SELECT x.id FROM task_exits x
+    WHERE x.task_group = t.task_group AND x.subject_id = t.subject_id AND (t.episode IS NULL OR x.episode = t.episode)
+      AND x.closed_at >= t.opened_at AND (t.episode IS NULL OR x.closed_at <= t.closed_at)
+    ORDER BY x.closed_at LIMIT 1)
+  LEFT JOIN technicians h ON e.closed_by = 'technician:' || h.id`;
 
 interface TaskRow {
   readonly id: string;
@@ -29,15 +36,31 @@ interface TaskRow {
   readonly opened_at: string;
   readonly closed_at: string | null;
   readonly what: string | null;
+  readonly how: TaskExitHow | null;
+  readonly reason: string | null;
+  readonly closed_by: string | null;
+  readonly technician: string | null;
+}
+
+/** Who cleared it, as an exit records them: staff by e-mail, the client, a technician by name, or nobody. */
+function clearedBy({ closed_by, technician: name }: TaskRow): TimelineBy {
+  if (closed_by === "client") return CLIENT;
+  if (closed_by?.startsWith("technician:") === true) return technician(name);
+  return staff(closed_by);
 }
 
 function linesOfTask(row: TaskRow): TimelineLine[] {
-  const task = {
-    ...{ kind: "task" as const, by: NOBODY, group: row.task_group, text: row.what, opened_at: row.opened_at },
+  const task = { kind: "task" as const, group: row.task_group, text: row.what, opened_at: row.opened_at };
+  const opened: TimelineLine = {
+    ...{ ...task, by: NOBODY, how: null, reason: null },
+    ...{ id: `opened ${row.id}`, at: row.opened_at, event: "opened" },
   };
-  const opened: TimelineLine = { ...task, id: `opened ${row.id}`, at: row.opened_at, event: "opened" };
   if (row.closed_at === null) return [opened];
-  return [opened, { ...task, id: `closed ${row.id}`, at: row.closed_at, event: "closed" }];
+  const closed: TimelineLine = {
+    ...{ ...task, by: clearedBy(row), how: row.how, reason: row.reason },
+    ...{ id: `closed ${row.id}`, at: row.closed_at, event: "closed" },
+  };
+  return [opened, closed];
 }
 
 /** Only those made with their proved number, as Photos lists them (docs/decisions/0082-try-ons-in-the-app.md). */

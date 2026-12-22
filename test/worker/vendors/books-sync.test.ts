@@ -323,6 +323,28 @@ describe("payments and refunds", () => {
       }
     });
 
+    it("ends a refusal kept from reading the invoice once it is found void, and closes the refusal's alert", async () => {
+      await payment();
+      await invoiced("inv-41");
+      let read: BooksProvider["invoice"] = () => Promise.reject(new ZohoError(400, "1002", "Invoice does not exist."));
+      const books = { ...createStubBooks(), invoice: (id: string) => read(id) };
+      await pass(books, "books-customer-9");
+      const refusal = () =>
+        env.DB.prepare(
+          `SELECT p.books_refused,
+             (SELECT COUNT(*) FROM alerts WHERE key = 'books_apply_refused:' || p.id AND resolved_at IS NULL) AS open
+           FROM payments p WHERE p.id = ?1`,
+        )
+          .bind(PAYMENT)
+          .first<{ books_refused: string | null; open: number }>();
+      expect(await refusal()).toEqual({ books_refused: "Invoice does not exist.", open: 1 });
+
+      read = () => Promise.resolve(sent({ status: "void" }));
+      await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2));
+      expect((await paymentRow())?.books_applied_at).not.toBeNull();
+      expect(await refusal()).toEqual({ books_refused: null, open: 0 });
+    });
+
     it("tells ops, once, of a payment with nothing to set it against: it stays in Books as the client's credit", async () => {
       await payment();
       await invoiced("inv-41");

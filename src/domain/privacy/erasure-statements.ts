@@ -128,6 +128,14 @@ function careRecords(db: D1Database, personId: string, at: string): D1PreparedSt
     db
       .prepare(`UPDATE conversations SET person_id = ?1 WHERE person_id IS NULL AND mobile_e164 IN ${THEIR_NUMBERS}`)
       .bind(personId),
+    // A chat's task that left the board while the chat was nobody's kept the number it came from, and names no person.
+    db
+      .prepare(
+        `UPDATE task_exits SET subject = NULL, reason = NULL, facts = NULL
+         WHERE task_group IN ('unanswered_chat', 'lead_chat')
+           AND subject_id IN (SELECT id FROM conversations WHERE person_id = ?1)`,
+      )
+      .bind(personId),
     db
       .prepare(
         `UPDATE chat_messages SET text = NULL, menu = NULL, buttons = NULL
@@ -297,6 +305,7 @@ function opsWordsAbout(db: D1Database, personId: string): D1PreparedStatement[] 
                   SELECT 1 FROM outbound_messages m WHERE m.id = task_closures.subject_id AND m.person_id = ?1))`,
       )
       .bind(personId),
+    db.prepare("UPDATE task_exits SET subject = NULL, reason = NULL, facts = NULL WHERE person_id = ?1").bind(personId),
     // What they wear (docs/decisions/0407-the-patch-they-wear.md), once the words its calls were closed with are gone.
     db.prepare("DELETE FROM current_patches WHERE person_id = ?1").bind(personId),
     db

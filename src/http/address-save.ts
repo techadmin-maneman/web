@@ -12,6 +12,7 @@ import { saveAddress, type Address, type AddressPin, type GivenToOps } from "../
 import { takeOne } from "../domain/sign-in/rate-limit.ts";
 import type { LookupFailure } from "../providers/geocode/index.ts";
 import { queueContactSync } from "./contact-sync.ts";
+import { clearingTasks } from "./task-board.ts";
 import { ALERT_WORDS } from "../config/alert-words.ts";
 
 /**
@@ -169,7 +170,9 @@ export async function saveClientAddress(
   const { personId, address, sessionToken, givenToOps } = saving;
   const now = c.var.deps.now();
   const pin = await pinFor(c, address, sessionToken);
-  await saveAddress(c.env.DB, { personId, address, pin, now, givenToOps });
+  // An address the client gives clears what asked for it as theirs; one given to ops, as the staff member's.
+  const cleared = { person: personId, how: "other", ...(givenToOps === null ? { by: "client" } : {}) } as const;
+  await clearingTasks(c, cleared, () => saveAddress(c.env.DB, { personId, address, pin, now, givenToOps }));
   await queueContactSync(c, personId);
 }
 

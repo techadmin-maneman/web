@@ -25935,6 +25935,91 @@ Mark a task written by hand done; it leaves the board
 }
 ```
 
+### GET /api/tasks/done
+
+The tasks that left the board over some days, how and who cleared each, the newest first
+
+**200**: The first 200, of the groups and places the caller's board is read in
+
+```json
+{
+  "$ref": "#/components/schemas/TasksDone"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: no View in any department
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/tasks/{group}/{id}/unsnooze
 
 Put a snoozed task back on the board now, as it was
@@ -54023,6 +54108,40 @@ Request body:
         "opened_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "how": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "closed",
+            "done",
+            "call_logged",
+            "chat_replied",
+            "wrote_back",
+            "visit_booked",
+            "visit_done",
+            "marked_lost",
+            "follow_up_moved",
+            "payment_recorded",
+            "lapsed",
+            "erased",
+            "other",
+            null
+          ],
+          "description": "Of one closed, how it left; null for one opened, or one that left before exits."
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of one closed by hand, why."
         }
       },
       "required": [
@@ -54033,7 +54152,9 @@ Request body:
         "event",
         "group",
         "text",
-        "opened_at"
+        "opened_at",
+        "how",
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -75632,6 +75753,348 @@ Request body:
     "city",
     "due",
     "owner"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TasksDone
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/DoneTask"
+      }
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "More left in those days than are listed."
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "untold_move",
+          "move_unanswered",
+          "reschedule_request",
+          "visit_not_begun",
+          "late_for_next_visit",
+          "visit_left_open",
+          "unassigned_visit",
+          "recall_call",
+          "unanswered_chat",
+          "message_undelivered",
+          "city_matter",
+          "remedy_approval",
+          "leave_conflict",
+          "leave_request",
+          "fit_details_missing",
+          "address_to_confirm",
+          "lead_to_contact",
+          "lead_follow_up",
+          "lead_chat",
+          "consultation_request",
+          "first_fit_to_book",
+          "patch_ending",
+          "patch_service_due",
+          "heard_from_missing",
+          "replacement_order",
+          "made_to_order_ask",
+          "custom_order_to_send",
+          "custom_piece_to_fit",
+          "stock_at_risk",
+          "at_risk_client",
+          "partial_visit",
+          "consumables_short",
+          "fit_unsigned",
+          "fit_guarantee_claim",
+          "low_rating",
+          "erasure_follow_up",
+          "kit_request",
+          "items_missing",
+          "kit_to_issue",
+          "referral_review",
+          "no_show_decision",
+          "no_show_dispute",
+          "number_change",
+          "erasure_request",
+          "grievance",
+          "draft_invoice",
+          "payment_owed",
+          "upi_due",
+          "payment_to_refund",
+          "staff_task_operations",
+          "staff_task_customer_care",
+          "staff_task_finance",
+          "staff_task_growth",
+          "staff_task_admin"
+        ]
+      },
+      "description": "The groups tasks left from in those days, whatever else was asked."
+    },
+    "staff": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Who of staff cleared a task in those days."
+    }
+  },
+  "required": [
+    "tasks",
+    "truncated",
+    "groups",
+    "staff"
+  ],
+  "additionalProperties": false
+}
+```
+
+### DoneTask
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "group": {
+      "type": "string",
+      "enum": [
+        "untold_move",
+        "move_unanswered",
+        "reschedule_request",
+        "visit_not_begun",
+        "late_for_next_visit",
+        "visit_left_open",
+        "unassigned_visit",
+        "recall_call",
+        "unanswered_chat",
+        "message_undelivered",
+        "city_matter",
+        "remedy_approval",
+        "leave_conflict",
+        "leave_request",
+        "fit_details_missing",
+        "address_to_confirm",
+        "lead_to_contact",
+        "lead_follow_up",
+        "lead_chat",
+        "consultation_request",
+        "first_fit_to_book",
+        "patch_ending",
+        "patch_service_due",
+        "heard_from_missing",
+        "replacement_order",
+        "made_to_order_ask",
+        "custom_order_to_send",
+        "custom_piece_to_fit",
+        "stock_at_risk",
+        "at_risk_client",
+        "partial_visit",
+        "consumables_short",
+        "fit_unsigned",
+        "fit_guarantee_claim",
+        "low_rating",
+        "erasure_follow_up",
+        "kit_request",
+        "items_missing",
+        "kit_to_issue",
+        "referral_review",
+        "no_show_decision",
+        "no_show_dispute",
+        "number_change",
+        "erasure_request",
+        "grievance",
+        "draft_invoice",
+        "payment_owed",
+        "upi_due",
+        "payment_to_refund",
+        "staff_task_operations",
+        "staff_task_customer_care",
+        "staff_task_finance",
+        "staff_task_growth",
+        "staff_task_admin"
+      ]
+    },
+    "person": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mobile": {
+          "type": "string",
+          "description": "Their number now, for one who has given no name, to name them by. Left out elsewhere."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "The client it was about; null for a task about nobody, or one erased since."
+    },
+    "erased": {
+      "type": "boolean"
+    },
+    "detail": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What a task written by hand about nobody asks for."
+    },
+    "how": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "closed",
+        "done",
+        "call_logged",
+        "chat_replied",
+        "wrote_back",
+        "visit_booked",
+        "visit_done",
+        "marked_lost",
+        "follow_up_moved",
+        "payment_recorded",
+        "lapsed",
+        "erased",
+        "other",
+        null
+      ],
+      "description": "How it left; null for one that left before this was recorded."
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Closed by hand: why."
+    },
+    "by": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "staff"
+              ]
+            },
+            "email": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "email"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "client"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "technician"
+              ]
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "system"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Who cleared it; the system where nobody did; null for one that left before this was recorded."
+    },
+    "opened_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "closed_at": {
+      "type": "string"
+    },
+    "facts": {
+      "$ref": "#/components/schemas/TaskFacts"
+    },
+    "due": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When it fell due, as it left."
+    }
+  },
+  "required": [
+    "id",
+    "group",
+    "person",
+    "erased",
+    "detail",
+    "how",
+    "reason",
+    "by",
+    "opened_at",
+    "closed_at",
+    "due"
   ],
   "additionalProperties": false
 }

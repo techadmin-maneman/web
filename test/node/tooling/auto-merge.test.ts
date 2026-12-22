@@ -113,6 +113,11 @@ describe("a pull request touching money or personal data", () => {
     expect(sensitiveFiles(files)).toEqual(files);
   });
 
+  it("counts an add-on's rules, the visit it grows and which payments count as held", () => {
+    const files = ["src/policy/add-ons.ts", "src/domain/visits/add-on-grows-visit.ts", "src/config/statuses.ts"];
+    expect(sensitiveFiles(files)).toEqual(files);
+  });
+
   it("leaves out tests, the apps' screens, scripts and documentation", () => {
     const files = [
       "test/worker/refunds.test.ts",

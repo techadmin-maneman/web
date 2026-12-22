@@ -15,6 +15,7 @@ import type { MessagingProvider } from "../../../src/providers/messaging/index.t
 import { sendMessage } from "../../../src/queues/messaging.ts";
 import { build, lastCode, start, useClock } from "../app/client-auth-fixtures.ts";
 import { aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import {
   appFor,
   captureLogs,
@@ -314,9 +315,22 @@ describe("a change of number", () => {
   ])("keeps to whoever wrote it a chat there %s, and gives the client theirs", async (_, id, theirNumber, ago) => {
     await insertPerson(id, theirNumber, "Rohan Das");
     await writes("What does it cost?", days(ago), NEW_NUMBER);
+    // Its task left the board while the chat was nobody's, and kept the number it came from.
+    const chat = await env.DB.prepare("SELECT id FROM conversations WHERE mobile_e164 = ?1")
+      .bind(NEW_NUMBER)
+      .first("id");
+    await writeRow(
+      "task_exits",
+      { id: "x1", task_group: "unanswered_chat", subject_id: String(chat), episode: "", how: "chat_replied" },
+      { subject: NEW_NUMBER, facts: JSON.stringify({ mobile: NEW_NUMBER }), closed_at: days(ago).toISOString() },
+    );
     await env.DB.prepare("UPDATE conversations SET person_id = ?1").bind(id).run();
     await sendResult("m1");
     await confirmed();
+    expect(await env.DB.prepare("SELECT subject, facts FROM task_exits").first()).toEqual({
+      subject: null,
+      facts: null,
+    });
     expect(await listed("open")).toEqual([]);
     expect(await listed()).toMatchObject([
       { mobile: NEW_NUMBER, person: { id: "p1" }, never_wrote: true },

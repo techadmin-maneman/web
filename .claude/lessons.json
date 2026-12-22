@@ -3789,6 +3789,201 @@
   },
   {
    "id": "M375",
+   "class": "ui",
+   "triggers": [
+    "ui",
+    "copy"
+   ],
+   "check": "automated",
+   "text": "a rule that guesses meaning from a sentence's shape (a guide's bold terms) read against every new line of copy it will meet, not only the page it was made for",
+   "source": "logic review of plan/19-site-seo-card at d7f0759d1",
+   "added": "2026-12-22",
+   "ref": "test/node/site/site-guides.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M376",
+   "class": "tests",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a prop or a structured-data field that falls back to a shared default needs a test naming the new value, so taking it out fails",
+   "source": "logic review of plan/19-site-seo-card at d7f0759d1",
+   "added": "2026-12-22",
+   "ref": "e2e/launch.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M377",
+   "class": "docs",
+   "triggers": [
+    "code"
+   ],
+   "check": "automated",
+   "text": "a printed file made from words in the code carries the mark of those words, so changed words beside an old print fail",
+   "source": "logic review of plan/19-site-seo-card at d7f0759d1",
+   "added": "2026-12-22",
+   "ref": "test/node/tooling/care-card.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M378",
+   "class": "authz",
+   "triggers": [
+    "list",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a list answering a client's number the board withholds: a mobile is sent only for one with no name, or where the group's facts carry it, checked with a login that has no client access",
+   "source": "PR 15 review round 3 on fe6b49cc7 (security FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M379",
+   "class": "ui",
+   "triggers": [
+    "list",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a raw internal string (a channel id, an E.164 number, a date and a name run together) drawn as a row's name: a task about nobody is named by its facts, as the board names it, and one written by hand is No client, its text only on the second line",
+   "source": "PR 15 review round 3 on fe6b49cc7 (UI FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M380",
+   "class": "state",
+   "triggers": [
+    "list"
+   ],
+   "check": "automated",
+   "text": "filter menus filled from the list's own answer: they keep the last answer while a narrowed read loads or is refused, so the choice can be changed",
+   "source": "PR 15 review round 3 on fe6b49cc7 (UI)",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M381",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a number copied onto a second table while its chat was nobody's: the copy is blanked wherever the number is let go (another client's change of number, a second number taken off), or it outlives the next holder's erasure",
+   "source": "PR 15 review round 3 on fe6b49cc7 (security)",
+   "added": "2026-12-22",
+   "ref": "test/worker/care/automatic-messages.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M382",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "query",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a record that stays open when its client is erased (a dispute, a no-show, an open visit): whose it is comes from the record, not from a join that drops the erased, or a read narrowed to that client finds it gone and what settles it later is not recorded",
+   "source": "PR 15 review round 5 on 8cf017c76 (logic FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/task-exits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M383",
+   "class": "routes",
+   "triggers": [
+    "api",
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "one act reached by two routes (an erasure decided on its request, or done from the client's page): what is wired round the act is wired at every caller of the function that does it, found by grep, each with its own test",
+   "source": "PR 15 review round 5 on 8cf017c76 (logic FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/ops-client-record.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M384",
+   "class": "ui",
+   "triggers": [
+    "list",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a client who gave no name, wherever a new list, drawer title or 'by' names them: called by their number, never an empty cell or link",
+   "source": "PR 15 review round 2 on 8d53a5624 (UI FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M385",
+   "class": "authz",
+   "triggers": [
+    "list",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a history of the board's rows placed by the same record as the board (a visit's city, a technician's), not by the client's own city, so a city login reads the same tasks in both",
+   "source": "PR 15 review round 2 on 8d53a5624 (logic, security FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M386",
+   "class": "privacy",
+   "triggers": [
+    "jobs",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a record deleted at its time whose number or account a second table copied: the nightly purge blanks the copy too, not only an erasure",
+   "source": "PR 15 review round 2 on 8d53a5624 (security FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/privacy/retention.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M387",
+   "class": "state",
+   "triggers": [
+    "messaging",
+    "write"
+   ],
+   "check": "automated",
+   "text": "what answers a task compared with when the task was set as well as when it is due: a message sent before it was set answers nothing",
+   "source": "PR 15 review round 2 on 8d53a5624 (logic FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/node/policy/leads.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M388",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a read or write added to a technician's step: run field-trips by name, and send it beside the reads the step already waits on, never one after another",
+   "source": "PR 15 (#1149) CI on f97e5dc72: check-in 14 trips to D1 against 10, start 11 against 6",
+   "added": "2026-12-22",
+   "ref": "test/worker/field/field-trips.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M389",
    "class": "a move of a record that another record pins",
    "triggers": [
     "api",
@@ -3804,7 +3999,7 @@
    "automate": "test"
   },
   {
-   "id": "M376",
+   "id": "M390",
    "class": "a write that trusts a read made before it",
    "triggers": [
     "write",
@@ -3820,7 +4015,7 @@
    "automate": "test"
   },
   {
-   "id": "M377",
+   "id": "M391",
    "class": "costs shown past their reach",
    "triggers": [
     "api",
@@ -3835,7 +4030,7 @@
    "automate": "test"
   },
   {
-   "id": "M378",
+   "id": "M392",
    "class": "a screen showing a stale read after a sibling write",
    "triggers": [
     "data",
@@ -3850,7 +4045,7 @@
    "automate": "test"
   },
   {
-   "id": "M379",
+   "id": "M393",
    "class": "a refusal with no words",
    "triggers": [
     "api",
@@ -3866,7 +4061,7 @@
    "automate": "test"
   },
   {
-   "id": "M380",
+   "id": "M394",
    "class": "a link to an item that opens it out of view",
    "triggers": [
     "nav",
@@ -3882,7 +4077,7 @@
    "automate": "test"
   },
   {
-   "id": "M381",
+   "id": "M395",
    "class": "a form opened by someone who may only look",
    "triggers": [
     "ui",
@@ -3897,7 +4092,7 @@
    "automate": "test"
   },
   {
-   "id": "M382",
+   "id": "M396",
    "class": "a drawer that says less than its row",
    "triggers": [
     "ui",
@@ -3912,7 +4107,7 @@
    "automate": "test"
   },
   {
-   "id": "M383",
+   "id": "M397",
    "class": "a moved-on test whose page never changes",
    "triggers": [
     "tests",

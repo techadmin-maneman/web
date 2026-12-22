@@ -58,7 +58,7 @@ export async function visitsToComeBy(db: D1Database, now: Date): Promise<Readonl
  * The Tasks board's visits with no technician, as a switch-off leaves its jobs: someone must be sent. Each waits from
  * when it last changed, and falls due the day before it. `?1` is now.
  */
-export const UNASSIGNED_VISITS = `SELECT 'unassigned_visit' AS "group", a.id AS id, pe.id AS person_id, pe.name AS person_name,
+export const UNASSIGNED_VISITS = `SELECT 'unassigned_visit' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
          a.type || ' ' || a.window_start AS detail, json_object('kind', a.type, 'starts_at', a.window_start) AS facts,
          a.synced_at AS since,
          strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start, '-1 day') AS due_by, '' AS episode
@@ -71,7 +71,7 @@ export const UNASSIGNED_VISITS = `SELECT 'unassigned_visit' AS "group", a.id AS 
  * The Tasks board's visits still open once their day is over in India: nobody came, or one was never closed. Each
  * waits from the midnight after its day; a no-show is its own group. `?1` is the start of today.
  */
-export const VISITS_LEFT_OPEN = `SELECT 'visit_left_open' AS "group", a.id AS id, pe.id AS person_id, pe.name AS person_name,
+export const VISITS_LEFT_OPEN = `SELECT 'visit_left_open' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
          a.status || ' ' || a.window_start AS detail,
          json_object('status', a.status, 'starts_at', a.window_start) AS facts,
          strftime('%Y-%m-%dT%H:%M:%fZ', ${indiaDateSql("a.window_start", "'+1 day'")}, '-${String(INDIA_OFFSET_MINUTES)} minutes') AS since,

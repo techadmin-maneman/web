@@ -4,15 +4,24 @@
 
 import type { Context } from "hono";
 import type { AppEnv } from "./context.ts";
+import { actorOf } from "./audit.ts";
 import { opsInputs } from "./ops-inputs.ts";
 import { callerAccess } from "./staff-access.ts";
 import { cityOf } from "../domain/clients/places.ts";
-import { outstandingTasks, type Task } from "../domain/ops/tasks.ts";
+import {
+  boardFigures,
+  type DecidedRecord,
+  personDecidedOn,
+  tasksBeforeClearing,
+  type Clearing as ClearingOf,
+} from "../domain/ops/task-clearing.ts";
+import { exitActorOf, recordTaskExits, type TaskExitAct } from "../domain/ops/task-exits.ts";
+import { boardTimes, outstandingTasks, type BoardTimes, type Task } from "../domain/ops/tasks.ts";
+import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { narrowedTo, reachesCity, type Level } from "../policy/access.ts";
 import { taskNeed } from "../policy/console-routes.ts";
-import { boardDays } from "../policy/next-visit.ts";
 import { selfServeKinds } from "../policy/self-serve.ts";
-import { hasLapsed, lapsesFrom, TASK_GROUPS, type TaskGroup } from "../policy/tasks.ts";
+import { hasLapsed, lapsesFrom, TASK_GROUPS, type TaskExitHow, type TaskGroup } from "../policy/tasks.ts";
 import { meetsNeed, reached } from "../policy/decide.ts";
 
 /**
@@ -21,19 +30,83 @@ import { meetsNeed, reached } from "../policy/decide.ts";
  */
 export async function readTheBoard(c: Context<AppEnv>, level: Level, person?: string, city?: string) {
   const [inputs, access] = await Promise.all([opsInputs(c), callerAccess(c)]);
-  const fitsSelfBooked = selfServeKinds(c.var.config.settings).includes("first_fit");
   return outstandingTasks(c.env.DB, c.var.deps.now(), inputs.taskSlaHours, {
-    days: boardDays(inputs.nextVisitDays, fitsSelfBooked),
-    hours: inputs.careHours,
-    lostAfter: inputs.lostAfterDays,
-    patchCallDays: inputs.patchWear.call_days,
-    leadRules: inputs.leadRules,
-    arrival: inputs.bookingRules.arrival,
-    lapseDays: inputs.taskLapseDays,
+    ...figuresOf(c, inputs),
     reach: (group: TaskGroup) => narrowedTo(reached(access, taskNeed(group, level)), city),
     person,
     awake: true,
   });
+}
+
+const fitsSelfBooked = (c: Context<AppEnv>) => selfServeKinds(c.var.config.settings).includes("first_fit");
+
+/** The figures ops set that the board is counted by. */
+const figuresOf = (c: Context<AppEnv>, inputs: OpsInputs) => boardFigures(inputs, fitsSelfBooked(c));
+
+/** Who cleared one client's tasks, and how; by the caller where it does not say. */
+type Clearing = Omit<ClearingOf, "by"> & { readonly by?: string | null };
+
+/**
+ * Does an action that may clear some of one client's tasks, and writes an exit for each it cleared, how it says and by
+ * whoever did it (docs/decisions/0434-task-exits.md): their whole board, every group and place, read before and after.
+ * One about nobody known clears nothing of anyone's.
+ */
+export async function clearingTasks<T>(c: Context<AppEnv>, cleared: Clearing, work: () => Promise<T>): Promise<T> {
+  const recordExits = await tasksBefore(c, cleared);
+  const done = await work();
+  await recordExits();
+  return done;
+}
+
+/**
+ * Does a decision on one record, as clearingTasks does, for the client whose task the record makes; how is "other"
+ * unless it says, by the decider.
+ */
+export async function decidingTasks<T>(
+  c: Context<AppEnv>,
+  decided: { readonly record: DecidedRecord; readonly id: string; readonly how?: TaskExitHow },
+  work: () => Promise<T>,
+): Promise<T> {
+  const person = await personDecidedOn(c.env.DB, c.var.log, decided.record, decided.id);
+  return clearingTasks(c, { person, how: decided.how ?? "other" }, work);
+}
+
+/**
+ * The board's times, for an action to read beside its own first read and hand to tasksBefore. Null where they cannot
+ * be read, which fails nothing of the action: tasksBefore then reads them itself.
+ */
+export async function boardTimesAhead(c: Context<AppEnv>): Promise<BoardTimes | null> {
+  try {
+    return await boardTimes(c.env.DB);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads one client's board before an action that runs in steps, and gives what writes an exit for each task gone once
+ * it is done, as clearingTasks does. An action that stops short records nothing.
+ */
+export async function tasksBefore(
+  c: Context<AppEnv>,
+  cleared: Clearing,
+  times: BoardTimes | null = null,
+): Promise<() => Promise<void>> {
+  const by = cleared.by === undefined ? exitActorOf(actorOf(c)) : cleared.by;
+  const basis = { db: c.env.DB, now: () => c.var.deps.now(), fitsSelfBooked: fitsSelfBooked(c), log: c.var.log };
+  return tasksBeforeClearing({ ...basis, times, inputs: await opsInputs(c) }, { ...cleared, by });
+}
+
+/**
+ * Writes the exit of one task closed by hand, once its close is kept. One not written fails nothing of the close: the
+ * night's look writes it, by System.
+ */
+export async function recordHandExit(c: Context<AppEnv>, task: Task, act: TaskExitAct): Promise<void> {
+  try {
+    await recordTaskExits(c.env.DB, [task], act);
+  } catch (error) {
+    c.var.log.warn("task_exits_not_written", { how: act.how, error: error instanceof Error ? error.name : "unknown" });
+  }
 }
 
 /** The groups of the caller's own departments; every group while the Staff list is not enforced. */
@@ -41,6 +114,23 @@ export async function groupsSeenBy(c: Context<AppEnv>): Promise<TaskGroup[]> {
   const access = await callerAccess(c);
   if (!access.enforced) return [...TASK_GROUPS];
   return TASK_GROUPS.filter((group) => meetsNeed(access, taskNeed(group, "view")));
+}
+
+/**
+ * The groups the caller sees, each with the cities their roles in its department reach at View, or the one city asked,
+ * as the board reads them; null for everywhere.
+ */
+export async function doneReachOf(
+  c: Context<AppEnv>,
+  city?: string,
+): Promise<Partial<Record<TaskGroup, string[] | null>>> {
+  const [access, seen] = await Promise.all([callerAccess(c), groupsSeenBy(c)]);
+  return Object.fromEntries(
+    seen.map((group) => {
+      const reach = narrowedTo(reached(access, taskNeed(group, "view")), city);
+      return [group, reach.kind === "everywhere" ? null : [...reach.cities]];
+    }),
+  );
 }
 
 /** The groups the caller sees one person's tasks of, as the board would: their own departments', in the person's city. */

@@ -48,7 +48,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Referrals and credits | `referral_codes`, `referral_attributions`, `credit_ledger`, `waitlist_entries`, `referral_channels`, `channel_attributions`, `partner_payouts`, `spend_entries`, `campaign_links`, `ad_days`, `ads`, `ad_weeks`, `ad_places`, `search_share_days`, `site_session_days` | A credit, a grant, a partner, a partner's payment, an entry of spend, a campaign link or a place on a waitlist disappears; an ad's or the site's figures for a day come back at the next read | The rows since `<T>`. `credit_ledger` is only ever added to |
 | Ops' settings and what we sell | `ops_settings`, `price_book`, `po_letterhead`, `standard_costs`, `targets`, `services`, `add_ons`, `add_on_visits`, `add_on_minutes`, `packages`, `slot_times`, `serviceable_pincodes`, `technician_leave`, `leave_requests`, `technician_hours`, `visit_blackouts`, `city_blackouts`, `cities`, `city_prices`, `city_settings`, `gst_registrations`, `zones`, `consumables`, `hair_systems`, `consumable_usage`, `suppliers`, `supplier_items`, `qc_points`, `checklist_items`, `partial_reasons`, `lost_reasons`, `not_fitted_reasons`, `failure_reasons`, `pay_grades`, `visit_pay_rates`, `word_versions`, `site_word_publishes` | A price, package, service, rule, area, day's times, day off, consumable, supplier, job-sheet list, pay rate or wording set since goes back | Setting it again in the console, which audits it |
 | Staff and access | `staff`, `staff_service_tokens`, `staff_access_mode`, `roles`, `role_levels`, `staff_roles` | Someone taken off the Staff list since, or a role taken back, is let in again | Setting it again on the Staff page, before anything else |
-| Tasks | `task_owners`, `task_closures`, `task_spans`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
+| Tasks | `task_owners`, `task_closures`, `task_spans`, `task_exits`, `stock_risks`, `staff_tasks`, `task_snoozes` | A task closed since opens again, one given to someone since is nobody's, a task's span closed since closes again the next night, dated then, a fit's stock risk is found or cleared again within the hour, a task written by hand since is gone, one marked done since open again, and one snoozed since is back on the board | Closing or giving it again on the Tasks board |
 | The audit log | `audit_log` | Who did what since `<T>` | Adding the rows since `<T>`: they are only ever added |
 | New people, leads, addresses and try-ons | `people`, `leads`, `addresses`, `tryon_jobs`, `crm_contact_updates` | Bookings and leads made since are lost here; the CRM has the leads | The rows since `<T>` |
 | Technicians, and the old catalogue table | `technicians`, `technician_grades`, `fsm_items` | A technician added or changed since, or a grade given them, goes back | The rows since `<T>`; ops can add one again on the Technicians page |
@@ -259,9 +259,10 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [suppliers](#suppliers): Each supplier we buy stock from: its terms, currency and warranty, retired, never deleted (ADR 0165).
 - [targets](#targets): Each month's target for a city, by measure, as set on the console's Targets page; set again, it is replaced (ADR 0154).
 - [task_closures](#task_closures): A task on the Tasks board ops closed without doing its thing, a visit left partly done alone, with why, who and when, by the task's group and its row's id (ADR 0092).
+- [task_exits](#task_exits): Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0434).
 - [task_owners](#task_owners): The member of staff a task on the Tasks board is theirs, by Access e-mail, by the task's group, its row's id and, where that row can be a new task again, its episode; a task with no row for it is nobody's (ADR 0092).
 - [task_snoozes](#task_snoozes): A task on the Tasks board snoozed until a moment, off the board and its counts until then, by the task's group, its row's id and its episode (ADR 0303).
-- [task_spans](#task_spans): Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
+- [task_spans](#task_spans): Each task the Tasks board has held, by its group, row and episode: the city the board had it in, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 - [tech_alert_kinds_off](#tech_alert_kinds_off): The kinds of alert a technician turned off; every kind is on until then (ADR 0250).
 - [tech_alerts](#tech_alerts): A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0378).
 - [technician_devices](#technician_devices): The phones technicians work from, each bound to a session and revocable by ops (ADR 0052).
@@ -511,7 +512,7 @@ Indexes:
 
 An add-on on a visit, booked with it or added there, and when the client agreed (ADR 0431).
 
-Made by `0302_add_ons.sql`.
+Made by `0302_add_ons.sql`; changed by `0306_add_on_prices.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -526,6 +527,10 @@ Made by `0302_add_ons.sql`.
 | `agreed_at` | TEXT | yes |  |  | When the client agreed to it; at booking, when the slot was booked. Null until they have. |
 | `removed_at` | TEXT | yes |  |  | When the technician took it off; null while it stands. |
 | `late` | INTEGER | no | `0` |  | 1 where the technician added it on the day told it may run into their next visit: ops are told on Tasks. |
+| `listed_amount` | INTEGER | yes |  |  | In paise: its price before any code or credit, which a code that changes later is taken off again; null on one booked with the slot. |
+| `listed_amount_ex_gst` | INTEGER | yes |  |  |  |
+| `code_use_id` | TEXT | yes |  | → `discount_code_uses.id` | The visit's code it was priced under; null where none stood, a credit paid for the visit, or it was booked. |
+| `removal_id` | TEXT | yes |  |  | The take-off that ended it, so what that take-off gives back is given once; null while it stands, or where it fell away with its visit. |
 
 Indexes:
 
@@ -4704,6 +4709,35 @@ Indexes:
 
 - A `UNIQUE` constraint: unique on (`task_group`, `subject_id`)
 
+## task_exits
+
+Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0434).
+
+Made by `0305_task_exits.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `task_group` | TEXT | no |  |  |  |
+| `subject_id` | TEXT | no |  |  | The task's row and episode, as the board names it; with the group, which task it was. |
+| `episode` | TEXT | no |  |  |  |
+| `person_id` | TEXT | yes |  | → `people.id` | The client it was about; NULL for a task about nobody. |
+| `subject` | TEXT | yes |  |  | The task's line as the board said it: the client's name, or what a task about nobody named. Blanked on erasure. |
+| `city` | TEXT | yes |  |  | The city the board had it in; NULL where none is known. Done is kept to the places a login sees. |
+| `opened_at` | TEXT | yes |  |  |  |
+| `facts` | TEXT | yes |  |  | What the task turned on, as the board's facts (JSON), and when it fell due: its second line in Done. NULL where the look wrote the exit, which reads no task. The facts are blanked on erasure. |
+| `due` | TEXT | yes |  |  |  |
+| `how` | TEXT | no |  |  |  |
+| `reason` | TEXT | yes |  |  | Closed by hand: the reason given. |
+| `closed_by` | TEXT | yes |  |  | A member of staff's e-mail; 'client' where the client did it, 'technician:' and their ID where a technician did; NULL where nobody did. |
+| `closed_at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `task_exits_by_close`: on (`closed_at`)
+- `task_exits_by_person`: on (`person_id`, `closed_at`)
+- `task_exits_by_task`: on (`task_group`, `subject_id`, `episode`, `closed_at`)
+
 ## task_owners
 
 The member of staff a task on the Tasks board is theirs, by Access e-mail, by the task's group, its row's id and, where that row can be a new task again, its episode; a task with no row for it is nobody's (ADR 0092).
@@ -4741,9 +4775,9 @@ Indexes:
 
 ## task_spans
 
-Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
+Each task the Tasks board has held, by its group, row and episode: the city the board had it in, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 
-Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`.
+Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`, `0305_task_exits.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4754,10 +4788,12 @@ Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`.
 | `city` | TEXT | yes |  |  | The client's city when it opened; NULL where none is known. |
 | `opened_at` | TEXT | no |  |  |  |
 | `closed_at` | TEXT | yes |  |  |  |
+| `person_id` | TEXT | yes |  | → `people.id` | Whose each task is, so a look that finds one gone can say who it was about. |
 
 Indexes:
 
 - `task_spans_by_close`: on (`closed_at`)
+- `task_spans_by_person`: on (`person_id`)
 - `task_spans_by_subject`: on (`subject_id`)
 - `task_spans_open`: unique on (`task_group`, `subject_id`, `episode`), where `closed_at IS NULL`
 

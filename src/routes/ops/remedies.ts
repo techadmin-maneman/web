@@ -14,6 +14,7 @@ import { decideRemedy, giveRemedy, listRemedies, REMEDIES_SHOWN } from "../../do
 import { REASON_MAX_CHARS } from "../../policy/decision-reasons.ts";
 import { MOST_REMEDY_VISITS, REMEDY_REASONS } from "../../policy/remedies.ts";
 import { DaysQuery } from "../schemas/days.ts";
+import { decidingTasks } from "../../http/task-board.ts";
 
 const RemedySchema = z
   .object({
@@ -133,7 +134,10 @@ export function registerOpsRemedies(app: App): void {
     [declineRoute, false],
   ] as const) {
     app.openapi(route, async (c) => {
-      const done = await decideRemedy(c.env.DB, { ...changeOf(c), id: c.req.valid("param").id, approve });
+      const { id } = c.req.valid("param");
+      const done = await decidingTasks(c, { record: "remedy", id }, () =>
+        decideRemedy(c.env.DB, { ...changeOf(c), id, approve }),
+      );
       return done ? c.json({ ok: true as const }, 200) : refuse(c, "not_found");
     });
   }

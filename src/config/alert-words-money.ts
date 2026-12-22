@@ -100,6 +100,11 @@ export const MONEY_ALERT_WORDS = {
   books_unapplied: (a: { readonly what: string; readonly books: string; readonly why: string }) =>
     `Refund ${a.what}, or keep it in Books as the client's credit: it has nothing to be set against (${a.why}). ` +
     `Books payment ${a.books}.`,
+  /** A payment refunded in part, none of it kept as a charge, which the sync sets against no invoice. */
+  books_by_hand: (a: { readonly payment: string; readonly left: number; readonly books: string }) =>
+    `Settle payment ${a.payment} in Books by hand: it was refunded in part, so the sync sets the ${rupees(a.left)} ` +
+    `left against no invoice. Set it against its invoice, refund it, or keep it as the client's credit. ` +
+    `Books payment ${a.books}.`,
 
   // The fit paid for before it starts (docs/decisions/0358-the-fit-is-paid-before-it-starts.md).
   fit_unpaid: (a: { readonly visit: string; readonly product: string; readonly minutes: number }) =>

@@ -73,6 +73,22 @@ describe("grievances", () => {
     expect((await resolve("again")).status).toBe(404);
   });
 
+  it("leave Tasks once resolved, by whoever resolved them", async () => {
+    const raised = await raiseAs(appFor("local", fakeDependencies(), {}, "client"), "Who sees my photographs?");
+    const { id } = await raised.json<{ id: string }>();
+    await request(appFor("local", fakeDependencies(), {}, "ops"), `/api/grievances/${id}/resolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://maneman.test" },
+      body: JSON.stringify({ response: "Only your technician and our care team." }),
+    });
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      { task_group: "grievance", subject_id: id, person_id: PERSON, how: "other", closed_by: "ops@localhost" },
+    ]);
+  });
+
   // Once the app reloaded, a client saw nothing of the concern they raised, nor ops' answer.
   // The terms promise an acknowledgement within 48 hours: it goes on WhatsApp as the concern arrives, once.
   it("are acknowledged on WhatsApp as they arrive, once for the same words", async () => {

@@ -1,15 +1,30 @@
 // The guides: the questions people ask a search engine before they ask us, answered in the site's own facts, and the
 // cities we come to. Each is a draft until its wording is approved: unpublished, it is built for staging with the
-// design's "Placeholder" tag, and production builds no page for it at all (src/pages/guides/, src/routes/).
+// design's "Placeholder" tag, and production builds no page for it at all (src/pages/guides/, src/routes/). The long
+// guides are a file each, in guides/.
 //
 // No price is written here: a guide says what a price depends on, and that it is quoted at the free consultation
 // (docs/decisions/0073-prices-from-the-price-book.md). The publish gate reads these pages for typed prices too.
 
+import { hairPatchForMen } from "./guides/hair-patch-for-men.ts";
+import { hairPatchOrTransplant } from "./guides/hair-patch-or-transplant.ts";
+import { whatAHairPatchCosts } from "./guides/what-a-hair-patch-costs.ts";
+import { whatIsAHairPatch } from "./guides/what-is-a-hair-patch.ts";
+import { wigOrHairPatch } from "./guides/wig-or-hair-patch.ts";
 import { visitLength } from "./service.ts";
+
+/** Options side by side, as the home page's comparison: a table on a laptop, rows of toggles or cards on a phone. */
+export interface GuideComparison {
+  readonly columns: readonly string[];
+  readonly rows: readonly { readonly label: string; readonly cells: readonly (string | boolean)[] }[];
+}
 
 export interface GuideSection {
   readonly heading: string;
   readonly paragraphs: readonly string[];
+  /** A photograph beneath the section's words, with a line beneath it. */
+  readonly picture?: { readonly file: string; readonly alt: string; readonly caption: string };
+  readonly compare?: GuideComparison;
 }
 
 export interface Guide {
@@ -25,6 +40,10 @@ export interface Guide {
   /** The sentence beneath the title on the page. */
   readonly lead: string;
   readonly sections: readonly GuideSection[];
+  /** The answer in a few lines, above the sections. */
+  readonly inShort?: readonly string[];
+  /** Questions beneath the sections: the first open, one open at a time. */
+  readonly questions?: readonly { readonly q: string; readonly a: string }[];
   /** A photograph beneath the lead, from our own fits and hair systems; a guide of words alone has none. */
   readonly picture?: { readonly file: string; readonly alt: string };
   /** When it was first published and last changed, as search engines are told: change `updated` with the words. */
@@ -47,85 +66,12 @@ export const guidesPage = {
   home: "Home",
   /** Above a long guide's sections: a link to each. */
   contents: "On this page",
+  inShort: "In short",
 };
 
 export const guides: readonly Guide[] = [
-  {
-    slug: "hair-patch-or-transplant",
-    publish: true,
-    published: "2026-10-11",
-    updated: "2026-12-13",
-    title: "Hair patch or hair transplant",
-    searchTitle: "Hair patch vs hair transplant — Mane Man",
-    description: "Hair patch or transplant: what each involves, how soon you see a result, and who each suits.",
-    lead: "Two ways back to a full head of hair. Here’s how they differ.",
-    sections: [
-      {
-        heading: "What each one is",
-        paragraphs: [
-          "A transplant moves hair you still have, usually from the back of your head, to where it has thinned. It is surgery, and the moved hair grows in over the months that follow.",
-          "A hair patch is 100% real human hair on a fine base, shaped to your scalp and bonded over the area you’ve lost. Nothing is cut or moved, and you leave the visit with the look you chose.",
-        ],
-      },
-      {
-        heading: "When you see it",
-        paragraphs: [
-          "A transplant takes months to show, and how full it ends up depends on how much hair you have to move.",
-          "A hair patch shows the day it’s fitted, its density matched to the hair at your sides.",
-        ],
-      },
-      {
-        heading: "What it asks of you",
-        paragraphs: [
-          "A transplant asks for recovery time, and patience while the hair grows.",
-          "A hair patch asks for a visit about once a month: your technician lifts it, cleans the base, bonds it again and keeps the cut sharp. The base wears in months, not years, and is renewed when it does.",
-        ],
-      },
-      {
-        heading: "Which suits you",
-        paragraphs: [
-          "If there’s little hair left to move, or you’d rather avoid surgery, choose a hair patch. If you have the hair to move and want no upkeep, a transplant may suit you better: ask a surgeon.",
-          "At the free demo, your technician looks at your hair, tells you what a hair patch will and won’t do, and quotes before anything is fitted.",
-        ],
-      },
-    ],
-  },
-  {
-    slug: "what-is-a-hair-patch",
-    picture: {
-      file: "guide-what-is-a-hair-system.jpg",
-      alt: "A hair patch turned over: its fine base, lace at the front, the hair around it",
-    },
-    publish: true,
-    published: "2026-10-11",
-    updated: "2026-12-13",
-    title: "What a hair patch is",
-    searchTitle: "What is a hair patch? Non-surgical hair replacement",
-    description:
-      "100% real human hair on a fine base, bonded to the skin. What a hair patch is made of, and how it stays on for weeks.",
-    lead: "100% real human hair, a fine base, and a hairline that passes a close look.",
-    sections: [
-      {
-        heading: "The hair and the base",
-        paragraphs: [
-          "Every strand is 100% real human hair, tied into the base by hand. The base is fine lace, monofilament mesh or a clear skin film, and it decides almost everything: how natural it looks, how cool it feels and how long it lasts.",
-          "The thinner the base, the better it looks and the sooner it wears. Your technician helps you choose at the demo.",
-        ],
-      },
-      {
-        heading: "The hairline",
-        paragraphs: [
-          "Every hairline we fit is lace, its knots bleached until they vanish, so it melts into the skin at your forehead.",
-        ],
-      },
-      {
-        heading: "Why it isn’t a wig",
-        paragraphs: [
-          "A wig covers the whole head, is held by tension or clips and comes off at night. A hair patch covers only the area you’ve lost, is bonded to the skin, is cut into your own hair and stays on for weeks at a time. You shower, swim and sleep in it.",
-        ],
-      },
-    ],
-  },
+  hairPatchOrTransplant,
+  whatIsAHairPatch,
   {
     slug: "hair-patch-materials",
     picture: { file: "guide-materials.jpg", alt: "A mono base with a lace border, seen from the inside" },
@@ -294,37 +240,9 @@ export const guides: readonly Guide[] = [
       },
     ],
   },
-  {
-    slug: "what-a-hair-patch-costs",
-    publish: true,
-    published: "2026-10-11",
-    updated: "2026-12-13",
-    title: "What decides the cost of a hair patch",
-    searchTitle: "Hair patch cost: what decides the price — Mane Man",
-    description:
-      "What decides the price of a hair patch, what you pay for and when, and why you hear the price before anything is fitted.",
-    lead: "You hear the price at a free demo, before anything is fitted or paid.",
-    sections: [
-      {
-        heading: "What you pay for",
-        paragraphs: [
-          "The hair patch itself, and the visits: the first fit, then a service visit about once a month. No demo fee, no deposit, no package.",
-        ],
-      },
-      {
-        heading: "What decides the price",
-        paragraphs: [
-          "The base most of all: lace, monofilament and skin are made differently and last differently. The size of the area to cover, and the density matched to your own hair, matter too.",
-        ],
-      },
-      {
-        heading: "When you hear it",
-        paragraphs: [
-          "At the free demo, from your technician, before anything is fitted. If it isn’t for you, you owe nothing.",
-        ],
-      },
-    ],
-  },
+  whatAHairPatchCosts,
+  hairPatchForMen,
+  wigOrHairPatch,
 ];
 
 /** The cities we come to, as the home page's questions name them; the served pincodes decide the streets. */
@@ -342,6 +260,35 @@ export const areasPage = {
   check: "Check your pincode",
   /** Its list of the cities, each a page of its own. */
   cityPages: "City by city",
+};
+
+/** A city's own words, in place of its page's shared ones. */
+export interface CityWords {
+  /** When its words last changed, as search engines are told. */
+  readonly updated: string;
+  readonly pageTitle: string;
+  readonly description: string;
+  /** Over the hero, in place of the home page's title and the line beneath it. */
+  readonly heading: string;
+  readonly body: string;
+  /** Beneath "Areas we cover". */
+  readonly about: readonly string[];
+}
+
+/** The cities with words of their own, by name; every other city's page has the shared ones. */
+export const cityWords: Readonly<Record<string, CityWords>> = {
+  Gurgaon: {
+    updated: "2026-12-22",
+    pageTitle: "Hair patch in Gurgaon, fitted at home — Mane Man",
+    description:
+      "Hair patches in Gurgaon (Gurugram), fitted at your home. 100% real human hair, matched to yours. No surgery, no salon. The demo is free.",
+    heading: "Hair patches in Gurgaon, fitted at your home.",
+    body: "Your technician comes to you, matches a hair patch to your own hair and fits it. The demo is free.",
+    about: [
+      "No salon, and no waiting room. Your technician brings the bases, the colour samples and the tools, and needs only a chair in good light and somewhere to wash hair.",
+      "Service visits happen at home too, about once a month. Pick a time that suits you, before work or after it.",
+    ],
+  },
 };
 
 /** The other name a search may use for a city ops serve. */

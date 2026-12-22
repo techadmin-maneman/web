@@ -42,7 +42,7 @@ const askedNot = z.boolean().openapi({
   description: "They asked us not to contact them: the row says so, and nothing is booked from it.",
 });
 
-const TaskFactsSchema = z
+export const TaskFactsSchema = z
   .discriminatedUnion("group", [
     facts("unanswered_chat", CHAT),
     facts("lead_chat", CHAT),
