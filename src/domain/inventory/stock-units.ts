@@ -104,6 +104,16 @@ export interface UnitRow {
   readonly lot_id: string | null;
 }
 
+/** What is wrong with a lot named to move: the place holds none of it, or less than is moving; null where neither. */
+export function lotShort(
+  moving: { readonly quantity: number; readonly lotId?: string | null },
+  takes: readonly LotTake[],
+): "lot_id" | "quantity.held" | null {
+  if ((moving.lotId ?? null) === null) return null;
+  if (takes.length === 0) return "lot_id";
+  return takes.reduce((sum, take) => sum + take.quantity, 0) < moving.quantity ? "quantity.held" : null;
+}
+
 /** A lot's pieces, or those of no lot: the ones never labelled, then its units. */
 function lineOf(lotId: string | null, quantity: number, units: readonly UnitRow[]): Piece[] {
   const labelled = units.filter((unit) => unit.lot_id === lotId);

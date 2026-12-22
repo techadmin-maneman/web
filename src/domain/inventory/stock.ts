@@ -28,7 +28,7 @@ import { countDifference } from "../../policy/stock.ts";
 import { auditStatement, auditStatementIfWritten, type AuditEntry, type Written, opsEntry } from "../platform/audit.ts";
 import { lotMoves, receivedLotMoves, type ReceivedLot } from "./stock-lots.ts";
 import { placeById, WAREHOUSE, type Place, type PlaceKind } from "./stock-places.ts";
-import { labelledAs, MAX_LABELLED, newUnits, takenFrom, unitChanges } from "./stock-units.ts";
+import { labelledAs, lotShort, MAX_LABELLED, newUnits, takenFrom, unitChanges } from "./stock-units.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
 /** Why a row moved stock: a delivery, a transfer, a job's use, a count's difference, or a loss. */
@@ -267,6 +267,8 @@ export async function transferStock(db: D1Database, input: Moving, written: Writ
   const moved = { code: input.code, reason: "transferred", transferId, note: null } as const;
   const taken = await takenFrom(db, { ...input, place: input.from, named: input.units ?? null });
   if (taken === null) return refusal("invalid_request", ["units"]);
+  const short = lotShort(input, taken.takes);
+  if (short !== null) return refusal("invalid_request", [short]);
   const takes = taken.takes;
   const leaving = leavingCondition({ ...input, place: input.from, units: taken.units });
   const [left] = await db.batch([

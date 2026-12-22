@@ -82776,6 +82776,15 @@ Request body:
       "maxLength": 64,
       "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
     },
+    "lot_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "The lot it is of, taken alone; by default the lots that expire soonest go first."
+    },
     "units": {
       "type": "array",
       "items": {

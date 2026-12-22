@@ -81,6 +81,23 @@ describe("what leaves a place", () => {
     ]);
   });
 
+  it.each([
+    ["at once", false],
+    ["once its technician scans it in", true],
+  ])("moves the lot named alone, not the soonest, to a kit it reaches %s", async (_, wait_for_scan) => {
+    const late = await env.DB.prepare("SELECT id FROM stock_lots WHERE lot_code = 'LATE'").first<string>("id");
+    const move = { consumable_code: "solvent", from: "central", to: IMRAN, wait_for_scan };
+    const more = await job.opsPost("/api/stock/transfers", { ...move, quantity: 101, lot_id: late });
+    expect(await errorOf(more)).toMatchObject({ fields: ["quantity.held"] });
+    const none = await job.opsPost("/api/stock/transfers", { ...move, quantity: 30, lot_id: "no-such-lot" });
+    expect(await errorOf(none)).toMatchObject({ fields: ["lot_id"] });
+    expect((await job.opsPost("/api/stock/transfers", { ...move, quantity: 30, lot_id: late })).status).toBe(200);
+    expect(await lotsAt("central")).toEqual([
+      { lot_code: "SOON", expires_on: "2026-10-31", quantity: 100 },
+      { lot_code: "LATE", expires_on: "2027-06-30", quantity: 70 },
+    ]);
+  });
+
   it("takes a job's use from the kit's soonest lot, and gives a correction back to the lot it took from", async () => {
     await job.opsPost("/api/stock/transfers", {
       consumable_code: "solvent",

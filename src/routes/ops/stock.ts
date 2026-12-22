@@ -97,6 +97,9 @@ const transferRoute = opsRoute({
             quantity: Quantity,
             from: PlaceId,
             to: PlaceId,
+            lot_id: z.string().min(1).max(64).nullable().optional().openapi({
+              description: "The lot it is of, taken alone; by default the lots that expire soonest go first.",
+            }),
             units: Labels.optional(),
             wait_for_scan: z.boolean().optional().openapi({
               description: "To a kit: it arrives only once the technician scans it in; by default it arrives at once.",
@@ -322,6 +325,7 @@ export function registerOpsStock(app: App): void {
         quantity: body.quantity,
         from: body.from,
         to: body.to,
+        lotId: body.lot_id ?? null,
         units: body.units ?? null,
         waitForScan: body.wait_for_scan === true,
       },

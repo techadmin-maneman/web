@@ -43655,6 +43655,8 @@ export interface components {
             from: string;
             /** @description A place by its ID: central for the warehouse, a kit by its technician's ID. */
             to: string;
+            /** @description The lot it is of, taken alone; by default the lots that expire soonest go first. */
+            lot_id?: string | null;
             /** @description A hair system's pieces by their labels, as scanned; as many as the quantity. */
             units?: string[];
             /** @description To a kit: it arrives only once the technician scans it in; by default it arrives at once. */

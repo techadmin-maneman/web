@@ -135,6 +135,7 @@ async function sent(stock: Stock, draft: Draft) {
         quantity: amount,
         from: draft.from,
         to: draft.to,
+        ...(draft.lotId === "" ? {} : { lot_id: draft.lotId }),
         ...scannedOf(draft),
         ...(toAKit(stock, draft) ? { wait_for_scan: draft.waitForScan } : {}),
       });
@@ -366,7 +367,7 @@ export function StockForm({
     // Pieces scanned belong to one stock code and one kind of movement.
     const cleared = field === "code" || field === "kind" ? { units: [], quantity: "", loose: "" } : {};
     // A lot is one item's, at one place.
-    const elsewhere = field === "code" || field === "place" ? { lotId: "" } : {};
+    const elsewhere = ["code", "kind", "from", "place"].includes(field) ? { lotId: "" } : {};
     setDraft({ ...draft, [field]: value, ...cleared, ...elsewhere });
     setStep({ step: "editing" });
   };

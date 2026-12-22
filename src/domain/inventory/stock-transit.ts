@@ -12,7 +12,7 @@
 import { auditStatementIfWritten, auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
 import { lotMoves, type LotTake } from "./stock-lots.ts";
 import { placeById, type Place } from "./stock-places.ts";
-import { labelledAs, piecesArriving, takenFrom, unitChanges } from "./stock-units.ts";
+import { labelledAs, lotShort, piecesArriving, takenFrom, unitChanges } from "./stock-units.ts";
 import {
   consumableExists,
   kindOf,
@@ -102,6 +102,8 @@ export async function sendStock(db: D1Database, input: Moving, written: Written)
   const out = crypto.randomUUID();
   const taken = await takenFrom(db, { ...input, place: input.from, named: input.units ?? null });
   if (taken === null) return refusal("invalid_request", ["units"]);
+  const short = lotShort(input, taken.takes);
+  if (short !== null) return refusal("invalid_request", [short]);
   const takes = taken.takes;
   const detail = { quantity: input.quantity, from: input.from, to: input.to, transfer: transferId };
   const movement = { code: input.code, reason: "transferred", transferId, note: null } as const;
