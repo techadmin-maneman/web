@@ -221,6 +221,20 @@ describe("pieces held before labels", () => {
     // The two in central’s lot are no part of the kit’s one.
     expect(await unitsAt(IMRAN)).toMatchObject({ units: [], unlabelled: 1 });
   });
+
+  it("are read of what a place still holds: no item all gone, and nothing for a lot below zero", async () => {
+    await deliver(1, { lot_code: "HS-1", expires_on: "2028-03-31" });
+    await job.opsPost("/api/stock/counts", { consumable_code: code, place_id: "central", counted: 0 });
+    const central = await request(job.ops, "/api/stock/units?place_id=central");
+    expect((await central.json<{ items: unknown[] }>()).items).toEqual([]);
+    await job.opsPost("/api/stock/counts", { consumable_code: code, place_id: IMRAN, counted: 3 });
+    await env.DB.prepare(
+      "INSERT INTO stock_lot_balances (lot_id, place, quantity) SELECT id, ?1, -2 FROM stock_lots WHERE lot_code = 'HS-1'",
+    )
+      .bind(IMRAN)
+      .run();
+    expect(await unitsAt(IMRAN)).toMatchObject({ units: [], unlabelled: 3 });
+  });
 });
 
 describe("a piece fitted", () => {
