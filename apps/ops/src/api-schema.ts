@@ -3239,6 +3239,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clients/{id}/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a call with a client: what came of it, a note, and the call tasks it dealt with */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ClientCall"];
+                };
+            };
+            responses: {
+                /** @description Logged, and its tasks closed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description invalid_request: fields names tasks where the call did not reach them */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_request";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description access_required, or not_permitted: a task of a department the caller may not act in */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "access_required" | "not_permitted";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+                /** @description not_found: no such client, or one elsewhere */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"] & ({
+                            error: {
+                                /** @enum {string} */
+                                code: "not_found";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        });
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clients/{id}/referral": {
         parameters: {
             query?: never;
@@ -6442,7 +6536,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A custom order not yet paid cancelled with its link, or a free one with its draft purchase order */
+        /** A custom order not yet paid cancelled with its link, or a free one with its purchase order: a draft, or one approved, by Supply chain MANAGE */
         post: {
             parameters: {
                 query?: never;
@@ -38253,6 +38347,20 @@ export interface components {
             /** @description The UPI transaction's reference (UTR), as the bank's statement or the client's app shows it. */
             utr: string;
         };
+        ClientCall: {
+            /** @enum {string} */
+            outcome: "spoke" | "no_answer" | "wrong";
+            note?: string;
+            /**
+             * @description The client's open call tasks it closes; one closed meanwhile is left as it is.
+             * @default []
+             */
+            tasks: {
+                /** @enum {string} */
+                group: "recall_call" | "at_risk_client" | "fit_unsigned" | "low_rating" | "message_undelivered" | "visit_not_begun" | "late_for_next_visit";
+                id: string;
+            }[];
+        };
         AlreadyInvited: {
             error: {
                 /** @enum {string} */
@@ -44343,6 +44451,10 @@ export interface components {
                     received: number;
                     /** @description Its pieces are checked against receipt_checks. */
                     hair_system: boolean;
+                    /** @description The supplier's own code for it, which the order prints; null where they list none. */
+                    their_code: string | null;
+                    /** @description How many SKUs the supplier's pack holds; null once they no longer list the item. */
+                    pack_size: number | null;
                 }[];
                 drafted_by: string;
                 /** Format: date-time */
@@ -44357,7 +44469,8 @@ export interface components {
                 custom_order: {
                     id: string;
                     number: number;
-                    person_id: string;
+                    /** @description Null, with the name, where the caller may not see them. */
+                    person_id: string | null;
                     /** @description The client's name; null once they are erased. */
                     person_name: string | null;
                 } | null;
@@ -44396,8 +44509,6 @@ export interface components {
                 payment_terms_days: number;
                 items: {
                     consumable_code: string;
-                    /** @description The supplier's own code for it, which the order prints. */
-                    their_code: string | null;
                     /** @description Null until filled in; an order refuses the item until it is. */
                     unit_price: number | null;
                     /** @description Nought where the supplier charges none. */
@@ -44517,7 +44628,14 @@ export interface components {
                 /** @enum {string|null} */
                 outcome: "credit" | "replacement" | null;
                 credit_amount: number | null;
+                /** @description The one note of a claim from before each step kept its own; null on any since. */
                 note: string | null;
+                /** @description What the supplier was told as it was sent. */
+                note_sent: string | null;
+                /** @description What was written as it was settled. */
+                note_settled: string | null;
+                /** @description Why it was withdrawn. */
+                note_withdrawn: string | null;
                 drafted_at: string;
                 sent_at: string | null;
                 decided_at: string | null;

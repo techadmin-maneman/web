@@ -8525,6 +8525,61 @@
         ],
         "additionalProperties": false
       },
+      "ClientCall": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "spoke",
+              "no_answer",
+              "wrong"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "string",
+                  "enum": [
+                    "recall_call",
+                    "at_risk_client",
+                    "fit_unsigned",
+                    "low_rating",
+                    "message_undelivered",
+                    "visit_not_begun",
+                    "late_for_next_visit"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "group",
+                "id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50,
+            "default": [],
+            "description": "The client's open call tasks it closes; one closed meanwhile is left as it is."
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
       "AlreadyInvited": {
         "type": "object",
         "properties": {
@@ -34668,6 +34723,28 @@
                       "hair_system": {
                         "type": "boolean",
                         "description": "Its pieces are checked against receipt_checks."
+                      },
+                      "their_code": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The supplier's own code for it, which the order prints; null where they list none."
+                      },
+                      "pack_size": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "How many SKUs the supplier's pack holds; null once they no longer list the item."
                       }
                     },
                     "required": [
@@ -34678,7 +34755,9 @@
                       "unit_price",
                       "gst_percent",
                       "received",
-                      "hair_system"
+                      "hair_system",
+                      "their_code",
+                      "pack_size"
                     ],
                     "additionalProperties": false
                   }
@@ -34757,7 +34836,15 @@
                       "type": "integer"
                     },
                     "person_id": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null, with the name, where the caller may not see them."
                     },
                     "person_name": {
                       "anyOf": [
@@ -34957,17 +35044,6 @@
                       "consumable_code": {
                         "type": "string"
                       },
-                      "their_code": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ],
-                        "description": "The supplier's own code for it, which the order prints."
-                      },
                       "unit_price": {
                         "anyOf": [
                           {
@@ -35002,7 +35078,6 @@
                     },
                     "required": [
                       "consumable_code",
-                      "their_code",
                       "unit_price",
                       "gst_percent",
                       "pack_size",
@@ -35559,7 +35634,29 @@
                   "type": [
                     "string",
                     "null"
-                  ]
+                  ],
+                  "description": "The one note of a claim from before each step kept its own; null on any since."
+                },
+                "note_sent": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "What the supplier was told as it was sent."
+                },
+                "note_settled": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "What was written as it was settled."
+                },
+                "note_withdrawn": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why it was withdrawn."
                 },
                 "drafted_at": {
                   "type": "string"
@@ -35628,6 +35725,9 @@
                 "outcome",
                 "credit_amount",
                 "note",
+                "note_sent",
+                "note_settled",
+                "note_withdrawn",
                 "drafted_at",
                 "sent_at",
                 "decided_at",
@@ -42725,6 +42825,152 @@
         }
       }
     },
+    "/api/clients/{id}/calls": {
+      "post": {
+        "summary": "Log a call with a client: what came of it, a note, and the call tasks it dealt with",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientCall"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Logged, and its tasks closed"
+          },
+          "400": {
+            "description": "invalid_request: fields names tasks where the call did not reach them",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "invalid_request"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "access_required, or not_permitted: a task of a department the caller may not act in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "access_required",
+                                "not_permitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such client, or one elsewhere",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "not_found"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "code"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clients/{id}/referral": {
       "post": {
         "summary": "Attach an invite to a client who booked away from its page, with the reason",
@@ -47934,7 +48180,7 @@
     },
     "/api/custom-orders/{id}/cancel": {
       "post": {
-        "summary": "A custom order not yet paid cancelled with its link, or a free one with its draft purchase order",
+        "summary": "A custom order not yet paid cancelled with its link, or a free one with its purchase order: a draft, or one approved, by Supply chain MANAGE",
         "parameters": [
           {
             "schema": {

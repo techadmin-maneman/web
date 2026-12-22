@@ -4304,6 +4304,129 @@ Request body:
 }
 ```
 
+### POST /api/clients/{id}/calls
+
+Log a call with a client: what came of it, a note, and the call tasks it dealt with
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/ClientCall"
+}
+```
+
+**204**: Logged, and its tasks closed
+
+**400**: invalid_request: fields names tasks where the call did not reach them
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: a task of a department the caller may not act in
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such client, or one elsewhere
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/clients/{id}/referral
 
 Attach an invite to a client who booked away from its page, with the reason
@@ -8657,7 +8780,7 @@ A custom order's payment link sent again, where it could not be made
 
 ### POST /api/custom-orders/{id}/cancel
 
-A custom order not yet paid cancelled with its link, or a free one with its draft purchase order
+A custom order not yet paid cancelled with its link, or a free one with its purchase order: a draft, or one approved, by Supply chain MANAGE
 
 **200**: The client's custom orders, and the suppliers one may be raised with
 
@@ -58132,6 +58255,66 @@ Request body:
 }
 ```
 
+### ClientCall
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "spoke",
+        "no_answer",
+        "wrong"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "recall_call",
+              "at_risk_client",
+              "fit_unsigned",
+              "low_rating",
+              "message_undelivered",
+              "visit_not_begun",
+              "late_for_next_visit"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "group",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50,
+      "default": [],
+      "description": "The client's open call tasks it closes; one closed meanwhile is left as it is."
+    }
+  },
+  "required": [
+    "outcome"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### AlreadyInvited
 
 ```json
@@ -85958,6 +86141,28 @@ Request body:
                 "hair_system": {
                   "type": "boolean",
                   "description": "Its pieces are checked against receipt_checks."
+                },
+                "their_code": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The supplier's own code for it, which the order prints; null where they list none."
+                },
+                "pack_size": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "How many SKUs the supplier's pack holds; null once they no longer list the item."
                 }
               },
               "required": [
@@ -85968,7 +86173,9 @@ Request body:
                 "unit_price",
                 "gst_percent",
                 "received",
-                "hair_system"
+                "hair_system",
+                "their_code",
+                "pack_size"
               ],
               "additionalProperties": false
             }
@@ -86047,7 +86254,15 @@ Request body:
                 "type": "integer"
               },
               "person_id": {
-                "type": "string"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null, with the name, where the caller may not see them."
               },
               "person_name": {
                 "anyOf": [
@@ -86247,17 +86462,6 @@ Request body:
                 "consumable_code": {
                   "type": "string"
                 },
-                "their_code": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "The supplier's own code for it, which the order prints."
-                },
                 "unit_price": {
                   "anyOf": [
                     {
@@ -86292,7 +86496,6 @@ Request body:
               },
               "required": [
                 "consumable_code",
-                "their_code",
                 "unit_price",
                 "gst_percent",
                 "pack_size",
@@ -86879,7 +87082,29 @@ Request body:
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "The one note of a claim from before each step kept its own; null on any since."
+          },
+          "note_sent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the supplier was told as it was sent."
+          },
+          "note_settled": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was written as it was settled."
+          },
+          "note_withdrawn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it was withdrawn."
           },
           "drafted_at": {
             "type": "string"
@@ -86948,6 +87173,9 @@ Request body:
           "outcome",
           "credit_amount",
           "note",
+          "note_sent",
+          "note_settled",
+          "note_withdrawn",
           "drafted_at",
           "sent_at",
           "decided_at",
