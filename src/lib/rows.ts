@@ -2205,6 +2205,9 @@ export interface Rows {
     readonly failed_points: string | null;
     readonly failed_point_names: string | null;
     readonly books_refused: string | null;
+    readonly note_sent: string | null;
+    readonly note_settled: string | null;
+    readonly note_withdrawn: string | null;
   };
   readonly supplier_items: {
     readonly supplier_id: string;

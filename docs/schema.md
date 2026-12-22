@@ -4586,7 +4586,7 @@ Made by `0055_storage_meter.sql`.
 
 Each claim on a supplier: what arrived damaged or failed its check, or a returned piece in warranty, and whether it was sent, credited, replaced, rejected or withdrawn (ADR 0169).
 
-Made by `0144_supplier_claims.sql`; changed by `0145_stock_photos.sql`, `0146_vendor_credits.sql`, `0224_claim_failed_points.sql`, `0226_qc_points.sql`, `0300_books_refused.sql`.
+Made by `0144_supplier_claims.sql`; changed by `0145_stock_photos.sql`, `0146_vendor_credits.sql`, `0224_claim_failed_points.sql`, `0226_qc_points.sql`, `0300_books_refused.sql`, `0310_claim_notes_apart.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4617,6 +4617,9 @@ Made by `0144_supplier_claims.sql`; changed by `0145_stock_photos.sql`, `0146_ve
 | `failed_points` | TEXT | yes |  |  | A JSON array of the IDs of the checks failed (src/domain/purchasing/qc-points.ts); null for any other claim, or one made before. |
 | `failed_point_names` | TEXT | yes |  |  | A JSON array of the points' names as they read when the claim was drafted; null where failed_points is. |
 | `books_refused` | TEXT | yes |  |  | What Books said when it last refused the claim's vendor credit; null once the credit is made. |
+| `note_sent` | TEXT | yes |  |  | What the supplier was told as it was sent. |
+| `note_settled` | TEXT | yes |  |  | What was written as it was settled. |
+| `note_withdrawn` | TEXT | yes |  |  | Why it was withdrawn. |
 
 Indexes:
 

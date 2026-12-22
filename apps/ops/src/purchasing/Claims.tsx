@@ -273,6 +273,12 @@ function ClaimDrawer(props: {
 }) {
   const { claim } = props;
   const [, , item, reason, status, , , value] = copy.claims.columns;
+  const notes = [
+    [copy.claims.noted, claim.note],
+    [copy.claims.sentWith, claim.note_sent],
+    [copy.claims.settledWith, claim.note_settled],
+    [copy.claims.withdrawnFor, claim.note_withdrawn],
+  ] as const;
   return (
     <FormDrawer
       title={copy.claims.number(claim.number)}
@@ -284,7 +290,7 @@ function ClaimDrawer(props: {
         <ReadRow label={reason} value={<ReasonClaimed claim={claim} />} />
         <ReadRow label={status} value={standingOf(claim)} />
         <ReadRow label={value} value={inCurrency(worthOf(claim), claim.currency)} />
-        {claim.note !== null && <ReadRow label={copy.claims.noted} value={claim.note} />}
+        {notes.map(([label, note]) => note !== null && <ReadRow key={label} label={label} value={note} />)}
         {claim.photo_id !== null && (
           <ReadRow
             label={copy.photo.photo}

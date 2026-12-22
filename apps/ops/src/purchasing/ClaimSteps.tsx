@@ -131,6 +131,7 @@ function Withdraw({
 function Drafted({ claim, onDone, onClose }: StepProps) {
   const access = useAccess();
   const [note, setNote] = useState("");
+  const [why, setWhy] = useState("");
   const [photoId, setPhotoId] = useState<string | null>(null);
   const step = useStep(onDone);
   const { withdrawing, ask, box, opener } = useWithdrawing(step);
@@ -151,9 +152,9 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
               {...control}
               ref={box}
               maxLength={200}
-              value={note}
+              value={withdrawing ? why : note}
               onChange={(event) => {
-                setNote(event.target.value);
+                (withdrawing ? setWhy : setNote)(event.target.value);
               }}
             />
           )}
@@ -181,7 +182,7 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
         {access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
           <Withdraw
             claim={claim}
-            note={said}
+            note={why.trim()}
             withdrawing={withdrawing}
             onWithdrawing={ask}
             opener={opener}

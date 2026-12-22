@@ -44,7 +44,13 @@ const ClaimSchema = z.object({
   state: z.enum(CLAIM_STATES),
   outcome: z.enum(CLAIM_OUTCOMES).nullable(),
   credit_amount: z.number().int().nullable(),
-  note: z.string().nullable(),
+  note: z
+    .string()
+    .nullable()
+    .openapi({ description: "The one note of a claim from before each step kept its own; null on any since." }),
+  note_sent: z.string().nullable().openapi({ description: "What the supplier was told as it was sent." }),
+  note_settled: z.string().nullable().openapi({ description: "What was written as it was settled." }),
+  note_withdrawn: z.string().nullable().openapi({ description: "Why it was withdrawn." }),
   drafted_at: z.string(),
   sent_at: z.string().nullable(),
   decided_at: z.string().nullable(),
@@ -227,6 +233,9 @@ async function claimsAnswer(c: Context<AppEnv>, supplierId: string | null = null
       outcome: claim.outcome,
       credit_amount: claim.creditAmount,
       note: claim.note,
+      note_sent: claim.noteSent,
+      note_settled: claim.noteSettled,
+      note_withdrawn: claim.noteWithdrawn,
       drafted_at: claim.draftedAt,
       sent_at: claim.sentAt,
       decided_at: claim.decidedAt,

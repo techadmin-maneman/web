@@ -301,6 +301,41 @@ describe("a claim on a supplier", () => {
     ]);
   });
 
+  it("keeps what each step was written with apart, and one from before them as it was", async () => {
+    const [failed, damaged] = (await claims()).claims;
+    const one = async (id = "") => (await claims()).claims.find((each) => each.id === id);
+    await job.opsPost(`/api/supplier-claims/${damaged?.id ?? ""}/send`, { note: "Photos emailed.", photo_id: null });
+    await job.opsPost(`/api/supplier-claims/${damaged?.id ?? ""}/decide`, {
+      outcome: "rejected",
+      credit_amount: null,
+      note: "Packed badly by the courier.",
+    });
+    expect(await one(damaged?.id)).toMatchObject({
+      note: null,
+      note_sent: "Photos emailed.",
+      note_settled: "Packed badly by the courier.",
+      note_withdrawn: null,
+    });
+    await job.opsPost(`/api/supplier-claims/${failed?.id ?? ""}/withdraw`, { note: "Under a dollar." });
+    expect(await one(failed?.id)).toMatchObject({ note: null, note_sent: null, note_withdrawn: "Under a dollar." });
+
+    await env.DB.prepare(
+      "UPDATE supplier_claims SET state = 'sent', note = 'Asked by phone.', note_withdrawn = NULL WHERE id = ?1",
+    )
+      .bind(failed?.id ?? "")
+      .run();
+    await job.opsPost(`/api/supplier-claims/${failed?.id ?? ""}/decide`, {
+      outcome: "replacement",
+      credit_amount: null,
+      note: "Two sent on Monday.",
+    });
+    expect(await one(failed?.id)).toMatchObject({
+      note: "Asked by phone.",
+      note_sent: null,
+      note_settled: "Two sent on Monday.",
+    });
+  });
+
   it("is sent, then settled by the supplier's answer, or withdrawn before it is sent, each step once", async () => {
     const [failed, damaged] = (await claims()).claims;
     const sent = await job.opsPost(`/api/supplier-claims/${damaged?.id ?? ""}/send`, {

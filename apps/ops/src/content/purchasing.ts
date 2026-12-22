@@ -270,7 +270,10 @@ export const purchasing = {
       keptWhole(piece === null ? `${name} × ${String(quantity)}` : name),
     from: (order: string) => keptWhole(`From ${order}`),
     note: "Note (optional)",
-    /** The note a claim already carries, read in its drawer. */
+    /** Each step's own words, read in its drawer; `noted` on a claim from before they were kept apart. */
+    sentWith: "Sent with",
+    settledWith: "Settled with",
+    withdrawnFor: "Withdrawn for",
     noted: "Note",
     send: "Mark sent",
     withdraw: "Withdraw",
