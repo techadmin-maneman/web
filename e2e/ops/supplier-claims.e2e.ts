@@ -184,12 +184,18 @@ test("says a claim its link names is loading, then that it did not load, and ope
 });
 
 test("shows someone who may only look what a drafted claim says, with nothing to fill in", async ({ page }) => {
-  await open(page, { "GET /api/whoami": allBut((call) => call.startsWith("POST /api/supplier-claims")) });
+  // A login of one city, who may not open the photograph either.
+  const refused = (call: string) => call.startsWith("POST /api/supplier-claims") || call.includes("/api/stock-photos");
+  await open(page, {
+    "GET /api/whoami": allBut(refused),
+    "GET /api/supplier-claims": json({ ...CLAIMS, claims: [{ ...CLAIM, photo_id: PHOTO_ID }], returns: [] }),
+  });
   await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
   const drawer = claimDrawer(page, 1);
   await expect(drawer).toContainText(copy.claims.reasons.damaged);
   await expect(drawer.locator("input, select, textarea")).toHaveCount(0);
   await expect(drawer.getByRole("button")).toHaveCount(1);
+  await expect(drawer.getByRole("link")).toHaveCount(0);
 });
 
 test("holds a claim's drawer while it sends, says a refusal in it, and sends again", async ({ page }) => {

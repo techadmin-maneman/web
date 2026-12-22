@@ -253,7 +253,7 @@ const letterheadJson = (letterhead: Letterhead) => ({
 });
 
 /** The places the caller's supply-chain View reaches; null for every place. */
-const viewedPlaces = async (c: Context<AppEnv>) =>
+export const viewedPlaces = async (c: Context<AppEnv>) =>
   placesWithin(c.env.DB, await reachOf(c, { level: "view", area: "supply_chain" }));
 
 /** Every item with our cost; for one who reads only their own places (`theirs`), their orders' items alone, uncosted. */

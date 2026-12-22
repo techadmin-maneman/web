@@ -24,6 +24,7 @@ import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
@@ -350,6 +351,7 @@ function ClaimDrawer(props: {
   onDone: (answer: ClaimAnswer, words: string) => void;
 }) {
   const { claim } = props;
+  const mayOpenPhoto = useAccess().mayCall("GET /api/stock-photos/{id}");
   const [, , item, reason, status, books, , value] = copy.claims.columns;
   const notes = [
     [copy.claims.noted, claim.note],
@@ -372,7 +374,7 @@ function ClaimDrawer(props: {
         )}
         <ReadRow label={value} value={inCurrency(worthOf(claim), claim.currency)} />
         {notes.map(([label, note]) => note !== null && <ReadRow key={label} label={label} value={note} />)}
-        {claim.photo_id !== null && (
+        {claim.photo_id !== null && mayOpenPhoto && (
           <ReadRow
             label={copy.photo.photo}
             value={

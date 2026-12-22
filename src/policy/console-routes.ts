@@ -366,7 +366,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/purchase-orders/{id}/place": need("supply_chain", "act"),
   "POST /api/purchase-orders/{id}/receipts": inOwnPlaces("supply_chain", "act"),
   "POST /api/purchase-orders/{id}/close": need("supply_chain", "manage"),
-  "GET /api/supplier-claims": need("supply_chain", "view"),
+  "GET /api/supplier-claims": inOwnPlaces("supply_chain", "view"),
   "POST /api/supplier-claims/{id}/send": need("supply_chain", "act"),
   "POST /api/supplier-claims/{id}/withdraw": need("supply_chain", "act"),
   "POST /api/supplier-claims/{id}/decide": need("supply_chain", "manage"),

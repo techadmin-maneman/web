@@ -5,7 +5,8 @@
 // What these hold: what arrives damaged or fails its check is claimed with its receipt, at the order's price; a claim
 // is sent, then settled as a credit, a replacement or a refusal, or withdrawn before it is sent, each step once and
 // audited only when it lands; a returned piece inside its supplier's warranty is claimed once, and its unit written
-// off; and one out of warranty, or none of ours, is written off with why instead.
+// off; and one out of warranty, or none of ours, is written off with why instead. A login of one city reads the claims on
+// what was delivered there alone, and no returned pieces.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -13,6 +14,7 @@ import { receiptClaimStatements, SETTLED_SHOWN } from "../../../src/domain/purch
 import { jpegOf } from "../cards.ts";
 import { A_NUMBER, markDatabase, NOW, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
+import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 
 interface Claims {
   more: boolean;
@@ -489,6 +491,38 @@ describe("the list of claims", () => {
 
     expect((await named(theirs.results[0]?.supplier_id ?? "")).claims).toHaveLength((await claims()).claims.length);
     expect((await named("none-such")).claims).toEqual([]);
+  });
+});
+
+describe("a login of one city", () => {
+  it("reads the claims on orders delivered to its own places, and no returned pieces", async () => {
+    await returned(30);
+    await job.opsPost("/api/stock/places", {
+      kind: "stockroom",
+      name: "Gurgaon stockroom",
+      parent_id: "central",
+      city: "Gurgaon",
+    });
+    await listStaff("ops.gurgaon@maneman.test", ["supply_chain:view:city:Gurgaon"]);
+    await listStaff("ops.delhi@maneman.test", ["supply_chain:view:city:Delhi"]);
+    await listStaff("head@maneman.test", ["supply_chain:view:national"]);
+    await enforce();
+    const read = async (email: string, asked = "") => {
+      const answered = await request(opsAs(person(email)), `/api/supplier-claims${asked}`);
+      expect(answered.status).toBe(200);
+      return answered.json<Claims>();
+    };
+    const national = await read("head@maneman.test");
+    expect(national.returns).toHaveLength(1);
+    expect(await read("ops.gurgaon@maneman.test")).toEqual({ claims: [], more: false, returns: [] });
+
+    await env.DB.prepare(
+      "UPDATE purchase_orders SET delivery_place_id = (SELECT id FROM stock_places WHERE name = 'Gurgaon stockroom')",
+    ).run();
+    expect(national.claims.length).toBeGreaterThan(0);
+    expect(await read("ops.gurgaon@maneman.test")).toEqual({ ...national, returns: [] });
+    // Nor does Delhi read one by naming it.
+    expect((await read("ops.delhi@maneman.test", `?id=${national.claims[0]?.id ?? ""}`)).claims).toEqual([]);
   });
 });
 

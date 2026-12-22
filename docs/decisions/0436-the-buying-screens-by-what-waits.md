@@ -25,10 +25,12 @@ nobody acts on hid one that somebody must.
 5. **A lot at risk is moved or written off from its row on Quality**, in Stock's own drawer. Quality lists each lot that
    will not be used before it expires, however far off; Stock's Expiring lists every lot close to its date.
 6. **A one-city login opens Quality**: the value at risk in its own places, and the whole business's failure rates with
-   only its own technicians named. Recalls name clients of every city, so they keep needing a national role.
+   only its own technicians named. Recalls name clients of every city, so they keep needing a national role. On
+   Purchasing it reads the claims on orders delivered to its own places, as it does the orders, and no returned hair
+   patches, which only a national role settles.
 7. **A kit template opens to its lines** beside what the first place holds, and says how many kits that would fill.
    A technician's use opens to its items in the same way, each in its own unit.
-8. **On a phone these lists are rows**, but for the plan's events and accuracy, which keep their cards.
+8. **On a phone these lists are rows**, a returned hair patch's with its buttons beneath, but for the plan's events and accuracy, which keep their cards.
 
 ## Consequences
 
