@@ -547,11 +547,12 @@ test("keeps what is on its way to the page on a narrow screen, where from beneat
 });
 
 test("receives a transfer short, saying what was lost on the way", async ({ page }) => {
-  const receiving = heldBack(json(withRoom));
+  const kept = keeping(ON_THE_WAY);
+  const receiving = heldBack(kept.to(withRoom));
   await open(page, {
-    "GET /api/stock": json(ON_THE_WAY),
+    "GET /api/stock": kept.read,
     "POST /api/stock/transfers/{id}/receive": receiving.reply,
-    "POST /api/stock/transfers/{id}/send-back": json(withRoom),
+    "POST /api/stock/transfers/{id}/send-back": kept.to(withRoom),
   });
   const panel = page.getByRole("region", { name: stockTransit.title });
   await expect(panel.getByRole("row").filter({ hasText: "2 bottles" })).toHaveCount(1);
@@ -581,10 +582,10 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
 test("says each transfer is received while others are still on their way, and nothing of one sent back", async ({
   page,
 }) => {
-  const oneLeft = { ...ON_THE_WAY, in_transit: ON_THE_WAY.in_transit.slice(1) };
+  const receiving = changedBy(ON_THE_WAY, { ...ON_THE_WAY, in_transit: ON_THE_WAY.in_transit.slice(1) });
   await open(page, {
-    "GET /api/stock": json(ON_THE_WAY),
-    "POST /api/stock/transfers/{id}/receive": json(oneLeft),
+    "GET /api/stock": receiving.read,
+    "POST /api/stock/transfers/{id}/receive": receiving.write,
     "POST /api/stock/transfers/{id}/send-back": json(ON_THE_WAY),
   });
   const panel = page.getByRole("region", { name: stockTransit.title });

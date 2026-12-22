@@ -170,10 +170,11 @@ test("adds ten items in one go, each blank figure a badge, and fills one through
     items: added.items.map((item) => (item.consumable_code === "item_01" ? { ...item, unit_price: 900 } : item)),
   };
   const book = { ...BOOK, consumables: [...BOOK.consumables, ...TEN] };
+  const kept = keeping(book);
   await open(page, {
-    "GET /api/suppliers": json(book),
-    "POST /api/suppliers/{id}/items/add": json({ ...book, suppliers: [added] }),
-    "POST /api/suppliers/{id}/items": json({ ...book, suppliers: [priced] }),
+    "GET /api/suppliers": kept.read,
+    "POST /api/suppliers/{id}/items/add": kept.to({ ...book, suppliers: [added] }),
+    "POST /api/suppliers/{id}/items": kept.to({ ...book, suppliers: [priced] }),
   });
   await pageOf(page);
   await page.getByRole("button", { name: copy.item.addItems }).click();
@@ -201,8 +202,10 @@ test("adds ten items in one go, each blank figure a badge, and fills one through
 });
 
 test("takes the last item off a supplier's list once asked, the list then empty", async ({ page }) => {
+  const removing = changedBy(BOOK, { ...BOOK, suppliers: [{ ...LUMINA, items: [] }] });
   await open(page, {
-    "POST /api/suppliers/{id}/items/{code}/remove": json({ ...BOOK, suppliers: [{ ...LUMINA, items: [] }] }),
+    "GET /api/suppliers": removing.read,
+    "POST /api/suppliers/{id}/items/{code}/remove": removing.write,
   });
   await pageOf(page);
   await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
