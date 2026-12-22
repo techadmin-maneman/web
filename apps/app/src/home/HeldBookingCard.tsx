@@ -46,13 +46,16 @@ export function HeldBookingCard({ fitHeld, offline }: { fitHeld: boolean; offlin
   return <HeldFailed busy={loaded.state === "loading"} offline={offline} onRetry={again} />;
 }
 
-/** The held first fit that did not load, in the place and the look of the line it stands in for. */
+/**
+ * The held first fit that did not load, in the place and the look of the line it stands in for. Try again never takes
+ * `disabled` while it reads, so the keyboard stays on it.
+ */
 function HeldFailed({ busy, offline, onRetry }: { busy: boolean; offline: boolean; onRetry: () => void }) {
   useBackOnline(offline, onRetry);
   return (
     <div className={styles.prompt} role="alert">
       <p className={styles.promptLine}>{copy.failed}</p>
-      <TextButton tone="brass" className={styles.promptLink} busy={busy} disabled={busy} onClick={onRetry}>
+      <TextButton tone="brass" className={styles.promptLink} busy={busy} aria-disabled={busy} onClick={onRetry}>
         {busy ? copy.retrying : errors.retry}
       </TextButton>
     </div>
