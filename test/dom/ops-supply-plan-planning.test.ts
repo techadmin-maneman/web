@@ -1,11 +1,11 @@
-// Beneath the Supply plan in the console (apps/ops/src/supply-plan/Planning.tsx; docs/decisions/0182-the-events-calendar.md):
-// the forecast one city at a time with how right it was (docs/decisions/0183-forecast-accuracy.md), and the events
+// The Supply plan's other two views in the console (apps/ops/src/supply-plan/; docs/decisions/0182-the-events-calendar.md):
+// the forecast one city at a time, opening to what makes it, with how right it was (docs/decisions/0183-forecast-accuracy.md), and the events
 // calendar, an event added and one taken off. Every name is made up.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Planning } from "../../apps/ops/src/supply-plan/Planning.tsx";
+import { SupplyPlanScreen } from "../../apps/ops/src/supply-plan/SupplyPlanScreen.tsx";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { answered } from "./render-hook.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -25,6 +25,7 @@ const RUN = { run_on: "2026-09-21", period_days: 7, horizon_periods: 2, due_rate
 const line = (city: string, period: number, expected: number, high: number) => ({
   consumable_code: "solvent",
   name: "Solvent",
+  unit: "ml",
   city,
   period,
   booked: expected,
@@ -47,7 +48,7 @@ const ACCURACY = {
       within_high_percent: 67,
     },
   ],
-  items: [{ consumable_code: "gel", name: "Gel", expected: 3, actual: 0, error_percent: null, bias_percent: null }],
+  items: [{ consumable_code: "gel", name: "Gel", expected: 3, actual: 0, error_percent: 0, bias_percent: 0 }],
 };
 
 let page: HTMLDivElement;
@@ -124,24 +125,36 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function show() {
+/** The page, turned to one of its views. The plan's own read fails here, and the other two views stand without it. */
+async function show(view: string) {
   act(() => {
-    root.render(createElement(Planning));
+    root.render(createElement(SupplyPlanScreen));
   });
   await settle();
+  act(() => {
+    [...page.querySelectorAll("button")].find((each) => each.textContent.startsWith(view))?.click();
+  });
   await settle();
 }
 
 describe("the forecast and the events calendar", () => {
   it("shows the first city’s forecast with each high case, and another city’s when picked", async () => {
-    await show();
+    await show(copy.forecast.title);
     expect(asked).toEqual(["Gurgaon"]);
     const forecast = page.querySelector('section[aria-labelledby="plan-forecast"]');
     expect(forecast?.textContent).toContain("Solvent");
     expect(forecast?.textContent).toContain(copy.forecast.high("15"));
     expect(forecast?.textContent).toContain("4.3");
     expect(forecast?.textContent).toContain(copy.accuracy.bias(-7));
+    expect(forecast?.textContent).not.toContain("+0%");
     expect(forecast?.textContent).toContain("Gel");
+    // Half a bar for a period 50% off: a full one stands for 100%, not for the furthest off.
+    expect(forecast?.querySelector("figure rect")?.getAttribute("width")).toBe("50");
+    act(() => {
+      button("Solvent")?.click();
+    });
+    const layers = [...(forecast?.querySelectorAll("tbody tr") ?? [])].slice(1, 5);
+    expect(layers.map((row) => row.querySelector("th")?.textContent)).toEqual(Object.values(copy.forecast.layers));
     type(page.querySelector("select"), "Delhi");
     await settle();
     expect(asked).toEqual(["Gurgaon", "Delhi"]);
@@ -150,7 +163,7 @@ describe("the forecast and the events calendar", () => {
   });
 
   it("adds an event, refuses one that ends first, and takes one off", async () => {
-    await show();
+    await show(copy.eventsView);
     expect(page.textContent).toContain("Wedding season");
     expect(page.textContent).toContain(copy.events.change(25));
     act(() => {

@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UsageScreen } from "../../apps/ops/src/usage/UsageScreen.tsx";
 import { usage as copy } from "../../apps/ops/src/content/usage.ts";
 import { answered } from "./render-hook.ts";
-import { openDialogsAsJsdomCan } from "./dialogs.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
 const USAGE = {
@@ -21,7 +20,7 @@ const USAGE = {
       used_value: 4500,
       over_percent: 50,
       flagged: true,
-      items: [{ consumable_code: "solvent", name: "Solvent", expected: 60, used: 90, over_percent: 50 }],
+      items: [{ consumable_code: "solvent", name: "Solvent", unit: "ml", expected: 60, used: 90, over_percent: 50 }],
     },
   ],
   places: [
@@ -44,7 +43,6 @@ let root: Root;
 let answer: unknown;
 
 beforeEach(() => {
-  openDialogsAsJsdomCan();
   answer = USAGE;
   vi.stubGlobal(
     "fetch",
@@ -75,17 +73,16 @@ async function show() {
 }
 
 describe("the Usage page", () => {
-  it("sets technicians against expected and opens one to its items in a drawer, and gives each place’s losses", async () => {
+  it("sets technicians against expected and opens one to its items in place, and gives each place’s losses", async () => {
     await show();
     expect(page.textContent).toContain(copy.over(50));
     expect(page.textContent).toContain(copy.flagged);
     expect(page.textContent).toContain(copy.percent(25));
     await act(async () => {
-      page.querySelector<HTMLButtonElement>(`button[aria-label="${copy.items("Imran Qureshi")}"]`)?.click();
+      page.querySelector<HTMLButtonElement>("button[aria-expanded=false]")?.click();
       await answered();
     });
-    // A technician's items open in a drawer beside the list.
-    expect(document.querySelector("dialog")?.textContent).toContain("Solvent");
+    expect(page.querySelector("#usage-technicians")?.closest("section")?.textContent).toContain(copy.amount(90, "ml"));
   });
 
   it("says when there is nothing to show", async () => {
@@ -93,5 +90,7 @@ describe("the Usage page", () => {
     await show();
     expect(page.textContent).toContain(copy.noTechnicians);
     expect(page.textContent).toContain(copy.noPlaces);
+    // The figures stay, at nought.
+    expect(page.textContent).toContain(`${copy.figures.over}${copy.overValue(0)}`);
   });
 });

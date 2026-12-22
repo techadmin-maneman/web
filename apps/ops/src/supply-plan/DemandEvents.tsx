@@ -14,12 +14,16 @@ import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
+import { dotted } from "@maneman/web-kit/kept-whole";
+import { ViewRows } from "@maneman/ui/ListRow";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
 import { FormActions } from "@maneman/ui/FormActions";
@@ -33,6 +37,8 @@ type Answer =
   | { readonly ok: false; readonly code: string; readonly fields: readonly string[] };
 
 const copy = supplyPlan.events;
+
+type DemandEvent = Calendar["events"][number];
 
 /** The events' columns by what each holds: the event, its city, its days, the change, and its buttons. */
 const WIDTHS: readonly (ColumnWidth | undefined)[] = [undefined, "short", "amount", "count", "fit"];
@@ -169,34 +175,73 @@ function AddEvent({ cities, onAnswer }: { cities: readonly string[]; onAnswer: (
   );
 }
 
-/** One event, taken off with a press by those who may. */
-function EventRow({
-  event,
-  mayRemove,
-  onAnswer,
-}: {
-  event: Calendar["events"][number];
-  mayRemove: boolean;
-  onAnswer: (answer: Answer) => boolean;
-}) {
+interface Taken {
+  readonly mayRemove: boolean;
+  readonly onAnswer: (answer: Answer) => boolean;
+}
+
+/** Takes an event off with a press, for those who may. */
+const RemoveEvent = ({ event, mayRemove, onAnswer }: Taken & { readonly event: DemandEvent }) =>
+  mayRemove && (
+    <Button
+      icon={ACTION_ICONS.trash}
+      variant="outline"
+      size="small"
+      aria-label={copy.remove(event.name)}
+      onClick={() => void supplyPlanApi.removeDemandEvent(event.id).then(onAnswer)}
+    >
+      {copy.removeShort}
+    </Button>
+  );
+
+const daysOf = (event: DemandEvent) => copy.days(...plainRange(event.starts_on, event.ends_on));
+const cityOf = (event: DemandEvent) => event.city ?? supplyPlan.everyCity;
+
+function EventsTable({ events, ...taken }: Taken & { readonly events: readonly DemandEvent[] }) {
+  return (
+    <Table controls>
+      <thead>
+        <tr>
+          {copy.columns.map((column, at) => (
+            <th key={column} scope="col" className={columnWidth(WIDTHS[at])}>
+              {column}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {events.map((event) => (
+          <EventRow key={event.id} event={event} {...taken} />
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+function PhoneEvents({ events, ...taken }: Taken & { readonly events: readonly DemandEvent[] }) {
+  return (
+    <ViewRows
+      rows={events}
+      label={copy.title}
+      row={(event) => ({
+        key: event.id,
+        title: event.name,
+        meta: dotted(cityOf(event), daysOf(event), copy.change(event.uplift_percent)),
+        ...(taken.mayRemove ? { action: <RemoveEvent event={event} {...taken} /> } : {}),
+      })}
+    />
+  );
+}
+
+function EventRow({ event, ...taken }: Taken & { readonly event: DemandEvent }) {
   return (
     <tr>
       <RowHead>{event.name}</RowHead>
-      <td>{event.city ?? supplyPlan.everyCity}</td>
-      <td>{copy.days(...plainRange(event.starts_on, event.ends_on))}</td>
+      <td>{cityOf(event)}</td>
+      <td>{daysOf(event)}</td>
       <td className={FIGURE}>{copy.change(event.uplift_percent)}</td>
       <td>
-        {mayRemove && (
-          <Button
-            icon={ACTION_ICONS.trash}
-            variant="outline"
-            size="small"
-            aria-label={copy.remove(event.name)}
-            onClick={() => void supplyPlanApi.removeDemandEvent(event.id).then(onAnswer)}
-          >
-            {copy.removeShort}
-          </Button>
-        )}
+        <RemoveEvent event={event} {...taken} />
       </td>
     </tr>
   );
@@ -209,6 +254,7 @@ export function EventsPanel(props: {
 }) {
   const { calendar: demand, onCalendar } = props;
   const access = useAccess();
+  const Events = useIsPhone() ? PhoneEvents : EventsTable;
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
   const answered = (words: string) => (answer: Answer) => {
@@ -221,6 +267,13 @@ export function EventsPanel(props: {
     say(words);
     setFailure(null);
     return true;
+  };
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Its row goes, the button with it: the keyboard goes on to the title.
+  const removed = (answer: Answer) => {
+    const gone = answered(copy.removed)(answer);
+    if (gone) goOnFrom(() => heading.current);
+    return gone;
   };
   const mayRemove = access.mayCall("POST /api/demand-events/{id}/remove");
   // Added in a drawer from the panel's head, as the redesign draws it; it closes once the event is on the list.
@@ -239,26 +292,11 @@ export function EventsPanel(props: {
     </DrawerButton>
   );
   return (
-    <Panel titleId="plan-events" title={copy.title} actions={adding}>
+    <Panel titleId="plan-events" title={copy.title} actions={adding} headingRef={heading}>
       {demand.events.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
-        <Table controls>
-          <thead>
-            <tr>
-              {copy.columns.map((column, at) => (
-                <th key={column} scope="col" className={columnWidth(WIDTHS[at])}>
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {demand.events.map((event) => (
-              <EventRow key={event.id} event={event} mayRemove={mayRemove} onAnswer={answered(copy.removed)} />
-            ))}
-          </tbody>
-        </Table>
+        <Events events={demand.events} mayRemove={mayRemove} onAnswer={removed} />
       )}
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={EVENT_BOXES} />

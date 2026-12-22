@@ -83,7 +83,6 @@ export async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, {
     "GET /api/purchase-orders": json(BOOK),
     "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
-    "GET /api/supplier-scorecard": json({ suppliers: [] }),
     ...extra,
   });
   await page.goto("/purchasing");
@@ -92,3 +91,9 @@ export async function open(page: Page, extra: Answers = {}): Promise<void> {
 
 export const posted = (page: Page, path: string) =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
+
+/** The form that drafts an order, opened from the page's head. */
+export async function newOrder(page: Page) {
+  await page.getByRole("button", { name: copy.draft.title }).click();
+  return page.getByRole("dialog", { name: copy.draft.title });
+}

@@ -446,7 +446,11 @@ export const settings = {
         min_visits: "Once they have done",
         write_offs: "Flag a kit at",
       },
-      stock_quality: { failure_days: "Failure rates over the last", pace_days: "Usage pace over the last" },
+      stock_quality: {
+        failure_days: "Failure rates over the last",
+        pace_days: "Usage pace over the last",
+        fewest_fitted: "Mark a rate once fitted",
+      },
       cycle_counts: {
         weekly: "Weekly items, every",
         monthly: "Monthly items, every",
@@ -718,15 +722,19 @@ export const settings = {
     columns: {
       supplier: "Supplier",
       country: "Country and currency",
+      items: "Items",
+      openOrders: "Open orders",
       terms: "Terms",
-      warranty: "Warranty",
-      onTime: "On time, in full",
     },
+    /** Beside how many items a supplier lists, and how many of its orders are open: those that need something. */
+    noPrice: (count: number) => keptWhole(`${String(count)} no price`),
+    late: (count: number) => keptWhole(`${String(count)} late`),
+    itemsMeta: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "item" : "items"}`),
+    openMeta: (count: number) => keptWhole(`${String(count)} open`),
     /** "India, INR" */
     countryCurrency: (country: string, currency: string) => keptWhole(`${country}, ${currency}`),
-    /** The share of a supplier's orders over the scorecard's window that came on time and whole: "92%". */
-    onTime: (percent: number) => keptWhole(`${String(percent)}%`),
-    onTimeMeta: (percent: number) => keptWhole(`${String(percent)}% on time, in full`),
+    /** The share of a supplier's orders over the scorecard's window that came on time and whole. */
+    onTimeMeta: (percent: number) => `${String(percent)}% on time, in full`.replaceAll(" ", "\u00a0"),
     find: "Find a supplier",
     /** Those no longer bought from, folded in a panel beneath those who are. */
     retiredTitle: "Retired suppliers",

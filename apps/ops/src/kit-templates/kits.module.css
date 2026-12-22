@@ -1,6 +1,73 @@
-/* A long template's name runs on between its words, rather than running the table past its panel. */
-.templates th[scope="row"] {
+/* The columns, the same whichever rows are open (Table's `fixed`); whose kits it filled takes what is left. */
+.name {
+  width: 26%;
+}
+
+.inKit {
+  width: 14%;
+}
+
+.enough {
+  width: 18%;
+}
+
+.cost {
+  width: 11%;
+}
+
+/* Three buttons, their gaps and the room at the row's end. */
+.acts {
+  width: calc(3 * var(--compact-height) + 2 * var(--sp-8) + var(--sp-28));
+}
+
+@media (pointer: coarse) {
+  .acts {
+    width: calc(3 * var(--tap) + 2 * var(--sp-8) + var(--sp-28));
+  }
+}
+
+/* Whose kits it filled is beneath the name from here (Table's `givesWay`), its room the others'. */
+@container table (width < 54rem) {
+  .name {
+    width: auto;
+  }
+
+  .inKit {
+    width: 19%;
+  }
+
+  .enough {
+    width: 22%;
+  }
+
+  .cost {
+    width: 14%;
+  }
+}
+
+@container table (width < 40rem) {
+  .inKit {
+    width: 15%;
+  }
+
+  .enough {
+    width: 21%;
+  }
+
+  .cost {
+    width: 16%;
+  }
+}
+
+/* The SKUs, and what runs out first, go on to a second line where the column is narrow. */
+.wraps {
   white-space: normal;
+}
+
+/* Less than the technicians with no kit need. */
+.short {
+  color: var(--status-warning);
+  font-weight: var(--weight-medium);
 }
 
 /* What is sent to a technician (./SendItems.tsx): its lines one under another. */

@@ -5,6 +5,9 @@ import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.t
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { STOCK_VIEW_NAMES } from "./shell.ts";
 
+/** An amount as drawn, less than nothing with a true minus: "−20 ml". */
+const drawn = (quantity: number, item: Sku) => inSkus(quantity, item).replace(/^-/, "−");
+
 /**
  * Every word of Stock. Stock is kept in our own ledger, per place: the warehouse, hubs, stockrooms and each
  * technician's kit (docs/decisions/0087-consumables-and-stock.md, 0155-the-stock-place-tree.md).
@@ -42,7 +45,7 @@ export const stock = {
   show: { label: "Show", item: "By item", place: "By place" },
   narrow: "Narrow what’s on hand",
   /** "14 bottles + 60 ml": what a place holds, in SKUs. */
-  held: (quantity: number, item: Sku) => inSkus(quantity, item),
+  held: drawn,
   /** "1 reserved": of a place's pieces, those kept for a client's custom order (never another client's fit). */
   reserved: (pieces: number) => keptWhole(`${String(pieces)} reserved`),
   /** At or under the item's level for that kind of place. */
@@ -79,7 +82,7 @@ export const stock = {
     expires: (date: string) => keptWhole(`Expires ${date}`),
     expired: (date: string) => keptWhole(`Expired ${date}`),
     counted: (date: string) => keptWhole(`Counted ${date}`),
-    notCounted: "Not counted yet",
+    notCounted: "Not\u00a0counted\u00a0yet",
   },
   expired: "Expired",
   expiresSoon: "Expires soon",
@@ -121,6 +124,7 @@ export const stock = {
     // What the movement does to each place, the old beside the new.
     line: (place: string, was: string, now: string) => keptWhole(`${place}: ${was} → ${now}`),
     below: (place: string) => keptWhole(`${place} would go below zero.`),
+    lot: (lot: string, was: string, now: string) => keptWhole(`Lot ${lot}: ${was} → ${now}`),
     onItsWay: (place: string) => keptWhole(`${place}: arrives once scanned in`),
     same: "Matches what’s held. Records the count only.",
   },
@@ -214,7 +218,7 @@ export const stock = {
       written_off: "Write-off",
     },
     none: "No movements yet.",
-    change: (quantity: number, item: Sku) => keptWhole(`${quantity > 0 ? "+" : ""}${inSkus(quantity, item)}`),
+    change: (quantity: number, item: Sku) => keptWhole(`${quantity > 0 ? "+" : ""}${drawn(quantity, item)}`),
   },
   /** A refusal, said of the box it names (src/routes/ops/stock.ts). */
   errors: {

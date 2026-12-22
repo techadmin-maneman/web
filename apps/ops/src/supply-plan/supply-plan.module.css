@@ -1,17 +1,10 @@
-/* The Supply plan's forecast: one row an item, one column a period, scrolled sideways on a narrow screen. */
+/* The Supply plan's lines to approve (./LineGroup.tsx, ./Lines.tsx). */
 
-/* Why the line is there, beneath its item: "Needs 13 (4 buffer) · 3 on hand". */
-.why {
-  display: block;
-  margin-top: var(--sp-4);
-  font-size: var(--fs-13);
-  font-weight: var(--weight-regular);
-  color: var(--ui-text-muted);
-}
-
-/* A run's head: where its lines go, and the way to approve them together. */
+/* A run's head: where its lines go, and the way to approve them together. Its foot is a button cell's, with one or
+   without, as the button goes while the check is open. */
 .groupHead th {
   padding-top: var(--sp-16);
+  padding-bottom: var(--sp-4);
   text-align: left;
 }
 
@@ -25,4 +18,26 @@
 
 .groupTitle {
   font-weight: var(--weight-medium);
+}
+
+/* As tall as the button beside it, so the head keeps its height while the button gives way to the check. */
+.besideButton {
+  display: flex;
+  align-items: center;
+  min-height: var(--small-height);
+}
+
+/* On a phone, the same head over its list's rows. */
+.phoneGroup {
+  padding: var(--sp-16) var(--row-pad-x) var(--sp-8);
+}
+
+/* What stopped the group's approval, clear of the first line under it. */
+.phoneRefusal {
+  padding-bottom: var(--sp-8);
+}
+
+/* The one search over both panels stands on the page, in line with them. */
+.narrowing {
+  margin: 0;
 }

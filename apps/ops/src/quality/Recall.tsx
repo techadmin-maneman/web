@@ -4,7 +4,10 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import type { Success } from "@maneman/web-kit/api";
 import { plainDate } from "@maneman/web-kit/plain-date";
-import { Panel } from "@maneman/ui/Panel";
+import { sumOf } from "@maneman/web-kit/figures";
+import { dotted } from "@maneman/web-kit/kept-whole";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { ViewRows } from "@maneman/ui/ListRow";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
@@ -12,9 +15,8 @@ import { Note } from "@maneman/ui/Note";
 import { ACTIONS, columnWidth, Table } from "@maneman/ui/Table";
 import { NoValue } from "@maneman/ui/NoValue";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { SortHeads } from "@maneman/ui/TableTools";
+import { SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { useFocusOnMount } from "@maneman/ui/useFocusOnMount";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView } from "@maneman/ui/useTableView";
@@ -26,8 +28,8 @@ import form from "@maneman/ui/forms.module.css";
 import { BookVisit } from "../clients/index.ts";
 import { quality as copy } from "../content/quality.ts";
 import { stock } from "../content/stock.ts";
-import { useAccess } from "../lib/access.ts";
-import { useHeadingAfter } from "../lib/heading-after.ts";
+import { type Access, useAccess } from "../lib/access.ts";
+import { useIsPhone } from "../lib/media.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
 import { qualityApi } from "./quality-api.ts";
@@ -36,46 +38,57 @@ export type Quality = Success<paths["/api/recalls"]["get"]>;
 export type Recalled = Quality["recalls"][number];
 type Detail = Success<paths["/api/recalls/{id}"]["get"]>;
 
-/** The open recall's heading, by its id. */
-export const RECALL_TITLE = "recall-detail";
-
 /** Takes a recall as a step left it, and what to say of it. */
 type OnRecall = (recall: Detail, said: string) => void;
 
-type Line = readonly [string, ...string[]];
+type Held = Detail["held"][number];
 
-/** A recall's held stock, a place a row: each column sorts by its words. */
-function Rows({ columns, rows }: { columns: readonly string[]; rows: readonly Line[] }) {
-  const view = useTableView(
-    rows,
-    // The first column names the row; the rest are short: what a place holds.
-    columns.map((label, at) => ({ label, sort: (row: Line) => row[at] ?? "", width: at === 0 ? undefined : "short" })),
-  );
+/** A recall's held stock, a place a row. */
+function HeldRows({ recall }: { recall: Detail }) {
+  const [place, amount] = copy.heldColumns;
+  const view = useTableView(recall.held, [
+    { label: place, sort: (each: Held) => each.place },
+    { label: amount, sort: (each: Held) => each.quantity, width: "short" },
+  ]);
+  const phone = useIsPhone();
+  if (phone) {
+    return (
+      <>
+        <ViewRows
+          rows={view.shown}
+          label={copy.held}
+          row={(each) => ({ key: each.place_id, title: each.place, end: stock.held(each.quantity, recall) })}
+        />
+        <TableEnd view={view} />
+      </>
+    );
+  }
   return (
-    <Table>
-      <thead>
-        <tr>
-          <SortHeads view={view} />
-        </tr>
-      </thead>
-      <tbody>
-        {view.shown.map(([head, ...cells]) => (
-          <tr key={`${head}-${cells.join("-")}`}>
-            <RowHead>{head}</RowHead>
-            {cells.map((cell, index) => (
-              <td key={index}>{cell}</td>
-            ))}
+    <>
+      <Table>
+        <thead>
+          <tr>
+            <SortHeads view={view} />
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody>
+          {view.shown.map((each) => (
+            <tr key={each.place_id}>
+              <RowHead>{each.place}</RowHead>
+              <td>{stock.held(each.quantity, recall)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      <TableEnd view={view} />
+    </>
   );
 }
 
 type Worn = Detail["worn"][number];
 
 /** A worn piece's replacement, booked free from the recall (docs/decisions/0192-free-remakes.md). */
-function BookFree({ worn }: { worn: Worn }) {
+function BookFree({ clientId, person, covers }: { clientId: string; person: string; covers: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -83,7 +96,7 @@ function BookFree({ worn }: { worn: Worn }) {
         icon={ACTION_ICONS.calendarPlus}
         variant="outline"
         size="small"
-        aria-label={copy.bookFreeLabel(worn.person)}
+        aria-label={copy.bookFreeLabel(person)}
         onClick={() => {
           setOpen(true);
         }}
@@ -92,9 +105,9 @@ function BookFree({ worn }: { worn: Worn }) {
       </Button>
       {open && (
         <BookVisit
-          clientId={worn.person_id}
-          name={worn.person}
-          prefill={{ choice: "replacement", covers: worn.piece_id }}
+          clientId={clientId}
+          name={person}
+          prefill={{ choice: "replacement", covers }}
           onClose={() => {
             setOpen(false);
           }}
@@ -104,34 +117,71 @@ function BookFree({ worn }: { worn: Worn }) {
   );
 }
 
+/** Booking a worn piece's replacement, for a client the reader may see. */
+const bookingOf = ({ person_id, person, piece_id }: Worn) =>
+  person_id !== null && person !== null ? (
+    <BookFree clientId={person_id} person={person} covers={piece_id} />
+  ) : undefined;
+
+/** The pieces worn, headed by who wears each; by the piece itself to a reader who may see none of them. */
 function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }) {
   const [client, piece, due] = copy.wornColumns;
+  const named = worn.some((each) => each.person !== null);
+  const code = { label: piece, sort: (each: Worn) => each.piece_code };
   const view = useTableView(worn, [
-    { label: client, sort: (each: Worn) => each.person },
-    { label: piece, sort: (each: Worn) => each.piece_code, width: "short" },
+    ...(named
+      ? [
+          { label: client, sort: (each: Worn) => each.person ?? "" },
+          { ...code, width: "short" as const },
+        ]
+      : [code]),
     { label: due, sort: (each: Worn) => each.due_on ?? "", width: "short" },
   ]);
+  const phone = useIsPhone();
+  if (phone) {
+    return (
+      <>
+        <ViewRows
+          rows={view.shown}
+          label={copy.worn}
+          row={(each) => ({
+            key: each.piece_id,
+            title: each.person ?? each.piece_code,
+            meta: dotted(
+              each.person === null ? null : each.piece_code,
+              each.due_on === null ? null : copy.dueOn(plainDate(each.due_on)),
+            ),
+            ...(mayBook ? { action: bookingOf(each) } : {}),
+          })}
+        />
+        <TableEnd view={view} />
+      </>
+    );
+  }
   return (
-    <Table controls>
-      <thead>
-        <tr>
-          <SortHeads view={view} />
-          <th scope="col" className={columnWidth("fit")}>
-            <VisuallyHidden>{copy.bookFree}</VisuallyHidden>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {view.shown.map((each) => (
-          <tr key={each.piece_id}>
-            <RowHead>{each.person}</RowHead>
-            <td>{each.piece_code}</td>
-            <td>{each.due_on === null ? <NoValue /> : plainDate(each.due_on)}</td>
-            <td className={ACTIONS}>{mayBook && <BookFree worn={each} />}</td>
+    <>
+      <Table controls>
+        <thead>
+          <tr>
+            <SortHeads view={view} />
+            <th scope="col" className={columnWidth("fit")}>
+              <VisuallyHidden>{copy.bookFree}</VisuallyHidden>
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody>
+          {view.shown.map((each) => (
+            <tr key={each.piece_id}>
+              <RowHead>{named ? (each.person ?? <NoValue />) : each.piece_code}</RowHead>
+              {named && <td>{each.piece_code}</td>}
+              <td>{each.due_on === null ? <NoValue /> : plainDate(each.due_on)}</td>
+              <td className={ACTIONS}>{mayBook && bookingOf(each)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      <TableEnd view={view} />
+    </>
   );
 }
 
@@ -162,23 +212,24 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   );
 }
 
+/** Whether the page is read over every place, or only in the reader's own cities. */
+export const seesEveryPlace = (access: Access) => access.reaches({ level: "view", area: "supply_chain" });
+
 /** Where a recall's lot is and who wears it. */
 function Whereabouts({ recall, onClosed }: { recall: Detail; onClosed: OnRecall }) {
   const access = useAccess();
+  const everywhere = seesEveryPlace(access);
   return (
     <>
       <h3 className={form.ruleTitle}>{copy.held}</h3>
       {recall.held.length === 0 ? (
-        <EmptyState look="panel" line={copy.noneHeld} />
+        <EmptyState look="panel" line={everywhere ? copy.noneHeld : copy.noneHeldHere} />
       ) : (
-        <Rows
-          columns={copy.heldColumns}
-          rows={recall.held.map((each) => [each.place, stock.held(each.quantity, recall)] as const)}
-        />
+        <HeldRows recall={recall} />
       )}
       <h3 className={form.ruleTitle}>{copy.worn}</h3>
       {recall.worn.length === 0 ? (
-        <EmptyState look="panel" line={copy.noneWorn} />
+        <EmptyState look="panel" line={everywhere ? copy.noneWorn : copy.noneWornHere} />
       ) : (
         <WornRows worn={recall.worn} mayBook={recall.closed_at === null && access.mayCall("POST /api/visits")} />
       )}
@@ -189,30 +240,53 @@ function Whereabouts({ recall, onClosed }: { recall: Detail; onClosed: OnRecall 
   );
 }
 
-/** The recall opened from its row, under the row's own words at once, so the press is answered while the rest is read. */
-export function OpenRecall({ id, recall, onClosed }: { id: string; recall: Recalled; onClosed: OnRecall }) {
+/** How far a recall reaches, in a line. */
+const reachOf = ({ held, clients, ...item }: Detail): string =>
+  copy.reach(
+    {
+      amount: stock.held(
+        sumOf(held, (each) => each.quantity),
+        item,
+      ),
+      places: held.length,
+    },
+    clients,
+  );
+
+/** The recall opened in its drawer, under its row's own words at once, so the press is answered while it is read. */
+export function OpenRecall(props: {
+  readonly id: string;
+  readonly recall: Recalled;
+  readonly onClosed: OnRecall;
+  readonly onClose: () => void;
+}) {
+  const { recall } = props;
   const load = useCallback(() => qualityApi.recall(recall.id), [recall.id]);
   const [loaded, retry, setDetail] = useLoad(load);
-  const heading = useFocusOnMount<HTMLHeadingElement>();
-  // Its button goes as it closes.
-  const focusHeading = useHeadingAfter(heading);
-  const title = `${copy.number(recall.number)} · ${copy.lotLabel(recall.name, recall.lot_code)}`;
+  const everywhere = seesEveryPlace(useAccess());
   return (
-    <Panel id={id} headingRef={heading} titleId={RECALL_TITLE} title={title}>
-      <Note>{recall.reason}</Note>
-      {loaded.state === "loading" && <PanelLoading />}
-      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {loaded.state === "loaded" && (
-        <Whereabouts
-          recall={loaded.value}
-          onClosed={(closed, said) => {
-            setDetail(closed);
-            onClosed(closed, said);
-            focusHeading(closed.id);
-          }}
-        />
-      )}
-    </Panel>
+    <FormDrawer
+      title={`${copy.number(recall.number)} · ${copy.lotLabel(recall.name, recall.lot_code)}`}
+      onClose={props.onClose}
+    >
+      <div id={props.id}>
+        {recall.reason !== null && <Note>{recall.reason}</Note>}
+        {loaded.state === "loading" && <PanelLoading />}
+        {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+        {loaded.state === "loaded" && (
+          <>
+            <Note>{everywhere ? reachOf(loaded.value) : copy.inYourCities(reachOf(loaded.value))}</Note>
+            <Whereabouts
+              recall={loaded.value}
+              onClosed={(closed, said) => {
+                setDetail(closed);
+                props.onClosed(closed, said);
+              }}
+            />
+          </>
+        )}
+      </div>
+    </FormDrawer>
   );
 }
 
@@ -221,7 +295,14 @@ export function RaiseRecall({ quality, onRaised }: { quality: Quality; onRaised:
   const [lot, setLot] = useState(quality.lots[0]?.id ?? "");
   const [reason, setReason] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
   if (quality.lots.length === 0) return null;
+  const raise = async () => {
+    setFailure(null);
+    const answer = await qualityApi.raiseRecall({ lot_id: lot, reason: reason.trim() });
+    if (answer.ok) onRaised(answer.body, copy.raisedSaid);
+    else setFailure({ code: answer.code, fields: answer.fields });
+  };
   return (
     <div className={form.group}>
       <Field label={copy.lot} className={form.field}>
@@ -260,16 +341,8 @@ export function RaiseRecall({ quality, onRaised }: { quality: Quality; onRaised:
           variant="destructive"
           size="small"
           disabled={lot === "" || reason.trim() === ""}
-          onClick={() =>
-            void qualityApi.raiseRecall({ lot_id: lot, reason: reason.trim() }).then((answer) => {
-              if (!answer.ok) {
-                setFailure({ code: answer.code, fields: answer.fields });
-                return;
-              }
-              onRaised(answer.body, copy.raisedSaid);
-              setReason("");
-            })
-          }
+          busy={busy}
+          onClick={() => void once(raise)}
         >
           {copy.confirmRaise}
         </Button>

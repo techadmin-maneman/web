@@ -2,7 +2,7 @@
 
 Every decision this repository was built on, oldest first. A record says what was decided and why, and is not rewritten to say something else: a later record changes it, and says so in its own header (ADR 0001). **Changed by** gathers those later records, from either side, so an old record's reader knows to read on. How each part of the business works today, with the few records that still govern it, is on its page in [how it works](../how-it-works/README.md).
 
-This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0438. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
+This file is written by `npm run adr-index` from the records' own headers, and `test/node/tooling/adr-index.test.ts` fails until it is run after a record is added or its status changes. A record names its topic in its header, `- Topic:` and one of the headings below, and the test fails on one that does not. The next free number is 0439. 0090 and 0091 and 0356 were taken for records never written, and stay unused.
 
 ## By topic
 
@@ -469,6 +469,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 - [0426](0426-the-marketing-page.md) The Marketing page, and the site's visits from GA4
 - [0433](0433-a-call-for-whoever-wrote-first.md) Whoever wrote to us first is called, until they write back
 - [0434](0434-task-exits.md) Each task that leaves the board is recorded, with how and who
+- [0438](0438-the-buying-screens-by-what-waits.md) Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits
 
 ## Every decision, oldest first
 
@@ -643,7 +644,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0169](0169-supplier-claims.md) | Supplier claims | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0283](0283-changed-and-deleted-while-unused.md), [0372](0372-skus-and-supplier-gst.md) |
 | [0170](0170-stock-photos.md) | Photographs of stock | 2026-10-12 | accepted |  |
 | [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0428](0428-where-books-stands-and-why.md) |
-| [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted |  |
+| [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted | [0438](0438-the-buying-screens-by-what-waits.md) |
 | [0173](0173-matching-a-client-to-stock.md) | Matching a client to stock | 2026-10-12 | accepted |  |
 | [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0427](0427-free-and-hand-recorded-custom-orders.md), [0428](0428-where-books-stands-and-why.md) |
 | [0175](0175-custom-pieces-reserved.md) | Custom pieces reserved | 2026-10-12 | accepted |  |
@@ -658,8 +659,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0184](0184-the-one-visit-range.md) | The one-visit range | 2026-10-12 | accepted |  |
 | [0185](0185-cycle-counts.md) | Cycle counts | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0378](0378-tools-and-kits.md) |
 | [0186](0186-usage-and-shrinkage.md) | Usage against expected, and shrinkage | 2026-10-12 | accepted | [0378](0378-tools-and-kits.md) |
-| [0187](0187-recalls.md) | Recalls | 2026-10-12 | accepted |  |
-| [0188](0188-failure-rates-and-value-at-risk.md) | Failure rates and value at risk | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md) |
+| [0187](0187-recalls.md) | Recalls | 2026-10-12 | accepted | [0438](0438-the-buying-screens-by-what-waits.md) |
+| [0188](0188-failure-rates-and-value-at-risk.md) | Failure rates and value at risk | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0438](0438-the-buying-screens-by-what-waits.md) |
 | [0189](0189-the-staff-list-on-by-default.md) | The Staff list on by default | 2026-10-13 | accepted |  |
 | [0190](0190-foreign-orders-judged-at-a-rate.md) | Foreign orders judged at a rate | 2026-10-13 | accepted |  |
 | [0191](0191-a-replaced-piece-comes-off.md) | A replaced piece comes off | 2026-10-13 | accepted |  |
@@ -779,7 +780,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0305](0305-a-technicians-start-date.md) | A technician's start date | 2026-11-24 | accepted |  |
 | [0306](0306-the-people-screens-to-the-22-november-redesign.md) | The People screens, to the 22 November redesign | 2026-11-24 | accepted | [0307](0307-the-people-rulings.md), [0397](0397-merging-two-clients.md) |
 | [0307](0307-the-people-rulings.md) | The People rulings | 2026-11-24 | accepted |  |
-| [0308](0308-the-inventory-screens-to-the-22-november-redesign.md) | The Inventory screens, to the 22 November redesign | 2026-11-24 | accepted |  |
+| [0308](0308-the-inventory-screens-to-the-22-november-redesign.md) | The Inventory screens, to the 22 November redesign | 2026-11-24 | accepted | [0438](0438-the-buying-screens-by-what-waits.md) |
 | [0309](0309-the-requests-and-money-screens-to-the-22-november-redesign.md) | The Requests and Money screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0310](0310-the-growth-and-reports-screens-to-the-22-november-redesign.md) | The Growth and Reports screens, to the 22 November redesign | 2026-11-24 | accepted |  |
 | [0311](0311-dated-technician-grades.md) | Dated technician grades | 2026-11-24 | accepted |  |
@@ -908,3 +909,4 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0435](0435-whatsapp-templates-in-the-database.md) | WhatsApp's templates are rows, with the code's texts as the way back | 2026-12-22 | accepted |  |
 | [0436](0436-flows-as-data.md) | The flows of messages are rows | 2026-12-22 | accepted |  |
 | [0437](0437-locked-flows.md) | What of a flow is locked | 2026-12-22 | accepted |  |
+| [0438](0438-the-buying-screens-by-what-waits.md) | Purchasing, Supply plan, Quality, Usage, Kit templates and Suppliers open on what waits | 2026-12-22 | accepted, on the owner's approval of the drawn screens, 21 December 2026 |  |

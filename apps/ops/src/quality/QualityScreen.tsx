@@ -1,5 +1,6 @@
-// Operations · Quality (docs/decisions/0187-recalls.md, 0188-failure-rates-and-value-at-risk.md): every recall, each
-// opened to where its lot is and who wears it, and a lot recalled with why; failure rates; and the value at risk.
+// Operations · Quality (docs/decisions/0187-recalls.md, 0188-failure-rates-and-value-at-risk.md): the value at risk, how
+// often fits fail and the recalls still open, as figures; then each in full, a view at a time. A recall opens in a
+// drawer to where its lot is and who wears it; a lot is recalled, with why, from the page's head.
 
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
@@ -12,26 +13,34 @@ import { Panel } from "@maneman/ui/Panel";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Table } from "@maneman/ui/Table";
 import { ViewRows } from "@maneman/ui/ListRow";
+import { NoValue } from "@maneman/ui/NoValue";
+import { Segmented } from "@maneman/ui/Segmented";
+import { StatTile, StatTiles } from "@maneman/ui/StatTile";
+import { Toolbar } from "@maneman/ui/Toolbar";
+import { states } from "@maneman/ui/words";
+import { roundRupees } from "@maneman/web-kit/money";
+import { useState } from "react";
 import { useIsPhone } from "../lib/media.ts";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
+import { failedRequestId, unread, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import form from "@maneman/ui/forms.module.css";
 import { quality as copy } from "../content/quality.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
+import { useViewAsked } from "../lib/view-asked.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
-import { ExpiryRiskPanel } from "./ExpiryRisk.tsx";
-import { FailuresPanel } from "./Failures.tsx";
+import { ExpiryRiskPanel, type Risk } from "./ExpiryRisk.tsx";
+import { allFitted, FailuresPanel, type Rates } from "./Failures.tsx";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { PageActions } from "../frame/PageHead.tsx";
-import { OpenRecall, RaiseRecall, RECALL_TITLE, type Quality, type Recalled } from "./Recall.tsx";
+import { OpenRecall, RaiseRecall, type Quality, type Recalled } from "./Recall.tsx";
 import { RowHead } from "@maneman/ui/RowHead";
 import { dotted } from "@maneman/web-kit/kept-whole";
 import { qualityApi } from "./quality-api.ts";
 
-const loadRecalls = () => qualityApi.recalls();
+type View = "risk" | "failures" | "recalls";
 
 const [recallHead, itemHead, lotHead, raisedHead, statusHead] = copy.columns;
 const standingOf = (recall: Recalled) => (recall.closed_at === null ? copy.open : copy.closed);
@@ -114,67 +123,224 @@ function Recalls({ quality, opener, onOpen }: { quality: Quality; opener: RowOpe
   );
 }
 
-export function QualityScreen() {
-  const [loaded, retry, setQuality] = useLoad(loadRecalls);
+const isOpen = (recall: Recalled) => recall.closed_at === null;
+
+/** One of the page's reads, as useLoad gives it, and whether the person may make it. */
+interface PageRead<T> {
+  readonly may: boolean;
+  readonly loaded: Loaded<T>;
+  readonly retry: () => void;
+}
+
+interface Reads {
+  readonly risk: PageRead<Risk>;
+  readonly rates: PageRead<Rates>;
+  readonly recalls: PageRead<Quality>;
+}
+
+/** A figure of one read: its room kept while it is read, a dash and why where it could not be. */
+function Figure<T>(props: {
+  readonly label: string;
+  readonly loaded: Loaded<T>;
+  readonly figure: (value: T) => Pick<Parameters<typeof StatTile>[0], "value" | "tone" | "note">;
+}) {
+  const { label, loaded } = props;
+  if (loaded.state === "loading") return <StatTile label={label} value={null} note="" />;
+  if (loaded.state === "failed") return <StatTile label={label} value={<NoValue />} note={states.failed} />;
+  return <StatTile label={label} {...props.figure(loaded.value)} />;
+}
+
+/** The page's three answers at a glance: what will expire unused, how often fits fail, and the recalls still open. */
+function Figures({ risk, rates, recalls }: Reads) {
+  const words = copy.figures;
+  return (
+    <StatTiles>
+      {risk.may && (
+        <Figure
+          label={copy.risk}
+          loaded={risk.loaded}
+          figure={({ total_value, lots }) => ({
+            value: roundRupees(total_value),
+            tone: total_value > 0 ? "warning" : "plain",
+            note: lots.length === 0 ? "" : words.lots(lots.length),
+          })}
+        />
+      )}
+      <Figure
+        label={words.failures}
+        loaded={rates.loaded}
+        figure={(value) => {
+          const { fitted, failed, rate } = allFitted(value);
+          return {
+            value: rate === null ? <NoValue /> : copy.rate(rate),
+            note: rate === null ? "" : words.ofFitted(failed, fitted),
+          };
+        }}
+      />
+      <Figure
+        label={words.recalls}
+        loaded={recalls.loaded}
+        figure={({ recalls: all }) => {
+          const open = all.filter(isOpen).length;
+          return {
+            value: open,
+            tone: open > 0 ? "warning" : "plain",
+            note: all.length === 0 ? "" : words.raised(all.length),
+          };
+        }}
+      />
+    </StatTiles>
+  );
+}
+
+/** The switch between the three, those that list what waits with how many. */
+function Views(props: { readonly reads: Reads; readonly view: View; readonly onView: (view: View) => void }) {
+  const { risk, recalls } = props.reads;
+  const phone = useIsPhone();
+  const names = phone ? copy.short : { risk: copy.risk, failures: copy.failures };
+  return (
+    <Toolbar label={copy.show}>
+      <Segmented<View>
+        label={copy.show}
+        options={[
+          ...(risk.may ? [["risk", names.risk, valueOfLoad(risk.loaded)?.lots.length ?? 0] as const] : []),
+          ["failures", names.failures],
+          ["recalls", copy.recalls, valueOfLoad(recalls.loaded)?.recalls.filter(isOpen).length ?? 0],
+        ]}
+        value={props.view}
+        onChange={props.onView}
+      />
+    </Toolbar>
+  );
+}
+
+/** Start a recall, at the page's head, and the recall it starts. */
+function StartRecall(props: {
+  readonly quality: Quality;
+  readonly onRaised: (raised: Recalled, said: string) => void;
+}) {
+  return (
+    <PageActions>
+      <DrawerButton
+        icon={ACTION_ICONS.triangleExclamationPoint}
+        label={copy.raise}
+        waitsFor={props.quality.lots.length === 0 ? copy.noLots : null}
+      >
+        {(close) => (
+          <RaiseRecall
+            quality={props.quality}
+            onRaised={(raised, said) => {
+              close();
+              props.onRaised(raised, said);
+            }}
+          />
+        )}
+      </DrawerButton>
+    </PageActions>
+  );
+}
+
+function RecallsPanel(props: {
+  readonly recalls: PageRead<Quality>;
+  readonly opener: RowOpener;
+  readonly onOpen: (id: string) => void;
+}) {
+  const { loaded, retry } = props.recalls;
+  return (
+    <Panel titleId="quality-recalls" title={copy.recalls}>
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {loaded.state === "loaded" && <Recalls quality={loaded.value} opener={props.opener} onOpen={props.onOpen} />}
+    </Panel>
+  );
+}
+
+type SetQuality = (change: (now: Quality) => Quality) => void;
+
+const VIEWS_WITHOUT_RISK: readonly View[] = ["failures", "recalls"];
+const VIEWS: readonly View[] = ["risk", ...VIEWS_WITHOUT_RISK];
+
+function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly onQuality: SetQuality }) {
+  const { risk, rates, recalls } = reads;
+  const [view, setView] = useViewAsked<View>(risk.may ? VIEWS : VIEWS_WITHOUT_RISK, risk.may ? "risk" : "failures");
   const { open, setOpen, panelId, opener } = useRowPanel();
   const [said, say] = useSaid();
   const access = useAccess();
-  const current = valueOfLoad(loaded);
-  const opened = current?.recalls.find((recall) => recall.id === open);
-  /** A phone's row: the recall it has open already stands beneath the other panels, so it is brought into view again. */
-  const openRow = (id: string) => {
-    if (id === open) document.getElementById(RECALL_TITLE)?.focus();
-    else setOpen(id);
-  };
+  const quality = valueOfLoad(recalls.loaded);
+  const opened = quality?.recalls.find((recall) => recall.id === open);
   return (
-    <>
-      {loaded.state === "loading" && <PanelLoading />}
-      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {current !== null && (
-        <div className={form.screen}>
-          {access.mayCall("POST /api/recalls") && (
-            <PageActions>
-              <DrawerButton
-                icon={ACTION_ICONS.triangleExclamationPoint}
-                label={copy.raise}
-                waitsFor={current.lots.length === 0 ? copy.noLots : null}
-              >
-                {(close) => (
-                  <RaiseRecall
-                    quality={current}
-                    onRaised={(raised, words) => {
-                      setQuality((now) => ({ ...now, recalls: [raised, ...now.recalls] }));
-                      setOpen(raised.id);
-                      say(words);
-                      close();
-                    }}
-                  />
-                )}
-              </DrawerButton>
-            </PageActions>
-          )}
-          <Panel titleId="quality-recalls" title={copy.recalls}>
-            <Recalls quality={current} opener={opener} onOpen={openRow} />
-          </Panel>
-          <FailuresPanel />
-          {access.mayCall("GET /api/stock/expiry-risk") && <ExpiryRiskPanel />}
-          {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
-          {opened !== undefined && (
-            <OpenRecall
-              key={opened.id}
-              id={panelId}
-              recall={opened}
-              onClosed={(closed, words) => {
-                setQuality((now) => ({
-                  ...now,
-                  recalls: now.recalls.map((recall) => (recall.id === closed.id ? closed : recall)),
-                }));
-                say(words);
-              }}
-            />
-          )}
-        </div>
+    <div className={form.screen}>
+      {quality !== null && access.mayCall("POST /api/recalls") && (
+        <StartRecall
+          quality={quality}
+          onRaised={(raised, words) => {
+            onQuality((now) => ({ ...now, recalls: [raised, ...now.recalls] }));
+            setView("recalls");
+            setOpen(raised.id);
+            say(words);
+          }}
+        />
       )}
-    </>
+      <Figures {...reads} />
+      <Views reads={reads} view={view} onView={setView} />
+      {view === "risk" && <ExpiryRiskPanel loaded={risk.loaded} onRetry={risk.retry} />}
+      {view === "failures" && <FailuresPanel loaded={rates.loaded} onRetry={rates.retry} />}
+      {view === "recalls" && <RecallsPanel recalls={recalls} opener={opener} onOpen={setOpen} />}
+      {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
+      {opened !== undefined && (
+        <OpenRecall
+          key={opened.id}
+          id={panelId}
+          recall={opened}
+          onClosed={(closed, words) => {
+            onQuality((now) => ({
+              ...now,
+              recalls: now.recalls.map((recall) => (recall.id === closed.id ? closed : recall)),
+            }));
+            say(words);
+          }}
+          onClose={() => {
+            setOpen(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export function QualityScreen() {
+  const { mayCall } = useAccess();
+  const mayRisk = mayCall("GET /api/stock/expiry-risk");
+  const [risk, retryRisk] = useLoad<Risk>(mayRisk ? qualityApi.expiryRisk : unread);
+  const [rates, retryRates] = useLoad(qualityApi.failures);
+  const [recalls, retryRecalls, setQuality] = useLoad<Quality>(qualityApi.recalls);
+  const all = [risk, rates, recalls];
+  // Drawn once all three have answered, so no figure or count moves what stands beneath it; kept from then on.
+  const [drawn, setDrawn] = useState(false);
+  if (!drawn && all.every((each) => each.state !== "loading") && all.some((each) => each.state === "loaded")) {
+    setDrawn(true);
+  }
+  if (!drawn) {
+    if (all.some((each) => each.state === "loading")) return <PanelLoading />;
+    return (
+      <PanelFailed
+        requestId={failedRequestId(rates)}
+        onRetry={() => {
+          retryRisk();
+          retryRates();
+          retryRecalls();
+        }}
+      />
+    );
+  }
+  return (
+    <QualityLoaded
+      reads={{
+        risk: { may: mayRisk, loaded: risk, retry: retryRisk },
+        rates: { may: true, loaded: rates, retry: retryRates },
+        recalls: { may: true, loaded: recalls, retry: retryRecalls },
+      }}
+      onQuality={setQuality}
+    />
   );
 }

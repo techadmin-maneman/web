@@ -241,9 +241,9 @@ jobs:
   # vitest.config.ts, with floors of their own for the vendor clients, the money modules and the release script.
   # It runs whatever changed: it covers src/ and the migrations, and a config
   # change can break it.
-  # The suite in four quarters on four runners, each keeping its coverage to merge: a quarter of the wait.
+  # The suite in five parts on five runners, each keeping its coverage to merge: a fifth of the wait.
   unit:
-    name: unit tests (${{ matrix.shard }} of 4)
+    name: unit tests (${{ matrix.shard }} of 5)
     needs: changes
     if: needs.changes.outputs.tests-passed != 'true'
     runs-on: ubuntu-latest
@@ -251,17 +251,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Unit and contract tests, this quarter, its coverage kept for the merge
+      - name: Unit and contract tests, this part, its coverage kept for the merge
         env:
           COVERAGE_SHARD: ${{ matrix.shard }}
-        run: npx vitest run --coverage --shard=${{ matrix.shard }}/4
-      - name: This quarter's results
+        run: npx vitest run --coverage --shard=${{ matrix.shard }}/5
+      - name: This part's results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-${{ matrix.shard }}
@@ -269,7 +269,7 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  # The name a later run looks for (scripts/lib/already-checked.ts): it passes only once every quarter has.
+  # The name a later run looks for (scripts/lib/already-checked.ts): it passes only once every part has.
   tests:
     name: tests (unit, contract, coverage)
     needs: [changes, unit]
@@ -281,21 +281,22 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Every quarter's results
+      - name: Every part's results
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: unit-*
           path: .vitest-reports/
           merge-multiple: true
       # mm-api's, the scripts' shared modules' and the front ends', each against its floors: one run of the tests.
-      - name: Coverage of lines and branches, from every quarter, against the floors
+      - name: Coverage of lines and branches, from every part, against the floors
         run: npx vitest --merge-reports --coverage
 
   # Migrations run before code, so the code now deployed runs on this branch's schema until the deploy, and
   # again after a rollback: its own Worker tests must pass on these migrations (docs/decisions/0006).
-  # In four quarters on four runners, as the branch's own unit tests are: on one it took longer than every other job.
+  # In three parts on three runners, each still shorter than a part of the unit or browser tests: GitHub runs about
+  # twenty jobs at once for one account, so a fourth would keep another pull request waiting.
   old-code-on-new-schema:
-    name: deployed code on these migrations (${{ matrix.shard }} of 4)
+    name: deployed code on these migrations (${{ matrix.shard }} of 3)
     needs: changes
     if: needs.changes.outputs.migrations == 'true' && needs.changes.outputs.suite-passed != 'true'
     runs-on: ubuntu-latest
@@ -303,7 +304,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -317,7 +318,7 @@ jobs:
       - name: The base branch's Worker tests, on this branch's migrations
         env:
           BASE: ${{ needs.changes.outputs.base }}
-          SHARD: ${{ matrix.shard }}/4
+          SHARD: ${{ matrix.shard }}/3
         run: node scripts/ci/old-code-on-new-schema.ts --base "$BASE" --shard "$SHARD"
 
   build:
@@ -348,9 +349,9 @@ jobs:
       - name: Production's pages open without an error
         run: node scripts/ci/production-pages.ts
 
-  # In four quarters on four runners, and Lighthouse on a fifth, where it has the machine to itself.
+  # In five parts on five runners, and Lighthouse on a sixth, where it has the machine to itself.
   browser:
-    name: browser tests (${{ matrix.part == 'lighthouse' && 'Lighthouse' || format('{0} of 4', matrix.part) }})
+    name: browser tests (${{ matrix.part == 'lighthouse' && 'Lighthouse' || format('{0} of 5', matrix.part) }})
     needs: changes
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.suite-passed != 'true'
     runs-on: ubuntu-24.04
@@ -363,7 +364,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, lighthouse]
+        part: [1, 2, 3, 4, 5, lighthouse]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -387,7 +388,7 @@ jobs:
           npm run build:tech -- --env local
       - name: Browser tests at 390 and 1440 px, the client and technician apps at 390 and the ops console at 1440, the technician app again on WebKit, against a local mm-api with stub providers
         if: matrix.part != 'lighthouse'
-        run: npm run test:e2e -- --shard=${{ matrix.part }}/4
+        run: npm run test:e2e -- --shard=${{ matrix.part }}/5
 
       # On a runner of its own: Lighthouse measures a page load, so nothing
       # else should be competing for the machine.

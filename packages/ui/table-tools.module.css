@@ -45,6 +45,19 @@
     margin-block: 0;
   }
 
+  /* Around the order's choice alone, the choice has the room, so none is kept while the heads that sort all show. */
+  .sortRoom:has(> .phoneBar) {
+    margin-block: 0;
+  }
+
+  .sortRoom > .bar.phoneBar {
+    display: flex;
+  }
+
+  .sortRoom > .phoneBar > .phoneOnly {
+    margin-block: var(--sp-12);
+  }
+
   .sortMark {
     display: none;
   }

@@ -7,6 +7,7 @@ import { auditStatementWhen, type AuditAction } from "../platform/audit.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { claimInBooks, type CLAIM_IN_BOOKS } from "../books/in-books.ts";
+import type { Place } from "../inventory/stock-places.ts";
 import type { Only } from "./purchase-orders.ts";
 
 export const CLAIM_REASONS = ["damaged", "qc_failed", "warranty"] as const;
@@ -129,11 +130,12 @@ type ClaimRow = {
 };
 
 /**
- * Every open claim, newest first, then the latest settled, of one supplier, or the one claim, where `only` names it;
- * `more` where settled ones are left out.
+ * Every open claim, newest first, then the latest settled, on orders delivered to a place within reach (null for every
+ * place), of one supplier, or the one claim, where `only` names it; `more` where settled ones are left out.
  */
 export async function supplierClaims(
   db: D1Database,
+  within: ReadonlySet<Place> | null,
   only: Only = {},
 ): Promise<{ readonly claims: readonly SupplierClaim[]; readonly more: boolean }> {
   const columns = `k.id, k.number, k.supplier_id, k.consumable_code, c.name, k.quantity, k.reason, o.number AS order_number,
@@ -143,22 +145,26 @@ export async function supplierClaims(
   const joins = `JOIN consumables c ON c.code = k.consumable_code JOIN receipt_lines l ON l.id = k.receipt_line_id
     JOIN receipts r ON r.id = l.receipt_id JOIN purchase_orders o ON o.id = r.po_id
     LEFT JOIN stock_units u ON u.id = k.unit_id`;
+  const delivered = (param: string) =>
+    `(${param} IS NULL OR COALESCE(o.delivery_place_id, 'central') IN (SELECT value FROM json_each(${param})))`;
+  const places = within === null ? null : JSON.stringify([...within]);
   const [open, settled] = await db.batch<ClaimRow>([
     db
       .prepare(
         `SELECT ${columns} FROM supplier_claims k INDEXED BY supplier_claims_open ${joins}
        WHERE k.state IN ('drafted', 'sent') AND (?1 IS NULL OR k.supplier_id = ?1) AND (?2 IS NULL OR k.id = ?2)
+         AND ${delivered("?3")}
        ORDER BY k.drafted_at DESC, k.rowid DESC`,
       )
-      .bind(only.supplierId ?? null, only.id ?? null),
+      .bind(only.supplierId ?? null, only.id ?? null, places),
     db
       .prepare(
         `SELECT ${columns} FROM supplier_claims k ${joins}
          WHERE k.state NOT IN ('drafted', 'sent') AND (?2 IS NULL OR k.supplier_id = ?2)
-           AND (?3 IS NULL OR k.id = ?3)
+           AND (?3 IS NULL OR k.id = ?3) AND ${delivered("?4")}
          ORDER BY k.drafted_at DESC, k.rowid DESC LIMIT ?1`,
       )
-      .bind(SETTLED_SHOWN + 1, only.supplierId ?? null, only.id ?? null),
+      .bind(SETTLED_SHOWN + 1, only.supplierId ?? null, only.id ?? null, places),
   ]);
   const latest = settled?.results ?? [];
   const claims = [...(open?.results ?? []), ...latest.slice(0, SETTLED_SHOWN)].map((row) => ({

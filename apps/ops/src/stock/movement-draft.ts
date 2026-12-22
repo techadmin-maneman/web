@@ -55,7 +55,17 @@ export const amountIn = (draft: Draft, item: Sku): number =>
   Number(draft.kind === "count" ? draft.counted : draft.quantity) * item.sku_size + Number(draft.loose);
 
 /** The place it leaves, or where it was counted. */
-const placeOf = (draft: Draft): string => (draft.kind === "transfer" ? draft.from : draft.place);
+const placeOf = (draft: Pick<Draft, "kind" | "from" | "place">): string =>
+  draft.kind === "transfer" ? draft.from : draft.place;
+
+/** The lots a transfer or a loss may name: those the place it leaves holds. */
+export function lotsFor(stock: Stock, draft: Pick<Draft, "kind" | "code" | "from" | "place">) {
+  if (draft.kind !== "transfer" && draft.kind !== "write_off") return [];
+  return holdingOf(stock, draft.code, placeOf(draft))?.lots ?? [];
+}
+
+/** The lot the movement names, if any. */
+export const lotOf = (stock: Stock, draft: Draft) => lotsFor(stock, draft).find((each) => each.id === draft.lotId);
 
 /** What the boxes start with for a lot: all that is left of it for a loss, nothing for any other movement. */
 function leftOf(stock: Stock, kind: Kind, lot: LotAt): Pick<Draft, "quantity" | "loose"> {
@@ -103,8 +113,8 @@ export function edited(stock: Stock, draft: Draft, change: { box: Box; value: st
 
 /** Why the amount cannot leave the lot chosen: more than is left of it there. Pieces scanned count themselves. */
 export function overLot(stock: Stock, draft: Draft): string | null {
-  if ((draft.kind !== "transfer" && draft.kind !== "write_off") || draft.units.length > 0) return null;
-  const lot = holdingOf(stock, draft.code, placeOf(draft))?.lots.find((each) => each.id === draft.lotId);
+  if (draft.units.length > 0) return null;
+  const lot = lotOf(stock, draft);
   if (lot === undefined) return null;
   const item = skuOf(stock, draft.code);
   return amountIn(draft, item) > lot.quantity ? copy.record.overLot(lot.lot_code, copy.held(lot.quantity, item)) : null;

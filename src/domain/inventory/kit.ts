@@ -240,7 +240,7 @@ interface HandedBack {
 
 /**
  * The pieces and expired stock handed back to the place the kit hangs from. Refused, naming `pieces`, where a label is
- * not of a piece the kit holds as returned.
+ * not of a piece the kit holds as returned, or `expired`, where expired stock moved as it was handed back.
  */
 export async function handBack(
   db: D1Database,
@@ -259,13 +259,21 @@ export async function handBack(
       .first<number>("held");
     if (held !== new Set(handed.pieces).size || held !== handed.pieces.length)
       return refusal("invalid_request", ["pieces"]);
-    await db.batch(piecesHandedIn(db, { kit, to, pieces: handed.pieces }, written));
   }
+  // The stock first: refused, it leaves the pieces in the kit, for the whole to be handed back again.
   if (handed.expired) {
     // Each lot by its own ID: the units that leave are the expired and recalled ones, not the soonest to expire.
     for (const lot of await expiredHeld(db, kit, indiaDate(written.now))) {
-      await sendStock(db, { code: lot.code, quantity: lot.quantity, lotId: lot.lotId, from: kit, to }, written);
+      const sent = await sendStock(
+        db,
+        { code: lot.code, quantity: lot.quantity, lotId: lot.lotId, from: kit, to },
+        written,
+      );
+      if (!sent.ok) return refusal("invalid_request", ["expired"]);
     }
+  }
+  if (handed.pieces.length > 0) {
+    await db.batch(piecesHandedIn(db, { kit, to, pieces: handed.pieces }, written));
   }
   return { ok: true };
 }

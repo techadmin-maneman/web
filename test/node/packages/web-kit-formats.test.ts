@@ -34,7 +34,9 @@ import {
   skusFor,
 } from "../../../packages/web-kit/figures.ts";
 import {
+  amountsWhole,
   areaWhole,
+  codeWhole,
   dotsKept,
   dotted,
   dottedWhole,
@@ -79,6 +81,13 @@ describe("web-kit figures", () => {
     ]);
     expect([-20, -250, -270].map((amount) => inSkus(amount, BOTTLE))).toEqual(["-20 ml", "-1 bottle", "-270 ml"]);
     expect([1, 12].map((amount) => inSkus(amount, STRIP))).toEqual(["1 strip", "12 strips"]);
+  });
+
+  it("keeps an amount in two units on one line, its plus with both, and no other plus", () => {
+    expect(amountsWhole("3 bottles + 60 ml · Reorder at 5 bottles")).toBe(
+      "3\u00a0bottles\u00a0+\u00a060\u00a0ml · Reorder at 5\u00a0bottles",
+    );
+    expect(amountsWhole("Loss + fit")).toBe("Loss + fit");
   });
 
   it("takes as many SKUs as cover an amount", () => {
@@ -405,6 +414,11 @@ describe("a line's values kept whole", () => {
     );
     expect(messageWhole("11:30 am–12 noon")).toBe(`11:30${NB}am–\u206012${NB}noon`);
     expect(messageWhole("No figure after it – as here")).toBe("No figure after it – as here");
+  });
+
+  it("keeps a code whole at its hyphens", () => {
+    expect(codeWhole("MM-ESS-0000001-B")).toBe("MM-\u2060ESS-\u20600000001-\u2060B");
+    expect(codeWhole("SOON")).toBe("SOON");
   });
 
   it("keeps a form's line whole in WhatsApp, its last word never alone, in English and in Hindi", () => {

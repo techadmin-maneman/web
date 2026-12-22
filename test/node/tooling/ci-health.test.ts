@@ -132,7 +132,7 @@ describe("the report on CI's health", () => {
         aJob("build", "success", 0, 2),
         aJob("unit tests (1 of 2)", "success", 0, 4),
         aJob("unit tests (2 of 2)", "success", 0, 8),
-        aJob("deployed code (${{ matrix.shard }} of 4)", "skipped"),
+        aJob("deployed code (${{ matrix.shard }} of 3)", "skipped"),
       ],
     });
     expect(row("unit tests (part)")).toEqual(["2", "0", "0", "4.0", "8.0"]);

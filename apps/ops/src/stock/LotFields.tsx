@@ -1,24 +1,14 @@
 // The lot a movement names (docs/decisions/0157-lots-and-expiry.md): a delivery's supplier lot and the day it expires,
 // both optional, the stock code's shelf life standing in for an expiry not given; a count's, for what it found more of
-// than was held, as at an opening count (0160); and the lot a loss was, as one that expired, or by default the lots
-// that expire soonest.
+// than was held, as at an opening count (0160); and the lot a transfer or a loss is of, as one that expired, or by
+// default the lots that expire soonest.
 
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import form from "@maneman/ui/forms.module.css";
-import { holdingOf } from "./holdings.ts";
-
-/** What the fields read and write of the movement being recorded. */
-interface LotDraft {
-  readonly kind: string;
-  readonly code: string;
-  readonly place: string;
-  readonly lotCode: string;
-  readonly expiresOn: string;
-  readonly lotId: string;
-}
+import { lotsFor, type Draft } from "./movement-draft.ts";
 
 export function LotFields({
   stock,
@@ -27,7 +17,7 @@ export function LotFields({
   refused,
 }: {
   stock: Stock;
-  draft: LotDraft;
+  draft: Draft;
   onEdit: (field: "lotCode" | "expiresOn" | "lotId") => (value: string) => void;
   /** Words for a box the API refused, by the name it refused it by. */
   refused: (box: string) => string | null;
@@ -62,8 +52,8 @@ export function LotFields({
       </div>
     );
   }
-  const lots = holdingOf(stock, draft.code, draft.place)?.lots ?? [];
-  if (draft.kind !== "write_off" || lots.length === 0) return null;
+  const lots = lotsFor(stock, draft);
+  if (lots.length === 0) return null;
   return (
     <div className={form.fields}>
       <Field label={copy.record.lostLot} className={form.wide} error={refused("lot_id")}>

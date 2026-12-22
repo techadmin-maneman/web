@@ -3,7 +3,7 @@
 // and the total's name says so, unless it is all there is to add up
 // (docs/decisions/0392-rows-deleted-together-totals-and-periods.md).
 
-import { inCurrency } from "@maneman/web-kit/money";
+import { inCurrencyWhole } from "@maneman/web-kit/money";
 
 /** An amount in its currency's smallest unit. */
 interface Amount {
@@ -17,7 +17,7 @@ export function inEachCurrency(amounts: readonly Amount[]): string {
   for (const { amount, currency } of amounts) sums.set(currency, (sums.get(currency) ?? 0) + amount);
   return [...sums]
     .sort(([a], [b]) => Number(b === "INR") - Number(a === "INR") || a.localeCompare(b))
-    .map(([currency, sum]) => inCurrency(sum, currency).replaceAll(" ", "\u00a0"))
+    .map(([currency, sum]) => inCurrencyWhole(sum, currency))
     .join(" + ");
 }
 

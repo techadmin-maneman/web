@@ -23,7 +23,12 @@ export interface PlanLine {
   readonly city: string | null;
   readonly from: string | null;
   readonly to: string | null;
+  /** Whether it goes to a technician's kit, which `to` names by its technician. */
+  readonly toKit: boolean;
   readonly supplier: string | null;
+  /** An order's price for one SKU as its supplier lists it, before GST, in their currency; null where none is listed. */
+  readonly unitPrice: number | null;
+  readonly currency: string | null;
   /** In SKUs, as is the quantity approved. */
   readonly proposed: number;
   readonly quantity: number | null;
@@ -47,7 +52,10 @@ type LineRow = {
   city: string | null;
   from_name: string | null;
   to_name: string | null;
+  to_kind: string | null;
   supplier: string | null;
+  unit_price: number | null;
+  currency: string | null;
   proposed: number;
   quantity: number | null;
   usable: number;
@@ -67,13 +75,15 @@ export async function planLines(db: D1Database, now: Date): Promise<PlanLine[]> 
     .prepare(
       `SELECT l.id, l.kind, l.consumable_code, c.name, c.unit, COALESCE(c.sku, c.unit) AS sku, c.sku_size, l.city,
          COALESCE(f.name, ft.name) AS from_name,
-         COALESCE(t.name, tt.name) AS to_name, s.name AS supplier,
+         COALESCE(t.name, tt.name) AS to_name, t.kind AS to_kind, s.name AS supplier, s.currency, i.unit_price,
          l.proposed, l.quantity, l.usable, l.need, l.safety, l.state, l.reject_reason, o.number AS po_number
        FROM plan_lines l JOIN consumables c ON c.code = l.consumable_code
        LEFT JOIN stock_places f ON f.id = l.from_place LEFT JOIN stock_places t ON t.id = l.to_place
        -- A kit is named by its technician (./stock-places.ts in inventory).
        LEFT JOIN technicians ft ON ft.id = f.technician_id LEFT JOIN technicians tt ON tt.id = t.technician_id
-       LEFT JOIN suppliers s ON s.id = l.supplier_id LEFT JOIN purchase_orders o ON o.id = l.po_id
+       LEFT JOIN suppliers s ON s.id = l.supplier_id
+       LEFT JOIN supplier_items i ON i.supplier_id = l.supplier_id AND i.consumable_code = l.consumable_code
+       LEFT JOIN purchase_orders o ON o.id = l.po_id
        WHERE l.state = 'proposed' OR l.decided_at >= ?1
        ORDER BY l.kind DESC, c.name COLLATE NOCASE, l.city`,
     )
@@ -90,7 +100,10 @@ export async function planLines(db: D1Database, now: Date): Promise<PlanLine[]> 
     city: row.city,
     from: row.from_name,
     to: row.to_name,
+    toKit: row.to_kind === "kit",
     supplier: row.supplier,
+    unitPrice: row.unit_price,
+    currency: row.currency,
     proposed: Math.ceil(row.proposed / row.sku_size),
     quantity: row.quantity === null ? null : Math.ceil(row.quantity / row.sku_size),
     usable: row.usable,
