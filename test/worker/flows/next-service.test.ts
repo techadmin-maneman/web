@@ -5,6 +5,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
 import { countRowsRead, markDatabase } from "../basics.ts";
@@ -45,6 +46,15 @@ describe("the reminder of the next service", () => {
     expect(await runs()).toEqual([{ subject_id: "v1", step: "past_due", outcome: null }]);
     expect(await remind(evening(14))).toEqual([]);
     expect(await runs()).toEqual([{ subject_id: "v1", step: null, outcome: "care_task" }]);
+  });
+
+  it("is one entry in the client's data, though its run then finds the reminder of a day past already gone", async () => {
+    await served("v1");
+    await remind(evening());
+    await remind(evening(14));
+    expect(await results()).toHaveLength(2);
+    const { flow_steps } = await readPersonData(env.DB, env.BACKUPS, PERSON);
+    expect(flow_steps).toMatchObject([{ name: "Next service", message: "next_service_reminder" }]);
   });
 
   it("ends as done where the next was booked before then", async () => {

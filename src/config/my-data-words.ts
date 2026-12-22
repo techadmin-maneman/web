@@ -16,13 +16,13 @@ export const PURPOSE_WORDS = {
 /** How a run of our reminders or follow-ups ended. */
 export const RUN_ENDS = {
   done: "Finished",
-  nothing_sent: "Finished, with nothing more to send",
+  nothing_sent: "Finished",
   care_task: "Passed to Mane Man Care",
   left: "Stopped",
   superseded: "Replaced by a newer one",
 } satisfies Readonly<Record<string, string>>;
 
-/** What became of a step of one: its message's state, or the step's own where it sent none. */
+/** What became of a message, or of a step of one of them that sent none. */
 export const STEP_RESULTS = {
   waiting: "On its way",
   queued: "On its way",

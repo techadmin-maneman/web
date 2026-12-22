@@ -66,9 +66,12 @@ describe("a client halfway through a flow", () => {
       await env.DB.prepare("UPDATE outbound_messages SET state = ?1 WHERE kind = 'first_check_in'").bind(state).run();
       expect(await steps()).toMatchObject([{ ...step, result: state }]);
     }
+    // Written without their consent, and gone after all once they gave it.
+    await env.DB.prepare("UPDATE flow_steps_done SET result = 'not_sent'").run();
+    expect(await steps()).toMatchObject([{ ...step, result: "sent" }]);
     // One found already there, sent by the release before, is told of by the messages alone.
     await env.DB.prepare("UPDATE flow_steps_done SET made_id = NULL").run();
-    expect(await steps()).toMatchObject([{ message: null, result: null }]);
+    expect(await steps()).toEqual([]);
   });
 
   it("has nothing more once erased, and no run is kept of them or started again", async () => {

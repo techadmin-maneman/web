@@ -311,7 +311,7 @@ export const MY_DATA = {
       fields: {
         kind: words("Message"),
         text: text("What it said"),
-        state: words("Status"),
+        state: named("Status", STEP_RESULTS),
         created_at: time("Written"),
         sent_at: time("Sent"),
         delivered_at: time("Delivered"),

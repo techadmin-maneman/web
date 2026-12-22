@@ -179,7 +179,7 @@ describe("the readable copy of a client's data", () => {
     const said = (label: string) => [...page.matchAll(new RegExp(`${label}\\n ([^\\n]*?) (?=\\n|About|When|$)`, "g"))];
     expect(said("How it ended").map(([, words]) => words)).toEqual([
       "Finished",
-      "Finished, with nothing more to send",
+      "Finished",
       "Passed to Mane Man Care",
       "Stopped",
       "Replaced by a newer one",
@@ -193,6 +193,16 @@ describe("the readable copy of a client's data", () => {
     ]);
     expect(page).toContain("Message\n First check in");
     expect(page).not.toContain("What it did");
+  });
+
+  it("says what became of a message in the same words among the messages as beside its reminder", () => {
+    const states = ["queued", "sent", "skipped", "failed"];
+    const messages = states.map((state) => ({ kind: "first_check_in", state }));
+    const steps = states.map((result) => ({ name: "After a fit", kind: "message", message: "first_check_in", result }));
+    const said = (held: Record<string, unknown>) =>
+      [...read(myDataPage(held, EXPORTED)).matchAll(/Status\n (.*?) (?=Message|About|\n)/g)].map(([, words]) => words);
+    expect(said({ messages })).toEqual(["On its way", "Sent", "Not sent", "Not delivered"]);
+    expect(said({ messages })).toEqual(said({ flow_steps: steps }));
   });
 
   it("leaves an empty field out, and says when a part holds nothing", () => {
