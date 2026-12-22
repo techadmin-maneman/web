@@ -1,4 +1,13 @@
-/* A supplier's items (./SupplierItems.tsx). */
+/* The Suppliers list (./Suppliers.tsx) and a supplier's items (./SupplierItems.tsx). */
+
+/* A figure with a badge before it, on one line at the cell's end: four items, two with no price. */
+.withBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+  white-space: nowrap;
+}
 
 /* The picker's SKU column, as wide as its words need. */
 .sku {

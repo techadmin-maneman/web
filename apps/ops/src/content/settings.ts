@@ -715,14 +715,18 @@ export const settings = {
     columns: {
       supplier: "Supplier",
       country: "Country and currency",
+      items: "Items",
+      openOrders: "Open orders",
       terms: "Terms",
-      warranty: "Warranty",
-      onTime: "On time, in full",
     },
+    /** Beside how many items a supplier lists, and how many of its orders are open: those that need something. */
+    noPrice: (count: number) => keptWhole(`${String(count)} no price`),
+    late: (count: number) => keptWhole(`${String(count)} late`),
+    itemsMeta: (count: number) => keptWhole(`${String(count)} ${count === 1 ? "item" : "items"}`),
+    openMeta: (count: number) => keptWhole(`${String(count)} open`),
     /** "India, INR" */
     countryCurrency: (country: string, currency: string) => keptWhole(`${country}, ${currency}`),
-    /** The share of a supplier's orders over the scorecard's window that came on time and whole: "92%". */
-    onTime: (percent: number) => keptWhole(`${String(percent)}%`),
+    /** The share of a supplier's orders over the scorecard's window that came on time and whole. */
     onTimeMeta: (percent: number) => keptWhole(`${String(percent)}% on time, in full`),
     find: "Find a supplier",
     /** Those no longer bought from, folded in a panel beneath those who are. */

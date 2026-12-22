@@ -4,7 +4,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, changedBy, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
+import { BOOK as PURCHASING, ORDER } from "./purchasing-fixtures.ts";
+import { expectTableFits } from "./table-fits.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
@@ -53,7 +55,7 @@ const BOOK = {
 async function open(page: Page, extra: Answers = {}): Promise<void> {
   await answer(page, { "GET /api/suppliers": json(BOOK), ...extra });
   await page.goto("/suppliers");
-  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: copy.title, exact: true })).toBeVisible();
 }
 
 const posted = (page: Page, path: string) =>
@@ -90,7 +92,6 @@ test("lists each supplier with its terms, and adds one", async ({ page }) => {
   const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Lumina Hair Co" }) });
   await expect(row).toContainText(copy.countryCurrency("China", "USD"));
   await expect(row).toContainText(copy.terms(30));
-  await expect(row).toContainText(copy.warranty(90));
 
   await page.getByRole("button", { name: copy.form.addTitle }).click();
   const form = page.getByRole("dialog", { name: copy.form.addTitle });
@@ -246,10 +247,10 @@ test("goes back to the list while Add items sends, the write landing and nothing
   await picker.getByRole("button", { name: copy.item.addCount(1) }).click();
   await sent;
   await page.goBack();
-  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: copy.title, exact: true })).toBeVisible();
   land();
   await page.waitForResponse((response) => response.url().endsWith("/items/add"));
-  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: copy.title, exact: true })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: copy.item.added(1) })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -398,27 +399,98 @@ test("keeps a supplier that lists nothing chosen in New order, and says so", asy
   await expect(draft.getByText(purchasing.draft.noItems)).toBeVisible();
 });
 
-// The redesign's on-time column, from the scorecard (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
-test("says what share of each supplier's orders came on time and whole", async ({ page }) => {
-  const scores = {
-    suppliers: [
-      {
-        supplier_id: LUMINA_ID,
-        name: "Lumina Hair Co",
-        currency: "USD",
-        orders: 2,
-        on_time_in_full_percent: 50,
-        lead_days: 12,
-        promised_days: 10,
-        failed_check_percent: 0,
-        damaged_percent: 0,
-        claims_settled: 0,
-        claims_accepted: 0,
-        credited: 0,
-      },
-    ],
-  } satisfies OpsReply<"/api/supplier-scorecard">;
-  await open(page, { "GET /api/supplier-scorecard": json(scores) });
-  await expect(page.getByRole("columnheader", { name: copy.columns.onTime })).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: "Lumina Hair Co" })).toContainText(copy.onTime(50));
+const SCORE = {
+  supplier_id: LUMINA_ID,
+  name: "Lumina Hair Co",
+  currency: "USD",
+  orders: 2,
+  on_time_in_full_percent: 50,
+  lead_days: 12,
+  promised_days: 10,
+  failed_check_percent: 0,
+  damaged_percent: 4,
+  claims_settled: 3,
+  claims_accepted: 1,
+  credited: 0,
+};
+
+/** Suppliers to compare: one with an item with no price and a late order, one with neither, and one retired. */
+const COMPARED = {
+  ...BOOK,
+  suppliers: [
+    { ...LUMINA, items: LUMINA.items.map((item) => ({ ...item, unit_price: null })) },
+    { ...LUMINA, id: KESH_ID, name: "Kesh Supplies", country: "IN", currency: "INR", payment_terms_days: 0 },
+    {
+      ...LUMINA,
+      id: "e2e00000-0000-4000-8000-0000000000c3",
+      name: "Old Mill Traders",
+      retired_at: "2026-01-05T06:00:00Z",
+      items: [],
+    },
+  ],
+} satisfies OpsReply<"/api/suppliers">;
+
+/** Lumina's orders: one late, one not sent whose day has passed as well, and one received. */
+const ITS_ORDERS = {
+  ...PURCHASING,
+  orders: (["sent", "drafted", "received"] as const).map((state, at) => ({
+    ...ORDER,
+    id: `e2e00000-0000-4000-8000-0000000000d${String(at)}`,
+    supplier_id: LUMINA_ID,
+    state,
+    expected_on: "2020-01-06",
+  })),
+} satisfies OpsReply<"/api/purchase-orders">;
+
+const comparing = {
+  "GET /api/suppliers": json(COMPARED),
+  "GET /api/purchase-orders": json(ITS_ORDERS),
+  "GET /api/supplier-scorecard": json({ suppliers: [SCORE] }),
+} satisfies Answers;
+
+test("compares suppliers by what each has open, how it delivered, and what needs something", async ({ page }) => {
+  await open(page, comparing);
+  const words = purchasing.scorecard;
+  const row = page.getByRole("row").filter({ hasText: "Lumina Hair Co" });
+  await expect(row.getByRole("cell")).toHaveText([
+    `${copy.noPrice(1)}1`,
+    `${copy.late(1)}2`,
+    words.percent(50),
+    words.days(12, 10),
+    new RegExp(`^${words.percent(0)}`),
+    words.percent(4),
+    words.claims(1, 3),
+    copy.terms(30),
+  ]);
+  await expectTableFits(page, page.getByRole("table"), { to: 1180 });
+  // Narrowed by where they are; those retired sort alone, with no search of their own.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByLabel(copy.columns.country).selectOption(copy.countryCurrency("India", "INR"));
+  await expect(row).toHaveCount(0);
+  await page.getByRole("heading", { name: copy.retiredTitle }).click();
+  await expect(page.getByRole("link", { name: "Old Mill Traders" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: tables.search })).toHaveCount(1);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says on a phone's row what a supplier needs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, comparing);
+  const row = page.getByRole("link", { name: /Lumina Hair Co/ });
+  await expect(row).toContainText(`${copy.itemsMeta(1)}, ${copy.noPrice(1)}`);
+  await expect(row).toContainText(`${copy.openMeta(2)}, ${copy.late(1)}`);
+  await expect(row).toContainText(copy.onTimeMeta(50));
+});
+
+test("leaves out the figures that did not come", async ({ page }) => {
+  await open(page, {
+    ...comparing,
+    "GET /api/purchase-orders": fails(503, "unavailable"),
+    "GET /api/supplier-scorecard": fails(503, "unavailable"),
+  });
+  await expect(page.getByRole("columnheader")).toHaveText([
+    copy.columns.supplier,
+    copy.columns.items,
+    copy.columns.terms,
+  ]);
 });
