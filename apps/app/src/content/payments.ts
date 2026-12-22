@@ -113,6 +113,8 @@ export const payments = {
   },
   /** How long a refund takes, beside "Refund processing", never broken across two lines. */
   speed: { normal: REFUND_TAKES.replaceAll(" ", "\u00a0") } as Readonly<Record<string, string>>,
+  /** A failed refund made again since, which its new entry follows. */
+  refundMadeAgain: "Refund sent again",
   // A refund still processing after Razorpay's working days, which the client should hear about.
   lateRefund: "Refund processing · taking longer than it should",
   /** A refund on its payment's page, while the payment itself stays "Paid". */

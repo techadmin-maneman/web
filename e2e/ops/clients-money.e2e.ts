@@ -201,6 +201,7 @@ function severalPayments() {
     booking: null,
     custom_order: false,
     status: "processed" as const,
+    made_again: false,
     destination: null,
     speed: null,
   };

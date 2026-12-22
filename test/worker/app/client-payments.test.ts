@@ -58,12 +58,19 @@ beforeEach(async () => {
   cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: P1, deviceLabel: null, now: NOW })}`;
 });
 
-async function refund(id: string, paymentId: string, status: "created" | "processed" | "failed", createdAt: string) {
+/** A refund made at one moment, and heard of last at another: when it failed, for one that did. */
+async function refund(
+  id: string,
+  paymentId: string,
+  status: "created" | "processed" | "failed",
+  createdAt: string,
+  updatedAt = createdAt,
+) {
   await env.DB.prepare(
     `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, updated_at)
-     VALUES (?1, ?2, ?3, 200000, ?4, 'normal', ?5, ?5)`,
+     VALUES (?1, ?2, ?3, 200000, ?4, 'normal', ?5, ?6)`,
   )
-    .bind(id, paymentId, `rfnd_${id}`, status, createdAt)
+    .bind(id, paymentId, `rfnd_${id}`, status, createdAt, updatedAt)
     .run();
 }
 
@@ -179,6 +186,45 @@ describe("GET /api/payments", () => {
     expect(await openOnPage()).toMatchObject([{ id: again, status: "created" }]);
     await env.DB.prepare("UPDATE refunds SET status = 'processed' WHERE id = ?1").bind(again).run();
     expect(await openOnPage()).toEqual([]);
+  });
+
+  it("keeps on a payment's page a part refund that failed after another part was asked for", async () => {
+    await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
+    const other = "55555555-5555-4555-8555-555555555556";
+    await refund(REFUND, PAY_OLD, "failed", "2026-09-10T06:00:00.000Z", "2026-09-10T08:00:00.000Z");
+    await refund(other, PAY_OLD, "created", "2026-09-10T06:05:00.000Z");
+    expect(await (await get(`/api/payments/${PAY_OLD}`)).json()).toMatchObject({
+      open_refunds: [
+        { id: REFUND, status: "failed" },
+        { id: other, status: "created" },
+      ],
+    });
+    expect(await (await get(`/api/payments/${REFUND}`)).json()).toMatchObject({ status: "failed", made_again: false });
+  });
+
+  it("leaves nothing delayed on a payment all given back, however late its failed refund was heard of", async () => {
+    await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
+    await refund(REFUND, PAY_OLD, "failed", "2026-09-10T06:00:00.000Z", "2026-09-12T06:00:00.000Z");
+    await refund("55555555-5555-4555-8555-555555555556", PAY_OLD, "processed", "2026-09-11T06:00:00.000Z");
+    await env.DB.prepare("UPDATE payments SET status = 'refunded' WHERE id = ?1").bind(PAY_OLD).run();
+    expect(await (await get(`/api/payments/${PAY_OLD}`)).json()).toMatchObject({ open_refunds: [] });
+  });
+
+  it("says in the list and on its own page that a failed refund was made again, and of no other refund", async () => {
+    await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
+    const again = "55555555-5555-4555-8555-555555555556";
+    await refund(REFUND, PAY_OLD, "failed", "2026-09-10T06:00:00.000Z");
+    const listed = async () =>
+      (await (await get("/api/payments")).json<{ entries: { id: string; made_again?: boolean }[] }>()).entries.flatMap(
+        ({ id, made_again: made }) => (made === undefined ? [] : [[id, made]]),
+      );
+    expect(await listed()).toEqual([[REFUND, false]]);
+    await refund(again, PAY_OLD, "created", "2026-09-11T06:00:00.000Z");
+    expect(await listed()).toEqual([
+      [again, false],
+      [REFUND, true],
+    ]);
+    expect(await (await get(`/api/payments/${REFUND}`)).json()).toMatchObject({ status: "failed", made_again: true });
   });
 
   it("does not show another client's payment or refund", async () => {

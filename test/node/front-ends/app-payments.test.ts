@@ -57,6 +57,7 @@ const refund = (overrides: Record<string, unknown>) =>
     status: "processed",
     destination: "upi",
     speed: "normal",
+    made_again: false,
     visit: { id: "v", date: "2030-09-19", type: "first_fit" },
     booking: null,
     ...overrides,
@@ -87,6 +88,14 @@ describe("a refund in the list", () => {
       "bank account",
       null,
     ]);
+  });
+
+  it("is delayed when the bank turned it down, until it is sent again as a refund of its own", () => {
+    const failed = refund({ status: "failed" });
+    expect([entryStatus(failed), entryTone(failed)]).toEqual(["Refund delayed: we’re on it", "error"]);
+    const again = refund({ status: "failed", made_again: true });
+    expect([entryStatus(again), entryStatus(again, true)]).toEqual(["Refund sent again", "Refund sent again"]);
+    expect(entryTone(again)).toBe("neutral");
   });
 
   it("is named in a WhatsApp asking for its voucher by what it gave back", () => {

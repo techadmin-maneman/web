@@ -307,6 +307,32 @@ describe("Razorpay's webhook: a refund that fails, and an order paid twice", () 
     expect(await toRefund()).toEqual([]);
   });
 
+  it("keeps a part that failed to refund while another part, asked for before it failed, is on its way", async () => {
+    await person("+919810000001");
+    await deliver(paymentEvent("payment.captured"), "evt_1");
+    await deliver(refundEvent("refund.created", 500000), "evt_2");
+    await deliver(refundEvent("refund.created", 200000, "rfnd_2"), "evt_3");
+    const at = (id: string, created: string) =>
+      env.DB.prepare("UPDATE refunds SET created_at = ?2 WHERE razorpay_refund_id = ?1").bind(id, created).run();
+    await at("rfnd_1", "2026-08-01T04:30:00.000Z");
+    await at("rfnd_2", "2026-08-01T04:35:00.000Z");
+    await deliver(refundEvent("refund.failed", 500000), "evt_4");
+    expect(await toRefund()).toEqual(["refund_failed 500000 pay_1"]);
+  });
+
+  it("keeps when a refund failed, whatever is heard of it after", async () => {
+    await deliver(paymentEvent("payment.captured"), "evt_1");
+    await deliver(refundEvent("refund.failed", 500000), "evt_2");
+    const failedAt = "2026-08-01T06:30:00.000Z";
+    const lastHeard = () => env.DB.prepare("SELECT updated_at FROM refunds").first<string>("updated_at");
+    await env.DB.prepare("UPDATE refunds SET updated_at = ?1").bind(failedAt).run();
+    await deliver(refundEvent("refund.created", 500000), "evt_3");
+    await deliver(refundEvent("refund.failed", 500000), "evt_4");
+    expect(await lastHeard()).toBe(failedAt);
+    await deliver(refundEvent("refund.processed", 500000), "evt_5");
+    expect(await lastHeard()).not.toBe(failedAt);
+  });
+
   it("keeps a processed refund processed when a failure for it arrives late", async () => {
     await deliver(paymentEvent("payment.captured"), "evt_1");
     await deliver(refundEvent("refund.processed", 3540000), "evt_2");

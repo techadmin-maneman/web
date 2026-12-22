@@ -131,11 +131,16 @@ export const REFUND_OWED_LET_GO = `SELECT 'payment_to_refund' AS "group", p.id A
     JOIN people pe ON pe.id = h.person_id
    WHERE p.status = 'captured' AND p.appointment_id IS NULL AND h.state = 'released' AND h.refunded_at IS NULL`;
 
-/** That nothing of the refund `r`'s payment was given back or asked for since: a refund made again is a new row. */
-export const notMadeAgainSql = (r: string): string =>
-  `NOT EXISTS (SELECT 1 FROM refunds later
+/**
+ * That the failed refund `r` was made again, which is a new row: one of its payment asked for since it failed, or the
+ * payment all given back. Another part asked for before it failed is not it, so its `updated_at` stays when it failed
+ * (recordRefund, ./payments.ts).
+ */
+export const madeAgainSql = (r: string): string =>
+  `(EXISTS (SELECT 1 FROM refunds later
         WHERE later.payment_id = ${r}.payment_id AND ${statusIn("later.status", REFUND_NOT_FAILED)}
-          AND later.created_at > ${r}.created_at)`;
+          AND later.created_at > ${r}.updated_at)
+      OR EXISTS (SELECT 1 FROM payments back WHERE back.id = ${r}.payment_id AND back.status = 'refunded'))`;
 
 /** And a refund Razorpay failed, with nothing made since. */
 const REFUND_OWED_FAILED = `SELECT 'payment_to_refund' AS "group", p.id AS id, pe.id AS person_id, pe.name AS person_name,
@@ -145,8 +150,7 @@ const REFUND_OWED_FAILED = `SELECT 'payment_to_refund' AS "group", p.id AS id, p
          NULL AS due_by, '' AS episode
     FROM refunds r JOIN payments p ON p.id = r.payment_id
     JOIN people pe ON pe.id = p.person_id
-   WHERE r.status = 'failed' AND p.status <> 'refunded'
-     AND ${notMadeAgainSql("r")}`;
+   WHERE r.status = 'failed' AND NOT ${madeAgainSql("r")}`;
 
 /**
  * And a one visit's fit paid for in the app before it started, then booked for another day instead

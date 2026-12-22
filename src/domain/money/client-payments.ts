@@ -11,7 +11,7 @@ import { undiscounted } from "../../policy/discount-codes.ts";
 import { paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import { customOrderGst } from "./custom-order-gst.ts";
 import { customOrderInvoice } from "./custom-order-invoice.ts";
-import { notMadeAgainSql } from "./payment-refunds.ts";
+import { madeAgainSql } from "./payment-refunds.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
 type CreditEvent = (typeof CREDIT_EVENTS)[number];
@@ -64,6 +64,7 @@ interface RefundRow extends VisitColumns, RateColumns, HeldColumns {
   created_at: string;
   amount: number;
   status: "created" | "processed" | "failed";
+  made_again: 0 | 1;
   speed: string | null;
   method: string | null;
 }
@@ -87,6 +88,7 @@ const PAYMENT_QUERY = `SELECT p.id, p.reference, p.created_at, p.amount, p.amoun
   WHERE p.person_id = ?1 AND p.status != 'failed'`;
 
 const REFUND_QUERY = `SELECT r.id, r.payment_id, r.created_at, r.amount, r.status, r.speed, p.method, p.gst_percent,
+    r.status = 'failed' AND ${madeAgainSql("r")} AS made_again,
     p.kind, p.razorpay_payment_id, a.id AS appointment_id, a.window_start, a.type, ${HELD_COLUMNS}
   FROM refunds r JOIN payments p ON p.id = r.payment_id ${VISIT_JOIN}
   WHERE p.person_id = ?1`;
@@ -227,6 +229,7 @@ const refundOf = (row: RefundRow, orderGst: OrderGst) => ({
   payment_id: row.payment_id,
   ...moneyOf(row, orderGst),
   status: row.status,
+  made_again: row.made_again === 1,
   destination: row.method,
   speed: row.speed,
 });
@@ -239,7 +242,7 @@ async function openRefundsOf(db: D1Database, paymentId: string) {
   const { results } = await db
     .prepare(
       `SELECT r.id, r.created_at, r.amount, r.status, r.speed FROM refunds r
-       WHERE r.payment_id = ?1 AND (r.status = 'created' OR (r.status = 'failed' AND ${notMadeAgainSql("r")}))
+       WHERE r.payment_id = ?1 AND (r.status = 'created' OR (r.status = 'failed' AND NOT ${madeAgainSql("r")}))
        ORDER BY r.created_at, r.id`,
     )
     .bind(paymentId)

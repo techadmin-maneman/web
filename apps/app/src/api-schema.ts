@@ -8730,6 +8730,8 @@ export interface components {
             custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
+            /** @description A failed refund made again since, as another entry; false for any other refund. */
+            made_again: boolean;
             /** @description Where the money goes back to: the payment's method. */
             destination: string | null;
             /** @description normal (5 to 7 working days) or instant. */
@@ -8924,6 +8926,8 @@ export interface components {
             custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
+            /** @description A failed refund made again since, as another entry; false for any other refund. */
+            made_again: boolean;
             /** @description Where the money goes back to: the payment's method. */
             destination: string | null;
             /** @description normal (5 to 7 working days) or instant. */

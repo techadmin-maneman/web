@@ -53242,6 +53242,10 @@ Request body:
         "failed"
       ]
     },
+    "made_again": {
+      "type": "boolean",
+      "description": "A failed refund made again since, as another entry; false for any other refund."
+    },
     "destination": {
       "anyOf": [
         {
@@ -53277,6 +53281,7 @@ Request body:
     "booking",
     "custom_order",
     "status",
+    "made_again",
     "destination",
     "speed"
   ],

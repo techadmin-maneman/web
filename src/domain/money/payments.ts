@@ -309,8 +309,9 @@ function refundStateOf(status: string): "processed" | "failed" | "created" {
 }
 
 /**
- * Writes a refund event, then the payment's refunded total and state from its processed refunds. False, with nothing
- * written, for a refund of a payment we have not heard of.
+ * Writes a refund event, then the payment's refunded total and state from its processed refunds. A failed refund keeps
+ * when it failed, whatever else is heard of it. False, with nothing written, for a refund of a payment we have not
+ * heard of.
  */
 export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: Date): Promise<boolean> {
   const at = now.toISOString();
@@ -331,7 +332,8 @@ export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: 
                          ELSE excluded.status END,
            speed = COALESCE(excluded.speed, refunds.speed),
            processed_at = COALESCE(refunds.processed_at, excluded.processed_at),
-           updated_at = excluded.updated_at`,
+           updated_at = CASE WHEN refunds.status = 'failed' AND excluded.status <> 'processed' THEN refunds.updated_at
+                             ELSE excluded.updated_at END`,
       )
       .bind(
         crypto.randomUUID(),

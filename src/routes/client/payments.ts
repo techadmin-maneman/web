@@ -127,6 +127,9 @@ const RefundEntrySchema = z
     payment_id: z.uuid(),
     ...money,
     status: z.enum(["created", "processed", "failed"]),
+    made_again: z.boolean().openapi({
+      description: "A failed refund made again since, as another entry; false for any other refund.",
+    }),
     destination: z
       .union([z.string(), z.null()])
       .openapi({ description: "Where the money goes back to: the payment's method." }),
