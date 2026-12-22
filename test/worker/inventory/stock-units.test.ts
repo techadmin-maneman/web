@@ -211,12 +211,15 @@ describe("pieces held before labels", () => {
     await job.opsPost("/api/stock/counts", { consumable_code: code, place_id: "central", counted: 5 });
     await deliver(1, {}, second);
     await job.opsPost("/api/stock/counts", { consumable_code: second, place_id: IMRAN, counted: 4 });
+    await job.opsPost("/api/stock/counts", { consumable_code: code, place_id: IMRAN, counted: 1 });
     expect(await unitsAt("central")).toMatchObject({
       units: [{ lot_code: "HS-1" }, { lot_code: "HS-1" }],
       unlabelled: 3,
     });
     expect(await unitsAt("central", second)).toMatchObject({ units: [{ lot_code: null }], unlabelled: 0 });
     expect(await unitsAt(IMRAN, second)).toMatchObject({ units: [], unlabelled: 4 });
+    // The two in central’s lot are no part of the kit’s one.
+    expect(await unitsAt(IMRAN)).toMatchObject({ units: [], unlabelled: 1 });
   });
 });
 
