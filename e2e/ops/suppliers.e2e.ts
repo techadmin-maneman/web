@@ -239,6 +239,11 @@ test("keeps the items ticked as a search hides them, and says how many may be ad
   await search.fill("Item");
   await expect(all).toBeChecked();
   await search.fill("Clip");
+  // Fifty at a time: the box takes the rows shown, so every one is shown first.
+  for (const shown of [100, 150, 200, 201]) {
+    await picker.getByRole("button", { name: tables.more }).click();
+    await expect(picker.locator("tbody tr")).toHaveCount(shown);
+  }
   await all.check();
   await expect(picker.getByText(`${tables.chosen(212)} · ${copy.item.atOnce}`, { exact: true })).toBeVisible();
   await expect(picker.getByRole("button", { name: copy.item.addCount(212) })).toBeDisabled();

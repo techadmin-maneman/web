@@ -205,12 +205,35 @@ function useSettling(claim: Claim, onDone: OnDone) {
   return { step, going, settle };
 }
 
+/** What the supplier credits; empty, it asks for itself, and out of range it says the most it takes. */
+function Credit(props: { currency: string; value: string; fits: boolean; onValue: (value: string) => void }) {
+  const { currency, value, fits } = props;
+  const most = inCurrency(SUPPLIER_BOUNDS.claimCredit, currency);
+  return (
+    <Field
+      label={copy.claims.credit(currency)}
+      className={form.field}
+      error={value.trim() === "" || fits ? undefined : copy.claims.creditUpTo(most)}
+    >
+      {(control) => (
+        <TextInput
+          {...control}
+          inputMode="decimal"
+          value={value}
+          onChange={(event) => {
+            props.onValue(event.target.value);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
+
 function Sent({ claim, onDone, onClose }: StepProps) {
   const [credit, setCredit] = useState(wholeValue(claim));
   const [note, setNote] = useState("");
   const amount = paiseFromRupees(credit);
   const fits = amount >= 1 && amount <= SUPPLIER_BOUNDS.claimCredit;
-  const most = inCurrency(SUPPLIER_BOUNDS.claimCredit, claim.currency);
   const { step, going, settle } = useSettling(claim, onDone);
   const decide = (outcome: Outcome) => settle(outcome, amount, note.trim());
   return (
@@ -221,22 +244,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
         legendLook="hidden"
         disabled={step.busy}
       >
-        <Field
-          label={copy.claims.credit(claim.currency)}
-          className={form.field}
-          error={credit.trim() === "" || fits ? undefined : copy.claims.creditUpTo(most)}
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              inputMode="decimal"
-              value={credit}
-              onChange={(event) => {
-                setCredit(event.target.value);
-              }}
-            />
-          )}
-        </Field>
+        <Credit currency={claim.currency} value={credit} fits={fits} onValue={setCredit} />
         <Field label={copy.claims.note} className={classes(form.field, form.wide)}>
           {(control) => (
             <TextInput

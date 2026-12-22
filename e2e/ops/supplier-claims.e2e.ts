@@ -14,6 +14,8 @@ import { expectBadgeInColumn, expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { CLOSE, DISMISS, firstShown } from "../../packages/ui/words.ts";
+import { inCurrency } from "../../packages/web-kit/money.ts";
+import { SUPPLIER_BOUNDS } from "../../src/policy/suppliers.ts";
 
 const ORDERS = {
   orders: [],
@@ -160,7 +162,7 @@ test("opens the claim a link names in its drawer, and leaves the keyboard on its
 test("opens a claim its link names past the list's end, and leaves the keyboard on the list's title", async ({
   page,
 }) => {
-  const old = { ...CLAIM, id: "cl-0", number: 9, state: "rejected" as const, outcome: "rejected" as const };
+  const old = { ...CLAIM, id: "cl-0", number: 9, state: "rejected" as const };
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
     "GET /api/supplier-claims": (route) => {
@@ -456,7 +458,9 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   await expect(credit).toHaveValue("5.00");
   // Out of range, the box says so and nothing can be recorded; empty, it asks for itself.
   const record = claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited });
-  const upTo = claimDrawer(page, 1).getByText(copy.claims.creditUpTo("USD 100,000,000"), { exact: true });
+  const upTo = claimDrawer(page, 1).getByText(copy.claims.creditUpTo(inCurrency(SUPPLIER_BOUNDS.claimCredit, "USD")), {
+    exact: true,
+  });
   for (const wrong of ["0", "100000000.01", "four"]) {
     await credit.fill(wrong);
     await expect(upTo).toBeVisible();

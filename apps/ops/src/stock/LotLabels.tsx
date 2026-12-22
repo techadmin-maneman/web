@@ -29,6 +29,10 @@ export const lotLine = (lotCode: string | null, expiresOn: string | null, printe
 
 const MAX_COPIES = 200;
 
+/** How many copies are typed: nought for none, or for what cannot be printed. */
+const copiesOf = (typed: string): number =>
+  /^\d{1,3}$/.test(typed) && Number(typed) <= MAX_COPIES ? Number(typed) : 0;
+
 /** The lots a place holds of one consumable. */
 type Lots = NonNullable<ReturnType<typeof holdingOf>>["lots"];
 
@@ -45,8 +49,8 @@ function LotForm(props: {
   const [failed, setFailed] = useState(false);
   const [busy, once] = useOneAtATime();
   const lot = lots.find((each) => each.id === lotId);
-  const count = /^\d{1,3}$/.test(copies) ? Number(copies) : 0;
-  const fits = count >= 1 && count <= MAX_COPIES;
+  const count = copiesOf(copies);
+  const wrong = copies === "" || count > 0 ? undefined : copy.wholeCopies(MAX_COPIES);
   const print = () =>
     once(async () => {
       if (lot === undefined) return;
@@ -80,11 +84,7 @@ function LotForm(props: {
             </Select>
           )}
         </Field>
-        <Field
-          label={copy.copies}
-          className={form.field}
-          error={copies === "" || fits ? undefined : copy.wholeCopies(MAX_COPIES)}
-        >
+        <Field label={copy.copies} className={form.field} error={wrong}>
           {(control) => (
             <NumberInput
               {...control}
@@ -104,7 +104,7 @@ function LotForm(props: {
           variant="primary"
           size="small"
           busy={busy}
-          disabled={!fits}
+          disabled={count === 0}
           onClick={() => void print()}
         >
           {busy ? copy.printing : copy.print(count)}
