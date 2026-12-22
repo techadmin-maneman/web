@@ -3734,58 +3734,57 @@
   },
   {
    "id": "M371",
-   "class": "ui",
+   "class": "layout",
    "triggers": [
-    "list",
-    "person"
+    "ui",
+    "money"
    ],
    "check": "automated",
-   "text": "a client who gave no name, wherever a new list, drawer title or 'by' names them: called by their number, never an empty cell or link",
-   "source": "PR 15 review round 2 on 8d53a5624 (UI FAIL)",
+   "text": "a money column measured with the largest amount the API takes, to the paisa, at each width a column gives way and the widths between",
+   "source": "FAIL, UI review of plan/18-items-tools at 2fc4e7dec",
    "added": "2026-12-22",
-   "ref": "test/dom/ops-tasks-done.test.ts",
+   "ref": "e2e/ops/tools.e2e.ts",
    "automate": "test"
   },
   {
    "id": "M372",
-   "class": "authz",
+   "class": "copy",
    "triggers": [
-    "list",
-    "data"
+    "ui",
+    "copy"
    ],
    "check": "automated",
-   "text": "a history of the board's rows placed by the same record as the board (a visit's city, a technician's), not by the client's own city, so a city login reads the same tasks in both",
-   "source": "PR 15 review round 2 on 8d53a5624 (logic, security FAIL)",
+   "text": "a refusal that offers another way (retire it instead) read in the state where that way is already taken",
+   "source": "UI review of plan/18-items-tools at 2fc4e7dec",
    "added": "2026-12-22",
-   "ref": "test/worker/ops/tasks-done.test.ts",
+   "ref": "e2e/ops/consumables.e2e.ts",
    "automate": "test"
   },
   {
    "id": "M373",
-   "class": "privacy",
+   "class": "layout",
    "triggers": [
-    "jobs",
-    "person"
+    "ui"
    ],
    "check": "automated",
-   "text": "a record deleted at its time whose number or account a second table copied: the nightly purge blanks the copy too, not only an erasure",
-   "source": "PR 15 review round 2 on 8d53a5624 (security FAIL)",
+   "text": "a table's narrow layouts measured with the scroll bar a laptop draws, which a browser under test leaves out: 15 px at 1024 wraps a line that fits without it",
+   "source": "FAIL, UI review of plan/18-items-tools at 19bba7dd5",
    "added": "2026-12-22",
-   "ref": "test/worker/privacy/retention.test.ts",
+   "ref": "e2e/ops/tools.e2e.ts",
    "automate": "test"
   },
   {
    "id": "M374",
-   "class": "state",
+   "class": "ui",
    "triggers": [
-    "messaging",
-    "write"
+    "ui",
+    "copy"
    ],
    "check": "automated",
-   "text": "what answers a task compared with when the task was set as well as when it is due: a message sent before it was set answers nothing",
-   "source": "PR 15 review round 2 on 8d53a5624 (logic FAIL)",
+   "text": "a refusal left standing after another action on the same record has made it untrue (refused a delete, then retired)",
+   "source": "logic review of plan/18-items-tools at 19bba7dd5",
    "added": "2026-12-22",
-   "ref": "test/node/policy/leads.test.ts",
+   "ref": "e2e/ops/consumables.e2e.ts",
    "automate": "test"
   },
   {
@@ -3871,6 +3870,62 @@
    "source": "PR 15 review round 5 on 8cf017c76 (logic FAIL)",
    "added": "2026-12-22",
    "ref": "test/worker/ops/ops-client-record.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M381",
+   "class": "ui",
+   "triggers": [
+    "list",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a client who gave no name, wherever a new list, drawer title or 'by' names them: called by their number, never an empty cell or link",
+   "source": "PR 15 review round 2 on 8d53a5624 (UI FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M382",
+   "class": "authz",
+   "triggers": [
+    "list",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a history of the board's rows placed by the same record as the board (a visit's city, a technician's), not by the client's own city, so a city login reads the same tasks in both",
+   "source": "PR 15 review round 2 on 8d53a5624 (logic, security FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M383",
+   "class": "privacy",
+   "triggers": [
+    "jobs",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a record deleted at its time whose number or account a second table copied: the nightly purge blanks the copy too, not only an erasure",
+   "source": "PR 15 review round 2 on 8d53a5624 (security FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/privacy/retention.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M384",
+   "class": "state",
+   "triggers": [
+    "messaging",
+    "write"
+   ],
+   "check": "automated",
+   "text": "what answers a task compared with when the task was set as well as when it is due: a message sent before it was set answers nothing",
+   "source": "PR 15 review round 2 on 8d53a5624 (logic FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/node/policy/leads.test.ts",
    "automate": "test"
   }
  ]

@@ -29,6 +29,7 @@ import { Toolbar } from "@maneman/ui/Toolbar";
 import { typeLook } from "@maneman/ui/type";
 import { useState } from "react";
 import { kit as words } from "../content/kit.ts";
+import { OpeningKit } from "./OpeningKit.tsx";
 import { Pairs } from "./Pairs.tsx";
 import styles from "./kit.module.css";
 
@@ -363,6 +364,7 @@ export function ConsoleKit() {
         <Head />
         <Figures />
         <List />
+        <OpeningKit />
         <Log />
         <Pairs />
         <Picker />
