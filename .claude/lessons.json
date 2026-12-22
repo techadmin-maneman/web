@@ -3731,6 +3731,62 @@
    "added": "2026-12-21",
    "ref": "test/dom/contract-fetch.ts",
    "automate": "test"
+  },
+  {
+   "id": "M371",
+   "class": "ui",
+   "triggers": [
+    "list",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a client who gave no name, wherever a new list, drawer title or 'by' names them: called by their number, never an empty cell or link",
+   "source": "PR 15 review round 2 on 8d53a5624 (UI FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M372",
+   "class": "authz",
+   "triggers": [
+    "list",
+    "data"
+   ],
+   "check": "automated",
+   "text": "a history of the board's rows placed by the same record as the board (a visit's city, a technician's), not by the client's own city, so a city login reads the same tasks in both",
+   "source": "PR 15 review round 2 on 8d53a5624 (logic, security FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/tasks-done.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M373",
+   "class": "privacy",
+   "triggers": [
+    "jobs",
+    "person"
+   ],
+   "check": "automated",
+   "text": "a record deleted at its time whose number or account a second table copied: the nightly purge blanks the copy too, not only an erasure",
+   "source": "PR 15 review round 2 on 8d53a5624 (security FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/privacy/retention.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M374",
+   "class": "state",
+   "triggers": [
+    "messaging",
+    "write"
+   ],
+   "check": "automated",
+   "text": "what answers a task compared with when the task was set as well as when it is due: a message sent before it was set answers nothing",
+   "source": "PR 15 review round 2 on 8d53a5624 (logic FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/node/policy/leads.test.ts",
+   "automate": "test"
   }
  ]
 }
