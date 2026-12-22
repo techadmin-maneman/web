@@ -1,7 +1,16 @@
-// Where the invoice of a client's custom order stands, for the order's own payment in the app: it is a line on its
-// fit's invoice in Books (docs/decisions/0428-where-books-stands-and-why.md), so the payment names no visit itself.
+// A custom order's fit, and where the order's invoice stands for the client who paid: it is a line on that fit's invoice
+// in Books (docs/decisions/0428-where-books-stands-and-why.md), so the order's payment names no visit itself.
 
-import { fittedOn } from "../books/books-custom-orders.ts";
+/**
+ * True where the custom order `order`'s piece was fitted on the visit `visit`, by the piece's own history, as a later
+ * visit takes it off; false for one put back in the kit there by a correction.
+ */
+export const fittedOn = (order: string, visit: string): string =>
+  `EXISTS (SELECT 1 FROM stock_units u INDEXED BY stock_units_reserved
+     JOIN stock_unit_events e ON e.unit_id = u.id
+     WHERE u.custom_order_id = ${order} AND e.appointment_id = ${visit} AND e.state IN ('fitted', 'missing')
+       AND NOT EXISTS (SELECT 1 FROM stock_unit_events back
+         WHERE back.unit_id = u.id AND back.appointment_id = ${visit} AND back.state = 'held' AND back.rowid > e.rowid))`;
 
 export const INVOICE_COMES = ["after_visit", "never"] as const;
 

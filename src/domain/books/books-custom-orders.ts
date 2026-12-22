@@ -7,6 +7,7 @@ import { GST_CODES } from "../../config/gst.ts";
 import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
 import type { BooksAddOnLine } from "../../providers/books/index.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
+import { fittedOn } from "../money/custom-order-invoice.ts";
 import { paymentsTab } from "../platform/alerts.ts";
 import { claimToApply, closeFailures, markUnapplied, type Pass } from "./books-pass.ts";
 import { PER_PASS } from "./vendor-pass.ts";
@@ -23,17 +24,6 @@ export interface FittedOrder {
   /** The Books customer its payment is recorded under; null until Books has it. */
   readonly books_customer_id: string | null;
 }
-
-/**
- * True where the custom order `order`'s piece was fitted on the visit `visit`, by the piece's own history, as a later
- * visit takes it off; false for one put back in the kit there by a correction.
- */
-export const fittedOn = (order: string, visit: string): string =>
-  `EXISTS (SELECT 1 FROM stock_units u INDEXED BY stock_units_reserved
-     JOIN stock_unit_events e ON e.unit_id = u.id
-     WHERE u.custom_order_id = ${order} AND e.appointment_id = ${visit} AND e.state IN ('fitted', 'missing')
-       AND NOT EXISTS (SELECT 1 FROM stock_unit_events back
-         WHERE back.unit_id = u.id AND back.appointment_id = ${visit} AND back.state = 'held' AND back.rowid > e.rowid))`;
 
 /** The custom orders paid for and fitted on the visit; none for a free one, or one refunded. */
 export async function ordersFittedOn(
