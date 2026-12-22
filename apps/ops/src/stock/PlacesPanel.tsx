@@ -1,20 +1,19 @@
 // Stock · Places (docs/decisions/0155-the-stock-place-tree.md): where stock is kept, a tree under the warehouse, for
 // national managers. A hub is added for a zone and a stockroom for a city. A place's row opens its record, where its
 // name and the place above change where they read (ADR 0212), and it is closed once it is empty and nothing open is
-// under it. A technician's kit comes with them, and is only moved.
+// under it. A technician's kit comes with them, and is only moved. Each says what it is short of and when it was last
+// counted, and the closed ones are folded apart beneath.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Field, Select, TextInput } from "@maneman/ui/Field";
 import { Panel } from "@maneman/ui/Panel";
-import { classes } from "@maneman/ui/classes";
-import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
-import { TextButton } from "@maneman/ui/TextLink";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { errorText } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import { type Stock, type StockPlaceChange } from "../api.ts";
 import { AddForm } from "@maneman/ui/AddForm";
+import { Apart } from "@maneman/ui/Apart";
 import { DeleteAction } from "@maneman/ui/DeleteAction";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
@@ -22,17 +21,16 @@ import { ChoiceRow, LinesRow, ReadRow, TextRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { stockPlaces as copy } from "../content/stock-places.ts";
 import form from "@maneman/ui/forms.module.css";
+import { keptIn, type Place } from "./kept-stock.ts";
+import { areaOf, focusRow, PlaceRows } from "./PlaceList.tsx";
 import { placeName } from "./StockForm.tsx";
-import shared from "./stock.module.css";
 import styles from "./places-panel.module.css";
 import { stockApi } from "./stock-api.ts";
 
-type Place = Stock["places"][number];
 type Kind = Place["kind"];
 
 /** How far down the tree each kind sits: a place hangs only from an open one above it. */
 const DEPTH: Readonly<Record<Kind, number>> = { warehouse: 0, hub: 1, stockroom: 2, kit: 3 };
-const INDENT = [undefined, styles.depth1, styles.depth2, styles.depth3];
 
 /** The places in tree order, each followed by those under it; any whose place above is not listed goes last. */
 function treeOf(places: readonly Place[]): { place: Place; depth: number }[] {
@@ -258,7 +256,7 @@ function PlaceRecord(props: { stock: Stock; place: Place; onChanged: (stock: Sto
           />
         )}
         <ReadRow label={copy.columns[1] ?? ""} value={copy.kinds[place.kind]} />
-        <ReadRow label={copy.columns[2] ?? ""} value={(place.kind === "hub" ? place.zone : place.city) ?? ""} />
+        <ReadRow label={copy.columns[2] ?? ""} value={areaOf(place) ?? ""} />
         <DeliveryAddress place={place} save={save} />
       </div>
       <PlaceFoot place={place} name={placeName(stock, place.id)} onChanged={props.onChanged} />
@@ -266,88 +264,64 @@ function PlaceRecord(props: { stock: Stock; place: Place; onChanged: (stock: Sto
   );
 }
 
-/** How many items a place holds any of. */
-const itemsHeldAt = (stock: Stock, place: string): number =>
-  stock.holdings.filter((holding) => holding.place_id === place && holding.quantity > 0).length;
-
-function PlaceRows({ stock, onOpen }: { stock: Stock; onOpen: (id: string) => void }) {
-  return (
-    <Table>
-      <thead>
-        <tr>
-          {copy.columns.map((column, at) => (
-            <th scope="col" key={column} className={at === 0 ? undefined : columnWidth("short")}>
-              {column}
-            </th>
-          ))}
-          <th scope="col" className={classes(FIGURE, columnWidth("count"))}>
-            {copy.itemsHeld}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {treeOf(stock.places).map(({ place, depth }) => (
-          <tr key={place.id}>
-            <th scope="row" className={form.rowHead}>
-              <TextButton
-                compact
-                className={INDENT[Math.min(depth, 3)]}
-                aria-label={copy.open(placeName(stock, place.id))}
-                onClick={() => {
-                  onOpen(place.id);
-                }}
-              >
-                {placeName(stock, place.id)}
-              </TextButton>
-            </th>
-            <td>
-              {copy.kinds[place.kind]}
-              {!place.active && place.kind !== "kit" && <span className={shared.retired}>{copy.closed}</span>}
-            </td>
-            <td>{place.kind === "hub" ? place.zone : place.city}</td>
-            <td className={FIGURE}>{itemsHeldAt(stock, place.id)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </Table>
-  );
-}
-
 export function PlacesPanel({ stock, onChanged }: { stock: Stock; onChanged: (stock: Stock) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const place = stock.places.find((each) => each.id === open);
+  const keptBy = Map.groupBy(keptIn(stock), (each) => each.place.id);
+  const rows = treeOf(stock.places).map((row) => ({ ...row, kept: keptBy.get(row.place.id) ?? [] }));
+  const closed = rows.filter((row) => !row.place.active).map((row) => ({ ...row, depth: 0 }));
   return (
-    <Panel
-      titleId="stock-places"
-      title={copy.title}
-      actions={
-        <DrawerButton icon={ACTION_ICONS.plus} label={copy.add.title}>
-          {(close) => (
-            <AddPlace
-              stock={stock}
-              onAdded={(next) => {
-                onChanged(next);
-                close();
-              }}
-              onCancel={close}
-            />
-          )}
-        </DrawerButton>
-      }
-    >
-      <TableScroll labelledBy="stock-places">
-        <PlaceRows stock={stock} onOpen={setOpen} />
-      </TableScroll>
+    <>
+      <Panel
+        titleId="stock-places"
+        title={copy.title}
+        actions={
+          <DrawerButton icon={ACTION_ICONS.plus} label={copy.add.title}>
+            {(close) => (
+              <AddPlace
+                stock={stock}
+                onAdded={(next) => {
+                  onChanged(next);
+                  close();
+                }}
+                onCancel={close}
+              />
+            )}
+          </DrawerButton>
+        }
+      >
+        <PlaceRows
+          stock={stock}
+          rows={rows.filter((row) => row.place.active)}
+          onOpen={setOpen}
+          label={copy.title}
+          labelledBy="stock-places"
+        />
+      </Panel>
+      {closed.length > 0 && (
+        <Apart id="stock-places-closed" title={copy.closed} count={closed.length}>
+          <PlaceRows
+            stock={stock}
+            rows={closed}
+            onOpen={setOpen}
+            label={copy.closed}
+            labelledBy="stock-places-closed"
+          />
+        </Apart>
+      )}
       {place !== undefined && (
         <FormDrawer
           title={placeName(stock, place.id)}
           onClose={() => {
             setOpen(null);
+            requestAnimationFrame(() => {
+              focusRow(place.id);
+            });
           }}
         >
           <PlaceRecord stock={stock} place={place} onChanged={onChanged} />
         </FormDrawer>
       )}
-    </Panel>
+    </>
   );
 }

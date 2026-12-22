@@ -73,6 +73,19 @@ function keptAt(stock: Stock, item: Consumable, place: Place): Kept | null {
 export const keptIn = (stock: Stock): readonly Kept[] =>
   stock.consumables.flatMap((item) => stock.places.flatMap((place) => keptAt(stock, item, place) ?? []));
 
+const NEEDS: readonly State["need"][] = ["below", "out", "low"];
+
+/** How many of these are below zero, out and low. */
+export const needsOf = (kept: readonly Kept[]): readonly number[] =>
+  NEEDS.map((need) => kept.filter(({ state }) => state?.need === need).length);
+
+/** The states these stand in, the most pressing first, and how many are in each. */
+export const statesOf = (kept: readonly Kept[]): readonly { readonly state: State; readonly count: number }[] =>
+  NEEDS.flatMap((need) => {
+    const those = kept.flatMap(({ state }) => (state?.need === need ? [state] : []));
+    return those[0] === undefined ? [] : [{ state: those[0], count: those.length }];
+  });
+
 const KINDS: readonly Place["kind"][] = ["warehouse", "hub", "stockroom", "kit"];
 const inOrder = new Intl.Collator("en-IN", { numeric: true }).compare;
 

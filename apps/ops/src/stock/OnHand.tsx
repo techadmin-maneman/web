@@ -26,7 +26,16 @@ import { stockPlaces } from "../content/stock-places.ts";
 import { stock as copy } from "../content/stock.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { useIsPhone } from "../lib/media.ts";
-import { groupsOf, placeOrder, valueOf, type Group, type Kept, type StockView } from "./kept-stock.ts";
+import {
+  groupsOf,
+  needsOf,
+  placeOrder,
+  statesOf,
+  valueOf,
+  type Group,
+  type Kept,
+  type StockView,
+} from "./kept-stock.ts";
 import { placeName } from "./StockForm.tsx";
 import { StateBadge, type State } from "./stock-state.tsx";
 import type { Costs } from "./useCosts.ts";
@@ -59,22 +68,11 @@ export function OnHandSwitch(props: {
 const COUNTED = "first";
 const COMING = "second";
 
-const NEEDS: readonly State["need"][] = ["below", "out", "low"];
-
-/** How many of the row's are below zero, out and low. */
-const needsOf = ({ kept }: Group): readonly number[] =>
-  NEEDS.map((need) => kept.filter(({ state }) => state?.need === need).length);
-
 /** The most pressing first: any below zero, then by how many are out, then low. */
-const pressing = (group: Group): number => needsOf(group).reduce((sum, count) => sum * 1000 + count, 0);
+const pressing = (group: Group): number => needsOf(group.kept).reduce((sum, count) => sum * 1000 + count, 0);
 
-function standing({ kept }: Group): string {
-  const words = NEEDS.flatMap((need) => {
-    const those = kept.flatMap(({ state }) => (state?.need === need ? [state.word] : []));
-    return those[0] === undefined ? [] : [{ word: those[0], count: those.length }];
-  });
-  return copy.standing(words);
-}
+const standing = ({ kept }: Group): string =>
+  copy.standing(statesOf(kept).map(({ state, count }) => ({ word: state.word, count })));
 
 const soonest = ({ kept }: Group): string | null =>
   kept.flatMap(({ expires }) => expires ?? []).reduce<string | null>((a, b) => (a === null || b < a ? b : a), null);
@@ -370,7 +368,7 @@ function PhoneList({ view, table, opened }: Drawn) {
                 costs !== null && typeof costs === "object" ? roundRupees(valueOf(group.kept, costs.at)) : null,
               )}
               label={groupName(view, group)}
-              {...(needsOf(group)[0] === 0 ? {} : BELOW)}
+              {...(needsOf(group.kept)[0] === 0 ? {} : BELOW)}
             >
               {group.kept.map((kept) => (
                 <KeptListRow key={`${kept.item.code} ${kept.place.id}`} view={view} kept={kept} />

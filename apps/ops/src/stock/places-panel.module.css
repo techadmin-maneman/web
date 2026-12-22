@@ -1,4 +1,41 @@
-/* What ./PlacesPanel.tsx alone draws; what it shares is in ./stock.module.css. */
+/* What ./PlacesPanel.tsx and its rows (./PlaceList.tsx) draw. */
+
+/* The columns, the same for the tree and for the closed places beneath it (Table's `fixed`). */
+.name {
+  width: 28%;
+}
+
+.kind {
+  width: 14%;
+}
+
+.area {
+  width: 13%;
+}
+
+.held {
+  width: 10%;
+}
+
+.status {
+  width: 21%;
+}
+
+.counted {
+  width: 14%;
+}
+
+/* A place's states side by side, or one beneath another where the column is narrow. */
+.states {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
+/* A phone row's name, and the line beneath it, each set in as a block so what runs on is set in too. */
+.line {
+  display: block;
+}
 
 /* A place under another, its name set in from the column's start by how deep it sits in the tree. */
 .depth1 {

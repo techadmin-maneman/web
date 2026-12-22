@@ -1,5 +1,5 @@
 // The Stock page's Places panel (docs/decisions/0155-the-stock-place-tree.md). No design draws it; every word here is
-// ours. Only the panel reads it, and it loads only for national managers.
+// ours. On hand reads the kinds of place from it too.
 
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";

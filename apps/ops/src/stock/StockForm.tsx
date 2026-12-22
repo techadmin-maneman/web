@@ -55,7 +55,7 @@ const recordableChoices = (stock: Stock): Choice[] => placeChoices(stock).filter
 export const mayTransfer = (stock: Stock) => recordableChoices(stock).length > 1;
 
 /** A place's name, with its city where another place has the same name: two technicians can share one. */
-function named(stock: Stock, place: Place): string {
+export function named(stock: Stock, place: Place): string {
   const same = [...stock.places, ...stock.other_places].filter((each) => each.name === place.name);
   return same.length > 1 && place.city !== null ? copy.inCity(place.name, place.city) : place.name;
 }
