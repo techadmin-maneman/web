@@ -142,7 +142,7 @@ export const REFUND_OWED_LET_GO = `SELECT 'payment_to_refund' AS "group", p.id A
  * What the payment `p`'s refunds leave owed, one row for each run of them up to the last: a refund made takes its
  * amount off, and one that fails puts it back, so one that made another again and failed too is owed once. The largest
  * run is what is owed, and starts at the failure it is owed since. What Finance closed for less is out of it
- * (migration 0316).
+ * (migration 0317).
  */
 const OWED_RUNS = `SELECT at, SUM(owed) OVER (ORDER BY at DESC, owed DESC, id ROWS UNBOUNDED PRECEDING) AS run
     FROM (SELECT e.id, e.created_at AS at, -e.amount AS owed FROM refunds e
