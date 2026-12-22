@@ -33,4 +33,6 @@ answer something the client has just done.
   ([0435](0435-whatsapp-templates-in-the-database.md)).
 - Editing, when it comes, holds each edit to these locks, 6 among them, with a test for each. Today nothing writes to
   the tables, and `publishProblems` checks only that a locked step is there.
+- Rule 7 is not built either: there is no engine to check consent, and publishing does not yet look for a flow that should
+  ask for it. Both come with the parts they name.
 - Tests: `test/node/flows/seeded-flows.test.ts`, `test/node/policy/flows.test.ts`.

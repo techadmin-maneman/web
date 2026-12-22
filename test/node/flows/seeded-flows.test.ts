@@ -343,7 +343,39 @@ describe("a run of a flow sends what the code does", () => {
       [],
     ],
     [
-      "their own patch, nothing booked",
+      "a visit's price paid by its link, or in the app",
+      "payments",
+      { event: "payment_made", facts: ["visit_price_paid"] },
+      ["link_paid_v1"],
+    ],
+    [
+      "a UPI payment ops recorded",
+      "payments",
+      { event: "payment_made", facts: ["upi_payment_recorded"] },
+      ["upi_received_v1"],
+    ],
+    [
+      "an order's payment ops recorded",
+      "payments",
+      { event: "payment_made", facts: ["order_payment_recorded"] },
+      ["custom_order_paid_v1"],
+    ],
+    ["an advance, an add-on or an order paid by its link", "payments", { event: "payment_made" }, []],
+    [
+      "an order refunded",
+      "payments",
+      { event: "refund_made", facts: ["order_refunded"] },
+      ["custom_order_refunded_v1"],
+    ],
+    [
+      "a visit closed with nothing done, its payment returned",
+      "payments",
+      { event: "refund_made", facts: ["visit_given_back"] },
+      ["fit_refunded_v1"],
+    ],
+    ["a refund ops made, or one told with a cancel", "payments", { event: "refund_made" }, []],
+    [
+      "their own patch, nothing booked, a demo done or not",
       "own",
       { facts: ["own_patch", "agreed_to_launches"] },
       ["own_patch_welcome_v1", "own_patch_nudge_v1"],
@@ -351,7 +383,7 @@ describe("a run of a flow sends what the code does", () => {
     [
       "their own patch, a demo booked since",
       "own",
-      { facts: ["own_patch", "agreed_to_launches", "visit_booked_or_done"] },
+      { facts: ["own_patch", "agreed_to_launches", "visit_booked_or_own_service_done"] },
       ["own_patch_welcome_v1"],
     ],
     [

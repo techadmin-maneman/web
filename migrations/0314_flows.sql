@@ -28,7 +28,7 @@ CREATE UNIQUE INDEX flow_versions_one_draft ON flow_versions (flow_id) WHERE pub
 
 INSERT INTO flows (id, name, position, is_on, locked, step_locks) VALUES
   ('tryon', 'Try-on', 1, 1, 0, '{"result":"place"}'),
-  ('waitlist', 'Waiting list', 2, 1, 0, '{"what":"all","asked":"all","listed":"place","listed_alert":"place","told":"all","city_agreed":"all","launch":"place"}'),
+  ('waitlist', 'Waitlist', 2, 1, 0, '{"what":"all","asked":"all","listed":"place","listed_alert":"place","told":"all","city_agreed":"all","launch":"place"}'),
   ('booking', 'Demo booking', 3, 1, 0, '{"which":"all","pays":"all","demo_booked":"place","one_visit_booked":"place","one_visit_booked_in_app":"place"}'),
   ('site', 'Site booking not taken', 4, 1, 0, '{"why":"all","already_booked":"place","book_in_app":"place","not_served":"place","on_account":"place"}'),
   ('day', 'Visit day', 5, 1, 0, '{"what":"all","on_the_way":"place","at_gate":"place","running_late":"place","in_time":"all","arrived":"all"}'),
@@ -38,10 +38,10 @@ INSERT INTO flows (id, name, position, is_on, locked, step_locks) VALUES
   ('recall', 'Recall', 9, 1, 0, '{"notice":"place"}'),
   ('payments', 'Payments and refunds', 10, 1, 1, '{}'),
   ('moves', 'Moves, cancels and no-shows', 11, 1, 0, '{"what":"all","moved":"place","proposed":"place","what_back":"all","missed_by_us":"place","cancelled_credit":"place","cancelled_credit_lost":"place","cancelled_credit_gone":"place","cancelled_refund":"all","cancelled":"place","ruling":"all","ruled":"all","charged_how":"all","missed":"place","charged_paid":"all","charged_fee":"all","charged_credit":"place","waived":"place","waived_paid":"all","waived_refund":"all","waived_credit":"place","waived_credit_back":"place","waived_credit_gone":"place","dispute":"all","dispute_upheld":"place","dispute_refunded":"all","dispute_credit_back":"place","dispute_credit_gone":"place","given_back":"all","move_back":"all","move_refunded":"all","move_not_made":"place","booking_refunded":"all","not_made":"place","not_made_credit":"place"}'),
-  ('credits', 'Credits running out', 12, 1, 0, '{}'),
+  ('credits', 'Free service visits running out', 12, 1, 0, '{}'),
   ('referrals', 'Referrals', 13, 1, 0, '{"held":"all","review":"all","allowed":"all","told_no":"all","whose_refused":"all","referrer_refused":"place","friend_refused":"place","whose":"all","referrer_given":"all","referrer_thanks":"place","referrer_only":"place","referrer_same":"place","referrer_each":"place","friend_given":"all","friend_credited":"place"}'),
   ('next', 'Next service', 14, 1, 0, '{}'),
-  ('own', 'Own patch', 15, 1, 0, '{"what":"all","may_welcome":"all","welcome":"place"}'),
+  ('own', 'Own hair patch', 15, 1, 0, '{"what":"all","may_welcome":"all","welcome":"place"}'),
   ('code', 'Sign-in code', 16, 1, 1, '{}'),
   ('account', 'Account and privacy', 17, 1, 1, '{}');
 
@@ -131,7 +131,7 @@ INSERT INTO flow_versions (flow_id, version, definition) VALUES
     {"id":"notice","kind":"message","template":"recall_notice_v2","goes":"any_time","late":"any","next":"care"},
     {"id":"care","kind":"end","outcome":"care_task"}
   ]}'),
-  ('payments', 1, '{"starts":[{"event":"visit_booked","often":"once_a_subject"},{"event":"payment_asked","often":"every_time"},{"event":"payment_made","often":"every_time"},{"event":"nothing_to_pay","often":"once_a_subject"},{"event":"refund_made","often":"every_time"}],"only_for":[],"leaves":[],"steps":[
+  ('payments', 1, '{"starts":[{"event":"visit_booked","often":"once_a_subject"},{"event":"payment_asked","often":"every_time"},{"event":"payment_made","often":"once_a_subject"},{"event":"nothing_to_pay","often":"once_a_subject"},{"event":"refund_made","often":"once_a_subject"}],"only_for":[],"leaves":[],"steps":[
     {"id":"what","kind":"branch","paths":[{"when":[{"event":"payment_asked"}],"next":"which_link"},{"when":[{"event":"payment_made"}],"next":"which_payment"},{"when":[{"event":"nothing_to_pay"}],"next":"fitted_code"},{"when":[{"event":"refund_made"}],"next":"which_refund"}],"otherwise":"paid_how"},
     {"id":"paid_how","kind":"branch","paths":[{"when":[{"fact":"demo"}],"next":"end_nothing"},{"when":[{"fact":"paid"}],"next":"whose_patch"},{"when":[{"fact":"paid_by_credit"}],"next":"booked_credit"},{"when":[{"fact":"covered_by_code"}],"next":"booked_code"},{"when":[{"fact":"pays_at_visit"}],"next":"booked_at_visit"}],"otherwise":"end_nothing"},
     {"id":"whose_patch","kind":"branch","paths":[{"when":[{"fact":"own_patch_service"}],"next":"agreed"}],"otherwise":"booked"},
@@ -144,12 +144,12 @@ INSERT INTO flow_versions (flow_id, version, definition) VALUES
     {"id":"which_link","kind":"branch","paths":[{"when":[{"fact":"advance"}],"next":"advance_link"}],"otherwise":"link"},
     {"id":"link","kind":"message","template":"payment_link_v1","goes":"any_time","late":"any","next":"end"},
     {"id":"advance_link","kind":"message","template":"advance_link_v1","goes":"any_time","late":"any","next":"end"},
-    {"id":"which_payment","kind":"branch","paths":[{"when":[{"fact":"custom_order"}],"next":"order_paid"},{"when":[{"fact":"paid_by_upi"}],"next":"upi_received"}],"otherwise":"link_paid"},
+    {"id":"which_payment","kind":"branch","paths":[{"when":[{"fact":"order_payment_recorded"}],"next":"order_paid"},{"when":[{"fact":"upi_payment_recorded"}],"next":"upi_received"},{"when":[{"fact":"visit_price_paid"}],"next":"link_paid"}],"otherwise":"end_nothing"},
     {"id":"order_paid","kind":"message","template":"custom_order_paid_v1","goes":"any_time","late":"any","next":"end"},
     {"id":"upi_received","kind":"message","template":"upi_received_v1","goes":"any_time","late":"any","next":"end"},
     {"id":"link_paid","kind":"message","template":"link_paid_v1","goes":"any_time","late":"any","next":"end"},
     {"id":"fitted_code","kind":"message","template":"visit_fitted_code_v4","goes":"any_time","late":"any","next":"end"},
-    {"id":"which_refund","kind":"branch","paths":[{"when":[{"fact":"custom_order"}],"next":"order_refunded"}],"otherwise":"fit_refunded"},
+    {"id":"which_refund","kind":"branch","paths":[{"when":[{"fact":"order_refunded"}],"next":"order_refunded"},{"when":[{"fact":"visit_given_back"}],"next":"fit_refunded"}],"otherwise":"end_nothing"},
     {"id":"order_refunded","kind":"message","template":"custom_order_refunded_v1","goes":"any_time","late":"any","next":"end"},
     {"id":"fit_refunded","kind":"message","template":"fit_refunded_v1","goes":"any_time","late":"any","next":"end"},
     {"id":"end","kind":"end","outcome":"done"},
@@ -232,11 +232,11 @@ INSERT INTO flow_versions (flow_id, version, definition) VALUES
   ]}'),
   ('own', 1, '{"starts":[{"event":"own_patch_marked","often":"once_a_person"},{"event":"own_patch_service_done","often":"once_a_person"}],"only_for":[],"leaves":[],"steps":[
     {"id":"what","kind":"branch","paths":[{"when":[{"event":"own_patch_service_done"}],"next":"few_hours"}],"otherwise":"may_welcome"},
-    {"id":"may_welcome","kind":"branch","paths":[{"when":[{"fact":"service_booked_or_done"}],"next":"end_nothing"},{"when":[{"fact":"agreed_to_launches"}],"next":"welcome"}],"otherwise":"end_nothing"},
+    {"id":"may_welcome","kind":"branch","paths":[{"when":[{"fact":"own_service_booked_or_done"}],"next":"end_nothing"},{"when":[{"fact":"agreed_to_launches"}],"next":"welcome"}],"otherwise":"end_nothing"},
     {"id":"welcome","kind":"message","template":"own_patch_welcome_v1","goes":"any_time","late":"any","next":"few_days"},
     {"id":"few_days","kind":"wait","until":{"after":{"step":"welcome"},"by":{"days":{"setting":"own_patch_nudge_days"}}},"next":"welcomed"},
     {"id":"welcomed","kind":"branch","paths":[{"when":[{"step":"welcome","result":"not_sent"}],"next":"end_nothing"}],"otherwise":"nudge"},
-    {"id":"nudge","kind":"message","template":"own_patch_nudge_v1","goes":"from_reminder_hour","late":"same_day","unless":[{"fact":"visit_booked_or_done"},{"fact":"person_lost"},{"not":"own_patch"},{"not":"agreed_to_launches"}],"next":"end"},
+    {"id":"nudge","kind":"message","template":"own_patch_nudge_v1","goes":"from_reminder_hour","late":"same_day","unless":[{"fact":"visit_booked_or_own_service_done"},{"fact":"person_lost"},{"not":"own_patch"},{"not":"agreed_to_launches"}],"next":"end"},
     {"id":"few_hours","kind":"wait","until":{"after":"visit","by":{"hours":3}},"next":"care"},
     {"id":"care","kind":"message","template":"own_patch_care_v1","goes":"from_reminder_hour","late":{"hours":45},"next":"end"},
     {"id":"end","kind":"end","outcome":"done"},

@@ -150,6 +150,14 @@ describe("the flows", () => {
     });
   });
 
+  it("tells of a draft that cannot be read where nothing is published", async () => {
+    captureLogs();
+    await run("UPDATE flow_versions SET published_at = NULL, definition = '{' WHERE flow_id = 'booking'");
+    const problems = ["version 1 cannot be read"];
+    expect((await flows()).find(({ id }) => id === "booking")).toMatchObject({ version: null, draft: 1, problems });
+    expect(await flow("booking")).toMatchObject({ problems });
+  });
+
   it("tells of locks that cannot be read, and of a flow with no version", async () => {
     captureLogs();
     await run(`UPDATE flows SET step_locks = '{"result":"some"}' WHERE id = 'tryon'`);

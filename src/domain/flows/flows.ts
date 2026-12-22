@@ -95,6 +95,9 @@ function flowOf(
   );
   const versions = rows.flatMap((row) => versionOf(row, locks, valueOf, log));
   const inForce = versions.find((each) => each.published_at !== null) ?? null;
+  const draft = versions.find((each) => each.published_at === null) ?? null;
+  // With nothing published, a draft that cannot be read is all there is to show of the flow.
+  const told = inForce ?? (draft?.definition === null ? draft : null);
   return {
     id: first.id,
     name: first.name,
@@ -102,10 +105,10 @@ function flowOf(
     locked: first.locked === 1,
     step_locks: locks,
     in_force: inForce,
-    draft: versions.find((each) => each.published_at === null) ?? null,
+    draft,
     problems: [
       ...(locks === null ? ["its locks cannot be read"] : []),
-      ...(versions.length === 0 ? ["it has no version"] : (inForce?.problems ?? [])),
+      ...(versions.length === 0 ? ["it has no version"] : (told?.problems ?? [])),
     ],
     versions,
   };

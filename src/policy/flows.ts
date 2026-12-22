@@ -34,9 +34,10 @@ export const FLOW_EVENTS = [
   "own_patch_service_done",
   "service_due",
   "payment_asked",
-  // A payment apart from the one a booking is made with.
+  // A payment apart from the one a booking is made with, whatever it is for; it is about the payment.
   "payment_made",
   "nothing_to_pay",
+  // Money given back, whatever for; it is about the refund.
   "refund_made",
   "credits_ending",
   // Once for each side of the referral: the friend, and whoever referred them.
@@ -69,8 +70,10 @@ export const FLOW_FACTS = [
   // Since the demo: a first fit that stands, and one whether or not it was called off.
   "fit_booked",
   "fit_was_booked",
-  "service_booked_or_done",
-  "visit_booked_or_done",
+  // At any time: a service of their own patch booked or done, and any visit booked or such a service done. A demo done
+  // is neither.
+  "own_service_booked_or_done",
+  "visit_booked_or_own_service_done",
   // The place on the waiting list.
   "asked_to_be_told",
   // They gave a city and no pincode.
@@ -108,10 +111,18 @@ export const FLOW_FACTS = [
   // Owed back, and its grant could no longer take it.
   "credit_gone",
   "was_a_move",
-  // The payment.
+  // The payment asked for is an advance on a fit.
   "advance",
-  "custom_order",
-  "paid_by_upi",
+  // The payment made: a custom order's, or one by UPI at a visit, that ops recorded; or the first of a visit's own
+  // price, by a payment link of ours or on the order of a fit approved in the app. No other is told of, such as an
+  // advance, an add-on's, or a custom order's by its link.
+  "order_payment_recorded",
+  "upi_payment_recorded",
+  "visit_price_paid",
+  // The refund: a custom order's, or what is left of a visit's payment as it closes with nothing done. No other is told
+  // of here: one ops make says nothing, and a cancel's or a no-show's is told with its ruling.
+  "order_refunded",
+  "visit_given_back",
   "credits_used",
   // The referral, from the side this run is for.
   "referrer",
@@ -360,6 +371,25 @@ function stepProblems(steps: Steps, step: FlowStep): string[] {
   return [...missing, ...loops, ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : [])];
 }
 
+/** What of a step can never come about: an event it asks after, or the time a message has until. */
+function neverProblems(steps: Steps, starts: FlowDefinition["starts"], step: FlowStep): string[] {
+  const waits = [...steps.values()].filter((each) => each.kind === "wait");
+  const before = waits.filter((wait) => reachedFrom(steps, wait.id).has(step.id));
+  const events = new Set<string>([
+    ...starts.map(({ event }) => event),
+    ...before.flatMap(({ until }) => ("events" in until ? until.events : [])),
+  ]);
+  const unasked = conditionsOf(step).flatMap((each) =>
+    "event" in each && !events.has(each.event) ? [`${step.id} asks after ${each.event}, which cannot have come`] : [],
+  );
+  if (step.kind !== "message") return unasked;
+  const after = reachedFrom(steps, step.id);
+  const endless =
+    (step.late === "until_next_wait" && !waits.some(({ id }) => after.has(id))) ||
+    (step.late === "until_moment" && !before.some(({ until }) => !("events" in until)));
+  return endless ? [...unasked, `${step.id} may go until a wait that is not there`] : unasked;
+}
+
 /** What is wrong with a flow's steps, past their shape; empty for one that can be walked from its start to an end. */
 export function problemsOf({ starts, steps: list }: FlowDefinition, locks: StepLocks = {}): string[] {
   const steps: Steps = new Map(list.map((step) => [step.id, step]));
@@ -368,7 +398,7 @@ export function problemsOf({ starts, steps: list }: FlowDefinition, locks: StepL
   return [
     ...(new Set(starts.map(({ event }) => event)).size === starts.length ? [] : ["one event starts it twice"]),
     ...(steps.size === list.length ? [] : ["two steps have one ID"]),
-    ...list.flatMap((step) => stepProblems(steps, step)),
+    ...list.flatMap((step) => [...stepProblems(steps, step), ...neverProblems(steps, starts, step)]),
     ...list.filter((step) => step !== first && !reached.has(step.id)).map((step) => `nothing leads to ${step.id}`),
     ...Object.keys(locks)
       .filter((id) => !steps.has(id))
@@ -376,9 +406,10 @@ export function problemsOf({ starts, steps: list }: FlowDefinition, locks: StepL
   ];
 }
 
-/** Why a version may not be published; empty where it may. */
-export const publishProblems = (definition: FlowDefinition, locks: StepLocks): string[] => [
-  ...problemsOf(definition, locks),
+/** Why a version may not be published; empty where it may. Locks that cannot be read, null, let nothing be. */
+export const publishProblems = (definition: FlowDefinition, locks: StepLocks | null): string[] => [
+  ...(locks === null ? ["its locks cannot be read"] : []),
+  ...problemsOf(definition, locks ?? {}),
   ...definition.steps
     .filter((step) => !RUNNABLE.has(step.kind))
     .map((step) => `${step.id} is a ${step.kind}, which cannot run yet`),
@@ -413,7 +444,7 @@ export const linksOf = ({ steps }: FlowDefinition): SettingLink[] =>
     .flatMap((length): z.infer<typeof Amount>[] => Object.values(length))
     .filter((amount) => typeof amount === "object");
 
-/** When a wait for a time ends: what it counts from, in which unit, and how many of them after it; null for any other. */
+/** When a wait for a time ends: what it counts from, in days or minutes, and how many after it; null for any other. */
 function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
   if (step.kind !== "wait" || "events" in step.until) return null;
   const { until } = step;
@@ -421,15 +452,16 @@ function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
   const [by] = Object.entries(until.by);
   if (by === undefined) return null;
   const [unit, amount] = by;
-  const length = typeof amount === "object" ? valueOf(amount) : amount;
-  if (length === null) return null;
+  const given = typeof amount === "object" ? valueOf(amount) : amount;
+  if (given === null) return null;
   const from = typeof moment === "object" ? `step ${moment.step}` : moment;
-  return { counts: `${unit} from ${from}`, at: "before" in until ? -length : length };
+  const length = unit === "hours" ? given * 60 : given;
+  return { counts: `${unit === "days" ? "days" : "minutes"} from ${from}`, at: "before" in until ? -length : length };
 }
 
 /**
  * The waits that come before one they follow, with the settings as they stand: what is sent after such a wait is late
- * from the start. Only waits that count in one unit from one moment are held against each other.
+ * from the start. Only waits from one moment are held against each other, and days never against hours or minutes.
  */
 export function outOfOrder({ steps: list }: FlowDefinition, valueOf: (link: SettingLink) => number | null): string[] {
   const steps: Steps = new Map(list.map((step) => [step.id, step]));

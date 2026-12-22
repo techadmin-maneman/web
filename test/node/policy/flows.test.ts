@@ -183,6 +183,38 @@ describe("a question of a branch or of a message held back", () => {
   });
 });
 
+describe("what can never come about in a flow", () => {
+  const LEFT = { paths: [{ when: [{ event: "number_left" }], next: "end" }], otherwise: "end" };
+  const asks = { id: "ask", kind: "branch", ...LEFT } as FlowStep;
+  const asksAfterBooking = { ...asks, paths: [{ when: [{ event: "visit_booked" }], next: "end" }] } as FlowStep;
+  const booked = { events: ["visit_booked"], longest: null, if_none: null };
+  const late = (step: FlowStep, until: string) => ({ ...step, late: until }) as FlowStep;
+
+  it("is refused where a branch asks after an event that neither starts it nor ends a wait before the branch", () => {
+    expect(problemsOf(flow(asks, END))).toEqual([]);
+    expect(problemsOf(flow({ ...wait("pause", "ask"), until: booked } as FlowStep, asksAfterBooking, END))).toEqual([]);
+    expect(problemsOf(flow(wait("pause", "ask"), asksAfterBooking, END))).toEqual([
+      "ask asks after visit_booked, which cannot have come",
+    ]);
+  });
+
+  it("is refused where a message may go until the next wait, and none follows", () => {
+    const first = late(message("hello", "pause"), "until_next_wait");
+    expect(problemsOf(flow(first, wait("pause", "end"), END))).toEqual([]);
+    expect(problemsOf(flow(wait("pause", "hello"), late(message("hello", "end"), "until_next_wait"), END))).toEqual([
+      "hello may go until a wait that is not there",
+    ]);
+  });
+
+  it("is refused where a message may go until its moment, and no wait for a time comes before it", () => {
+    const last = late(message("hello", "end"), "until_moment");
+    expect(problemsOf(flow(wait("pause", "hello"), last, END))).toEqual([]);
+    expect(problemsOf(flow({ ...wait("pause", "hello"), until: booked } as FlowStep, last, END))).toEqual([
+      "hello may go until a wait that is not there",
+    ]);
+  });
+});
+
 describe("a flow's waits", () => {
   const first = { setting: "check_in_days", key: "first" };
   const waits = (one: Extract<FlowStep, { kind: "wait" }>["until"], two: typeof one) =>
@@ -215,7 +247,14 @@ describe("a flow's waits", () => {
     expect(back(7, 30)).toEqual(["two comes before one, which it follows"]);
   });
 
-  it("are not held against each other across moments or units", () => {
+  it("are held against each other in hours and in minutes", () => {
+    const apart = (hours: number, minutes: number) =>
+      outOfOrder(waits({ after: "visit", by: { hours } }, { after: "visit", by: { minutes } }), () => null);
+    expect(apart(3, 120)).toEqual(["two comes before one, which it follows"]);
+    expect(apart(3, 240)).toEqual([]);
+  });
+
+  it("are not held against each other across moments, nor days against hours", () => {
     expect(
       outOfOrder(waits({ after: "visit", by: { days: 7 } }, { after: "trigger", by: { days: 2 } }), () => null),
     ).toEqual([]);
@@ -241,6 +280,10 @@ describe("a flow with a call", () => {
 
   it("is not published while no release places calls", () => {
     expect(publishProblems(WITH_A_CALL, {})).toEqual(["call is a call, which cannot run yet"]);
+  });
+
+  it("is not published while its locks cannot be read", () => {
+    expect(publishProblems(flow(message("hello", "end"), END), null)).toEqual(["its locks cannot be read"]);
   });
 
   it("must say how long it waits for the result, and what follows without one", () => {
