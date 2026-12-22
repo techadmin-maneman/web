@@ -439,6 +439,9 @@ for (const width of [390, 1440]) {
     await expect(drawer.getByRole("columnheader", { name: client })).toHaveCount(0);
     if (width === 1440) {
       await expect(drawer.getByRole("columnheader", { name: piece })).toHaveCount(1);
+      // With nobody to book for, no empty column stands at the end.
+      const wornTable = drawer.getByRole("table").filter({ hasText: unnamed[0]?.piece_code });
+      await expect(wornTable.locator("thead th")).toHaveText([piece, copy.wornColumns[2]]);
       await expect(drawer.getByRole("rowheader", { name: unnamed[0]?.piece_code ?? "" })).toHaveCount(1);
     }
     await expect(drawer.getByRole("button", { name: /^Book/ })).toHaveCount(0);
