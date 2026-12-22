@@ -78,6 +78,8 @@ second service, Visit day, Next service, Own hair patch and Free service visits 
   has the trigger's row in it. None is today, and the same test holds it.
 - **Rolling back has a step:** the release before passes over a run on a new version, so those are given the version before,
   by the query in `docs/runbook/tryon-and-whatsapp.md`, "Rolling back a release of the flows".
+- While it is rolled back, the API's read of the flows gives each new version as a draft it cannot read. No page shows it,
+  and nothing is sent from it.
 - The release before does not clear `flow_events`. Its rows wait, those of a client erased meanwhile included, until this
   release is back. They hold the record's ID, the kind of change and when, and nothing else about them.
 - The export leaves out `flow_events` and where a run stands: what a client was sent is in it already.
