@@ -193,6 +193,9 @@ export const placeJson = (place: StockPlace) => ({
   delivery_address: place.deliveryAddress,
 });
 
+/** A place only named, by a movement: no address goes with it, as nothing is delivered there from here. */
+export const namedPlaceJson = (place: StockPlace) => ({ ...placeJson(place), delivery_address: null });
+
 export const movementJson = (movement: Movements["movements"][number]) => ({
   at: movement.at,
   consumable_code: movement.code,
@@ -235,7 +238,7 @@ export async function stockAnswer(c: Context<AppEnv>) {
       reorder_store: consumable.reorderStore,
     })),
     places: view.places.map(addressed),
-    other_places: view.otherPlaces.map(placeJson),
+    other_places: view.otherPlaces.map(namedPlaceJson),
     holdings: view.holdings.map((holding) => ({
       consumable_code: holding.code,
       place_id: holding.place,

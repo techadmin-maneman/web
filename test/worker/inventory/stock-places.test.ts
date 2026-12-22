@@ -211,6 +211,23 @@ describe("a technician's kit", () => {
     expect(book.other_places).toEqual([expect.objectContaining({ id: SAMEER, kind: "kit", active: false })]);
   });
 
+  it("names a closed room in the movements without its address, in Stock and in a period's read", async () => {
+    const id = await room();
+    // Counted in, then out, so it is closed holding nothing.
+    for (const counted of [1, 0]) {
+      await job.opsPost("/api/stock/counts", { consumable_code: "tape_strips", place_id: id, counted });
+    }
+    await env.DB.prepare(
+      "UPDATE stock_places SET active = 0, delivery_address = '4 Made-up Lane, Gurgaon' WHERE id = ?1",
+    )
+      .bind(id)
+      .run();
+    const period = await (await job.opsGet("/api/stock/movements")).json<Pick<Stock, "other_places">>();
+    for (const { other_places: others } of [await stock(), period]) {
+      expect(others.find((place) => place.id === id)).toMatchObject({ delivery_address: null });
+    }
+  });
+
   // The code before the place tree deletes a technician without knowing of kits.
   it("leaves out a kit whose technician was deleted without it", async () => {
     await env.DB.prepare("DELETE FROM technicians WHERE id = ?1").bind(SAMEER).run();
