@@ -73,6 +73,43 @@ describe("the reminders that free service visits are running out", () => {
     expect(await remindOfCredits(evening("2026-10-14", 1))).toHaveLength(1);
   });
 
+  it("still go where one is given back after a later one, with no reminder of its own to come, was all they had", async () => {
+    const days = { first: 60, last: 40 };
+    await grant("o1");
+    expect(await remindOfCredits(evening("2026-08-22"), 18, days)).toHaveLength(1);
+    const entry = `INSERT INTO credit_ledger (id, person_id, kind, visits, grant_id, source_kind, source_id, created_at)
+      SELECT ?1, person_id, ?1, ?2, id, 'appointment', 'b1', ?3 FROM credit_ledger WHERE source_id = 'o1'`;
+    await run(entry, "redeem", -1, evening("2026-08-30").toISOString());
+    expect(await remindOfCredits(evening("2026-09-11"), 18, days)).toEqual([]);
+    await grant("o2", PERSON, evening("2026-09-21"));
+    expect(await remindOfCredits(evening("2026-09-21", 1), 18, days)).toEqual([]);
+    await run(entry, "restore", 1, evening("2026-09-24").toISOString());
+    expect(await remindOfCredits(evening("2026-09-24", 1), 18, days)).toHaveLength(1);
+    expect(await remindOfCredits(evening("2026-09-25"), 18, days)).toEqual([]);
+  });
+
+  it("are twenty a pass, the first and the last together, and go in the clients' order", async () => {
+    const owed = async (count: number, from: number, ends: Date) => {
+      for (let each = from; each < from + count; each += 1) {
+        const id = `88888888-8888-4888-8888-8888888888${String(each)}`;
+        await aPerson({ id, mobile_e164: `+9198100001${String(each)}` });
+        const given = { personId: id, visits: 1, source: "ops", sourceId: `o${String(each)}` } as const;
+        await grantCredits(env.DB, { ...given, now: new Date("2026-01-05T06:30:00Z"), expiresAt: ends }).run();
+      }
+    };
+    await owed(11, 10, new Date("2026-11-13T18:29:59.999Z"));
+    await owed(21, 30, ENDS);
+    const told = async () =>
+      (
+        await env.DB.prepare("SELECT person_id FROM outbound_messages ORDER BY person_id").all<{ person_id: string }>()
+      ).results.map(({ person_id: id }) => Number(id.slice(-2)));
+    expect(await remindOfCredits(evening("2026-10-14"))).toHaveLength(20);
+    const numbered = (from: number, count: number) => Array.from({ length: count }, (_, each) => from + each);
+    expect(await told()).toEqual([...numbered(10, 11), ...numbered(30, 9)]);
+    expect(await remindOfCredits(evening("2026-10-14", 1))).toHaveLength(12);
+    expect(await remindOfCredits(evening("2026-10-14", 2))).toEqual([]);
+  });
+
   it("go again where the first day was brought nearer after it went, and not twice once it is put back", async () => {
     await grant("o1");
     expect(await remindOfCredits(evening("2026-09-21"))).toHaveLength(1);

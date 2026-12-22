@@ -25,7 +25,7 @@ import { latestConsentSql } from "../privacy/consents.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { messageKindOf, type StepKind } from "./step-kinds.ts";
 
-/** How many of a wait's steps a pass does, well inside a cron run's 50 outside calls; one held back takes no place. */
+/** How many messages of a kind a pass writes, whichever waits they follow, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
 
 /** The messages a client is sent one of a pass, whatever each is about: a second, about another visit, goes at the next. */
@@ -182,7 +182,7 @@ function whichSql(which: Which, moment: string, bind: Bind): string {
   return `${from === null ? "" : `r.moment_at >= ${bind(from)} AND `}r.moment_at < ${bind(to)}`;
 }
 
-/** The open runs that still stand, the earliest first, each with its facts as they are now. */
+/** The open runs that still stand, the earliest first and then by client, each with its facts as they are now. */
 async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
   const values: SqlValue[] = [];
   const bind: Bind = (value) => `?${String(values.push(value))}`;
@@ -206,7 +206,7 @@ async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenR
          ${facts.join("")}
        FROM flow_runs r JOIN people p ON p.id = r.person_id ${reads.joins ?? ""}
        WHERE r.flow_id = ${bind(source.flow)} AND r.ended_at IS NULL AND ${whichSql(which, reads.moment.sql ?? "r.moment_at", bind)} AND ${reads.stands}
-       ORDER BY r.counted_from, r.id`,
+       ORDER BY r.counted_from, r.person_id, r.id`,
     )
     .bind(...values)
     .all<Row>();
@@ -242,24 +242,28 @@ function nowOf(
   };
 }
 
-/** The steps taken by one pass: at most so many after each wait, and one message of a kind about the same thing, or to a client. */
+/**
+ * The steps taken by one pass: at most so many of a kind of message, or of a step that sends none, and one message of a
+ * kind about the same thing, or to a client.
+ */
 class Taking {
   readonly taken: Taken[] = [];
-  readonly #after = new Map<string, number>();
+  readonly #count = new Map<string, number>();
   readonly #once = new Set<string>();
 
-  hasRoom(after: string): boolean {
-    return (this.#after.get(after) ?? 0) < PER_PASS;
+  hasRoom(step: Action): boolean {
+    return (this.#count.get(messageKindOf(step) ?? step.id) ?? 0) < PER_PASS;
   }
 
-  add(taken: Taken, after: string): void {
+  add(taken: Taken): void {
     const kind = messageKindOf(taken.step);
     if (kind !== null) {
       const key = `${kind} ${ONE_A_PASS.has(kind) ? taken.run.personId : taken.run.about.id}`;
       if (this.#once.has(key)) return;
       this.#once.add(key);
     }
-    this.#after.set(after, (this.#after.get(after) ?? 0) + 1);
+    const counted = kind ?? taken.step.id;
+    this.#count.set(counted, (this.#count.get(counted) ?? 0) + 1);
     this.taken.push(taken);
   }
 }
@@ -272,10 +276,12 @@ async function doOpen(
     readonly runs: readonly OpenRun[];
     readonly gone: Source["gone"];
     readonly serves: (after: string) => boolean;
+    /** What the pass has taken for the waits before this one. */
+    readonly taking?: Taking;
   },
 ): Promise<string[]> {
   const { now, valueOf, kinds } = pass;
-  const taking = new Taking();
+  const { taking = new Taking() } = given;
   const settled: Parameters<typeof writePass>[1]["settled"][number][] = [];
   const begun: { runId: string; step: string; kind: string; madeId: string; dueAt: string }[] = [];
   const standing: { runId: string; step: string }[] = [];
@@ -287,9 +293,9 @@ async function doOpen(
     const came = new Map(gone.map((step) => [step, "sent"]));
     for (const step of gone) settled.push({ runId: run.id, step, kind: "message", result: "sent", message: null });
     for (const { step, after } of open) {
-      if (!given.serves(after) || !taking.hasRoom(after)) continue;
+      if (!given.serves(after) || !taking.hasRoom(step)) continue;
       const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
-      if (answer !== "held") taking.add({ run, step, id: crypto.randomUUID(), answer }, after);
+      if (answer !== "held") taking.add({ run, step, id: crypto.randomUUID(), answer });
     }
     for (const { step, id, answer } of taking.taken.filter((each) => each.run === run)) {
       const started = kinds[step.kind]?.start(step, answer) ?? "waits";
@@ -402,12 +408,13 @@ export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promis
   const reach = widest(served.map(({ span }) => span));
   if (reach !== null) await enterRuns(pass.db, flow, await source.starts(pass, reach), pass.now);
   const written: string[] = [];
+  const taking = new Taking();
   const { moment } = source.reads(pass, () => "NULL");
   for (const { wait, span } of served) {
     const later = laterThan(flow, wait, moment.name, pass);
     const moving = later === null ? "every" : { later };
     const runs = await openRuns(pass, source, source.momentMoves === true ? moving : span);
-    written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: (after) => after === wait })));
+    written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: (after) => after === wait, taking })));
   }
   const before = source.closesBefore(pass);
   if (before !== null) await closeRuns(pass.db, flow.id, before.toISOString(), pass.now);

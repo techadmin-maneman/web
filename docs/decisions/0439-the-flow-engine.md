@@ -40,7 +40,7 @@ flow. A client must notice nothing as it takes over: the same messages, in the s
 9. **The next service's day is worked out at each pass too,** as the client's cadence may change while the run is open. Its
    runs cannot be found by the instant they were entered with. One that stands at a later wait has every step before it
    settled for good, so it is read in full only once that wait has come.
-10. **Each of the cron's jobs keeps its minute and serves its own waits,** at most 20 of each a pass. The evening's lock on
+10. **Each of the cron's jobs keeps its minute and serves its own waits,** at most 20 of a kind of message a pass. The evening's lock on
     tomorrow's visits still comes before the reminders.
 11. **Each kind of step that reaches a person is behind one small interface** (`src/domain/flows/step-kinds.ts`). Before
     every one, the engine reads whether they are erased, have a number, asked not to be contacted, agreed, and whether the
