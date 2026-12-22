@@ -122,7 +122,9 @@ const LedgerPaymentSchema = z
       }),
     books_refused: z
       .union([z.string(), z.null()])
-      .openapi({ description: "What Books said when it refused the payment or its refund; null unless books is refused." }),
+      .openapi({
+        description: "What Books said when it refused the payment or its refund; null unless books is refused.",
+      }),
   })
   .strict()
   .openapi("LedgerPayment");

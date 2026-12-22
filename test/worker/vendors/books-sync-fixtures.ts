@@ -76,9 +76,13 @@ export async function invoiced(invoiceId: string | null) {
 }
 
 export const paymentRow = (id = PAYMENT) =>
-  env.DB.prepare("SELECT books_payment_id, books_checked_at, books_applied_at, books_unapplied_at FROM payments WHERE id = ?1")
+  env.DB.prepare(
+    "SELECT books_payment_id, books_checked_at, books_applied_at, books_unapplied_at FROM payments WHERE id = ?1",
+  )
     .bind(id)
-    .first<Record<"books_payment_id" | "books_checked_at" | "books_applied_at" | "books_unapplied_at", string | null>>();
+    .first<
+      Record<"books_payment_id" | "books_checked_at" | "books_applied_at" | "books_unapplied_at", string | null>
+    >();
 
 export const later = (ms: number) => new Date(NOW.getTime() + ms);
 
