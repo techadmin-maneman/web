@@ -22,6 +22,7 @@ import {
   paymentsAndCredits,
   refundDestination,
 } from "../../../apps/app/src/payments/entry.ts";
+import { payments } from "../../../apps/app/src/content.ts";
 import { plain } from "./plain-text.ts";
 
 const payment = (overrides: Record<string, unknown>) =>
@@ -144,6 +145,17 @@ describe("a refund on its payment's page, while the payment stays paid", () => {
       "2030-09-20",
     );
     expect(line).toMatch(/ · 5\u00a0to\u00a07\u00a0working\u00a0days$/u);
+  });
+
+  it("leaves no word of a late refund's line alone beneath the rest, on the payment's page or its own", () => {
+    const line = openRefundLine(
+      { id: "r", date: "2030-09-02", amount: 4_720_000, status: "created", speed: "normal" },
+      "2030-09-20",
+    );
+    expect([line, payments.lateRefund]).toEqual([
+      expect.stringMatching(/ than\u00a0it\u00a0should$/u),
+      expect.stringMatching(/ than\u00a0it\u00a0should$/u),
+    ]);
   });
 
   it("says a refund past its working days is late, and one the bank turned down is delayed", () => {

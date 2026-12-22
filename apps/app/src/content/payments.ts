@@ -116,11 +116,11 @@ export const payments = {
   /** A failed refund made again since, which its new entry follows. */
   refundMadeAgain: "Refund sent again",
   // A refund still processing after Razorpay's working days, which the client should hear about.
-  lateRefund: "Refund processing · taking longer than it should",
+  lateRefund: "Refund processing · taking longer than\u00a0it\u00a0should",
   /** A refund on its payment's page, while the payment itself stays "Paid". */
   openRefund: {
     processing: (amount: string) => keptWhole(`${amount} processing`),
-    late: "taking longer than it should",
+    late: "taking longer than\u00a0it\u00a0should",
     delayed: (amount: string) => keptWhole(`${amount} delayed: we’re on it`),
   },
   message: "Message us",
