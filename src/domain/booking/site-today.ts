@@ -44,5 +44,5 @@ export function tooSoon(today: {
 
 /** Whether a booking on the day is only a request ops fix the hour of: self-serve booking off, or no visit offered. */
 export async function bookedByRequest(db: D1Database, request: AskedToday, selfServeBooking: boolean) {
-  return !selfServeBooking || (await siteVisit(db, request.plan, request.date, request.pincode)) === null;
+  return !selfServeBooking || (await siteVisit(db, request)) === null;
 }

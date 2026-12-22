@@ -109,6 +109,10 @@ const DIFFERS: Partial<Record<TemplateName, { readonly text?: string; readonly b
       text: "Hi {{1}}, here's your payment link.\n{{2}} for your {{3}}. Pay by {{4}} with the button below.",
       buttons: [{ kind: "link", label: "Pay now", param: 5 }],
     },
+    advance_link_v1: {
+      text: "Hi {{1}}, here's your advance link.\n{{2}} towards your {{3}}, refundable in full until the fit. Pay by {{4}} with the button below.",
+      buttons: [{ kind: "link", label: "Pay now", param: 5 }],
+    },
   };
 
 /** The templates that ask the client to do more with us, which WhatsApp prices and polices as marketing. */

@@ -129,6 +129,7 @@ test("Home has the payment link ops sent for the next one, and no other way to b
     date: day,
     starts_at: `${day}T05:30:00.000Z`,
     amount: 120_000,
+    advance: null,
     pay_url: "https://rzp.io/i/made-up",
     open_until: `${day}T01:30:00.000Z`,
   };
@@ -148,6 +149,24 @@ test("Home has the payment link ops sent for the next one, and no other way to b
   await expect(ownPatchButton(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Book/ })).toHaveText([appCopy.home.nothing.book]);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+// docs/decisions/0432-an-advance-on-the-fit.md: a fit ops book after an advance asks only the balance.
+test("Home names the link of a fit held after an advance its balance", async ({ page }) => {
+  const day = todayInIndia(Date.now() + 3 * 24 * 60 * 60_000);
+  const held = {
+    type: "first_fit",
+    date: day,
+    starts_at: `${day}T04:30:00.000Z`,
+    amount: 3_600_000,
+    advance: 900_000,
+    pay_url: "https://rzp.io/i/made-up",
+    open_until: `${day}T01:30:00.000Z`,
+  };
+  await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));
+  await nothingBooked(page, () => ({}));
+  const balance = page.getByRole("link", { name: appCopy.home.heldBooking.payBalance("Rs. 36,000") });
+  await expect(balance).toHaveAttribute("href", held.pay_url);
 });
 
 test("Home offers it beneath the first fit too, once the consultation is done", async ({ page }) => {
@@ -272,8 +291,10 @@ test("Home asks nobody who has accepted it, or has no such visit", async ({ page
 const LINK = "https://rzp.io/i/made";
 interface Changed {
   readonly accepted: boolean;
-  readonly payment?: "to_pay" | "no_link" | "paid";
+  readonly payment?: "to_pay" | "no_link" | "paid" | "free";
   readonly minutes?: number;
+  /** In paise; 0 where a free service visit or a code covers it. */
+  readonly price?: number;
 }
 
 /** Home as a demo was changed into the service at the visit, as `standing` says it each time Home is read. */
@@ -281,8 +302,8 @@ async function changedDemo(page: Page, standing: () => Changed, stage = "in_prog
   const visit = await onTheDay(page, (booked) => ({ ...booked, type: "service", stage, step: null }));
   const me = await page.evaluate(async () => (await fetch("/api/me")).json() as Promise<Record<string, unknown>>);
   await page.route("**/api/me", (route) => {
-    const { accepted, payment = "no_link", minutes = 60 } = standing();
-    const changed = { price: 120000, minutes, payment, url: payment === "to_pay" ? LINK : null };
+    const { accepted, payment = "no_link", minutes = 60, price = 120000 } = standing();
+    const changed = { price, minutes, payment, url: payment === "to_pay" ? LINK : null };
     return route.fulfill({ json: { ...me, own_patch: { accepted, changed } } });
   });
   await page.reload();
@@ -360,4 +381,23 @@ test("a changed demo being closed shows its link to pay by, and nothing where th
   await page.reload();
   await expect(today).toContainText(appCopy.live.closing);
   await expect(payLink(page)).toHaveAttribute("href", LINK);
+});
+
+test("a changed demo with nothing to pay: they agree with the line, and no link follows", async ({ page }) => {
+  let standing: Changed = { accepted: false, price: 0 };
+  const sent: Record<string, string>[] = [];
+  const { today, technician } = await changedDemo(page, () => standing);
+  await expect(today).toContainText(line.nowFree(60));
+  await expect(today).not.toContainText("Rs. 0");
+  await page.route(ACCEPT, (route) => {
+    sent.push(Object.fromEntries(new URL(route.request().url()).searchParams));
+    standing = { accepted: true, payment: "free", price: 0 };
+    return route.fulfill({ status: 204 });
+  });
+  await today.getByRole("button", { name: line.agree }).click();
+  await expect(today).toContainText(line.free(technician));
+  await expect(page.getByRole("link", { name: line.pay("Rs. 0") })).toHaveCount(0);
+  await expect(today).not.toContainText(line.noLink("Rs. 0"));
+  expect(sent).toEqual([{ wording: line.wording, price: "0" }]);
+  expect(await axeViolations(page)).toEqual([]);
 });

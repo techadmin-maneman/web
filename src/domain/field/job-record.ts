@@ -12,6 +12,7 @@ import {
   pieceStepOf,
   replacedPiecesStatement,
 } from "../inventory/pieces.ts";
+import { advanceFreedFrom } from "../money/advance-fits.ts";
 import { closeVisit, moveVisit } from "../visits/visit-status.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 
@@ -72,6 +73,7 @@ async function closingStatements(db: D1Database, step: LandingStep): Promise<D1P
       pickedTier,
       at,
     }),
+    advanceFreedFrom(db, step.visit.id, at),
     ...visitUpkeep(db, { visits: [step.visit.id] }, at),
   ];
 }

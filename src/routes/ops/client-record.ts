@@ -10,11 +10,11 @@ import { isNotAClient } from "../../domain/clients/not-a-client.ts";
 import { packageOfRecord } from "../../domain/clients/client-package.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
-import { VISIT_TYPES } from "../../config/visit-types.ts";
 import { currentAddress } from "../../domain/clients/profile.ts";
 import { autoRefundsOf } from "../../domain/money/auto-refunds.ts";
-import { INVOICE_STATES, LINK_STATES, paymentLinksOf, visitInvoicesOf } from "../../domain/money/client-billing.ts";
+import { paymentLinksOf, visitInvoicesOf } from "../../domain/money/client-billing.ts";
 import { paymentEntries } from "../../domain/money/client-payments.ts";
+import { advanceQuoteOf } from "../../domain/money/advance-links.ts";
 import { creditBalance, creditOrigins } from "../../domain/money/credits.ts";
 import { issueLogOf } from "../../domain/care/issue-log.ts";
 import { clientVisitCodes } from "../../domain/money/discount-code-uses.ts";
@@ -38,8 +38,11 @@ import { ClientInviteSchema } from "./client-referral.ts";
 import { currentPatchOf, patchForCare } from "../../domain/clients/current-patch.ts";
 import { ourPatchOf } from "../../domain/clients/worn-patches.ts";
 import { cityOfClient } from "../../domain/clients/said-city.ts";
+import { AdvanceOfferSchema, advanceOfferOf } from "../schemas/advance-link.ts";
+import { ClientInvoiceSchema, ClientPaymentLinkSchema } from "../schemas/client-billing.ts";
+import { serviceIntervalOf } from "../../domain/clients/service-interval.ts";
 import { AutoRefundSchema, autoRefundOf } from "../schemas/auto-refunds.ts";
-import { CurrentPatchSchema, OurPatchSchema } from "../schemas/current-patch.ts";
+import { PATCH_CARD } from "../schemas/current-patch.ts";
 import { CreditOriginsSchema } from "../schemas/credits.ts";
 import { nextVisitFacts, type NextOffer } from "../../domain/visits/next-visit.ts";
 import { opsInputs, stageDays } from "../../http/ops-inputs.ts";
@@ -125,44 +128,6 @@ const OpsHistorySchema = z
   .strict()
   .openapi("ClientRecordHistory");
 
-const ClientPaymentLinkSchema = z
-  .object({
-    id: z.uuid(),
-    product: z.string().openapi({ description: "The service it pays for, by its name now." }),
-    visit_date: z
-      .union([z.iso.date(), z.null()])
-      .openapi({ description: "India's date of the visit it pays for; null where the visit has no start." }),
-    amount: z.number().int().openapi({ description: "In paise, GST included." }),
-    reference: z.union([z.string(), z.null()]).openapi({
-      description: "As the client reads it on Razorpay's page; null on a link made before links had one.",
-    }),
-    short_url: z
-      .union([z.string(), z.null()])
-      .openapi({ description: "The address Razorpay texted the client; null until Razorpay has made the link." }),
-    sent_at: z.union([z.iso.datetime(), z.null()]),
-    state: z.enum(LINK_STATES).openapi({
-      description:
-        "making: Razorpay has not made it yet, and it is asked again; open: sent and not paid; paid; refused: " +
-        "Razorpay would not make it, so ops send one by hand; lapsed: closed unpaid.",
-    }),
-    paid_at: z.union([z.iso.datetime(), z.null()]),
-  })
-  .strict()
-  .openapi("ClientPaymentLink");
-
-const ClientInvoiceSchema = z
-  .object({
-    visit_id: z.uuid(),
-    date: z.iso.date(),
-    type: z.enum(VISIT_TYPES),
-    state: z.enum(INVOICE_STATES).openapi({
-      description: "to_raise: Books holds none yet; draft: Books holds it unsent; issued: sent to the client.",
-    }),
-    issued_at: z.union([z.iso.datetime(), z.null()]),
-  })
-  .strict()
-  .openapi("ClientInvoice");
-
 const RecordVisitsSchema = z
   .object({ upcoming: z.array(ClientVisitSchema), past: z.array(ClientVisitSchema) })
   .strict()
@@ -203,14 +168,7 @@ const ClientRecordSchema = z
     ...NUMBER_STANDING,
     address: z.union([ClientAddressSchema, z.null()]).openapi({ description: "The address visits go to now." }),
     ...CITY_AND_BIRTH_YEAR,
-    current_patch: z.union([CurrentPatchSchema, z.null()]).openapi({
-      description:
-        "The patch they wear that we did not supply (docs/decisions/0407-the-patch-they-wear.md); null once we have " +
-        "fitted them, as they wear ours.",
-    }),
-    our_patch: z
-      .union([OurPatchSchema, z.null()])
-      .openapi({ description: "Ours, which they wear; null until we fit them." }),
+    ...PATCH_CARD,
     credits: z
       .union([
         z
@@ -252,6 +210,10 @@ const ClientRecordSchema = z
     packages: z
       .array(z.object({ code: z.string(), name: z.string() }).strict())
       .openapi({ description: "The packages they may be put on: those sold today, and their own." }),
+    advance: z.union([AdvanceOfferSchema, z.null()]).openapi({
+      description:
+        "What an advance link sent now would be; null while one of theirs is open, or paid and kept (ADR 0432).",
+    }),
     auto_refunds: z
       .array(AutoRefundSchema)
       .openapi({ description: "Bookings that refunded their payment by themselves; the latest refund first." }),
@@ -361,7 +323,8 @@ export function registerOpsClientRecord(app: App): void {
     }
 
     const sheet = jobSheet(db);
-    const next = opsInputs(c).then((inputs) => nextVisitFacts(db, id, now, inputs.nextVisitDays));
+    const inputs = opsInputs(c);
+    const next = inputs.then((set) => nextVisitFacts(db, id, now, set.nextVisitDays));
     const onPackage = packageOfRecord(db, id, indiaDate(now));
     const extras = Promise.all([
       creditOrigins(db, id, now),
@@ -370,11 +333,13 @@ export function registerOpsClientRecord(app: App): void {
       leadSince(db, id),
       isNotAClient(db, id),
       numbersBeside(db, id),
-      Promise.all([currentPatchOf(db, id), opsInputs(c)]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
+      Promise.all([currentPatchOf(db, id), inputs]).then(([worn, set]) => patchForCare(worn, set.patchWear)),
       cityOfClient(db, id),
       isLead(db, id),
       routeReach(c).then((reach) => numberStanding(db, id, reach)),
     ]);
+    const advance = advanceQuoteOf(db, id, now).then(advanceOfferOf);
+    const everyAsked = inputs.then((set) => serviceIntervalOf(db, id, set.nextVisitDays.horizon));
     const [address, credits, visits, stage, payments, links, invoices, history, invite, refunded] = await Promise.all([
       currentAddress(db, id),
       creditBalance(db, id, now),
@@ -406,6 +371,7 @@ export function registerOpsClientRecord(app: App): void {
         city,
         birth_year: person.birth_year,
         ...{ current_patch: currentPatch, our_patch: ourPatch },
+        service_every: await everyAsked,
         credits: credits.visits > 0 ? { visits: credits.visits, earliest_expiry: credits.earliestExpiry, from } : null,
         visits,
         payments,
@@ -419,6 +385,7 @@ export function registerOpsClientRecord(app: App): void {
         invite,
         package: (await onPackage).current,
         packages: (await onPackage).choices,
+        advance: await advance,
         auto_refunds: refunded.map(autoRefundOf),
         lost_reasons: (await sheet).lostReasons.items.map((item) => ({ code: item.id, label: item.label })),
       },

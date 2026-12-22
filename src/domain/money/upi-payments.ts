@@ -6,7 +6,7 @@
 import { rupees } from "@maneman/web-kit/money";
 import { firstNameOf } from "../../lib/names.ts";
 import { type VisitType, VISIT_TYPE_NAMES } from "../../config/visit-types.ts";
-import { statusIn, PAYMENT_HELD } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { conversionUpkeep } from "../attribution/conversion-upkeep.ts";
 import { usageEventUpkeep } from "../attribution/usage-events.ts";
 import { auditStatement, opsEntry, type Written } from "../platform/audit.ts";
@@ -33,11 +33,12 @@ async function dueAt(
     .prepare(
       `SELECT a.person_id, COALESCE(h.amount, l.amount) AS amount,
          COALESCE(h.amount_ex_gst, l.amount_ex_gst) AS amount_ex_gst, COALESCE(h.gst_percent, l.gst_percent) AS gst_percent,
-         EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND p.kind = 'visit'
+         EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = a.id AND ${visitOwnPayment("p")}
                    AND ${statusIn("p.status", PAYMENT_HELD)}) AS paid
        FROM appointments a
          LEFT JOIN slot_holds h ON h.appointment_id = a.id AND h.pay_at_visit = 1 AND h.state = 'booked'
-         LEFT JOIN payment_links l ON l.appointment_id = a.id AND l.paid_at IS NULL AND l.cancelled_at IS NULL
+         LEFT JOIN payment_links l ON l.appointment_id = a.id AND l.add_on IS NULL AND l.paid_at IS NULL
+           AND l.cancelled_at IS NULL
        WHERE a.id = ?1 AND a.deleted_at IS NULL AND (h.id IS NOT NULL OR l.id IS NOT NULL)`,
     )
     .bind(visitId)
@@ -95,7 +96,9 @@ export async function recordUpiPayment(
       referencePayment(db, paymentId, written.now),
       // A one visit's link it settles is paid, so neither ops nor the client is asked for it again.
       db
-        .prepare("UPDATE payment_links SET paid_at = ?2 WHERE appointment_id = ?1 AND paid_at IS NULL")
+        .prepare(
+          "UPDATE payment_links SET paid_at = ?2 WHERE appointment_id = ?1 AND add_on IS NULL AND paid_at IS NULL",
+        )
         .bind(asked.visitId, at),
       queueMessage(db, {
         id: crypto.randomUUID(),

@@ -345,6 +345,11 @@
   padding: var(--sp-12) var(--sp-20) var(--sp-20);
 }
 
+/* How often they are serviced, beneath the card's rows and in line with them. */
+.serviceEvery {
+  border-block-start: var(--hairline) solid var(--ui-line);
+}
+
 /* On a phone each value stands at the edge, as a card's values do. */
 @media (max-width: 600px) {
   .addressRow {

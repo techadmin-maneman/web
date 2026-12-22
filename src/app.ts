@@ -50,6 +50,7 @@ import { registerTechPayslips } from "./routes/tech/payslips.ts";
 import { registerTechOptions } from "./routes/tech/options.ts";
 import { registerClientDisputes } from "./routes/client/disputes.ts";
 import { registerClientSignOff } from "./routes/client/sign-offs.ts";
+import { registerClientAddOns } from "./routes/client/add-ons.ts";
 import { registerClientOwnPatch } from "./routes/client/own-patch.ts";
 import { registerClientFitApprovals } from "./routes/client/fit-approvals.ts";
 import { registerClientRatings } from "./routes/client/ratings.ts";
@@ -183,6 +184,7 @@ const SURFACE_ROUTES: Readonly<Record<Surface, readonly ((app: App) => void)[]>>
     // The client signs off a fit (docs/decisions/0254-client-signs-off-the-fit.md).
     registerClientSignOff,
     registerClientOwnPatch,
+    registerClientAddOns,
     // The client approves and pays for a one visit's hair system before the fit (ADR 0358).
     registerClientFitApprovals,
     registerClientRatings,

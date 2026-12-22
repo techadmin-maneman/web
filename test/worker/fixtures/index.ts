@@ -6,7 +6,7 @@ export { aChat, aChatMessage } from "./chats.ts";
 export { aCreditSpent } from "./credits.ts";
 export { aCustomOrder, aFittedPiece } from "./custom-orders.ts";
 export { aHold } from "./holds.ts";
-export { aPayment, aPaymentLink, aRefund } from "./payments.ts";
+export { aPayment, aPaymentLink, aRefund, anAdvance } from "./payments.ts";
 export { aGenericFirstFit, aHairSystemOf, aPackage } from "./packages.ts";
 export { aConsent, aHairProfile, aLead, anAddress, aPerson } from "./people.ts";
 export { aTechnician } from "./technicians.ts";

@@ -103,7 +103,8 @@ const BOARD_VISIT = `
   LEFT JOIN dispatch_moves m ON t."group" = 'untold_move' AND m.id = t.id
   LEFT JOIN reschedule_requests rr ON t."group" = 'reschedule_request' AND rr.id = t.id
   LEFT JOIN appointments v ON v.id = COALESCE(m.appointment_id, rr.appointment_id,
-    CASE WHEN t."group" IN ('leave_conflict', 'move_unanswered', 'unassigned_visit', 'visit_left_open', 'visit_not_begun') THEN t.id END)
+    CASE WHEN t."group" IN ('leave_conflict', 'move_unanswered', 'unassigned_visit', 'visit_left_open', 'visit_not_begun',
+      'late_for_next_visit') THEN t.id END)
   LEFT JOIN people caller ON caller.id = CASE WHEN m.id IS NOT NULL OR t."group" = 'move_unanswered' THEN v.person_id
     WHEN t.person_name = '' OR t."group" IN ('patch_ending', 'patch_service_due', 'lead_to_contact', 'lead_follow_up') THEN t.person_id END
   LEFT JOIN lead_owners had ON had.person_id = t.person_id AND t."group" IN (${LEAD_OWNERS_GROUPS.map((group) => `'${group}'`).join(", ")})`;

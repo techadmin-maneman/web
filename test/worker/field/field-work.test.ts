@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { openTechnicianSession } from "../../../src/domain/dispatch/technicians.ts";
 import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request, type TestDependencies } from "../helpers.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
+import { anAdvance } from "../fixtures/payments.ts";
 import {
   PERSON,
   NEIGHBOUR,
@@ -255,6 +256,17 @@ describe("a technician's steps", () => {
       outcome: "no_show",
       partial_reason: null,
     });
+  });
+
+  // docs/decisions/0432-an-advance-on-the-fit.md: a fit not done frees its advance for the fit booked next.
+  it("frees the advance of a first fit closed as a no-show", async () => {
+    await env.DB.prepare("UPDATE appointments SET type = 'first_fit' WHERE id = ?1").bind(TODAY_JOB).run();
+    const { advance } = await anAdvance({ person_id: PERSON, fit_id: TODAY_JOB });
+    await work(NOW, TODAY_JOB, [["checkin", AT_THE_DOOR, -30]]);
+    const closed = await postAt(minutesAfterStart(16), `/api/tech/jobs/${TODAY_JOB}/no-show`, {}, "event-ns-02");
+    expect(closed.status).toBe(200);
+    const fit = await env.DB.prepare("SELECT fit_id FROM advance_links WHERE id = ?1").bind(advance.id).first();
+    expect(fit).toEqual({ fit_id: null });
   });
 
   it("change nothing twice when the phone replays its outbox", async () => {

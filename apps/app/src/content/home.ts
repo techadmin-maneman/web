@@ -1,6 +1,6 @@
 // Home (board B) and the tabs beneath every screen, and what a replacement involves.
 
-import { visitLength } from "./common.ts";
+import { addOnNames, visitLength } from "./common.ts";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 
 export const tabs = [
@@ -119,6 +119,8 @@ export const home = {
     /** "7 am that day": a hold ending on its visit's own day. */
     thatDay: (clock: string) => keptWhole(`${clock} that day`),
     pay: (amount: string) => keptWhole(`Pay ${amount} to confirm`),
+    /** A fit whose price is net of the advance paid. */
+    payBalance: (amount: string) => keptWhole(`Pay the balance, ${amount}, to confirm`),
     newTab: "opens in a new tab",
   },
   /** A hair system made to their profile, as it comes to them (docs/decisions/0177-custom-orders-in-the-app.md). */
@@ -174,6 +176,8 @@ export const home = {
     labels: { first_fit: "Your first fit", replacement: "Your replacement" },
     /** "Arrives 12–12:30 pm · about 1 hour 30 minutes". */
     arrives: (when: string, minutes: number) => keptWhole(`Arrives ${when} · about ${visitLength(minutes)}`),
+    /** Add-ons agreed with the visit (docs/decisions/0431-add-ons.md): "With dye and scalp treatment". */
+    withAddOns: (names: readonly string[]) => keptWhole(`With ${addOnNames(names)}`),
     /** What the visit costs the client now: paid ahead, or nothing. */
     paid: "Paid",
     free: "Free",
@@ -241,15 +245,40 @@ export const home = {
       keptWhole(
         `Your technician can service it now, in about ${minutes === 60 ? "an hour" : visitLength(minutes)}. ${amount} with GST. You’ll get a payment link once you agree.`,
       ),
+    /** The same with nothing to pay: a free service visit they hold, or a code, covers it. */
+    nowFree: (minutes: number) =>
+      keptWhole(
+        `Your technician can service it now, in about ${minutes === 60 ? "an hour" : visitLength(minutes)}. Nothing to pay.`,
+      ),
     sent: "Service, your own hair patch. We’ve sent the link on WhatsApp too.",
     pay: (amount: string) => keptWhole(`Pay ${amount}`),
     noLink: (amount: string) => keptWhole(`To pay: ${amount}. We’ll message you to settle this.`),
     paid: (technician: string) => keptWhole(`Paid. ${technician} is servicing your hair patch.`),
+    free: (technician: string) => keptWhole(`Nothing to pay. ${technician} is servicing your hair patch.`),
+  },
+  /**
+   * An add-on the technician added at the visit under way, agreed to here as a changed demo's service is; its payment
+   * takes the place of "I agree" (the add-ons ADR, cited above).
+   */
+  addOns: {
+    now: (minutes: number, amount: string) =>
+      keptWhole(
+        `Your technician can add it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)} more. ${amount} with GST. You’ll get a payment link once you agree.`,
+      ),
+    nowFree: (minutes: number) =>
+      keptWhole(
+        `Your technician can add it now, about ${minutes === 60 ? "an hour" : visitLength(minutes)} more. Nothing to pay.`,
+      ),
+    sent: "We’ve sent the link on WhatsApp too.",
+    paid: "Paid.",
+    free: "Agreed. Nothing to pay.",
   },
   /** A one visit the client was fitted at and has not paid for yet. */
   owed: {
     label: "To pay",
     line: (product: string, amount: string) => keptWhole(`${product} · ${amount}`),
+    /** An advance's link, named by the hair system it is towards. */
+    advanceFor: (product: string) => `Advance for ${product}`,
     pay: "Pay now",
     newTab: "opens in a new tab",
     /** No link to pay by: Razorpay could not make one, or online payment is off. Ops are told, and settle it. */

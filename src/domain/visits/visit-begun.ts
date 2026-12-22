@@ -19,7 +19,8 @@ function begunBy(alias: string, stepKinds: string): string {
   return `(EXISTS (SELECT 1 FROM job_events je WHERE je.appointment_id = ${alias}.id AND je.superseded = 0
       AND je.kind IN (${stepKinds}))
     OR COALESCE(${alias}.one_visit, '') IN ('fitted', 'declined')
-    OR EXISTS (SELECT 1 FROM payment_links pl WHERE pl.appointment_id = ${alias}.id AND pl.paid_at IS NOT NULL))`;
+    OR EXISTS (SELECT 1 FROM payment_links pl
+      WHERE pl.appointment_id = ${alias}.id AND pl.add_on IS NULL AND pl.paid_at IS NOT NULL))`;
 }
 
 /**

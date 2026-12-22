@@ -36,8 +36,8 @@ describe("the hair profile's table", () => {
   it("is reached through it by the routes, the card, the erasure, the export and Home, and by no queue or provider", () => {
     // Imported from beside it or from any folder: "./hair-profiles.ts", "../clients/hair-profiles.ts". Home's first
     // fit offer, its recap of the consultation and the console's booking of a first fit read the hair system
-    // recommended alone (recommendedProduct), as do the package a client is on before they book one and a package
-    // kept from deletion; and the stock demand, a client's match to stock, a custom order raised to it, the forecast,
+    // recommended alone (recommendedProduct), as do the package a client is on before they book one, a package
+    // kept from deletion and an advance on the fit; and the stock demand, a client's match to stock, a custom order raised to it, the forecast,
     // the evening's kit check, the technician's week ahead on Kit and a first fit's price each client's latest fit spec
     // (latestFits); and the client's live visit whether a profile was recorded on it (profiledVisitsStatement). The
     // questions before a visit read which answers are missing, and write the client's, from the app, from the site's
@@ -51,6 +51,7 @@ describe("the hair profile's table", () => {
         "src/domain/clients/client-package.ts",
         "src/domain/clients/fit-blanks.ts",
         "src/domain/merging/joined-profile.ts",
+        "src/domain/money/advance-links.ts",
         "src/domain/privacy/data-export.ts",
         "src/domain/privacy/erasure-statements.ts",
         "src/domain/field/job-card.ts",

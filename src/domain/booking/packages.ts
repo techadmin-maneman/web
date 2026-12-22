@@ -47,21 +47,29 @@ export function packageCoded(db: D1Database, code: string): Promise<Package | nu
 }
 
 /**
- * How often a client's service visit falls due, in SQL, for the package `onPackage` names, their people row's
- * package: its own, else the standard package's, else the days a new package starts with. Each is read by its key.
+ * How often a client's service visit falls due, in SQL: their own days `ownDays`, their people row's
+ * (docs/decisions/0429-a-clients-own-service-interval.md), else the package `onPackage` names, their people row's
+ * package, else the standard package's, else the days a new package starts with. Each is read by its key.
  */
-export const everyDaysSql = (onPackage: string): string =>
-  `COALESCE((SELECT k.service_every_days FROM packages k WHERE k.code = ${onPackage}),
+export const everyDaysSql = (onPackage: string, ownDays: string): string =>
+  `COALESCE(${ownDays}, (SELECT k.service_every_days FROM packages k WHERE k.code = ${onPackage}),
     (SELECT k.service_every_days FROM packages k WHERE k.code = '${STANDARD_TIER}'), ${String(SERVICE_EVERY_DAYS.start)})`;
 
 /** Days from one service to the next for someone with no package of ours. */
 export const standardServiceDays = async (db: D1Database): Promise<number> =>
-  (await db.prepare(`SELECT ${everyDaysSql("NULL")} AS every`).first<number>("every")) ?? SERVICE_EVERY_DAYS.start;
+  (await db.prepare(`SELECT ${everyDaysSql("NULL", "NULL")} AS every`).first<number>("every")) ??
+  SERVICE_EVERY_DAYS.start;
 
-/** The fewest and the most days any package's service visit falls due after, for reads across every client. */
+/**
+ * The fewest and the most days any package's service visit, or any client's own, falls due after, for reads across
+ * every client.
+ */
 export async function cadenceRange(db: D1Database): Promise<{ readonly least: number; readonly most: number }> {
   const row = await db
-    .prepare("SELECT MIN(service_every_days) AS least, MAX(service_every_days) AS most FROM packages")
+    .prepare(
+      `SELECT MIN(days) AS least, MAX(days) AS most FROM (SELECT service_every_days AS days FROM packages
+         UNION ALL SELECT service_every_days FROM people WHERE service_every_days IS NOT NULL)`,
+    )
     .first<{ least: number | null; most: number | null }>();
   return { least: row?.least ?? SERVICE_EVERY_DAYS.start, most: row?.most ?? SERVICE_EVERY_DAYS.start };
 }

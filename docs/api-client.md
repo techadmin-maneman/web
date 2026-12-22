@@ -4313,6 +4313,120 @@ Accept the service of a patch we did not supply
 }
 ```
 
+### POST /api/me/add-ons/{appointment}/{code}/agree
+
+Agree to an add-on added at the visit
+
+**204**: Agreed, now or before; its payment link sent where there is anything to pay
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: not waiting for them at that price, or the visit closed
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/visits/{id}/fit-approval/pay
 
 Approve the hair system the technician chose and pay for it: what Checkout opens with
@@ -7290,6 +7404,15 @@ Request body:
     "one_visit": {
       "type": "boolean",
       "description": "A consultation and fit in one visit, held as a first fit by a client who may book a consultation, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md)."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "maxItems": 20,
+      "description": "The add-ons with the visit, by code (docs/decisions/0431-add-ons.md): their minutes join the time held and their prices the amount, at the prices they have on `date`. Never with a move."
     }
   },
   "required": [
@@ -7419,7 +7542,7 @@ Request body:
 }
 ```
 
-**422**: not_bookable: this kind of visit, this service, or that day, is not open to the client; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to
+**422**: not_bookable: this kind of visit, this service, or that day, is not open to the client, or an add-on is asked for where it is not offered; no_product: a first fit, on a day the console offers no hair system; made_to_order: a fit whose hair system no stock code is made to the client's size, which ops order and book; not_served: the client's address is in a pincode we do not come to
 
 ```json
 {
@@ -10376,6 +10499,13 @@ Request body:
       ],
       "description": "While a service of a patch we did not supply is booked or under way: whether they have accepted that we cannot guarantee it, as Home asks. Null for anyone with none."
     },
+    "add_ons_asked": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOnAsked"
+      },
+      "description": "The add-ons the technician added at their visit under way, none taken off: each to agree to, then to pay for. Empty for none."
+    },
     "questions": {
       "anyOf": [
         {
@@ -10807,10 +10937,35 @@ Request body:
                 "minutes": {
                   "type": "integer",
                   "description": "How long it is held: both visits'."
+                },
+                "add_ons": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "minutes": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "name",
+                      "minutes"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "The add-ons offered with it (docs/decisions/0431-add-ons.md), by their minutes: no price before the consultation, as theirs are paid with the fit."
                 }
               },
               "required": [
-                "minutes"
+                "minutes",
+                "add_ons"
               ],
               "additionalProperties": false
             },
@@ -11086,6 +11241,7 @@ Request body:
     "consultation",
     "next_visit",
     "own_patch",
+    "add_ons_asked",
     "questions",
     "consulted",
     "being_booked",
@@ -11253,6 +11409,13 @@ Request body:
     "not_home": {
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
     },
     "stage": {
       "anyOf": [
@@ -11471,6 +11634,7 @@ Request body:
     "service",
     "status",
     "not_home",
+    "add_ons",
     "stage",
     "prepaid",
     "technician",
@@ -11788,6 +11952,30 @@ Request body:
       ],
       "description": "The price in its parts: the hair system, the code taken off it, and the package's service visit."
     },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/FitPrice"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "price"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The add-ons booked with the visit, each at its own price, which `price` holds (docs/decisions/0431-add-ons.md)."
+    },
     "code": {
       "anyOf": [
         {
@@ -11798,6 +11986,13 @@ Request body:
         }
       ],
       "description": "The discount code on the visit; null for none."
+    },
+    "advance": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the client's paid advance Approve and pay takes off `price` (docs/decisions/0432-an-advance-on-the-fit.md); null for none."
     }
   },
   "required": [
@@ -11812,7 +12007,9 @@ Request body:
     "price",
     "list_price",
     "parts",
-    "code"
+    "add_ons",
+    "code",
+    "advance"
   ],
   "additionalProperties": false
 }
@@ -11910,7 +12107,7 @@ Request body:
           "properties": {
             "price": {
               "type": "integer",
-              "description": "In paise, GST included."
+              "description": "In paise, GST included; 0 where a free service visit or a code covers it."
             },
             "minutes": {
               "type": "integer",
@@ -11921,9 +12118,10 @@ Request body:
               "enum": [
                 "to_pay",
                 "no_link",
-                "paid"
+                "paid",
+                "free"
               ],
-              "description": "Its payment link: to_pay, no_link until Razorpay has made one, or paid."
+              "description": "Its payment link: to_pay, no_link until Razorpay has made one, paid, or free where there was nothing to pay."
             },
             "url": {
               "anyOf": [
@@ -11957,6 +12155,75 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "Whether they have accepted; and, where their demo was changed into the service at the visit, its price, which they agree to with the line, and its payment after (ADR 0425)."
+}
+```
+
+### AddOnAsked
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "appointment_id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer",
+      "description": "How much longer the visit takes for it."
+    },
+    "price": {
+      "type": "integer",
+      "description": "In paise, GST included; 0 where a credit or code covers it."
+    },
+    "agreed": {
+      "type": "boolean"
+    },
+    "payment": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "to_pay",
+            "no_link",
+            "paid",
+            "free"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null until they agree; then to_pay, no_link until Razorpay has made one, paid, or free."
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The link, while it takes payment."
+    }
+  },
+  "required": [
+    "appointment_id",
+    "code",
+    "name",
+    "minutes",
+    "price",
+    "agreed",
+    "payment",
+    "url"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -12035,14 +12302,30 @@ Request body:
 {
   "type": "object",
   "properties": {
-    "visit_id": {
+    "purpose": {
       "type": "string",
-      "format": "uuid"
+      "enum": [
+        "visit",
+        "advance"
+      ],
+      "description": "visit: a one visit's fit; advance: an advance on the fit, its link still open."
+    },
+    "visit_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The one visit's; null for an advance."
     },
     "date": {
       "type": "string",
       "format": "date",
-      "description": "India's date of the visit."
+      "description": "India's date of the visit, or the day an advance was sent."
     },
     "amount": {
       "type": "integer",
@@ -12050,7 +12333,7 @@ Request body:
     },
     "product": {
       "type": "string",
-      "description": "The hair system fitted: \"Mane Man Natural hair patch\"."
+      "description": "The hair system fitted: \"Mane Man Natural hair patch\"; an advance's, the one it is towards."
     },
     "url": {
       "anyOf": [
@@ -12065,6 +12348,7 @@ Request body:
     }
   },
   "required": [
+    "purpose",
     "visit_id",
     "date",
     "amount",
@@ -12161,6 +12445,13 @@ Request body:
         }
       ],
       "description": "A first fit's and a replacement's price in its parts; null for any other visit."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOn"
+      },
+      "description": "The add-ons on offer with it, at their prices tomorrow (docs/decisions/0431-add-ons.md); none for a demo, or while none has a price and minutes."
     }
   },
   "required": [
@@ -12170,7 +12461,8 @@ Request body:
     "description",
     "minutes",
     "price",
-    "parts"
+    "parts",
+    "add_ons"
   ],
   "additionalProperties": false
 }
@@ -12201,6 +12493,35 @@ Request body:
   ],
   "additionalProperties": false,
   "description": "Its price tomorrow, the first day it can be booked."
+}
+```
+
+### AddOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "$ref": "#/components/schemas/Price"
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "minutes",
+    "price"
+  ],
+  "additionalProperties": false
 }
 ```
 
@@ -13486,6 +13807,13 @@ Request body:
       "type": "boolean",
       "description": "Closed because nobody was home: a no-show."
     },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the add-ons agreed with the visit and not taken off, in the order ops added them (docs/decisions/0431-add-ons.md)."
+    },
     "stage": {
       "anyOf": [
         {
@@ -13850,6 +14178,7 @@ Request body:
     "service",
     "status",
     "not_home",
+    "add_ons",
     "stage",
     "prepaid",
     "technician",
@@ -15319,9 +15648,21 @@ Request body:
       "type": "string",
       "enum": [
         "visit",
-        "late_fee"
+        "late_fee",
+        "advance"
       ],
-      "description": "What it paid for: the visit, or a late fee."
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
     },
     "charge": {
       "anyOf": [
@@ -15435,6 +15776,7 @@ Request body:
     "refunded_amount",
     "utr",
     "purpose",
+    "hair_system",
     "charge",
     "no_show",
     "discount_code"
@@ -15931,9 +16273,21 @@ Request body:
       "type": "string",
       "enum": [
         "visit",
-        "late_fee"
+        "late_fee",
+        "advance"
       ],
-      "description": "What it paid for: the visit, or a late fee."
+      "description": "What it paid for: the visit, a late fee, or an advance on the fit."
+    },
+    "hair_system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An advance's: the hair system it is towards, by its name now. Null on any other."
     },
     "charge": {
       "anyOf": [
@@ -16081,6 +16435,7 @@ Request body:
     "refunded_amount",
     "utr",
     "purpose",
+    "hair_system",
     "charge",
     "no_show",
     "discount_code",
@@ -16418,6 +16773,13 @@ Request body:
         }
       ]
     },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOn"
+      },
+      "description": "The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0431-add-ons.md); none for a demo or a move. With add_ons, the starts are for the visit with those asked."
+    },
     "change_notice_hours": {
       "type": "integer",
       "description": "The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it."
@@ -16513,6 +16875,7 @@ Request body:
     "type",
     "service",
     "price",
+    "add_ons",
     "change_notice_hours",
     "opens",
     "last",
@@ -16822,6 +17185,13 @@ Request body:
         }
       ],
       "description": "The discount code entered on it (docs/decisions/0108-discount-codes.md); else null."
+    },
+    "add_ons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/AddOn"
+      },
+      "description": "The add-ons held with it (docs/decisions/0431-add-ons.md), each its part of service.minutes and price, which are the whole."
     }
   },
   "required": [
@@ -16848,7 +17218,8 @@ Request body:
     "visit_id",
     "moves_visit_id",
     "credit",
-    "discount"
+    "discount",
+    "add_ons"
   ],
   "additionalProperties": false
 }
@@ -17327,6 +17698,13 @@ Request body:
             "type": "integer",
             "description": "What it costs them, in paise."
           },
+          "advance": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The advance taken off its price, in paise; null for none."
+          },
           "pay_url": {
             "type": "string",
             "description": "The link to pay by."
@@ -17341,6 +17719,7 @@ Request body:
           "date",
           "starts_at",
           "amount",
+          "advance",
           "pay_url",
           "open_until"
         ],

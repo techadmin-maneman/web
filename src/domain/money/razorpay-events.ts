@@ -22,8 +22,11 @@ import { holdOfLink, type LinkHold } from "../booking/booked-hold.ts";
 import { recordHoldLinkPaid } from "../booking/hold-link.ts";
 import { paymentsTab, type AlertOnce } from "../platform/alerts.ts";
 import { recordBookingConsents } from "../privacy/booking-consents.ts";
+import { advanceOfLink } from "./advance-links.ts";
+import { advancePaid } from "./advance-paid.ts";
 import { customOrderOfLink, customOrderPaid } from "./custom-order-links.ts";
 import { fitOfNotes, fitOfOrder, fitPaid } from "./fit-approvals.ts";
+import { refundIfTakenOff } from "./add-on-taken-off.ts";
 import { cancelLinkPaidElsewhere, linkPaid } from "./payment-links-paid.ts";
 import {
   keptRefund,
@@ -118,7 +121,7 @@ async function holdLinkPaid(
   basis.log.info("razorpay_hook_hold_link_paid", { hold_id: hold.id });
 }
 
-/** A payment link paid: a custom order's, a visit ops booked's, or a one visit's. */
+/** A payment link paid: a custom order's, an advance's, a visit ops booked's, or a one visit's. */
 async function linkEvent(basis: EventBasis, link: RazorpayPaymentLink, payment: RazorpayPayment): Promise<void> {
   const { db, hashSalt, now, log } = basis;
   const hold = await holdOfLink(db, { razorpayLinkId: link.id, reference: link.reference_id ?? null });
@@ -129,10 +132,17 @@ async function linkEvent(basis: EventBasis, link: RazorpayPaymentLink, payment: 
     log.info("razorpay_hook_custom_order_paid", { custom_order_id: customOrder });
     return;
   }
+  const advance = await advanceOfLink(db, link);
+  if (advance !== null) {
+    await advancePaid(db, { advanceId: advance, payment }, basis, now);
+    log.info("razorpay_hook_advance_paid", { advance_link_id: advance });
+    return;
+  }
   const visit = await linkPaid(db, { link, payment }, hashSalt, now);
   log.info("razorpay_hook_link_paid", { ours: visit !== null });
   if (visit === null) return;
   await cancelLinkPaidElsewhere(basis, { visit, razorpayLinkId: link.id }, now);
+  await refundIfTakenOff(db, basis, visit.addOn === null ? null : visit.linkId, now);
   await refundIfUnserviced(db, basis, visit.appointmentId, now);
 }
 

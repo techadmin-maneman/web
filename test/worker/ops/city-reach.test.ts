@@ -263,6 +263,7 @@ describe("refunds, custom orders and an SOS", () => {
     [`/api/custom-orders/${ORDER}/send-link`, undefined],
     [`/api/custom-orders/${ORDER}/cancel`, undefined],
     [`/api/custom-orders/${ORDER}/refund`, { reason: "not_ordered" }],
+    [`/api/clients/${CLIENT}/advance-link`, undefined],
     [`/api/sos/${SOS}/handled`, undefined],
   ];
 

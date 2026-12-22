@@ -22,7 +22,8 @@ const THEIR_RECORDS = recordsOfSql("?1");
 
 /** Each part of the export one query reads, by its key in the file. */
 export const EXPORT_QUERIES = {
-  person: `SELECT name, mobile_e164 AS mobile, email, contactable, pincode, said_city, birth_year, created_at,
+  person: `SELECT name, mobile_e164 AS mobile, email, contactable, pincode, said_city, birth_year, service_every_days,
+    created_at,
     (SELECT s.name FROM services s WHERE s.kind = 'first_fit' AND s.tier = people.package) AS package_name
     FROM people WHERE id = ?1`,
   // The numbers they write and call from beside the one they sign in with.
@@ -110,6 +111,10 @@ export const EXPORT_QUERIES = {
     amount, promised_on, state, short_url, link_sent_at, paid_at, refund_reason, refunded_at, raised_at, updated_at
     FROM custom_orders
     WHERE person_id = ?1 ORDER BY raised_at, rowid`,
+  // Each advance on a fit we asked of them, its hair system, share and link.
+  advance_links: `SELECT (SELECT s.name FROM services s WHERE s.kind = 'first_fit' AND s.tier = advance_links.tier) AS product_name,
+      price, share_percent, amount, short_url, sent_at, closes_at, paid_at, created_at
+    FROM advance_links WHERE person_id = ?1 ORDER BY created_at, rowid`,
   // Each payment link sent to them on WhatsApp: Razorpay's address, what it was for and until when; never the token.
   pay_links: `SELECT url, amount, what, open_until, made_at FROM pay_links WHERE person_id = ?1 ORDER BY made_at`,
   // Free visits Care gave them, and why; never Care's note.

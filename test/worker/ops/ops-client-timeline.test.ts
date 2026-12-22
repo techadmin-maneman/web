@@ -7,7 +7,17 @@ import { removeLinkTag, tagToLink } from "../../../src/domain/attribution/link-t
 import { contactStatements } from "../../../src/domain/leads/lead-contacts.ts";
 import { lostStatements } from "../../../src/domain/leads/lead-stages.ts";
 import type { App } from "../../../src/http/context.ts";
-import { aChat, aChatMessage, aConsent, aLead, aPayment, aRefund, aTechnician, aVisit } from "../fixtures/index.ts";
+import {
+  aChat,
+  aChatMessage,
+  aConsent,
+  aLead,
+  aPayment,
+  aPaymentLink,
+  aRefund,
+  aTechnician,
+  aVisit,
+} from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { MOBILE, OTHER, person, PERSON, UNKNOWN } from "./ops-clients-fixtures.ts";
@@ -232,6 +242,13 @@ describe("GET /api/clients/{id}/timeline", () => {
       ["closed", "address_to_confirm", null],
       ["opened", "address_to_confirm", null],
     ]);
+  });
+
+  it("shows the money owed on an add-on's own link as theirs, by the visit it was added at", async () => {
+    const visit = await aVisit({ person_id: PERSON, first_seen_at: "2026-08-01T05:00:00.000Z" });
+    await aPaymentLink({ id: "dye-link", add_on_appointment_id: visit.id ?? "", add_on: "dye" });
+    await span("s1", "payment_owed", "dye-link", "2026-09-01T05:00:00.000Z", null);
+    expect((await of("task")).map(({ event, group }) => [event, group])).toEqual([["opened", "payment_owed"]]);
   });
 
   it("shows a concern raised and answered, which has no span of its own", async () => {

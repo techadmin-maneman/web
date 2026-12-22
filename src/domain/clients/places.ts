@@ -144,7 +144,10 @@ const RECORD_PLACES = {
   },
   move: { table: "dispatch_moves", city: (row) => cityOfVisit(`${row}.appointment_id`) },
   move_proposal: { table: "move_proposals", city: (row) => cityOfVisit(`${row}.appointment_id`) },
-  payment_link: { table: "payment_links", city: (row) => cityOfVisit(`${row}.appointment_id`) },
+  payment_link: {
+    table: "payment_links",
+    city: (row) => cityOfVisit(`coalesce(${row}.appointment_id, ${row}.add_on_appointment_id)`),
+  },
   piece: { table: "pieces", city: (row) => clientCity(`${row}.person_id`) },
   current_patch: { table: "current_patches", city: (row) => clientCity(`${row}.person_id`) },
   made_to_order_ask: { table: "made_to_order_asks", city: (row) => clientCity(`${row}.person_id`) },

@@ -6,7 +6,14 @@
 // one of a client who asked that nothing of theirs go to Google or Meta. A
 // payment for a hold waits until its visit is booked, so it is known to be a first fit's or not.
 
-import { PAYMENT_HELD, statusIn, statusNotIn, VISIT_CALLED_OFF } from "../../config/statuses.ts";
+import {
+  paidAtVisit,
+  PAYMENT_HELD,
+  statusIn,
+  statusNotIn,
+  VISIT_CALLED_OFF,
+  visitOwnPayment,
+} from "../../config/statuses.ts";
 import { audienceJoinStatements } from "./audiences.ts";
 
 /** A fresh UUID (v4), as SQLite can make one. */
@@ -87,7 +94,7 @@ export function conversionUpkeep(db: D1Database, whose: string, list: string, at
         `${INSERT}
          SELECT ${UUID},
            CASE WHEN a.type = 'first_fit' AND ${FIRST_OF("'first_fit'", STANDING, "x.window_start")}
-               AND y.id = (SELECT z.id FROM payments z WHERE z.appointment_id = y.appointment_id AND z.kind = 'visit'
+               AND y.id = (SELECT z.id FROM payments z WHERE z.appointment_id = y.appointment_id AND ${visitOwnPayment("z")}
                  AND z.captured_at IS NOT NULL AND ${statusIn("z.status", PAYMENT_HELD)}
                  ORDER BY z.captured_at, z.id LIMIT 1)
                AND NOT EXISTS (SELECT 1 FROM conversions f
@@ -99,7 +106,7 @@ export function conversionUpkeep(db: D1Database, whose: string, list: string, at
          FROM payments y JOIN people p ON p.id = y.person_id
            LEFT JOIN appointments a ON a.id = y.appointment_id
            LEFT JOIN person_attribution pa ON pa.person_id = y.person_id
-         WHERE y.person_id IN (${whose}) AND y.captured_at IS NOT NULL AND y.kind = 'visit'
+         WHERE y.person_id IN (${whose}) AND y.captured_at IS NOT NULL AND ${paidAtVisit("y")}
            AND NOT EXISTS (SELECT 1 FROM conversions done WHERE done.person_id = y.person_id AND done.subject_id = y.id)
            AND ${statusIn("y.status", PAYMENT_HELD)} AND y.amount > 0
            AND (y.appointment_id IS NOT NULL

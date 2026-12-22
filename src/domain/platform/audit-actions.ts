@@ -79,6 +79,9 @@ export const AUDIT_ACTIONS = [
   "client.city",
   // The year a person was born, set on their page or at their demo (docs/decisions/0422-one-profile-one-timeline.md).
   "client.birth_year",
+  // A client's own days from one service visit to the next, set on their page or at a service visit's close
+  // (docs/decisions/0429-a-clients-own-service-interval.md).
+  "client.service_every",
   "client.heard_from",
   // The campaign link ops tagged a client to, and the tag taken off (docs/decisions/0421-one-campaign-link-a-person.md).
   "client.link_tag",
@@ -188,6 +191,11 @@ export const AUDIT_ACTIONS = [
   "service.reorder",
   "service.retire",
   "service.restore",
+  // Add-ons (docs/decisions/0431-add-ons.md): one added with its first price, one changed, and how long it adds to one
+  // service.
+  "add_on.add",
+  "add_on.change",
+  "add_on.visit_minutes",
   // Packages (docs/decisions/0211-packages.md): one added, changed, put in another order or deleted, and the package
   // ops put a client on.
   "package.add",

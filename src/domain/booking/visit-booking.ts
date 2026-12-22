@@ -9,6 +9,7 @@
 // the price before GST, as the client's own would at the pay step; on a one visit it waits for the payment link, as the
 // site's does.
 
+import { type AdvanceOff, lessAdvance, unusedAdvanceOf } from "../money/advance-links.ts";
 import { HOLD_SECONDS, type BookingWindow } from "../../config/scheduling.ts";
 import type { VisitType } from "../../config/visit-types.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
@@ -40,6 +41,7 @@ import { REMAKE_TERMS, remakeBookedStatement, remakesOwed, type Remake } from ".
 import { packageWanted } from "../clients/client-package.ts";
 import { pricedFor } from "./client-prices.ts";
 import { asOneVisit } from "./site-visit.ts";
+import { addOnsFor, chosenAddOns, withAddOns, type AddOn } from "./add-ons.ts";
 import { cityOfPerson } from "../cities/cities.ts";
 import type { DriveCheck } from "./drive-check.ts";
 
@@ -60,6 +62,8 @@ export interface VisitAsked {
   readonly code: string | undefined;
   /** What the visit makes good, free: a visit left partly done, or a piece recalled or failed (./remakes.ts). */
   readonly covers: string | undefined;
+  /** The add-ons with the visit, by code (docs/decisions/0431-add-ons.md): their minutes and prices join the visit's. */
+  readonly addOns?: readonly string[];
 }
 
 export const PAYS = ["nothing", "credit", "link", "at_visit"] as const;
@@ -84,6 +88,10 @@ export interface Sale {
   readonly pays: Pays;
   readonly code: AppliedCode | null;
   readonly covers: Remake | null;
+  /** The kept advance a first fit's price is net of (docs/decisions/0432-an-advance-on-the-fit.md); null for none. */
+  readonly advance: AdvanceOff | null;
+  /** The add-ons sold with it, whose minutes and prices `service` and `price` already hold. */
+  readonly addOns: readonly AddOn[];
 }
 
 /** Why a booking was refused, as the route answers it. */
@@ -197,7 +205,7 @@ async function remakeAsked(db: D1Database, asked: VisitAsked): Promise<Remake | 
 }
 
 /** A remake: nothing to pay, no late fee, and free to move. */
-const remakeSale = (service: PricedService, covers: Remake): Sale => ({
+const remakeSale = (service: PricedService, covers: Remake, addOns: readonly AddOn[]): Sale => ({
   service,
   price: nothingPaid(service.price),
   lateFee: null,
@@ -205,7 +213,24 @@ const remakeSale = (service: PricedService, covers: Remake): Sale => ({
   pays: "nothing",
   code: null,
   covers,
+  advance: null,
+  addOns,
 });
+
+/** The service with the add-ons' minutes and prices added, and the add-ons; false where one asked is not offered. */
+async function withAddOnsAsked(
+  db: D1Database,
+  asked: VisitAsked,
+  service: PricedService,
+  city: string | null,
+): Promise<{ service: PricedService; addOns: readonly AddOn[] } | false> {
+  if (asked.addOns === undefined || asked.addOns.length === 0) return { service, addOns: [] };
+  const offered = await addOnsFor(db, { kind: asked.kind, tier: service.tier }, { on: asked.date, city });
+  const chosen = chosenAddOns(offered, asked.addOns);
+  if (chosen === null) return false;
+  const { minutes, price } = withAddOns(service, chosen);
+  return { service: { ...service, minutes, price }, addOns: chosen };
+}
 
 /** How it is paid: nothing for a one visit or a free one, a credit where one pays, else a link, or UPI offline. */
 export function paysFor(oneVisit: boolean, onCredit: boolean, price: Price, online = true): Pays {
@@ -250,22 +275,32 @@ export async function saleFor(
     return refused({ code: "already_booked" });
   }
   const priced = (await pricedFor(db, [offered], { personId: asked.personId, on: asked.date, city }))[0] ?? offered;
-  const service = asked.oneVisit ? await asOneVisit(db, priced, asked.date) : priced;
+  const grown = await withAddOnsAsked(
+    db,
+    asked,
+    asked.oneVisit ? await asOneVisit(db, priced, asked.date) : priced,
+    city,
+  );
+  if (grown === false) return refused({ code: "not_bookable" });
+  const { service, addOns } = grown;
   if (asked.covers !== undefined) {
     const covers = await remakeAsked(db, asked);
     if (covers === false) return refused({ code: "invalid_request", fields: ["covers"] });
-    return { ok: true, sale: remakeSale(service, covers) };
+    return { ok: true, sale: remakeSale(service, covers, addOns) };
   }
   const onCredit = !asked.oneVisit && (await paysByCredit(db, asked.personId, asked.kind, now));
   const code = await codeFor(db, asked, { onCredit, priceExGst: service.price.amount_ex_gst }, now);
   if (code === false) return refused({ code: "code_not_applicable" });
 
-  const price = asked.oneVisit ? nothingPaid(service.price) : discounted(service.price, code?.amountOff ?? 0);
+  const advance = asked.kind === "first_fit" && !asked.oneVisit ? await unusedAdvanceOf(db, asked.personId) : null;
+  const price = asked.oneVisit
+    ? nothingPaid(service.price)
+    : lessAdvance(discounted(service.price, code?.amountOff ?? 0), advance);
   const lateFeeItem = asked.oneVisit ? undefined : LATE_FEES[asked.kind];
   const lateFee = lateFeeItem === undefined ? null : await lateFeeOn(db, lateFeeItem, asked.date, city);
   const terms = asked.oneVisit ? ONE_VISIT_TERMS : termsInForce(inputs, asked.kind);
   const pays = paysFor(asked.oneVisit, onCredit, price);
-  return { ok: true, sale: { service, price, lateFee, terms, pays, code, covers: null } };
+  return { ok: true, sale: { service, price, lateFee, terms, pays, code, covers: null, advance, addOns } };
 }
 
 /** When the window starts on its day, by the times in force then: the earliest the visit can start. */
@@ -310,6 +345,7 @@ function bookingAudit(db: D1Database, booked: Booked, now: Date): D1PreparedStat
     pays: sale.pays,
   };
   if (asked.code !== undefined) detail.code = asked.code.toUpperCase();
+  if (sale.addOns.length > 0) detail.add_ons = sale.addOns.map((addOn) => addOn.code).join(",");
   if (sale.covers !== null) {
     detail.covers = sale.covers.id;
     detail.covers_why = sale.covers.why;
@@ -391,6 +427,8 @@ export async function holdForSale({
       window: asked.window,
       ...(asked.startsAt === null ? {} : { startsAt: asked.startsAt }),
       price: sale.price,
+      // A one visit pays nothing now, and its add-ons with the fit: they keep their prices for that.
+      addOns: asked.oneVisit ? sale.addOns : soldAddOns(sale.addOns, sale.price),
       lateFee: sale.lateFee,
       terms: sale.terms,
       pincode: address?.pincode ?? null,
@@ -399,6 +437,7 @@ export async function holdForSale({
       from: "ops",
       payByLink: sale.pays === "link",
       payAtVisit: sale.pays === "at_visit",
+      advanceLinkId: sale.advance?.id ?? null,
       ...(asked.technicianId === undefined ? {} : { technicianId: asked.technicianId }),
       afterHold: (holdId) => [
         ...(sale.code === null ? [] : [codeUse({ db, asked, code: sale.code, holdId, by: hold.by, now })]),
@@ -412,6 +451,10 @@ export async function holdForSale({
     graceSeconds: hold.graceSeconds,
   });
 }
+
+/** The add-ons as the hold keeps their parts: nothing of them paid where nothing of the visit is, as a remake or a whole code. */
+const soldAddOns = (addOns: readonly AddOn[], price: Price): readonly AddOn[] =>
+  price.amount === 0 ? addOns.map((addOn) => ({ ...addOn, price: nothingPaid(addOn.price) })) : addOns;
 
 function remakeClosing(db: D1Database, sale: Sale, by: BookedBy, now: Date): D1PreparedStatement[] {
   const closing = sale.covers === null ? null : remakeBookedStatement(db, sale.covers, { actor: by.actor.id, now });

@@ -149,12 +149,20 @@ function useAnswers(visitId: string) {
   return { busy, tapped, failed, answered, approve, notThisOne };
 }
 
-/** What the price is made of, above Approve and pay: the hair system, the code off it, and the service visit. */
-function Parts({ parts }: { parts: PriceParts }) {
+/**
+ * What the price is made of, above Approve and pay: the hair system, the code off it, and the service visit; and each
+ * add-on booked with the visit, on its own line.
+ */
+function Parts({ parts, addOns }: { parts: PriceParts; addOns: Approval["add_ons"] }) {
   return (
     <div>
       <p className={styles.panelNote}>{booking.service.hairSystemPart(rupees(parts.hair_system.amount))}</p>
       <p className={styles.panelNote}>{booking.service.serviceVisitPart(rupees(parts.service_visit.amount))}</p>
+      {addOns.map((addOn) => (
+        <p key={addOn.code} className={styles.panelNote}>
+          {booking.service.addOnPart(addOn.name, rupees(addOn.price.amount))}
+        </p>
+      ))}
     </div>
   );
 }
@@ -171,6 +179,8 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
   }, []);
   if (answered !== null) return <Answer answered={answered} technician={technician} />;
   const price = shown.price;
+  // What Approve and pay charges: the price less the paid advance, as the order is made.
+  const due = price === null ? 0 : Math.max(0, price.amount - (shown.advance ?? 0));
   const held = busy || codeSending;
   // The one tapped is drawn working and the other unavailable, so the client sees which is under way.
   const working = (answer: typeof tapped) => busy && tapped === answer;
@@ -184,7 +194,12 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
           onSending={setCodeSending}
         />
       )}
-      {price !== null && price.amount > 0 && shown.parts !== null && <Parts parts={shown.parts} />}
+      {price !== null && price.amount > 0 && shown.parts !== null && (
+        <Parts parts={shown.parts} addOns={shown.add_ons} />
+      )}
+      {price !== null && shown.advance !== null && (
+        <p className={styles.panelNote}>{copy.advancePaid(rupees(shown.advance))}</p>
+      )}
       {price === null ? (
         <p className={styles.panelLine}>{copy.unpriced}</p>
       ) : (
@@ -195,7 +210,7 @@ function Asked({ visit, approval, technician }: { visit: VisitSummary; approval:
           busy={working("approve")}
           onClick={() => void approve()}
         >
-          {price.amount === 0 ? copy.approve : copy.pay(rupees(price.amount))}
+          {due === 0 ? copy.approve : copy.pay(rupees(due))}
         </Button>
       )}
       {price !== null && price.amount > 0 && <p className={styles.panelNote}>{copy.refund}</p>}

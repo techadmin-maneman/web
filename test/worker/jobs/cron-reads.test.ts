@@ -94,6 +94,10 @@ const HISTORY = [
   `INSERT INTO pay_links (id, person_id, subject_kind, subject_id, url, amount, what, open_until, made_at)
    SELECT 'pl-' || i, 'p-' || i, 'hold', 'h-' || i, 'https://rzp.io/rzp/x' || i, 200000, 'service visit',
      '${AGO}', '${AGO}' FROM n`,
+  // An advance each, its link long closed unpaid (docs/decisions/0432-an-advance-on-the-fit.md).
+  `INSERT INTO advance_links (id, person_id, tier, price, share_percent, amount, amount_ex_gst, gst_percent, closes_at,
+     sent_by, created_at, updated_at)
+   SELECT 'al-' || i, 'p-' || i, 'natural', 3000000, 20, 600000, 508475, 18, '${AGO}', 'ops', '${AGO}', '${AGO}' FROM n`,
   // A task snoozed each, long woken (docs/decisions/0303-snoozing-a-task.md).
   `INSERT INTO task_snoozes (task_group, subject_id, episode, task_since, until, snoozed_by, snoozed_at)
    SELECT 'staff_task_operations', 'st-' || i, '', '${AGO}', '${AGO}', 'ops@maneman.in', '${AGO}' FROM n`,
@@ -338,6 +342,12 @@ const HISTORY = [
    SELECT 'p-' || i, '2026-12-14', '${AGO}' FROM n`,
   `INSERT INTO changed_demos (appointment_id, changed_at, minutes, amount, amount_ex_gst, gst_percent, agreed_at)
    SELECT 'a-' || i, '${AGO}', 60, 120000, 114286, 5, '${AGO}' FROM n`,
+  // Add-ons done long ago, and held with their slots.
+  `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+     gst_percent, agreed_at)
+   SELECT 'a-' || i, 'dye', '${AGO}', 'booking', 30, 80000, 76190, 5, '${AGO}' FROM n`,
+  `INSERT INTO slot_hold_add_ons (hold_id, add_on, minutes, amount, amount_ex_gst, gst_percent)
+   SELECT 'h-' || i, 'dye', 30, 80000, 76190, 5 FROM n`,
   `INSERT INTO consumables_used (id, appointment_id, job_event_id, name, quantity, created_at)
    SELECT 'cu-' || i, 'a-' || i, 'je-' || i, 'Bond strip', 2, '${AGO}' FROM n`,
   `INSERT INTO hair_profiles (id, person_id, appointment_id, event_id, technician_id, created_at)

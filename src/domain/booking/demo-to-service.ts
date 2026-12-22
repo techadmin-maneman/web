@@ -7,6 +7,8 @@ import { indiaDate, indiaTime } from "../../lib/india-time.ts";
 import { minuteOf, placedAt } from "../../policy/day-plan.ts";
 import { OWN_PATCH_TIER } from "../../policy/own-patch.ts";
 import { bookedPatchStatements } from "../clients/current-patch.ts";
+import { owedForChange } from "../money/changed-demos.ts";
+import type { Price } from "../money/price-lookup.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
 import { becomesServiceStatement } from "../visits/demo-becomes-service.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
@@ -22,7 +24,7 @@ export type ServiceRefusal =
   /** The service would run past the end of their day, or into the drive to their next visit. */
   | "no_room";
 
-interface Asked {
+export interface Asked {
   readonly technicianId: string;
   readonly jobId: string;
   readonly now: Date;
@@ -31,6 +33,8 @@ interface Asked {
 interface ServiceInstead {
   readonly personId: string;
   readonly service: PricedService;
+  /** What the client would pay for it: nothing with a free service visit they hold. */
+  readonly owed: Price;
   readonly endsAt: Date;
 }
 
@@ -43,7 +47,7 @@ const DEMO_UNDER_WAY = `a.type = 'consultation' AND a.one_visit IS NULL AND a.st
   AND NOT EXISTS (SELECT 1 FROM visit_outcomes o WHERE o.appointment_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM job_events e WHERE e.appointment_id = a.id AND e.kind = 'outcome' AND e.superseded = 0)`;
 
-interface DemoRow {
+export interface DemoRow {
   readonly person_id: string;
   readonly window_start: string;
   readonly service_pincode: string | null;
@@ -54,7 +58,7 @@ interface DemoRow {
  * Whether the technician, at the door, has room for the service from now: clear of the end of their day, of leave, and
  * of the drive to their next visit. What came before it today is behind them, so it holds nothing back.
  */
-async function roomFromNow(
+export async function roomFromNow(
   db: D1Database,
   visit: DemoRow & { readonly id: string },
   asked: Asked,
@@ -111,10 +115,15 @@ export async function serviceInsteadOf(db: D1Database, asked: Asked): Promise<Of
     return { ok: false, refusal: "no_room" };
   }
   const endsAt = new Date(now.getTime() + service.minutes * 60_000);
-  return { ok: true, instead: { personId: visit.person_id, service, endsAt } };
+  const personId = visit.person_id;
+  const { price: owed } = await owedForChange(db, { visitId: jobId, personId, listed: service.price, now });
+  return { ok: true, instead: { personId, service, owed, endsAt } };
 }
 
-/** A demo changed into the service: when, how long the service takes, and its price in paise, GST included. */
+/**
+ * A demo changed into the service: when, how long the service takes, and what the client pays for it in paise, GST
+ * included: once agreed, their link's amount, or nothing with none.
+ */
 export interface ChangedDemo {
   readonly changed_at: string;
   readonly minutes: number;
@@ -122,14 +131,29 @@ export interface ChangedDemo {
 }
 
 /** The change, where the visit, still this technician's, was changed already: a change asked again is answered as made. */
-async function changedAlready(db: D1Database, { jobId, technicianId }: Asked): Promise<ChangedDemo | null> {
-  return db
+async function changedAlready(db: D1Database, asked: Asked): Promise<ChangedDemo | null> {
+  const row = await db
     .prepare(
-      `SELECT c.changed_at, c.minutes, c.amount AS price FROM changed_demos c JOIN appointments a ON a.id = c.appointment_id
+      `SELECT c.changed_at, c.minutes, c.amount, c.amount_ex_gst, c.gst_percent, c.agreed_at, a.person_id,
+         (SELECT l.amount FROM payment_links l WHERE l.appointment_id = c.appointment_id AND l.add_on IS NULL) AS linked
+       FROM changed_demos c JOIN appointments a ON a.id = c.appointment_id
        WHERE c.appointment_id = ?1 AND a.technician_id = ?2`,
     )
-    .bind(jobId, technicianId)
-    .first<ChangedDemo>();
+    .bind(asked.jobId, asked.technicianId)
+    .first<
+      Price & {
+        changed_at: string;
+        minutes: number;
+        agreed_at: string | null;
+        person_id: string;
+        linked: number | null;
+      }
+    >();
+  if (row === null) return null;
+  const { changed_at: changedAt, minutes } = row;
+  if (row.agreed_at !== null) return { changed_at: changedAt, minutes, price: row.linked ?? 0 };
+  const change = { visitId: asked.jobId, personId: row.person_id, listed: row, now: asked.now };
+  return { changed_at: changedAt, minutes, price: (await owedForChange(db, change)).price.amount };
 }
 
 /**

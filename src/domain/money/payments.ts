@@ -127,12 +127,22 @@ async function writePayment({
   // The split before GST is the hold's, whose price is what Razorpay was asked to charge: only when the amounts
   // agree, since a payment for any other figure was not priced by the hold.
   const heldPrice = "FROM slot_holds WHERE razorpay_order_id = ?4 AND amount = ?6";
-  await db
+  // An advance's link gives its payment the link's notes: kept as an advance from the first event heard, so the Books
+  // sync never takes it for a visit's before the link's own event lands. A client writes the notes of a Checkout
+  // payment, so the note counts only for the link's own amount, never on one of our orders, and on a link not paid by
+  // another payment.
+  const advanceLink = `(SELECT id FROM advance_links WHERE id = ?16 AND person_id = ?2 AND amount = ?6
+    AND (razorpay_payment_id IS NULL OR razorpay_payment_id = ?5)
+    AND NOT EXISTS (SELECT 1 FROM slot_holds WHERE razorpay_order_id = ?4)
+    AND NOT EXISTS (SELECT 1 FROM fit_approvals WHERE razorpay_order_id = ?4))`;
+  const upsert = db
     .prepare(
       `INSERT INTO payments (id, person_id, appointment_id, razorpay_order_id, razorpay_payment_id, amount, currency,
-         method, vpa_hash, card_network, status, captured_at, created_at, updated_at, amount_ex_gst, gst_percent)
+         method, vpa_hash, card_network, status, captured_at, created_at, updated_at, amount_ex_gst, gst_percent,
+         advance_link_id, kind)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-         (SELECT amount_ex_gst ${heldPrice}), (SELECT gst_percent ${heldPrice}))
+         (SELECT amount_ex_gst ${heldPrice}), (SELECT gst_percent ${heldPrice}),
+         ${advanceLink}, CASE WHEN ${advanceLink} IS NULL THEN 'visit' ELSE 'advance' END)
        ON CONFLICT (razorpay_payment_id) DO UPDATE SET
          person_id = COALESCE(payments.person_id, excluded.person_id),
          appointment_id = COALESCE(payments.appointment_id, excluded.appointment_id),
@@ -144,6 +154,8 @@ async function writePayment({
          captured_at = COALESCE(payments.captured_at, excluded.captured_at),
          amount_ex_gst = COALESCE(payments.amount_ex_gst, excluded.amount_ex_gst),
          gst_percent = COALESCE(payments.gst_percent, excluded.gst_percent),
+         advance_link_id = COALESCE(payments.advance_link_id, excluded.advance_link_id),
+         kind = CASE WHEN excluded.kind = 'advance' THEN 'advance' ELSE payments.kind END,
          updated_at = excluded.updated_at`,
     )
     .bind(
@@ -162,8 +174,19 @@ async function writePayment({
       madeAt,
       at,
       RANK[status],
+      typeof notes.advance_link_id === "string" ? notes.advance_link_id : null,
+    );
+  // A captured advance marks its link paid in the same write, so a link whose own paid event never comes is not
+  // offered to the client again.
+  const linkPaid = db
+    .prepare(
+      `UPDATE advance_links SET razorpay_payment_id = ?1, paid_at = ?2, updated_at = ?2
+       WHERE id = (SELECT advance_link_id FROM payments
+         WHERE razorpay_payment_id = ?1 AND kind = 'advance' AND status = 'captured')
+         AND paid_at IS NULL`,
     )
-    .run();
+    .bind(payment.id, at);
+  await db.batch([upsert, linkPaid]);
   return personId;
 }
 
@@ -198,7 +221,8 @@ async function giveReference(
       .prepare(
         `UPDATE payments SET (reference_year, reference_number, reference) = (
            SELECT l.reference_year, l.reference_number, l.reference FROM payment_links l
-           WHERE l.appointment_id = payments.appointment_id AND l.amount = payments.amount
+           WHERE (l.appointment_id = payments.appointment_id OR l.add_on_appointment_id = payments.appointment_id)
+             AND l.amount = payments.amount
              AND NOT EXISTS (SELECT 1 FROM payments taken WHERE taken.reference = l.reference))
          WHERE razorpay_payment_id = ?1 AND reference IS NULL`,
       )

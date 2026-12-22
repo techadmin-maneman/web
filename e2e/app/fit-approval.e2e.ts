@@ -37,7 +37,9 @@ const ASKED = {
   price: PRICE,
   list_price: PRICE,
   parts: partsOf(2_500_000),
+  add_ons: [],
   code: null,
+  advance: null,
 };
 const CHECKOUT = {
   key_id: "rzp_test_fake",
@@ -105,6 +107,21 @@ test("asks the client to approve and pay for the hair system chosen with the tec
   expectNoPictureRecorded(usage);
 });
 
+test("names each add-on booked with the demo as its own part of the price, paid with the fit", async ({ page }) => {
+  const whole = { amount_ex_gst: 2_750_000, amount: 2_750_000, gst_percent: 0 };
+  const addOns = [
+    { code: "dye", name: "Dye", price: rupeesOf(80_000) },
+    { code: "scalp_care", name: "Scalp care", price: rupeesOf(50_000) },
+  ];
+  await onTheDay(page, asked({ ...ASKED, price: whole, list_price: whole, add_ons: addOns }));
+  await expect(page.getByText(parts.hairSystemPart("Rs. 25,000"), { exact: true })).toBeVisible();
+  await expect(page.getByText(parts.serviceVisitPart("Rs. 1,200"), { exact: true })).toBeVisible();
+  await expect(page.getByText(parts.addOnPart("Dye", "Rs. 800"), { exact: true })).toBeVisible();
+  await expect(page.getByText(parts.addOnPart("Scalp care", "Rs. 500"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 27,500") })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 test("says a payment that didn't go through, and offers it again", async ({ page, usage }) => {
   const visit = await onTheDay(page, asked());
   await answer(page, visit, "pay", { kind: "pay", checkout: CHECKOUT });
@@ -170,6 +187,14 @@ test("takes the client's own code off the price, and just approves once it cover
   await page.reload();
   await expect(page.getByText(copy.approved("Imran"))).toBeVisible();
   await expect(page.getByRole("button", { name: copy.approve, exact: true })).toHaveCount(0);
+});
+
+// docs/decisions/0432-an-advance-on-the-fit.md: the order is made for the price less the paid advance.
+test("takes a paid advance off what Approve and pay asks, and says so", async ({ page }) => {
+  await onTheDay(page, asked({ ...ASKED, advance: 500_000 }));
+  await expect(page.getByText(copy.advancePaid("Rs. 5,000"), { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.pay("Rs. 21,200") })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("says a hair system with no price today can't be paid for, and still sends it back", async ({ page }) => {

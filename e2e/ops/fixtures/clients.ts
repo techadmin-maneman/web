@@ -26,6 +26,7 @@ export const RECORD = {
     choices: ["Gurgaon", "Delhi", "Noida"],
   },
   birth_year: 1984,
+  service_every: { own: null, package: 30, most: 45 },
   ...CLIENT,
   current_patch: null,
   stage: "active",
@@ -76,6 +77,7 @@ export const RECORD = {
         service: null,
         status: "scheduled",
         not_home: false,
+        add_ons: [],
         stage: "booked",
         prepaid: true,
         technician: TECHNICIAN,
@@ -115,6 +117,7 @@ export const RECORD = {
         service: null,
         status: "completed",
         not_home: false,
+        add_ons: [],
         stage: null,
         prepaid: false,
         technician: TECHNICIAN,
@@ -157,6 +160,7 @@ export const RECORD = {
       refunded_amount: 0,
       utr: null,
       purpose: "visit",
+      hair_system: null,
       charge: null,
       no_show: null,
       discount_code: null,
@@ -173,6 +177,7 @@ export const RECORD = {
       short_url: "https://rzp.io/i/MMsv902",
       sent_at: "2027-09-21T05:00:00.000Z",
       state: "open",
+      purpose: "visit",
       paid_at: null,
     },
     {
@@ -184,6 +189,7 @@ export const RECORD = {
       short_url: "https://rzp.io/i/MMsv841",
       sent_at: "2027-08-19T06:00:00.000Z",
       state: "paid",
+      purpose: "visit",
       paid_at: "2027-08-20T06:00:00.000Z",
     },
   ],
@@ -230,6 +236,7 @@ export const RECORD = {
   ],
   auto_refunds: [],
   lost_reasons: [],
+  advance: null,
 } satisfies ClientRecord;
 
 /** The same client before any of it: no visit done, no piece in wear, nothing paid. */

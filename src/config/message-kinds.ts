@@ -19,6 +19,7 @@ export const MESSAGE_KINDS = [
   "custom_order_paid", // the receipt for a custom order ops recorded paid by hand; its subject is the payment (ADR 0427)
   "custom_order_refunded", // a custom order refunded, through Razorpay or by hand; its subject is the order (ADR 0427)
   "payment_link", // a payment link ops made, beside Razorpay's SMS; its subject is the pay_links token (ADR 0300)
+  "advance_link", // an advance on the fit, sent as a payment link is; its subject is the pay_links token (ADR 0432)
   "reschedule_confirmation",
   "cancel_confirmation",
   "visit_cancelled", // ops cancelled the visit from the console

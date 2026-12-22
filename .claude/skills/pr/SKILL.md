@@ -59,16 +59,22 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
 6. Hand over on measured context (global CLAUDE.md, "Long runs"). After each committed step run
    `node ~/.claude/scripts/context-used.mjs`: it reads this session's own transcript and compares what it has added
    since its start with the run's budget, `PLANNER_BUDGET` (set by `scripts/dev/planner-workers.ts` from the run count:
-   110k for runs 1 to 10, 165k for 11 to 20, 330k for 21 to 30, 660k from 31; a session run by hand may pass its own as
-   the argument; with neither it uses 110k). Run it from anywhere in the worktree. Once it says HAND OVER, or before you
+   165k for runs 1 to 20, 330k for 21 to 30, 660k from 31; a session run by hand may pass its own as the argument; with
+   neither it uses 165k, and it never goes below 165k). Run it from anywhere in the worktree. Once it says HAND OVER,
+   or before you
    stop for any reason, update `HANDOFF.md` so a session that has read nothing else can carry on, then tell the owner:
    start a new Claude Code session in this folder and type `/pr`. In a `/master` run, when work
    is left and nothing is needed from the owner, set `Status: handover` instead and stop: the master starts the fresh
    session. A stop on `question`, `stuck` or `pr-open` keeps that word, or the owner is never told.
    Keep `HANDOFF.md` to about 200 lines of what the next run needs (Goal and tickets, Rules, Progress: Done in a line
    each with its hash, Next, decisions still in force, and Questions for the owner); move finished history word for word
-   to `.handoff-logs/HANDOFF-archive.md`, newest first, and read it only where a line points there. Give a subagent the
-   bulky work (test and build runs, evidence shooting, reading across many files), and have it return only the result.
+   to `.handoff-logs/HANDOFF-archive.md`, newest first, and read it only where a line points there. Test, build and
+   evidence runs write to `.handoff-logs/` and are read with `tail` or `grep`. Give a subagent only reading across many
+   files, or one fix with its own test. Checks run once, after the last edit (global CLAUDE.md): a fix runs only its own
+   test, failing without it and passing with it; typecheck, browser tests, builds and screenshots run here, once, on the
+   finished batch. Global hooks refuse those inside a helper (screenshot scripts by a name with look, shoot, shot, sweep
+   or evidence in it), refuse a check again on unchanged code, and refuse `sleep` over 30 seconds; a stop hook sends a
+   run back to work when it hands over before the measure says HAND OVER or leaves `HANDOFF.md` over 220 lines.
 7. When Done when is met, first move its tickets from `docs/planner/tickets/` to `docs/planner/done/` with `git mv` and
    commit, then review and open the pull request as `.claude/rules/review-before-push.md` says (a commit after the
    review is a new head and needs another). While the reviewers work, end the turn rather than sleep or poll: their
@@ -135,9 +141,12 @@ MM_APP_PORT=<4322 + 1000 × slot> MM_OPS_PORT=<4323 + 1000 × slot> MM_TECH_PORT
   reads it to know this worktree's slot is held.
 - Stage files by name; never git add -A, git add . or a folder.
 - Hand over on measured context: after each committed step run node ~/.claude/scripts/context-used.mjs, and once it
-  says HAND OVER update this file and stop (PLANNER_BUDGET, set by the launcher, grows with the run count; without
-  it, 110k). Keep this file to about 200 lines of what the next run needs; finished history goes word for word to
-  .handoff-logs/HANDOFF-archive.md. Give a subagent the bulky work (test and build runs, evidence, wide reading).
+  says HAND OVER update this file and stop (PLANNER_BUDGET, set by the launcher, grows with the run count; never
+  below 165k). Keep this file to about 200 lines of what the next run needs; finished history goes word for word to
+  .handoff-logs/HANDOFF-archive.md. Test, build and evidence output goes to .handoff-logs/; a subagent gets only wide
+  reading or one fix with its own test. Checks run once, after the last edit: typecheck, browser tests, builds and
+  screenshots run in this session on the finished batch, never per fix, never in a helper, never again on unchanged
+  code; no sleep over 30 seconds.
 - Draw new designs and get the owner's yes before building them: .claude/rules/designs.md.
 - Review and PR as .claude/rules/review-before-push.md says. Never push to main.
 - Open the PR ready, not as a draft, once the three reviewers pass: it merges itself when CI does. Never run gh pr merge,

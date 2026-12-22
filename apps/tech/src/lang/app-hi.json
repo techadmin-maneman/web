@@ -1,6 +1,12 @@
 {
   "_note": "The technician app's own lines in Hindi, which the prototype's catalog (design/tech-redesign/strings-hi.json) does not word: states and refusals the prototype does not draw, and the words of the new parts. Read after the catalog, in the same way (apps/tech/src/lang/hindi.ts). Names, codes, product names, Rs. amounts and am/pm stay in English. Draft: have a native Hindi speaker review before launch.",
   "strings": {
+    "Next service": "अगली सर्विस",
+    "Days from now": "आज से कितने दिन",
+    "One day fewer": "एक दिन कम",
+    "One day more": "एक दिन ज़्यादा",
+    "Type the days": "दिन टाइप करें",
+    "Set the days to the next service": "अगली सर्विस तक के दिन सही करें",
     "Dates": "तारीखें",
     "Choose dates": "तारीखें चुनें",
     "Yesterday": "कल",
@@ -41,6 +47,25 @@
     "Takes": "समय",
     "Price": "कीमत",
     "By link, when they agree": "लिंक से, उनकी मंज़ूरी के बाद",
+    "Add to the visit": "विज़िट में जोड़ें",
+    "Add-ons": "ऐड-ऑन",
+    "Adding…": "जोड़ रहे हैं…",
+    "Free, with their free visit": "मुफ़्त, उनकी फ़्री विज़िट के साथ",
+    "It can’t be changed back. The client agrees in their app, with nothing to pay.": "इसे वापस नहीं बदला जा सकता। क्लाइंट अपने ऐप में मंज़ूरी देंगे, कोई पेमेंट नहीं।",
+    "Nothing to pay.": "कोई पेमेंट नहीं।",
+    "In your kit": "आपकी किट में",
+    "It can’t be added again.": "इसे दोबारा नहीं जोड़ा जा सकता।",
+    "It can’t be added again. Its payment link closes.": "इसे दोबारा नहीं जोड़ा जा सकता। इसका पेमेंट लिंक बंद हो जाएगा।",
+    "Keep it": "रहने दें",
+    "Ops will be told.": "ऑप्स को बताया जाएगा।",
+    "Ops will be told you may be late.": "ऑप्स को बताया जाएगा कि आपको देर हो सकती है।",
+    "Remove": "हटाएँ",
+    "Removing…": "हटा रहे हैं…",
+    "Take it off": "हटा दें",
+    "The client accepts the price in their app before you start it.": "शुरू करने से पहले क्लाइंट अपने ऐप में कीमत मंज़ूर करते हैं।",
+    "This can’t be added now. Ops can help.": "इसे अभी नहीं जोड़ा जा सकता। ऑप्स मदद कर सकते हैं।",
+    "You may be late for your next visit": "आपको अगली विज़िट के लिए देर हो सकती है",
+    "booked with the visit": "विज़िट के साथ बुक",
     "The client accepts our care line and the price in their app before you start.": "आपके शुरू करने से पहले क्लाइंट अपने ऐप में हमारी देखभाल की शर्त और कीमत मंज़ूर करते हैं।",
     "Change to a service": "सर्विस में बदलें",
     "Changing…": "बदल रहे हैं…",
@@ -606,13 +631,68 @@
     "The camera’s view of the hair patch": "कैमरे में हेयर पैच",
     "Closed, not serviced": "बंद, सर्विस नहीं हुई",
     "not serviced": "सर्विस नहीं हुई",
-    "Refunded in full": "पूरा रिफ़ंड"
+    "Refunded in full": "पूरा रिफ़ंड",
+    "Advance": "एडवांस",
+    "Balance": "बाकी रकम",
+    "Link": "लिंक",
+    "Send advance link": "एडवांस लिंक भेजें",
+    "Send an advance link": "एडवांस लिंक भेजें",
+    "Send a new link": "नया लिंक भेजें",
+    "Send the link": "लिंक भेजें",
+    "Record the recommended hair patch first.": "पहले सुझाया गया हेयर पैच दर्ज करें।",
+    "The recommended hair patch has no price today. Ops can help.": "सुझाए गए हेयर पैच की आज कोई कीमत नहीं है। ऑप्स मदद कर सकते हैं।",
+    "Refunded in full if they cancel before the fit.": "फ़िट से पहले कैंसल करने पर पूरा पैसा वापस।",
+    "They get it on WhatsApp now.": "उन्हें यह अभी WhatsApp पर मिलेगा।",
+    "One is open or paid already.": "एक लिंक पहले से खुला है या उसका पेमेंट हो चुका है।",
+    "This link has closed. Send a new one.": "यह लिंक बंद हो गया है। नया भेजें।",
+    "Razorpay didn’t make the link. Try again in a minute.": "Razorpay ने लिंक नहीं बनाया। एक मिनट में फिर से कोशिश करें।",
+    "Sent as often as today allows. Try again tomorrow.": "आज जितनी बार भेज सकते थे, भेज दिया। कल फिर से कोशिश करें।"
   },
   "templates": {
     "{rejectBody} Fix it and tap Next.": "{rejectBody} ठीक करें और अगला दबाएँ।",
     "Between {first} and {last}": "{first} से {last} के बीच"
   },
   "patterns": [
+    {
+      "match": "^It can’t be added again\\. (.+) goes back to the client\\.$",
+      "hi": "इसे दोबारा नहीं जोड़ा जा सकता। $1 क्लाइंट को वापस जाएँगे।"
+    },
+    {
+      "match": "^Remove (.+)$",
+      "hi": "$1 हटाएँ"
+    },
+    {
+      "match": "^Resend the link for (.+)$",
+      "hi": "$1 का लिंक फिर भेजें"
+    },
+    {
+      "match": "^Take (.+) off the visit\\?$",
+      "hi": "$1 को विज़िट से हटाएँ?"
+    },
+    {
+      "match": "^(.+) is off the visit\\.$",
+      "hi": "$1 विज़िट से हटा दिया गया।"
+    },
+    {
+      "match": "^(\\d+)\\sto\\s(\\d+)\\sdays\\.$",
+      "hi": "$1 से $2 दिन के बीच।"
+    },
+    {
+      "match": "^(.+)\\. Their package’s usual\\.$",
+      "hi": "$1। उनके पैकेज के हिसाब से।"
+    },
+    {
+      "match": "^(.+)\\. Was ([^·]+) days\\.$",
+      "hi": "$1। पहले $2 दिन थे।"
+    },
+    {
+      "match": "^(.+)\\. Their package’s is ([^·]+) days\\.$",
+      "hi": "$1। उनके पैकेज में $2 दिन हैं।"
+    },
+    {
+      "match": "^([^·]+) days from now$",
+      "hi": "आज से $1 दिन"
+    },
     {
       "match": "^(.+) at the earliest\\.$",
       "hi": "$1 या उसके बाद का दिन चुनें।"
@@ -993,6 +1073,10 @@
       "hi": "$1 मिनट से कम"
     },
     {
+      "match": "^Your next visit is at (.+)$",
+      "hi": "आपकी अगली विज़िट: $1"
+    },
+    {
       "match": "^(\\d[\\d:]* ?(?:am|pm)) today$",
       "hi": "आज $1"
     },
@@ -1200,6 +1284,7 @@
       "match": "^Old hair patch, removed ([^·]+)$",
       "hi": "पुराना हेयर पैच, $1 को उतारा"
     },
+    { "match": "^Open (.+) hours$", "hi": "$1 घंटे खुला" },
     {
       "match": "^Open ([^·]+)$",
       "hi": "$1 खोलें"
@@ -1463,7 +1548,10 @@
     {
       "match": "^([^·]+) \\+ ([^·]+)$",
       "hi": "$1 + $2"
-    }
+    },
+    { "match": "^(.+), by link before the fit$", "hi": "$1, फ़िट से पहले लिंक से" },
+    { "match": "^(.+) incl\\. GST \\((.+)%\\)$", "hi": "$1 GST सहित ($2%)" },
+    { "match": "^Send (.+) a link for (.+)\\?$", "hi": "$1 को $2 का लिंक भेजें?" }
   ],
   "dateTokens": {
     "Jan": "जन",

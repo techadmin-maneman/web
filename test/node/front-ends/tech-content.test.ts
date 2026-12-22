@@ -70,12 +70,15 @@ describe("the technician app’s content", () => {
     // The fourth, a consultation and fit in one visit paid for once fitted, is one no board draws (ADR 0105).
     expect(DESIGN).not.toContain(badges.at_visit);
     // No money on a job's card: a Prepaid or Credit badge only. An amount shows only on a consultation's Options, what
-    // the client would pay, on the service a demo may become, which they agree to (ADR 0425), on Me's incentives for
-    // this month, what the technician earned, and on Payslips, each month's net pay.
+    // the client would pay, on the service a demo may become and on an add-on, which they agree to (ADRs 0425, 0431),
+    // on an advance on the fit, which the technician sends (ADR 0432), on Me's incentives for this month, what the
+    // technician earned, and on Payslips, each month's net pay.
     const amounts = sources.filter((path) => readFileSync(path, "utf8").includes("@maneman/web-kit/money"));
     expect(amounts.map((path) => path.replaceAll("\\", "/")).sort()).toEqual([
       "apps/tech/src/me/PayslipsScreen.tsx",
       "apps/tech/src/me/Standing.tsx",
+      "apps/tech/src/steps/AddOns.tsx",
+      "apps/tech/src/steps/Advance.tsx",
       "apps/tech/src/steps/OptionsList.tsx",
       "apps/tech/src/steps/OwnPatchAsk.tsx",
       "apps/tech/src/steps/ServiceInstead.tsx",

@@ -9,7 +9,7 @@ import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { PaymentUnanswered } from "../../../src/providers/provider-error.ts";
-import { aCreditSpent, aPerson } from "../fixtures/index.ts";
+import { aCreditSpent, anAdvance, aPerson } from "../fixtures/index.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request, savedAddress } from "../helpers.ts";
 import {
   PERSON,
@@ -22,6 +22,7 @@ import {
   visitRow,
   changes,
 } from "./visit-changes-fixtures.ts";
+import { addOnsSet, DYE, SCALP } from "./add-on-fixtures.ts";
 
 let cookie: string;
 
@@ -60,6 +61,21 @@ const post = (app: ReturnType<typeof appFor>, path: string, body: object, bindin
   );
 
 const get = (app: ReturnType<typeof appFor>, path: string) => request(app, path, { headers: { Cookie: cookie } });
+
+const ADD_ONS = DYE.price.amount + SCALP.price.amount;
+
+/** The visit booked with dye and Scalp care, their prices paid with it, as a hold writes them. */
+async function bookedWithAddOns(type: string, visitAmount: number) {
+  await addOnsSet(NOW);
+  await booked(type, TUESDAY_MORNING, visitAmount + ADD_ONS);
+  await env.DB.prepare(
+    `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+       gst_percent, agreed_at)
+     VALUES (?1, 'dye', ?2, 'booking', 30, ?3, ?3, 5, ?2), (?1, 'scalp_care', ?2, 'booking', 20, ?4, ?4, 5, ?2)`,
+  )
+    .bind(VISIT, NOW.toISOString(), DYE.price.amount, SCALP.price.amount)
+    .run();
+}
 
 describe("POST /api/appointments/:id/cancel", () => {
   it("shows a free cancel's full refund first, then cancels the visit and refunds to the source", async () => {
@@ -173,6 +189,23 @@ describe("POST /api/appointments/:id/cancel", () => {
     });
   });
 
+  it("keeps the add-ons booked with a service visit with its payment inside 24 hours", async () => {
+    await bookedWithAddOns("service", 200000);
+    const payments = createStubPayments();
+    const done = await post(client({ payments }), `/api/appointments/${VISIT}/cancel`, {
+      confirm: true,
+      notice: "late",
+    });
+    expect(await done.json()).toMatchObject({ notice: "late", refund: 0, kept: 200000 + ADD_ONS });
+    expect(payments.made.refunds).toEqual([]);
+  });
+
+  it("refunds the add-ons booked with a first fit with it, less its late fee alone, inside 24 hours", async () => {
+    await bookedWithAddOns("first_fit", 3000000);
+    const shown = await (await post(client(), `/api/appointments/${VISIT}/cancel`, { confirm: false })).json();
+    expect(shown).toMatchObject({ notice: "late", refund: 2600000 + ADD_ONS, kept: 400000 });
+  });
+
   it("refunds a first fit less its late fee inside 24 hours", async () => {
     await booked("first_fit", TUESDAY_MORNING, 3000000);
     const payments = createStubPayments();
@@ -181,6 +214,17 @@ describe("POST /api/appointments/:id/cancel", () => {
     expect(shown).toMatchObject({ notice: "late", refund: 2600000, kept: 400000 });
     await post(app, `/api/appointments/${VISIT}/cancel`, { confirm: true, notice: "late" });
     expect(payments.made.refunds).toEqual([{ paymentId: "pay_visit", amount: 2600000 }]);
+  });
+
+  it("gives back in full the advance taken off a first fit's price, whatever the notice", async () => {
+    await booked("first_fit", TUESDAY_MORNING, 2_400_000);
+    await anAdvance({ person_id: PERSON, fit_id: VISIT, razorpay_payment_id: "pay_advance" });
+    const payments = createStubPayments();
+    await post(client({ payments }), `/api/appointments/${VISIT}/cancel`, { confirm: true, notice: "late" });
+    expect(payments.made.refunds).toEqual([
+      { paymentId: "pay_visit", amount: 2_000_000 },
+      { paymentId: "pay_advance", amount: 600_000 },
+    ]);
   });
 
   it("keeps the late fee the visit was booked under, whatever the price book says since", async () => {

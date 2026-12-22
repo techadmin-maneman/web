@@ -4,6 +4,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { openDays, tellIfFullyBooked } from "../../domain/booking/open-windows.ts";
 import { waitsOnLink } from "../../domain/booking/own-patch-from-form.ts";
+import { siteAddOns } from "../../domain/booking/site-visit.ts";
 import { siteBookingOf } from "../../http/public-form.ts";
 import { takesNewClients } from "../../domain/clients/service-area.ts";
 import type { App } from "../../http/context.ts";
@@ -11,7 +12,7 @@ import { errorResponse, refuse } from "../../http/errors.ts";
 import { indiaInstant } from "../../lib/india-time.ts";
 import { PLANS } from "../../policy/one-visit.ts";
 import { takesPaymentsOnline } from "../../providers/payments/index.ts";
-import { WindowHoursSchema } from "../schemas/booking.ts";
+import { AddOnSchema, AddOnsQuery, WindowHoursSchema } from "../schemas/booking.ts";
 import { PincodeSchema } from "../schemas/service-area.ts";
 
 const OpenWindowsSchema = z
@@ -66,6 +67,12 @@ const OpenWindowsSchema = z
     link_waits: z.boolean().openapi({
       description: "Whether the hold asked about still waits to be paid by its link; false with none asked about.",
     }),
+    add_ons: z.array(AddOnSchema).openapi({
+      description:
+        "The add-ons on offer with a service of the visitor's own patch, at their prices on the first day offered " +
+        "(docs/decisions/0431-add-ons.md); none for the other plans. With add_ons, each day's starts and price are " +
+        "for the service with those asked.",
+    }),
   })
   .strict()
   .openapi("OpenWindows");
@@ -85,6 +92,7 @@ const openWindowsRoute = createRoute({
         description:
           "A booking's hold_id, to be told whether its payment link still waits. The answer is then not kept.",
       }),
+      add_ons: AddOnsQuery,
     }),
   },
   responses: {
@@ -96,11 +104,13 @@ const openWindowsRoute = createRoute({
 
 export function registerOpenWindows(app: App): void {
   app.openapi(openWindowsRoute, async (c) => {
-    const { pincode, plan, hold } = c.req.valid("query");
+    const { pincode, plan, hold, add_ons: addOnsAsked = [] } = c.req.valid("query");
     if (!(await takesNewClients(c.env.DB, pincode, c.var.deps.now()))) return refuse(c, "not_bookable");
     const { settings } = c.var.config;
     const now = c.var.deps.now();
-    const days = await openDays(c.env.DB, { plan, pincode }, siteBookingOf(c), now);
+    const asked = { plan, pincode, addOns: addOnsAsked };
+    const days = await openDays(c.env.DB, asked, siteBookingOf(c), now);
+    const addOns = days[0] === undefined ? [] : await siteAddOns(c.env.DB, plan, days[0].date, pincode);
     await tellIfFullyBooked(c.env.DB, c.var.deps.alertOnce, { plan, pincode, days }, now);
     const answered = days.map((day) => ({
       ...day,
@@ -108,7 +118,7 @@ export function registerOpenWindows(app: App): void {
     }));
     const paysInApp = settings.payBeforeFit && takesPaymentsOnline(c.var.deps.payments);
     const linkWaits = hold !== undefined && (await waitsOnLink(c.env.DB, hold, now));
-    return c.json({ plan, days: answered, pays_in_app: paysInApp, link_waits: linkWaits }, 200, {
+    return c.json({ plan, days: answered, pays_in_app: paysInApp, link_waits: linkWaits, add_ons: addOns }, 200, {
       "Cache-Control": hold === undefined ? "public, max-age=60" : "no-store",
     });
   });

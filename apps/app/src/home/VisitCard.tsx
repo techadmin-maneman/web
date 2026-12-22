@@ -10,7 +10,7 @@
 // nothing more.
 
 import { ChangeSheet, type ChangingVisit, NoteSheet } from "../booking/index.ts";
-import { CLIENT_ICONS, GLYPHS } from "@maneman/brand/icons";
+import { CLIENT_ICONS, GLYPHS, ICONS } from "@maneman/brand/icons";
 import { Button, ButtonLink } from "@maneman/ui/Button";
 import { Icon } from "@maneman/ui/Icon";
 import { apiNow } from "@maneman/web-kit/clock";
@@ -287,6 +287,7 @@ export function VisitCard({
         <Fact icon={GLYPHS.clock}>
           {begun ? whenText(visit) : home.next.arrives(arrivalHours(visit), visit.length_minutes)}
         </Fact>
+        {visit.add_ons.length > 0 && <Fact icon={ICONS.plus}>{home.next.withAddOns(visit.add_ons)}</Fact>}
         {(oneVisit !== null || visit.type === "first_fit" || visit.type === "replacement") && (
           <Fact icon={CLIENT_ICONS.layers}>{oneVisit === null ? visitTitle(visit) : what}</Fact>
         )}
