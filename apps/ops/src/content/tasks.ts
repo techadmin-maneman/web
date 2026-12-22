@@ -795,6 +795,7 @@ export const needsAHand = {
     low_stock: "Stock low",
     technician_code_refused: "Technician login code refused",
     whatsapp_bridge: "WhatsApp disconnected",
+    template_rows: "WhatsApp template needs fixing",
     login_codes_failing: "Login codes failing",
     cron_job: "Scheduled job failing",
   } as Readonly<Record<string, string | undefined>>,

@@ -14,7 +14,7 @@ import { composeVisitMessage } from "../../../src/domain/messages/visit-message-
 import { isMessageStale, queueConsultationsSoon } from "../../../src/domain/messages/visit-messages.ts";
 import { composeNudge, queueNudges, type NudgeKind } from "../../../src/domain/visits/nudges.ts";
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
-import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aPerson, aTechnician, aVisit, dropTemplates, markTemplate } from "../fixtures/index.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -108,8 +108,17 @@ describe("a consultation's reminder", () => {
 
   it("is not written while its template awaits WhatsApp's approval", async () => {
     await visit("consultation", inMinutes(100), { status: "scheduled" });
-    expect(await queueConsultationsSoon(env.DB, NOW, new Set(["consultation_soon_v1"]))).toEqual([]);
+    await markTemplate("awaiting", "consultation_soon_v1");
+    expect(await queueConsultationsSoon(env.DB, NOW)).toEqual([]);
     expect(await queued()).toEqual([]);
+    await markTemplate("approved", "consultation_soon_v1");
+    expect(await queueConsultationsSoon(env.DB, NOW)).toHaveLength(1);
+  });
+
+  it("is written where the templates cannot be read, as the code has it approved", async () => {
+    await visit("consultation", inMinutes(100), { status: "scheduled" });
+    await dropTemplates();
+    expect(await queueConsultationsSoon(env.DB, NOW)).toHaveLength(1);
   });
 });
 
@@ -250,9 +259,11 @@ describe("while WhatsApp has not approved their templates", () => {
   it("nothing is written, nor a review while no link is set", async () => {
     await visit("consultation", "2026-09-19T04:30:00.000Z");
     await visit("first_fit", "2026-09-14T05:30:00.000Z");
-    const awaiting = new Set(["fit_nudge_v1", "fit_last_nudge_v1", "review_request_v1", "referral_nudge_v1"] as const);
-    expect(await queueNudges(env.DB, EVENING, HOUR, { awaiting, reviewLink: REVIEW })).toEqual([]);
-    expect(await queueNudges(env.DB, EVENING, HOUR, { awaiting: new Set(), reviewLink: null })).toHaveLength(1);
+    const templates = ["fit_nudge_v1", "fit_last_nudge_v1", "review_request_v1", "referral_nudge_v1"] as const;
+    for (const template of templates) await markTemplate("awaiting", template);
+    expect(await queueNudges(env.DB, EVENING, HOUR, { reviewLink: REVIEW })).toEqual([]);
+    for (const template of templates) await markTemplate("approved", template);
+    expect(await queueNudges(env.DB, EVENING, HOUR, { reviewLink: null })).toHaveLength(1);
     expect(await queued()).toEqual([{ kind: "fit_nudge", subject_id: expect.any(String) as string }]);
   });
 });

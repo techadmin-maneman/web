@@ -1,4 +1,4 @@
--- Migration number: 0313
+-- Migration number: 0314
 -- A refund of a payment recorded in Books by hand, which the sync has no payment there to take it from
 -- (docs/decisions/0428-where-books-stands-and-why.md): Finance record it by hand too.
 -- backfill: under 100 refunds on either database, one write each at most.

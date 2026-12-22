@@ -33,7 +33,8 @@ export const NEXT_VERSION: Partial<Record<TemplateName, TemplateName>> = {
  * docs/decisions/0359-reminder-and-nudges.md and the questions before a visit are not even written while theirs are
  * here, the evening's reminder goes without the questions (docs/decisions/0395-the-questions-once-booked.md), and a
  * cohort's are refused (docs/decisions/0367-messaging-a-cohort.md). A next version is never skipped for being here: the
- * one before it goes. A template leaves the list once WhatsApp approves it, in Hindi too where it has a Hindi text.
+ * one before it goes. A template leaves the list once WhatsApp approves it, in Hindi too where it has a Hindi text, and
+ * a migration marks its rows approved, which a send reads (docs/decisions/0435-whatsapp-templates-in-the-database.md).
  */
 export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "custom_order_paid_v1",

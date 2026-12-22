@@ -196,6 +196,12 @@ export const ALERT_WORDS = {
   whatsapp_bridge: (a: { readonly fix: string; readonly detail: string }) =>
     `${a.fix} (runbook, "WhatsApp (Evolution) is down"): the WhatsApp bridge is not connected (${a.detail}), so no ` +
     "login code or message can be sent.",
+  template_rows: (a: { readonly template: string | null; readonly fault: string }) =>
+    a.template === null
+      ? `Check the WhatsApp templates' tables are there and filled (runbook, "A WhatsApp template's rows are wrong"): ` +
+        `${a.fault}. Meanwhile every message uses the code's own text.`
+      : `Put the rows of WhatsApp template ${a.template} right (runbook, "A WhatsApp template's rows are wrong"): ` +
+        `${a.fault}. Meanwhile its messages use the code's own text.`,
   instagram_unread: (a: { readonly detail: string }) =>
     `Check Instagram's messages (runbook, "Instagram's messages are not read"): ten reads in a row have fallen short ` +
     `(${a.detail}), so what people write there may not be in Chats. Answer them in Instagram's own app meanwhile.`,

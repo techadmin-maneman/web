@@ -1,15 +1,13 @@
 // The calls the domain code makes of D1 (prepare, bind, all, first, run and batch), answered by node's SQLite over
 // the migrated schema, for a test that runs a domain function in Node and watches what its statements touch.
 
-import { readdirSync, readFileSync } from "node:fs";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { databaseThrough } from "./database/migrations.ts";
 
 /** An empty database with every migration applied, as D1 holds it. */
 export function migratedDatabase(): DatabaseSync {
-  const db = new DatabaseSync(":memory:");
-  const migrations = readdirSync("migrations").filter((name) => name.endsWith(".sql"));
-  for (const file of migrations.sort()) db.exec(readFileSync(`migrations/${file}`, "utf8"));
-  // D1 refuses a compound SELECT of more than five; node's SQLite takes 500 (limits from Node 24.15, as engines asks).
+  const db = databaseThrough();
+  // D1 refuses a compound SELECT of more than five; node's SQLite takes 500.
   db.limits.compoundSelect = 5;
   return db;
 }

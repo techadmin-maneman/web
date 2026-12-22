@@ -3,8 +3,7 @@
 // NOW is Monday 21 September 2026, 12 noon in India. Every name and number is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AWAITING_APPROVAL } from "../../../src/config/approved-templates.ts";
+import { beforeEach, describe, expect, it } from "vitest";
 import { COHORT_TEMPLATES } from "../../../src/config/message-templates.ts";
 import { keyPeople } from "../../../src/domain/analytics/usage-key.ts";
 import type { App } from "../../../src/http/context.ts";
@@ -20,7 +19,7 @@ import {
   NOW,
   request,
 } from "../helpers.ts";
-import { aConsent, anAddress } from "../fixtures/index.ts";
+import { aConsent, anAddress, markTemplate } from "../fixtures/index.ts";
 import { writeRow } from "../fixtures/rows.ts";
 import { racedBy } from "../booking/raced-db.ts";
 import { OTHER, PERSON, MOBILE, person } from "./ops-clients-fixtures.ts";
@@ -320,7 +319,7 @@ describe("POST /api/cohorts/{id}/sends", () => {
   // as having had it, and skip every message.
   it("refuses a template WhatsApp has not approved yet, where MSG91 would send it", async () => {
     await twoMembers();
-    const held = vi.spyOn(AWAITING_APPROVAL, "has").mockReturnValue(true);
+    await markTemplate("awaiting", "cohort_app_v1");
     const msg91 = { authKey: "msg91-key", integratedNumber: "919800000000", webhookToken: "hook-token" };
     const live = appFor("local", fakeDependencies(), { messaging: { ...LOCAL_SETTINGS.messaging, msg91 } }, "ops");
     const res = await sendTo(live, 41, { template: "cohort_app_v1", confirm: false });
@@ -328,7 +327,7 @@ describe("POST /api/cohorts/{id}/sends", () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: { code: "template_awaiting" } });
 
-    held.mockRestore();
+    await markTemplate("approved", "cohort_app_v1");
     for (const template of COHORT_TEMPLATES) {
       expect((await sendTo(live, 41, { template, confirm: false })).status, template).toBe(200);
     }

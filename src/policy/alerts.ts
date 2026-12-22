@@ -12,6 +12,11 @@ export const alertSubject = (key: string): string => key.slice(alertKind(key).le
 
 /** A WhatsApp message that failed for good. */
 export const messageFailedKey = (messageId: string): string => `message_failed:${messageId}`;
+/**
+ * A WhatsApp template whose rows are missing or broken, so the code's text goes in its place; one alert for them all
+ * where none is there or none can be read.
+ */
+export const templateRowsKey = (template: string | null): string => `template_rows:${template ?? "all"}`;
 /** A lead the CRM sync gave up on. */
 export const crmLeadKey = (leadId: string): string => `crm_lead:${leadId}`;
 /** An erased person whose CRM record the sync gave up blanking. */
