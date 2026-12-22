@@ -146,7 +146,14 @@ describe("a question asked from a number since left", () => {
   it("goes with a call that reached them", async () => {
     await writeRow(
       "lead_contacts",
-      { id: "k-1", person_id: "p-first", at: later(30).toISOString(), outcome: "spoke", way: "call", logged_by: "care@maneman.test" },
+      {
+        id: "k-1",
+        person_id: "p-first",
+        at: later(30).toISOString(),
+        outcome: "spoke",
+        way: "call",
+        logged_by: "care@maneman.test",
+      },
       {},
     );
     expect(await toAnswer()).toEqual([[undefined, PASSED_ON, PASSED_ON, false]]);

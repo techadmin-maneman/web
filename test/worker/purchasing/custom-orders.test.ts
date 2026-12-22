@@ -253,8 +253,9 @@ describe("a custom order's money, wherever it goes", () => {
     const [order] = (await (await raise()).json<Orders>()).orders;
     Object.assign(payments, { cancelPaymentLink: () => Promise.reject(new Error("link is being paid")) });
     await job.opsPost(`/api/custom-orders/${order?.id ?? ""}/cancel`);
-    const said = await env.DB.prepare("SELECT message FROM alerts WHERE key LIKE 'custom_order_link_not_cancelled:%'")
-      .first<string>("message");
+    const said = await env.DB.prepare(
+      "SELECT message FROM alerts WHERE key LIKE 'custom_order_link_not_cancelled:%'",
+    ).first<string>("message");
     expect(said).toMatch(/custom order CU-\d{4,} is cancelled/u);
   });
 

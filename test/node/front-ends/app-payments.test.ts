@@ -199,6 +199,7 @@ describe("a visit’s payment the client was not home for", () => {
   it("has the receipt alone: no invoice comes for a visit that did not happen", () => {
     const detail = {
       ...notHome("charged"),
+      open_refunds: [],
       documents: { invoice: null, invoice_comes: null, fitted_on: null, receipt: null },
     };
     expect(documentsOf(detail)).toEqual(["receipt"]);

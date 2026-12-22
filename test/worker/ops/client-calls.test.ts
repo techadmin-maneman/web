@@ -113,12 +113,20 @@ it("raises a recall call again for a recall after the call, which another call c
 
 it("keeps a colleague's closing written since the board was read, and closes over one from before the task", async () => {
   const task = { group: "recall_call", id: PERSON, since: YESTERDAY } as const;
-  const by = { actor: { kind: "staff", id: "care@maneman.test" }, requestId: "r-1", now: new Date(TODAY_AT_TEN) } as const;
+  const by = {
+    actor: { kind: "staff", id: "care@maneman.test" },
+    requestId: "r-1",
+    now: new Date(TODAY_AT_TEN),
+  } as const;
   const closing = { task_group: task.group, subject_id: task.id, closed_by: "ravi@maneman.test" };
   const kept = () => env.DB.prepare("SELECT closed_by, reason FROM task_closures").first();
   const logged = () => env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'task.close'").first("n");
 
-  await writeRow("task_closures", { ...closing, id: "k-1", reason: "Booked", closed_at: "2026-09-21T04:29:59.000Z" }, {});
+  await writeRow(
+    "task_closures",
+    { ...closing, id: "k-1", reason: "Booked", closed_at: "2026-09-21T04:29:59.000Z" },
+    {},
+  );
   await env.DB.batch(closedByCallStatements(env.DB, task, by));
   expect(await kept()).toEqual({ closed_by: "ravi@maneman.test", reason: "Booked" });
   expect(await logged()).toBe(0);
