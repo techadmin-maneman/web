@@ -28,18 +28,47 @@
   overflow-wrap: break-word;
 }
 
-/* Once the day it was bought has gone beneath its label, its room is the cost's, for one in lakhs. */
-@container table (width < 54rem) {
-  .where {
-    width: 18%;
-  }
-
-  .standing {
-    width: 30%;
+/* A cost in lakhs, to the paisa, keeps its one line as the table narrows: the other columns' words can wrap for it. */
+@container table (width < 69rem) {
+  .kind {
+    width: 20%;
   }
 
   .cost {
-    width: 19%;
+    width: 17%;
+  }
+}
+
+/* The day it was bought is beneath its label from here (Table's `givesWay`), its room the others'. */
+@container table (width < 54rem) {
+  .kind {
+    width: 27%;
+  }
+
+  .where {
+    width: 17%;
+  }
+
+  .standing {
+    width: 26%;
+  }
+
+  .cost {
+    width: 22%;
+  }
+}
+
+@container table (width < 40rem) {
+  .kind {
+    width: 28%;
+  }
+
+  .standing {
+    width: 21%;
+  }
+
+  .cost {
+    width: 26%;
   }
 }
 

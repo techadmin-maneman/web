@@ -48,21 +48,26 @@ test("keeps a tool's long name inside the page on a narrow screen", async ({ pag
   expect(await main.evaluate((each) => each.scrollWidth - each.clientWidth), "scrolls sideways").toBe(0);
 });
 
-test("ends every cost on one line down the table, one in lakhs too, on a small laptop", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  const tools = TOOLS.tools.map((tool) => ({ ...tool, cost: 3_00_000_00 }));
+test("ends every cost on one line down the table, the largest to the paisa too, at every width", async ({ page }) => {
+  const tools = TOOLS.tools.map((tool) => ({ ...tool, cost: 9_99_999_99 }));
   await open(page, { "GET /api/tools": json({ ...TOOLS, tools }) });
   await opened(page, "Cordless clipper");
   const table = page.getByRole("table").first();
-  await expect(table.locator("tfoot")).toContainText("Rs. 18,00,000");
-  const ends = await table.locator("tr > :last-child").evaluateAll((cells) =>
-    cells.map((cell) => {
-      const words = document.createRange();
-      words.selectNodeContents(cell);
-      return Math.round(words.getBoundingClientRect().right);
-    }),
-  );
-  expect(new Set(ends).size, `where each ends: ${ends.join(", ")}`).toBe(1);
+  await expect(table.locator("tfoot")).toContainText("Rs. 59,99,999.94");
+  // 1165 and 1160 stand either side of where the day bought gives way; 601 is the first past a phone's.
+  for (const width of [1440, 1410, 1366, 1280, 1165, 1160, 1024, 900, 768, 700, 601]) {
+    await page.setViewportSize({ width, height: 900 });
+    const ends = await table.locator("tr > :last-child").evaluateAll((cells) =>
+      cells.map((cell) => {
+        const words = document.createRange();
+        words.selectNodeContents(cell);
+        const past = parseFloat(getComputedStyle(cell).paddingRight);
+        return Math.round(cell.getBoundingClientRect().right - past - words.getBoundingClientRect().right);
+      }),
+    );
+    expect(ends.length, "costs down the table").toBeGreaterThan(5);
+    expect(new Set(ends), `px short of the column's end, the window ${String(width)} px wide`).toEqual(new Set([0]));
+  }
 });
 
 test("breaks a long name in its own column, not over how the tool stands", async ({ page }) => {
