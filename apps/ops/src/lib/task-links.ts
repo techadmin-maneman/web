@@ -97,12 +97,12 @@ export function patchCalled(facts: Task["facts"]): string | null {
   return facts.group === "made_to_order_ask" ? facts.name : null;
 }
 
-/**
- * What a task with nobody to name is called by: its visit's own day, where what it turns on holds the visit's start,
- * else the day it has waited from.
- */
-export const visitCalled = (facts: Task["facts"], since: string): string =>
-  tasks.visit(shortDate(indiaDate(("starts_at" in facts ? facts.starts_at : undefined) ?? since)));
+/** The day of a task's visit, where what it turns on holds the visit's start, else the day it has waited from. */
+export const visitDayOf = (facts: Task["facts"], since: string): string =>
+  shortDate(indiaDate(("starts_at" in facts ? facts.starts_at : undefined) ?? since));
+
+/** What a task with nobody to name is called by: the day of its visit. */
+export const visitCalled = (facts: Task["facts"], since: string): string => tasks.visit(visitDayOf(facts, since));
 
 /**
  * A task's first line: the client's name, or, with no client to name, an erased client's visit, a disputed charge, a

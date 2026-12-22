@@ -11,7 +11,7 @@ import type { Task, TaskGroup } from "../api.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { CLOSE, tasks } from "../content.ts";
 import { Left } from "../lib/Left.tsx";
-import { orderCalled, patchCalled, taskClientPath, technicianOf } from "../lib/task-links.ts";
+import { orderCalled, patchCalled, taskClientPath, technicianOf, visitDayOf } from "../lib/task-links.ts";
 import { nameParts } from "../lib/who.ts";
 import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { BookFromTask } from "./BookFromTask.tsx";
@@ -79,13 +79,14 @@ interface Props {
 /** The groups that go by their visit for a reader who may not see its client. */
 const BY_THEIR_VISIT: readonly Group[] = ["stock_at_risk", "consumables_short"];
 
-/** What a task's subject is: its technician, its client, or what it goes by with no client to name. */
-function termOf(task: Task): string {
-  if (technicianOf(task) !== null) return tasks.about.technician;
-  if (task.person !== null) return tasks.about.client;
-  if (orderCalled(task.facts) !== null) return tasks.about.customOrder;
-  if (patchCalled(task.facts) !== null) return tasks.about.hairPatch;
-  return BY_THEIR_VISIT.includes(task.facts.group) ? tasks.about.visit : tasks.about.client;
+/** A task's subject under what it is: its technician, its client, or what it goes by with no client to name. */
+function aboutOf(task: Task, subject: string): { term: string; details: string } {
+  if (technicianOf(task) !== null) return { term: tasks.about.technician, details: subject };
+  if (task.person !== null) return { term: tasks.about.client, details: subject };
+  if (orderCalled(task.facts) !== null) return { term: tasks.about.customOrder, details: subject };
+  if (patchCalled(task.facts) !== null) return { term: tasks.about.hairPatch, details: subject };
+  if (!BY_THEIR_VISIT.includes(task.facts.group)) return { term: tasks.about.client, details: subject };
+  return { term: tasks.about.visit, details: visitDayOf(task.facts, task.since) };
 }
 
 function Facts({
@@ -94,14 +95,15 @@ function Facts({
   subject,
   owner,
 }: Omit<Props, "acting" | "onDismiss" | "now"> & { owner: string | null }) {
-  const who = task.person === null ? subject : <OpsLink to={taskClientPath(group, task.person.id)}>{subject}</OpsLink>;
+  const { term, details } = aboutOf(task, subject);
+  const who = task.person === null ? details : <OpsLink to={taskClientPath(group, task.person.id)}>{details}</OpsLink>;
   return (
     <DescriptionList
       className={shared.facts}
       layout="list"
       items={[
         { term: tasks.columns.what, details: tasks.groups[group] },
-        { term: termOf(task), details: who },
+        { term, details: who },
         ...(task.facts.group === "kit_request" ? [{ term: tasks.about.why, details: whyAsked(task.facts) }] : []),
         { term: tasks.columns.owner, details: owner === null ? <NoValue /> : ownerName(owner) },
       ]}
