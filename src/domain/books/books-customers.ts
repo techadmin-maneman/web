@@ -126,7 +126,8 @@ export const paidCustomerOf = (db: D1Database, visitId: string): Promise<string 
   db
     .prepare(
       `SELECT pa.books_customer_id FROM payments pa JOIN people pe ON pe.id = pa.person_id AND pe.erased_at IS NULL
-       WHERE (pa.appointment_id = ?1 OR pa.advance_link_id IN (SELECT id FROM advance_links WHERE fit_id = ?1))
+       WHERE (pa.appointment_id = ?1 OR EXISTS (SELECT 1 FROM advance_links al
+           WHERE al.id = pa.advance_link_id AND al.fit_id = ?1 AND al.razorpay_payment_id = pa.razorpay_payment_id))
          AND pa.books_payment_id IS NOT NULL AND pa.books_customer_id IS NOT NULL
        ORDER BY pa.kind = 'advance', pa.captured_at LIMIT 1`,
     )
