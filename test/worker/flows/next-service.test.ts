@@ -109,6 +109,9 @@ describe("the reminder of the next service", () => {
   });
 
   it("begins no run before its first day, once the client is at risk, or with a visit booked", async () => {
+    // Others' cadences widen the visits read, each then held to its own client's due day.
+    await aPerson({ mobile_e164: "+919810000092", service_every_days: 14 });
+    await aPerson({ mobile_e164: "+919810000093", service_every_days: 90 });
     await served("v1");
     await remind(evening(-1)); // due in 8 days
     await remind(evening(21)); // 14 days past due
