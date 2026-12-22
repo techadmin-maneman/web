@@ -57,7 +57,7 @@ function stepsOf({ version, definition: text }: VersionRow): FlowDefinition | st
   return problems.length === 0 ? definition : problems;
 }
 
-/** A flow from its published versions, the newest first. One in force that cannot be walked stops it whole. */
+/** A flow from the versions that came into force, the newest first. One in force that cannot be walked stops it whole. */
 function loaded(id: string, found: readonly LoadedRow[]): Loaded {
   const rows = found.filter((row) => row.version !== null);
   const name = found[0]?.name ?? id;
@@ -79,7 +79,7 @@ export async function loadFlows(db: D1Database, ids: readonly string[]): Promise
   const { results } = await db
     .prepare(
       `SELECT f.id, f.name, f.is_on, v.version, v.definition FROM flows f
-       LEFT JOIN flow_versions v ON v.flow_id = f.id AND v.published_at IS NOT NULL
+       LEFT JOIN flow_versions v ON v.flow_id = f.id AND v.in_force_at IS NOT NULL
        WHERE f.id IN (SELECT value FROM json_each(?1)) ORDER BY f.id, v.version DESC`,
     )
     .bind(JSON.stringify(ids))

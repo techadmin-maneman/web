@@ -3,77 +3,16 @@ import { describe, expect, it } from "vitest";
 import { settle, type Place } from "../../../src/policy/flow-place.ts";
 import type { FlowFact, RunNow } from "../../../src/policy/flow-walk.ts";
 import { FlowDefinition, problemsOf } from "../../../src/policy/flows.ts";
+import { databaseThrough } from "../database/migrations.ts";
 
 /** A demo at 11 am in India on 3 March; the days after it are counted from there. */
 const DEMO = new Date("2026-03-03T05:30:00.000Z");
 const evening = (days: number) => new Date(Date.UTC(2026, 2, 3 + days, 12, 45));
 
-const visit = (days: number) => ({ after: "visit", by: { days } });
-const wait = (id: string, until: object, next: string) => ({ id, kind: "wait", until, next });
-const message = (id: string, late: unknown, next: string) => ({
-  id,
-  kind: "message",
-  template: `${id}_v1`,
-  goes: "from_reminder_hour",
-  late,
-  next,
-});
-const nudgeCheck = (id: string, nudge: string, day: string) => ({
-  id,
-  kind: "branch",
-  paths: [
-    {
-      when: [{ fact: "own_patch" }],
-      next: `${day}_own`,
-      falls: [{ id: `${id}.unmarked`, happens: "own_patch_unmarked", next: id }],
-    },
-    {
-      when: [{ fact: "fit_booked" }, { fact: "on_order" }],
-      next: `${day}_booked`,
-      falls: [{ id: `${id}.called_off`, happens: "fit_or_order_called_off", next: id }],
-    },
-    {
-      when: [{ not: "agreed_to_launches" }],
-      next: `${day}_none`,
-      falls: [{ id: `${id}.agreed`, happens: "agreed_to_launches", next: id }],
-    },
-  ],
-  otherwise: nudge,
-  else_falls: [
-    { id: `${id}.booked`, happens: "fit_booked_or_ordered", next: `${day}_booked` },
-    { id: `${id}.marked`, happens: "own_patch_marked", next: `${day}_own` },
-  ],
-});
-const held = (day: string, days: number, next: string) =>
-  ["own", "booked", "none"].map((path) => wait(`${day}_${path}`, visit(days), next));
-
-const ROWS = {
-  starts: [{ event: "demo_done", often: "once_a_subject" }],
-  only_for: [],
-  leaves: [],
-  falls: [{ id: "lost", happens: "demo_lost", next: "lost_wait" }],
-  asides: [
-    {
-      id: "lost_path",
-      name: "Lost",
-      next: "lost_wait",
-      falls: [{ id: "lost_path.right", happens: "demo_put_right", back: true }],
-    },
-  ],
-  steps: [
-    wait("two_days", visit(2), "going_ahead"),
-    nudgeCheck("going_ahead", "nudge", "week"),
-    message("nudge", "same_day", "week"),
-    wait("week", visit(7), "still_going_ahead"),
-    ...held("week", 7, "still_going_ahead"),
-    nudgeCheck("still_going_ahead", "last_nudge", "day"),
-    message("last_nudge", "same_day", "end"),
-    ...held("day", 8, "end"),
-    wait("lost_wait", visit(8), "end"),
-    { id: "end", kind: "end", outcome: "done" },
-  ],
-};
-const AFTER = FlowDefinition.parse(ROWS);
+const row = databaseThrough()
+  .prepare("SELECT definition FROM flow_versions WHERE flow_id = 'after' AND version = 2")
+  .get();
+const AFTER = FlowDefinition.parse(JSON.parse(String(row?.definition)));
 const flow = { ...AFTER, falls: AFTER.falls ?? [] };
 
 const START: Place = { step: null, left: null };
@@ -100,7 +39,12 @@ describe("a run at a place", () => {
   });
 
   it("waits, then stands at its message, and goes on once that has gone", () => {
-    expect(look(START, evening(1))).toEqual({ step: "two_days", left: null, open: null, ended: null });
+    expect(look(START, evening(1), [AGREED, "fit_was_booked"])).toEqual({
+      step: "two_days",
+      left: null,
+      open: null,
+      ended: null,
+    });
     expect(look(at("two_days"), evening(2))).toMatchObject({ step: "nudge", open: "nudge" });
     expect(look(at("nudge"), evening(2), [AGREED], ["nudge"])).toMatchObject({ step: "week", open: null });
   });
@@ -153,13 +97,13 @@ describe("a run at a place", () => {
 });
 
 describe("what a version with fall-offs may hold", () => {
-  const problems = (change: object) => problemsOf(FlowDefinition.parse({ ...ROWS, ...change }));
+  const problems = (change: object) => problemsOf(FlowDefinition.parse({ ...AFTER, ...change }));
 
   it("refuses one that leads nowhere, is there twice, or goes back from no path", () => {
     expect(problems({ falls: [{ id: "lost", happens: "demo_lost", next: "gone" }] })).toContain(
       "the fall-off lost leads nowhere",
     );
-    expect(problems({ falls: [...ROWS.falls, ...ROWS.falls] })).toContain("two fall-offs have one ID");
+    expect(problems({ falls: [...flow.falls, ...flow.falls] })).toContain("two fall-offs have one ID");
     expect(problems({ falls: [{ id: "lost", happens: "demo_lost", back: true }] })).toContain(
       "lost goes back, from no path",
     );
@@ -167,7 +111,9 @@ describe("what a version with fall-offs may hold", () => {
 
   it("refuses what no path shows, and fall-offs in a version that holds no place", () => {
     expect(problems({ leaves: ["demo_lost"] })).toContain("it holds a place, and leaves by a fact and no fall-off");
-    const steps = ROWS.steps.map((step) => (step.id === "nudge" ? { ...step, unless: [{ fact: "demo_lost" }] } : step));
+    const steps = AFTER.steps.map((step) =>
+      step.id === "nudge" ? { ...step, unless: [{ fact: "demo_lost" }] } : step,
+    );
     expect(problems({ steps })).toContain("nudge is held back by a condition no path shows");
     expect(problems({ falls: undefined })).toContain("it has fall-offs, and does not say it holds a place");
   });

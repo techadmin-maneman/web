@@ -61,9 +61,26 @@ export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Start
   return results.length;
 }
 
-/** A step of a run a pass has settled. */
-interface Settled {
+/** Where a run that holds a place stood as it was read, and what was told of its client and not looked at by then. */
+export interface Stood {
+  readonly step: string | null;
+  readonly told: readonly string[];
+}
+
+/** A write to a run: one with `stood` lands only while that still holds, or the next look would undo it. */
+interface OfRun {
   readonly runId: string;
+  readonly stood?: Stood;
+}
+
+/** Whether run `r` still stands as the row `s` of what is written has it. */
+const stillStands = (r: string, s: string): string =>
+  `(${s}.value -> '$.stood' IS NULL OR (${r}.step IS ${s}.value ->> '$.stood.step' AND NOT EXISTS (
+     SELECT 1 FROM flow_events e WHERE e.person_id = ${r}.person_id
+       AND e.id NOT IN (SELECT seen.value FROM json_each(${s}.value, '$.stood.told') seen))))`;
+
+/** A step of a run a pass has settled. */
+interface Settled extends OfRun {
   readonly step: string;
   readonly kind: FlowStep["kind"];
   readonly result: string;
@@ -76,8 +93,7 @@ interface Settled {
 }
 
 /** A step begun that waits for what comes of it, until `dueAt` at the longest. */
-interface Begun {
-  readonly runId: string;
+interface Begun extends OfRun {
   readonly step: string;
   readonly kind: string;
   readonly madeId: string | null;
@@ -90,8 +106,8 @@ export interface PassWrites {
   readonly settled: readonly Settled[];
   readonly begun?: readonly Begun[];
   /** Where a run stands, for each whose place changed. */
-  readonly standing?: readonly { readonly runId: string; readonly step: string }[];
-  readonly ended?: readonly { readonly runId: string; readonly outcome: EndOutcome }[];
+  readonly standing?: readonly (OfRun & { readonly step: string; readonly left?: string | null })[];
+  readonly ended?: readonly (OfRun & { readonly outcome: EndOutcome })[];
 }
 
 interface PassWritten {
@@ -106,8 +122,8 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
   const { settled, begun = [], standing = [], ended = [] } = pass;
   const at = now.toISOString();
   const steps = [
-    ...settled.map(({ runId, step, kind, result, message }) => {
-      return { runId, step, kind, state: "done", result, madeId: message?.id ?? null, dueAt: null };
+    ...settled.map(({ message, ...each }) => {
+      return { ...each, state: "done", madeId: message?.id ?? null, dueAt: null };
     }),
     ...begun.map((each) => ({ ...each, state: "waiting", result: null })),
   ];
@@ -121,21 +137,27 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
         `INSERT INTO flow_steps_done (run_id, step, kind, state, result, made_id, at, due_at)
          SELECT r.id, s.value ->> '$.step', s.value ->> '$.kind', s.value ->> '$.state', s.value ->> '$.result',
            s.value ->> '$.madeId', ?2, s.value ->> '$.dueAt'
-         FROM json_each(?1) s JOIN flow_runs r ON r.id = s.value ->> '$.runId' WHERE r.ended_at IS NULL
+         FROM json_each(?1) s JOIN flow_runs r ON r.id = s.value ->> '$.runId'
+         WHERE r.ended_at IS NULL AND ${stillStands("r", "s")}
          ON CONFLICT (run_id, step) DO NOTHING RETURNING made_id AS id`,
       )
       .bind(JSON.stringify(steps), at),
     written,
     db
       .prepare(
-        `UPDATE flow_runs SET step = s.value ->> '$.step' FROM json_each(?1) s
-         WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL`,
+        `UPDATE flow_runs SET step = s.value ->> '$.step', step_left = s.value ->> '$.left',
+           step_since = CASE WHEN s.value -> '$.stood' IS NULL THEN NULL
+             WHEN flow_runs.step IS s.value ->> '$.step' THEN flow_runs.step_since ELSE ?2 END
+         FROM json_each(?1) s
+         WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL AND ${stillStands("flow_runs", "s")}`,
       )
-      .bind(JSON.stringify(standing)),
+      .bind(JSON.stringify(standing), at),
     db
       .prepare(
-        `UPDATE flow_runs SET ended_at = ?2, outcome = e.value ->> '$.outcome', step = NULL FROM json_each(?1) e
-         WHERE flow_runs.id = e.value ->> '$.runId' AND flow_runs.ended_at IS NULL`,
+        `UPDATE flow_runs SET ended_at = ?2, outcome = s.value ->> '$.outcome', step = NULL, step_left = NULL,
+           step_since = NULL
+         FROM json_each(?1) s
+         WHERE flow_runs.id = s.value ->> '$.runId' AND flow_runs.ended_at IS NULL AND ${stillStands("flow_runs", "s")}`,
       )
       .bind(JSON.stringify(ended), at),
   ];
@@ -151,7 +173,7 @@ const CLOSED_PER_PASS = 500;
 export const closeRuns = (db: D1Database, flowId: string, before: string, now: Date) =>
   db
     .prepare(
-      `UPDATE flow_runs SET ended_at = ?3, step = NULL, outcome = CASE WHEN EXISTS (SELECT 1 FROM flow_steps_done d
+      `UPDATE flow_runs SET ended_at = ?3, step = NULL, step_left = NULL, step_since = NULL, outcome = CASE WHEN EXISTS (SELECT 1 FROM flow_steps_done d
          WHERE d.run_id = flow_runs.id AND d.result = 'sent') THEN 'done' ELSE 'nothing_sent' END
        WHERE id IN (SELECT r.id FROM flow_runs r WHERE r.flow_id = ?1 AND r.ended_at IS NULL AND r.moment_at < ?2
          ORDER BY r.moment_at LIMIT ?4)`,

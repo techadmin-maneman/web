@@ -21,7 +21,7 @@ import {
 import { reachedFrom, type Fall, type FlowDefinition, type FlowStep } from "./flows.ts";
 
 /** A version that holds each run at a place. */
-export type Placed = Pick<FlowDefinition, "steps" | "asides"> & { readonly falls: readonly Fall[] };
+type Placed = Pick<FlowDefinition, "steps" | "asides"> & { readonly falls: readonly Fall[] };
 
 export interface Place {
   /** The step they stand at; null before the first look. */
@@ -45,8 +45,20 @@ interface Path {
   readonly check: string | null;
 }
 
+/** Whether a version holds each run at a place. */
+export const holdsPlace = <Flow extends { readonly falls?: readonly Fall[] | undefined }>(
+  flow: Flow,
+): flow is Flow & Placed => flow.falls !== undefined;
+
+const found = new WeakMap<Placed, readonly Path[]>();
 /** Every path of a version, the smallest first, so that of those a step is on the innermost comes first. */
-function pathsOf({ steps, asides = [] }: Placed): Path[] {
+function pathsOf(flow: Placed): readonly Path[] {
+  const paths = found.get(flow) ?? readPaths(flow);
+  found.set(flow, paths);
+  return paths;
+}
+
+function readPaths({ steps, asides = [] }: Placed): Path[] {
   const byId = new Map(steps.map((step) => [step.id, step]));
   const from = (id: string): ReadonlySet<string> => new Set([id, ...reachedFrom(byId, id)]);
   const without = (own: ReadonlySet<string>, others: readonly ReadonlySet<string>[]) =>
@@ -80,12 +92,25 @@ function backTo(paths: readonly Path[], left: string | null, step: string): stri
   return paths.find(({ own, check }) => check !== null && own.has(were))?.check ?? were;
 }
 
+/** Whether something may take a run at this step back to a check, and so to a message before it. */
+export const mayReturn = (flow: Placed, step: string): boolean =>
+  pathsOf(flow)
+    .filter(({ own }) => own.has(step))
+    .flatMap(({ falls }) => falls)
+    .some((fall) => "back" in fall || flow.steps.some((each) => each.id === fall.next && isBranch(each)));
+
+/** When the message a wait counts from went in an earlier run; null for one before the wait in this run, not sent yet. */
+function sentBefore({ steps }: Placed, wait: Wait, message: string, run: RunNow): Date | null {
+  const isBefore = reachedFrom(new Map(steps.map((step) => [step.id, step])), message).has(wait.id);
+  return isBefore ? null : run.sentAt(message);
+}
+
 /** The step after a wait that has come; null for one still to come, or whose moment is not known. */
-function pastWait(wait: Wait, run: RunNow, at: Clock): string | null {
+function pastWait(flow: Placed, wait: Wait, run: RunNow, at: Clock): string | null {
   const { until } = wait;
   if ("events" in until) return null;
   const from = "before" in until ? until.before : until.after;
-  const moment = momentOf(wait, run) ?? (typeof from === "string" ? null : run.sentAt(from.step));
+  const moment = momentOf(wait, run) ?? (typeof from === "string" ? null : sentBefore(flow, wait, from.step, run));
   if (moment === null) return null;
   if (until.if_past !== undefined && run.since !== null && hadCome(wait, moment, run.since, at.valueOf))
     return until.if_past;
@@ -156,7 +181,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock, from?
       continue;
     }
     if (isWait(step)) {
-      const next = pastWait(step, run, at);
+      const next = pastWait(flow, step, run, at);
       if (next === null) return stop();
       id = next;
       continue;

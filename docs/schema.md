@@ -136,9 +136,10 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [first_fit_requests](#first_fit_requests): A first fit asked for on the site's form with the consultation; a person's latest stands (ADR 0086). The form no longer asks for one (ADR 0105), and only the data export, erasure and an old consultation request's line still read it.
 - [fit_approvals](#fit_approvals): A one visit's hair system the technician chose, for the client to approve and pay for in their app before the fit starts: one row a visit, asked, asked for another, paid, free by a code, or withdrawn, with Checkout's order and the payment that paid it (ADR 0358).
 - [fit_sign_offs](#fit_sign_offs): The client's sign-off of a fit, one row a visit: asked, flagged with their words, signed in their app, or declined with the technician's why, which opens a Tasks row (ADR 0254).
-- [flow_runs](#flow_runs): Each person's way through a flow: what started it and what it is about, the instant its waits count from, the wait it stands at, and how it ended (ADR 0439).
+- [flow_events](#flow_events): What changed about a person that may move them in a flow, kept until their runs are looked at (ADR 0440).
+- [flow_runs](#flow_runs): Each person's way through a flow: what started it and what it is about, the instant its waits count from, the step it stands at and the one it left, and how it ended (ADR 0439, ADR 0440).
 - [flow_steps_done](#flow_steps_done): Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).
-- [flow_versions](#flow_versions): Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest published is in force, and one with no date is the draft (ADR 0436).
+- [flow_versions](#flow_versions): Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest that came into force is run, and one that has not is the draft (ADR 0436, ADR 0440).
 - [flows](#flows): Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).
 - [forecast_accuracy](#forecast_accuracy): How right each forecast run was: its first period's expected use and high case of each stock code in each city beside what the kits used (ADR 0183).
 - [forecast_lines](#forecast_lines): Each forecast run's expected use of each stock code in each city and period, with what each of its four layers gave (ADR 0179).
@@ -1885,11 +1886,28 @@ Indexes:
 
 Triggers: `client_app_alerts_sign_off_asked`, `client_app_alerts_sign_off_asked_again`.
 
+## flow_events
+
+What changed about a person that may move them in a flow, kept until their runs are looked at (ADR 0440).
+
+Made by `0318_flow_places.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `id` | TEXT | no |  | primary key |  |
+| `person_id` | TEXT | no |  | → `people.id` |  |
+| `event` | TEXT | no |  |  | What changed, by the name the code tells it by; for reading, as the facts themselves are asked. |
+| `at` | TEXT | no |  |  |  |
+
+Indexes:
+
+- `flow_events_by_person`: on (`person_id`)
+
 ## flow_runs
 
-Each person's way through a flow: what started it and what it is about, the instant its waits count from, the wait it stands at, and how it ended (ADR 0439).
+Each person's way through a flow: what started it and what it is about, the instant its waits count from, the step it stands at and the one it left, and how it ended (ADR 0439, ADR 0440).
 
-Made by `0316_flow_runs.sql`.
+Made by `0316_flow_runs.sql`; changed by `0318_flow_places.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1906,6 +1924,8 @@ Made by `0316_flow_runs.sql`.
 | `started_at` | TEXT | no |  |  |  |
 | `ended_at` | TEXT | yes |  |  | Both NULL while it is open. Superseded: its visit moved, or the days it was started for changed. |
 | `outcome` | TEXT | yes |  |  |  |
+| `step_since` | TEXT | yes |  |  | Since when it stands at its step, and the step a fall-off took it from, for the way back; NULL in a version that is walked from its start. |
+| `step_left` | TEXT | yes |  |  |  |
 
 Indexes:
 
@@ -1937,9 +1957,9 @@ Indexes:
 
 ## flow_versions
 
-Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest published is in force, and one with no date is the draft (ADR 0436).
+Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest that came into force is run, and one that has not is the draft (ADR 0436, ADR 0440).
 
-Made by `0314_flows.sql`.
+Made by `0314_flows.sql`; changed by `0318_flow_places.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1948,10 +1968,11 @@ Made by `0314_flows.sql`.
 | `definition` | TEXT | no |  |  | What starts it, whom it is for, when they leave it, and its steps (JSON). |
 | `published_at` | TEXT | yes |  |  | NULL for the draft; the newest published is in force. |
 | `published_by` | TEXT | yes |  |  | Who published it; NULL for one a release brought. |
+| `in_force_at` | TEXT | yes |  |  | When a version came into force; NULL for the draft, and the newest is in force. The release before this one reads published_at alone, so a version it cannot read has none, and it goes on with the version before. |
 
 Indexes:
 
-- `flow_versions_one_draft`: unique on (`flow_id`), where `published_at IS NULL`
+- `flow_versions_one_draft`: unique on (`flow_id`), where `in_force_at IS NULL`
 
 ## flows
 

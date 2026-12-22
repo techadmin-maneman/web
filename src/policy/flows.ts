@@ -142,17 +142,24 @@ export const FLOW_FACTS = [
 ] as const;
 const Fact = z.enum(FLOW_FACTS);
 
-/** A number of its own, or a link to the setting that holds it. */
-const Amount = z.union([
-  z.int().min(1).max(365),
-  z.strictObject({ setting: z.string().min(1), key: z.string().min(1).optional() }),
-]);
+/** A link to the setting that holds a number, and what is added to it, for a wait that ends that long after another. */
+const Link = z.strictObject({
+  setting: z.string().min(1),
+  key: z.string().min(1).optional(),
+  plus: z.int().min(1).max(30).optional(),
+});
+/** A number of its own, or a link to a setting. */
+const amount = (least: number) => z.union([z.int().min(least).max(365), Link]);
+const lengthFrom = (least: number) =>
+  z.union([
+    z.strictObject({ days: amount(least) }),
+    z.strictObject({ hours: amount(least) }),
+    z.strictObject({ minutes: amount(least) }),
+  ]);
 /** How long: days are India's calendar days, hours and minutes are exact. */
-const Length = z.union([
-  z.strictObject({ days: Amount }),
-  z.strictObject({ hours: Amount }),
-  z.strictObject({ minutes: Amount }),
-]);
+const Length = lengthFrom(1);
+/** How far a wait is from its moment: none at all for the moment itself. */
+const Distance = lengthFrom(0);
 type Length = z.infer<typeof Length>;
 
 /**
@@ -249,8 +256,8 @@ const Wait = z.strictObject({
      * `if_past`: where someone goes for whom the time had come before what the flow is about was there, such as the
      * visit booked or the credits given; `next` without one. A time in days had come on that day itself.
      */
-    z.strictObject({ before: Moment, by: Length, if_past: Id.optional() }),
-    z.strictObject({ after: Moment, by: Length, if_past: Id.optional() }),
+    z.strictObject({ before: Moment, by: Distance, if_past: Id.optional() }),
+    z.strictObject({ after: Moment, by: Distance, if_past: Id.optional() }),
     /** `longest` and what follows without the event; both null to wait as long as it takes. */
     z.strictObject({ events: z.array(Event).min(1), longest: Length.nullable(), if_none: Id.nullable() }),
   ]),
@@ -506,14 +513,29 @@ function lengthsOf(step: FlowStep): Length[] {
 }
 
 /** A length that is a setting's: its name, and the figure of it where it holds several. */
-export type SettingLink = Exclude<z.infer<typeof Amount>, number>;
+export type SettingLink = Omit<z.infer<typeof Link>, "plus">;
+
+/** The number an amount stands at: its own, or its setting's with what is added; null where that names none. */
+export function amountNow(
+  amount: number | z.infer<typeof Link>,
+  valueOf: (link: SettingLink) => number | null,
+): number | null {
+  if (typeof amount === "number") return amount;
+  const { plus = 0, ...link } = amount;
+  const value = valueOf(link);
+  return value === null ? null : value + plus;
+}
 
 /** Every setting a flow's lengths link to, in the order of its steps. */
 export const linksOf = ({ steps }: FlowDefinition): SettingLink[] =>
   steps
     .flatMap(lengthsOf)
-    .flatMap((length): z.infer<typeof Amount>[] => Object.values(length))
-    .filter((amount) => typeof amount === "object");
+    .flatMap((length): (number | z.infer<typeof Link>)[] => Object.values(length))
+    .flatMap((amount) => {
+      if (typeof amount === "number") return [];
+      const { plus: _, ...link } = amount;
+      return [link];
+    });
 
 /** When a wait for a time ends: what it counts from, in days or minutes, and how many after it; null for any other. */
 function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
@@ -523,7 +545,7 @@ function timeOf(step: FlowStep, valueOf: (link: SettingLink) => number | null) {
   const [by] = Object.entries(until.by);
   if (by === undefined) return null;
   const [unit, amount] = by;
-  const given = typeof amount === "object" ? valueOf(amount) : amount;
+  const given = amountNow(amount, valueOf);
   if (given === null) return null;
   const from = typeof moment === "object" ? `step ${moment.step}` : moment;
   const length = unit === "hours" ? given * 60 : given;

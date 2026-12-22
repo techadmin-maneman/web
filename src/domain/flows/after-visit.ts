@@ -9,6 +9,7 @@ import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { CHECK_IN_DAYS_AT_MOST, FOLLOW_UP_WITHIN_HOURS } from "../../policy/follow-ups.ts";
 import type { RunNow } from "../../policy/flow-walk.ts";
 import { onOrderSql } from "../visits/nudges.ts";
+import { wearsTheirOwnSql } from "../clients/own-patch-list.ts";
 import { ownPatchWelcomedSql } from "../visits/own-patch-messages.ts";
 import type { Pass, RunReads, Source } from "./pass.ts";
 import type { Starts } from "./runs.ts";
@@ -70,11 +71,12 @@ const AFTER = {
       fit_was_booked: fitAfter(),
       fit_booked: fitAfter(statusNotIn("f.status", VISIT_CALLED_OFF)),
       on_order: onOrderSql("r.person_id"),
+      own_patch: wearsTheirOwnSql("p.id"),
       own_patch_welcomed: ownPatchWelcomedSql("r.person_id"),
     },
   }),
   gone: "ever",
-  // The last nudge goes a week after.
+  // The last nudge goes a week after, and one put right that day may still have it.
   closesBefore: (pass) => daysBefore(pass, 7),
 } as const satisfies Partial<Source>;
 
