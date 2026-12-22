@@ -188,7 +188,8 @@ async function addOnsAsAgreed(
     const useId = code?.useId ?? null;
     if (!withCredit && row.code_use_id === useId) continue;
     const price = addOnPriceUnder(code, withCredit, listed, left);
-    left -= listed.amount_ex_gst - price.amount_ex_gst;
+    // A price is a whole rupee, so the last share may come to a little more than was left.
+    left = Math.max(0, left - (listed.amount_ex_gst - price.amount_ex_gst));
     statements.push(
       db
         .prepare(

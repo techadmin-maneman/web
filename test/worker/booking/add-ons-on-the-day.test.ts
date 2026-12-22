@@ -220,7 +220,7 @@ describe("what is offered", () => {
       let raced = false;
       const dyeBetween = new Proxy(env.DB, {
         get(db, key) {
-          if (key !== "batch") return Reflect.get(db, key).bind(db) as unknown;
+          if (key !== "batch") return Reflect.get(db, key, db) as unknown;
           return async (statements: D1PreparedStatement[]) => {
             if (!raced) {
               raced = true;
