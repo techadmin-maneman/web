@@ -4,13 +4,15 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, CONSUMABLES, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { gate } from "./book-visit-fixtures.ts";
 import { CLOSE, EDITING, LATEST, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { counts as copy } from "../../apps/ops/src/content/counts.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { spend } from "../../apps/ops/src/content/spend.ts";
+import { roundRupees } from "../../packages/web-kit/money.ts";
 
 const KIT = {
   id: "ct-1",
@@ -223,6 +225,89 @@ test("signs off a difference with why", async ({ page }) => {
   expect((await request).postDataJSON()).toEqual({ note: "One piece not found" });
   await expect(page.getByRole("status").filter({ hasText: copy.signedSaid })).toHaveText(copy.signedSaid);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+const differed = (code: string, name: string, item: { unit: string; sku: string; sku_size: number }) => ({
+  consumable_code: code,
+  name,
+  ...item,
+  missing_labels: [],
+  unknown_labels: [],
+});
+/** A bottle short after a recount, and two strips over by both counts: Rs 50 and Rs 25 at the items' costs. */
+const DIFFERENCES = {
+  lines: [
+    {
+      ...differed("solvent", "Solvent", { unit: "ml", sku: "bottle", sku_size: 100 }),
+      held: 500,
+      counted: 300,
+      recounted: 400,
+    },
+    {
+      ...differed("tape_strips", "Tape strips", { unit: "strip", sku: "strip", sku_size: 1 }),
+      held: 20,
+      counted: 22,
+      recounted: 22,
+    },
+  ],
+} satisfies OpsReply<"/api/count-tasks/{id}/differences">;
+
+async function openSignOff(page: Page, extra: Answers = {}) {
+  const items = [
+    { ...SOLVENT, state: "sign_off" as const },
+    { ...PIECE, consumable_code: "tape_strips", name: "Tape strips", state: "sign_off" as const },
+  ];
+  await open(page, {
+    "GET /api/count-tasks/{id}": json({ task: ROOM, items }),
+    "GET /api/count-tasks/{id}/differences": json(DIFFERENCES),
+    "GET /api/consumables": json(CONSUMABLES),
+    ...extra,
+  });
+  await chip(page, copy.chips.sign_off).click();
+  await page.getByRole("button", { name: opener("Delhi stockroom", copy.act.sign_off) }).click();
+  return page.getByRole("dialog", { name: copy.heading("Delhi stockroom", copy.classes.weekly) });
+}
+
+test("says what each difference is worth at cost, their total, and a first count that was another", async ({
+  page,
+}) => {
+  const panel = await openSignOff(page);
+  const solvent = panel.getByRole("row").filter({ hasText: "Solvent" });
+  const tape = panel.getByRole("row").filter({ hasText: "Tape strips" });
+  await expect(solvent.getByRole("cell").last()).toContainText(copy.signed(-1, "1 bottle"));
+  await expect(solvent.getByRole("cell").last()).toContainText(copy.signed(-1, roundRupees(50_00)));
+  await expect(tape.getByRole("cell").last()).toContainText(copy.signed(1, "2 strips"));
+  await expect(tape.getByRole("cell").last()).toContainText(copy.signed(1, roundRupees(25_00)));
+  await expect(panel.getByRole("row").last()).toContainText(copy.signed(-1, roundRupees(25_00)));
+  await expect(solvent).toContainText(copy.firstCount("3 bottles"));
+  await expect(tape).not.toContainText("First count");
+});
+
+test("says nothing of a difference's worth to someone who may not read unit costs", async ({ page }) => {
+  const panel = await openSignOff(page, { "GET /api/whoami": allBut((call) => call === "GET /api/consumables") });
+  await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText(copy.signed(-1, "1 bottle"));
+  await expect(panel.getByRole("row")).toHaveCount(1 + DIFFERENCES.lines.length);
+  await expect(panel.getByRole("table")).not.toContainText("₹");
+});
+
+// The counted row is under Done now, so the button it was opened from is gone.
+test("gives the keyboard to the chip shown, once a count moves on and its drawer closes", async ({ page }) => {
+  const done = { ...KIT, state: "done" as const };
+  const counting = changedBy(BOOK, { ...BOOK, tasks: [done, ROOM] }, json({ task: done, items: [] }));
+  await open(page, {
+    "GET /api/count-tasks": counting.read,
+    "GET /api/count-tasks/{id}": json({ task: KIT, items: [{ ...PIECE, state: "to_count" as const }] }),
+    "POST /api/count-tasks/{id}/counts": counting.write,
+  });
+  await page.getByRole("button", { name: opener("Imran Qureshi") }).click();
+  const panel = page.getByRole("dialog", { name: copy.heading("Imran Qureshi", copy.classes.weekly) });
+  await panel.getByLabel(copy.inSkus(PIECE)).fill("2");
+  await panel.getByRole("button", { name: copy.saveCount }).click();
+  await expect(panel).toContainText(copy.done);
+  await expect(page.getByText(copy.noneIn.due, { exact: true })).toBeAttached();
+  await panel.getByRole("button", { name: CLOSE }).click();
+  await expect(panel).toBeHidden();
+  await expect(chip(page, copy.chips.due)).toBeFocused();
 });
 
 test("counts a hair system held under labels by scanning them, and flags one not held there", async ({ page }) => {

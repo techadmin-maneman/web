@@ -76,7 +76,7 @@ test("shows each item with how it stands, opening to the places that keep it, an
 
 test("sums what a search or a list leaves, and says when nothing matches", async ({ page }) => {
   await open(page);
-  const tools = page.getByRole("group", { name: stock.narrow });
+  const tools = page.getByRole("search", { name: stock.narrow });
   await tools.getByLabel(stock.place).selectOption("Imran Qureshi");
   await expect(heldRow(page, "Tape strips").getByRole("cell").nth(0)).toContainText("3 strips");
   await tools.getByLabel(stock.columns.status).selectOption(stock.low);
@@ -323,7 +323,9 @@ test("lists the latest movements, a job’s use under the technician who recorde
   await expect(used).toContainText("Tape strips");
   await expect(used).toContainText("-4 strips");
   await expect(used.getByRole("cell").last()).toHaveText("Imran Qureshi");
-  await expect(movements.getByRole("row").filter({ hasText: stock.movements.reasons.received })).toContainText("+100");
+  const received = movements.getByRole("row").filter({ hasText: stock.movements.reasons.received });
+  await expect(received).toContainText("+100");
+  await expect(received.getByRole("cell").nth(4)).toContainText("Supplier’s note 4417");
 });
 
 // On Movements, taller than the window, the views' row shrank to a line, its tabs out of reach: the page scrolls, so
@@ -385,7 +387,7 @@ test("adds a stockroom under the warehouse, and closes it again", async ({ page 
   const places = page.getByRole("region", { name: stockPlaces.title });
   await expect(places.getByRole("button", { name: stockPlaces.open(WAREHOUSE) })).toBeVisible();
   await expect(places.getByRole("columnheader", { name: stockPlaces.itemsHeld })).toBeVisible();
-  await expect(places.getByRole("row").filter({ hasText: "Imran Qureshi" }).getByRole("cell").last()).toHaveText("2");
+  await expect(places.getByRole("row").filter({ hasText: "Imran Qureshi" }).getByRole("cell").nth(2)).toHaveText("2");
   await places.getByRole("button", { name: stockPlaces.add.title }).click();
   const add = page.getByRole("dialog", { name: stockPlaces.add.title });
   await add.getByLabel(stockPlaces.add.name).fill("Gurgaon stockroom");
@@ -689,6 +691,9 @@ test("keeps a hair patch's long name inside its column on a laptop and a tablet"
   const [first, ...rest] = STOCK.consumables;
   const consumables = [{ ...first, name: "Classic · 7 × 9 in · #1B · 10% grey · 100% density" }, ...rest];
   await open(page, { "GET /api/stock": json({ ...STOCK, consumables }) });
+  await expectTableFits(page, onHand(page).getByRole("table"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await showBy(page, "place");
   await expectTableFits(page, onHand(page).getByRole("table"));
 });
 
