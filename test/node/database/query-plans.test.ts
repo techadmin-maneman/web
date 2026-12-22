@@ -163,6 +163,9 @@ const SMALL_TABLES = new Set([
   "stock_places",
   // What Growth sets on the Words page, a row an edit: it grows with ops' work, not with clients.
   "word_versions",
+  // A row a version of a WhatsApp template, and one a language it is in.
+  "message_template_versions",
+  "message_template_texts",
   // One row for each Zoho product.
   "zoho_access_tokens",
   "cron_jobs",

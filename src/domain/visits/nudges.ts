@@ -5,7 +5,6 @@
 // messages do, so they go only with the consent the launch alert asks for, and carry the link that withdraws it. None
 // is queued while its template awaits WhatsApp's approval.
 
-import { AWAITING_APPROVAL } from "../../config/approved-templates.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import type { TemplateName } from "../../config/message-templates.ts";
 import { GOOGLE_REVIEW_LINK } from "../../config/reviews.ts";
@@ -15,6 +14,7 @@ import { firstNameOf } from "../../lib/names.ts";
 import { FOLLOW_UP_AFTER_HOURS } from "../../policy/follow-ups.ts";
 import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
+import { awaitingOf } from "../messages/template-rows.ts";
 import type { Composed } from "../messages/visit-message-text.ts";
 import { consentGiven } from "../privacy/consents.ts";
 import { ownPatchWelcomedSql } from "./own-patch-messages.ts";
@@ -107,15 +107,15 @@ export async function queueNudges(
   db: D1Database,
   now: Date,
   hour: ReminderHours,
-  held: { readonly awaiting: ReadonlySet<TemplateName>; readonly reviewLink: string | null } = {
-    awaiting: AWAITING_APPROVAL,
+  held: { readonly awaiting?: ReadonlySet<TemplateName>; readonly reviewLink: string | null } = {
     reviewLink: GOOGLE_REVIEW_LINK,
   },
 ): Promise<string[]> {
-  const kinds = NUDGE_KINDS.filter((kind) => mayQueue(kind, held.awaiting, held.reviewLink));
-  if (kinds.length === 0) return [];
   const came = reminderHourCame("a.service_city", 4, hour, now);
   if (came === null) return [];
+  const awaiting = held.awaiting ?? (await awaitingOf(db, Object.values(TEMPLATE_OF)));
+  const kinds = NUDGE_KINDS.filter((kind) => mayQueue(kind, awaiting, held.reviewLink));
+  if (kinds.length === 0) return [];
   const at = now.toISOString();
   const messages: { id: string; personId: string; visitId: string; kind: NudgeKind }[] = [];
   for (const kind of kinds) {

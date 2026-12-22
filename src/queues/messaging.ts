@@ -21,7 +21,6 @@ import {
 } from "../config/message-templates.ts";
 import { messageWording } from "../domain/words/message-wording.ts";
 import type { ChatLanguage } from "../config/whatsapp-menu.ts";
-import { inTheirLanguage } from "../domain/messages/message-language.ts";
 import type { HindiParams } from "../policy/hindi-messages.ts";
 import type { ImageType } from "../lib/image-bytes.ts";
 import { MAX_SEND_ATTEMPTS } from "../config/pipeline.ts";
@@ -53,7 +52,7 @@ import { composeVisitMessage, paidInApp } from "../domain/messages/visit-message
 import { composeTechnicianUpdate } from "../domain/messages/technician-updates.ts";
 import { alertFailed } from "./message-failed.ts";
 import { resultContent } from "./result-message.ts";
-import { sendContent, type Said } from "./send-content.ts";
+import { inItsTemplate, sendContent, type Said } from "./send-content.ts";
 import { messageInChat } from "../domain/care/automatic-messages.ts";
 import { composeMoveProposed } from "../domain/messages/move-proposal-text.ts";
 import type { ButtonsMessage } from "../providers/messaging/index.ts";
@@ -72,7 +71,7 @@ import { composeUpiReceived } from "../domain/money/upi-payments.ts";
 import { composeCustomOrderPaid } from "../domain/money/custom-order-payments.ts";
 import { composeCustomOrderRefunded } from "../domain/money/custom-order-refunds.ts";
 import { composePaymentLink } from "../domain/money/pay-links.ts";
-import { AWAITING_APPROVAL, inForce } from "../config/approved-templates.ts";
+import type { ApprovedTemplate } from "../config/approved-templates.ts";
 
 const RETRY_DELAY_SECONDS = 30;
 /** A send claimed longer ago than this is taken to have died, and may be claimed again. */
@@ -168,18 +167,20 @@ export interface Sendable {
   /** What its params say in Hindi, on a message that may go in it (docs/decisions/0377-messages-in-hindi.md). */
   readonly hindi?: HindiParams;
   readonly language?: ChatLanguage;
+  /** The template's approved form in that language (src/domain/messages/template-rows.ts); null for one never submitted. */
+  readonly form?: ApprovedTemplate | null;
   readonly media?: { readonly url: () => Promise<string>; readonly type: ImageType };
   /**
    * The same news as a message with buttons, its image above them, to someone who wrote to us today; the template goes
    * in its place where the provider sends none, or WhatsApp refuses it.
    */
   readonly inChat?: Pick<ButtonsMessage, "text" | "buttons">;
-  readonly stopLink?: string;
+  readonly stopLink?: string | undefined;
   /** The words the Words page set for the text and its stop line (docs/decisions/0128-messages-with-the-words-set.md). */
   readonly wording?: Wording;
 }
 
-type Content = Sendable | { readonly skip: string };
+export type Content = Sendable | { readonly skip: string };
 
 const isVisitKind = (kind: string): kind is VisitMessageKind => isOneOf(VISIT_MESSAGE_KINDS, kind);
 
@@ -310,6 +311,7 @@ async function markSent(
     readonly messageId: string;
     readonly providerMessageId: string | null;
     readonly said: Said | null;
+    readonly templateVersion: TemplateName | null;
     readonly at: Date;
   },
 ): Promise<void> {
@@ -323,7 +325,7 @@ async function markSent(
   const marked = db
     .prepare(
       `UPDATE outbound_messages SET state = 'sent', provider_message_id = ?2, sent_at = ?3, last_error = NULL,
-         sending_at = NULL,
+         sending_at = NULL, template_version = ?6,
          text = ${unlessErased("?4")}, buttons = ${unlessErased("?5")}
        WHERE id = ?1`,
     )
@@ -333,6 +335,7 @@ async function markSent(
       at,
       said?.text ?? null,
       said === null || said.buttons.length === 0 ? null : JSON.stringify(said.buttons),
+      sent.templateVersion,
     );
   await db.batch([
     marked,
@@ -381,23 +384,23 @@ export async function sendMessage({
   const paysInApp = config.settings.payBeforeFit && takesPaymentsOnline(deps.payments);
   const composed = await contentOf(db, config, row, { now, paysInApp });
   if ("skip" in composed) return skip(composed.skip);
-  const content = { ...composed, template: inForce(composed.template) };
-  if (messaging.msg91 !== null && AWAITING_APPROVAL.has(content.template)) return skip("template awaits approval");
   const stopLink = await stopLinkOf(config, row, now);
+  const content = await inItsTemplate({ db, deps, log, messaging }, row.person_id, { ...composed, stopLink });
+  if ("skip" in content) return skip(content.skip);
 
   const claim = await claimSend(db, messageId, now);
   if (claim === null) return {};
 
   const wording = await messageWording(db, content.template, stopLink !== undefined);
-  const { result, said } = await sendContent(deps, row.mobile_e164, {
-    ...(messaging.msg91 === null ? content : await inTheirLanguage(db, row.person_id, content)),
-    stopLink,
+  const { result, said, templateVersion } = await sendContent(deps, row.mobile_e164, {
+    ...content,
     ...(sendsToApp(content.template) ? { appLink: CLIENT_ORIGIN[config.environment] } : {}),
     ...(wording === undefined ? {} : { wording }),
   });
 
   if (result.ok) {
-    await markSent(db, row, { messageId, providerMessageId: result.providerMessageId, said, at: deps.now() });
+    const { providerMessageId } = result;
+    await markSent(db, row, { messageId, providerMessageId, said, templateVersion, at: deps.now() });
     log.info("message_sent", { attempts: claim.attempts });
     if (row.kind === "consultation_confirmation") {
       const { environment, settings } = config;

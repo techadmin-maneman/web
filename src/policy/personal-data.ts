@@ -488,7 +488,7 @@ export const PERSONAL_COLUMNS: Readonly<Record<string, PersonalTable>> = {
     },
   },
   outbound_messages: {
-    leftOut: ["id", "person_id", "subject_kind", "subject_id", ...MESSAGE_SENDING, "buttons"],
+    leftOut: ["id", "person_id", "subject_kind", "subject_id", ...MESSAGE_SENDING, "buttons", "template_version"],
     whyLeftOut:
       "Our and WhatsApp's keys, how each message was sent, and the words on its buttons, the same for everyone.",
     erasure: {

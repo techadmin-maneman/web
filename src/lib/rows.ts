@@ -1135,6 +1135,21 @@ export interface Rows {
     readonly reason: string;
     readonly started_at: string;
   };
+  readonly message_template_texts: {
+    readonly name: string;
+    readonly language: string;
+    readonly body: string;
+    readonly takes: string;
+    readonly buttons: string;
+    readonly status: string;
+  };
+  readonly message_template_versions: {
+    readonly name: string;
+    readonly message: string;
+    readonly version: number;
+    readonly category: string;
+    readonly image_header: number;
+  };
   readonly move_proposals: {
     readonly id: string;
     readonly appointment_id: string;
@@ -1279,6 +1294,7 @@ export interface Rows {
     readonly due_at: string | null;
     readonly text: string | null;
     readonly buttons: string | null;
+    readonly template_version: string | null;
   };
   readonly own_patch_acceptances: {
     readonly person_id: string;

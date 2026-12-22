@@ -122,7 +122,7 @@ export function createMsg91Messaging(settings: Msg91Settings, deps: VendorFetchD
   };
   return {
     async send(message): Promise<SendResult> {
-      const template = approvedTemplate(message.template, message.language);
+      const template = message.form ?? approvedTemplate(message.template, message.language);
       const values = template === null ? null : approvedParams(template, message.params);
       const components = template === null || values === null ? null : componentsOf(template, values, message);
       if (template === null || components === null) {
