@@ -99,8 +99,9 @@ export async function replaceAfterMonthsFor(
 }
 
 /**
- * The boxes a horizon shorter than a package's service cadence conflicts with, for the booking days' input: the
- * horizon, then the cadence it must reach. Null for any other input, and for a horizon every package's reaches.
+ * The boxes a horizon shorter than a service cadence conflicts with, for the booking days' input: the horizon, then the
+ * cadence it must reach, a package's or, where it reaches every package's, a client's own. Null for any other input,
+ * and for a horizon that reaches them all.
  */
 export async function packagesPastHorizon(
   db: D1Database,
@@ -110,5 +111,12 @@ export async function packagesPastHorizon(
   if (setting !== "booking_days" || typeof value !== "object") return null;
   const horizon = value.horizon;
   if (typeof horizon !== "number") return null;
-  return (await cadenceRange(db)).most > horizon ? ["booking_days.horizon", "packages.service_every_days"] : null;
+  const most = await db
+    .prepare(
+      `SELECT (SELECT MAX(service_every_days) FROM packages) AS packages, (SELECT MAX(service_every_days) FROM people) AS clients`,
+    )
+    .first<{ packages: number | null; clients: number | null }>();
+  if ((most?.packages ?? SERVICE_EVERY_DAYS.start) > horizon)
+    return ["booking_days.horizon", "packages.service_every_days"];
+  return (most?.clients ?? 0) > horizon ? ["booking_days.horizon", "clients.own_service_every_days"] : null;
 }

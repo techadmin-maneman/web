@@ -368,6 +368,8 @@ export const settings = {
         first_fit_lead: "Demo to first fit",
         /** Named where a package's cadence reaches past the horizon (Settings · Packages). */
         service_every_days: "A package’s service visits",
+        /** Named where a client's own does, set by a technician at a service. */
+        own_service_every_days: "A client’s own service interval",
         reminder_before_due: "Reminder before a service is due",
         at_risk_after_due: "At risk after the due date",
         first_fit_to_book: "First fit booked within",
