@@ -34,7 +34,7 @@ export const TOUCH_ADDRESS_DAYS = 90;
 /** A visitor no number ever named, with their touches, after their last: the visitor cookie's own life. */
 export const UNNAMED_VISITOR_DAYS = 396;
 
-/** A message we sent, unless a no-show or a move holds it as its evidence, or a closed task names it. */
+/** A message we sent, unless a no-show or a move holds it as its evidence, or a closed task names it; and a flow's run ended. */
 export const SENT_MESSAGE_MONTHS = 24;
 
 /**

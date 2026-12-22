@@ -51,7 +51,11 @@ flow. A client must notice nothing as it takes over: the same messages, in the s
 13. **A step may wait for a result.** It is begun, with a time by which the run goes on without one. The first result to
     come is kept; one late, given twice, or for a step not begun changes nothing.
 14. **The check-in days are refused where they cross the review request on day 7:** the first after it, or the second
-    before it. Days already saved so are not refused until the next save, and each check-in goes on its own day.
+    before it. Days already saved so are not refused until the next save, and each check-in goes on its own day. The
+    boxes keep their ranges, 1 to 14 and 2 to 90: a day saved outside its range is read as the default, which would
+    change what is sent.
+15. **A run ended is kept two years,** as a message sent is, then deleted with its steps
+    (`src/domain/privacy/retention.ts`). A message kept longer as evidence is left with no run.
 
 ## Consequences
 
@@ -65,7 +69,13 @@ flow. A client must notice nothing as it takes over: the same messages, in the s
 - A flow turned off sends nothing, and one whose version in force cannot be walked sends nothing and tells ops.
 - An evening run of the cron reads about 130 rows more, a fixed figure, for each job's steps and for looks that find nobody
   (`scripts/lib/usage-budget.ts`).
-- Erasure deletes a person's runs and their steps, and the export holds them.
+- Erasure deletes a person's runs and their steps. The export holds them, and says of each message what became of it, not
+  that its step was settled, which is as it is queued.
+- **For the first kind of step that waits (a call):** no job calls `goOn` or `letGo` yet, as no flow has one, so the release
+  that adds it runs both in a job, or a step never answered waits for good. A branch on a step's `answer` is never met
+  until a run carries its answers (`isMet`, `src/policy/flow-walk.ts`): that release adds them.
+- A run is entered and the one it takes the place of ended in two writes. Where the second is lost the old run stays open
+  and sends nothing, as the time it counts from no longer stands, until its moment closes it.
 - Rolling back needs nothing: the release before reads the messages, and does not know of the two tables.
 - Tests: `test/node/flows/walk.test.ts`, `test/node/flows/flow-times.test.ts`, those in `test/worker/flows/`, and the
   coded senders' own, their expectations unchanged.

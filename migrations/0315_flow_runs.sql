@@ -28,6 +28,7 @@ CREATE TABLE flow_runs (
 );
 CREATE INDEX flow_runs_open ON flow_runs (flow_id, moment_at) WHERE ended_at IS NULL;
 CREATE INDEX flow_runs_by_person ON flow_runs (person_id);
+CREATE INDEX flow_runs_ended ON flow_runs (ended_at) WHERE ended_at IS NOT NULL;
 
 CREATE TABLE flow_steps_done (
   run_id TEXT NOT NULL REFERENCES flow_runs (id),

@@ -100,6 +100,9 @@ const STRANGER_CHATS = `SELECT c.id FROM conversations c INDEXED BY conversation
     AND NOT EXISTS (SELECT 1 FROM client_reports r WHERE r.conversation_id = c.id)
   ORDER BY c.last_message_at LIMIT ?2`;
 
+// The runs of flows that ended before ?1, the oldest first. No start reaches back so far, so none is entered again.
+const ENDED_RUNS = "SELECT id FROM flow_runs WHERE ended_at < ?1 ORDER BY ended_at LIMIT ?2";
+
 /**
  * The archive files of chats that are nobody's, past a stranger's year: a client's once, archived before the chat was
  * taken off them (../care/instagram-client.ts). Each file goes before the row that names it. How many went.
@@ -121,8 +124,8 @@ export async function dropStrangersArchives(db: D1Database, backups: R2Bucket, n
 
 /**
  * The rows of the tables that only grew, past their periods, a run's worth of each, the oldest first: resolved
- * alerts, Razorpay's event IDs, strangers' closed chats, messages sent that nothing holds as evidence, and the audit
- * log past its two years. How many went.
+ * alerts, Razorpay's event IDs, strangers' closed chats, messages sent that nothing holds as evidence, the runs of flows
+ * that ended with their steps, and the audit log past its two years. How many went.
  */
 export async function dropExpired(db: D1Database, now: Date): Promise<number> {
   const before = (months: number) => monthsBefore(now, months);
@@ -157,6 +160,14 @@ export async function dropExpired(db: D1Database, now: Date): Promise<number> {
       .prepare(`DELETE FROM conversations WHERE id IN (${STRANGER_CHATS})`)
       .bind(before(STRANGER_CHAT_MONTHS), PURGED_PER_RUN),
     expiredMessagesStatement(db, before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),
+    // A message kept as evidence is left with no run.
+    db
+      .prepare(`UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL WHERE flow_run_id IN (${ENDED_RUNS})`)
+      .bind(before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),
+    db
+      .prepare(`DELETE FROM flow_steps_done WHERE run_id IN (${ENDED_RUNS})`)
+      .bind(before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),
+    db.prepare(`DELETE FROM flow_runs WHERE id IN (${ENDED_RUNS})`).bind(before(SENT_MESSAGE_MONTHS), PURGED_PER_RUN),
     db
       .prepare("DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log WHERE at < ?1 ORDER BY at LIMIT ?2)")
       .bind(before(AUDIT_LOG_MONTHS), PURGED_PER_RUN),

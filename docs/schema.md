@@ -1910,6 +1910,7 @@ Made by `0315_flow_runs.sql`.
 Indexes:
 
 - `flow_runs_by_person`: on (`person_id`)
+- `flow_runs_ended`: on (`ended_at`), where `ended_at IS NOT NULL`
 - `flow_runs_open`: on (`flow_id`, `moment_at`), where `ended_at IS NULL`
 - A `UNIQUE` constraint: unique on (`flow_id`, `subject_id`, `counted_from`)
 

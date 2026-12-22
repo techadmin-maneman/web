@@ -309,6 +309,37 @@ describe("the tables that only grew", () => {
     expect(await ids("SELECT id FROM audit_log WHERE id >= 900001")).toEqual([900002]);
   });
 
+  it("lose a flow's runs two years after they ended, with their steps, and never one still open", async () => {
+    await person("1");
+    const run = (id: string, endedAt: string | null) => [
+      env.DB.prepare(
+        `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
+           started_at, ended_at, outcome)
+         VALUES (?1, 'fit', 1, '1', 'appointment', ?1, 'fit_done', ?2, ?2, ?2, ?3, iif(?3 IS NULL, NULL, 'done'))`,
+      ).bind(id, OLD, endedAt),
+      env.DB.prepare(
+        `INSERT INTO flow_steps_done (run_id, step, kind, state, result, made_id, at)
+         VALUES (?1, 'care', 'message', 'done', 'sent', 'm-' || ?1, ?2)`,
+      ).bind(id, OLD),
+      env.DB.prepare(
+        `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, flow_run_id, flow_step)
+         VALUES ('m-' || ?1, ?2, '1', 'fit_aftercare', 'appointment', ?1, 'sent', ?1, 'care')`,
+      ).bind(id, OLD),
+    ];
+    await env.DB.batch([...run("gone", OLD), ...run("late", LAST_MONTH), ...run("open", null)]);
+    // A closed task still names the first one's message, which stays, of no run.
+    await env.DB.prepare(
+      "INSERT INTO task_closures (id, task_group, subject_id, closed_by, closed_at) VALUES ('c1', 'message_undelivered', 'm-gone', 'care@maneman.test', ?1)",
+    )
+      .bind(OLD)
+      .run();
+
+    await dropExpired(env.DB, NOW);
+    expect(await ids("SELECT id FROM flow_runs ORDER BY id")).toEqual(["late", "open"]);
+    expect(await ids("SELECT run_id AS id FROM flow_steps_done ORDER BY id")).toEqual(["late", "open"]);
+    expect(await ids("SELECT id FROM outbound_messages WHERE flow_run_id IS NULL")).toEqual(["m-gone"]);
+  });
+
   it("keeps the audit log append-only for its two years", async () => {
     await env.DB.prepare(
       "INSERT INTO audit_log (id, at, surface, actor_kind, actor, action) VALUES (900003, ?1, 'ops', 'system', 'test', 'test.new')",
