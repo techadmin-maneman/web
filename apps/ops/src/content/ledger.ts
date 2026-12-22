@@ -20,7 +20,7 @@ export const ledger = {
   failed: "Couldn’t load the payments.",
   payments: {
     title: "Payments",
-    columns: ["Date", "Reference", "Client", "For", "Method", "Amount", "Refunded", "Status", "In the books"],
+    columns: ["Date", "Reference", "Client", "For", "Method", "Amount", "Refunded", "Status", "In the books"] as const,
     /** The last row: the payments taken, so one that failed or is still processing is not in it. */
     total: "Total paid",
     /** The last column, named aloud only: a refund given from the row. */

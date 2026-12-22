@@ -18,11 +18,12 @@ import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { inCurrency } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { firstShown } from "@maneman/ui/words";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
 import { ClaimSteps, type ClaimAnswer } from "./ClaimSteps.tsx";
 import { ReturnedPieces } from "./ReturnedPieces.tsx";
@@ -208,11 +209,21 @@ function ClaimsTable({
   );
 }
 
+/** A claim a link names that the list, cut short, leaves out, read by itself. */
+function OlderClaim({ id, children }: { id: string; children: (claim: Claim) => ReactNode }) {
+  const [loaded, retry] = useLoad(useCallback(() => purchasingApi.claims({ id }), [id]));
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  const [claim] = loaded.value.claims;
+  return claim === undefined ? null : children(claim);
+}
+
 export function Claims({ orders }: { orders: Orders }) {
   const [loaded, retry, setClaims] = useLoad(loadClaims);
   const [open, setOpen] = useState<string | null>(null);
   const [said, say] = useSaid();
   const [failure, setFailure] = useState<Failure | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const current = loaded.state === "loaded" ? loaded.value : null;
   const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
   const answered = (answer: ClaimAnswer, words: string) => {
@@ -235,28 +246,37 @@ export function Claims({ orders }: { orders: Orders }) {
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (current === null) return null;
+  // Back to the claim's row as its drawer closes; to the list's title for one the list leaves out.
+  const close = () => {
+    setOpen(null);
+    goOnFrom(() => heading.current ?? document.getElementById("content"));
+  };
+  const drawerOf = (claim: Claim) => (
+    <ClaimDrawer
+      key={claim.id}
+      claim={claim}
+      supplier={supplierOf(claim.supplier_id)}
+      onClose={close}
+      onDone={(answer, words) => {
+        close();
+        answered(answer, words);
+      }}
+    />
+  );
   // Each drawn only while it holds something, as the redesign's Purchasing draws neither empty.
   return (
     <>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {current.claims.length > 0 && (
-        <Panel titleId="claims" title={copy.claims.title}>
+        <Panel titleId="claims" title={copy.claims.title} headingRef={heading}>
           <ClaimsTable claims={current} supplierOf={supplierOf} onOpen={setOpen} />
         </Panel>
       )}
-      {opened !== null && (
-        <ClaimDrawer
-          key={opened.id}
-          claim={opened}
-          supplier={supplierOf(opened.supplier_id)}
-          onClose={() => {
-            setOpen(null);
-          }}
-          onDone={(answer, words) => {
-            setOpen(null);
-            answered(answer, words);
-          }}
-        />
+      {opened !== null && drawerOf(opened)}
+      {opened === null && open !== null && current.more && (
+        <OlderClaim key={open} id={open}>
+          {drawerOf}
+        </OlderClaim>
       )}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       {current.returns.length > 0 && (

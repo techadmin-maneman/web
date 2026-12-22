@@ -21,6 +21,7 @@ import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useAccess, whoami } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { lineName, totalWords } from "./order-words.ts";
 import { OrderSheet } from "./OrderSheet.tsx";
 import { ReceiveButtons, Receiving } from "./Receiving.tsx";
@@ -256,7 +257,7 @@ const actsAt = (orders: Orders, order: Order): boolean =>
  * Where the order is delivered and received, changed where it reads until something of it arrives: while drafted by
  * whoever may draft, once approved only by whoever may approve, and only by one who acts where it is delivered.
  */
-function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Orders) => void }) {
+function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Orders) => Promise<void> }) {
   const { order, orders } = props;
   const access = useAccess();
   const drafted = order.state === "drafted";
@@ -286,13 +287,16 @@ function DeliveredTo(props: { order: Order; orders: Orders; onRead: (orders: Ord
             const named = places.find((each) => each.id === chosen)?.name ?? "";
             return errorText({ ...errors, delivery_place_id: copy.draft.noAddress(named) }, answer);
           }
-          props.onRead(answer.body);
+          await props.onRead(answer.body);
           return null;
         }}
       />
     </div>
   );
 }
+
+/** The order's own heading, by its id. */
+const HEADING = "order-panel";
 
 export function OrderPanel({
   id,
@@ -304,21 +308,27 @@ export function OrderPanel({
   id: string;
   orders: Orders;
   order: Order;
-  onChanged: (orders: Orders, said: string) => void;
-  onRead: (orders: Orders) => void;
+  /** Each done once the panel shows the order as it now stands. */
+  onChanged: (orders: Orders, said: string) => Promise<void>;
+  onRead: (orders: Orders) => Promise<void>;
 }) {
   const [printing, setPrinting] = useState(false);
   const [receiving, setReceiving] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
+  // A step taken goes with its button: the keyboard goes on to the order's own heading.
+  const changed = async (next: Orders, said: string) => {
+    await onChanged(next, said);
+    goOnFrom(() => document.getElementById(HEADING));
+  };
   const answered = (answer: Answer, said: string) => {
     if (answer.ok) {
       setFailure(null);
-      onChanged(answer.body, said);
+      void changed(answer.body, said);
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
-    <Panel id={id} opened titleId="order-panel" title={`${copy.number(order.number)} · ${supplier}`}>
+    <Panel id={id} opened titleId={HEADING} title={`${copy.number(order.number)} · ${supplier}`}>
       <Standing order={order} />
       <DeliveredTo order={order} orders={orders} onRead={onRead} />
       <LinesTable orders={orders} order={order} />
@@ -330,7 +340,7 @@ export function OrderPanel({
           <ReceiveButtons
             order={order}
             reached={actsAt(orders, order)}
-            onChanged={onChanged}
+            onAnswer={answered}
             onReceive={() => {
               setReceiving(true);
             }}
@@ -352,7 +362,7 @@ export function OrderPanel({
         orders={orders}
         order={order}
         receiving={receiving}
-        onChanged={onChanged}
+        onChanged={(next, said) => void changed(next, said)}
         onRead={onRead}
         onDone={() => {
           setReceiving(false);

@@ -41,6 +41,7 @@ test("cancels an order, with why", async ({ page }) => {
   await drawer.getByRole("button", { name: copy.order.confirmCancel }).click();
   await expect(panel).toContainText(copy.order.cancelledWhy("Out of stock"));
   for (const gone of [drawer, opener]) await expect(gone).toHaveCount(0);
+  await expect(panel.getByRole("heading", { level: 2 })).toBeFocused();
 });
 
 for (const step of ["cancel", "receive"] as const) {

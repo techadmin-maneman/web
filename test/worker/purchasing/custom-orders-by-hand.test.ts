@@ -185,7 +185,7 @@ describe("a custom order for a client whose first fit is paid", () => {
           (await (await request(app, `/api/clients/${PERSON}/custom-orders`)).json<Orders>()).orders.find(
             (each) => each.id === id,
           )?.may_cancel,
-        cancel: (id: string) => post(app, `/api/custom-orders/${id}/cancel`),
+        cancel: (id: string) => post(app, `/api/custom-orders/${id}/cancel`, {}),
       };
     };
     const [care, supply] = [as(CARE), as(BOTH)];
