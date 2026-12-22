@@ -6,8 +6,9 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { empty, fails, json, type OpsReply, TASKS } from "./fixtures.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
-import { CLOSABLE, closing, keptBoard, kindsListed, list, open, PLAIN, row } from "./tasks-fixtures.ts";
+import { CLOSABLE, closing, keptBoard, kindsListed, list, open, row } from "./tasks-fixtures.ts";
 import { needsAHand, tasks } from "../../apps/ops/src/content.ts";
+import { tables } from "../../packages/ui/words.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
 
 type Board = OpsReply<"/api/tasks">;
@@ -97,7 +98,7 @@ test("lists each payment to refund, why, and what is owed back, and leads to the
       {
         group: "payment_to_refund",
         count: 3,
-        ...PLAIN,
+        ...CLOSABLE,
         tasks: [
           task("96000000-0000-4000-8000-000000000031", "Nikhil Suri", "let_go 200000 pay_Q1late", {
             group: "payment_to_refund",
@@ -136,6 +137,11 @@ test("lists each payment to refund, why, and what is owed back, and leads to the
     "href",
     "/clients/22000000-0000-4000-8000-000000000030/payments",
   );
+  // Each has a sum of its own left, so none closes with others.
+  await page.getByRole("checkbox", { name: tables.chooseAll }).check();
+  const bar = page.getByRole("group", { name: tables.chosen(3) });
+  await expect(bar).toBeVisible();
+  await expect(bar.getByRole("button", { name: copy.open, exact: true })).toHaveCount(0);
 });
 
 for (const phone of [false, true]) {
