@@ -350,7 +350,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   task_exits:
     "Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0434).",
   task_spans:
-    "Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).",
+    "Each task the Tasks board has held, by its group, row and episode: the city the board had it in, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).",
   technician_devices: "The phones technicians work from, each bound to a session and revocable by ops (ADR 0052).",
   technician_hours:
     "A technician's own week: a row for each day they work, with its hours. One with no rows works their city's hours every day (ADR 0210).",

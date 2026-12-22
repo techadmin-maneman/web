@@ -262,7 +262,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [task_exits](#task_exits): Each task that left the Tasks board: its group, row and episode, the client it was about, how it left and who cleared it, and when, which Tasks' Done view lists (ADR 0434).
 - [task_owners](#task_owners): The member of staff a task on the Tasks board is theirs, by Access e-mail, by the task's group, its row's id and, where that row can be a new task again, its episode; a task with no row for it is nobody's (ADR 0092).
 - [task_snoozes](#task_snoozes): A task on the Tasks board snoozed until a moment, off the board and its counts until then, by the task's group, its row's id and its episode (ADR 0303).
-- [task_spans](#task_spans): Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
+- [task_spans](#task_spans): Each task the Tasks board has held, by its group, row and episode: the city the board had it in, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 - [tech_alert_kinds_off](#tech_alert_kinds_off): The kinds of alert a technician turned off; every kind is on until then (ADR 0250).
 - [tech_alerts](#tech_alerts): A technician's alerts, the inbox the phone reads over the last seven days: time to leave, the day ahead, a job moved, called off or given to another, running over, and a kit or items sent or a request declined; when each was pushed and read (ADR 0250, ADR 0378).
 - [technician_devices](#technician_devices): The phones technicians work from, each bound to a session and revocable by ops (ADR 0052).
@@ -4720,7 +4720,7 @@ Made by `0305_task_exits.sql`.
 | `episode` | TEXT | no |  |  |  |
 | `person_id` | TEXT | yes |  | → `people.id` | The client it was about; NULL for a task about nobody. |
 | `subject` | TEXT | yes |  |  | The task's line as the board said it: the client's name, or what a task about nobody named. Blanked on erasure. |
-| `city` | TEXT | yes |  |  | The client's city, or a hand-written task's; NULL where none is known. Done is kept to the places a login sees. |
+| `city` | TEXT | yes |  |  | The city the board had it in; NULL where none is known. Done is kept to the places a login sees. |
 | `opened_at` | TEXT | yes |  |  |  |
 | `facts` | TEXT | yes |  |  | What the task turned on, as the board's facts (JSON), and when it fell due: its second line in Done. NULL where the look wrote the exit, which reads no task. The facts are blanked on erasure. |
 | `due` | TEXT | yes |  |  |  |
@@ -4772,7 +4772,7 @@ Indexes:
 
 ## task_spans
 
-Each task the Tasks board has held, by its group, row and episode: the client's city, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
+Each task the Tasks board has held, by its group, row and episode: the city the board had it in, when it opened and the night it was first found gone, from which the reporting copy counts Care cases (ADR 0147).
 
 Made by `0126_task_spans.sql`; changed by `0290_task_spans_by_subject.sql`, `0305_task_exits.sql`.
 

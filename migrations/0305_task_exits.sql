@@ -10,7 +10,7 @@ CREATE TABLE task_exits (
   person_id TEXT REFERENCES people (id),
   -- The task's line as the board said it: the client's name, or what a task about nobody named. Blanked on erasure.
   subject TEXT,
-  -- The client's city, or a hand-written task's; NULL where none is known. Done is kept to the places a login sees.
+  -- The city the board had it in; NULL where none is known. Done is kept to the places a login sees.
   city TEXT,
   opened_at TEXT,
   -- What the task turned on, as the board's facts (JSON), and when it fell due: its second line in Done. NULL where the
