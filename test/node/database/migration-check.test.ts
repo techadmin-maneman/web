@@ -49,6 +49,10 @@ describe("migration check", () => {
     const where = (test: string) => checkMigrations([create("0001_x.sql", `UPDATE t SET a = 1 WHERE ${test};`)]);
     expect(where("b LIKE 'Refund ' || t.id || ',%'")[0]).toMatch(/longer than D1 matches/);
     expect(where("b GLOB t.id || '*'")[0]).toMatch(/longer than D1 matches/);
+    expect(where("b LIKE ('Refund ' || t.id)")[0]).toMatch(/longer than D1 matches/);
+    expect(where("b LIKE lower(t.id) || '%'")[0]).toMatch(/longer than D1 matches/);
+    expect(where("b LIKE lower(trim(t.id) || '%')")[0]).toMatch(/longer than D1 matches/);
+    expect(where("b LIKE lower('a||b%') AND (b || t.id) = 'x'")).toEqual([]);
     expect(where("instr(b, 'Refund ' || t.id || ',') = 1")).toEqual([]);
   });
 
