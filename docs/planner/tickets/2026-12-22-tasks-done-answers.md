@@ -1,7 +1,6 @@
 # What the Tasks Done pull request left open
 
-- **Asked:** the owner, 22 December 2026, to 12 questions PR 15 (#1149) had left in its description, each with a
-  suggestion: "gowith your recommendations"
+- **Asked:** "gowith your recommendations" (the owner, 22 December 2026, to the 12 questions PR 15, #1149, left in its description)
 - **Area:** console, WhatsApp chats
 - **Size:** M
 
@@ -11,6 +10,12 @@ Tasks close only when the thing they ask for has really happened, and the small 
 Answers 1, 3 and 6 keep what #1149 built (decision tasks close by the decision or by hand; a call leaves Consultation
 request and First fit to book open; Done's drawer about nobody kept is titled with the kind of task). Answers 7 and 9 are
 Books work, in PR 20.
+
+## Now
+
+- #1149 closes the WhatsApp reply task on any logged contact, a "no answer" too (`src/domain/leads/next-contact.ts`, `answered()`).
+- A client's page has no way to log a call, a claim keeps one note, and an order for a custom order stays at the warehouse
+  (`src/domain/purchasing/purchase-orders.ts`, `moveDelivery`).
 
 ## Change
 
@@ -23,7 +28,7 @@ Books work, in PR 20.
 - Answer 10: "Bookable ahead" below one client's own interval is refused as "a client's own service interval".
 - Answer 11: a long supplier name wraps in Claims at 768 and 1024 px, so the table does not scroll sideways.
 - Reviews of #1149, each with a test that fails without it:
-  - "Visit of <date>" uses the visit's own date (`facts.starts_at`) in `apps/ops/src/tasks/DoneTasks.tsx` and
+  - `Visit of <date>` uses the visit's own date (`facts.starts_at`) in `apps/ops/src/tasks/DoneTasks.tsx` and
     `apps/ops/src/lib/task-links.ts`, one helper;
   - the nightly look's lapsed exit of an erased client's task keeps no line or facts (`src/domain/ops/task-spans.ts`);
   - `src/routes/tech/jobs.steps.ts:158`: `recorded` ends before a `tellOfArrival` failure is thrown on;
@@ -38,7 +43,7 @@ Books work, in PR 20.
     only with this: a login that may not see the client gets no name, id or link to them, in the order, its receipt, its
     print or the API's answer; one that may see them does. The piece lands at the place and stays kept for that client.
 
-## Drawn first, for the owner's yes
+Drawn first, for the owner's yes:
 
 - Answer 2: "Log a call" on a client's page, copied from a lead's, in the right `FormDrawer`. It closes that client's call
   tasks: recall_call, at_risk_client, fit_unsigned, low_rating, message_undelivered, visit_not_begun, late_for_next_visit.
@@ -59,3 +64,13 @@ Books work, in PR 20.
 - A custom order's purchase order is received at a Gurgaon stockroom by Gurgaon ops: one who may not see its client is
   sent no name or id, and the piece is still kept for that client.
 - Each other line above has its test, and each drawn part matches its approved picture at 390 and 1440, and 601 to 1280.
+
+## Questions asked
+
+1. The 12 questions of #1149's description, each with a suggestion. **Answer:** "gowith your recommendations"
+2. PR 17's four, and custom orders delivered to a hub or stockroom. **Answer:** "Ok with you recomendations", then "Yes for custom orders going to hubs
+   and stockrooms too"
+
+## Open
+
+None.
