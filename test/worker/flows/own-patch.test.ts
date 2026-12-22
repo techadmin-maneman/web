@@ -89,6 +89,53 @@ describe("the own patch nudge", () => {
     expect(about.results).toEqual([{ subject_id: PERSON }]);
   });
 
+  it("is about the client kept where only the one merged into them was welcomed", async () => {
+    const other = (await aPerson({ mobile_e164: "+919810000092" })).id ?? "";
+    await welcomed("w2", other);
+    expect(await nudgeOwnPatch(evening(3), 3, 18)).toEqual([]); // begun, and held: they wear nothing
+    await run("UPDATE outbound_messages SET person_id = ?1", PERSON);
+    await run("UPDATE flow_runs SET person_id = ?1", PERSON);
+    expect(await nudgeOwnPatch(evening(3, 1), 3, 18)).toHaveLength(1);
+    const about = env.DB.prepare("SELECT subject_id FROM outbound_messages WHERE kind = 'own_patch_nudge'");
+    expect(await about.first("subject_id")).toBe(PERSON);
+  });
+
+  it("follows each welcome of a client merged by what came of that one", async () => {
+    const other = (await aPerson({ mobile_e164: "+919810000092" })).id ?? "";
+    await welcomed("w1", PERSON);
+    await welcomed("w2", other, "failed");
+    await run("UPDATE outbound_messages SET created_at = ?1 WHERE id = 'w2'", evening(1).toISOString());
+    await run("UPDATE outbound_messages SET person_id = ?1", PERSON);
+    expect(await nudgeOwnPatch(evening(4), 3, 18)).toEqual([]); // the first one's day has passed, the second failed
+  });
+
+  it("goes to one with a record of how they heard of us, and to nobody lost", async () => {
+    await welcomed("w1", PERSON);
+    await run(
+      "INSERT INTO person_attribution (person_id, lost_reason, lost_at, updated_at) VALUES (?1, 'price', ?2, ?2)",
+      PERSON,
+      NOW.toISOString(),
+    );
+    expect(await nudgeOwnPatch(evening(3), 3, 18)).toEqual([]);
+    await run("UPDATE person_attribution SET lost_reason = NULL, lost_at = NULL");
+    expect(await nudgeOwnPatch(evening(3, 1), 3, 18)).toHaveLength(1);
+  });
+
+  it("goes to nobody erased, before its run begins or after", async () => {
+    const begun = () => env.DB.prepare("SELECT COUNT(*) AS n FROM flow_runs").first("n");
+    await welcomed("w1", PERSON);
+    await run("UPDATE people SET erased_at = ?1", NOW.toISOString());
+    expect(await nudgeOwnPatch(evening(3), 3, 18)).toEqual([]);
+    expect(await begun()).toBe(0);
+    await run("UPDATE people SET erased_at = NULL");
+    await agrees(0, evening(1));
+    expect(await nudgeOwnPatch(evening(3, 1), 3, 18)).toEqual([]);
+    expect(await begun()).toBe(1);
+    await agrees(1, evening(3, 1.5));
+    await run("UPDATE people SET erased_at = ?1", NOW.toISOString());
+    expect(await nudgeOwnPatch(evening(3, 2), 3, 18)).toEqual([]);
+  });
+
   it("is not sent after a welcome still to go, or that failed", async () => {
     await welcomed("w1", PERSON, "queued");
     expect(await nudgeOwnPatch(evening(3), 3, 18)).toEqual([]);

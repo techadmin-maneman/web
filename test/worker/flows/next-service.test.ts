@@ -108,6 +108,19 @@ describe("the reminder of the next service", () => {
     expect(await remind(evening())).toEqual([]);
   });
 
+  it("begins no run before its first day, once the client is at risk, or with a visit booked", async () => {
+    await served("v1");
+    await remind(evening(-1)); // due in 8 days
+    await remind(evening(21)); // 14 days past due
+    expect(await runs()).toEqual([]);
+    await aVisit({ id: "v2", person_id: PERSON, type: "service", status: "scheduled" });
+    await remind(evening());
+    expect(await runs()).toEqual([]);
+    await run("DELETE FROM appointments WHERE id = 'v2'");
+    await remind(evening());
+    expect(await runs()).toHaveLength(1);
+  });
+
   it("is seen by the sender of the release before, and one that sender wrote is counted", async () => {
     await served("v1");
     await remind(evening());

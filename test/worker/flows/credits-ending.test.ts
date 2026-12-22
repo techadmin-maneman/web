@@ -135,6 +135,49 @@ describe("the reminders that free service visits are running out", () => {
     expect(await remindOfCredits(evening("2026-10-14", 1))).toEqual([]);
   });
 
+  it("are one to a client merged with another given theirs from the same source, about the client kept's", async () => {
+    const other = (await aPerson({ mobile_e164: "+919810000092" })).id ?? "";
+    await grant("o1");
+    await grant("o1", other);
+    expect(await remindOfCredits(evening("2026-09-21"))).toHaveLength(2);
+    await run("UPDATE people SET merged_into = ?1 WHERE id = ?2", PERSON, other);
+    await run("UPDATE flow_runs SET person_id = ?1", PERSON);
+    await run("UPDATE outbound_messages SET person_id = ?1", PERSON);
+    await passCreditsOn(env.DB, { kept: PERSON, merged: other }).run();
+    const last = await remindOfCredits(evening("2026-10-14"));
+    expect(last).toHaveLength(1);
+    const about = env.DB.prepare(
+      "SELECT g.person_id FROM outbound_messages m JOIN credit_ledger g ON g.id = m.subject_id WHERE m.id = ?1",
+    ).bind(last[0]);
+    expect(await about.first("person_id")).toBe(PERSON);
+  });
+
+  it("are one for each day a client's visits end, both owed at one late pass", async () => {
+    await grant("o1");
+    const expiresAt = new Date("2026-10-23T18:29:59.999Z");
+    const later = { personId: PERSON, visits: 1, source: "ops", sourceId: "o2", expiresAt } as const;
+    await grantCredits(env.DB, { ...later, now: new Date("2026-01-05T06:30:00Z") }).run();
+    expect(await remindOfCredits(evening("2026-09-24"))).toHaveLength(2);
+  });
+
+  it("begin no run for a client erased, who is told nothing after one began either", async () => {
+    await grant("o1");
+    await run("UPDATE people SET erased_at = ?1", NOW.toISOString());
+    expect(await remindOfCredits(evening("2026-09-21"))).toEqual([]);
+    expect(await outcomes()).toEqual([]);
+    await run("UPDATE people SET erased_at = NULL");
+    expect(await remindOfCredits(evening("2026-09-21"))).toHaveLength(1);
+    await run("UPDATE people SET erased_at = ?1", NOW.toISOString());
+    expect(await remindOfCredits(evening("2026-10-14"))).toEqual([]);
+  });
+
+  it("begin no run for visits all spent", async () => {
+    await grant("o1");
+    await clawBack(env.DB, "ops", "o1", evening("2026-09-20"));
+    expect(await remindOfCredits(evening("2026-09-21"))).toEqual([]);
+    expect(await outcomes()).toEqual([]);
+  });
+
   it("are seen by the sender of the release before, and one that sender wrote is counted", async () => {
     await grant("o1");
     await remindOfCredits(evening("2026-09-21"));

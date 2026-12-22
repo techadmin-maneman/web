@@ -164,6 +164,43 @@ describe("the nudges", () => {
   });
 });
 
+describe("what else is on the client's record", () => {
+  it.each(["status = 'cancelled'", "deleted_at = '2026-09-20T04:30:00.000Z'"])(
+    "does not stop the nudge to book a fit where the fit after the demo has %s",
+    async (change) => {
+      await done("consultation", "2026-09-19T04:30:00.000Z");
+      const fit = await done("first_fit", "2026-09-25T04:30:00.000Z");
+      await run("UPDATE appointments SET status = 'scheduled' WHERE id = ?1", fit);
+      expect(await nudge(evening(), 18, HELD)).toEqual([]);
+      await run(`UPDATE appointments SET ${change} WHERE id = ?1`, fit);
+      await nudge(evening(0, 1), 18, HELD);
+      expect(await kinds()).toEqual(["fit_nudge"]);
+    },
+  );
+
+  it.each(["status = 'cancelled'", "deleted_at = '2026-08-22T04:30:00.000Z'"])(
+    "brings no invite after the only service done, where the one before it has %s",
+    async (change) => {
+      const first = await done("service", "2026-08-21T04:30:00.000Z");
+      await run(`UPDATE appointments SET ${change} WHERE id = ?1`, first);
+      await done("service", "2026-09-21T04:30:00.000Z");
+      expect(await nudge(evening(), 18, HELD)).toEqual([]);
+    },
+  );
+
+  it("brings no second invite to a client already sent one about another visit", async () => {
+    await done("service", "2026-08-21T04:30:00.000Z");
+    await done("service", "2026-09-21T04:30:00.000Z");
+    await run(
+      `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at)
+       VALUES ('sent-before', '2026-08-01T12:30:00.000Z', ?1, 'referral_nudge', 'appointment', 'another', 'sent',
+         '2026-08-01T12:30:00.000Z')`,
+      PERSON,
+    );
+    expect(await nudge(evening(), 18, HELD)).toEqual([]);
+  });
+});
+
 describe("a visit changed after its run began", () => {
   it("has nothing sent while it does not stand, and what is due once it does again", async () => {
     const id = await done("consultation", "2026-09-19T04:30:00.000Z");

@@ -136,6 +136,15 @@ describe("a reminder", () => {
     expect(await env.DB.prepare("SELECT result FROM flow_steps_done").first("result")).toBe("not_sent");
   });
 
+  it("two hours before begins no run for a visit that is no demo", async () => {
+    await booked(after(2), "service");
+    expect(await remindOfDemosSoon(NOW, APPROVED)).toEqual([]);
+    expect(await runs()).toEqual([]);
+    await booked(after(2));
+    expect(await remindOfDemosSoon(NOW, APPROVED)).toHaveLength(1);
+    expect(await runs()).toHaveLength(1);
+  });
+
   it("goes once from two passes at once", async () => {
     await booked(after(24));
     const both = await Promise.all([remindOfTomorrow(EVENING), remindOfTomorrow(EVENING)]);

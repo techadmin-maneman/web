@@ -99,6 +99,18 @@ describe("entering runs", () => {
     expect((await writePass(env.DB, reminder(first, "m2"), NOW)).messages).toEqual([]);
   });
 
+  it("enters what one pass had no room for at the next", async () => {
+    const many: Starts = {
+      sql: `WITH RECURSIVE each (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM each WHERE n < 501)
+        SELECT ?5 AS person_id, 'appointment' AS subject_kind, 'v' || n AS subject_id, 'visit_booked' AS event,
+          '${FIRST}' AS counted_from, '${FIRST}' AS moment_at FROM each`,
+      values: [PERSON],
+    };
+    expect(await enterRuns(env.DB, DAY, many, NOW)).toBe(500);
+    expect(await enterRuns(env.DB, DAY, many, NOW)).toBe(1);
+    expect(await runs()).toHaveLength(501);
+  });
+
   it("leaves a run that ended ended", async () => {
     await enter();
     await writePass(env.DB, { settled: [], ended: [{ runId: await theRun(), outcome: "done" }] }, NOW);
