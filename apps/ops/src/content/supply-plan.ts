@@ -104,16 +104,16 @@ export const supplyPlan = {
     /** "In ml", "In strips": what an item's figures count. */
     counts: (unit: string) => keptWhole(`In ${pluralOf(unit)}`),
     /** What makes a period's figure: the first three added, or the usual use where that is more. */
-    layers: { booked: "Visits booked", due: "Pieces due", pipeline: "Consultations", baseline: "Usual use" },
+    layers: { booked: "Visits booked", due: "Hair patches due", pipeline: "Demos", baseline: "Usual use" },
     /** A phone's row, beneath its item: "From 21 Dec · up to 97", the period its figure is of. */
     period: (from: string, high: string | null) => keptWhole(dotted(`From ${from}`, high)),
-    /** A phone's period, beneath its first day: "62 booked · 14 due · 6 consultations · usual 70". */
+    /** A phone's period, beneath its first day: "62 booked · 14 due · 6 demos · usual 70". */
     made: (line: { booked: number; due: number; pipeline: number; baseline: number }) =>
       keptWhole(
         dotted(
           `${quantity(line.booked)} booked`,
           `${quantity(line.due)} due`,
-          amountOf(line.pipeline, "consultation"),
+          amountOf(line.pipeline, "demo"),
           `usual\u00a0${quantity(line.baseline)}`,
         ),
       ),

@@ -1,6 +1,9 @@
 /* What the Supply plan's forecast draws (./Forecast.tsx, ./Accuracy.tsx). */
 
+/* The first column holds "Hair patches due" beneath an item without widening, so opening one moves no period. */
 .forecast {
+  --table-column-name: calc(var(--ops-column) * 2);
+
   min-width: var(--ops-table-min);
 }
 
