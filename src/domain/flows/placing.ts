@@ -3,7 +3,7 @@
 // take them on, so a message already sent does not go again.
 
 import { cameAt } from "../../policy/flow-times.ts";
-import { isBranch, isEnd, isWait, type Walkable } from "../../policy/flow-walk.ts";
+import { actionsAfter, isBranch, isEnd, isWait, type Walkable } from "../../policy/flow-walk.ts";
 import { createLogger } from "../../log.ts";
 import { reminderHoursAt } from "../booking/allotment-lock.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
@@ -11,7 +11,7 @@ import { AFTER_DEMO, AFTER_FIT, FIT_NUDGES, INVITE, REVIEW } from "./after-visit
 import { CREDITS_ENDING } from "./credits-ending.ts";
 import { NEXT_SERVICE } from "./next-service.ts";
 import { OWN_PATCH_CARE, OWN_PATCH_NUDGE } from "./own-patch.ts";
-import { actionsAfter, spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
+import { spanOf, type FlowToRun, type Pass, type Source } from "./pass.ts";
 import { entering } from "./runs.ts";
 import { figuresOf, loadFlows } from "./timed.ts";
 import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "./visit-day.ts";

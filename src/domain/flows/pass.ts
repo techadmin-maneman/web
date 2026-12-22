@@ -9,8 +9,7 @@ import type { SqlValue } from "../../lib/sql.ts";
 import type { Logger } from "../../log.ts";
 import { cameAt, cameIfBefore, openSpan, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
-  isBranch,
-  isEnd,
+  actionsAfter,
   isWait,
   walk,
   type Action,
@@ -372,24 +371,6 @@ function laterThan(flow: FlowToRun, wait: string, moment: string, { now, valueOf
 function countsFrom({ until }: Wait): unknown {
   if ("events" in until) return null;
   return "before" in until ? until.before : until.after;
-}
-
-/** The steps that do something and are judged by a wait: those reached from it before another wait. */
-export function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
-  const found = new Map<string, Action>();
-  const seen = new Set<string>();
-  const toRead = [wait.next];
-  for (const id of toRead) {
-    const step = steps.find((each) => each.id === id);
-    if (step === undefined || seen.has(id) || isWait(step) || isEnd(step)) continue;
-    seen.add(id);
-    if (isBranch(step)) toRead.push(step.otherwise, ...step.paths.map(({ next }) => next));
-    else {
-      found.set(id, step);
-      toRead.push(step.next);
-    }
-  }
-  return [...found.values()];
 }
 
 /** Whether the reminder hour has come in any city, for a source that waits for it. */

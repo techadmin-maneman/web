@@ -4,7 +4,11 @@
 
 import { z } from "zod";
 
+import { FLOW_CHANGES } from "./flow-changes.ts";
+
 const Id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
+/** A fall-off's own: its branch's ID, a dot and a name; or a name alone, for one of the whole flow or of a path aside. */
+const FallId = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}(\.[a-z0-9_-]{1,63})?$/);
 
 /** What can start a flow, or end a wait inside one. */
 export const FLOW_EVENTS = [
@@ -252,12 +256,21 @@ const Wait = z.strictObject({
   ]),
   next: Id,
 });
+/** Where someone goes when something changes while they are on a path: a step, or back to where they were before it. */
+const Fall = z.union([
+  z.strictObject({ id: FallId, happens: z.enum(FLOW_CHANGES), next: Id }),
+  z.strictObject({ id: FallId, happens: z.enum(FLOW_CHANGES), back: z.literal(true) }),
+]);
+export type Fall = z.infer<typeof Fall>;
+
 const Branch = z.strictObject({
   id: Id,
   kind: z.literal("branch"),
   /** Taken in order: the first with any of its conditions met. */
-  paths: z.array(z.strictObject({ when: z.array(Condition).min(1), next: Id })).min(1),
+  paths: z.array(z.strictObject({ when: z.array(Condition).min(1), next: Id, falls: z.array(Fall).optional() })).min(1),
   otherwise: Id,
+  /** The fall-offs of the path of everyone else. */
+  else_falls: z.array(Fall).optional(),
 });
 const End = z.strictObject({
   id: Id,
@@ -281,6 +294,13 @@ export const FlowDefinition = z.strictObject({
   /** When a run ends early, for good: any of these true as a step is reached. Only for what cannot come undone. */
   leaves: z.array(Fact),
   steps: z.array(Step).min(1),
+  /**
+   * The fall-offs of the whole flow, at any step. A version that has the list, empty or not, holds each run at a place
+   * (./flow-place.ts); one without it is walked from its start (./flow-walk.ts).
+   */
+  falls: z.array(Fall).optional(),
+  /** The paths only a fall-off of the whole flow leads to, each with its name. */
+  asides: z.array(z.strictObject({ id: Id, name: z.string().min(1), next: Id, falls: z.array(Fall) })).optional(),
 });
 export type FlowDefinition = z.infer<typeof FlowDefinition>;
 
@@ -312,7 +332,7 @@ function followsOf(step: FlowStep): string[] {
 type Steps = ReadonlyMap<string, FlowStep>;
 
 /** The steps reached from `from`, itself only where the way leads back to it. */
-function reachedFrom(steps: Steps, from: string): ReadonlySet<string> {
+export function reachedFrom(steps: Steps, from: string): ReadonlySet<string> {
   const reached = new Set<string>();
   const left = [from];
   for (let id = left.pop(); id !== undefined; id = left.pop()) {
@@ -355,6 +375,16 @@ function conditionProblem(steps: Steps, at: string, condition: Condition): strin
   return fits ? null : `${at} reads an answer ${condition.answer} cannot have`;
 }
 
+/** Whether a path taken because a message went leads to a step: it may count from that message, whichever run sent it. */
+const isAfterSent = (steps: Steps, message: string, id: string): boolean =>
+  [...steps.values()].some(
+    (step) =>
+      step.kind === "branch" &&
+      step.paths.some(
+        ({ when, next }) => next === id && when.every((each) => "sent" in each && each.sent[0] === message),
+      ),
+  );
+
 function stepProblems(steps: Steps, step: FlowStep): string[] {
   const missing = followsOf(step)
     .filter((id) => !steps.has(id))
@@ -369,7 +399,10 @@ function stepProblems(steps: Steps, step: FlowStep): string[] {
     return [...missing, ...loops, ...(halfSet ? [`${step.id} says only one of how long and what then`] : [])];
   }
   const moment = "before" in step.until ? step.until.before : step.until.after;
-  const early = typeof moment === "object" && !reachedFrom(steps, moment.step).has(step.id);
+  const early =
+    typeof moment === "object" &&
+    !reachedFrom(steps, moment.step).has(step.id) &&
+    !isAfterSent(steps, moment.step, step.id);
   return [...missing, ...loops, ...(early ? [`${step.id} counts from ${moment.step}, not before it`] : [])];
 }
 
@@ -392,15 +425,51 @@ function neverProblems(steps: Steps, starts: FlowDefinition["starts"], step: Flo
   return endless ? [...unasked, `${step.id} may go until a wait that is not there`] : unasked;
 }
 
+/** Every fall-off of a version: of its paths, of the whole flow, and of the paths aside. */
+const fallsOf = ({ steps, falls = [], asides = [] }: FlowDefinition): Fall[] => [
+  ...steps.flatMap((step) =>
+    step.kind === "branch" ? [...step.paths.flatMap((path) => path.falls ?? []), ...(step.else_falls ?? [])] : [],
+  ),
+  ...falls,
+  ...asides.flatMap((aside) => aside.falls),
+];
+
+/** What is wrong with how a version moves people as things change. */
+function fallProblems(flow: FlowDefinition): string[] {
+  const falls = fallsOf(flow);
+  const { steps, asides = [] } = flow;
+  if (flow.falls === undefined)
+    return falls.length + asides.length === 0 ? [] : ["it has fall-offs, and does not say it holds a place"];
+  const ids = new Set(steps.map(({ id }) => id));
+  return [
+    ...(flow.leaves.length === 0 ? [] : ["it holds a place, and leaves by a fact and no fall-off"]),
+    ...steps
+      .filter((step) => step.kind === "message" && step.unless !== undefined)
+      .map(({ id }) => `${id} is held back by a condition no path shows`),
+    ...(new Set(falls.map(({ id }) => id)).size === falls.length ? [] : ["two fall-offs have one ID"]),
+    ...falls
+      .filter((fall) => "next" in fall && !ids.has(fall.next))
+      .map((fall) => `the fall-off ${fall.id} leads nowhere`),
+    ...asides.filter(({ next }) => !ids.has(next)).map(({ id }) => `the path ${id} leads nowhere`),
+    ...flow.falls.filter((fall) => "back" in fall).map(({ id }) => `${id} goes back, from no path`),
+  ];
+}
+
 /** What is wrong with a flow's steps, past their shape; empty for one that can be walked from its start to an end. */
-export function problemsOf({ starts, steps: list }: FlowDefinition, locks: StepLocks = {}): string[] {
+export function problemsOf(flow: FlowDefinition, locks: StepLocks = {}): string[] {
+  const { starts, steps: list, asides = [] } = flow;
   const steps: Steps = new Map(list.map((step) => [step.id, step]));
   const [first] = list;
-  const reached = first === undefined ? new Set<string>() : reachedFrom(steps, first.id);
+  const led = [...fallsOf(flow), ...asides].flatMap((each) => ("next" in each ? each.next : []));
+  const reached = new Set([
+    ...led,
+    ...[...led, ...(first === undefined ? [] : [first.id])].flatMap((id) => [...reachedFrom(steps, id)]),
+  ]);
   return [
     ...(new Set(starts.map(({ event }) => event)).size === starts.length ? [] : ["one event starts it twice"]),
     ...(steps.size === list.length ? [] : ["two steps have one ID"]),
     ...list.flatMap((step) => [...stepProblems(steps, step), ...neverProblems(steps, starts, step)]),
+    ...fallProblems(flow),
     ...list.filter((step) => step !== first && !reached.has(step.id)).map((step) => `nothing leads to ${step.id}`),
     ...Object.keys(locks)
       .filter((id) => !steps.has(id))
