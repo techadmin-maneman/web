@@ -23,6 +23,7 @@ import { settings } from "../../apps/ops/src/content/settings.ts";
 import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
 
 const ORDER = {
@@ -291,21 +292,30 @@ test("does not offer the second approval to the manager who gave the first", asy
 test("cancels an order, with why", async ({ page }) => {
   const cancelled = { ...BOOK, orders: [{ ...ORDER, state: "cancelled", cancel_reason: "Out of stock" }] };
   const cancelling = changedBy(BOOK, cancelled);
+  const held = heldBack(cancelling.write);
   await open(page, {
     "GET /api/purchase-orders": cancelling.read,
-    "POST /api/purchase-orders/{id}/cancel": cancelling.write,
+    "POST /api/purchase-orders/{id}/cancel": held.reply,
   });
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
-  await panel.getByRole("button", { name: copy.order.cancel }).click();
-  await panel.getByLabel(copy.order.reason).fill("Out of stock");
+  const opener = panel.getByRole("button", { name: copy.order.cancel });
+  await opener.click();
+  const drawer = page.getByRole("dialog", { name: copy.order.cancel });
+  await drawer.getByRole("button", { name: DISMISS.keep }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await drawer.getByLabel(copy.order.reason).fill("Out of stock");
   const sent = posted(page, "/api/purchase-orders/po-1/cancel");
-  await panel.getByRole("button", { name: copy.order.confirmCancel }).click();
+  await drawer.getByRole("button", { name: copy.order.confirmCancel }).click();
   expect((await sent).postDataJSON()).toEqual({ reason: "Out of stock" });
+  await expectSending(drawer);
+  held.release();
   await expect(panel).toContainText(copy.order.cancelledWhy("Out of stock"));
   // Cancelled, nothing is left to cancel or keep.
-  await expect(panel.getByRole("button", { name: DISMISS.keep })).toHaveCount(0);
-  await expect(panel.getByLabel(copy.order.reason)).toHaveCount(0);
+  await expect(drawer).toHaveCount(0);
+  await expect(opener).toHaveCount(0);
 });
 
 /** The form that drafts an order, opened from the page's head. */
@@ -428,7 +438,7 @@ test("receives what arrived of a sent order, and lists the receipt with its land
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
-  const form = panel.getByRole("group", { name: copy.receive.title });
+  const form = page.getByRole("dialog", { name: copy.receive.open }).getByRole("group", { name: copy.receive.title });
   await form.getByLabel(copy.receive.received("bottle")).fill("24");
   await form.getByLabel(copy.receive.damaged).fill("2");
   await form.getByLabel(copy.receive.lot).fill("SV-7");
@@ -497,7 +507,7 @@ async function receivingHair(page: Page, checks: readonly string[], extra: Answe
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
-  const form = panel.getByRole("group", { name: copy.receive.title });
+  const form = page.getByRole("dialog", { name: copy.receive.open }).getByRole("group", { name: copy.receive.title });
   await form.getByLabel(copy.receive.received("piece")).fill("2");
   await form.getByLabel(copy.receive.failed).fill("1");
   return form;
@@ -585,7 +595,7 @@ test("records a receipt once, however fast its button is pressed twice, nothing 
   });
   await pressTwice(form.getByRole("button", { name: copy.receive.send }));
   await expect(form.getByRole("button", { name: copy.receive.sending })).toBeVisible();
-  for (const box of await form.getByRole("textbox").all()) await expect(box).toBeDisabled();
+  await expectSending(page.getByRole("dialog", { name: copy.receive.open }));
   release();
   await expect(page.getByText(copy.receive.done)).toBeVisible();
   expect(sent).toBe(1);

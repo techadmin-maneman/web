@@ -3,11 +3,21 @@
 // here; and a consumable lot's label, for its boxes, in as many copies as there are boxes. Any label scanned here finds
 // its piece (docs/decisions/0162-scanning-labels.md).
 
+import { classes } from "@maneman/ui/classes";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { Checkbox, type Choice, ChoiceGroup, ChoiceOptions, Field, NumberInput, Select } from "@maneman/ui/Field";
+import {
+  Checkbox,
+  type Choice,
+  ChoiceGroup,
+  ChoiceOptions,
+  Field,
+  Fieldset,
+  NumberInput,
+  Select,
+} from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { Note } from "@maneman/ui/Note";
 import { NoValue } from "@maneman/ui/NoValue";
@@ -16,6 +26,9 @@ import { ACTIONS, columnWidth, RowActions, Table, TableScroll } from "@maneman/u
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useLoad } from "@maneman/ui/useLoad";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { CancelButton } from "@maneman/ui/CancelButton";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Stock, type StockUnits } from "../api.ts";
 import { stockLabels as copy } from "../content/stock-labels.ts";
@@ -228,32 +241,39 @@ const MAX_COPIES = 200;
 /** The lots a place holds of one consumable. */
 const lotsAt = (stock: Stock, at: LabelsFor) => holdingOf(stock, at.code, at.place)?.lots ?? [];
 
-function LotLabels({ stock, name, at }: { stock: Stock; name: string; at: LabelsFor }) {
-  const lots = lotsAt(stock, at);
+type Lots = ReturnType<typeof lotsAt>;
+
+/** Which lot, and how many of its label: made, then handed on to print. */
+function LotForm(props: {
+  lots: Lots;
+  name: string;
+  onMade: (labels: readonly PrintedLabel[]) => void;
+  onCancel: () => void;
+}) {
+  const { lots, name } = props;
   const [lotId, setLotId] = useState(lots[0]?.id ?? "");
   const [copies, setCopies] = useState("1");
   const [failed, setFailed] = useState(false);
-  const [printing, setPrinting] = useState<readonly PrintedLabel[] | null>(null);
+  const [busy, once] = useOneAtATime();
   const lot = lots.find((each) => each.id === lotId);
   const count = /^\d{1,3}$/.test(copies) ? Number(copies) : 0;
-  if (lots.length === 0) return <EmptyState look="panel" line={copy.noLots} />;
-
-  const print = async () => {
-    if (lot === undefined) return;
-    setFailed(false);
-    const answer = await stockApi.labelLot(lot.id);
-    if (!answer.ok) {
-      setFailed(true);
-      return;
-    }
-    const printed = { code: answer.body.label, name, lot: lotLine(lot.lot_code, lot.expires_on, true) };
-    setPrinting(Array.from({ length: count }, () => printed));
-  };
+  const print = () =>
+    once(async () => {
+      if (lot === undefined) return;
+      setFailed(false);
+      const answer = await stockApi.labelLot(lot.id);
+      if (!answer.ok) {
+        setFailed(true);
+        return;
+      }
+      const printed = { code: answer.body.label, name, lot: lotLine(lot.lot_code, lot.expires_on, true) };
+      props.onMade(Array.from({ length: count }, () => printed));
+    });
 
   return (
     <>
-      <div className={form.fields}>
-        <Field label={copy.lot} className={form.field}>
+      <Fieldset className={form.fields} legend={copy.printLots} legendLook="hidden" disabled={busy}>
+        <Field label={copy.lot} className={classes(form.field, form.wide)}>
           {(control) => (
             <Select
               {...control}
@@ -283,19 +303,60 @@ function LotLabels({ stock, name, at }: { stock: Stock; name: string; at: Labels
             />
           )}
         </Field>
-      </div>
+      </Fieldset>
       <FormActions>
         <Button
           icon={ACTION_ICONS.printer}
           variant="primary"
           size="small"
-          disabled={count < 1 || count > MAX_COPIES || printing !== null}
+          busy={busy}
+          disabled={count < 1 || count > MAX_COPIES}
           onClick={() => void print()}
         >
-          {printing === null ? copy.print(count) : copy.printing}
+          {busy ? copy.printing : copy.print(count)}
         </Button>
+        <CancelButton onClick={props.onCancel} />
       </FormActions>
       {failed && <Refusal className={form.error} said={copy.noLabel} />}
+    </>
+  );
+}
+
+function LotLabels({ stock, name, at }: { stock: Stock; name: string; at: LabelsFor }) {
+  const lots = lotsAt(stock, at);
+  const [open, setOpen] = useState(false);
+  const [printing, setPrinting] = useState<readonly PrintedLabel[] | null>(null);
+  if (lots.length === 0) return <EmptyState look="panel" line={copy.noLots} />;
+  const close = () => {
+    setOpen(false);
+  };
+  return (
+    <>
+      <FormActions>
+        <Button
+          icon={ACTION_ICONS.printer}
+          variant="primary"
+          size="small"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          {copy.printLots}
+        </Button>
+      </FormActions>
+      {open && (
+        <FormDrawer title={copy.printLots} sub={name} onClose={close}>
+          <LotForm
+            lots={lots}
+            name={name}
+            onMade={(labels) => {
+              close();
+              setPrinting(labels);
+            }}
+            onCancel={close}
+          />
+        </FormDrawer>
+      )}
       {printing !== null && (
         <LabelSheet
           labels={printing}

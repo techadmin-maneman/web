@@ -6,11 +6,13 @@ import type { Page } from "@playwright/test";
 import { expect, test, TINY_JPEG } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, jpeg, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
+import { pressTwice } from "./twice.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
-import { firstShown } from "../../packages/ui/words.ts";
+import { DISMISS, firstShown } from "../../packages/ui/words.ts";
 
 const ORDERS = {
   orders: [],
@@ -101,6 +103,10 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
 const posted = (page: Page, path: string) =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
+/** One claim's drawer, named by its number. */
+const claimDrawer = (page: Page, number: number) =>
+  page.getByRole("dialog", { name: copy.claims.number(number), exact: true });
+
 test("lists each claim with its reason and value, and marks a drafted one sent", async ({ page }) => {
   const sent = { ...CLAIMS, claims: [{ ...CLAIM, state: "sent" as const, note: "Photos emailed." }] };
   const sending = changedBy(CLAIMS, sent);
@@ -112,16 +118,19 @@ test("lists each claim with its reason and value, and marks a drafted one sent",
   await expect(row).toContainText("USD 5.00");
 
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
-  await expect(claims).toContainText(copy.claims.from("PO-0003"));
-  await claims.getByLabel(copy.claims.note).fill("Photos emailed.");
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByLabel(copy.claims.note).fill("Photos emailed.");
+  expect(await axeViolations(page)).toEqual([]);
   const request = posted(page, "/api/supplier-claims/cl-1/send");
-  await claims.getByRole("button", { name: copy.claims.send }).click();
+  await drawer.getByRole("button", { name: copy.claims.send }).click();
   expect((await request).postDataJSON()).toEqual({ note: "Photos emailed.", photo_id: null });
   await expect(row).toContainText(copy.claims.states.sent);
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("opens the claim a link names, as a supplier's page links each of its claims", async ({ page }) => {
+test("opens the claim a link names in its drawer, and leaves the keyboard on its row as it closes", async ({
+  page,
+}) => {
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
     "GET /api/supplier-claims": json(CLAIMS),
@@ -129,35 +138,71 @@ test("opens the claim a link names, as a supplier's page links each of its claim
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/purchasing#claim-cl-1");
-  const claims = page.getByRole("region", { name: copy.claims.title });
-  await expect(claims).toContainText(copy.claims.from("PO-0003"));
-  // Below the orders and the table, it is brought into view as it takes the keyboard.
-  const opened = claims.getByRole("group", { name: copy.claims.number(1) });
-  await expect(opened).toBeFocused();
-  await expect(opened).toBeInViewport();
-  await expect(claims.getByLabel(copy.claims.note)).toBeVisible();
-  await expect(claims.getByRole("button", { name: copy.claims.open("CL-0001") })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+  const drawer = claimDrawer(page, 1);
+  await expect(drawer).toBeFocused();
+  // The row is out of sight behind it on a phone, so what the claim is of reads above its steps.
+  await expect(drawer).toContainText(copy.claims.from("PO-0003"));
+  for (const fact of ["Solvent", copy.claims.reasons.damaged, copy.claims.states.drafted, "USD 5.00"]) {
+    await expect(drawer).toContainText(fact);
+  }
+  await expect(drawer.getByLabel(copy.claims.note)).toBeVisible();
+  await drawer.getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(drawer).toHaveCount(0);
+  const row = page.getByRole("button", { name: copy.claims.open("CL-0001") });
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport();
 });
 
-test("brings a claim opened by its row into view, the keyboard on it", async ({ page }) => {
-  const second = { ...CLAIM, id: "cl-2", number: 2 };
+test("holds a claim's drawer while it sends, says a refusal in it, and sends again", async ({ page }) => {
+  const sent = { ...CLAIMS, claims: [{ ...CLAIM, state: "sent" as const }] };
+  const sending = changedBy(CLAIMS, sent);
+  const first = heldBack(fails(403, "not_permitted"));
+  let tries = 0;
+  await open(page, {
+    "GET /api/supplier-claims": sending.read,
+    "POST /api/supplier-claims/{id}/send": (route) => {
+      tries += 1;
+      return tries === 1 ? first.reply(route) : sending.write(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await pressTwice(drawer.getByRole("button", { name: copy.claims.send }));
+  await expectSending(drawer);
+  first.release();
+  await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  expect(tries).toBe(1);
+  await drawer.getByRole("button", { name: copy.claims.send }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(copy.claims.sentSaid)).toBeVisible();
+});
+
+test("closes a linked claim's drawer when it has moved on, the page saying so", async ({ page }) => {
   await answer(page, {
     "GET /api/purchase-orders": json(ORDERS),
-    "GET /api/supplier-claims": json({ ...CLAIMS, claims: [CLAIM, second] }),
+    "GET /api/supplier-claims": json(CLAIMS),
     "GET /api/supplier-scorecard": json(SCORES),
+    "POST /api/supplier-claims/{id}/send": fails(409, "claim_state"),
   });
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/purchasing#claim-cl-1");
-  const claims = page.getByRole("region", { name: copy.claims.title });
-  await expect(claims.getByRole("group", { name: copy.claims.number(1) })).toBeFocused();
-  await claims.getByRole("button", { name: copy.claims.open("CL-0002") }).click();
-  const opened = claims.getByRole("group", { name: copy.claims.number(2) });
-  await expect(opened).toBeFocused();
-  await expect(opened).toBeInViewport();
-  await expect(claims.getByRole("group", { name: copy.claims.number(1) })).toHaveCount(0);
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByRole("button", { name: copy.claims.send }).click();
+  await expect(page.getByText(copy.errors.claim_state)).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+});
+
+test("keeps a claim from being sent, or withdrawn, while its photograph is on its way", async ({ page }) => {
+  const photo = heldBack(json({ photo_id: PHOTO_ID }, 201));
+  await open(page, { "POST /api/stock-photos": photo.reply, "GET /api/stock-photos/{id}": jpeg(TINY_JPEG.buffer) });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByLabel(copy.photo.claim).setInputFiles(TINY_JPEG);
+  await expect(drawer.getByText(copy.photo.storing)).toBeVisible();
+  const steps = [copy.claims.send, copy.claims.withdraw].map((name) => drawer.getByRole("button", { name }));
+  for (const step of steps) await expect(step).toBeDisabled();
+  photo.release();
+  await expect(drawer.getByRole("img", { name: copy.photo.alt })).toBeVisible();
+  for (const step of steps) await expect(step).toBeEnabled();
 });
 
 test("narrows the claims to the days they were drafted on, and the pieces to the days they came back", async ({
@@ -255,11 +300,11 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   });
   const claims = page.getByRole("region", { name: copy.claims.title });
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
-  const credit = claims.getByLabel(copy.claims.credit("USD"));
+  const credit = claimDrawer(page, 1).getByLabel(copy.claims.credit("USD"));
   await expect(credit).toHaveValue("5.00");
   await credit.fill("4");
   const request = posted(page, "/api/supplier-claims/cl-1/decide");
-  await claims.getByRole("button", { name: copy.claims.credited }).click();
+  await claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited }).click();
   expect((await request).postDataJSON()).toEqual({ outcome: "credit", credit_amount: 400, note: null });
   const row = claims.getByRole("row").filter({ hasText: "CL-0001" });
   await expect(row).toContainText(copy.claims.outcomes.credit);

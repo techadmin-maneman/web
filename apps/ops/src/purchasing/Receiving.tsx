@@ -6,6 +6,7 @@
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
 import { Note } from "@maneman/ui/Note";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { roundRupees } from "@maneman/web-kit/money";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { purchasing as copy } from "../content/purchasing.ts";
@@ -98,20 +99,23 @@ export function Receiving(props: {
   onRead: (orders: Orders) => void;
 }) {
   const { orders, order, onDone } = props;
+  const supplier = orders.suppliers.find((each) => each.id === order.supplier_id)?.name ?? order.supplier_id;
   return (
     <>
       <ReceiptList orders={orders} order={order} />
       {props.receiving && (
-        <ReceiveForm
-          orders={orders}
-          order={order}
-          onReceived={(next, said) => {
-            onDone();
-            props.onChanged(next, said);
-          }}
-          onRead={props.onRead}
-          onCancel={onDone}
-        />
+        <FormDrawer wide title={copy.receive.open} sub={`${copy.number(order.number)} · ${supplier}`} onClose={onDone}>
+          <ReceiveForm
+            orders={orders}
+            order={order}
+            onReceived={(next, said) => {
+              onDone();
+              props.onChanged(next, said);
+            }}
+            onRead={props.onRead}
+            onCancel={onDone}
+          />
+        </FormDrawer>
       )}
     </>
   );

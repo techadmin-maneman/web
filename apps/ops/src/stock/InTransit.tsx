@@ -7,9 +7,11 @@ import { pluralOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
+import { Field, Fieldset, NumberInput, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -62,54 +64,60 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   const over = figure > transfer.quantity;
   const ready = /^\d{1,6}$/.test(arrived.trim()) && !over;
   const refused = (box: string) => boxError(copy.errors, failure, box);
-  const record = async () => {
-    const answer = await stockApi.receiveTransfer(transfer.id, receiptOf(figure, units, note.trim()));
-    if (answer.ok) onDone(answer.body);
-    else setFailure({ code: answer.code, fields: answer.fields });
-  };
+  const [busy, once] = useOneAtATime();
+  const record = () =>
+    once(async () => {
+      setFailure(null);
+      const answer = await stockApi.receiveTransfer(transfer.id, receiptOf(figure, units, note.trim()));
+      if (answer.ok) onDone(answer.body);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
   return (
-    <div className={form.group}>
-      {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} />}
-      <div className={form.fields}>
-        <Field
-          label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}
-          className={form.field}
-          error={refused("received") ?? notWhole(arrived) ?? (over ? copy.errors.received : undefined)}
-        >
-          {(control) => (
-            <NumberInput
-              {...control}
-              width="figure"
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              readOnly={units.length > 0}
-              value={arrived}
-              onChange={(event) => {
-                setArrived(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-        <Field label={copy.note} className={classes(form.field, form.wide)} error={refused("note")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              maxLength={200}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-      </div>
+    <>
+      <Fieldset className={form.group} legend={copy.receive} legendLook="hidden" disabled={busy}>
+        {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} />}
+        <div className={form.fields}>
+          <Field
+            label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}
+            className={form.field}
+            error={refused("received") ?? notWhole(arrived) ?? (over ? copy.errors.received : undefined)}
+          >
+            {(control) => (
+              <NumberInput
+                {...control}
+                width="figure"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                readOnly={units.length > 0}
+                value={arrived}
+                onChange={(event) => {
+                  setArrived(event.target.value);
+                }}
+              />
+            )}
+          </Field>
+          <Field label={copy.note} className={classes(form.field, form.wide)} error={refused("note")}>
+            {(control) => (
+              <TextInput
+                {...control}
+                maxLength={200}
+                value={note}
+                onChange={(event) => {
+                  setNote(event.target.value);
+                }}
+              />
+            )}
+          </Field>
+        </div>
+      </Fieldset>
       {ready && figure < transfer.quantity && <Note>{copy.short(words.held(transfer.quantity - figure, item))}</Note>}
       <FormActions>
         <Button
           icon={ACTION_ICONS.check}
           variant="primary"
           size="small"
+          busy={busy}
           disabled={!ready}
           onClick={() => void record()}
         >
@@ -122,7 +130,7 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
         />
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["received", "note"]} />
-    </div>
+    </>
   );
 }
 
@@ -181,6 +189,9 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
   const [receiving, setReceiving] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const transfer = stock.in_transit.find((each) => each.id === receiving);
+  const close = () => {
+    setReceiving(null);
+  };
   const nameOf = (each: Transfer) =>
     stock.consumables.find((consumable) => consumable.code === each.consumable_code)?.name ?? each.consumable_code;
   const [item, many, from, to, sent] = copy.columns;
@@ -233,15 +244,21 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
       </TableScroll>
       <TableEnd view={view} />
       {transfer !== undefined && (
-        <Receiving
+        <FormDrawer
           key={transfer.id}
-          stock={stock}
-          transfer={transfer}
-          onDone={(next) => {
-            setReceiving(null);
-            if (next !== null) onChanged(next);
-          }}
-        />
+          title={copy.receiveLabel(nameOf(transfer), placeName(stock, transfer.to))}
+          sub={copy.sentFrom(placeName(stock, transfer.from))}
+          onClose={close}
+        >
+          <Receiving
+            stock={stock}
+            transfer={transfer}
+            onDone={(next) => {
+              close();
+              if (next !== null) onChanged(next);
+            }}
+          />
+        </FormDrawer>
       )}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
     </Panel>

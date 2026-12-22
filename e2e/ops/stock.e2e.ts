@@ -26,6 +26,7 @@ import { expectRowsAlike, expectTableFits } from "./table-fits.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
 import { stockPlaces } from "../../apps/ops/src/content/stock-places.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
 import { stockViews } from "../../apps/ops/src/content/stock-views.ts";
@@ -546,9 +547,10 @@ test("keeps what is on its way to the page on a narrow screen, where from beneat
 });
 
 test("receives a transfer short, saying what was lost on the way", async ({ page }) => {
+  const receiving = heldBack(json(withRoom));
   await open(page, {
     "GET /api/stock": json(ON_THE_WAY),
-    "POST /api/stock/transfers/{id}/receive": json(withRoom),
+    "POST /api/stock/transfers/{id}/receive": receiving.reply,
     "POST /api/stock/transfers/{id}/send-back": json(withRoom),
   });
   const panel = page.getByRole("region", { name: stockTransit.title });
@@ -558,14 +560,19 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
     .getByRole("button", { name: stockTransit.receiveLabel("Solvent", "Gurgaon stockroom") })
     .first()
     .click();
-  const arrived = panel.getByLabel(stock.record.inUnit(stockTransit.arrived, "bottles"));
+  const drawer = page.getByRole("dialog", { name: stockTransit.receiveLabel("Solvent", "Gurgaon stockroom") });
+  await expect(drawer).toContainText(stockTransit.sentFrom("National warehouse"));
+  const arrived = drawer.getByLabel(stock.record.inUnit(stockTransit.arrived, "bottles"));
   await expect(arrived).toHaveValue("2");
   await arrived.fill("1");
-  await expect(panel).toContainText(stockTransit.short("1 bottle"));
+  await expect(drawer).toContainText(stockTransit.short("1 bottle"));
   expect(await axeViolations(page)).toEqual([]);
   const received = posted(page, "/api/stock/transfers/tr-1/receive");
-  await panel.getByRole("button", { name: stockTransit.confirm }).click();
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
   expect((await received).postDataJSON()).toEqual({ received: 100 });
+  await expectSending(drawer);
+  receiving.release();
+  await expect(drawer).toHaveCount(0);
 });
 
 // Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).

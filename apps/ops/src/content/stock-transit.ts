@@ -12,6 +12,8 @@ export const stockTransit = {
   actions: "Receive or send back",
   receive: "Receive",
   receiveLabel: (what: string, to: string) => keptWhole(`Receive ${what} at ${to}`),
+  /** Beneath the drawer's title: where it was sent from. */
+  sentFrom: (from: string) => keptWhole(`From ${from}`),
   sendBack: "Send back",
   sendBackLabel: (what: string, from: string) => keptWhole(`Send ${what} back to ${from}`),
   arrived: "Arrived",
