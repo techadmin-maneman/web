@@ -88,7 +88,7 @@ function serviceCall(lead: ContactFacts, { now, hours, atRiskAfterDue, lostAfter
 
 /** Whether one of us has written to them since the follow-up `at` fell due: from that day on, or today if it is later. */
 function answered(at: string, repliedAt: string | null, now: Date): boolean {
-  if (repliedAt === null) return false;
+  if (repliedAt === null || indiaDate(new Date(at)) > indiaDate(now)) return false;
   const from = Math.min(new Date(at).getTime(), indiaInstant(indiaDate(now), "00:00").getTime());
   return new Date(repliedAt).getTime() >= from;
 }

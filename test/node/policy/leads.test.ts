@@ -66,6 +66,15 @@ describe("when a lead is contacted next", () => {
     expect(next({ ...overdue, replied_at: at("16:59", "2026-09-18").toISOString() })).toMatchObject({ late: true });
   });
 
+  it("is still the follow-up set for a later day when one of us writes to them today", () => {
+    const tomorrow = { follow_up_at: at("17:00", "2026-09-22").toISOString(), follow_up_why: "contact" } as const;
+    expect(next({ ...tomorrow, replied_at: at("10:00").toISOString() })).toEqual({
+      at: tomorrow.follow_up_at,
+      why: "follow_up",
+      late: false,
+    });
+  });
+
   it("is the call owed since they left their details, a first one or another", () => {
     const left = { call_owed_since: at("11:50").toISOString() };
     const first = { at: at("12:05").toISOString(), why: "new", late: false };
