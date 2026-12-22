@@ -70,6 +70,31 @@ beforeEach(async () => {
   expect((await job.opsPost("/api/tools", bought)).status).toBe(201);
 });
 
+describe("a tool among the items", () => {
+  const act = (what: string, code = "clipper", body?: object) => job.opsPost(`/api/consumables/${code}/${what}`, body);
+
+  it("is deleted only where it has no piece, and says so otherwise", async () => {
+    await job.opsPost("/api/consumables", { name: "Trimmer", tool: true, sku_cost: 250_000 });
+    expect((await act("delete", "trimmer")).status).toBe(200);
+    const refused = await act("delete");
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "has_pieces" } });
+  });
+
+  it("is retired from a day and restored", async () => {
+    const from = async () =>
+      (
+        await (
+          await job.opsGet("/api/consumables")
+        ).json<{ consumables: { code: string; retired_from: string | null }[] }>()
+      ).consumables.find((each) => each.code === "clipper")?.retired_from;
+    expect((await act("retire", "clipper", { from: "2026-09-21" })).status).toBe(200);
+    expect(await from()).toBe("2026-09-21");
+    expect((await act("restore")).status).toBe(200);
+    expect(await from()).toBeNull();
+  });
+});
+
 describe("a tool added", () => {
   it("is labelled piece by piece, spare at the warehouse, with its own cost and day", async () => {
     const [one, two] = await tools();

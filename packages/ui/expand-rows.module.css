@@ -1,0 +1,59 @@
+/* A row that opens in place to the rows it sums up (./ExpandRows.tsx), in a table and, on a phone, in a list. */
+
+@layer base, ui;
+
+@layer ui {
+  /* The name and its sign, the sign's own room kept out of the cell's so it lines up with the head above. */
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    margin-left: calc(-1 * var(--sp-4));
+    padding: var(--sp-4);
+    border: 0;
+    background: none;
+    color: var(--ui-text);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sign {
+    flex: none;
+    color: var(--ui-text-muted);
+    transition: transform var(--duration-quick) var(--ease-house);
+  }
+
+  .open .sign {
+    transform: rotate(90deg);
+  }
+
+  @media (hover: hover) {
+    .toggle:hover .name {
+      text-decoration: underline;
+      text-decoration-color: var(--ui-line);
+      text-underline-offset: var(--sp-4);
+    }
+  }
+
+  /* Open, the row and those beneath it are one: the ground they stand on parts them, not a rule. */
+  .open > .over > * {
+    border-bottom-color: transparent;
+  }
+
+  .beneath > * {
+    background: var(--ui-ground);
+  }
+
+  /* In past the sign (18 px, the small icon's) and its gap, to where the name above starts. */
+  .beneath > th[scope="row"]:first-child {
+    padding-left: calc(var(--sp-20) + var(--sp-16) + var(--sp-2) + var(--sp-8));
+  }
+
+  .list {
+    padding-left: var(--sp-16);
+    border-bottom: var(--hairline) solid var(--ui-line);
+    background: var(--ui-ground);
+  }
+}
