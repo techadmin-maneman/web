@@ -50,7 +50,7 @@ export async function enterRuns(db: D1Database, flow: EnteredFlow, starts: Start
   if (results.length > 0) {
     await db
       .prepare(
-        `UPDATE flow_runs SET ended_at = ?3, outcome = 'superseded'
+        `UPDATE flow_runs SET ended_at = ?3, outcome = 'superseded', step = NULL, step_left = NULL, step_since = NULL
          WHERE ended_at IS NULL AND id IN (SELECT r.id FROM json_each(?2) entered JOIN flow_runs r
            ON r.flow_id = ?1 AND r.subject_id = entered.value ->> '$.subject_id'
            WHERE r.counted_from <> entered.value ->> '$.counted_from')`,

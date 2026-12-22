@@ -120,14 +120,16 @@ function pastWait(flow: Placed, wait: Wait, run: RunNow, at: Clock): string | nu
 
 type Act = "gone" | "open" | "stands" | "past";
 
+/** The wait a step that does something is judged by: the first in the list that leads to it, however they came to it. */
+const judgedBy = ({ steps }: Placed, step: string): Wait | undefined =>
+  steps.find((each): each is Wait => isWait(each) && actionsAfter(steps, each).some(({ id }) => id === step));
+
 /**
- * What a step that does something comes to, by the first wait that leads to it, however they came to it. One about what
- * was not there yet when that wait's time came is not sent, and stands while it may still be about something else.
+ * What a step that does something comes to, by the wait it is judged by. One about what was not there yet when that
+ * wait's time came is not sent, and stands while it may still be about something else.
  */
 function judge(flow: Placed, step: Action, run: RunNow, at: Clock): { readonly is: Act; readonly after: string } {
-  const wait = flow.steps.find(
-    (each): each is Wait => isWait(each) && actionsAfter(flow.steps, each).some(({ id }) => id === step.id),
-  );
+  const wait = judgedBy(flow, step.id);
   // One with no wait before it goes from the write it tells of.
   if (wait === undefined) return { is: "past", after: step.id };
   const moment = momentOf(wait, run);
@@ -152,7 +154,10 @@ function pastDone(step: Action, run: RunNow): string | undefined {
   return result === NOTHING_CAME ? (step.if_none ?? step.next) : step.next;
 }
 
-/** Takes a run on from where it stands, one not looked at yet from the flow's first step. */
+/**
+ * Takes a run on from where it stands, one not looked at yet from the flow's first step. One that stood at a message has
+ * the checks since the wait before it asked again: what they found may have changed while it waited for its hour.
+ */
 export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reached {
   const paths = pathsOf(flow);
   const used = new Set<string>();
@@ -160,6 +165,7 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
   let id = place.step ?? flow.steps[0]?.id ?? "";
   let { left } = place;
   let fell = false;
+  let toAskAgain = place.step;
   const stop = (more: Partial<Reached> = {}): Reached => ({ step: id, left, gone, open: null, ended: null, ...more });
   for (;;) {
     const step = flow.steps.find((each) => each.id === id);
@@ -197,6 +203,11 @@ export function settle(flow: Placed, run: RunNow, place: Place, at: Clock): Reac
       continue;
     }
     if (run.waiting.has(id)) return stop();
+    if (id === toAskAgain) {
+      toAskAgain = null;
+      id = judgedBy(flow, id)?.next ?? id;
+      continue;
+    }
     const { is, after } = judge(flow, action, run, at);
     if (is === "stands") return stop();
     if (is === "open") return stop({ open: { step: action, after } });

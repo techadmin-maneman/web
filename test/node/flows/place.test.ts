@@ -60,6 +60,11 @@ describe("a run at a place", () => {
     expect(look(at("week_booked"), evening(2), [AGREED, "own_patch"])).toMatchObject({ step: "week_own", open: null });
   });
 
+  it("asks the check again for one who waits at its message, though no fall-off says so", () => {
+    expect(look(at("nudge"), evening(2), [])).toMatchObject({ step: "week_none", open: null });
+    expect(look(at("nudge"), evening(2))).toMatchObject({ step: "nudge", open: "nudge" });
+  });
+
   it("does nothing for a change told twice, late, or that no longer stands", () => {
     const facts = [AGREED, "fit_booked"] as const;
     expect(look(at("week_booked"), evening(2), facts)).toMatchObject({ step: "week_booked", open: null });

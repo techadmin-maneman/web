@@ -81,6 +81,38 @@ describe("a visit moved", () => {
     expect(await remindOfTomorrow(after(3, EVENING), PUNE_AT_8)).toEqual([]);
     expect(await runs()).toMatchObject([{ outcome: null }, { outcome: "superseded" }]);
   });
+
+  it("and back is reminded once, where its first run waited for the hour of its city and the other's went", async () => {
+    const id = await booked(after(24));
+    await run("UPDATE appointments SET service_city = 'Pune'");
+    await remindOfTomorrow(EVENING, PUNE_AT_8);
+    await move(id, after(25));
+    expect(await remindOfTomorrow(after(2, EVENING), PUNE_AT_8)).toHaveLength(1);
+    await move(id, after(24));
+    expect(await remindOfTomorrow(after(2.25, EVENING), PUNE_AT_8)).toEqual([]);
+  });
+
+  it.each([
+    ["the evening before", EVENING, 18, remindOfTomorrow],
+    ["two hours before", NOW, 1.5, (now: Date) => remindOfDemosSoon(now, APPROVED)],
+  ] as const)("and back is reminded once, where twenty others went before it: %s", async (_, first, hours, remind) => {
+    for (let other = 0; other < 20; other += 1) await booked(after(hours - 0.5, first));
+    const id = await booked(after(hours, first));
+    expect(await remind(first)).toHaveLength(20);
+    await move(id, after(hours + 0.25, first));
+    expect(await remind(after(0.25, first))).toHaveLength(1);
+    await move(id, after(hours, first));
+    expect(await remind(after(0.5, first))).toEqual([]);
+  });
+
+  it("leaves the run it had with no place, as any other that has ended", async () => {
+    const id = await booked(after(24));
+    await remindOfTomorrow(EVENING);
+    await move(id, after(25));
+    await remindOfTomorrow(after(0.25, EVENING));
+    const { results } = await run("SELECT step, step_since, step_left FROM flow_runs WHERE outcome = 'superseded'");
+    expect(results).toEqual([{ step: null, step_since: null, step_left: null }]);
+  });
 });
 
 describe("the senders of the release before", () => {
