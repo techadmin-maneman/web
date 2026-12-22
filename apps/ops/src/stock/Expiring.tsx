@@ -19,7 +19,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { addDays, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
-import { dotsKept, dottedWhole, keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import { useState } from "react";
 import type { Stock } from "../api.ts";
@@ -201,11 +201,8 @@ function PhoneList({ said, view, actsOn, onAct }: Drawn) {
             <ListRow
               key={`${lot.id}/${lot.place}`}
               title={keptWhole(dotsKept(said.item(lot)))}
-              meta={dottedWhole(
-                lot.lot_code,
-                said.place(lot),
-                said.left(lot),
-                value === null ? null : roundRupees(value),
+              meta={keptWhole(
+                dotted(lot.lot_code, said.place(lot), said.left(lot), value === null ? null : roundRupees(value)),
               )}
               end={expired ? words.expired : said.day(lot)}
               endTone={expired ? "error" : "attention"}

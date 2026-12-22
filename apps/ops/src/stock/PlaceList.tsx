@@ -9,7 +9,7 @@ import { FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { rowId } from "@maneman/ui/target";
 import { TextButton } from "@maneman/ui/TextLink";
 import { indiaDate, listDate } from "@maneman/web-kit/dates";
-import { dottedWhole } from "@maneman/web-kit/kept-whole";
+import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import type { Stock } from "../api.ts";
 import { stockPlaces as copy } from "../content/stock-places.ts";
 import { stock as stockWords } from "../content/stock.ts";
@@ -122,11 +122,13 @@ function phoneRow({ stock, onOpen }: Listed, row: PlaceRow): ViewRow {
     title: <span className={line}>{named(stock, place)}</span>,
     meta: (
       <span className={line}>
-        {dottedWhole(
-          copy.kinds[place.kind],
-          areaOf(place),
-          stockWords.items(itemsHeld(row)),
-          counted === null ? stockWords.phone.notCounted : stockWords.phone.counted(counted),
+        {keptWhole(
+          dotted(
+            copy.kinds[place.kind],
+            areaOf(place),
+            stockWords.items(itemsHeld(row)),
+            counted === null ? stockWords.phone.notCounted : stockWords.phone.counted(counted),
+          ),
         )}
       </span>
     ),

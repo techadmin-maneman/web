@@ -13,7 +13,7 @@ import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaClock } from "@maneman/web-kit/dates";
-import { dotsKept, dotted, dottedWhole, keptWhole } from "@maneman/web-kit/kept-whole";
+import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { stockLabels as copy } from "../content/stock-labels.ts";
 import { stock as stockWords } from "../content/stock.ts";
@@ -114,10 +114,12 @@ function PhoneList({ view, may, onPrint }: Drawn) {
           <ListRow
             key={row.key}
             title={keptWhole(dotsKept(row.item.name))}
-            meta={dottedWhole(
-              row.lot,
-              row.expires === null ? null : copy.expires(plainDate(row.expires)),
-              day === null ? null : copy.labelled(day),
+            meta={keptWhole(
+              dotted(
+                row.lot,
+                row.expires === null ? null : copy.expires(plainDate(row.expires)),
+                day === null ? null : copy.labelled(day),
+              ),
             )}
             end={row.held}
             chevron={may(row)}

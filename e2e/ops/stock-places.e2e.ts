@@ -86,3 +86,42 @@ test("lists the places on a phone as rows, each opening its record", async ({ pa
   await imran.click();
   await expect(page.getByRole("dialog", { name: "Imran Qureshi" })).toBeVisible();
 });
+
+// A stockroom's line, set in two steps under its hub, ran on into how it stands: "Counted2 low".
+test("keeps a phone row's line clear of how the place stands, however deep it is set in", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const name = "Faridabad stockroom";
+  const [room] = withRoom.places.filter((each) => each.id === ROOM);
+  const [held] = withRoom.holdings;
+  const places = [
+    ...STOCK.places,
+    { ...room, id: "hub-north", kind: "hub" as const, name: "North hub", city: null },
+    { ...room, name, city: "Faridabad", parent_id: "hub-north" },
+  ];
+  const counted = { ...held, place_id: ROOM, counted_at: "2027-09-01T06:00:00.000Z" };
+  await open(page, { "GET /api/stock": json({ ...withRoom, places, holdings: [...withRoom.holdings, counted] }) });
+  await page.goto("/stock/places");
+  const list = page.getByRole("region", { name: stockPlaces.title }).getByRole("list").first();
+  await expect(list.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  const touching = await list.getByRole("button").evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const lines: { words: string; at: DOMRect }[] = [];
+      const texts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(texts.currentNode);
+        for (const at of range.getClientRects()) lines.push({ words: texts.currentNode.textContent ?? "", at });
+      }
+      return lines
+        .filter(({ at }) => at.width > 1)
+        .flatMap(({ words, at }, nth, all) =>
+          all
+            .slice(nth + 1)
+            .filter((other) => other.words !== words && other.at.top < at.bottom && other.at.bottom > at.top)
+            .filter((other) => other.at.left < at.right + 8 && other.at.right + 8 > at.left)
+            .map((other) => `${words} | ${other.words}`),
+        );
+    }),
+  );
+  expect(touching, "words that run into each other").toEqual([]);
+});
