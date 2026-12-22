@@ -1,12 +1,15 @@
 // Receipts against purchase orders, behind Access (docs/decisions/0167-receipts-and-landed-cost.md).
 //
-// Receiving with Operations ACT, closing with MANAGE. Each answers the whole of GET /api/purchase-orders.
+// Receiving with Operations ACT in the place the order is delivered to, closing with MANAGE. Each answers the whole of
+// GET /api/purchase-orders.
 
 import { MICRO_PER_PAISA } from "../../config/currencies.ts";
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
 import { closeOrder } from "../../domain/purchasing/purchase-orders.ts";
 import { receiveOrder } from "../../domain/purchasing/receipts.ts";
+import { placesWithin } from "../../domain/inventory/stock-places.ts";
+import { routeReach } from "../../http/staff-access.ts";
 import { MAX_LABELLED } from "../../domain/inventory/stock-units.ts";
 import type { App } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
@@ -71,15 +74,15 @@ const ReceiptSchema = z
 const receiptRoute = opsRoute({
   method: "post",
   path: "/api/purchase-orders/{id}/receipts",
-  summary: "What arrived of an order at the warehouse, with its lots and landed cost",
+  summary: "What arrived of an order at the place it is delivered to, with its lots and landed cost",
   request: { ...orderPath, body: { required: true, ...json(ReceiptSchema) } },
   responses: {
     200: ORDERS,
     400: errorResponse(
       `invalid_request: fields names lines.N for a line not of the order or more than ${String(MAX_LABELLED)} pieces of a hair system, lines for nothing received, or rate_micro_rupees for none on an order in another currency`,
     ),
-    404: errorResponse("not_found: no such order"),
-    409: errorResponse("order_state: the order is not sent or part received"),
+    404: errorResponse("not_found: no such order, or one delivered outside the caller's places"),
+    409: errorResponse("order_state: the order is not sent or part received, or moved to another place meanwhile"),
   },
 });
 
@@ -122,6 +125,7 @@ export function registerOpsReceipts(app: App): void {
         rateMicro: rateOf(body),
         extras: { freight: body.freight_paise, duty: body.duty_paise, clearing: body.clearing_paise },
         note: body.note,
+        within: await placesWithin(c.env.DB, await routeReach(c)),
       },
       written(c),
     );

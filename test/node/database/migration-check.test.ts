@@ -45,6 +45,13 @@ describe("migration check", () => {
     expect(checkMigrations([create("0001_x.sql", like(`${"क".repeat(17)}%`))])[0]).toMatch(/longer than D1 matches/);
   });
 
+  it("rejects a LIKE pattern joined together, whose length only its rows know", () => {
+    const where = (test: string) => checkMigrations([create("0001_x.sql", `UPDATE t SET a = 1 WHERE ${test};`)]);
+    expect(where("b LIKE 'Refund ' || t.id || ',%'")[0]).toMatch(/longer than D1 matches/);
+    expect(where("b GLOB t.id || '*'")[0]).toMatch(/longer than D1 matches/);
+    expect(where("instr(b, 'Refund ' || t.id || ',') = 1")).toEqual([]);
+  });
+
   it("ignores destructive words inside comments", () => {
     expect(
       checkMigrations([create("0001_x.sql", "-- never DROP TABLE here\n/* DELETE FROM x */\nCREATE TABLE t (a);")]),

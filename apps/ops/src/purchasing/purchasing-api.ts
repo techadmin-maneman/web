@@ -8,12 +8,14 @@ import type { paths } from "../api-schema.ts";
 
 export const purchasingApi = {
   claimReturned: (id: string) => client.post("/api/returned-pieces/{id}/claim", { path: { id } }),
-  claims: () => client.get("/api/supplier-claims"),
+  claims: (supplier?: string) => client.get("/api/supplier-claims", { query: { supplier } }),
   closeOrder: (id: string) => client.post("/api/purchase-orders/{id}/close", { path: { id } }),
   decideClaim: (id: string, body: Sent<paths["/api/supplier-claims/{id}/decide"]["post"]>) =>
     client.post("/api/supplier-claims/{id}/decide", { path: { id }, body }),
   draftOrder: (body: Sent<paths["/api/purchase-orders"]["post"]>) => client.post("/api/purchase-orders", { body }),
-  orders: () => client.get("/api/purchase-orders"),
+  orders: (supplier?: string) => client.get("/api/purchase-orders", { query: { supplier } }),
+  moveDelivery: (id: string, placeId: string) =>
+    client.post("/api/purchase-orders/{id}/place", { path: { id }, body: { delivery_place_id: placeId } }),
   setLetterhead: (body: Sent<paths["/api/purchase-orders/letterhead"]["post"]>) =>
     client.post("/api/purchase-orders/letterhead", { body }),
   receive: (id: string, body: Sent<paths["/api/purchase-orders/{id}/receipts"]["post"]>) =>

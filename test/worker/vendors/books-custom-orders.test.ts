@@ -10,7 +10,17 @@ import { createAlertOnce, createResolveAlert } from "../../../src/domain/platfor
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
-import { aCustomOrder, aFittedPiece, aGenericFirstFit, aPayment, aPerson, aVisit } from "../fixtures/index.ts";
+import { addOnsSet, DYE, SCALP } from "../booking/add-on-fixtures.ts";
+import {
+  aCustomOrder,
+  aFittedPiece,
+  aGenericFirstFit,
+  anAdvance,
+  aPayment,
+  aPaymentLink,
+  aPerson,
+  aVisit,
+} from "../fixtures/index.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const VISIT = "22222222-2222-4222-8222-222222222222";
@@ -108,6 +118,39 @@ describe("a custom order on its fit's invoice", () => {
     expect(told).toEqual([]);
   });
 
+  it("shares it with an advance, the balance and two add-ons, one on its own link, each payment applied in full", async () => {
+    await addOnsSet(AFTER);
+    await anAdvance({ person_id: PERSON, fit_id: VISIT }, { id: "advance-paid" });
+    const addOn = env.DB.prepare(
+      `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+         gst_percent, agreed_at) VALUES (?1, ?2, ?3, ?4, 30, ?5, ?6, 5, ?3)`,
+    );
+    const at = AFTER.toISOString();
+    await env.DB.batch([
+      addOn.bind(VISIT, DYE.code, at, "booking", DYE.price.amount, DYE.price.amount_ex_gst),
+      addOn.bind(VISIT, SCALP.code, at, "visit", SCALP.price.amount, SCALP.price.amount_ex_gst),
+    ]);
+    const onLink = { id: "add-on-paid", razorpay_payment_id: "pay_addon1", amount: SCALP.price.amount };
+    await aPayment({ ...onLink, person_id: PERSON, appointment_id: VISIT, kind: "visit" });
+    await aPaymentLink({
+      ...{ add_on_appointment_id: VISIT, add_on: SCALP.code, tier: "standard", amount: SCALP.price.amount },
+      ...{ gst_percent: 5, razorpay_payment_id: "pay_addon1", paid_at: at },
+    });
+
+    const books = createStubBooks();
+    expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+    // The fit's own line: the Rs. 30,000 balance and the Rs. 6,000 advance, less Dye booked with it.
+    expect(books.made.invoices[0]?.line.rate).toBe(3_520_000);
+    expect(books.made.invoices[0]?.addOns?.map((line) => line.rate)).toEqual([80_000, 50_000, 3_500_000]);
+    await syncPass(books);
+    expect(amountsApplied(books)).toEqual([50_000, 600_000, 3_000_000, 3_500_000]);
+    const { results } = await env.DB.prepare(
+      "SELECT id FROM payments WHERE books_applied_at IS NULL OR books_unapplied_at IS NOT NULL",
+    ).all();
+    expect(results).toEqual([]);
+    expect(told).toEqual([]);
+  });
+
   it("has its payment, recorded long before the fit, set against the invoice once that is sent", async () => {
     await env.DB.prepare(
       "UPDATE payments SET books_payment_id = 'bp-early', books_customer_id = 'customer-early' WHERE id = 'order-paid'",
@@ -179,5 +222,8 @@ describe("a custom order on its fit's invoice", () => {
     expect(books.made.applied).toEqual([]);
     expect(told).toHaveLength(1);
     expect(told[0]).toMatch(/^Invoice custom order CU-0042 in Books by hand, and set payment order-paid against it/);
+    // The Ledger reads it as recorded and not applied, not as synced.
+    const left = await env.DB.prepare("SELECT books_unapplied_at AS at FROM payments WHERE id = 'order-paid'").first();
+    expect(left).toEqual({ at: AFTER.toISOString() });
   });
 });

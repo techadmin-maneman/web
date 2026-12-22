@@ -43,7 +43,7 @@ export interface Pass {
 // What every step shares
 // ---------------------------------------------------------------------------
 /** A record Books failed on, in the words its alert uses. */
-interface FailedRecord {
+export interface FailedRecord {
   readonly kind:
     | "customer"
     | "customer_update"
@@ -115,9 +115,12 @@ function keptRefusal(
       return db
         .prepare("UPDATE supplier_claims SET books_refused = ?2 WHERE id = ?1 AND books_refused IS NOT ?2")
         .bind(record.id, said);
+    case "refund":
+      return db
+        .prepare("UPDATE refunds SET books_refused = ?2 WHERE id = ?1 AND books_refused IS NOT ?2")
+        .bind(record.id, said);
     case "customer":
     case "customer_update":
-    case "refund":
     case "vendor":
     case "settlement":
       return null;
@@ -147,7 +150,7 @@ export async function tellFailure(pass: Pass, record: FailedRecord, error: unkno
 }
 
 /** The records whose refusal is kept, by the kind their alert's key names. */
-const KEPT_KINDS: ReadonlySet<string> = new Set(["payment", "apply", "kept", "bill", "credit"]);
+const KEPT_KINDS: ReadonlySet<string> = new Set(["payment", "apply", "kept", "refund", "bill", "credit"]);
 const REFUSAL_KEY = /^books_([a-z_]+)_refused:(.+)$/;
 const isKeptKind = (kind: string): kind is FailedRecord["kind"] => KEPT_KINDS.has(kind);
 
@@ -203,4 +206,12 @@ export async function claimToApply(pass: Pass, paymentId: string): Promise<boole
 
 export async function markApplied(pass: Pass, paymentId: string): Promise<void> {
   await pass.db.prepare("UPDATE payments SET books_applied_at = ?1 WHERE id = ?2").bind(pass.at, paymentId).run();
+}
+
+/** The sync is done with a payment it left to ops, set against nothing, which the Ledger says even once they mark it done. */
+export async function markUnapplied(pass: Pass, paymentId: string): Promise<void> {
+  await pass.db
+    .prepare("UPDATE payments SET books_applied_at = ?1, books_unapplied_at = ?1 WHERE id = ?2")
+    .bind(pass.at, paymentId)
+    .run();
 }

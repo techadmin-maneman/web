@@ -16,7 +16,6 @@ const TONES: Readonly<Record<BooksStatus, BadgeTone>> = {
   refused: "error",
   by_hand: "attention",
   next_sync: "neutral",
-  advance: "neutral",
 };
 
 /** The words a record's Books status reads as, the empty string for one Books has no part in. */

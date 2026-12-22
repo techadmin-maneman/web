@@ -203,7 +203,7 @@ export async function clientFitApproval(db: D1Database, appointmentId: string): 
     return { ...approval, price: null, list_price: null, parts: null, add_ons: [], code, advance: null };
   }
   const { price } = await priceAfterCode(db, appointmentId, listed);
-  const { parts, addOns } = await fittedParts(db, visit, approval.product, price);
+  const { parts, addOns } = await fittedParts(db, visit, approval.product, { listed, price });
   const add_ons = addOns.map(({ code: addOn, name, price: its }) => ({ code: addOn, name, price: its }));
   const advance = (await advanceForVisit(db, visit))?.amount ?? null;
   return { ...approval, price, list_price: listed, parts, add_ons, code, advance };

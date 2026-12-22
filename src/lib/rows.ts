@@ -1385,6 +1385,7 @@ export interface Rows {
     readonly books_refused: string | null;
     readonly kind: string;
     readonly advance_link_id: string | null;
+    readonly books_unapplied_at: string | null;
   };
   readonly people: {
     readonly id: string;
@@ -1603,6 +1604,7 @@ export interface Rows {
     readonly cancel_reason: string | null;
     readonly updated_at: string;
     readonly change_id: string | null;
+    readonly delivery_place_id: string | null;
   };
   readonly push_subscriptions: {
     readonly device_id: string;
@@ -1746,6 +1748,7 @@ export interface Rows {
     readonly updated_at: string;
     readonly books_refund_id: string | null;
     readonly books_checked_at: string | null;
+    readonly books_refused: string | null;
   };
   readonly remedies: {
     readonly id: string;
@@ -2107,6 +2110,7 @@ export interface Rows {
     readonly active: number;
     readonly created_by: string;
     readonly created_at: string;
+    readonly delivery_address: string | null;
   };
   readonly stock_risks: {
     readonly appointment_id: string;
@@ -2207,12 +2211,12 @@ export interface Rows {
     readonly supplier_id: string;
     readonly consumable_code: string;
     readonly their_code: string | null;
-    readonly unit_price: number;
     readonly pack_size: number;
     readonly minimum_order: number;
-    readonly lead_time_days: number;
     readonly updated_at: string;
     readonly gst_percent: number;
+    readonly unit_price: number | null;
+    readonly lead_time_days: number | null;
   };
   readonly suppliers: {
     readonly id: string;

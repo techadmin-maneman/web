@@ -8,7 +8,7 @@ import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
 import type { BooksAddOnLine } from "../../providers/books/index.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { paymentsTab } from "../platform/alerts.ts";
-import { claimToApply, closeFailures, markApplied, type Pass } from "./books-pass.ts";
+import { claimToApply, closeFailures, markUnapplied, type Pass } from "./books-pass.ts";
 import { PER_PASS } from "./vendor-pass.ts";
 
 /** A custom order the client paid for, whose piece was fitted on the visit. */
@@ -118,6 +118,6 @@ export async function leaveLeftOff(pass: Pass, payment: LeftOff): Promise<void> 
     message: ALERT_WORDS.books_order_left_off({ payment: id, order, invoice, books }),
     link: paymentsTab(payment.person_id),
   });
-  await markApplied(pass, id);
+  await markUnapplied(pass, id);
   await closeFailures(pass, failed);
 }

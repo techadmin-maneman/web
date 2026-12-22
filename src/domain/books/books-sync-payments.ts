@@ -6,14 +6,23 @@ import { rupees } from "@maneman/web-kit/money";
 import { indiaDate } from "../../lib/india-time.ts";
 import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab } from "../platform/alerts.ts";
-import { tellUnapplied } from "./books-kept.ts";
-import { type Pass, claimToRecord, tellFailure, closeFailures, claimToApply, markApplied } from "./books-pass.ts";
+import { leaveUnapplied } from "./books-kept.ts";
+import {
+  type FailedRecord,
+  type Pass,
+  claimToRecord,
+  tellFailure,
+  closeFailures,
+  claimToApply,
+  markApplied,
+} from "./books-pass.ts";
 import { type PaymentPaidFor, supplyOf } from "./receipt-supply.ts";
 import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
 import { MANUAL_MARK, paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import type { NewBooksPayment } from "../../providers/books/index.ts";
 import { refundedInPartWithNothingKept } from "../money/kept-charges.ts";
+import { invoicedVisit } from "../money/payment-invoice.ts";
 
 // ---------------------------------------------------------------------------
 // Recording a payment
@@ -39,7 +48,6 @@ export async function paymentsToRecord(pass: Pass): Promise<PaymentToRecord[]> {
          LEFT JOIN appointments a ON a.id = p.appointment_id
          LEFT JOIN slot_holds h ON h.razorpay_order_id = p.razorpay_order_id
        WHERE p.books_payment_id IS NULL AND p.captured_at IS NOT NULL AND pe.books_customer_id IS NOT NULL
-         AND p.kind <> 'advance'
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )
@@ -110,7 +118,8 @@ interface PaymentToApply {
 }
 
 /**
- * A visit's payment taken in advance, set against its invoice once Books has sent it. A late fee is not the visit's
+ * A visit's payment, and an advance taken off a fit's price, set against its invoice once Books has sent it: an advance
+ * stays the client's in Books until then, with no GST, as the invoice charges it all. A late fee is not the visit's
  * price, so it is never set against the visit's invoice: it is kept money (below). A custom order's payment names no
  * visit: it is set against the fit's invoice that carries the order (./books-custom-orders.ts).
  */
@@ -118,11 +127,9 @@ export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
   const { results } = await pass.db
     .prepare(
       `SELECT p.id, p.person_id, p.books_payment_id, p.amount, a.books_invoice_id
-       FROM payments p JOIN appointments a ON a.id = COALESCE(p.appointment_id,
-         (SELECT k.invoiced_fit_id FROM custom_orders k
-          WHERE k.person_id = p.person_id AND k.razorpay_payment_id = p.razorpay_payment_id))
+       FROM payments p JOIN appointments a ON a.id = ${invoicedVisit}
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND a.books_invoice_id IS NOT NULL
-         AND p.status = 'captured' AND ${paidAtVisit("p")}
+         AND p.status = 'captured' AND (${paidAtVisit("p")} OR p.kind = 'advance')
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)
        ORDER BY p.captured_at LIMIT ?2`,
     )
@@ -144,23 +151,27 @@ export async function applyPayment(pass: Pass, payment: PaymentToApply): Promise
   } as const;
 
   let invoice;
+  let already = 0;
   try {
     invoice = await deps.books.invoice(payment.books_invoice_id);
+    // An earlier try whose answer never came may have set it already, which shows as an invoice part or all paid.
+    if (invoice !== null && invoice.balance < invoice.total) {
+      already = await deps.books.appliedToInvoice(payment.books_payment_id, invoice.id);
+    }
   } catch (error) {
     await tellFailure(pass, failed, error);
     return false;
   }
   // A draft waits the hour its claim holds it for.
   if (invoice?.status === "draft") return false;
+  if (already > 0) {
+    await finishApplied(pass, payment, failed, already);
+    return true;
+  }
   if (invoice === null || invoice.status === "void" || invoice.balance === 0) {
     pass.log.warn("books_apply_skipped", { payment_id: payment.id, invoice_status: invoice?.status ?? "missing" });
-    await tellUnapplied(
-      pass.deps.alertOnce,
-      payment,
-      `invoice ${payment.books_invoice_id} is ${invoice?.status ?? "missing"}`,
-    );
-    await markApplied(pass, payment.id);
-    await closeFailures(pass, failed);
+    const why = `invoice ${payment.books_invoice_id} is ${invoice?.status ?? "missing"}`;
+    await leaveUnapplied(pass, payment, failed, why);
     return false;
   }
 
@@ -173,10 +184,20 @@ export async function applyPayment(pass: Pass, payment: PaymentToApply): Promise
     if (isRefusal(error)) await markApplied(pass, payment.id);
     return false;
   }
+  await finishApplied(pass, payment, failed, applied);
+  return true;
+}
+
+/** Books has it set against its invoice: the sync is done with it, and ops are told of any left over. */
+async function finishApplied(
+  pass: Pass,
+  payment: PaymentToApply,
+  failed: FailedRecord,
+  applied: number,
+): Promise<void> {
   await markApplied(pass, payment.id);
   await closeFailures(pass, failed);
-  if (applied < payment.amount) await tellLeftOver(pass, payment, invoice.balance);
-  return true;
+  if (applied < payment.amount) await tellLeftOver(pass, payment, applied);
 }
 
 /** What the invoice did not owe of the payment stays in Books as the client's credit, and ops are told once. */

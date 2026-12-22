@@ -12,7 +12,7 @@ import { type BooksProvider } from "../../../src/providers/books/index.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import { ZohoError } from "../../../src/providers/zoho-http.ts";
 import { captureLogs, NOW } from "../helpers.ts";
-import { aCustomOrder, aFittedPiece } from "../fixtures/index.ts";
+import { aCustomOrder, aFittedPiece, anAdvance } from "../fixtures/index.ts";
 import { RECHECK_AFTER_MS } from "../../../src/domain/books/vendor-pass.ts";
 import {
   PERSON,
@@ -22,6 +22,7 @@ import {
   booksWith,
   optionsFor,
   PAYMENTS_TAB,
+  TAKEN,
   payment,
   SECOND,
   secondPayment,
@@ -147,12 +148,33 @@ describe("payments and refunds", () => {
       });
     });
 
-    it("leaves an advance on a fit alone: Books is not sent advances yet", async () => {
-      await payment("captured", PAYMENT, undefined, "advance");
-      const books = createStubBooks();
-      await pass(books, "books-customer-9");
-      expect(books.made.payments).toEqual([]);
-      expect((await paymentRow())?.books_checked_at).toBeNull();
+    it("records an advance as the client's own, naming the fit and no GST, set against nothing until its fit is invoiced", async () => {
+      const { payment: advance } = await anAdvance({ person_id: PERSON, fit_id: VISIT }, { captured_at: TAKEN });
+      const books = booksWith(sent({ balance: 600_000 }));
+      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1 }));
+      expect(books.made.payments).toEqual([
+        expect.objectContaining({
+          customerId: "books-customer-9",
+          amount: 600_000,
+          supply: "Staging test: Advance for First fit",
+        }),
+      ]);
+      expect(books.made.applied).toEqual([]);
+
+      await invoiced("inv-41");
+      expect(await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2))).toEqual(did({ applied: 1 }));
+      expect(books.made.applied).toEqual([
+        { paymentId: expect.stringMatching(/^stub-payment-/) as string, invoiceId: "inv-41", amount: 600_000 },
+      ]);
+      expect((await paymentRow(advance.id))?.books_applied_at).not.toBeNull();
+    });
+
+    it("keeps a second payment of one advance's link as the client's, set against no invoice", async () => {
+      await anAdvance({ person_id: PERSON, fit_id: VISIT }, { captured_at: TAKEN, razorpay_payment_id: "pay_twice1" });
+      await invoiced("inv-41");
+      const books = booksWith(sent());
+      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1 }));
+      expect(books.made.applied).toEqual([]);
     });
 
     it("leaves an authorised payment until it is captured", async () => {
@@ -269,7 +291,7 @@ describe("payments and refunds", () => {
       expect(books.made.applied).toEqual([
         { paymentId: expect.stringMatching(/^stub-payment-/) as string, invoiceId: "inv-41", amount: 3000000 },
       ]);
-      expect((await paymentRow())?.books_applied_at).toBe(NOW.toISOString());
+      expect(await paymentRow()).toMatchObject({ books_applied_at: NOW.toISOString(), books_unapplied_at: null });
 
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2));
       expect(books.made.applied).toHaveLength(1);
@@ -282,6 +304,7 @@ describe("payments and refunds", () => {
       const books = booksWith(sent({ balance: 1200000 }));
       await pass(books, "books-customer-9");
       expect(books.made.applied[0]?.amount).toBe(1200000);
+      expect((await paymentRow())?.books_unapplied_at).toBeNull();
       expect(told).toEqual([
         expect.stringMatching(
           new RegExp(
@@ -319,7 +342,8 @@ describe("payments and refunds", () => {
         await pass(books, "books-customer-9");
         expect(books.made.applied).toEqual([]);
         expect(logs.lines()).toContainEqual(expect.objectContaining({ event: "books_apply_skipped" }));
-        expect((await paymentRow())?.books_applied_at).toBe(NOW.toISOString());
+        const at = NOW.toISOString();
+        expect(await paymentRow()).toMatchObject({ books_applied_at: at, books_unapplied_at: at });
       }
     });
 
@@ -408,6 +432,45 @@ describe("payments and refunds", () => {
       expect(told).toEqual([]);
       expect(await openAlerts()).toEqual({ n: 0 });
     });
+
+    it.each(["an advance", "the balance"])(
+      "asks Books again of %s it set against the invoice with the answer lost, and neither sets it twice nor tells ops",
+      async (lost) => {
+        await anAdvance({ person_id: PERSON, fit_id: VISIT }, { captured_at: TAKEN });
+        if (lost === "the balance") await secondPayment();
+        await invoiced("inv-41");
+        const stub = createStubBooks();
+        const books: StubBooks = {
+          ...stub,
+          invoice: () => {
+            const applied = stub.made.applied.reduce((sum, each) => sum + each.amount, 0);
+            return Promise.resolve(sent({ total: 3_600_000, balance: 3_600_000 - applied }));
+          },
+        };
+        // The advance is asked first, so it is through before the balance's answer is lost.
+        const until = lost === "the balance" ? 1 : 0;
+        let tries = 0;
+        const losing: StubBooks = {
+          ...books,
+          applyToInvoice: (...call) => {
+            if (tries === until) stub.loseAnswer("applyToInvoice");
+            tries += 1;
+            return books.applyToInvoice(...call);
+          },
+        };
+        await pass(losing, "books-customer-9");
+        const set = stub.made.applied.map((each) => each.amount);
+        expect(set).toEqual(lost === "the balance" ? [600_000, 3_000_000] : [600_000]);
+
+        expect(await pass(losing, "books-customer-9", later(RECHECK_AFTER_MS + 1000))).toEqual(did({ applied: 1 }));
+        expect(stub.made.applied).toHaveLength(set.length);
+        const { results } = await env.DB.prepare(
+          "SELECT books_applied_at IS NOT NULL AS applied, books_unapplied_at AS unapplied FROM payments",
+        ).all();
+        expect(results).toEqual(set.map(() => ({ applied: 1, unapplied: null })));
+        expect(told).toEqual([]);
+      },
+    );
 
     it("records a custom order's payment, and sets nothing of it while the fit's invoice is not known to carry it", async () => {
       // A custom order's payment names no visit: its order does, through the piece fitted on it.

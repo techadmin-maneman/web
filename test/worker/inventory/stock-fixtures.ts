@@ -10,6 +10,7 @@ export interface Stock {
     zone: string | null;
     city: string | null;
     active: boolean;
+    delivery_address: string | null;
   }[];
   /** The places the movements name that places does not hold. */
   other_places: Stock["places"];

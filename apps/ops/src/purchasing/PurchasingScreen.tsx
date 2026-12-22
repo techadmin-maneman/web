@@ -5,7 +5,7 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Toast } from "@maneman/ui/Toast";
-import { TextButton } from "@maneman/ui/TextLink";
+import { TextButton, textLinkLook } from "@maneman/ui/TextLink";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { Panel } from "@maneman/ui/Panel";
@@ -20,7 +20,7 @@ import { useLoad } from "@maneman/ui/useLoad";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import { inCurrency } from "@maneman/web-kit/money";
 import { useEffect } from "react";
-import { useTargetRow } from "@maneman/ui/target";
+import { rowPath, useTargetRow } from "@maneman/ui/target";
 import { firstShown } from "@maneman/ui/words";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -37,6 +37,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
+import { OpsLink } from "../frame/Shell.tsx";
 import { DrawerButton } from "@maneman/ui/DrawerButton";
 
 const loadOrders = () => purchasingApi.orders();
@@ -63,17 +64,22 @@ const expectedOf = (order: Order) => (order.expected_on === null ? <NoValue /> :
 const EXPECTED = "early";
 const SUPPLIER = "first";
 
-function columnsFor(supplierOf: (id: string) => string): readonly Column<Order>[] {
+/** The orders' columns; no Supplier where `supplierOf` is null, as one supplier's own page lists its orders. */
+function columnsFor(supplierOf: ((id: string) => string) | null): readonly Column<Order>[] {
   const [order, supplier, drafted, state, total, expected] = copy.columns;
   return [
     { label: order, sort: (row) => row.number },
-    {
-      label: supplier,
-      sort: (row) => supplierOf(row.supplier_id),
-      choice: (row) => supplierOf(row.supplier_id),
-      width: "amount",
-      givesWay: SUPPLIER,
-    },
+    ...(supplierOf === null
+      ? []
+      : [
+          {
+            label: supplier,
+            sort: (row: Order) => supplierOf(row.supplier_id),
+            choice: (row: Order) => supplierOf(row.supplier_id),
+            width: "amount",
+            givesWay: SUPPLIER,
+          } satisfies Column<Order>,
+        ]),
     { label: drafted, sort: (row) => row.drafted_at, day: (row) => indiaDate(row.drafted_at), width: "short" },
     {
       label: state,
@@ -93,7 +99,8 @@ function columnsFor(supplierOf: (id: string) => string): readonly Column<Order>[
   ];
 }
 
-function OrderRow({ row, supplier, opener }: { row: Order; supplier: string; opener: RowOpener }) {
+/** An order's row; on a supplier's own page (no `opener`) its number opens it here, on Purchasing. */
+function OrderRow({ row, supplier, opener }: { row: Order; supplier: string | null; opener: RowOpener | null }) {
   return (
     <tr>
       <RowHead
@@ -101,12 +108,18 @@ function OrderRow({ row, supplier, opener }: { row: Order; supplier: string; ope
           row.custom_order === null ? undefined : copy.customFor(row.custom_order.number, row.custom_order.person_name)
         }
       >
-        <TextButton compact aria-label={copy.open(copy.number(row.number))} {...opener(row.id)}>
-          {copy.number(row.number)}
-        </TextButton>
-        <CellDetail once={SUPPLIER}>{supplier}</CellDetail>
+        {opener === null ? (
+          <OpsLink className={textLinkLook({ compact: true })} to={rowPath("/purchasing", "order", row.id)}>
+            {copy.number(row.number)}
+          </OpsLink>
+        ) : (
+          <TextButton compact aria-label={copy.open(copy.number(row.number))} {...opener(row.id)}>
+            {copy.number(row.number)}
+          </TextButton>
+        )}
+        {supplier !== null && <CellDetail once={SUPPLIER}>{supplier}</CellDetail>}
       </RowHead>
-      <td className={givesWay(SUPPLIER)}>{supplier}</td>
+      {supplier !== null && <td className={givesWay(SUPPLIER)}>{supplier}</td>}
       <td>
         {plainDate(indiaDate(row.drafted_at))}
         <CellDetail once={EXPECTED} name={copy.columns[5]}>
@@ -122,11 +135,24 @@ function OrderRow({ row, supplier, opener }: { row: Order; supplier: string; ope
   );
 }
 
-function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) {
-  const supplierOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
+/**
+ * The orders, newest first; `opener` opens one beneath. Null lists one supplier's orders on its own page, labelled by
+ * `labelledBy`: no Supplier column, and each number opening its order on Purchasing.
+ */
+export function OrdersTable({
+  orders,
+  opener,
+  labelledBy = "orders",
+}: {
+  orders: Orders;
+  opener: RowOpener | null;
+  labelledBy?: string;
+}) {
+  const nameOf = (id: string) => orders.suppliers.find((each) => each.id === id)?.name ?? id;
+  const supplierOf = opener === null ? null : nameOf;
   const view = useTableView(orders.orders, columnsFor(supplierOf), {
     search: (row) =>
-      `${copy.number(row.number)} ${supplierOf(row.supplier_id)} ${
+      `${copy.number(row.number)} ${supplierOf === null ? "" : supplierOf(row.supplier_id)} ${
         row.custom_order === null ? "" : copy.customFor(row.custom_order.number, row.custom_order.person_name)
       }`,
   });
@@ -135,7 +161,7 @@ function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) 
     <>
       {orders.more && <Note>{firstShown(orders.orders.length)}</Note>}
       <Narrowing view={view} label={copy.find} />
-      <TableScroll labelledBy="orders">
+      <TableScroll labelledBy={labelledBy}>
         <Table>
           <thead>
             <tr>
@@ -144,7 +170,12 @@ function OrdersTable({ orders, opener }: { orders: Orders; opener: RowOpener }) 
           </thead>
           <tbody>
             {view.shown.map((row) => (
-              <OrderRow key={row.id} row={row} supplier={supplierOf(row.supplier_id)} opener={opener} />
+              <OrderRow
+                key={row.id}
+                row={row}
+                supplier={supplierOf === null ? null : supplierOf(row.supplier_id)}
+                opener={opener}
+              />
             ))}
           </tbody>
           {/* Of the whole list only: a total of one cut short would leave the rest out. */}

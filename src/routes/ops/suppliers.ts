@@ -11,6 +11,7 @@ import {
   changeSupplier,
   retireSupplier,
   setSupplierItem,
+  addSupplierItems,
 } from "../../domain/purchasing/suppliers.ts";
 import { written } from "../../http/audit.ts";
 import { GST_RATES } from "../../config/gst.ts";
@@ -52,9 +53,17 @@ const ItemSchema = z
   .object({
     consumable_code: z.string().min(1).max(64),
     their_code: Words(40).nullable(),
-    unit_price: z.number().int().min(0).max(SUPPLIER_BOUNDS.unitPrice).openapi({
-      description: "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees.",
-    }),
+    unit_price: z
+      .number()
+      .int()
+      .min(0)
+      .max(SUPPLIER_BOUNDS.unitPrice)
+      .nullable()
+      .openapi({
+        description:
+          "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until " +
+          "filled in; a purchase order refuses the item until it is.",
+      }),
     gst_percent: z
       .number()
       .refine((percent) => GST_RATES.includes(percent))
@@ -62,7 +71,20 @@ const ItemSchema = z
       .openapi({ description: "The GST charged on it, one of gst_rates; charged only by a supplier with a GSTIN." }),
     pack_size: z.number().int().min(1).max(SUPPLIER_BOUNDS.packSize),
     minimum_order: z.number().int().min(1).max(SUPPLIER_BOUNDS.minimumOrder),
-    lead_time_days: Days(SUPPLIER_BOUNDS.leadTimeDays).openapi({ description: "As the supplier promises." }),
+    lead_time_days: Days(SUPPLIER_BOUNDS.leadTimeDays)
+      .nullable()
+      .openapi({ description: "As the supplier promises; null until filled in." }),
+  })
+  .strict();
+
+const AddItemsSchema = z
+  .object({
+    consumable_codes: z
+      .array(z.string().min(1).max(64))
+      .min(1)
+      .max(200)
+      .refine((codes) => new Set(codes).size === codes.length, "Each stock code once.")
+      .openapi({ description: "Stock codes put on the list with their price and lead time left to fill in." }),
   })
   .strict();
 
@@ -90,13 +112,14 @@ const SuppliersSchema = z
               .object({
                 consumable_code: Text,
                 their_code: MaybeText,
-                unit_price: z.number().int().openapi({
-                  description: "One SKU's, before GST, in the supplier's currency, its smallest unit.",
+                unit_price: z.union([z.number().int(), z.null()]).openapi({
+                  description:
+                    "One SKU's, before GST, in the supplier's currency, its smallest unit; null till filled.",
                 }),
                 gst_percent: z.number().int(),
                 pack_size: z.number().int(),
                 minimum_order: z.number().int(),
-                lead_time_days: z.number().int(),
+                lead_time_days: z.union([z.number().int(), z.null()]),
               })
               .strict(),
           ),
@@ -159,6 +182,14 @@ const itemRoute = opsRoute({
   path: "/api/suppliers/{id}/items",
   summary: "What a supplier supplies of one stock code, set afresh",
   request: { ...supplierPath, body: { required: true, ...json(ItemSchema.openapi("SupplierItem")) } },
+  responses: { 200: SUPPLIERS, 400: REFUSED, 403: ADMIN },
+});
+
+const addItemsRoute = opsRoute({
+  method: "post",
+  path: "/api/suppliers/{id}/items/add",
+  summary: "Stock codes put on a supplier's list together, their figures left to fill in",
+  request: { ...supplierPath, body: { required: true, ...json(AddItemsSchema.openapi("SupplierItemsAdded")) } },
   responses: { 200: SUPPLIERS, 400: REFUSED, 403: ADMIN },
 });
 
@@ -252,6 +283,13 @@ export function registerOpsSuppliers(app: App): void {
     };
     const set = { supplierId: c.req.valid("param").id, code: body.consumable_code, item };
     const done = await setSupplierItem(c.env.DB, set, written(c));
+    if (!done.ok) return refuse(c, "invalid_request", done.fields);
+    return c.json(await suppliersAnswer(c), 200);
+  });
+
+  app.openapi(addItemsRoute, async (c) => {
+    const add = { supplierId: c.req.valid("param").id, codes: c.req.valid("json").consumable_codes };
+    const done = await addSupplierItems(c.env.DB, add, written(c));
     if (!done.ok) return refuse(c, "invalid_request", done.fields);
     return c.json(await suppliersAnswer(c), 200);
   });

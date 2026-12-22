@@ -1,6 +1,6 @@
 // A supplier's record (docs/decisions/0165-suppliers.md): its name, GST number, country and currency, a contact, and
-// its payment terms and warranty, each changed where it reads; retiring or restoring it at the foot; and beneath, what
-// it supplies.
+// its payment terms and warranty, each changed where it reads; retiring or restoring it at the foot. It stands in its
+// page's narrow column, each name above its value.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -13,7 +13,6 @@ import { Refusal } from "@maneman/ui/Refusal";
 import form from "@maneman/ui/forms.module.css";
 import { settings } from "../content/settings.ts";
 import { useAccess } from "../lib/access.ts";
-import { SupplierItems } from "./SupplierItems.tsx";
 import { suppliersApi, type Supplier, type SupplierFields, type Suppliers } from "./suppliers-api.ts";
 
 const copy = settings.suppliers;
@@ -21,7 +20,6 @@ const rows = copy.rows;
 
 interface Props {
   readonly supplier: Supplier;
-  readonly suppliers: Suppliers;
   readonly onSaved: (suppliers: Suppliers) => void;
 }
 
@@ -45,7 +43,7 @@ const CODES = new Set(["gstin", "country", "currency"]);
 const NEEDED = new Set(["name", "country", "currency"]);
 
 /** Retiring takes it off new orders, asked once; restoring puts it back on one press. */
-function SupplierFoot({ supplier, onSaved }: Omit<Props, "suppliers">) {
+function SupplierFoot({ supplier, onSaved }: Props) {
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<string | null>(null);
   if (!useAccess().mayCall("POST /api/suppliers/{id}/retire")) return null;
@@ -109,6 +107,7 @@ export function SupplierRecord(props: Props) {
     type: "text" | "tel" | "email" = "text",
   ) => (
     <TextRow
+      item
       label={label}
       value={supplier[field] ?? ""}
       shown={supplier[field] ?? rows.none}
@@ -132,6 +131,7 @@ export function SupplierRecord(props: Props) {
         {words(rows.contactPhone, "contact_phone", 16, "tel")}
         {words(rows.contactEmail, "contact_email", 120, "email")}
         <FigureRow
+          item
           label={rows.terms}
           value={supplier.payment_terms_days}
           shown={copy.terms(supplier.payment_terms_days)}
@@ -140,6 +140,7 @@ export function SupplierRecord(props: Props) {
           save={days("payment_terms_days")}
         />
         <FigureRow
+          item
           label={rows.warranty}
           value={supplier.warranty_days}
           shown={copy.warranty(supplier.warranty_days)}
@@ -147,10 +148,9 @@ export function SupplierRecord(props: Props) {
           mayChange={mayChange}
           save={days("warranty_days")}
         />
-        <ReadRow label={rows.status} value={supplier.retired_at === null ? copy.active : copy.retired} />
+        <ReadRow item label={rows.status} value={supplier.retired_at === null ? copy.active : copy.retired} />
       </div>
       <SupplierFoot supplier={supplier} onSaved={onSaved} />
-      <SupplierItems suppliers={props.suppliers} supplier={supplier} onSaved={onSaved} />
     </>
   );
 }

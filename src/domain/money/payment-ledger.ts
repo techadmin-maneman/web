@@ -7,16 +7,16 @@ import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
 import { keptCharge, refundedInPartWithNothingKept } from "./kept-charges.ts";
+import { invoicedVisit } from "./payment-invoice.ts";
 
 /**
- * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, a custom order's
- * recorded with nothing set against it, no customer in Books to record it under, refused by Books, refunded in part
- * with nothing kept and so left for ops to settle by hand, simply the next hourly sync's to do, or an advance on a fit,
- * which the sync leaves alone (docs/decisions/0432-an-advance-on-the-fit.md); or nothing for Books, as it was never
- * taken.
+ * Where Books stands with a payment: all done, as an advance on a fit is once recorded
+ * (docs/decisions/0432-an-advance-on-the-fit.md); or why not yet: waiting for its visit's invoice, recorded with
+ * nothing to be set against, no customer in Books to record it under, it or its refund refused by Books, refunded in
+ * part with nothing kept and so left for ops to settle by hand, or simply the next hourly sync's to do; or nothing for
+ * Books, as it was never taken.
  */
-type InBooks =
-  "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "advance" | "none";
+type InBooks = "applied" | "invoice" | "not_applied" | "customer" | "refused" | "by_hand" | "next_sync" | "none";
 
 export interface LedgerPayment {
   readonly id: string;
@@ -34,7 +34,7 @@ export interface LedgerPayment {
   readonly created_at: string;
   readonly captured_at: string | null;
   readonly books: InBooks;
-  /** What Books said when it refused the payment, in its own words; null unless `books` is "refused". */
+  /** What Books said when it refused the payment or its refund, in its own words; null unless `books` is "refused". */
   readonly books_refused: string | null;
 }
 
@@ -57,11 +57,16 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly erased: number;
   readonly recorded: number;
   readonly applied: number;
+  readonly unapplied: number;
+  /** What Books said of the latest refund it refused; null when it refused none. */
+  readonly refund_refused: string | null;
   readonly customer: number;
   readonly customer_tried: number;
   readonly refunded_whole: number;
   readonly by_hand: number;
   readonly kept: number;
+  /** A payment of an advance's link beside the one that paid it, which no invoice takes. */
+  readonly paid_again: number;
   readonly invoiced: number;
 }
 
@@ -83,15 +88,17 @@ const personOf = (row: { person_id: string | null; person_name: string | null; e
 /** Why a payment Books has recorded is not set against an invoice yet. */
 function unappliedOf(row: PaymentRow): InBooks {
   if (row.by_hand === 1) return "by_hand";
+  // An advance is the client's own money in Books until its fit is invoiced, so nothing is waited for before that.
+  if (row.kind === "advance" && row.invoiced === 0) return row.paid_again === 1 ? "not_applied" : "applied";
   return row.invoiced === 1 || row.kept === 1 ? "next_sync" : "invoice";
 }
 
 function booksOf(row: PaymentRow): InBooks {
   if (row.captured_at === null) return "none";
-  if (row.kind === "advance") return "advance";
-  // Refunded in full once Books has it, nothing is left to ask again, so a refusal kept from before is over.
-  if (row.recorded === 1 && row.refunded_whole === 1) return "applied";
+  // Refunded in full once Books has it, only the refund is left to ask, so a refusal of the payment is over.
+  if (row.recorded === 1 && row.refunded_whole === 1) return row.refund_refused === null ? "applied" : "refused";
   if (row.books_refused !== null) return "refused";
+  if (row.unapplied === 1) return row.by_hand === 1 ? "by_hand" : "not_applied";
   if (row.applied === 1) return "applied";
   if (row.recorded === 1) return unappliedOf(row);
   // A client's customer is made by the next sync; one it tried for and could not make waits on ops, and none is ever
@@ -99,6 +106,10 @@ function booksOf(row: PaymentRow): InBooks {
   if (row.customer === 0) return row.customer_tried === 1 || personOf(row) === null ? "customer" : "next_sync";
   return "next_sync";
 }
+
+/** What Books said, of the refund once the payment is refunded in full, and of the payment itself otherwise. */
+const saidOf = (row: PaymentRow): string | null =>
+  row.recorded === 1 && row.refunded_whole === 1 ? row.refund_refused : row.books_refused;
 
 /** The payments made from the first day to the last, both India's dates and both counted, at most `cap` of them. */
 export async function ledgerPayments(
@@ -113,14 +124,17 @@ export async function ledgerPayments(
          CASE WHEN ${paysForCustomOrder} THEN 'custom_order' ELSE p.kind END AS kind,
          p.method, p.status, p.amount, p.refunded_amount, p.created_at, p.captured_at,
          p.books_payment_id IS NOT NULL AS recorded, p.books_applied_at IS NOT NULL AS applied, p.books_refused,
+         p.books_unapplied_at IS NOT NULL AS unapplied,
+         (SELECT r.books_refused FROM refunds r WHERE r.payment_id = p.id AND r.books_refused IS NOT NULL
+          ORDER BY r.created_at DESC, r.rowid DESC LIMIT 1) AS refund_refused,
          COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL AS customer,
          pe.books_checked_at IS NOT NULL AS customer_tried, p.refunded_amount >= p.amount AS refunded_whole,
          ${refundedInPartWithNothingKept} AS by_hand, ${keptCharge} AS kept,
+         p.kind = 'advance' AND NOT EXISTS (SELECT 1 FROM advance_links al
+           WHERE al.id = p.advance_link_id AND al.razorpay_payment_id = p.razorpay_payment_id) AS paid_again,
          f.books_invoice_id IS NOT NULL AS invoiced
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
-         LEFT JOIN appointments f ON f.id = COALESCE(p.appointment_id,
-           (SELECT k.invoiced_fit_id FROM custom_orders k
-            WHERE k.person_id = p.person_id AND k.razorpay_payment_id = p.razorpay_payment_id))
+         LEFT JOIN appointments f ON f.id = ${invoicedVisit}
        WHERE p.created_at >= ?1 AND p.created_at < ?2 AND ${withinReach("payment", "p", "?3")}
        ORDER BY p.created_at DESC, p.rowid DESC LIMIT ?4`,
     )
@@ -145,7 +159,7 @@ export async function ledgerPayments(
       created_at: row.created_at,
       captured_at: row.captured_at,
       books,
-      books_refused: books === "refused" ? row.books_refused : null,
+      books_refused: books === "refused" ? saidOf(row) : null,
     };
   });
 }

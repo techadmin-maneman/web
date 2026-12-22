@@ -29,6 +29,7 @@ const BLANK_PDF =
 /** The records whose answer a test can lose: the record is made, and the call fails. */
 export type StubBooksCreate =
   | "recordPayment"
+  | "applyToInvoice"
   | "recordRefund"
   | "recordTransfer"
   | "recordExpense"
@@ -261,6 +262,14 @@ function stubJournals(made: StubMade, controls: StubControls): Pick<BooksProvide
   };
 }
 
+type StubApplied = StubMade["applied"][number];
+
+/** What is set against an invoice, in paise: by every payment, or by those that count. */
+function appliedOn(made: StubMade, invoiceId: string, counts: (each: StubApplied) => boolean = () => true): number {
+  const set = made.applied.filter((each) => each.invoiceId === invoiceId && counts(each));
+  return set.reduce((sum, each) => sum + each.amount, 0);
+}
+
 function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, controls: StubControls) {
   // What the stub recorded, by the keys a retry looks it up by.
   const paymentIds = new Map<string, string>();
@@ -268,6 +277,12 @@ function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, control
   const invoicesById = new Map<string, BooksInvoice>();
   const invoicesByReference = new Map<string, BooksInvoice>();
   const issuedOrDraft = (id: string) => (made.issued.includes(id) ? "sent" : "draft");
+  /** A raised invoice as it stands: sent or not, and what the payments set against it leave owed. */
+  const standing = (raised: BooksInvoice): BooksInvoice => ({
+    ...raised,
+    status: issuedOrDraft(raised.id),
+    balance: raised.balance - appliedOn(made, raised.id),
+  });
 
   const stub: Omit<BooksProvider, CustomerCalls | ItemCalls | PurchaseCalls | SettlementCalls | JournalCalls> = {
     findPayment: (customerId, reference) => Promise.resolve(paymentIds.get(`${customerId}:${reference}`) ?? null),
@@ -279,10 +294,13 @@ function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, control
       return controls.answer("recordPayment", id, id);
     },
     receiptPdf: (paymentId) => Promise.resolve(paymentId.startsWith("stub-") ? blankPdf() : null),
-    applyToInvoice: (paymentId, invoiceId, amount) => {
+    async applyToInvoice(paymentId, invoiceId, amount) {
+      await controls.check("applyToInvoice");
       made.applied.push({ paymentId, invoiceId, amount });
-      return Promise.resolve();
+      return controls.answer("applyToInvoice", undefined, paymentId);
     },
+    appliedToInvoice: (paymentId, invoiceId) =>
+      Promise.resolve(appliedOn(made, invoiceId, (each) => each.paymentId === paymentId)),
     findRefund: (paymentId, reference) => Promise.resolve(refundIds.get(`${paymentId}:${reference}`) ?? null),
     async recordRefund(paymentId, refund) {
       await controls.check("recordRefund");
@@ -297,7 +315,7 @@ function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, control
     },
     invoice: (id) => {
       const raised = invoicesById.get(id);
-      if (raised !== undefined) return Promise.resolve({ ...raised, status: issuedOrDraft(id) });
+      if (raised !== undefined) return Promise.resolve(standing(raised));
       if (!id.startsWith("stub-")) return Promise.resolve(null);
       const number = `INV-${id.slice(5).padStart(6, "0")}`;
       const status = issuedOrDraft(id);
@@ -307,7 +325,7 @@ function stubDocumentsAndPayments(made: StubMade, world: StubBooksWorld, control
     async findInvoice(reference) {
       await controls.check("findInvoice");
       const found = invoicesByReference.get(reference);
-      return found === undefined ? null : { ...found, status: issuedOrDraft(found.id) };
+      return found === undefined ? null : standing(found);
     },
     // A draft's total is its rate, GST included, less its discount with the line's GST added, as Books works out a
     // discount taken before tax off an inclusive line, and each add-on's rate.

@@ -553,7 +553,7 @@ The full word inventory is in `parity-strings.tsv`.
 | ------------------------------------------ | ------------------------ | ------------------------------------------------------- | ------------------------------------------------------ |
 | `POST /api/stock/counts`                   | recordCount              | StockForm.tsx                                           | Keep: drawn                                            |
 | `POST /api/stock/deliveries`               | recordDelivery           | StockForm.tsx                                           | Keep: drawn                                            |
-| `POST /api/stock/lots/{id}/label`          | labelLot                 | Labels.tsx                                              | Keep: not drawn in the prototype, build it in its home |
+| `POST /api/stock/lots/{id}/label`          | labelLot                 | LotLabels.tsx                                           | Keep: not drawn in the prototype, build it in its home |
 | `POST /api/stock/places`                   | addStockPlace            | PlacesPanel.tsx                                         | Keep: drawn                                            |
 | `POST /api/stock/places/{id}`              | changeStockPlace         | PlacesPanel.tsx                                         | Keep: drawn                                            |
 | `POST /api/stock/transfers`                | recordTransfer           | StockForm.tsx                                           | Keep: drawn                                            |

@@ -6,6 +6,7 @@
 import { auditStatement, type AuditAction } from "../platform/audit.ts";
 import { draftOrder } from "./purchase-orders.ts";
 import { sendStock } from "../inventory/stock-transit.ts";
+import { WAREHOUSE } from "../inventory/stock-places.ts";
 import type { Written } from "../platform/audit.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 
@@ -159,6 +160,7 @@ async function moveOf(db: D1Database, line: ClaimedRow, skus: number, written: W
       lines: [{ code: line.consumable_code, quantity: skus }],
       expectedOn: null,
       note: "Drafted by the supply plan",
+      deliveryPlaceId: WAREHOUSE,
     },
     written,
   );
