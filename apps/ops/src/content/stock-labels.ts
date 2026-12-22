@@ -31,6 +31,10 @@ export const stockLabels = {
   copiesOf: (item: string, lot: string | null) => keptWhole(`Copies: ${dotted(item, lot)}`),
   /** A batch of pieces: "12 labels, one an item". */
   onePerItem: (count: number) => keptWhole(`${labels(count)}, one an item`),
+  again: "Print one again",
+  printPiece: "Print label",
+  /** "Print label: MM-ESS-0000421-A" */
+  printPieceOf: (label: string) => keptWhole(`Print label: ${label}`),
   expires: (date: string) => keptWhole(`Expires ${date}`),
   /** On the printed label, where room is short: the abbreviation labels use. */
   printedExpires: (date: string) => keptWhole(`Exp ${date}`),

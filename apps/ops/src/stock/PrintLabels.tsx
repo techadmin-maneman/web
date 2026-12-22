@@ -1,5 +1,6 @@
 // The rows chosen on Stock · Labels, printed from a drawer (docs/decisions/0161-pieces-as-units.md): the first label as
-// it will print, a label a piece, and as many copies of a lot's as it has boxes. A lot's label is the API's to make.
+// it will print, a label a piece, and as many copies of a lot's as it has boxes. A lot's label is the API's to make. A
+// batch opened alone prints any one of its pieces' labels again.
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Button } from "@maneman/ui/Button";
@@ -14,10 +15,11 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { tables } from "@maneman/ui/words";
 import { sumOf } from "@maneman/web-kit/figures";
 import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { stockLabels as copy } from "../content/stock-labels.ts";
 import { type LabelRow, MAX_COPIES, pieceLabels, printedLot } from "./label-rows.ts";
 import { LabelPreview, type PrintedLabel } from "./LabelSheet.tsx";
+import scans from "./piece-scans.module.css";
 import { stockApi } from "./stock-api.ts";
 
 /** Each lot's label, asked for once: null where it could not be made, and then asked for again the next time. */
@@ -64,6 +66,34 @@ function RowLabels(props: { row: LabelRow; copies: string; onCopies: (typed: str
         />
       )}
     </Field>
+  );
+}
+
+/** A batch's pieces, each with a Print of its own: one label lost or torn, and no other printed. */
+function PrintOneAgain({ batch, onMade }: { batch: LabelRow; onMade: (labels: readonly PrintedLabel[]) => void }) {
+  const title = useId();
+  return (
+    <div className={form.group}>
+      <Note id={title}>{copy.again}</Note>
+      <ul className={scans.scans} aria-labelledby={title}>
+        {pieceLabels(batch).map((label) => (
+          <li className={scans.scan} key={label.code}>
+            <span className={scans.scanCode}>{label.code}</span>
+            <Button
+              icon={ACTION_ICONS.printer}
+              variant="outline"
+              size="small"
+              aria-label={copy.printPieceOf(label.code)}
+              onClick={() => {
+                onMade([label]);
+              }}
+            >
+              {copy.printPiece}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -145,6 +175,7 @@ function PrintForm(props: {
         </Button>
         <CancelButton onClick={props.onCancel} />
       </FormActions>
+      {rows.length === 1 && first.units.length > 1 && <PrintOneAgain batch={first} onMade={props.onMade} />}
     </>
   );
 }

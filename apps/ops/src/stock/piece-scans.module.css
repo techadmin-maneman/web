@@ -1,6 +1,6 @@
-/* What ./PieceScans.tsx draws. */
+/* What ./PieceScans.tsx draws, and the pieces ./PrintLabels.tsx prints one of. */
 
-/* The pieces a movement names, each with its Remove. */
+/* Pieces by their labels, each with its button. */
 .scans {
   display: grid;
   gap: var(--sp-8);

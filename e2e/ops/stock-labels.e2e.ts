@@ -104,6 +104,29 @@ test("opens a hair system’s labels after its delivery, the latest batch chosen
   await expect(labels.getByRole("button", { name: stockLabels.print(2) })).toBeVisible();
 });
 
+test("prints one piece’s label again, and no other of its batch", async ({ page }) => {
+  await open(page, { "GET /api/stock": json(withPieces), "GET /api/stock/units": json(UNITS) });
+  const printed = await catchPrints(page);
+  await showView(page, stock.views.names.labels);
+  const labels = labelsPanel(page);
+  const drawer = page.getByRole("dialog", { name: HAIR.name });
+  const again = drawer.getByRole("list", { name: stockLabels.again });
+  const rows = labels.getByRole("button", { name: /^Print labels: / });
+
+  // A batch of one has its own Print already.
+  await rows.nth(1).click();
+  await expect(drawer.getByRole("button", { name: stockLabels.print(1) })).toBeVisible();
+  await expect(again).toHaveCount(0);
+  await drawer.getByRole("button", { name: DISMISS.cancel }).click();
+
+  await rows.nth(0).click();
+  await expect(again.getByRole("listitem")).toHaveCount(2);
+  expect(await axeViolations(page)).toEqual([]);
+  await again.getByRole("button", { name: stockLabels.printPieceOf("MM-ESS-0000002-C") }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect.poll(printed).toEqual(LATEST.slice(1));
+});
+
 test("labels the pieces a place held before labels, an item at a time", async ({ page }) => {
   const waiting = { consumable_code: CLIPPER.code, units: [], unlabelled: 3 };
   const before = { ...UNITS, items: [{ ...HAIR_UNITS, units: [], unlabelled: 4 }, waiting] };
