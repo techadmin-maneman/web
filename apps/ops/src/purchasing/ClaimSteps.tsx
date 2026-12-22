@@ -221,7 +221,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
           variant="primary"
           size="small"
           busy={step.busy && going === "credit"}
-          disabled={!Number.isFinite(amount) || amount < 1 || step.busy}
+          disabled={!Number.isFinite(amount) || amount < 1 || (step.busy && going !== "credit")}
           onClick={() => void decide("credit")}
         >
           {copy.claims.credited}
@@ -231,7 +231,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
           variant="outline"
           size="small"
           busy={step.busy && going === "replacement"}
-          disabled={step.busy}
+          disabled={step.busy && going !== "replacement"}
           onClick={() => void decide("replacement")}
         >
           {copy.claims.replaced}
@@ -241,7 +241,7 @@ function Sent({ claim, onDone, onClose }: StepProps) {
           variant="outline"
           size="small"
           busy={step.busy && going === "rejected"}
-          disabled={step.busy}
+          disabled={step.busy && going !== "rejected"}
           onClick={() => void decide("rejected")}
         >
           {copy.claims.rejected}

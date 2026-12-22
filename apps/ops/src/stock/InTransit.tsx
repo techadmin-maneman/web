@@ -80,42 +80,40 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   const refused = (box: string) => boxError(copy.errors, failure, box);
   return (
     <>
-      <Fieldset className={form.group} legend={copy.receive} legendLook="hidden" disabled={busy}>
-        {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} />}
-        <div className={form.fields}>
-          <Field
-            label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}
-            className={form.field}
-            error={refused("received") ?? notWhole(arrived) ?? (over ? copy.errors.received : undefined)}
-          >
-            {(control) => (
-              <NumberInput
-                {...control}
-                width="figure"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                readOnly={units.length > 0}
-                value={arrived}
-                onChange={(event) => {
-                  setArrived(event.target.value);
-                }}
-              />
-            )}
-          </Field>
-          <Field label={copy.note} className={classes(form.field, form.wide)} error={refused("note")}>
-            {(control) => (
-              <TextInput
-                {...control}
-                maxLength={200}
-                value={note}
-                onChange={(event) => {
-                  setNote(event.target.value);
-                }}
-              />
-            )}
-          </Field>
-        </div>
+      <Fieldset className={form.fields} legend={copy.receive} legendLook="hidden" disabled={busy}>
+        {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} amongFields />}
+        <Field
+          label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}
+          className={form.field}
+          error={refused("received") ?? notWhole(arrived) ?? (over ? copy.errors.received : undefined)}
+        >
+          {(control) => (
+            <NumberInput
+              {...control}
+              width="figure"
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              readOnly={units.length > 0}
+              value={arrived}
+              onChange={(event) => {
+                setArrived(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <Field label={copy.note} className={classes(form.field, form.wide)} error={refused("note")}>
+          {(control) => (
+            <TextInput
+              {...control}
+              maxLength={200}
+              value={note}
+              onChange={(event) => {
+                setNote(event.target.value);
+              }}
+            />
+          )}
+        </Field>
       </Fieldset>
       {ready && figure < transfer.quantity && <Note>{copy.short(words.held(transfer.quantity - figure, item))}</Note>}
       <FormActions>
