@@ -8,7 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { changedBy, fails, json, PACKAGES, PRICE_ROWS, SERVICES } from "./fixtures.ts";
+import { changedBy, CONSUMABLES, fails, json, PACKAGES, PRICE_ROWS, SERVICES } from "./fixtures.ts";
 import { open, posted } from "./settings-fixtures.ts";
 import { wordsStart } from "./words-start.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
@@ -501,6 +501,36 @@ test.describe("the packages", () => {
       await expect(piece.getByRole("alert")).toHaveText((offered ? ITEM_KEPT : RETIRED_ITEM_KEPT).supplier_lists);
     });
   }
+
+  test("leaves nothing of a hair system's refused delete once it is retired instead", async ({ page }) => {
+    const listed = (offered: boolean) => ({
+      ...PACKAGES,
+      packages: PACKAGES.packages.map((each) => ({
+        ...each,
+        hair_systems: each.hair_systems.map((piece) => ({ ...piece, used: false, offered })),
+      })),
+    });
+    const retiring = changedBy(listed(true), listed(false), json(CONSUMABLES));
+    await open(page, "/settings/packages", {
+      "GET /api/packages": retiring.read,
+      "POST /api/consumables/{code}/retire": retiring.write,
+      "POST /api/consumables/{code}/delete": fails(409, "has_orders"),
+    });
+    const record = await opened(page, "Mane Man Essential");
+    const words = packagesCopy.hairSystems;
+    const { name = "", ...spec } = PACKAGES.packages[0]?.hair_systems[0] ?? {};
+    await record
+      .getByRole("button", { name: words.open(words.spec(spec as Parameters<typeof words.spec>[0])) })
+      .click();
+    const piece = record.getByRole("group", { name });
+    await piece.getByRole("button", { name: `${words.delete} ${name}` }).click();
+    await piece.getByRole("button", { name: words.delete, exact: true }).click();
+    await expect(piece.getByRole("alert")).toHaveText(ITEM_KEPT.has_orders);
+    await piece.getByRole("button", { name: `${words.retire} ${name}` }).click();
+    await piece.getByRole("button", { name: words.retire, exact: true }).click();
+    await expect(piece.getByRole("button", { name: words.restore })).toBeVisible();
+    await expect(piece.getByRole("alert")).toHaveCount(0);
+  });
 
   test("lists a package's hair systems, and opens one's price and cost", async ({ page }) => {
     await open(page, "/settings/packages");

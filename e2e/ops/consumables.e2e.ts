@@ -328,6 +328,31 @@ test.describe("a tool", () => {
     await expect(tools(page)).toContainText(retired.name);
   });
 
+  test("leaves nothing of a refused delete once it is retired instead", async ({ page }) => {
+    const retiring = changedBy(withTool, {
+      ...withTool,
+      consumables: withTool.consumables.map((each) =>
+        each.code === CLIPPER.code ? { ...each, offered: false, retired_from: "2027-09-21" } : each,
+      ),
+    });
+    await open(page, {
+      "GET /api/consumables": retiring.read,
+      "POST /api/consumables/{code}/retire": retiring.write,
+      "POST /api/consumables/{code}/delete": fails(409, "has_pieces"),
+    });
+    const record = await recordOf(page, CLIPPER.name);
+    await record.getByRole("button", { name: deleting.label(CLIPPER.name) }).click();
+    await record.getByRole("button", { name: deleting.confirm, exact: true }).click();
+    await expect(record.getByRole("alert")).toHaveText(ITEM_KEPT.has_pieces);
+    await record.getByRole("button", { name: copy.retireLabel(CLIPPER.name) }).click();
+    await record
+      .getByRole("form", { name: copy.retireLabel(CLIPPER.name) })
+      .getByRole("button", { name: copy.retire, exact: true })
+      .click();
+    await expect(record.getByRole("button", { name: copy.restoreLabel(CLIPPER.name) })).toBeVisible();
+    await expect(record.getByRole("alert")).toHaveCount(0);
+  });
+
   test("is retired in words of its own: no visit logs it", async ({ page }) => {
     await open(page, { "GET /api/consumables": json(withTool) });
     const record = await recordOf(page, CLIPPER.name);

@@ -108,6 +108,8 @@ function HairSystemFoot(props: {
       )}
       {!piece.used && access.mayCall("POST /api/consumables/{code}/delete") && (
         <DeleteAction
+          // Anew once retired or sold again: what an earlier delete was refused with no longer holds.
+          key={String(piece.offered)}
           beside
           name={piece.name}
           words={asked(copy.delete, piece.name, copy.deleteAsk)}
