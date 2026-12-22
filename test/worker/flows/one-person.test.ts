@@ -2,7 +2,9 @@
 // staff do it: a run follows the person, so what is still to come goes once, to whoever they are now, or to nobody. Their
 // check-ins are due 2 and 21 days after their fit. Everyone is made up.
 
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { aConsent, aTechnician, aVisit } from "../fixtures/index.ts";
 import { eraseByMobile, markDatabase } from "../helpers.ts";
 import { askToChange, confirmChange, KEPT, merge, MERGED, rows, SECOND, twoRecords } from "../merging/merged.ts";
@@ -53,6 +55,19 @@ describe("a client halfway through a flow", () => {
       { kind: "second_check_in", person_id: MERGED },
     ]);
     expect(await runs()).toMatchObject([{ person_id: MERGED }]);
+  });
+
+  it("is given in their data what became of each message, not that it was queued", async () => {
+    const steps = async () => (await readPersonData(env.DB, env.BACKUPS, MERGED)).flow_steps;
+    const step = { name: "After a fit", kind: "message", message: "first_check_in" };
+    expect(await steps()).toMatchObject([{ ...step, result: "queued" }]);
+    for (const state of ["skipped", "failed", "sent"]) {
+      await env.DB.prepare("UPDATE outbound_messages SET state = ?1 WHERE kind = 'first_check_in'").bind(state).run();
+      expect(await steps()).toMatchObject([{ ...step, result: state }]);
+    }
+    // One found already there, sent by the release before, is told of by the messages alone.
+    await env.DB.prepare("UPDATE flow_steps_done SET made_id = NULL").run();
+    expect(await steps()).toMatchObject([{ message: null, result: null }]);
   });
 
   it("has nothing more once erased, and no run is kept of them or started again", async () => {

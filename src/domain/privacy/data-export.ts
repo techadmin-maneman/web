@@ -195,8 +195,13 @@ export const EXPORT_QUERIES = {
     ORDER BY created_at`,
   flow_runs: `SELECT f.name, r.started_at, r.ended_at, r.outcome FROM flow_runs r JOIN flows f ON f.id = r.flow_id
     WHERE r.person_id = ?1 ORDER BY r.started_at, r.id`,
-  flow_steps: `SELECT f.name, s.kind, s.state, s.result, s.at FROM flow_runs r JOIN flows f ON f.id = r.flow_id
-    JOIN flow_steps_done s ON s.run_id = r.id WHERE r.person_id = ?1 ORDER BY s.at, s.run_id, s.step`,
+  // A message's step is settled as it is queued, so what became of it is the message's own word. One that went outside
+  // the run has none here: it is among the messages.
+  flow_steps: `SELECT f.name, s.kind, m.kind AS message,
+      CASE WHEN s.kind = 'message' AND s.result = 'sent' THEN m.state ELSE s.result END AS result, s.at
+    FROM flow_runs r JOIN flows f ON f.id = r.flow_id JOIN flow_steps_done s ON s.run_id = r.id
+      LEFT JOIN outbound_messages m ON m.id = s.made_id
+    WHERE r.person_id = ?1 ORDER BY s.at, s.run_id, s.step`,
   grievances:
     "SELECT text, state, response, resolved_at, created_at FROM grievances WHERE person_id = ?1 ORDER BY created_at",
   number_changes: `SELECT new_mobile_e164, replaced_mobile_e164, state, old_verified_at, new_verified_at, decided_at, reason,

@@ -161,6 +161,40 @@ describe("the readable copy of a client's data", () => {
     expect(page).not.toContain("Mane man active");
   });
 
+  it("says how a reminder or follow-up ended and what became of each message, never by our own codes", () => {
+    const at = "2026-09-21T06:30:00.000Z";
+    const ends = ["done", "nothing_sent", "care_task", "left", "superseded"];
+    const results = ["queued", "sent", "skipped", "failed", "not_sent"];
+    const page = read(
+      myDataPage(
+        {
+          flow_runs: ends.map((outcome) => ({ name: "After a fit", started_at: at, ended_at: at, outcome })),
+          flow_steps: results.map((result) => {
+            return { name: "After a fit", kind: "message", message: "first_check_in", result, at };
+          }),
+        },
+        EXPORTED,
+      ),
+    );
+    const said = (label: string) => [...page.matchAll(new RegExp(`${label}\\n ([^\\n]*?) (?=\\n|About|When|$)`, "g"))];
+    expect(said("How it ended").map(([, words]) => words)).toEqual([
+      "Finished",
+      "Finished, with nothing more to send",
+      "Passed to Mane Man Care",
+      "Stopped",
+      "Replaced by a newer one",
+    ]);
+    expect(said("Status").map(([, words]) => words)).toEqual([
+      "On its way",
+      "Sent",
+      "Not sent",
+      "Not delivered",
+      "Not sent",
+    ]);
+    expect(page).toContain("Message\n First check in");
+    expect(page).not.toContain("What it did");
+  });
+
   it("leaves an empty field out, and says when a part holds nothing", () => {
     const page = read(myDataPage(held, EXPORTED));
     expect(page).not.toContain("E-mail");
