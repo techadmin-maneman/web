@@ -313,9 +313,7 @@ test("cancels an order, with why", async ({ page }) => {
   await expectSending(drawer);
   held.release();
   await expect(panel).toContainText(copy.order.cancelledWhy("Out of stock"));
-  // Cancelled, nothing is left to cancel or keep.
-  await expect(drawer).toHaveCount(0);
-  await expect(opener).toHaveCount(0);
+  for (const gone of [drawer, opener]) await expect(gone).toHaveCount(0);
 });
 
 /** The form that drafts an order, opened from the page's head. */

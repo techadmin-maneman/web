@@ -164,19 +164,24 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
 
 type Outcome = "credit" | "replacement" | "rejected";
 
+/** Settles a sent claim by the supplier's answer; `going` is the one being sent, whose button shows it. */
+function useSettling(claim: Claim, onDone: OnDone) {
+  const step = useStep(onDone);
+  const [going, setGoing] = useState<Outcome | null>(null);
+  const settle = (outcome: Outcome, amount: number, said: string) => {
+    setGoing(outcome);
+    const body = { outcome, credit_amount: outcome === "credit" ? amount : null, note: said === "" ? null : said };
+    return step.send(() => purchasingApi.decideClaim(claim.id, body), copy.claims.settledSaid);
+  };
+  return { step, going, settle };
+}
+
 function Sent({ claim, onDone, onClose }: StepProps) {
   const [credit, setCredit] = useState(wholeValue(claim));
   const [note, setNote] = useState("");
   const amount = paiseFromRupees(credit);
-  const step = useStep(onDone);
-  /** The answer being sent, whose button shows it. */
-  const [going, setGoing] = useState<Outcome | null>(null);
-  const decide = (outcome: Outcome) => {
-    setGoing(outcome);
-    const said = note.trim();
-    const body = { outcome, credit_amount: outcome === "credit" ? amount : null, note: said === "" ? null : said };
-    return step.send(() => purchasingApi.decideClaim(claim.id, body), copy.claims.settledSaid);
-  };
+  const { step, going, settle } = useSettling(claim, onDone);
+  const decide = (outcome: Outcome) => settle(outcome, amount, note.trim());
   return (
     <>
       <Fieldset

@@ -49,6 +49,20 @@ const receiptOf = (received: number, units: readonly string[], note: string) => 
   ...(note === "" ? {} : { note }),
 });
 
+/** Records what arrived of one transfer, once, and what it was refused for. */
+function useReceipt(transfer: Transfer, onDone: ReceivingProps["onDone"]) {
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const record = (receipt: ReturnType<typeof receiptOf>) =>
+    once(async () => {
+      setFailure(null);
+      const answer = await stockApi.receiveTransfer(transfer.id, receipt);
+      if (answer.ok) onDone(answer.body);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
+  return { failure, busy, record };
+}
+
 /** What arrived of one transfer, and a word on it, before it is recorded. */
 function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   const item = skuOf(stock, transfer.consumable_code);
@@ -57,21 +71,13 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   const [typed, setArrived] = useState(String(transfer.quantity / each));
   const [units, setUnits] = useState<readonly string[]>([]);
   const [note, setNote] = useState("");
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const { failure, busy, record } = useReceipt(transfer, onDone);
   const consumable = stock.consumables.find((each) => each.code === transfer.consumable_code);
   const arrived = units.length > 0 ? String(units.length) : typed;
   const figure = Number(arrived) * each;
   const over = figure > transfer.quantity;
   const ready = /^\d{1,6}$/.test(arrived.trim()) && !over;
   const refused = (box: string) => boxError(copy.errors, failure, box);
-  const [busy, once] = useOneAtATime();
-  const record = () =>
-    once(async () => {
-      setFailure(null);
-      const answer = await stockApi.receiveTransfer(transfer.id, receiptOf(figure, units, note.trim()));
-      if (answer.ok) onDone(answer.body);
-      else setFailure({ code: answer.code, fields: answer.fields });
-    });
   return (
     <>
       <Fieldset className={form.group} legend={copy.receive} legendLook="hidden" disabled={busy}>
@@ -119,7 +125,7 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
           size="small"
           busy={busy}
           disabled={!ready}
-          onClick={() => void record()}
+          onClick={() => void record(receiptOf(figure, units, note.trim()))}
         >
           {copy.confirm}
         </Button>
