@@ -1,12 +1,13 @@
 // A visit ops booked that waits on the payment link they sent, on the client's Home (apps/app/src/home/
 // HeldBookingCard.tsx): the visit, until when it is held, and the link to pay it, so it can be paid whether or not the
-// text reached them; and nothing where it cannot be read.
+// text reached them; and, where it cannot be read, Try again in its place while a first fit is held.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetKept } from "@maneman/ui/useLoad";
 import { HeldBookingCard } from "../../apps/app/src/home/HeldBookingCard.tsx";
-import { home } from "../../apps/app/src/content.ts";
+import { errors, home } from "../../apps/app/src/content.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
@@ -15,13 +16,13 @@ const copy = home.heldBooking;
 let page: HTMLDivElement;
 let root: Root;
 
-async function show(answer: Response) {
+async function show(answer: Response, fitHeld = false) {
   vi.stubGlobal(
     "fetch",
     contractChecked("client", () => Promise.resolve(answer)),
   );
   act(() => {
-    root.render(createElement(HeldBookingCard));
+    root.render(createElement(HeldBookingCard, { fitHeld, offline: false }));
   });
   await answered();
 }
@@ -37,6 +38,7 @@ afterEach(() => {
     root.unmount();
   });
   page.remove();
+  forgetKept();
   vi.unstubAllGlobals();
 });
 
@@ -82,7 +84,31 @@ describe("a booking held on its link, on Home", () => {
     expect(page.textContent).toContain(copy.line("service visit", "Tue 24 Nov at 12 pm", "Sat 21 Nov at 7 pm"));
   });
 
-  it("shows nothing where its bookings cannot be read", async () => {
+  it("offers Try again where the held first fit cannot be read, and shows it once it is", async () => {
+    const answers = [
+      Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }),
+      Response.json({ held: [] }),
+    ];
+    vi.stubGlobal(
+      "fetch",
+      contractChecked("client", () => Promise.resolve(answers.shift() ?? Response.error())),
+    );
+    act(() => {
+      root.render(createElement(HeldBookingCard, { fitHeld: true, offline: false }));
+    });
+    expect(page.textContent).toBe("");
+    await answered();
+    const again = page.querySelector("button");
+    expect([page.querySelector("p")?.textContent, again?.textContent]).toEqual([copy.failed, errors.retry]);
+    act(() => {
+      again?.click();
+    });
+    expect([again?.textContent, again?.disabled]).toEqual([copy.retrying, true]);
+    await answered();
+    expect(page.textContent).toBe("");
+  });
+
+  it("shows nothing where its bookings cannot be read and no first fit is held", async () => {
     await show(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
     expect(page.textContent).toBe("");
   });

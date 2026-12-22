@@ -198,6 +198,24 @@ function heldFirstFit() {
   return { held, line: line("first fit", `${shortDate(day)} at 10 am`, thatDay("7 am")), pay: pay("Rs. 35,400") };
 }
 
+test("a held first fit that does not load says so on Home, with Try again in its place", async ({ page }) => {
+  const { held, line: said } = heldFirstFit();
+  let reads = false;
+  await page.route("**/api/me/held-bookings", (route) =>
+    reads
+      ? route.fulfill({ json: { held: [held] } })
+      : route.fulfill({ status: 503, json: { error: { code: "unavailable", request_id: "r-1" } } }),
+  );
+  await nothingBooked(page, (me) => ({ ...consulted(me), first_fit_held: true }));
+  await expect(page.getByText(appCopy.home.heldBooking.failed)).toBeVisible();
+  await expect(firstFitButton(page)).toHaveCount(0);
+  expect(await axeViolations(page)).toEqual([]);
+  reads = true;
+  await page.getByRole("button", { name: appCopy.errors.retry }).click();
+  await expect(page.getByText(said)).toBeVisible();
+  await expect(page.getByText(appCopy.home.heldBooking.failed)).toHaveCount(0);
+});
+
 test("a first fit held is the one next step on Home and Visits, never offered again beside it", async ({ page }) => {
   const { held, line: said, pay } = heldFirstFit();
   await page.route("**/api/me/held-bookings", (route) => route.fulfill({ json: { held: [held] } }));
