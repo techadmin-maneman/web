@@ -11,7 +11,7 @@ import { undiscounted } from "../../policy/discount-codes.ts";
 import { paidOutsideRazorpay, referenceOutside } from "../../policy/upi.ts";
 import { customOrderGst } from "./custom-order-gst.ts";
 import { customOrderInvoice } from "./custom-order-invoice.ts";
-import { madeAgainSql } from "./payment-refunds.ts";
+import { STILL_TO_SEND } from "./payment-refunds.ts";
 
 export const CREDIT_EVENTS = ["added", "used", "lost", "returned", "expired", "withdrawn", "corrected"] as const;
 type CreditEvent = (typeof CREDIT_EVENTS)[number];
@@ -88,7 +88,7 @@ const PAYMENT_QUERY = `SELECT p.id, p.reference, p.created_at, p.amount, p.amoun
   WHERE p.person_id = ?1 AND p.status != 'failed'`;
 
 const REFUND_QUERY = `SELECT r.id, r.payment_id, r.created_at, r.amount, r.status, r.speed, p.method, p.gst_percent,
-    r.status = 'failed' AND ${madeAgainSql("r")} AS made_again,
+    r.status = 'failed' AND ${STILL_TO_SEND} <= 0 AS made_again,
     p.kind, p.razorpay_payment_id, a.id AS appointment_id, a.window_start, a.type, ${HELD_COLUMNS}
   FROM refunds r JOIN payments p ON p.id = r.payment_id ${VISIT_JOIN}
   WHERE p.person_id = ?1`;
@@ -235,14 +235,15 @@ const refundOf = (row: RefundRow, orderGst: OrderGst) => ({
 });
 
 /**
- * A payment's refunds still on their way, or delayed and not made again since, oldest first: its own state stays Paid
- * until they are back.
+ * A payment's refunds still on their way, or delayed, for what is still to send of them, oldest first: its own state
+ * stays Paid until they are back.
  */
 async function openRefundsOf(db: D1Database, paymentId: string) {
   const { results } = await db
     .prepare(
-      `SELECT r.id, r.created_at, r.amount, r.status, r.speed FROM refunds r
-       WHERE r.payment_id = ?1 AND (r.status = 'created' OR (r.status = 'failed' AND NOT ${madeAgainSql("r")}))
+      `SELECT r.id, r.created_at, IIF(r.status = 'failed', ${STILL_TO_SEND}, r.amount) AS amount, r.status, r.speed
+       FROM refunds r JOIN payments p ON p.id = r.payment_id
+       WHERE r.payment_id = ?1 AND (r.status = 'created' OR (r.status = 'failed' AND ${STILL_TO_SEND} > 0))
        ORDER BY r.created_at, r.id`,
     )
     .bind(paymentId)

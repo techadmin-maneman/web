@@ -42,8 +42,13 @@ export const MONEY_ALERT_WORDS = {
         `Booking ${a.booking}.`
       : `Look at payment ${a.payment} in Razorpay's dashboard first: Razorpay did not say whether it refunded its ` +
         `${rupees(a.amount)}. Refund it there only if no refund of it shows. Booking ${a.booking}.`,
-  refund_failed: (a: { readonly refund: string; readonly payment: string; readonly amount: number }) =>
-    `Refund payment ${a.payment} again from Razorpay's dashboard: Razorpay failed refund ${a.refund} of ` +
+  refund_failed: (a: {
+    readonly refund: string;
+    readonly payment: string;
+    readonly amount: number;
+    readonly stillToSend: number;
+  }) =>
+    `Refund ${rupees(a.stillToSend)} of payment ${a.payment} again from Razorpay's dashboard: Razorpay failed refund ${a.refund} of ` +
     `${rupees(a.amount)}. The client's app says it is being redone.`,
   second_capture: (a: {
     readonly order: string;

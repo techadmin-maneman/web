@@ -207,7 +207,9 @@ describe("GET /api/payments", () => {
     await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
     await refund(REFUND, PAY_OLD, "failed", "2026-09-10T06:00:00.000Z", "2026-09-12T06:00:00.000Z");
     await refund("55555555-5555-4555-8555-555555555556", PAY_OLD, "processed", "2026-09-11T06:00:00.000Z");
-    await env.DB.prepare("UPDATE payments SET status = 'refunded' WHERE id = ?1").bind(PAY_OLD).run();
+    await env.DB.prepare("UPDATE payments SET status = 'refunded', refunded_amount = amount WHERE id = ?1")
+      .bind(PAY_OLD)
+      .run();
     expect(await (await get(`/api/payments/${PAY_OLD}`)).json()).toMatchObject({ open_refunds: [] });
   });
 
@@ -237,10 +239,23 @@ describe("GET /api/payments", () => {
     const own = async () => (await get(`/api/payments/${REFUND}`)).json();
     expect(await own()).toMatchObject({ made_again: false });
     expect(await (await get(`/api/payments/${PAY_OLD}`)).json()).toMatchObject({
-      open_refunds: [{ id: REFUND, status: "failed" }],
+      open_refunds: [{ id: REFUND, status: "failed", amount: 1 }],
     });
     await refund(second, PAY_OLD, "created", "2026-09-10T07:00:00.000Z", undefined, 1);
     expect(await own()).toMatchObject({ made_again: true });
+  });
+
+  it("never says more is delayed than is left of the payment", async () => {
+    await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
+    const part = "55555555-5555-4555-8555-555555555556";
+    await refund(REFUND, PAY_OLD, "failed", "2026-09-10T06:00:00.000Z", "2026-09-12T06:00:00.000Z", 3000000);
+    await refund(part, PAY_OLD, "created", "2026-09-11T06:00:00.000Z", undefined, 1800000);
+    expect(await (await get(`/api/payments/${PAY_OLD}`)).json()).toMatchObject({
+      open_refunds: [
+        { id: REFUND, status: "failed", amount: 1200000 },
+        { id: part, status: "created", amount: 1800000 },
+      ],
+    });
   });
 
   it("does not show another client's payment or refund", async () => {
