@@ -29,6 +29,7 @@ import form from "@maneman/ui/forms.module.css";
 import { quality as copy } from "../content/quality.ts";
 import { useAccess } from "../lib/access.ts";
 import { useSaid } from "../lib/said.ts";
+import { useViewAsked } from "../lib/view-asked.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { ExpiryRiskPanel, type Risk } from "./ExpiryRisk.tsx";
 import { allFitted, FailuresPanel, type Rates } from "./Failures.tsx";
@@ -256,9 +257,12 @@ function RecallsPanel(props: {
 
 type SetQuality = (change: (now: Quality) => Quality) => void;
 
+const VIEWS_WITHOUT_RISK: readonly View[] = ["failures", "recalls"];
+const VIEWS: readonly View[] = ["risk", ...VIEWS_WITHOUT_RISK];
+
 function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly onQuality: SetQuality }) {
   const { risk, rates, recalls } = reads;
-  const [view, setView] = useState<View>(risk.may ? "risk" : "failures");
+  const [view, setView] = useViewAsked<View>(risk.may ? VIEWS : VIEWS_WITHOUT_RISK, risk.may ? "risk" : "failures");
   const { open, setOpen, panelId, opener } = useRowPanel();
   const [said, say] = useSaid();
   const access = useAccess();

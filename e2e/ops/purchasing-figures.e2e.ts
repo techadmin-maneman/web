@@ -136,11 +136,57 @@ test("keeps the orders to their panel as the window narrows, each value that giv
   }
 });
 
-test("has no figures and no switch while there is nothing yet", async ({ page }) => {
-  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [] }) });
+test("keeps its figures and its switch, at nought, while there is nothing yet", async ({ page }) => {
+  await open(page, {
+    "GET /api/purchase-orders": json({ ...BOOK, orders: [] }),
+    "GET /api/supplier-claims": json({ claims: [], returns: [], more: false }),
+  });
   await expect(page.getByRole("main").getByText(copy.none, { exact: true })).toBeVisible();
-  await expect(figure(page, copy.figures.late)).toHaveCount(0);
+  await expect(figure(page, copy.figures.to_approve)).toHaveText(`${copy.figures.to_approve}0`);
+  await expect(figure(page, copy.figures.claims)).toHaveText(`${copy.figures.claims}0`);
+  await expect(page.getByRole("radiogroup", { name: copy.show })).toBeVisible();
+});
+
+test("draws nothing until the claims have answered too, so no count moves the switch", async ({ page }) => {
+  let answered = () => {};
+  const held = new Promise<void>((resolve) => {
+    answered = resolve;
+  });
+  const orders = page.waitForResponse("**/api/purchase-orders");
+  await open(page, {
+    "GET /api/purchase-orders": json(WAITING),
+    "GET /api/supplier-claims": async (route) => {
+      await held;
+      await json({ claims: [], returns: [], more: false })(route);
+    },
+  });
+  await (await orders).finished();
+  // Two frames on, orders drawn as they came would be on the page.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
+  await expect(page.getByRole("main").getByText(states.loading)).toBeAttached();
+  expect(await listed(page).count()).toBe(0);
   await expect(page.getByRole("radiogroup", { name: copy.show })).toHaveCount(0);
+  answered();
+  await expect(listed(page)).toHaveCount(4);
+  await expect(page.getByRole("radiogroup", { name: copy.show })).toBeVisible();
+});
+
+test("says that the orders could not be read, and reads them again", async ({ page }) => {
+  let tries = 0;
+  await open(page, {
+    "GET /api/purchase-orders": (route) => {
+      tries += 1;
+      return (tries === 1 ? fails(503, "unavailable") : json(WAITING))(route);
+    },
+  });
+  await expect(page.getByText(states.failed)).toBeVisible();
+  await page.getByRole("button", { name: states.retry }).click();
+  await expect(listed(page)).toHaveCount(4);
 });
 
 test("counts only what a login may act on, and asks for no claims it may not read", async ({ page }) => {

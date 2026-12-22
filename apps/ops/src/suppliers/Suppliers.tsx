@@ -221,10 +221,10 @@ function metaOf(row: Supplier, reads: Reads): string {
   const unpriced = unpricedIn(row);
   const orders = reads.open?.get(row.id);
   const percent = reads.scores?.get(row.id)?.on_time_in_full_percent ?? null;
-  const items = copy.itemsMeta(row.items.length);
+  const items = row.items.length === 0 ? null : copy.itemsMeta(row.items.length);
   return dotted(
     whereOf(row),
-    unpriced === 0 ? items : `${items}, ${copy.noPrice(unpriced)}`,
+    items === null || unpriced === 0 ? items : `${items}, ${copy.noPrice(unpriced)}`,
     orders === undefined
       ? null
       : `${copy.openMeta(orders.open)}${orders.late === 0 ? "" : `, ${copy.late(orders.late)}`}`,

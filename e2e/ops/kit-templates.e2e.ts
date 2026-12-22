@@ -26,6 +26,12 @@ const row = (page: Page, name: string) =>
 /** The row's own button, which opens it to what is in a kit. */
 const opener = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
+test("says nothing of kits to issue where there is no template to issue", async ({ page }) => {
+  await open(page, { "GET /api/kit-templates": json({ ...KITS, templates: [] }) });
+  await expect(page.getByText(copy.none, { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.toIssue(2))).toHaveCount(0);
+});
+
 /** A template with an item the warehouse holds plenty of for all who wait. */
 const PLENTY = {
   ...KITS,

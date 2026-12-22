@@ -82,10 +82,10 @@ export const quality = {
   noRisk: "Everything held will be used before it expires.",
   riskColumns: ["Place", "Item", "Lot", "Expires", "Left over", "Value", "What to do"] as const,
   suggestions: {
-    write_off: "Write off",
-    use_first: "Use first",
+    write_off: "Write\u00a0off",
+    use_first: "Use\u00a0first",
     /** A move with nowhere named to take it. */
-    move: "Move elsewhere",
+    move: "Move\u00a0elsewhere",
   },
   /** "Move to Imran Qureshi" */
   moveTo: (place: string) => keptWhole(`Move to ${place}`),

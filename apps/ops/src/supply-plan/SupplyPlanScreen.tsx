@@ -24,6 +24,7 @@ import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
+import { useViewAsked } from "../lib/view-asked.ts";
 import { Decided } from "./Decided.tsx";
 import { EventsPanel, type Calendar } from "./DemandEvents.tsx";
 import { ForecastPanel } from "./Forecast.tsx";
@@ -139,6 +140,8 @@ function CalendarView(props: {
   return <EventsPanel calendar={loaded.value} onCalendar={props.onCalendar} />;
 }
 
+const VIEWS: readonly View[] = ["plan", "forecast", "events"];
+
 function SupplyPlanLoaded(props: {
   readonly plan: PageRead<Plan>;
   readonly calendar: PageRead<Calendar>;
@@ -146,7 +149,7 @@ function SupplyPlanLoaded(props: {
   readonly setCalendar: (calendar: Calendar) => void;
 }) {
   const { loaded, retry } = props.plan;
-  const [view, setView] = useState<View>("plan");
+  const [view, setView] = useViewAsked<View>(VIEWS, "plan");
   const [said, say] = useSaid();
   const plan = valueOfLoad(loaded);
   const events = valueOfLoad(props.calendar.loaded)?.events.length;

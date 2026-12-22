@@ -6,7 +6,7 @@
 import type { Page, Route } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, changedBy, json, type Answers, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
 import { dotted } from "../../packages/web-kit/kept-whole.ts";
@@ -300,6 +300,21 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
   await expect(events).toContainText("Diwali");
   await expect(events).toContainText("Wedding season, early");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("stays on the events where one to take off has gone already", async ({ page }) => {
+  await open(page, {
+    "GET /api/demand-events": json(CALENDAR),
+    "POST /api/demand-events/{id}/remove": fails(404, "not_found"),
+  });
+  await turnTo(page, copy.eventsView);
+  const events = page.getByRole("region", { name: copy.events.title });
+  const [first] = CALENDAR.events;
+  const read = page.waitForResponse("**/api/demand-events");
+  await events.getByRole("button", { name: copy.events.remove(first?.name ?? "") }).click();
+  await read;
+  await expect(events).toBeVisible();
+  await expect(page).toHaveURL(/\/supply-plan\?show=events$/);
 });
 
 test("takes an event off, the keyboard on the events left", async ({ page }) => {

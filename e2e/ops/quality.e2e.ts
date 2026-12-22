@@ -54,6 +54,7 @@ const RAISED = { ...BOOK, recalls: [RECALL] } satisfies OpsReply<"/api/recalls">
 const GROUP = { name: "Essential 8x10", fitted: 8, failed: 1, rate_percent: 12.5 };
 const RATES = {
   since: "2025-09-21",
+  fewest_fitted: 10,
   by_code: [GROUP],
   by_lot: [{ ...GROUP, name: "Essential 8x10 · BAD-0921" }],
   by_supplier: [],
@@ -224,6 +225,24 @@ test("says why a recall could not be closed beneath its button, and once it is, 
   await expect(opened.getByRole("button", { name: copy.close })).toHaveCount(0);
   await opened.getByRole("button", { name: CLOSE }).click();
   await expect(page.getByRole("region", { name: copy.recalls }).getByRole("table")).toContainText(copy.closed);
+});
+
+test("stays on the recalls where the one to close was closed already", async ({ page }) => {
+  await answer(page, {
+    "GET /api/recalls": json({ ...BOOK, recalls: [RECALL] }),
+    "GET /api/recalls/{id}": json(DETAIL),
+    "POST /api/recalls/{id}/close": fails(404, "not_found"),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  await page.goto("/quality");
+  await show(page, copy.recalls);
+  await page.getByRole("button", { name: copy.view(copy.number(1)) }).click();
+  const read = page.waitForResponse("**/api/recalls");
+  await page.getByRole("dialog", { name: TITLE }).getByRole("button", { name: copy.close }).click();
+  await read;
+  await expect(page.getByRole("region", { name: copy.recalls })).toBeVisible();
+  await expect(page).toHaveURL(/\/quality\?show=recalls$/);
 });
 
 /** What Imran holds of the solvent, one lot of it due to outlast its use. */

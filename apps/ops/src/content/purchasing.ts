@@ -98,7 +98,7 @@ export const purchasing = {
     /** "Rs. 27,800 + Rs. 5,004 GST. Total Rs. 32,804", or the total alone where no GST is charged. */
     total: (before: string, gst: string | null, total: string) =>
       keptWhole(gst === null ? `Total ${total}` : `${before} + ${gst} GST. Total ${total}`),
-    expected: (date: string) => keptWhole(`Expected ${date}`),
+    expected: (date: string) => keptWhole(`Expected\u00a0${date}`),
     approve: "Approve",
     secondApprove: "Give second approval",
     send: "Mark sent",

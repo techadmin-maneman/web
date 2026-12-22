@@ -8,7 +8,7 @@ import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
 import { unread, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useRowPanel } from "@maneman/ui/useRowPanel";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
@@ -104,9 +104,12 @@ export function PurchasingScreen() {
   const current = loaded.state === "loaded" ? loaded.value : null;
   const mayReadClaims = access.mayCall("GET /api/supplier-claims");
   const [claims, retryClaims, setClaims] = useLoad<SupplierClaims>(mayReadClaims ? loadClaims : unread);
-  const nothingYet = current?.orders.length === 0 && claims.state !== "failed" && listedIn(claims) === 0;
+  // Drawn once both have answered, so no count moves the switch; kept from then on.
+  const [drawn, setDrawn] = useState(false);
+  const settled = !mayReadClaims || claims.state !== "loading";
+  if (!drawn && current !== null && settled) setDrawn(true);
   const { show, nth, turnTo } = useShowAsked();
-  const view: View = show === "claims" && mayReadClaims && !nothingYet ? "claims" : "orders";
+  const view: View = show === "claims" && mayReadClaims ? "claims" : "orders";
   const turn = (next: View) => {
     if (next !== view) turnTo(next === "claims" ? "claims" : null);
   };
@@ -115,16 +118,16 @@ export function PurchasingScreen() {
     say(words);
   };
   const opened = current?.orders.find((each) => each.id === open) ?? null;
-  useOrderAsked(current !== null, setOpen);
+  useOrderAsked(drawn && current !== null, setOpen);
   return (
     <>
-      {loaded.state === "loading" && <PanelLoading />}
+      {(loaded.state === "loading" || (current !== null && !drawn)) && <PanelLoading />}
       {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
-      {current !== null && (
+      {current !== null && drawn && (
         <div className={form.screen}>
           {access.mayCall("POST /api/purchase-orders/letterhead") && <Letterhead orders={current} onSaved={changed} />}
-          {!nothingYet && <OrderFigures orders={current.orders} claims={mayReadClaims ? claims : null} />}
-          {mayReadClaims && !nothingYet && (
+          <OrderFigures orders={current.orders} claims={mayReadClaims ? claims : null} />
+          {mayReadClaims && (
             <Views orders={current.orders.length} claims={listedIn(claims)} view={view} onView={turn} />
           )}
           {view === "orders" && (

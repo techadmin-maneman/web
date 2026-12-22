@@ -139,7 +139,9 @@ export function KitTemplatesScreen() {
   const access = useAccess();
   const waiting = kits?.joiners.length ?? 0;
   const { heading, onDeleted, onIssued } = useTitleAfter(waiting);
-  useHeaderSub(waiting === 0 ? undefined : words.toIssue(waiting));
+  // Said only where there is a template to issue.
+  const issuable = waiting > 0 && kits?.templates.length !== 0;
+  useHeaderSub(issuable ? words.toIssue(waiting) : undefined);
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (kits === null) return <PanelLoading />;
   const mayAdd = access.mayCall("POST /api/kit-templates");
