@@ -288,9 +288,17 @@ describe("the tables that only grew", () => {
         `INSERT INTO audit_log (id, at, surface, actor_kind, actor, action) VALUES
            (900001, ?1, 'ops', 'system', 'test', 'test.old'), (900002, ?2, 'ops', 'system', 'test', 'test.new')`,
       ).bind(OLD, LAST_MONTH),
+      // Tasks of theirs that left the board: a stranger's chat, one since taken off a client, and a client's own.
+      env.DB.prepare(
+        `INSERT INTO task_exits (id, task_group, subject_id, episode, person_id, subject, facts, how, closed_at) VALUES
+           ('gone', 'unanswered_chat', 'gone', '', NULL, '+919811100001', '{"mobile":"+919811100001"}', 'lapsed', ?1),
+           ('taken', 'lead_chat', 'gone', '', '1', 'Asha Verma', '{"instagram":"a.stranger"}', 'chat_replied', ?1),
+           ('client', 'lead_chat', 'client', '', '1', 'Asha Verma', '{"instagram":null}', 'chat_replied', ?1)`,
+      ).bind(OLD),
     ]);
 
-    expect(await dropExpired(env.DB, NOW)).toBe(7);
+    expect(await dropExpired(env.DB, NOW)).toBe(9);
+    expect(await ids("SELECT id FROM task_exits WHERE subject IS NOT NULL OR facts IS NOT NULL")).toEqual(["client"]);
     // A stranger's photograph is left with no message, for the hourly job to delete with its file (ADR 0410).
     expect(await ids("SELECT id FROM chat_photos WHERE message_id IS NULL")).toEqual(["ph1"]);
     expect(await ids("SELECT id FROM alerts ORDER BY id")).toEqual(["kept", "open"]);
