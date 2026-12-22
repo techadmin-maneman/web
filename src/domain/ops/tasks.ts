@@ -278,11 +278,9 @@ function statementOf(
   const kept = `${taskWithinReach(queue.group, "t.id", reach)} AND (${person} IS NULL OR t.person_id = ${person})`;
   const reached = scope.reach?.(queue.group) ?? EVERYWHERE;
   const bound = [...binds, reachBinding(reached), scope.person ?? null];
-  if (scope.clients === undefined || !isCustomOrderTask(queue.group)) {
-    return db.prepare(read(queue.sql, kept)).bind(...bound);
-  }
-  const arms = clientsWithin(queue.sql, `?${String(bound.length + 1)}`);
-  return db.prepare(read(arms, kept)).bind(...bound, reachBinding(scope.clients));
+  const clients = isCustomOrderTask(queue.group) ? scope.clients : undefined;
+  const arms = clients === undefined ? queue.sql : clientsWithin(queue.sql, `?${String(bound.length + 1)}`);
+  return db.prepare(read(arms, kept)).bind(...bound, ...(clients === undefined ? [] : [reachBinding(clients)]));
 }
 
 /**

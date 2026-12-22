@@ -137,8 +137,8 @@ export const TASK_GROUPS = [
 export type TaskGroup = (typeof TASK_GROUPS)[number];
 
 /**
- * The groups about a paid custom order, which go by its number: their client is named, and linked, only to a reader who
- * may see that client (docs/decisions/0174-custom-orders.md).
+ * The groups about a paid custom order: their client is named, and linked, only to a reader who may see that client; for
+ * any other they go by the order's number.
  */
 export const CUSTOM_ORDER_GROUPS = ["custom_order_to_send", "custom_piece_to_fit"] as const satisfies TaskGroup[];
 
