@@ -9,6 +9,7 @@ import { fails, json, type OpsReply } from "./fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { BOOK, newOrder, open, ORDER } from "./purchasing-fixtures.ts";
+import { expectTableFits } from "./table-fits.ts";
 
 /** Four orders: one to approve, one to send, one on its way past its day and one before it. */
 const WAITING = (() => {
@@ -106,6 +107,33 @@ test("shows the orders, the one just drafted open, where it was drafted over the
   await expect(page.getByRole("region", { name: `${copy.number(4)} · Kesh Supplies` })).toBeVisible();
   await expect(page).toHaveURL(/\/purchasing$/);
   await expect(listed(page)).toHaveCount(4);
+});
+
+test("keeps the orders to their panel as the window narrows, each value that gives way said beneath another", async ({
+  page,
+}) => {
+  const custom_order = {
+    id: "co-1",
+    number: 42,
+    person_id: "22000000-0000-4000-8000-000000000001",
+    person_name: "Neha Kapoor",
+  };
+  const suppliers = BOOK.suppliers.map((supplier) => ({ ...supplier, name: "Hairline Supplies" }));
+  const orders = WAITING.orders.map((order, at) =>
+    at === 0 ? { ...order, custom_order, currency: "USD", total: 12_250_000 } : order,
+  );
+  await open(page, { "GET /api/purchase-orders": json({ ...WAITING, suppliers, orders }) });
+  const table = page.getByRole("region", { name: copy.orders, exact: true }).getByRole("table");
+  await expectTableFits(page, table, { to: 700 });
+  await page.setViewportSize({ width: 700, height: 900 });
+  const row = table.getByRole("row").filter({ hasText: copy.number(2) });
+  for (const words of [
+    "Hairline Supplies",
+    copy.itemsIn(0, 1),
+    `${copy.late} · ${copy.order.expected("6 Jan 2020")}`,
+  ]) {
+    await expect(row.getByText(words).filter({ visible: true })).toHaveCount(1);
+  }
 });
 
 test("has no figures and no switch while there is nothing yet", async ({ page }) => {

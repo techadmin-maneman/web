@@ -74,9 +74,12 @@ function namedIn(orders: Orders, ofOneSupplier: boolean): readonly Named[] {
   }));
 }
 
-/** As the table narrows, the place stands beneath the order's number, then its supplier too. */
+/** As the table narrows, the supplier and place stand beneath the order's number, then how much has come beneath its
+ * status, then the day it is expected beneath its number too. */
+const SUPPLIER = "early";
 const PLACE = "early";
-const SUPPLIER = "first";
+const RECEIVED = "second";
+const EXPECTED = "third";
 
 const columnsFor = (ofOneSupplier: boolean): readonly Column<Named>[] => {
   const names = copy.columns;
@@ -106,12 +109,18 @@ const columnsFor = (ofOneSupplier: boolean): readonly Column<Named>[] => {
       choice: ({ order }) => copy.states[order.state],
       width: "state",
     },
-    { label: names.received, sort: ({ order }) => (wasSent(order) ? shareIn(order) : -1), width: "amount" },
+    {
+      label: names.received,
+      sort: ({ order }) => (wasSent(order) ? shareIn(order) : -1),
+      width: "amount",
+      givesWay: RECEIVED,
+    },
     {
       label: names.expected,
       sort: ({ order }) => order.expected_on ?? "",
       choice: ({ order }) => (isLate(order) ? copy.late : copy.notLate),
       width: "amount",
+      givesWay: EXPECTED,
     },
     {
       label: names.total,
@@ -173,6 +182,13 @@ const StateBadge = ({ order }: { readonly order: Order }) => (
   <Badge tone={STATE_TONES[order.state]}>{copy.states[order.state]}</Badge>
 );
 
+/** The day an order is expected, in words, and whether that day has passed. */
+const expectedOf = (order: Order): string =>
+  dotted(
+    isLate(order) ? copy.late : null,
+    order.expected_on === null ? null : copy.order.expected(plainDate(order.expected_on)),
+  );
+
 const orderPath = (order: Order): string => rowPath("/purchasing", "order", order.id);
 
 function OrderRow({ row, opener }: { readonly row: Named; readonly opener: RowOpener | null }) {
@@ -193,16 +209,18 @@ function OrderRow({ row, opener }: { readonly row: Named; readonly opener: RowOp
         <CellDetail>{draftedOn(order)}</CellDetail>
         {supplier !== null && <CellDetail once={SUPPLIER}>{supplier}</CellDetail>}
         <CellDetail once={PLACE}>{place}</CellDetail>
+        {order.expected_on !== null && <CellDetail once={EXPECTED}>{expectedOf(order)}</CellDetail>}
       </RowHead>
       {supplier !== null && <td className={classes(givesWay(SUPPLIER), styles.oneLine)}>{supplier}</td>}
       <td className={classes(givesWay(PLACE), styles.oneLine)}>{place}</td>
       <td>
         <StateBadge order={order} />
+        {wasSent(order) && <CellDetail once={RECEIVED}>{itemsIn(order)}</CellDetail>}
       </td>
-      <td>
+      <td className={givesWay(RECEIVED)}>
         <Received order={order} />
       </td>
-      <td>
+      <td className={givesWay(EXPECTED)}>
         <Expected order={order} />
       </td>
       <td className={FIGURE}>{inCurrency(order.total, order.currency)}</td>
@@ -217,8 +235,7 @@ const metaOf = ({ order, supplier, place }: Named): string =>
     place,
     customOf(order),
     order.state === "part_received" ? itemsIn(order) : null,
-    isLate(order) ? copy.late : null,
-    order.expected_on !== null && isOpen(order) ? copy.order.expected(plainDate(order.expected_on)) : null,
+    isOpen(order) ? expectedOf(order) : null,
     inCurrency(order.total, order.currency),
   );
 
