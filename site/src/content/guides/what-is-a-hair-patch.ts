@@ -83,7 +83,7 @@ export const whatIsAHairPatch: Guide = {
     {
       heading: "Living with it",
       paragraphs: [
-        "Keep it dry for the first 48\u00a0hours, while the bond sets. After that, wash it gently with the products they recommend, and pat it dry rather than rubbing it.",
+        "Keep it dry for the first 48\u00a0hours, while the bond sets. After that, wash it gently with the products your technician recommends, and pat it dry rather than rubbing it.",
         "Brush from the ends towards the roots with a wide-tooth comb or a paddle brush. Keep a hair dryer on cool, and oils away from the hairline.",
         "Sleep with it dry, on a smooth pillowcase. If an edge lifts, don’t glue it yourself: message us, and your technician will put it right.",
       ],
