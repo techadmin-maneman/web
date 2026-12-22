@@ -71,7 +71,7 @@ export async function takeOut(
   statementsOf: (taken: Taken, leaving: Leaving) => D1PreparedStatement[],
 ): Promise<{ readonly ok: true } | Refusal<"invalid_request">> {
   for (let tries = 0; tries < LEAVING_TRIES; tries += 1) {
-    const taken = await takenFrom(db, { ...out, named: out.units ?? null });
+    const taken = await takenFrom(db, { ...out, named: out.units ?? null, byOps: true });
     if (taken === null) return refusal("invalid_request", ["units"]);
     const short = lotShort(out, taken.takes);
     if (short !== null) return refusal("invalid_request", [short]);
