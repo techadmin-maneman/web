@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, TINY_JPEG } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, jpeg, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
 import { expectDaysNarrow } from "./period.ts";
@@ -151,6 +152,15 @@ test("opens the claim a link names in its drawer, and leaves the keyboard on its
   const row = page.getByRole("button", { name: copy.claims.open("CL-0001") });
   await expect(row).toBeFocused();
   await expect(row).toBeInViewport();
+});
+
+test("shows someone who may only look what a drafted claim says, with nothing to fill in", async ({ page }) => {
+  await open(page, { "GET /api/whoami": allBut((call) => call.startsWith("POST /api/supplier-claims")) });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await expect(drawer).toContainText(copy.claims.reasons.damaged);
+  await expect(drawer.locator("input, select, textarea")).toHaveCount(0);
+  await expect(drawer.getByRole("button")).toHaveCount(1);
 });
 
 test("holds a claim's drawer while it sends, says a refusal in it, and sends again", async ({ page }) => {

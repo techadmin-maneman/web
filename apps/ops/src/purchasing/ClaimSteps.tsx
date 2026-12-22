@@ -255,7 +255,10 @@ function Sent({ claim, onDone, onClose }: StepProps) {
 
 export function ClaimSteps(props: StepProps) {
   const access = useAccess();
-  if (props.claim.state === "drafted") return <Drafted {...props} />;
+  // Sending and withdrawing ask the same of whoever does them: with neither, there is nothing to fill in.
+  if (props.claim.state === "drafted" && access.mayCall("POST /api/supplier-claims/{id}/withdraw")) {
+    return <Drafted {...props} />;
+  }
   if (props.claim.state === "sent" && access.mayCall("POST /api/supplier-claims/{id}/decide")) {
     return <Sent {...props} />;
   }

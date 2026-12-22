@@ -8,6 +8,7 @@ import { changedBy, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
 import { CLIPPER, open, posted, recording, ROOM, showView, withLot, withRoom, withTool } from "./stock-fixtures.ts";
 import { expectFingerLines } from "./finger-lines.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
+import { allBut } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { stockTransit } from "../../apps/ops/src/content/stock-transit.ts";
 import { stockLabels } from "../../apps/ops/src/content/stock-labels.ts";
@@ -134,6 +135,18 @@ test("prints a lot’s label for each of its boxes", async ({ page }) => {
   await expect
     .poll(printed)
     .toEqual(Array.from({ length: 3 }, () => "MM-LT-0000001-BTape stripsTS-0901 · Exp 31 Oct 2027"));
+});
+
+test("offers no lot labels to someone who may not print them", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json(withLot),
+    "GET /api/whoami": allBut((call) => call === "POST /api/stock/lots/{id}/label"),
+  });
+  await showView(page, stock.views.names.labels);
+  const labels = page.getByRole("region", { name: stockLabels.title });
+  await labels.getByLabel(stockLabels.item, { exact: true }).selectOption({ label: "Tape strips" });
+  await expect(labels.getByLabel(stockLabels.find)).toBeVisible();
+  await expect(labels.getByRole("button", { name: stockLabels.printLots })).toHaveCount(0);
 });
 
 test("prints each tool’s own label", async ({ page }) => {

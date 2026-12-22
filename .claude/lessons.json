@@ -3820,9 +3820,24 @@
     "tests"
    ],
    "check": "automated",
-   "text": "a #hash link that opens an item in a long list scrolls it into view and focuses it (role group, aria-label, tabIndex -1, useFocusOnMount); test at 390 that it is focused and in the viewport",
+   "text": "a #hash link that opens an item in a long list opens it in its drawer, and leaves the keyboard on its row as the drawer closes; test at 390 that the drawer is open and the row then has the focus",
    "source": "FAIL review round 1, PR 17",
    "added": "2026-12-21",
+   "ref": "e2e/ops/supplier-claims.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M377",
+   "class": "a form opened by someone who may only look",
+   "triggers": [
+    "ui",
+    "form",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "every drawer, form and button whose write asks more than its page's read (view opens the page, act sends): open it with whoami refusing that call (allBut in e2e/ops/fixtures/whoami.ts); the facts show, and no box, upload or button that would be refused does",
+   "source": "Self-review before round 4, PR 17",
+   "added": "2026-12-22",
    "ref": "e2e/ops/supplier-claims.e2e.ts",
    "automate": "test"
   }
