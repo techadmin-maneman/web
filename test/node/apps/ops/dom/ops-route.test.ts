@@ -25,11 +25,11 @@ import {
   stockPath,
   SETTINGS_PAGE_NAMES,
   SETTINGS_PAGES,
+  supplierPath,
   technicianPath,
   titleOf,
 } from "../../../../../apps/ops/src/route.ts";
 import { RULE_GROUPS } from "../../../../../apps/ops/src/settings/rule-groups.ts";
-import { supplierPath } from "../../../../../apps/ops/src/suppliers/supplier-path.ts";
 import { ROUTE_NEEDS } from "../../../../../src/policy/console-routes.ts";
 
 const CLIENT = "22000000-0000-4000-8000-000000000001";
