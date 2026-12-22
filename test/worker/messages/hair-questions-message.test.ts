@@ -13,7 +13,7 @@ import { isMessageStale, queueReminders } from "../../../src/domain/messages/vis
 import { askedInReminder, queueHairQuestions } from "../../../src/domain/visits/hair-questions.ts";
 import { hindiParams } from "../../../src/policy/hindi-messages.ts";
 import { aConsent, aHairProfile, aPerson, aTechnician, aVisit, markTemplate } from "../fixtures/index.ts";
-import { markDatabase, NOW } from "../helpers.ts";
+import { markDatabase, NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const VISIT = "22222222-2222-4222-8222-222222222221";

@@ -6,7 +6,7 @@ import { openSession } from "../../../src/domain/sign-in/sessions.ts";
 import { createLogger } from "../../../src/log.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
-import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, LOCAL_CONFIG, markDatabase, NOW } from "../basics.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 import {
   CARD,

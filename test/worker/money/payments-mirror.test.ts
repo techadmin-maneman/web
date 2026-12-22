@@ -7,7 +7,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { paymentStatusOf, recordPayment, recordRefund } from "../../../src/domain/money/payments.ts";
 import type { RazorpayPayment } from "../../../src/providers/payments/razorpay.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 const SALT = "test-salt-that-is-long-enough-000000";
 const ROHIT = "11111111-1111-4111-8111-111111111111";

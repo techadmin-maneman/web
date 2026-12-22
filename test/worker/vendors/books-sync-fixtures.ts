@@ -7,7 +7,7 @@ import { type BooksSyncSummary } from "../../../src/domain/books/books-sync.ts";
 import type { BooksSyncOptions } from "../../../src/domain/books/books-pass.ts";
 import { type BooksInvoice } from "../../../src/providers/books/index.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 export const PERSON = "11111111-1111-4111-8111-111111111111";
 

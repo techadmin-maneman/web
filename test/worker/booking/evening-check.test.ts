@@ -12,7 +12,7 @@ import { indiaInstant } from "../../../src/lib/india-time.ts";
 import { minuteOf, timeOf } from "../../../src/policy/day-plan.ts";
 import { atPace, DRIVE_ESTIMATE, driveMinutes } from "../../../src/policy/drive-estimate.ts";
 import type { Point, RoutesProvider } from "../../../src/providers/routes/index.ts";
-import { fakeDependencies, fakeQueue, LOCAL_CONFIG, LOCAL_SETTINGS, markDatabase, NOW } from "../helpers.ts";
+import { fakeDependencies, fakeQueue, LOCAL_CONFIG, LOCAL_SETTINGS, markDatabase, NOW } from "../basics.ts";
 import { createLogger } from "../../../src/log.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { createLogger } from "../../../src/log.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { clientWithEverything, databaseRefusesErasure, statusOf, VISIT } from "./erasure-fixtures.ts";
 
 beforeEach(async () => {

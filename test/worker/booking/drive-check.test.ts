@@ -9,7 +9,7 @@ import { atPace, DRIVE_ESTIMATE, driveMinutes } from "../../../src/policy/drive-
 import { BOOKING_RULES } from "../../../src/policy/start-times.ts";
 import type { RoutesProvider } from "../../../src/providers/routes/index.ts";
 import { env } from "cloudflare:workers";
-import { LOCAL_SETTINGS, markDatabase, NOW } from "../helpers.ts";
+import { LOCAL_SETTINGS, markDatabase, NOW } from "../basics.ts";
 
 const RULES: PlanRules = { booking: BOOKING_RULES, drive: DRIVE_ESTIMATE };
 

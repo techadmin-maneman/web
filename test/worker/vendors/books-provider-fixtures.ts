@@ -6,7 +6,7 @@ import { NO_GST } from "../../../src/config/gst.ts";
 import type { ZohoBooksSettings } from "../../../src/config/settings.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createBooksProvider, type NewBooksCustomer } from "../../../src/providers/books/index.ts";
-import { NOW, fakeFetch, json, type RecordedCall } from "../helpers.ts";
+import { NOW, fakeFetch, json, type RecordedCall } from "../basics.ts";
 import contactAdded from "../../fixtures/vendors/books/contact-added.json";
 
 export const SETTINGS: ZohoBooksSettings = {

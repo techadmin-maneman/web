@@ -6,7 +6,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { Connection } from "../../../src/providers/messaging/index.ts";
 import { checkWhatsAppBridge } from "../../../src/scheduled/whatsapp-bridge.ts";
-import { captureLogs, fakeDependencies } from "../helpers.ts";
+import { captureLogs, fakeDependencies } from "../basics.ts";
 
 function bridge(connection: Connection) {
   let asked = 0;

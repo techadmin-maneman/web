@@ -10,7 +10,7 @@ import type { CrmProvider } from "../../../src/providers/crm/index.ts";
 import { eraseInCrm, syncLead } from "../../../src/queues/crm-sync.ts";
 import { updateContact } from "../../../src/queues/crm-contact-update.ts";
 import { aPerson } from "../fixtures/index.ts";
-import { fakeDependencies, markDatabase, NOW, phaseOneLead } from "../helpers.ts";
+import { fakeDependencies, markDatabase, NOW, phaseOneLead } from "../basics.ts";
 import { log, recordingCrm } from "./crm-sync-fixtures.ts";
 
 beforeEach(async () => {

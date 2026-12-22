@@ -4,7 +4,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { Connection } from "../../../src/providers/messaging/index.ts";
 import { sweep } from "../../../src/scheduled/sweeper.ts";
-import { captureLogs, fakeDependencies, markDatabase } from "../helpers.ts";
+import { captureLogs, fakeDependencies, markDatabase } from "../basics.ts";
 import { insertJob, insertPerson } from "../tryon-fixtures.ts";
 import { minutesAgo, minutesAhead, sweepEnv, OPTIONS } from "./sweeper-fixtures.ts";
 

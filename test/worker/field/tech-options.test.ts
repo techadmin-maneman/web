@@ -4,7 +4,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 import { aPackage } from "../fixtures/index.ts";
 import { JOB, PERSON, working } from "../job-fixtures.ts";
 import { insertJob, insertPerson, syntheticPng } from "../tryon-fixtures.ts";

@@ -11,7 +11,7 @@ import { createLogger } from "../../../src/log.ts";
 import { createStubBooks, type StubBooks } from "../../../src/providers/books/stub.ts";
 import { addOnsSet, DYE, SCALP } from "../booking/add-on-fixtures.ts";
 import { aPayment, aPaymentLink, aPerson, aVisit } from "../fixtures/index.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const VISIT = "22222222-2222-4222-8222-222222222222";

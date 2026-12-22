@@ -3,7 +3,7 @@
 // used as a fixture (see the prompt's rules for the AILabTools harness).
 
 import { env } from "cloudflare:workers";
-import { NOW } from "./helpers.ts";
+import { NOW } from "./basics.ts";
 
 /** A PNG signature and IHDR chunk. The CRC is not checked by anything we test. */
 export function syntheticPng(width: number, height: number, marker = ""): Uint8Array {

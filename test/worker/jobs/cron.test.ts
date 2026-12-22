@@ -11,7 +11,7 @@ import type { StaticConfig } from "../../../src/guard.ts";
 import { createLogger } from "../../../src/log.ts";
 import { CRON_JOBS, type CronJob } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
-import { LOCAL_CONFIG, NOW, captureLogs, fakeDependencies } from "../helpers.ts";
+import { LOCAL_CONFIG, NOW, captureLogs, fakeDependencies } from "../basics.ts";
 import { MINUTE_MS, job, recorder } from "./cron-fixtures.ts";
 
 let logs: ReturnType<typeof captureLogs>;

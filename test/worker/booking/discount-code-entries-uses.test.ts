@@ -13,7 +13,7 @@ import { composeVisitMessage } from "../../../src/domain/messages/visit-message-
 import { listCodes } from "../../../src/domain/money/discount-codes.ts";
 import { type PaymentsProvider } from "../../../src/providers/payments/index.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
-import { captureLogs, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, markDatabase, NOW } from "../basics.ts";
 import { technician } from "../clients.ts";
 import { createLogger } from "../../../src/log.ts";
 import { PERSON, at, make, cookies, fittedClient, call, heldService, enter } from "./discount-code-entries-fixtures.ts";

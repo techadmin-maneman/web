@@ -9,7 +9,7 @@ import { openPhoto, type PhotoLock } from "../../../src/lib/form-photo.ts";
 import { inspectImage } from "../../../src/lib/image-bytes.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createFormPhotos } from "../../../src/providers/form-photos.ts";
-import { captureLogs } from "../helpers.ts";
+import { captureLogs } from "../basics.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 import { photoSent } from "./form-fixtures.ts";
 

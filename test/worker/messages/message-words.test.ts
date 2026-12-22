@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ButtonsMessage, MessagingProvider, SendResult } from "../../../src/providers/messaging/index.ts";
 import type { Sendable } from "../../../src/queues/messaging.ts";
 import { sendContent } from "../../../src/queues/send-content.ts";
-import { fakeDependencies } from "../helpers.ts";
+import { fakeDependencies } from "../basics.ts";
 
 const WENT: SendResult = { ok: true, providerMessageId: "wa-1" };
 const REFUSED: SendResult = { ok: false, transient: false, detail: "refused" };

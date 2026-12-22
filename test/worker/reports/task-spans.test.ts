@@ -10,7 +10,7 @@ import { createLogger } from "../../../src/log.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
 import { client } from "../clients.ts";
 import { aVisit } from "../fixtures/index.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 const task = (group: TaskGroup, id: string, person: string | null): Task => ({
   id,

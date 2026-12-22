@@ -11,7 +11,7 @@ import type { Settings } from "../../../src/config/settings.ts";
 import type { Dependencies } from "../../../src/dependencies.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createPaymentsProvider } from "../../../src/providers/payments/index.ts";
-import { markDatabase } from "../helpers.ts";
+import { markDatabase } from "../basics.ts";
 import { aHold, aPackage, aVisit, keepUpVisits } from "../fixtures/index.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 

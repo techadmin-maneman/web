@@ -8,7 +8,7 @@ import { discounted } from "../../../src/policy/discount-codes.ts";
 import { addOnsSet, DYE, SCALP } from "../booking/add-on-fixtures.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
 import { AT, writeRow } from "../fixtures/rows.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
 const VISIT = "22222222-2222-4222-8222-222222222222";

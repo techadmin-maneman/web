@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { expect } from "vitest";
 import { makeCodes, type NewCodes } from "../../../src/domain/money/discount-codes.ts";
-import { NOW } from "../helpers.ts";
+import { NOW } from "../basics.ts";
 import { asClient, client, fittedInAugust, signedIn, type Call } from "../clients.ts";
 
 export const PERSON = "11111111-1111-4111-8111-111111111111";

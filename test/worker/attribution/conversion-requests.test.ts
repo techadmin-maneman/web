@@ -8,7 +8,7 @@ import { createGoogleConversions } from "../../../src/providers/conversions/goog
 import type { MetaSettings } from "../../../src/config/conversions.ts";
 import type { ConversionToSend } from "../../../src/providers/conversions/index.ts";
 import { createMetaConversions, metaEvent } from "../../../src/providers/conversions/meta.ts";
-import { NOW, fakeFetch, json } from "../helpers.ts";
+import { NOW, fakeFetch, json } from "../basics.ts";
 
 const log = createLogger();
 

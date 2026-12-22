@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PresetId } from "../../../src/config/presets.ts";
 import type { FormPhotos } from "../../../src/providers/form-photos.ts";
-import { captureLogs, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, NOW } from "../helpers.ts";
+import { captureLogs, fakeDependencies, fakeQueue, LOCAL_SETTINGS, markDatabase, NOW } from "../basics.ts";
 import { insertJob, insertPerson, syntheticJpeg } from "../tryon-fixtures.ts";
 import {
   formsOn,
