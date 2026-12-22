@@ -8842,8 +8842,12 @@ export interface components {
                 took_off: number | null;
             } | null;
             documents: {
-                /** @description The visit's tax invoice, for GET /api/documents/{id}, once Books has issued it. */
+                /** @description The visit's tax invoice, for GET /api/documents/{id}, once Books has issued it; a custom order's is its fit's, which carries the order. */
                 invoice: string | null;
+                /** @description A custom order's, with no invoice yet: after_visit until its fit is done, never once it is refunded. Null on any other payment, once the fit is done, and where the fit was invoiced without the order. */
+                invoice_comes: ("after_visit" | "never") | null;
+                /** @description The day of a custom order's fit, once it is done and until its invoice is sent. Null on any other payment. */
+                fitted_on: string | null;
                 /** @description The payment's receipt, for GET /api/payments/{id}/receipt, once the payment is recorded in Books. */
                 receipt: string | null;
             };

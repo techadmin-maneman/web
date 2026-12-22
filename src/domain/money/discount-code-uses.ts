@@ -357,13 +357,38 @@ export async function clientVisitCodes(db: D1Database, personId: string): Promis
 
 /**
  * What an add-on added at a visit costs the client, under the visit's code as read (`codeOnVisit`): nothing where a
- * credit pays for the visit, else its price less the share the code takes off the visit. A code of a fixed amount was
- * used on the visit, so takes nothing more.
+ * credit pays for the visit, else its price less the share the code takes off the visit, up to what is left of the
+ * code's limit (`limitLeft`). A code of a fixed amount was used on the visit, so takes nothing more.
  */
-export function addOnPriceUnder(code: VisitCode | null, withCredit: boolean, price: Price): Price {
+export function addOnPriceUnder(code: VisitCode | null, withCredit: boolean, price: Price, left: number): Price {
   if (withCredit) return { amount: 0, amount_ex_gst: 0, gst_percent: price.gst_percent };
   if (code?.terms.kind !== "percent") return price;
-  return discounted(price, amountOff(code.terms, price.amount_ex_gst));
+  return discounted(price, Math.min(left, amountOff(code.terms, price.amount_ex_gst)));
+}
+
+/**
+ * What a code in percent may still take, in paise before GST, once `taken` is off: its one limit is for the visit and
+ * the add-ons added at it together. No end for a code with no limit.
+ */
+export const limitLeft = (code: VisitCode | null, taken: number): number => {
+  const limit = code?.terms.kind === "percent" ? code.terms.cap : null;
+  return limit === null ? Infinity : Math.max(0, limit - taken);
+};
+
+/** In SQL, what the code's use `use` took off the add-ons added at the visit `visit`, in paise before GST. */
+export const takenOffAddOns = (visit: string, use: string): string =>
+  `(SELECT COALESCE(SUM(under.listed_amount_ex_gst - under.amount_ex_gst), 0) FROM appointment_add_ons under
+     WHERE under.appointment_id = ${visit} AND under.added_from = 'visit' AND under.removed_at IS NULL
+       AND under.code_use_id = ${use})`;
+
+/** What the visit's code took off the add-ons added at it so far, in paise before GST; none for a code with no limit. */
+export async function takenByAddOns(db: D1Database, visitId: string, code: VisitCode | null): Promise<number> {
+  if (code === null || limitLeft(code, 0) === Infinity) return 0;
+  const taken = await db
+    .prepare(`SELECT ${takenOffAddOns("?1", "?2")} AS taken`)
+    .bind(visitId, code.useId)
+    .first<number>("taken");
+  return taken ?? 0;
 }
 
 /**

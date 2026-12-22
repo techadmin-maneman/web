@@ -12,7 +12,15 @@ import { indiaDate } from "../../lib/india-time.ts";
 import type { NewBooksInvoice } from "../../providers/books/index.ts";
 import { paymentsTab } from "../platform/alerts.ts";
 import { supplyFor } from "../cities/gst-registrations.ts";
-import { claimToApply, closeFailures, markApplied, tellFailure, type FailedRecord, type Pass } from "./books-pass.ts";
+import {
+  claimToApply,
+  closeFailures,
+  markApplied,
+  markUnapplied,
+  tellFailure,
+  type FailedRecord,
+  type Pass,
+} from "./books-pass.ts";
 import { titled } from "./books-invoices.ts";
 import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -189,9 +197,6 @@ export async function leaveUnapplied(
     message: ALERT_WORDS.books_unapplied({ what: `payment ${payment.id}`, why, books: payment.books_payment_id }),
     link: paymentsTab(payment.person_id),
   });
-  await pass.db
-    .prepare("UPDATE payments SET books_applied_at = ?1, books_unapplied_at = ?1 WHERE id = ?2")
-    .bind(pass.at, payment.id)
-    .run();
+  await markUnapplied(pass, payment.id);
   await closeFailures(pass, failed);
 }

@@ -35,11 +35,12 @@ import {
   addOnsToInvoice,
   codeOff,
   listPrice,
+  soldTogether,
   soldVisit,
   soldWithVisit,
-  withAddOnsSold,
 } from "./books-sold.ts";
 import type { PricedVisit } from "./books-sold.ts";
+import { keepInvoicedFit, orderLines, ordersFittedOn, type FittedOrder } from "./books-custom-orders.ts";
 
 /**
  * Outside calls one visit may cost: the invoice kept on it, the look for one under our reference, the client's
@@ -178,7 +179,7 @@ async function invoiceHeld(pass: Pass, visit: Visit): Promise<BooksInvoice | nul
 /** An invoice Books already held: the client's once issued; ours sent once it is right; any other left to ops. */
 async function settleHeld(pass: Pass, visit: Visit, invoice: BooksInvoice): Promise<Done> {
   if (isIssued(invoice.status)) {
-    await markIssued(pass, visit.id);
+    await markIssued(pass, visit.id, await ordersOnInvoice(pass, visit, invoice));
     return { raised: false, issued: true };
   }
   if (invoice.status === "void") {
@@ -207,8 +208,11 @@ async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | nu
     pass.log.warn("invoice_item_missing", { appointment_id: visit.id, type: visit.type, tier: visit.tier });
     return null;
   }
+  const orders = await ordersFittedOn(db, visit);
   const customerId =
-    (await paidCustomerOf(db, visit.id)) ?? (await customerFor(db, deps.books, visit.person_id, options.gst));
+    (await paidCustomerOf(db, visit.id)) ??
+    orders.find((order) => order.books_customer_id !== null)?.books_customer_id ??
+    (await customerFor(db, deps.books, visit.person_id, options.gst));
   if (customerId === null) return null;
 
   const code = await codeOff(db, visit.id, price);
@@ -222,6 +226,11 @@ async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | nu
   const product = await productOf(db, visit);
   const supply = (await supplyFor(db, options.gst))(visit.service_city);
   const description = options.labelAsTest ? STAGING_TEST : "";
+  const tax = gst === null ? null : { percent: gst, intraState: supply.intraState };
+  const beside = [
+    ...addOnLines(addOns, { on: gst !== null, intraState: supply.intraState }, description),
+    ...orderLines(orders, tax, description),
+  ];
   const invoice: NewBooksInvoice = {
     customerId,
     reference: visit.id,
@@ -233,9 +242,9 @@ async function raiseInvoice(pass: Pass, visit: Visit): Promise<BooksInvoice | nu
       name: lineName({ type: visit.type, service: item.name, product, complimentary: paidWithCredit }),
       description,
       ...line,
-      tax: gst === null ? null : { percent: gst, intraState: supply.intraState },
+      tax,
     },
-    ...addOnLines(addOns, { on: gst !== null, intraState: supply.intraState }, description),
+    ...(beside.length === 0 ? {} : { addOns: beside }),
   };
   const raised = await deps.books.createInvoice(invoice);
   // Kept before it is sent: a later pass then reads this one rather than looking for it.
@@ -297,17 +306,30 @@ async function productOf(db: D1Database, visit: Visit): Promise<string | null> {
   return row?.name ?? null;
 }
 
+/** What the visit was sold for with its add-ons and `orders`, the custom orders fitted at it. */
+async function soldInAll(db: D1Database, visit: Visit, orders: readonly FittedOrder[]): Promise<SoldVisit> {
+  const code = await codeOff(db, visit.id, await listPrice(db, visit));
+  const addOns = await addOnsToInvoice(db, visit);
+  return soldTogether(await soldVisit(db, visit, code?.off ?? 0, soldWithVisit(addOns)), addOns, orders);
+}
+
+/** The custom orders fitted at the visit where its sent invoice's total holds them; none where it was sent without. */
+async function ordersOnInvoice(pass: Pass, visit: Visit, invoice: BooksInvoice): Promise<FittedOrder[]> {
+  const orders = await ordersFittedOn(pass.db, visit);
+  if (orders.length === 0) return [];
+  return (await soldInAll(pass.db, visit, orders)).soldFor === invoice.total ? orders : [];
+}
+
 /** Sends a draft of ours if it totals what the visit was sold for; otherwise holds it and tells ops. True if sent. */
 async function sendIfSold(pass: Pass, visit: Visit, invoice: BooksInvoice): Promise<boolean> {
   const { db, deps } = pass;
   // Checked before it is sent: an issued invoice is undone only by a credit note.
-  const code = await codeOff(db, visit.id, await listPrice(db, visit));
-  const addOns = await addOnsToInvoice(db, visit);
-  const sold = withAddOnsSold(await soldVisit(db, visit, code?.off ?? 0, soldWithVisit(addOns)), addOns);
+  const orders = await ordersFittedOn(db, visit);
+  const sold = await soldInAll(db, visit, orders);
   const hold = invoiceHold(invoice.total, sold);
   if (hold !== null) {
     pass.log.warn("invoice_held", { appointment_id: visit.id, hold });
-    await tellHeld({ pass, visit, invoice, hold, sold });
+    await tellHeld({ pass, visit, invoice, hold, sold, orders });
     return false;
   }
   try {
@@ -317,7 +339,7 @@ async function sendIfSold(pass: Pass, visit: Visit, invoice: BooksInvoice): Prom
     await tellNotSent(pass, visit, invoice);
     return false;
   }
-  await markIssued(pass, visit.id);
+  await markIssued(pass, visit.id, orders);
   return true;
 }
 
@@ -353,12 +375,14 @@ async function tellHeld({
   invoice,
   hold,
   sold,
+  orders,
 }: {
   pass: Pass;
   visit: Visit;
   invoice: BooksInvoice;
   hold: InvoiceHold;
   sold: SoldVisit;
+  orders: readonly FittedOrder[];
 }): Promise<void> {
   await pass.deps.alertOnce({
     key: `invoice_draft:${visit.id}`,
@@ -368,6 +392,7 @@ async function tellHeld({
       held: hold,
       total: invoice.total,
       soldFor: sold.soldFor ?? 0,
+      orders: orders.map((order) => order.number),
     }),
     link: linkTo(visit),
   });
@@ -437,12 +462,17 @@ function endedOverAnHourAgo(pass: Pass, visit: Visit): boolean {
   return pass.now.getTime() - Date.parse(visit.window_end) > DRAFT_ALERT_AFTER_MS;
 }
 
-/** The client may see it now, and whatever ops were told about it is over. */
-async function markIssued(pass: Pass, appointmentId: string): Promise<void> {
-  await pass.db
-    .prepare("UPDATE appointments SET invoice_issued_at = ?1 WHERE id = ?2")
-    .bind(pass.now.toISOString(), appointmentId)
-    .run();
+/**
+ * The client may see it now, and whatever ops were told about it is over. The custom orders it carries are kept in the
+ * same write, so an order without its fit is known to be left off.
+ */
+async function markIssued(pass: Pass, appointmentId: string, orders: readonly FittedOrder[]): Promise<void> {
+  await pass.db.batch([
+    pass.db
+      .prepare("UPDATE appointments SET invoice_issued_at = ?1 WHERE id = ?2")
+      .bind(pass.now.toISOString(), appointmentId),
+    ...keepInvoicedFit(pass.db, appointmentId, orders),
+  ]);
   for (const kind of [
     "invoice_draft",
     "invoice_refused",

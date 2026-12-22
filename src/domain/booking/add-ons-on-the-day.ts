@@ -1,17 +1,27 @@
 // Add-ons added by the technician at a visit under way (docs/decisions/0431-add-ons.md), as a demo is changed into a
 // service (./demo-to-service.ts): the add-on is written at once, the visit's end grows by its minutes, and only the
 // add-on itself waits for the client to agree in their app, whose payment link then goes. A visit a credit pays for
-// pays for its add-ons too; a discount code that takes a share off the visit takes the same share off each, and one of
-// a fixed amount, already used, takes nothing more.
+// pays for its add-ons too; a discount code that takes a share off the visit takes the same share off each, up to one
+// limit for them and the visit together, and one of a fixed amount, already used, takes nothing more.
 
 import { statusIn, VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
 import { ADD_ON_VISITS } from "../../policy/add-ons.ts";
-import { addOnPriceUnder, codeAsRead, codeOnVisit } from "../money/discount-code-uses.ts";
+import { amountOff } from "../../policy/discount-codes.ts";
+import {
+  addOnPriceUnder,
+  codeAsRead,
+  codeOnVisit,
+  limitLeft,
+  takenByAddOns,
+  takenOffAddOns,
+  type VisitCode,
+} from "../money/discount-code-uses.ts";
 import { addOnGrowsVisitStatement } from "../visits/add-on-grows-visit.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
 import { visitUpkeep } from "../visits/visit-upkeep.ts";
 import { addOnsFor, type AddOn } from "./add-ons.ts";
+import { visitPriceOf } from "./client-prices.ts";
 import { roomFromNow, type Asked, type DemoRow } from "./demo-to-service.ts";
 
 /** A visit under way that takes add-ons, worked and not closed: its own row, as SQL on appointments `a`. */
@@ -123,6 +133,34 @@ async function kitCounts(db: D1Database, technicianId: string, codes: readonly s
 const minutesLeft = (visit: VisitRow, now: Date) =>
   Math.max(0, Math.ceil((new Date(visit.window_end).getTime() - now.getTime()) / 60_000));
 
+/** What the code takes off the visit itself, before GST: as fixed on it, or, not fixed yet, as its price stands. */
+async function takenOffVisit(
+  db: D1Database,
+  visit: VisitRow & { readonly id: string; readonly tier: string },
+  code: VisitCode,
+): Promise<number> {
+  if (code.amountOff !== null) return code.amountOff;
+  const { type, tier, service_city: city, person_id: personId } = visit;
+  const changedAt = await db
+    .prepare("SELECT amount_ex_gst FROM changed_demos WHERE appointment_id = ?1")
+    .bind(visit.id)
+    .first<{ amount_ex_gst: number }>();
+  const price =
+    changedAt ?? (await visitPriceOf(db, { type, tier, on: indiaDate(new Date(visit.window_start)), city, personId }));
+  return price === null ? 0 : amountOff(code.terms, price.amount_ex_gst);
+}
+
+/** What the visit's code took off the add-ons added at it so far, and what is left of its limit for one more. */
+async function limitOnAddOns(
+  db: D1Database,
+  visit: VisitRow & { readonly id: string; readonly tier: string },
+  code: VisitCode | null,
+): Promise<{ readonly taken: number; readonly left: number }> {
+  if (code === null || limitLeft(code, 0) === Infinity) return { taken: 0, left: Infinity };
+  const [onVisit, taken] = await Promise.all([takenOffVisit(db, visit, code), takenByAddOns(db, visit.id, code)]);
+  return { taken, left: limitLeft(code, onVisit + taken) };
+}
+
 /**
  * The add-ons offered with the visit at its price and length today, none already on it, and none at a demo and fit in
  * one visit; null for no visit under way.
@@ -143,10 +181,12 @@ async function offeredOnTheVisit(db: D1Database, asked: Asked) {
   const row = { ...visit, id: asked.jobId };
   const withCredit = row.use_credit === 1;
   const code = withCredit ? null : await codeOnVisit(db, row.id);
+  const { taken: takenByCode, left } = await limitOnAddOns(db, { ...row, tier }, code);
   const priced = offered
     .filter((addOn) => !taken.has(addOn.code))
-    .map((addOn) => ({ ...addOn, listed: addOn.price, price: addOnPriceUnder(code, withCredit, addOn.price) }));
-  return { visit: row, offered: priced, useId: code?.useId ?? null };
+    .map((addOn) => ({ ...addOn, listed: addOn.price, price: addOnPriceUnder(code, withCredit, addOn.price, left) }));
+  const limited = left === Infinity ? null : takenByCode;
+  return { visit: row, offered: priced, useId: code?.useId ?? null, limited };
 }
 
 /**
@@ -218,7 +258,8 @@ export async function addOnTheDay(
   const late = !(await roomFromNow(db, found.visit, asked, minutesLeft(found.visit, now) + addOn.minutes));
   const { amount, amount_ex_gst: exGst, gst_percent: gst } = addOn.price;
   const listed = [addOn.listed.amount, addOn.listed.amount_ex_gst] as const;
-  // Written only while the visit's code is the one it was priced under: one entered or taken off meanwhile changes it.
+  // Written only while the visit's code is the one it was priced under, and a code's limit has as much left: one entered
+  // or taken off meanwhile, or another add-on added under it, changes the price.
   await db.batch([
     db
       .prepare(
@@ -226,6 +267,7 @@ export async function addOnTheDay(
            gst_percent, late, listed_amount, listed_amount_ex_gst, code_use_id)
          SELECT a.id, ?2, ?3, 'visit', ?5, ?6, ?7, ?8, ?9, ?11, ?12, ?10 FROM appointments a
          WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY} AND ${codeAsRead("?1", "?10")}
+           AND (?13 IS NULL OR ${takenOffAddOns("?1", "?10")} = ?13)
          ON CONFLICT (appointment_id, add_on) DO NOTHING`,
       )
       .bind(
@@ -240,6 +282,7 @@ export async function addOnTheDay(
         late ? 1 : 0,
         found.useId,
         ...listed,
+        found.limited,
       ),
     addOnGrowsVisitStatement(db, { visitId: jobId, addOn: asked.code, at, minutes: addOn.minutes }),
     ...visitUpkeep(db, { visits: [jobId] }, at),

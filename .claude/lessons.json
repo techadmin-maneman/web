@@ -2,6 +2,11 @@
  "version": 1,
  "cap_manual": 40,
  "bundles": {
+  "alert-words": {
+   "paths": [
+    "src/config/alert-words*.ts"
+   ]
+  },
   "person": {
    "paths": [
     "src/policy/personal-data/**"
@@ -4189,6 +4194,32 @@
   },
   {
    "id": "M403",
+   "class": "concurrency",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "A guard added to one writer of a shared limit or total goes on every other statement that writes against the same total",
+   "source": "PR 22, security review of fcc0c6b1a",
+   "added": "2026-12-22",
+   "ref": "test/worker/money/changed-demo-code-limit.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M404",
+   "class": "words",
+   "triggers": [
+    "alert-words"
+   ],
+   "check": "automated",
+   "text": "An alert's first sentence still reads once its IDs are left out, as the console's Tasks, Alerts draws it: test its headline there, and picture it at 390 and 1440",
+   "source": "PR 22, UI review of fcc0c6b1a",
+   "added": "2026-12-22",
+   "ref": "test/node/front-ends/ops-alert-headline.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M405",
    "class": "words past a cell's padding",
    "triggers": [
     "ui"
@@ -4201,7 +4232,7 @@
    "automate": "visual"
   },
   {
-   "id": "M404",
+   "id": "M406",
    "class": "a row's action that sends less than the row",
    "triggers": [
     "ui",
@@ -4215,7 +4246,7 @@
    "automate": "test"
   },
   {
-   "id": "M405",
+   "id": "M407",
    "class": "the keyboard after a row goes",
    "triggers": [
     "ui"
@@ -4228,7 +4259,7 @@
    "automate": "test"
   },
   {
-   "id": "M406",
+   "id": "M408",
    "class": "a drawer held by what it asks for as it opens",
    "triggers": [
     "ui"
@@ -4241,7 +4272,7 @@
    "automate": "test"
   },
   {
-   "id": "M407",
+   "id": "M409",
    "class": "words for a screen reader widening a table",
    "triggers": [
     "ui"
@@ -4254,7 +4285,7 @@
    "automate": "test"
   },
   {
-   "id": "M408",
+   "id": "M410",
    "class": "a refusal whose words are untrue",
    "triggers": [
     "ui",
@@ -4268,7 +4299,7 @@
    "automate": "test"
   },
   {
-   "id": "M409",
+   "id": "M411",
    "class": "focus moved a frame after an answer, before the drawing",
    "triggers": [
     "ui"

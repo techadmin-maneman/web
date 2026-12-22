@@ -472,7 +472,7 @@ describe("payments and refunds", () => {
       },
     );
 
-    it("records a custom order's payment but sets only the fit visit's own payment against the fit's invoice", async () => {
+    it("records a custom order's payment, and sets nothing of it while the fit's invoice is not known to carry it", async () => {
       // A custom order's payment names no visit: its order does, through the piece fitted on it.
       await payment();
       await env.DB.prepare("UPDATE payments SET appointment_id = NULL WHERE id = ?1").bind(PAYMENT).run();
