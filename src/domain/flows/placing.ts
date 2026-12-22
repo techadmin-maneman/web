@@ -54,8 +54,11 @@ interface Coming {
 
 interface PlacedPerson {
   readonly person: string;
-  /** `none`: nothing of theirs starts the flow. `in_it`: the flow has had a run about it, so nothing is written. */
-  readonly state: "none" | "in_it" | "to_place" | "placed";
+  /**
+   * `none`: nothing of theirs starts the flow. `in_it`: the flow has had a run about each thing that does. `changed`: it
+   * was entered, or the person erased, since it was read.
+   */
+  readonly state: "none" | "in_it" | "to_place" | "placed" | "changed";
   readonly about: { readonly kind: string; readonly id: string; readonly moment: string } | null;
   readonly coming: readonly Coming[];
 }
@@ -91,7 +94,10 @@ function comingFrom(pass: Pass, flow: FlowToRun, wait: string, moment: Date): Co
   });
 }
 
-/** Of each person, the start nearest to now: the visit just done, the one next to come, the credits first to end. */
+/**
+ * Of each person, the start nearest to now that has no run: the last visit done, the one next to come, the credits first
+ * to end. Placed again, they are given the next; where each has a run, the nearest.
+ */
 async function nearestStarts(pass: Pass, source: Source, people: readonly string[]): Promise<Map<string, Start>> {
   const from = (source.closesBefore(pass) ?? pass.now).toISOString();
   const to = new Date(pass.now.getTime() + AHEAD_MS).toISOString();
@@ -104,7 +110,13 @@ async function nearestStarts(pass: Pass, source: Source, people: readonly string
     .bind(JSON.stringify(people), source.flow, null, null, ...starts.values)
     .all<Start>();
   const away = ({ moment_at: moment }: Start) => Math.abs(Date.parse(moment) - pass.now.getTime());
-  return new Map(results.toSorted((a, b) => away(b) - away(a)).map((start) => [start.person_id, start]));
+  const at = pass.now.toISOString();
+  const overtaken = (start: Start) =>
+    results.some((one) => one.person_id === start.person_id && start.moment_at < one.moment_at && one.moment_at <= at);
+  const nearestLast = results
+    .filter((start) => !overtaken(start))
+    .toSorted((a, b) => b.has_run - a.has_run || away(b) - away(a));
+  return new Map(nearestLast.map((start) => [start.person_id, start]));
 }
 
 /** Enters one run, with every message before its wait passed over, in one batch. One already there is left as it is. */
@@ -113,7 +125,8 @@ async function place(pass: Pass, flow: FlowToRun, start: Start, passed: readonly
   const one = {
     sql: `SELECT value ->> '$.person_id' AS person_id, value ->> '$.subject_kind' AS subject_kind,
         value ->> '$.subject_id' AS subject_id, value ->> '$.event' AS event, value ->> '$.counted_from' AS counted_from,
-        value ->> '$.moment_at' AS moment_at, ?6 AS came_at FROM json_each(?5)`,
+        value ->> '$.moment_at' AS moment_at, ?6 AS came_at
+      FROM json_each(?5) JOIN people p ON p.id = value ->> '$.person_id' AND p.erased_at IS NULL`,
     values: [JSON.stringify([start]), at],
   };
   const [entered] = await pass.db.batch([
@@ -169,9 +182,9 @@ export async function placePeople(
       continue;
     }
     const coming = comingFrom(pass, flow, given.wait, new Date(start.moment_at));
-    const placed = given.apply && (await place(pass, flow, start, passed));
-    const state = placed ? "placed" : "to_place";
-    answers.push({ person, state: given.apply && !placed ? "in_it" : state, about, coming });
+    if (!given.apply) answers.push({ person, state: "to_place", about, coming });
+    else if (await place(pass, flow, start, passed)) answers.push({ person, state: "placed", about, coming });
+    else answers.push({ person, state: "changed", about, coming: [] });
   }
   return answers;
 }

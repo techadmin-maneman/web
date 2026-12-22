@@ -199,6 +199,40 @@ describe("placing one from before", () => {
     expect(await passOf([AFTER_DEMO, FIT_NUDGES], EIGHT)).toEqual([]);
   });
 
+  it("places the next of theirs when run again, and never a visit before the last one done", async () => {
+    await env.DB.prepare("DELETE FROM appointments").run();
+    await done("consultation", "2026-09-15T04:30:00.000Z");
+    await done("consultation", "2026-09-19T04:30:00.000Z");
+    expect(await place("week", true, later(NOW, 1))).toMatchObject([
+      { state: "placed", about: { moment: "2026-09-19T04:30:00.000Z" } },
+    ]);
+    expect(await place("week", true, later(NOW, 2))).toMatchObject([{ state: "in_it" }]);
+
+    const day = { flow: "day", wait: "evening_before", people: [PERSON], apply: true };
+    for (const start of ["2026-09-26T06:30:00.000Z", "2026-09-22T06:30:00.000Z"])
+      await aVisit({ person_id: PERSON, technician_id: "t1", window_start: start });
+    const placed = async (ms: number) => {
+      const [one] = await placePeople(env.DB, day, later(NOW, ms));
+      return [one?.state, one?.about?.moment];
+    };
+    expect(await placed(3)).toEqual(["placed", "2026-09-22T06:30:00.000Z"]);
+    expect(await placed(4)).toEqual(["placed", "2026-09-26T06:30:00.000Z"]);
+    expect((await placed(5))[0]).toBe("in_it");
+  });
+
+  it("places nobody erased since they were read", async () => {
+    const erasedFirst = Object.assign(Object.create(env.DB) as D1Database, {
+      prepare: (sql: string) => env.DB.prepare(sql),
+      batch: async (statements: D1PreparedStatement[]) => {
+        await env.DB.prepare("UPDATE people SET erased_at = ?1").bind(NOW.toISOString()).run();
+        return env.DB.batch(statements);
+      },
+    });
+    const week = { flow: "after", wait: "week", people: [PERSON], apply: true };
+    expect(await placePeople(erasedFirst, week, later(NOW, 1))).toMatchObject([{ state: "changed" }]);
+    expect(await runs()).toBe(0);
+  });
+
   it("places nobody the flow is not about, and refuses a wait it has not", async () => {
     await env.DB.prepare("UPDATE appointments SET status = 'cancelled'").run();
     expect(await place("week", true, later(NOW, 1))).toMatchObject([{ state: "none" }]);

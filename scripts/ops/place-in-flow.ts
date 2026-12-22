@@ -32,12 +32,14 @@ if (!isEnvironmentName(env) || flow === undefined || wait === undefined || peopl
 
 const STATES = {
   none: "nothing of theirs starts this flow",
-  in_it: "in it already, left as they are",
+  in_it: "in it already, for all that starts it, and left as they are",
   to_place: "would be placed",
   placed: "placed",
+  changed: "not placed: something of theirs changed meanwhile, so look again",
 };
-const WHEN = { to_come: "to come", now: "at the next pass, from the reminder hour", too_late: "too late, not sent" };
-const inIndia = (at: string) => new Date(at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+const WHEN = { to_come: "to come", now: "due, goes at the next pass that sends it", too_late: "too late, not sent" };
+const inIndia = (at: string) =>
+  new Date(at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
 async function run(db: D1Database): Promise<void> {
   const answers = await placePeople(db, { flow: flow ?? "", wait: wait ?? "", people, apply }, new Date());
