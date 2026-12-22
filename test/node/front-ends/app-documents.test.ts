@@ -89,10 +89,11 @@ describe("a payment’s documents", () => {
 
   // A charge was kept for a visit that never happened, and a late fee is not the visit: the visit's invoice is
   // neither's, and one will never come for a cancelled visit.
-  it("are the receipt alone for a charge or a late fee", () => {
+  it("are the receipt alone for a charge, a late fee or an advance on a fit", () => {
     const charge = { change: "cancelled", at: "", visit_started_at: "", amount: 1 };
     expect(documentsOf(payment({ charge }))).toEqual(["receipt"]);
     expect(documentsOf(payment({ purpose: "late_fee" }))).toEqual(["receipt"]);
+    expect(documentsOf(payment({ purpose: "advance" }))).toEqual(["receipt"]);
   });
 
   // A payment refunded in full offered "Tax invoice", which said it was taking longer than it should.
