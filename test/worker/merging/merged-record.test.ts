@@ -174,6 +174,24 @@ describe("what reaches it late", () => {
     expect(await pass(later(2))).toBe(0);
   });
 
+  it("is counted as it moved, and not what the flows are told of it", async () => {
+    await merge();
+    const { id: visit = "" } = await aVisit({ person_id: MERGED });
+    const run = {
+      id: "run",
+      flow_id: "day",
+      version: 1,
+      person_id: KEPT,
+      subject_kind: "appointment",
+      subject_id: visit,
+    };
+    const start = { event: "visit_booked", counted_from: AT, moment_at: AT, started_at: AT };
+    await writeRow("flow_runs", { ...run, ...start }, {});
+    await rows("DELETE FROM flow_events");
+    expect(await pass(later(1))).toBe(1);
+    expect(await rows("SELECT person_id FROM flow_events")).toEqual([{ person_id: KEPT }]);
+  });
+
   it("brings the invite they came by, and their word on being measured, which is kept to", async () => {
     const { id: friend = "" } = await aPerson({ name: "Kabir" });
     const at = { created_at: AT, updated_at: AT };

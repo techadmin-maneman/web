@@ -126,13 +126,13 @@ function ownWays(db: D1Database, pair: Pair): D1PreparedStatement[] {
          WHERE later.person_id IN (?1, ?2) AND later.replaced_at IS NULL
            AND (later.recorded_at, later.id) > (current_patches.recorded_at, current_patches.id))`,
     ),
-    ofPair("UPDATE current_patches SET person_id = ?2 WHERE person_id = ?1"),
+    ofPair("UPDATE current_patches SET person_id = ?2 WHERE person_id = ?1 RETURNING 1"),
     ofPair(
       `DELETE FROM made_to_order_asks WHERE person_id = ?1 AND settled_at IS NULL AND EXISTS (
          SELECT 1 FROM made_to_order_asks own WHERE own.person_id = ?2 AND own.settled_at IS NULL
             AND own.kind = made_to_order_asks.kind AND own.tier = made_to_order_asks.tier)`,
     ),
-    ofPair("UPDATE made_to_order_asks SET person_id = ?2 WHERE person_id = ?1"),
+    ofPair("UPDATE made_to_order_asks SET person_id = ?2 WHERE person_id = ?1 RETURNING 1"),
   ];
 }
 
@@ -184,7 +184,10 @@ export function measuredStatements(db: D1Database, { kept }: Pair, at: string): 
   ];
 }
 
-/** The rows that pass to the kept record: in a way of their own, as they are, or where it has none of the same. */
+/**
+ * The rows that pass to the kept record: in a way of their own, as they are, or where it has none of the same. Each
+ * statement that passes rows on answers with them, as its changes count what a trigger writes beside it too.
+ */
 export function moveStatements(db: D1Database, pair: Pair, at: string): D1PreparedStatement[] {
   const ofPair = (sql: string) => db.prepare(sql).bind(pair.merged, pair.kept);
   return [
@@ -193,16 +196,16 @@ export function moveStatements(db: D1Database, pair: Pair, at: string): D1Prepar
     ...ownWays(db, pair),
     ...ONE_EACH.flatMap((table) => [
       ofPair(`DELETE FROM ${table} WHERE person_id = ?1 AND EXISTS (SELECT 1 FROM ${table} WHERE person_id = ?2)`),
-      ofPair(`UPDATE ${table} SET person_id = ?2 WHERE person_id = ?1`),
+      ofPair(`UPDATE ${table} SET person_id = ?2 WHERE person_id = ?1 RETURNING 1`),
     ]),
     ...Object.entries(ONE_OF_EACH).flatMap(([table, same]) => [
       ofPair(
         `DELETE FROM ${table} WHERE person_id = ?1 AND EXISTS (SELECT 1 FROM ${table} own WHERE own.person_id = ?2
            AND ${same.map((column) => `own.${column} = ${table}.${column}`).join(" AND ")})`,
       ),
-      ofPair(`UPDATE ${table} SET person_id = ?2 WHERE person_id = ?1`),
+      ofPair(`UPDATE ${table} SET person_id = ?2 WHERE person_id = ?1 RETURNING 1`),
     ]),
-    ...MOVED.map((table) => ofPair(`UPDATE ${table} SET person_id = ?2 WHERE person_id = ?1`)),
+    ...MOVED.map((table) => ofPair(`UPDATE ${table} SET person_id = ?2 WHERE person_id = ?1 RETURNING 1`)),
   ];
 }
 

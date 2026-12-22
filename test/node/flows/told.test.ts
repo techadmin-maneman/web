@@ -53,6 +53,23 @@ const changedOf = (table: string) =>
     .filter((each) => each.table === table)
     .flatMap(({ sql }) => /UPDATE OF ([a-z_, ]+) ON/.exec(sql)?.[1]?.split(", ") ?? []);
 
+/** The writes a trigger tells of, in each file that counts its changed rows so. */
+function besideTold(counted: RegExp): string[] {
+  const told = new Set(
+    triggers.map(({ table, sql }) => `${sql.includes("AFTER INSERT") ? "INSERT INTO" : "UPDATE"} ${table}`),
+  );
+  const beside = globSync("src/**/*.ts").flatMap((file) => {
+    const text = readFileSync(file, "utf8");
+    if (!counted.test(text)) return [];
+    const written = [...text.matchAll(/(INSERT|UPDATE)(?: OR [A-Z]+)?( INTO)? ([a-z_]+)/g)];
+    return written
+      .map(([, verb, into = "", table]) => `${verb}${into} ${table}`)
+      .filter((write) => told.has(write))
+      .map((write) => `${file.replaceAll("\\", "/")}: ${write}`);
+  });
+  return beside.toSorted();
+}
+
 describe("what tells the flows of a change", () => {
   it.each(tables)("is there for a row written in %s", (table) => {
     expect(triggers.some((each) => each.table === table && each.sql.includes("AFTER INSERT"))).toBe(true);
@@ -100,22 +117,14 @@ describe("what tells the flows of a change", () => {
   });
 
   it("writes no row beside a statement whose changed rows are counted as exactly one", () => {
-    const told = new Set(
-      triggers.map(({ table, sql }) => `${sql.includes("AFTER INSERT") ? "INSERT INTO" : "UPDATE"} ${table}`),
-    );
-    const beside = globSync("src/**/*.ts").flatMap((file) => {
-      const text = readFileSync(file, "utf8");
-      if (!/changes(?: \?\? 0\))? [!=]== 1/.test(text)) return [];
-      const written = [...text.matchAll(/(INSERT|UPDATE)(?: OR [A-Z]+)?( INTO)? ([a-z_]+)/g)];
-      return written
-        .map(([, verb, into = "", table]) => `${verb}${into} ${table}`)
-        .filter((write) => told.has(write))
-        .map((write) => `${file.replaceAll("\\", "/")}: ${write}`);
-    });
-    expect(beside.toSorted()).toEqual([
+    expect(besideTold(/changes(?: \?\? 0\))? [!=]== 1/)).toEqual([
       // Neither is the one counted: an order made, and a visit cancelled once the change is claimed.
       "src/domain/purchasing/custom-orders.ts: INSERT INTO custom_orders",
       "src/domain/visits/visit-cancel.ts: UPDATE appointments",
     ]);
+  });
+
+  it("writes no row beside a statement whose changed rows are added up", () => {
+    expect(besideTold(/\+=? \(?[\w.[\]?]*\bchanges\b/)).toEqual([]);
   });
 });

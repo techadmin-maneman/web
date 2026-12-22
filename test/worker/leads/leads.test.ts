@@ -411,6 +411,13 @@ describe("a lead lost", () => {
     const [listed] = (await find({ step: "lost" })).leads;
     expect(listed).toMatchObject({ id, next: null, lost: { label: "Never answered", try_on: "2026-10-05" } });
 
+    // In a flow, which is told of the change by a row of its own: the lead opened is counted once all the same.
+    await env.DB.prepare(
+      `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at, started_at)
+       VALUES ('run', 'own', 1, ?1, 'person', ?1, 'own_patch_marked', '2026-09-21', '2026-09-21', '2026-09-21')`,
+    )
+      .bind(id)
+      .run();
     const on = (day: string) => new Date(`${day}T04:00:00.000Z`);
     expect(await tryLostAgain(env.DB, { now: on("2026-10-04"), hours: CARE_HOURS })).toBe(0);
     expect(await tryLostAgain(env.DB, { now: on("2026-10-05"), hours: CARE_HOURS })).toBe(1);

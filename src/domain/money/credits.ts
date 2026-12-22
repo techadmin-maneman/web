@@ -510,6 +510,6 @@ export const passCreditsOn = (
       `UPDATE credit_ledger SET person_id = ?2 WHERE person_id = ?1 AND COALESCE(grant_id, id) NOT IN (
          SELECT mine.id FROM credit_ledger mine JOIN credit_ledger theirs ON theirs.person_id = ?2
             AND theirs.kind = 'grant' AND theirs.source_kind = mine.source_kind AND theirs.source_id = mine.source_id
-          WHERE mine.person_id = ?1 AND mine.kind = 'grant')`,
+          WHERE mine.person_id = ?1 AND mine.kind = 'grant') RETURNING id`,
     )
     .bind(merged, kept);

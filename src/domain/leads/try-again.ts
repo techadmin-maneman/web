@@ -23,6 +23,6 @@ export async function tryLostAgain(db: D1Database, { now, hours }: { now: Date; 
       tryAgainStatements(db, { personId, at: indiaInstant(day, clockOf(hours.opens)).toISOString(), today }, now),
     ),
   );
-  // Each lead's second statement is the one that opens it.
-  return written.reduce((opened, { meta }, index) => (index % 2 === 1 ? opened + meta.changes : opened), 0);
+  // Each lead's second statement opens it, and answers with it: what a trigger writes beside it is no lead.
+  return written.reduce((opened, { results: leads }, index) => (index % 2 === 1 ? opened + leads.length : opened), 0);
 }
