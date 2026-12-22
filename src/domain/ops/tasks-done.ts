@@ -53,6 +53,7 @@ interface DoneTask {
   readonly detail: string | null;
   /** Null for one that left before exits were written. */
   readonly how: TaskExitHow | null;
+  /** Staff's words, which may be about the client: null for a reader who may not see them. */
   readonly reason: string | null;
   readonly by: DoneBy | null;
   readonly opened_at: string | null;
@@ -167,7 +168,7 @@ function doneOf(row: Row): DoneTask {
     erased,
     detail: writtenOf(row),
     how: row.how,
-    reason: row.reason,
+    reason: row.client_seen === 1 ? row.reason : null,
     by: byOf(row),
     opened_at: row.opened_at,
     closed_at: row.closed_at,

@@ -7,19 +7,22 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { exitStatement } from "../../../src/domain/ops/task-exits.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { erasePerson } from "../../../src/domain/privacy/erasure.ts";
 import { indiaDate } from "../../../src/lib/india-time.ts";
+import { createLogger } from "../../../src/log.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { servedPincode } from "../app/client-profile-fixtures.ts";
 import { AT, writeRow } from "../fixtures/rows.ts";
 import { markDatabase, NOW, request } from "../helpers.ts";
 import { JOB, PERSON, SAMEER, working } from "../job-fixtures.ts";
-import { enforce, listStaff, opsAs, person } from "./staff-fixtures.ts";
+import { enforce, listStaff, opsAs, person, post } from "./staff-fixtures.ts";
 
 const STOCK = "stock.gurgaon@maneman.test";
 const BOTH = "ops.gurgaon@maneman.test";
 const ELSEWHERE = "head@maneman.test";
+const CLOSER = "stock.lead@maneman.test";
 const PIECE = "MM-TST-0004417-K";
-const ASK = "ask-1";
+const ASK = "33333333-3333-4333-8333-3333333333a1";
 const KINDS = ["replacement_order", "made_to_order_ask", "stock_at_risk", "consumables_short"] as const;
 type Kind = (typeof KINDS)[number];
 
@@ -82,6 +85,7 @@ beforeEach(async () => {
   await listStaff(STOCK, ["supply_chain:view:national"]);
   await listStaff(BOTH, ["supply_chain:view:national", "clients_care:view:city:Gurgaon"]);
   await listStaff(ELSEWHERE, ["supply_chain:view:national", "clients_care:view:city:Mumbai"]);
+  await listStaff(CLOSER, ["supply_chain:act:national"]);
   await enforce();
 });
 
@@ -114,6 +118,35 @@ describe("Supply chain's tasks about a client", () => {
       expectKept(said);
     }
   });
+
+  it.each(["made_to_order_ask", "consumables_short"] as const)(
+    "keep whose they were when closed by a login that may not see them: %s",
+    async (kind) => {
+      const reason = "Spoke to them, no longer wanted";
+      const { id } = goesBy(kind);
+      const closed = await post(opsAs(person(CLOSER)), `/api/tasks/${kind}/${id}/close`, { reason });
+      expect(closed.status).toBe(204);
+      expect(await closed.text()).toBe("");
+      const exit = () =>
+        env.DB.prepare("SELECT person_id, city, subject, reason FROM task_exits WHERE task_group = ?1")
+          .bind(kind)
+          .first();
+      expect(await exit()).toEqual({ person_id: PERSON, city: "Gurgaon", subject: client.name, reason });
+
+      const day = indiaDate(NOW);
+      const path = `/api/tasks/done?from=${day}&to=${day}&group=${kind}`;
+      expect(doneOf(await readBy(BOTH, path))).toMatchObject([{ person: { id: PERSON, name: client.name }, reason }]);
+      // Why it was closed is staff's words about the client, so it goes with their name.
+      for (const email of [STOCK, ELSEWHERE, CLOSER]) {
+        const said = await readBy(email, path);
+        expect(doneOf(said)).toMatchObject([{ person: null, reason: null }]);
+        expectKept(said);
+      }
+
+      await erasePerson({ env, personId: PERSON, now: NOW, log: createLogger() });
+      expect(await exit()).toMatchObject({ person_id: PERSON, subject: null, reason: null });
+    },
+  );
 });
 
 describe("a recall's list of who wears its hair patches", () => {
