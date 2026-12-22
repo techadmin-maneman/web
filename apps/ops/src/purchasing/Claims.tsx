@@ -1,5 +1,5 @@
 // Operations · Purchasing, its claims (docs/decisions/0169-supplier-claims.md): every open claim on a supplier and the
-// latest settled, each opened beneath the list for its next step; then the returned pieces handed in to settle.
+// latest settled, each opened in a drawer for its next step; then the returned pieces handed in to settle.
 
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";

@@ -272,7 +272,7 @@ export const purchasing = {
     note: "Note (optional)",
     send: "Mark sent",
     withdraw: "Withdraw",
-    why: "Reason",
+    why: "Reason for withdrawing",
     confirmWithdraw: "Withdraw the claim",
     /** Only a supplier in rupees may charge GST. */
     credit: (currency: string) => keptWhole(`Credit${currency === "INR" ? " before GST" : ""}, ${currency}`),

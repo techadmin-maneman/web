@@ -9,7 +9,7 @@ import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { Held } from "@maneman/ui/hold-open";
 import { Refusal } from "@maneman/ui/Refusal";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
@@ -46,10 +46,32 @@ function useStep(onDone: OnDone) {
       else setFailure({ code: answer.code, fields: answer.fields });
     });
   const refusal = failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />;
-  return { busy, send, refusal };
+  /** Another step asked for: what the last was refused for is not its answer. */
+  const clear = () => {
+    setFailure(null);
+  };
+  return { busy, send, refusal, clear };
 }
 
 type Step = ReturnType<typeof useStep>;
+
+/** Whether withdrawing is being asked for: the keyboard goes to the box it opens, and back to its button on Keep it. */
+function useWithdrawing(step: Step) {
+  const [withdrawing, setWithdrawing] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const last = useRef(withdrawing);
+  useEffect(() => {
+    if (last.current === withdrawing) return;
+    last.current = withdrawing;
+    (withdrawing ? box : opener).current?.focus();
+  }, [withdrawing]);
+  const ask = (asked: boolean) => {
+    step.clear();
+    setWithdrawing(asked);
+  };
+  return { withdrawing, ask, box, opener };
+}
 
 /** Withdrawing a drafted claim: asked first, then sent with why. */
 function Withdraw({
@@ -57,18 +79,21 @@ function Withdraw({
   note,
   withdrawing,
   onWithdrawing,
+  opener,
   step,
 }: {
   claim: Claim;
   note: string;
   withdrawing: boolean;
   onWithdrawing: (withdrawing: boolean) => void;
+  opener: RefObject<HTMLButtonElement | null>;
   step: Step;
 }) {
   const held = useContext(Held);
   if (!withdrawing) {
     return (
       <Button
+        ref={opener}
         icon={ACTION_ICONS.fileX}
         variant="outline"
         size="small"
@@ -107,8 +132,8 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
   const access = useAccess();
   const [note, setNote] = useState("");
   const [photoId, setPhotoId] = useState<string | null>(null);
-  const [withdrawing, setWithdrawing] = useState(false);
   const step = useStep(onDone);
+  const { withdrawing, ask, box, opener } = useWithdrawing(step);
   // The photograph's own upload holds it too, or the claim would be sent without it.
   const held = useContext(Held);
   const said = note.trim();
@@ -124,6 +149,7 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
           {(control) => (
             <TextInput
               {...control}
+              ref={box}
               maxLength={200}
               value={note}
               onChange={(event) => {
@@ -153,7 +179,14 @@ function Drafted({ claim, onDone, onClose }: StepProps) {
           </Button>
         )}
         {access.mayCall("POST /api/supplier-claims/{id}/withdraw") && (
-          <Withdraw claim={claim} note={said} withdrawing={withdrawing} onWithdrawing={setWithdrawing} step={step} />
+          <Withdraw
+            claim={claim}
+            note={said}
+            withdrawing={withdrawing}
+            onWithdrawing={ask}
+            opener={opener}
+            step={step}
+          />
         )}
         {!withdrawing && <CancelButton onClick={onClose} />}
       </FormActions>

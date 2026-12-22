@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { changedBy, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
+import { changedBy, fails, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
 import { CLIPPER, open, posted, recording, ROOM, showView, withLot, withRoom, withTool } from "./stock-fixtures.ts";
 import { expectFingerLines } from "./finger-lines.ts";
 import { stock } from "../../apps/ops/src/content/stock.ts";
@@ -119,8 +119,15 @@ test("labels the pieces a place held before labels", async ({ page }) => {
 });
 
 test("prints a lot’s label for each of its boxes", async ({ page }) => {
-  const labelling = heldBack(json({ label: "MM-LT-0000001-B" }));
-  await open(page, { "GET /api/stock": json(withLot), "POST /api/stock/lots/{id}/label": labelling.reply });
+  const first = heldBack(fails(403, "not_permitted"));
+  let tries = 0;
+  await open(page, {
+    "GET /api/stock": json(withLot),
+    "POST /api/stock/lots/{id}/label": (route) => {
+      tries += 1;
+      return tries === 1 ? first.reply(route) : json({ label: "MM-LT-0000001-B" })(route);
+    },
+  });
   const printed = await catchPrints(page);
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
@@ -130,7 +137,9 @@ test("prints a lot’s label for each of its boxes", async ({ page }) => {
   await drawer.getByLabel(stockLabels.copies).fill("3");
   await drawer.getByRole("button", { name: stockLabels.print(3) }).click();
   await expectSending(drawer);
-  labelling.release();
+  first.release();
+  await expect(drawer.getByText(stockLabels.noLabel, { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: stockLabels.print(3) }).click();
   await expect(drawer).toHaveCount(0);
   await expect
     .poll(printed)

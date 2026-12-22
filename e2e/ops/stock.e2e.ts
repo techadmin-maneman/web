@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import { DISMISS } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
-import { answer, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
+import { answer, changedBy, fails, IMRAN, json, keeping, STOCK, type OpsReply } from "./fixtures.ts";
 import {
   CLIPPER,
   NO_DEMAND,
@@ -573,6 +573,30 @@ test("receives a transfer short, saying what was lost on the way", async ({ page
   await expectSending(drawer);
   receiving.release();
   await expect(drawer).toHaveCount(0);
+});
+
+test("says in its drawer why a transfer was not received, and closes it once received elsewhere", async ({ page }) => {
+  const elsewhere = changedBy(ON_THE_WAY, withRoom, fails(409, "transfer_settled"));
+  let tries = 0;
+  await open(page, {
+    "GET /api/stock": elsewhere.read,
+    "POST /api/stock/transfers/{id}/receive": (route) => {
+      tries += 1;
+      return tries === 1 ? fails(403, "not_permitted")(route) : elsewhere.write(route);
+    },
+  });
+  const panel = page.getByRole("region", { name: stockTransit.title });
+  const receive = stockTransit.receiveLabel("Solvent", "Gurgaon stockroom");
+  await panel.getByRole("button", { name: receive }).first().click();
+  const drawer = page.getByRole("dialog", { name: receive });
+  await drawer.getByLabel(stockTransit.note).fill("Box dented.");
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  await expect(drawer.getByText(stockTransit.errors.not_permitted, { exact: true })).toBeVisible();
+  await expect(drawer.getByLabel(stockTransit.note)).toHaveValue("Box dented.");
+
+  await drawer.getByRole("button", { name: stockTransit.confirm }).click();
+  await expect(page.getByText(stockTransit.errors.transfer_settled)).toBeVisible();
+  for (const gone of [drawer, panel]) await expect(gone).toHaveCount(0);
 });
 
 // Tools are listed one by one in Inventory › Tools (docs/decisions/0378-tools-and-kits.md).
