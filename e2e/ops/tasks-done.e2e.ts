@@ -18,7 +18,7 @@ const ASHA = "asha.rao@maneman.test";
 const left = (id: string, change: Partial<DoneTask>): DoneTask => ({
   id,
   group: "lead_to_contact",
-  person: { id: `p-${id}`, name: "Priya Sharma" },
+  person: { id: `p-${id}`, name: "Priya Sharma", mobile: "+919810000001" },
   erased: false,
   detail: null,
   how: "call_logged",
@@ -35,15 +35,22 @@ const DONE: Done = {
     left("1", { facts: { group: "lead_to_contact", mobile: "+919810000001" } }),
     left("2", {
       group: "payment_owed",
-      person: { id: "p-2", name: "Rohan Bhalla" },
+      person: { id: "p-2", name: "Rohan Bhalla", mobile: "+919810000002" },
       how: "payment_recorded",
       by: { kind: "client" },
     }),
-    left("3", { group: "recall_call", person: { id: "p-3", name: "Dev Malhotra" }, how: null, by: null, due: null }),
+    left("3", {
+      group: "recall_call",
+      person: { id: "p-3", name: "Dev Malhotra", mobile: "+919810000003" },
+      how: null,
+      by: null,
+      due: null,
+    }),
     // A span from before spans kept their client: the API names nobody.
     left("4", { group: "address_to_confirm", person: null, how: null, by: null, due: null }),
   ],
   truncated: false,
+  groups: ["lead_to_contact", "payment_owed", "recall_call", "address_to_confirm"],
   staff: [ASHA],
 };
 

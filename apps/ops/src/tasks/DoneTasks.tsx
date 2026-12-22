@@ -28,6 +28,7 @@ import { CLOSE, shell, tasks } from "../content.ts";
 import { activity } from "../content/activity.ts";
 import { OpsLink } from "../frame/Shell.tsx";
 import { whoami } from "../lib/access.ts";
+import { calledOf } from "../lib/called.ts";
 import { useCity } from "../lib/city.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { taskClientPath } from "../lib/task-links.ts";
@@ -70,23 +71,25 @@ function howWords(done: DoneTask): string | null {
   return copy.hows[done.how];
 }
 
-/**
- * Whom it was about, the way to their page; erased for one erased since; what a task about nobody named; null for a span
- * that kept nobody.
- */
-const subjectWords = (done: DoneTask): string | null => done.person?.name ?? (done.erased ? copy.erased : done.detail);
+/** The client it was about, by name, or by number for one who has given none; erased for one erased since. */
+const clientWords = ({ person, erased }: DoneTask): string | null =>
+  person === null ? (erased ? copy.erased : null) : calledOf(person.name, person.mobile);
+
+/** Whom it was about, or what a task about nobody named; null for a span that kept nobody. */
+const subjectWords = (done: DoneTask): string | null => clientWords(done) ?? done.detail;
 
 function Subject({ done }: { readonly done: DoneTask }) {
   if (done.person === null) return said(subjectWords(done));
-  return <OpsLink to={taskClientPath(done.group, done.person.id)}>{done.person.name}</OpsLink>;
+  return <OpsLink to={taskClientPath(done.group, done.person.id)}>{subjectWords(done)}</OpsLink>;
 }
 
 /** Who cleared it: "You", a member of staff whole, the client by name, a technician by theirs, or the system. */
-function byWords({ by, person, erased }: DoneTask, me: string | null): string | null {
+function byWords(done: DoneTask, me: string | null): string | null {
+  const { by } = done;
   if (by === null) return null;
   if (by.kind === "staff") return by.email === me ? tasks.snooze.you : staffName(by.email);
-  if (by.kind === "client") return person?.name ?? (erased ? copy.erased : null);
-  if (by.kind === "technician") return by.name;
+  if (by.kind === "client") return clientWords(done);
+  if (by.kind === "technician") return by.name === "" ? null : by.name;
   return shell.serviceToken;
 }
 
@@ -296,7 +299,7 @@ export function DoneTasks() {
       <Narrow
         filters={filters}
         opened={opened}
-        present={[...new Set(shown.map((done) => done.group))]}
+        present={answer?.groups ?? []}
         staff={answer?.staff ?? []}
         onApply={setFilters}
       />

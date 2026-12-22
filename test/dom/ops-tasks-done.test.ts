@@ -10,6 +10,7 @@ import { addDays, todayInIndia } from "@maneman/web-kit/dates";
 import { MEDIA } from "../../packages/brand/breakpoints.ts";
 import type { components } from "../../apps/ops/src/api-schema.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
+import { phoneWords } from "../../apps/ops/src/lib/phone.ts";
 import { DoneTasks } from "../../apps/ops/src/tasks/DoneTasks.tsx";
 import { contractChecked } from "./contract-fetch.ts";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -33,7 +34,7 @@ const WHO = {
 const left = (id: string, change: Partial<DoneTask>): DoneTask => ({
   id,
   group: "lead_to_contact",
-  person: { id: `p-${id}`, name: "Priya Sharma" },
+  person: { id: `p-${id}`, name: "Priya Sharma", mobile: "+919810000001" },
   erased: false,
   detail: null,
   how: "call_logged",
@@ -50,40 +51,59 @@ const EACH: DoneTask[] = [
   left("1", { facts: { group: "lead_to_contact", mobile: "+919810000001" } }),
   left("2", {
     group: "lead_chat",
-    person: { id: "p-2", name: "Kabir Suri" },
+    person: { id: "p-2", name: "Kabir Suri", mobile: "+919810000002" },
     how: "chat_replied",
     by: { kind: "staff", email: ASHA },
   }),
   left("3", {
     group: "payment_owed",
-    person: { id: "p-3", name: "Rohan Bhalla" },
+    person: { id: "p-3", name: "Rohan Bhalla", mobile: "+919810000003" },
     how: "payment_recorded",
     by: { kind: "client" },
   }),
   left("4", {
     group: "visit_left_open",
-    person: { id: "p-4", name: "Neha Kapoor" },
+    person: { id: "p-4", name: "Neha Kapoor", mobile: "+919810000004" },
     how: "visit_done",
     by: { kind: "technician", name: "Imran Khan" },
   }),
   left("5", {
     group: "patch_ending",
-    person: { id: "p-5", name: "Arjun Mehta" },
+    person: { id: "p-5", name: "Arjun Mehta", mobile: "+919810000005" },
     how: "lapsed",
     by: { kind: "system" },
   }),
   left("6", {
     group: "lead_follow_up",
-    person: { id: "p-6", name: "Meera Iyer" },
+    person: { id: "p-6", name: "Meera Iyer", mobile: "+919810000006" },
     how: "closed",
     reason: "Wrong number",
   }),
-  left("7", { group: "recall_call", person: { id: "p-7", name: "Dev Malhotra" }, how: null, by: null, due: null }),
+  left("7", {
+    group: "recall_call",
+    person: { id: "p-7", name: "Dev Malhotra", mobile: "+919810000007" },
+    how: null,
+    by: null,
+    due: null,
+  }),
   left("8", { group: "lead_chat", person: null, erased: true, how: "erased", by: { kind: "system" } }),
   // A span from before spans kept their client, and the look's exit for one: the API names nobody.
   left("9", { group: "address_to_confirm", person: null, how: null, by: null, due: null }),
   left("10", { group: "at_risk_client", person: null, how: "other", by: { kind: "system" }, due: null }),
 ];
+
+/** One a client cleared who wrote to us and gave no name, and one a technician cleared whose record is gone. */
+const UNNAMED: DoneTask[] = [
+  left("12", {
+    person: { id: "p-12", name: "", mobile: "+919810000012" },
+    how: "visit_booked",
+    by: { kind: "client" },
+  }),
+  left("13", { group: "visit_left_open", how: "visit_done", by: { kind: "technician", name: "" } }),
+];
+
+/** What the days hold, whatever a narrowing finds. */
+const GROUPS = [...new Set(EACH.map((done) => done.group))];
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -103,7 +123,7 @@ const LEFT_AT_RISK = (): DoneTask => {
 let page: HTMLDivElement;
 let root: Root;
 let reads: string[];
-let answer: "each" | "none" | "refused" | "forbidden" | "cut" | "risk";
+let answer: "each" | "none" | "refused" | "forbidden" | "cut" | "risk" | "unnamed";
 let phone: boolean;
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -124,8 +144,9 @@ function answered(url: string): Promise<Response> {
     }
     // Nothing matches a narrowing by what, how or who; the days alone find each.
     const narrowed = ["group", "how", "by"].some((name) => address.searchParams.has(name));
-    const shown = answer === "none" || narrowed ? [] : answer === "risk" ? [LEFT_AT_RISK()] : EACH;
-    return Promise.resolve(Response.json({ tasks: shown, truncated: answer === "cut", staff: [ASHA] }));
+    const lists = { risk: [LEFT_AT_RISK()], unnamed: UNNAMED, none: [] };
+    const shown = narrowed ? [] : answer in lists ? lists[answer as keyof typeof lists] : EACH;
+    return Promise.resolve(Response.json({ tasks: shown, truncated: answer === "cut", groups: GROUPS, staff: [ASHA] }));
   }
   return Promise.resolve(Response.json({ error: { code: "unavailable", request_id: "r-1" } }, { status: 503 }));
 }
@@ -273,6 +294,18 @@ describe("Done on Tasks", () => {
     expect([...(drawer?.querySelectorAll("button") ?? [])]).toHaveLength(1);
   });
 
+  it("calls a client with no name by their number, and a technician whose record is gone by the dash", async () => {
+    answer = "unnamed";
+    await openDone();
+    const number = phoneWords("+919810000012");
+    expect(rows().map((row) => [row[1], row[3]])).toEqual([
+      [number, number],
+      ["Priya Sharma", `—${states.none}`],
+    ]);
+    await press(button(tasks.groups.lead_to_contact));
+    expect(document.querySelector("dialog[open] h2")?.textContent).toBe(number);
+  });
+
   it("titles the drawer of one about nobody kept by what it was, Who a dash", async () => {
     await openDone();
     await press(button(tasks.groups.address_to_confirm));
@@ -285,6 +318,8 @@ describe("Done on Tasks", () => {
     await openDone();
     await choose(tasks.columns.what, "lead_chat");
     expect(asked()).toEqual([...lastWeek(), "group=lead_chat"].sort());
+    // Nothing it finds, and still every kind of those days to go to next.
+    expect([...select(tasks.columns.what).options].map((option) => option.value)).toEqual(["", ...GROUPS]);
     await choose(copy.how, "chat_replied");
     expect(asked()).toEqual([...lastWeek(), "group=lead_chat", "how=chat_replied"].sort());
     expect([...select(copy.by).options].map((option) => option.textContent)).toEqual([
