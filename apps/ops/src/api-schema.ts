@@ -39325,8 +39325,9 @@ export interface components {
                 /** @description What a replacement booked free names as `covers`. */
                 piece_id: string;
                 piece_code: string;
-                person_id: string;
-                person: string;
+                /** @description Null, as is their name, to a caller who may not see the client. */
+                person_id: string | null;
+                person: string | null;
                 due_on: string | null;
             }[];
         };
@@ -41903,6 +41904,11 @@ export interface components {
             group: "stock_at_risk";
             consumable_code: string | null;
             name: string | null;
+            /**
+             * Format: date-time
+             * @description The visit's start; left out where an old exit has none.
+             */
+            starts_at?: string;
         } | {
             /** @enum {string} */
             group: "referral_review";
@@ -42080,6 +42086,11 @@ export interface components {
             group: "consumables_short";
             /** @enum {string} */
             kind: "consultation" | "first_fit" | "service" | "replacement";
+            /**
+             * Format: date-time
+             * @description The visit's start; left out where an old exit has none.
+             */
+            starts_at?: string;
             /** @enum {string} */
             reason: "client_supplies" | "ran_out" | "not_needed" | "other";
             technician: string;

@@ -90,7 +90,13 @@ export type TaskFacts =
       readonly no_contact: boolean;
     }
   | { readonly group: "recall_call"; readonly piece_codes: string[] }
-  | { readonly group: "stock_at_risk"; readonly consumable_code: string | null; readonly name: string | null }
+  | {
+      readonly group: "stock_at_risk";
+      readonly consumable_code: string | null;
+      readonly name: string | null;
+      /** The visit's start; none on an exit kept without it. */
+      readonly starts_at?: Instant;
+    }
   | { readonly group: "referral_review"; readonly signal: string | null }
   | { readonly group: "grievance" }
   | { readonly group: "number_change" }
@@ -182,6 +188,8 @@ export type TaskFacts =
   | {
       readonly group: "consumables_short";
       readonly kind: VisitType;
+      /** The visit's start; none on an exit kept without it. */
+      readonly starts_at?: Instant;
       readonly reason: ShortReason;
       readonly technician: string;
       /** Each consumable recorded below what was expected; empty where nothing was used. */

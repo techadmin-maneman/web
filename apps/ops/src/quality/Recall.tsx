@@ -75,7 +75,7 @@ function Rows({ columns, rows }: { columns: readonly string[]; rows: readonly Li
 type Worn = Detail["worn"][number];
 
 /** A worn piece's replacement, booked free from the recall (docs/decisions/0192-free-remakes.md). */
-function BookFree({ worn }: { worn: Worn }) {
+function BookFree({ clientId, person, covers }: { clientId: string; person: string; covers: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -83,7 +83,7 @@ function BookFree({ worn }: { worn: Worn }) {
         icon={ACTION_ICONS.calendarPlus}
         variant="outline"
         size="small"
-        aria-label={copy.bookFreeLabel(worn.person)}
+        aria-label={copy.bookFreeLabel(person)}
         onClick={() => {
           setOpen(true);
         }}
@@ -92,9 +92,9 @@ function BookFree({ worn }: { worn: Worn }) {
       </Button>
       {open && (
         <BookVisit
-          clientId={worn.person_id}
-          name={worn.person}
-          prefill={{ choice: "replacement", covers: worn.piece_id }}
+          clientId={clientId}
+          name={person}
+          prefill={{ choice: "replacement", covers }}
           onClose={() => {
             setOpen(false);
           }}
@@ -107,7 +107,7 @@ function BookFree({ worn }: { worn: Worn }) {
 function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }) {
   const [client, piece, due] = copy.wornColumns;
   const view = useTableView(worn, [
-    { label: client, sort: (each: Worn) => each.person },
+    { label: client, sort: (each: Worn) => each.person ?? "" },
     { label: piece, sort: (each: Worn) => each.piece_code, width: "short" },
     { label: due, sort: (each: Worn) => each.due_on ?? "", width: "short" },
   ]);
@@ -124,10 +124,14 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
       <tbody>
         {view.shown.map((each) => (
           <tr key={each.piece_id}>
-            <RowHead>{each.person}</RowHead>
+            <RowHead>{each.person ?? <NoValue />}</RowHead>
             <td>{each.piece_code}</td>
             <td>{each.due_on === null ? <NoValue /> : plainDate(each.due_on)}</td>
-            <td className={ACTIONS}>{mayBook && <BookFree worn={each} />}</td>
+            <td className={ACTIONS}>
+              {mayBook && each.person_id !== null && each.person !== null && (
+                <BookFree clientId={each.person_id} person={each.person} covers={each.piece_id} />
+              )}
+            </td>
           </tr>
         ))}
       </tbody>

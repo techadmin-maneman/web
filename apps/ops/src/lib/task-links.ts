@@ -91,16 +91,22 @@ export const orderCalled = (facts: Task["facts"]): string | null =>
     ? customOrderNumber(facts.order)
     : null;
 
+/** The hair patch a task goes by for a reader who may not see its client: its label, or its name; null for any other. */
+export function patchCalled(facts: Task["facts"]): string | null {
+  if (facts.group === "replacement_order") return facts.piece_code;
+  return facts.group === "made_to_order_ask" ? facts.name : null;
+}
+
 /**
  * What a task with nobody to name is called by: its visit's own day, where what it turns on holds the visit's start,
  * else the day it has waited from.
  */
 export const visitCalled = (facts: Task["facts"], since: string): string =>
-  tasks.visit(shortDate(indiaDate("starts_at" in facts ? facts.starts_at : since)));
+  tasks.visit(shortDate(indiaDate(("starts_at" in facts ? facts.starts_at : undefined) ?? since)));
 
 /**
  * A task's first line: the client's name, or, with no client to name, an erased client's visit, a disputed charge, a
- * custom order's number, or the number a chat came from.
+ * custom order's number, a hair patch, or the number a chat came from.
  */
 export function subjectOf(group: Group, task: Task): string {
   if (task.person !== null) return calledOf(task.person.name, task.person.mobile ?? null);
@@ -110,5 +116,5 @@ export function subjectOf(group: Group, task: Task): string {
   if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat")
     return nameIn({ person: null, ...task.facts });
   if (isWrittenTask(group)) return tasks.write.noClient;
-  return orderCalled(task.facts) ?? visitCalled(task.facts, task.since);
+  return orderCalled(task.facts) ?? patchCalled(task.facts) ?? visitCalled(task.facts, task.since);
 }

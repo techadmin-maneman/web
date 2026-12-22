@@ -62804,10 +62804,17 @@ Request body:
             "type": "string"
           },
           "person_id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null, as is their name, to a caller who may not see the client."
           },
           "person": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "due_on": {
             "type": [
@@ -74485,6 +74492,11 @@ Request body:
             "string",
             "null"
           ]
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The visit's start; left out where an old exit has none."
         }
       },
       "required": [
@@ -75275,6 +75287,11 @@ Request body:
             "service",
             "replacement"
           ]
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The visit's start; left out where an old exit has none."
         },
         "reason": {
           "type": "string",

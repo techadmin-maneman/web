@@ -4,6 +4,8 @@
 // Each client wearing it is told, and Care calls them until the replacement is booked. Where its stock is and who
 // wears it are read from the ledger and the pieces.
 
+import type { PlacesReached } from "../../policy/access.ts";
+import { reachBinding, withinReach } from "../clients/places.ts";
 import { auditStatement } from "../platform/audit.ts";
 import type { Place } from "./stock-places.ts";
 import type { Written } from "./stock.ts";
@@ -32,8 +34,9 @@ export interface RecallDetail extends Recall {
   readonly worn: {
     readonly pieceId: string;
     readonly pieceCode: string;
-    readonly personId: string;
-    readonly person: string;
+    /** Null, as is their name, to a reader who may not see the client. */
+    readonly personId: string | null;
+    readonly person: string | null;
     readonly dueOn: string | null;
   }[];
 }
@@ -100,10 +103,14 @@ export async function recallableLots(db: D1Database): Promise<RecallableLot[]> {
   return results.map((row) => ({ id: row.id, lotCode: row.lot_code, code: row.code, name: row.name }));
 }
 
-/** A recall with where its lot's stock is and who wears its pieces; null where there is none. */
-export async function recallDetail(db: D1Database, id: string): Promise<RecallDetail | null> {
+/**
+ * A recall with where its lot's stock is and who wears its pieces, each client named only where `clients` reaches them;
+ * null where there is none.
+ */
+export async function recallDetail(db: D1Database, id: string, clients: PlacesReached): Promise<RecallDetail | null> {
   const row = await db.prepare(`${RECALL} WHERE r.id = ?1`).bind(id).first<RecallRow>();
   if (row === null) return null;
+  const seen = withinReach("client", "pe", "?2");
   const { held, worn } = await readAll(db, {
     held: read<{ place: string; name: string | null; quantity: number }>(
       db
@@ -114,16 +121,17 @@ export async function recallDetail(db: D1Database, id: string): Promise<RecallDe
         )
         .bind(row.lot_id),
     ),
-    worn: read<{ id: string; code: string; person_id: string; person: string; due_on: string | null }>(
+    worn: read<{ id: string; code: string; person_id: string | null; person: string | null; due_on: string | null }>(
       db
         .prepare(
-          `SELECT p.id, p.piece_code AS code, p.person_id, pe.name AS person, p.replacement_due_at AS due_on
+          `SELECT p.id, p.piece_code AS code, CASE WHEN ${seen} THEN p.person_id END AS person_id,
+           CASE WHEN ${seen} THEN pe.name END AS person, p.replacement_due_at AS due_on
          FROM stock_units u JOIN pieces p ON p.piece_code = u.code JOIN people pe ON pe.id = p.person_id
          WHERE u.lot_id = ?1 AND u.state = 'fitted' AND p.deleted_at IS NULL AND p.failed_at IS NULL
            AND p.replaced_at IS NULL AND pe.erased_at IS NULL
-         ORDER BY pe.name COLLATE NOCASE`,
+         ORDER BY person IS NULL, person COLLATE NOCASE, p.piece_code`,
         )
-        .bind(row.lot_id),
+        .bind(row.lot_id, reachBinding(clients)),
     ),
   });
   return {

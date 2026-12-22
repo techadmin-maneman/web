@@ -90,7 +90,14 @@ export const tasks = {
   /** The table's columns, as the redesign heads them, and the task's details' terms. */
   columns: { what: "Task", who: "Who", due: "Due", owner: "Assigned" },
   /** In a task's detail, who it is about: a client, or a technician for their leave or kit. */
-  about: { client: "Client", technician: "Technician", customOrder: "Custom order", why: "Why" },
+  about: {
+    client: "Client",
+    technician: "Technician",
+    customOrder: "Custom order",
+    hairPatch: "Hair patch",
+    visit: "Visit",
+    why: "Why",
+  },
   /** Why a technician asked for items: "Used extra: two long refits this week". */
   itemsAsked: {
     reasons: {
@@ -468,10 +475,11 @@ export const tasks = {
      * "MM-ESS-4417-C · order by 1 Feb 2028, replace by 1 Mar 2028": the task falls due, and counts overdue, from the
      * day the order must go in, the supplier's lead time before the piece is due.
      */
-    replacement_order: (piece: string, orderBy: string, due: string) =>
-      keptWhole(`${piece} · order by ${orderBy}, replace by ${due}`),
+    replacement_order: (piece: string | null, orderBy: string, due: string) =>
+      keptWhole(`${piece === null ? "Order" : `${piece} · order`} by ${orderBy}, replace by ${due}`),
     /** "Mane Man Essential · Replacement": the hair system to order in the client's size, and the visit it is for. */
-    made_to_order_ask: (hairSystem: string, visit: string) => keptWhole(`${hairSystem} · ${visit}`),
+    made_to_order_ask: (hairSystem: string | null, visit: string) =>
+      keptWhole(hairSystem === null ? visit : `${hairSystem} · ${visit}`),
     /** "CU-0042 · PO-0042 to approve and send": the client has paid; the order goes to the supplier. */
     custom_order_to_send: (order: string | null, purchaseOrder: string, approved: boolean) =>
       keptWhole(

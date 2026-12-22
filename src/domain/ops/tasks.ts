@@ -39,7 +39,7 @@ import { LOST_AFTER_DAYS, lostIfDoneBy } from "../../policy/client-standing.ts";
 import { PATCH_RULE } from "../../policy/current-patch.ts";
 import { factsOf, type TaskFacts } from "./task-facts.ts";
 import { taskWithinReach } from "./task-reach.ts";
-import { isCustomOrderTask, isWrittenTask } from "../../policy/tasks.ts";
+import { isWrittenTask, keepsItsClient } from "../../policy/tasks.ts";
 import { QUEUES as KEPT_QUEUES, type Queue, type ReadAt } from "./task-queues.ts";
 import { STAFF_TASK_QUEUES } from "./staff-tasks.ts";
 import { snoozedNow, snoozeKey, type Asleep } from "./task-snoozes.ts";
@@ -57,7 +57,7 @@ export interface Task {
   readonly id: string;
   readonly group: TaskGroup;
   /**
-   * Whose it is; null for a custom order's to a reader who may not see its client, and for an erased client, whose
+   * Whose it is; null for one of Supply chain's to a reader who may not see its client, and for an erased client, whose
    * record is gone, but for a payment to refund, which names them as "Erased" and opens the record kept of their
    * money, and an erasure to finish in the CRM, which names them so too.
    * The mobile is there on a move the client has not heard of and a patch ending soon, for the call, and for somebody
@@ -278,7 +278,7 @@ function statementOf(
   const kept = `${taskWithinReach(queue.group, "t.id", reach)} AND (${person} IS NULL OR t.person_id = ${person})`;
   const reached = scope.reach?.(queue.group) ?? EVERYWHERE;
   const bound = [...binds, reachBinding(reached), scope.person ?? null];
-  const clients = isCustomOrderTask(queue.group) ? scope.clients : undefined;
+  const clients = keepsItsClient(queue.group) ? scope.clients : undefined;
   const arms = clients === undefined ? queue.sql : clientsWithin(queue.sql, `?${String(bound.length + 1)}`);
   return db.prepare(read(arms, kept)).bind(...bound, ...(clients === undefined ? [] : [reachBinding(clients)]));
 }

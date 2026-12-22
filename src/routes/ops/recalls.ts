@@ -18,6 +18,8 @@ import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
+import { reachOf } from "../../http/staff-access.ts";
+import { CLIENT_SEEN } from "../../policy/console-routes.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { MAX_NOTE } from "../../config/consumables.ts";
 import { queueMessage } from "../../http/queue-message.ts";
@@ -46,8 +48,11 @@ const DETAIL = {
         z.object({
           piece_id: z.string().openapi({ description: "What a replacement booked free names as `covers`." }),
           piece_code: z.string(),
-          person_id: z.string(),
-          person: z.string(),
+          person_id: z
+            .string()
+            .nullable()
+            .openapi({ description: "Null, as is their name, to a caller who may not see the client." }),
+          person: z.string().nullable(),
           due_on: z.string().nullable(),
         }),
       ),
@@ -155,7 +160,7 @@ const detailJson = (recall: RecallDetail) => ({
 });
 
 async function detailAnswer(c: Context<AppEnv>, id: string) {
-  const recall = await recallDetail(c.env.DB, id);
+  const recall = await recallDetail(c.env.DB, id, await reachOf(c, CLIENT_SEEN));
   if (recall === null) return refuse(c, "not_found");
   return c.json(detailJson(recall), 200);
 }

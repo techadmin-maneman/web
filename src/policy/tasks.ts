@@ -137,13 +137,21 @@ export const TASK_GROUPS = [
 export type TaskGroup = (typeof TASK_GROUPS)[number];
 
 /**
- * The groups about a paid custom order: their client is named, and linked, only to a reader who may see that client; for
- * any other they go by the order's number.
+ * Supply chain's groups about a client: the client is named, and linked, only to a reader who may see that client; for
+ * any other they go by what the task is about, the custom order, the hair patch or the visit
+ * (docs/decisions/0174-custom-orders.md).
  */
-export const CUSTOM_ORDER_GROUPS = ["custom_order_to_send", "custom_piece_to_fit"] as const satisfies TaskGroup[];
+export const CLIENT_KEPT_GROUPS = [
+  "replacement_order",
+  "made_to_order_ask",
+  "custom_order_to_send",
+  "custom_piece_to_fit",
+  "stock_at_risk",
+  "consumables_short",
+] as const satisfies TaskGroup[];
 
-/** Whether a group's tasks are about a paid custom order. */
-export const isCustomOrderTask = (group: TaskGroup): boolean => CUSTOM_ORDER_GROUPS.some((each) => each === group);
+/** Whether a group names its client only to a reader who may see them. */
+export const keepsItsClient = (group: TaskGroup): boolean => CLIENT_KEPT_GROUPS.some((each) => each === group);
 
 /** Whether a group is a department's tasks written by hand. */
 export const isWrittenTask = (group: string): boolean => group.startsWith("staff_task_");

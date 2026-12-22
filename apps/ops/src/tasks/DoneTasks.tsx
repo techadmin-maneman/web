@@ -33,7 +33,7 @@ import { calledOf } from "../lib/called.ts";
 import { useCity } from "../lib/city.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { nameIn } from "../lib/chat-called.ts";
-import { orderCalled, taskClientPath, technicianOf, visitCalled } from "../lib/task-links.ts";
+import { orderCalled, patchCalled, taskClientPath, technicianOf, visitCalled } from "../lib/task-links.ts";
 import { staffName } from "../lib/who.ts";
 import { subOf } from "./task-subs.ts";
 import { tasksApi, type DoneAsked } from "./tasks-api.ts";
@@ -89,7 +89,8 @@ function nobodysWords({ group, facts, detail, opened_at: since }: DoneTask): str
   if (group === "no_show_dispute") return tasks.disputeErased;
   if (facts === undefined) return null;
   if (facts.group === "unanswered_chat" || facts.group === "lead_chat") return nameIn({ person: null, ...facts });
-  return technicianOf({ facts }) ?? orderCalled(facts) ?? (since === null ? null : visitCalled(facts, since));
+  const called = technicianOf({ facts }) ?? orderCalled(facts) ?? patchCalled(facts);
+  return called ?? (since === null ? null : visitCalled(facts, since));
 }
 
 /** Whom it was about, or what the board called a task about nobody; null where nothing of either was kept. */
