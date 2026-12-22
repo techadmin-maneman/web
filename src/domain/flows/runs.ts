@@ -91,8 +91,15 @@ export interface PassWrites {
   readonly ended?: readonly { readonly runId: string; readonly outcome: EndOutcome }[];
 }
 
-/** Writes what a pass came to, in one batch, and answers the IDs of the messages it wrote, for the queue. */
-export async function writePass(db: D1Database, pass: PassWrites, now: Date): Promise<string[]> {
+interface PassWritten {
+  /** The IDs of the messages it wrote, for the queue. */
+  readonly messages: string[];
+  /** The `madeId` of each step it wrote the row of: one that another pass wrote first is not here. */
+  readonly made: ReadonlySet<string>;
+}
+
+/** Writes what a pass came to, in one batch. */
+export async function writePass(db: D1Database, pass: PassWrites, now: Date): Promise<PassWritten> {
   const { settled, begun = [], standing = [], ended = [] } = pass;
   const at = now.toISOString();
   const steps = [
@@ -112,7 +119,7 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
          SELECT r.id, s.value ->> '$.step', s.value ->> '$.kind', s.value ->> '$.state', s.value ->> '$.result',
            s.value ->> '$.madeId', ?2, s.value ->> '$.dueAt'
          FROM json_each(?1) s JOIN flow_runs r ON r.id = s.value ->> '$.runId' WHERE r.ended_at IS NULL
-         ON CONFLICT (run_id, step) DO NOTHING`,
+         ON CONFLICT (run_id, step) DO NOTHING RETURNING made_id AS id`,
       )
       .bind(JSON.stringify(steps), at),
     written,
@@ -129,9 +136,25 @@ export async function writePass(db: D1Database, pass: PassWrites, now: Date): Pr
       )
       .bind(JSON.stringify(ended), at),
   ];
-  const [, sent] = await db.batch<{ id: string }>(batch);
-  return (sent?.results ?? []).map(({ id }) => id);
+  const [made, sent] = await db.batch<{ id: string | null }>(batch);
+  const idsOf = (result: typeof made) => (result?.results ?? []).flatMap(({ id }) => (id === null ? [] : [id]));
+  return { messages: idsOf(sent), made: new Set(idsOf(made)) };
 }
+
+/** How many runs a pass closes; the next pass takes the rest. */
+const CLOSED_PER_PASS = 500;
+
+/** Closes a flow's runs whose moment is before `before`: nothing of theirs could go now, whatever ops set. */
+export const closeRuns = (db: D1Database, flowId: string, before: string, now: Date) =>
+  db
+    .prepare(
+      `UPDATE flow_runs SET ended_at = ?3, step = NULL, outcome = CASE WHEN EXISTS (SELECT 1 FROM flow_steps_done d
+         WHERE d.run_id = flow_runs.id AND d.result = 'sent') THEN 'done' ELSE 'nothing_sent' END
+       WHERE id IN (SELECT r.id FROM flow_runs r WHERE r.flow_id = ?1 AND r.ended_at IS NULL AND r.moment_at < ?2
+         ORDER BY r.moment_at LIMIT ?4)`,
+    )
+    .bind(flowId, before, now.toISOString(), CLOSED_PER_PASS)
+    .run();
 
 /**
  * Records what a step that waits came to, and whether it was still waiting: a result late, given twice, or for a step

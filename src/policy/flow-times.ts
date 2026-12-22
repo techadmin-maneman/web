@@ -43,13 +43,13 @@ const iso = (ms: number): string => new Date(ms).toISOString();
 
 /**
  * What a wait's moment must be before for the wait to have come by `now`: exactly its hours or minutes after the moment
- * it has not, and exactly that long before it has. Null where it waits for no time.
+ * it has not, and exactly that long before it, or with no length at all, it has. Null where it waits for no time.
  */
 export function cameIfBefore(wait: Wait, now: Date, valueOf: ValueOf): string | null {
   const offset = offsetOf(wait, valueOf);
   if (offset === null) return null;
   if ("days" in offset) return iso(startOf(addDays(indiaDate(now), 1 - offset.days)));
-  return iso(now.getTime() - offset.ms + (offset.ms < 0 ? 1 : 0));
+  return iso(now.getTime() - offset.ms + (offset.ms <= 0 ? 1 : 0));
 }
 
 /** The span for a message after `wait` that may go as late as `late`, `next` the wait after it. Null as above. */

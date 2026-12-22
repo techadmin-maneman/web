@@ -1,0 +1,402 @@
+// One pass of a flow (docs/decisions/0439-the-flow-engine.md): it enters the runs due from the records, reads those
+// whose wait may have come with every fact as it stands, walks each, and settles what may be done. Once is held by the
+// writes (./runs.ts), so a pass may be made again, or by two at once.
+
+import type { MessageKind } from "../../config/message-kinds.ts";
+import { hasNumberSql } from "../../lib/mobile.ts";
+import { askedNotSql } from "../../lib/asked-not.ts";
+import type { SqlValue } from "../../lib/sql.ts";
+import type { Logger } from "../../log.ts";
+import { cameAt, openSpan, type ValueOf } from "../../policy/flow-times.ts";
+import {
+  isBranch,
+  isEnd,
+  isWait,
+  walk,
+  type Action,
+  type FlowFact,
+  type RunNow,
+  type Wait,
+  type Walkable,
+} from "../../policy/flow-walk.ts";
+import type { FlowStep } from "../../policy/flows.ts";
+import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
+import { latestConsentSql } from "../privacy/consents.ts";
+import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
+import { messageKindOf, type StepKind } from "./step-kinds.ts";
+
+/** How many of a wait's steps a pass does; one held back takes no place. */
+const PER_PASS = 20;
+
+/** The messages that go once a client, whatever they are about. */
+const ONCE_A_CLIENT: ReadonlySet<MessageKind> = new Set<MessageKind>([
+  "review_request",
+  "referral_nudge",
+  "own_patch_nudge",
+]);
+
+/** A flow as it is run: its published versions, and the one a run entered now starts on. */
+export interface FlowToRun {
+  readonly id: string;
+  readonly version: number;
+  readonly versions: ReadonlyMap<number, Walkable>;
+}
+
+/** What a pass is made with. */
+export interface Pass {
+  readonly db: D1Database;
+  readonly now: Date;
+  readonly log: Logger;
+  readonly hours: ReminderHours;
+  readonly valueOf: ValueOf;
+  readonly kinds: Readonly<Partial<Record<string, StepKind>>>;
+}
+
+/** Binds a value, and answers its placeholder. */
+type Bind = (value: SqlValue) => string;
+
+/** What a flow's runs are read with, as SQL over `r`, the run, and `p`, its person. */
+export interface RunReads {
+  /** Joined after them. */
+  readonly joins?: string;
+  /** Whether what started the run still stands: one that does not is left as it is, and may stand again. */
+  readonly stands: string;
+  /** Whose reminder hour is asked; null where no message of it waits for one. */
+  readonly city: string | null;
+  /** What its messages are about; the run's own subject without one. */
+  readonly about?: string;
+  /** The moment its waits count from, by name; the run's own without `sql`. */
+  readonly moment: { readonly name: "visit" | "service_due" | "credits_end" | "trigger"; readonly sql?: string };
+  /** When what it is about was there. */
+  readonly since?: string;
+  /** Which messages `m` went about the same: those about the run's subject without one. */
+  readonly sent?: string;
+  readonly facts: Readonly<Partial<Record<FlowFact, string>>>;
+  /** A step done by the write that started the run, where the walk begins. */
+  readonly known?: { readonly step: string; readonly result: string; readonly at: string };
+}
+
+/** What a job runs of a flow: the waits it serves, and how its runs are entered and read. */
+export interface Source {
+  readonly flow: string;
+  readonly waits: readonly string[];
+  readonly starts: (pass: Pass) => Starts | Promise<Starts | null> | null;
+  readonly reads: (pass: Pass, bind: Bind) => RunReads;
+  /** Whether the moment a run was entered with may have changed, so every open run is read. */
+  readonly momentMoves?: true;
+  /**
+   * Whether what went before a step's time settles it: `ever` where a message about the same goes once, `since` where
+   * one before the step's time does not count, `never` where the step's own `unless` holds it instead.
+   */
+  readonly gone: "ever" | "since" | "never";
+  /** Runs whose moment is before this are closed; null where none is closed by its moment. */
+  readonly closesBefore: (pass: Pass) => Date | null;
+}
+
+type Row = Readonly<Record<string, string | number | null>>;
+
+/** A run as it is read. */
+interface OpenRun {
+  readonly id: string;
+  readonly version: number;
+  readonly personId: string;
+  readonly standsAt: string | null;
+  readonly about: { readonly kind: string; readonly id: string };
+  readonly from: string | undefined;
+  readonly now: Omit<RunNow, "sentAt" | "gone">;
+  readonly lastSent: ReadonlyMap<string, Date>;
+  readonly reach: Parameters<StepKind["ask"]>[1];
+}
+
+const text = (row: Row, column: string): string => String(row[column] ?? "");
+const dateOf = (value: string | number | null | undefined): Date | null =>
+  typeof value === "string" ? new Date(value) : null;
+
+interface DoneStep {
+  readonly step: string;
+  readonly state: "waiting" | "done";
+  readonly result: string | null;
+  readonly at: string;
+}
+
+function runOf(row: Row, reads: RunReads): OpenRun {
+  const steps = JSON.parse(text(row, "steps")) as DoneStep[];
+  const done = new Map(
+    steps.flatMap(({ step, result, at }) => (result === null ? [] : [[step, { result, at: new Date(at) }] as const])),
+  );
+  const knownAt = dateOf(row.known_at);
+  const { known, moment } = reads;
+  if (known !== undefined && typeof row.known_result === "string" && knownAt !== null)
+    done.set(known.step, { result: row.known_result, at: knownAt });
+  const at = dateOf(row.moment);
+  const facts = (Object.keys(reads.facts) as FlowFact[]).filter((fact) => row[`is_${fact}`] === 1);
+  const sent = JSON.parse(text(row, "sent")) as Record<string, string>;
+  return {
+    id: text(row, "id"),
+    version: Number(row.version),
+    personId: text(row, "person_id"),
+    standsAt: row.step === null ? null : text(row, "step"),
+    about: { kind: text(row, "subject_kind"), id: text(row, "about") },
+    from: known?.step,
+    now: {
+      event: text(row, "event") as RunNow["event"],
+      moments: { trigger: dateOf(row.moment_at) ?? undefined, ...(at === null ? {} : { [moment.name]: at }) },
+      since: dateOf(row.since),
+      facts: new Set(facts),
+      done,
+      waiting: new Set(steps.filter(({ state }) => state === "waiting").map(({ step }) => step)),
+    },
+    lastSent: new Map(Object.entries(sent).map(([kind, last]) => [kind, new Date(last)])),
+    reach: {
+      erased: row.erased === 1,
+      hasNumber: row.has_number === 1,
+      askedNot: row.asked_not === 1,
+      agreedToVisits: row.visits_agreed === 1,
+      agreedToLaunches: row.launches_agreed === 1,
+      hourCame: row.hour_came === 1,
+    },
+  };
+}
+
+/** Which of a flow's open runs are read: those whose moment is in a span, every one, or one by its ID. */
+type Which = { readonly from: string | null; readonly to: string } | { readonly run: string } | "every";
+
+function whichSql(which: Which, bind: Bind): string {
+  if (which === "every") return "1 = 1";
+  if ("run" in which) return `r.id = ${bind(which.run)}`;
+  const { from, to } = which;
+  return `${from === null ? "" : `r.moment_at >= ${bind(from)} AND `}r.moment_at < ${bind(to)}`;
+}
+
+/** The open runs that still stand, the earliest first, each with its facts as they are now. */
+async function openRuns(pass: Pass, source: Source, which: Which): Promise<OpenRun[]> {
+  const values: SqlValue[] = [];
+  const bind: Bind = (value) => `?${String(values.push(value))}`;
+  const reads = source.reads(pass, bind);
+  const came = reads.city === null ? null : reminderHourCame(reads.city, values.length + 1, pass.hours, pass.now);
+  values.push(...(came?.values ?? []));
+  const { known, sent = "m.subject_id = r.subject_id" } = reads;
+  const facts = Object.entries(reads.facts).map(([fact, sql]) => `, ${sql} AS is_${fact}`);
+  const { results } = await pass.db
+    .prepare(
+      `SELECT r.id, r.version, r.event, r.person_id, r.step, r.subject_kind, r.moment_at,
+         ${reads.about ?? "r.subject_id"} AS about, ${reads.moment.sql ?? "r.moment_at"} AS moment,
+         ${reads.since ?? "NULL"} AS since, ${known?.result ?? "NULL"} AS known_result, ${known?.at ?? "NULL"} AS known_at,
+         (SELECT json_group_array(json_object('step', d.step, 'state', d.state, 'result', d.result, 'at', d.at))
+           FROM flow_steps_done d WHERE d.run_id = r.id) AS steps,
+         (SELECT json_group_object(each.kind, each.at) FROM (SELECT m.kind, MAX(m.created_at) AS at
+           FROM outbound_messages m WHERE ${sent} GROUP BY m.kind) each) AS sent,
+         p.erased_at IS NOT NULL AS erased, ${hasNumberSql("p.mobile_e164")} AS has_number,
+         ${askedNotSql("p.id")} AS asked_not, ${latestConsentSql("p.id", "whatsapp_visits")} AS visits_agreed,
+         ${latestConsentSql("p.id", "whatsapp_launches")} AS launches_agreed, ${came?.sql ?? "0"} AS hour_came
+         ${facts.join("")}
+       FROM flow_runs r JOIN people p ON p.id = r.person_id ${reads.joins ?? ""}
+       WHERE r.flow_id = ${bind(source.flow)} AND r.ended_at IS NULL AND ${whichSql(which, bind)} AND ${reads.stands}
+       ORDER BY r.counted_from, r.id`,
+    )
+    .bind(...values)
+    .all<Row>();
+  return results.map((row) => runOf(row, reads));
+}
+
+/** A step a pass is about to start, and the run it is of. */
+interface Taken {
+  readonly run: OpenRun;
+  readonly step: Action;
+  readonly id: string;
+  readonly answer: "goes" | "not";
+}
+
+/** What a run's walk reads, `also` the steps this pass has done for it. */
+function nowOf(
+  run: OpenRun,
+  { flow, gone, now }: { readonly flow: Walkable; readonly gone: Source["gone"]; readonly now: Date },
+  also: ReadonlyMap<string, string> = new Map(),
+): RunNow {
+  const kinds = new Map(flow.steps.map((step) => [step.id, messageKindOf(step as Action)]));
+  const lastOf = (step: string) => run.lastSent.get(kinds.get(step) ?? "") ?? null;
+  const done = new Map(run.now.done);
+  for (const [step, result] of also) done.set(step, { result, at: now });
+  return {
+    ...run.now,
+    done,
+    sentAt: lastOf,
+    gone: (step, came) => {
+      const last = lastOf(step);
+      return last !== null && (gone === "ever" || (gone === "since" && last >= came));
+    },
+  };
+}
+
+/** The steps taken by one pass: at most so many after each wait, and one message of a kind about the same thing. */
+class Taking {
+  readonly taken: Taken[] = [];
+  readonly #after = new Map<string, number>();
+  readonly #once = new Set<string>();
+
+  hasRoom(after: string): boolean {
+    return (this.#after.get(after) ?? 0) < PER_PASS;
+  }
+
+  add(taken: Taken, after: string): void {
+    const kind = messageKindOf(taken.step);
+    if (kind !== null) {
+      const key = `${kind} ${ONCE_A_CLIENT.has(kind) ? taken.run.personId : taken.run.about.id}`;
+      if (this.#once.has(key)) return;
+      this.#once.add(key);
+    }
+    this.#after.set(after, (this.#after.get(after) ?? 0) + 1);
+    this.taken.push(taken);
+  }
+}
+
+/** Walks each run, does what is open after what `serves` names, and writes it. It answers the messages, for the queue. */
+async function doOpen(
+  pass: Pass,
+  flow: FlowToRun,
+  given: {
+    readonly runs: readonly OpenRun[];
+    readonly gone: Source["gone"];
+    readonly serves: (after: string) => boolean;
+  },
+): Promise<string[]> {
+  const { now, valueOf, kinds } = pass;
+  const taking = new Taking();
+  const settled: Parameters<typeof writePass>[1]["settled"][number][] = [];
+  const begun: { runId: string; step: string; kind: string; madeId: string; dueAt: string }[] = [];
+  const standing: { runId: string; step: string }[] = [];
+  const ended: NonNullable<Parameters<typeof writePass>[1]["ended"]>[number][] = [];
+  for (const run of given.runs) {
+    const steps = flow.versions.get(run.version);
+    if (steps === undefined) continue;
+    const { open, gone } = walk(steps, nowOf(run, { flow: steps, gone: given.gone, now }), { now, valueOf }, run.from);
+    const came = new Map(gone.map((step) => [step, "sent"]));
+    for (const step of gone) settled.push({ runId: run.id, step, kind: "message", result: "sent", message: null });
+    for (const { step, after } of open) {
+      if (!given.serves(after) || !taking.hasRoom(after)) continue;
+      const answer = (await kinds[step.kind]?.ask(step, run.reach)) ?? "held";
+      if (answer !== "held") taking.add({ run, step, id: crypto.randomUUID(), answer }, after);
+    }
+    for (const { step, id, answer } of taking.taken.filter((each) => each.run === run)) {
+      const started = kinds[step.kind]?.start(step, answer) ?? "waits";
+      if (started === "waits") {
+        begun.push({ runId: run.id, step: step.id, kind: step.kind, madeId: id, dueAt: dueAt(step, pass) });
+        continue;
+      }
+      const message = started.message === null ? null : { id, kind: started.message, subject: run.about };
+      settled.push({
+        runId: run.id,
+        step: step.id,
+        kind: step.kind as FlowStep["kind"],
+        result: started.result,
+        message,
+      });
+      came.set(step.id, started.result);
+    }
+    const after = walk(steps, nowOf(run, { flow: steps, gone: given.gone, now }, came), { now, valueOf }, run.from);
+    if (after.ended !== null) ended.push({ runId: run.id, outcome: after.ended });
+    else if (after.standsAt !== null && after.standsAt !== run.standsAt)
+      standing.push({ runId: run.id, step: after.standsAt });
+  }
+  if (settled.length + begun.length + standing.length + ended.length === 0) return [];
+  const { messages, made } = await writePass(pass.db, { settled, begun, standing, ended }, now);
+  for (const each of begun) if (made.has(each.madeId)) await kinds[each.kind]?.begun?.(each);
+  return messages;
+}
+
+/** When a run goes on without a step's result. */
+function dueAt(step: Action, { now, valueOf }: Pass): string {
+  const longest = step.longest ?? { days: 1 };
+  const until = { after: "trigger" as const, by: longest };
+  return (cameAt({ id: step.id, kind: "wait", until, next: step.id }, now, valueOf) ?? now).toISOString();
+}
+
+/** The widest span a wait's steps may go in, over the versions runs are on, each step then held to its own by the walk. */
+function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): { from: string | null; to: string } | null {
+  const spans = [...flow.versions.values()].flatMap(({ steps }) => {
+    const waited = steps.find((step) => step.id === wait);
+    if (waited === undefined || !isWait(waited)) return [];
+    return actionsAfter(steps, waited).flatMap((step) => {
+      const next = steps.find((each) => each.id === step.next);
+      const following = next !== undefined && isWait(next) ? next : undefined;
+      return openSpan({ wait: waited, late: step.late ?? "any", next: following }, now, valueOf) ?? [];
+    });
+  });
+  const froms = spans.flatMap(({ from }) => from ?? []).toSorted();
+  const to = spans
+    .map((span) => span.to)
+    .toSorted()
+    .at(-1);
+  return to === undefined ? null : { from: froms.length < spans.length ? null : (froms[0] ?? null), to };
+}
+
+/** The steps that do something and are judged by a wait: those reached from it before another wait. */
+function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
+  const found = new Map<string, Action>();
+  const seen = new Set<string>();
+  const toRead = [wait.next];
+  for (const id of toRead) {
+    const step = steps.find((each) => each.id === id);
+    if (step === undefined || seen.has(id) || isWait(step) || isEnd(step)) continue;
+    seen.add(id);
+    if (isBranch(step)) toRead.push(step.otherwise, ...step.paths.map(({ next }) => next));
+    else {
+      found.set(id, step);
+      toRead.push(step.next);
+    }
+  }
+  return [...found.values()];
+}
+
+/** One job's pass over a flow: the messages it wrote, for the queue. Before any city's hour has come it reads nothing. */
+export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promise<string[]> {
+  const { city } = source.reads(pass, () => "NULL");
+  if (city !== null && reminderHourCame(city, 1, pass.hours, pass.now) === null) return [];
+  const starts = await source.starts(pass);
+  if (starts !== null) await enterRuns(pass.db, flow, starts, pass.now);
+  const written: string[] = [];
+  for (const wait of source.waits) {
+    const span = source.momentMoves === true ? "every" : spanOf(flow, wait, pass);
+    if (span === null) continue;
+    const runs = await openRuns(pass, source, span);
+    written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: (after) => after === wait })));
+  }
+  const before = source.closesBefore(pass);
+  if (before !== null) await closeRuns(pass.db, flow.id, before.toISOString(), pass.now);
+  return written;
+}
+
+/** Whether a step follows a result, or a wait that counts from one, rather than a wait some job serves by its time. */
+const followsResult =
+  (sources: readonly Source[]) =>
+  (after: string): boolean =>
+    !sources.some(({ waits }) => waits.includes(after));
+
+/**
+ * What a step that waits came to, and all that may follow at once. A result late, given twice, or for a step never
+ * begun changes nothing. `sources` are the flow's, the first the one its runs are read with.
+ */
+export async function resultCame(
+  pass: Pass,
+  flow: FlowToRun,
+  sources: readonly [Source, ...Source[]],
+  came: { readonly runId: string; readonly step: string; readonly result: string },
+): Promise<string[]> {
+  if (!(await recordResult(pass.db, came, came.result, pass.now))) return [];
+  const runs = await openRuns(pass, sources[0], { run: came.runId });
+  return doOpen(pass, flow, { runs, gone: sources[0].gone, serves: followsResult(sources) });
+}
+
+/** Lets each step go on that has waited its longest, in every flow. */
+export const letGo = ({ db, now }: Pass): Promise<string[]> => letGoPastLongest(db, now);
+
+/**
+ * What follows a result and could not go as it came, such as a message whose hour had not: only of a flow with a step
+ * that waits, so for any other nothing is read.
+ */
+export async function goOn(pass: Pass, flow: FlowToRun, sources: readonly [Source, ...Source[]]): Promise<string[]> {
+  const waits = [...flow.versions.values()].some(({ steps }) => steps.some((step) => "longest" in step));
+  if (!waits) return [];
+  const runs = await openRuns(pass, sources[0], "every");
+  return doOpen(pass, flow, { runs, gone: sources[0].gone, serves: followsResult(sources) });
+}

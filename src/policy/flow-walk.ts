@@ -8,7 +8,7 @@ import { cameAt, cameIfBefore, hadCome, openSpan, type Late, type Length, type V
 import type { FLOW_EVENTS, FLOW_FACTS, FlowStep } from "./flows.ts";
 
 type Of<Kind extends FlowStep["kind"]> = Extract<FlowStep, { kind: Kind }>;
-type Wait = Of<"wait">;
+export type Wait = Of<"wait">;
 type Branch = Of<"branch">;
 type End = Of<"end">;
 type Condition = Branch["paths"][number]["when"][number];
@@ -18,6 +18,9 @@ export type FlowFact = (typeof FLOW_FACTS)[number];
 export interface Action {
   readonly id: string;
   readonly kind: string;
+  /** A message's text, and the hours it goes in. */
+  readonly template?: string | undefined;
+  readonly goes?: string | undefined;
   readonly late?: Late | undefined;
   readonly unless?: readonly Condition[] | undefined;
   readonly off?: true | undefined;
@@ -72,9 +75,9 @@ interface Walked {
   readonly ended: End["outcome"] | "left" | null;
 }
 
-const isWait = (step: Step): step is Wait => step.kind === "wait";
-const isBranch = (step: Step): step is Branch => step.kind === "branch";
-const isEnd = (step: Step): step is End => step.kind === "end";
+export const isWait = (step: Step): step is Wait => step.kind === "wait";
+export const isBranch = (step: Step): step is Branch => step.kind === "branch";
+export const isEnd = (step: Step): step is End => step.kind === "end";
 
 function isMet(condition: Condition, run: RunNow, now: Date, asGiven: ReadonlySet<FlowFact> = new Set()): boolean {
   if ("fact" in condition) return asGiven.has(condition.fact) || run.facts.has(condition.fact);

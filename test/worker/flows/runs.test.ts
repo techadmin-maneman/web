@@ -96,7 +96,7 @@ describe("entering runs", () => {
       { id: first, outcome: null },
       { counted_from: SECOND, outcome: "superseded" },
     ]);
-    expect(await writePass(env.DB, reminder(first, "m2"), NOW)).toEqual([]);
+    expect((await writePass(env.DB, reminder(first, "m2"), NOW)).messages).toEqual([]);
   });
 
   it("leaves a run that ended ended", async () => {
@@ -115,10 +115,10 @@ describe("writing a pass", () => {
       writePass(env.DB, reminder(run, "m1"), NOW),
       writePass(env.DB, reminder(run, "m2"), NOW),
     ]);
-    expect(both.flat()).toHaveLength(1);
+    expect(both.flatMap(({ messages: ids }) => ids)).toHaveLength(1);
     expect(await messages()).toEqual([
       {
-        id: both.flat()[0],
+        id: both.flatMap(({ messages: ids }) => ids)[0],
         person_id: PERSON,
         kind: "visit_reminder",
         subject_id: visitId,
@@ -133,8 +133,8 @@ describe("writing a pass", () => {
     await enter();
     const [step] = reminder(await theRun(), "m1").settled;
     if (step === undefined) throw new Error("no step");
-    expect(await writePass(env.DB, { settled: [{ ...step, message: null }] }, NOW)).toEqual([]);
-    expect(await writePass(env.DB, reminder(await theRun(), "m2"), NOW)).toEqual([]);
+    expect((await writePass(env.DB, { settled: [{ ...step, message: null }] }, NOW)).messages).toEqual([]);
+    expect((await writePass(env.DB, reminder(await theRun(), "m2"), NOW)).messages).toEqual([]);
     expect(await messages()).toEqual([]);
   });
 
@@ -144,7 +144,7 @@ describe("writing a pass", () => {
     await writePass(env.DB, { settled: [], standing: [{ runId: run, step: "evening_before" }] }, NOW);
     expect(await runs()).toMatchObject([{ step: "evening_before" }]);
     await writePass(env.DB, { settled: [], ended: [{ runId: run, outcome: "left" }] }, NOW);
-    expect(await writePass(env.DB, reminder(run, "m1"), NOW)).toEqual([]);
+    expect((await writePass(env.DB, reminder(run, "m1"), NOW)).messages).toEqual([]);
     expect(await runs()).toMatchObject([{ step: null, outcome: "left" }]);
   });
 });
