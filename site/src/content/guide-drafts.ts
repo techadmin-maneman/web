@@ -1,4 +1,4 @@
-// Guide and city wording awaiting the owner's yes: staging shows it, tagged, and production keeps what guides.ts says
+// Guide and city wording awaiting approval: staging shows it, tagged, and production keeps what guides.ts says
 // (src/lib/guides.ts). Once approved, a draft's words move into guides.ts and leave this file. No price is written
 // here either, and the publish gate reads these pages for typed prices too.
 
@@ -272,7 +272,7 @@ export const guideRewrites: Readonly<Record<string, Partial<Guide>>> = {
     updated: "2026-12-22",
     picture: {
       file: "step-first-fit.jpg",
-      alt: "A smiling man with a full head of hair, swept to one side, after his first fit",
+      alt: "Rishabh, our co-founder, smiling after the fit",
     },
     inShort: [
       "A transplant is surgery: it moves hair you still have, and shows in 9 to 12\u00a0months.",
@@ -414,7 +414,7 @@ export const newGuides: readonly Guide[] = [
     lead: "The right one depends on how much you’ve lost, and how you live.",
     picture: {
       file: "step-first-fit.jpg",
-      alt: "A smiling man with a full head of hair, swept to one side, after his first fit",
+      alt: "Rishabh, our co-founder, smiling after the fit",
     },
     inShort: [
       "A hair patch covers a receding front, a thin crown or the whole top.",

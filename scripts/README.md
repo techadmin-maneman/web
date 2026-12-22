@@ -45,6 +45,7 @@ checkout: a database, an org, Cloudflare or GitHub. A script that reads a secret
 | `generate-settings-doc.ts`                      | `docs/settings.md`, every setting and where it lives                        | `npm run settings`       | `docs/settings.md`                    |
 | `generate-upkeep-sql.ts`                        | the SQL the seeds run after the visits they write, from the domain's upkeep | `npm run upkeep-sql`     | `scripts/lib/every-visit-upkeep.ts`   |
 | `make-brand.ts`                                 | every drawing of the logo, from the owner's kit in `design/brand/kit`       | by hand                  | `design/brand/`, `marks.ts`           |
+| `make-care-card.ts`                             | the printed care card, A6, from `care-card-words.ts`                        | by hand                  | the PDF                               |
 | `make-house-card.ts`                            | the house referral card                                                     | by hand                  | the image                             |
 | `rules-alias.ts`                                | `@rules/`, the front ends' way into the backend's shared rules              | each bundler's config    | no                                    |
 | `subset-fonts.ts`                               | the rupee sign cut out of EB Garamond                                       | `npm run fonts`          | the font file                         |
