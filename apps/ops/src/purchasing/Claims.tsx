@@ -19,11 +19,11 @@ import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { inCurrency, inCurrencyWhole } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { firstShown } from "@maneman/ui/words";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
-import { PanelLoading, PanelFailed } from "@maneman/ui/States";
+import { PanelLoading, PanelFailed, PanelMissing } from "@maneman/ui/States";
 import { useAccess } from "../lib/access.ts";
 import { goOnFrom } from "../lib/go-on-from.ts";
 import { useIsPhone } from "../lib/media.ts";
@@ -253,13 +253,28 @@ function ClaimsTable({
   );
 }
 
-/** A claim a link names that the list, cut short, leaves out, read by itself. */
-function OlderClaim({ id, children }: { id: string; children: (claim: Claim) => ReactNode }) {
+interface InDrawer {
+  readonly supplierOf: (id: string) => string;
+  readonly onClose: () => void;
+  readonly onDone: (answer: ClaimAnswer, words: string) => void;
+}
+
+/**
+ * A claim a link names that the list leaves out, read by itself: its drawer opens at once, to say so, and the claim
+ * comes into the same one, or a line that there is none to open.
+ */
+function OlderClaim({ id, supplierOf, onClose, onDone }: InDrawer & { readonly id: string }) {
   const [loaded, retry] = useLoad(useCallback(() => purchasingApi.claims({ id }), [id]));
-  if (loaded.state === "loading") return <PanelLoading />;
-  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
-  const [claim] = loaded.value.claims;
-  return claim === undefined ? null : children(claim);
+  const claim = loaded.state === "loaded" ? loaded.value.claims[0] : undefined;
+  const head = claim === undefined ? { title: copy.claims.columns[0] } : headOf(claim, supplierOf);
+  return (
+    <FormDrawer {...head} onClose={onClose}>
+      {loaded.state === "loading" && <PanelLoading />}
+      {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
+      {loaded.state === "loaded" && claim === undefined && <PanelMissing line={copy.claims.missing} />}
+      {claim !== undefined && <ClaimRead claim={claim} onDone={onDone} onClose={onClose} />}
+    </FormDrawer>
+  );
 }
 
 /** The claims as the page read them, once for the figures over the lists and for these. */
@@ -307,18 +322,14 @@ export function Claims(props: {
     setOpen(null);
     goOnFrom(() => heading.current ?? document.getElementById("content"));
   };
-  const drawerOf = (claim: Claim) => (
-    <ClaimDrawer
-      key={claim.id}
-      claim={claim}
-      supplier={supplierOf(claim.supplier_id)}
-      onClose={close}
-      onDone={(answer, words) => {
-        close();
-        answered(answer, words);
-      }}
-    />
-  );
+  const inDrawer: InDrawer = {
+    supplierOf,
+    onClose: close,
+    onDone: (answer, words) => {
+      close();
+      answered(answer, words);
+    },
+  };
   // Each is drawn only while it holds something; with neither, the claims say there are none.
   return (
     <>
@@ -333,12 +344,8 @@ export function Claims(props: {
           <ClaimsTable claims={current} supplierOf={supplierOf} onOpen={setOpen} />
         </Panel>
       )}
-      {opened !== null && drawerOf(opened)}
-      {opened === null && open !== null && current.more && (
-        <OlderClaim key={open} id={open}>
-          {drawerOf}
-        </OlderClaim>
-      )}
+      {opened !== null && <ClaimDrawer key={opened.id} claim={opened} {...inDrawer} />}
+      {opened === null && open !== null && <OlderClaim key={open} id={open} {...inDrawer} />}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       {current.returns.length > 0 && (
         <Panel titleId="returned-pieces" title={copy.returns.title} headingRef={returnsHeading}>
@@ -349,13 +356,23 @@ export function Claims(props: {
   );
 }
 
+/** A claim's drawer names the claim, and beneath it the order it is from and its supplier. */
+const headOf = (claim: Claim, supplierOf: (id: string) => string) => ({
+  title: copy.claims.number(claim.number),
+  sub: `${copy.claims.from(copy.number(claim.order_number))} · ${supplierOf(claim.supplier_id)}`,
+});
+
 /** One claim in a drawer beside the list, opened by its row or a link to it; a refusal is said in the drawer. */
-function ClaimDrawer(props: {
-  claim: Claim;
-  supplier: string;
-  onClose: () => void;
-  onDone: (answer: ClaimAnswer, words: string) => void;
-}) {
+function ClaimDrawer({ claim, supplierOf, onClose, onDone }: InDrawer & { readonly claim: Claim }) {
+  return (
+    <FormDrawer {...headOf(claim, supplierOf)} onClose={onClose}>
+      <ClaimRead claim={claim} onDone={onDone} onClose={onClose} />
+    </FormDrawer>
+  );
+}
+
+/** What the claim says, and its next step. */
+function ClaimRead(props: Omit<InDrawer, "supplierOf"> & { readonly claim: Claim }) {
   const { claim } = props;
   const mayOpenPhoto = useAccess().mayCall("GET /api/stock-photos/{id}");
   const [, , item, reason, status, books, , value] = copy.claims.columns;
@@ -366,11 +383,7 @@ function ClaimDrawer(props: {
     [copy.claims.withdrawnFor, claim.note_withdrawn],
   ] as const;
   return (
-    <FormDrawer
-      title={copy.claims.number(claim.number)}
-      sub={`${copy.claims.from(copy.number(claim.order_number))} · ${props.supplier}`}
-      onClose={props.onClose}
-    >
+    <>
       <div className={form.record}>
         <ReadRow label={item} value={<ItemClaimed claim={claim} />} />
         <ReadRow label={reason} value={<ReasonClaimed claim={claim} />} />
@@ -392,6 +405,6 @@ function ClaimDrawer(props: {
         )}
       </div>
       <ClaimSteps claim={claim} onDone={props.onDone} onClose={props.onClose} />
-    </FormDrawer>
+    </>
   );
 }

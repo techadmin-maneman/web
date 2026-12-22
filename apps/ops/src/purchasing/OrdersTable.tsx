@@ -234,7 +234,7 @@ function OrderRow({ row, opener }: { readonly row: Named; readonly opener: RowOp
 const metaOf = ({ order, supplier, place }: Named): string =>
   dotted(
     supplier,
-    place,
+    place.replaceAll(" ", "\u00a0"),
     customOf(order),
     order.state === "part_received" ? copy.receivedOf(itemsIn(order)) : null,
     isOpen(order) ? expectedOf(order) : null,

@@ -209,6 +209,19 @@ test("holds the drawer while it sends, says a refusal in it, and sends again", a
   await expect(page.getByText(words.saved, { exact: true })).toBeVisible();
 });
 
+test("says the tasks are loading where they will stand, once they were spoken to", async ({ page }) => {
+  const board = heldBack(json(boardOf(RECALL)));
+  const drawer = await openDrawer(page, { "GET /api/tasks": board.reply });
+  const loading = drawer.getByText(states.loading, { exact: true });
+  await expect(drawer.getByRole("radio", { name: copy.outcomes.spoke })).toBeVisible();
+  await expect(loading).toHaveCount(0);
+  await drawer.getByRole("radio", { name: copy.outcomes.spoke }).check();
+  await expect(loading).toHaveCount(1);
+  board.release();
+  await expect(drawer.getByRole("checkbox", { name: taskCopy.groups.recall_call })).toBeChecked();
+  await expect(loading).toHaveCount(0);
+});
+
 test("offers the tasks again when they fail to load", async ({ page }) => {
   let down = true;
   const drawer = await openDrawer(page, {

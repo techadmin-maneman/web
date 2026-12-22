@@ -11,7 +11,7 @@ import { useSession } from "../session.ts";
 import styles from "./states.module.css";
 
 /** Calls `onBack` once the app, offline, has heard from the API again. */
-function useBackOnline(offline: boolean, onBack: () => void): void {
+export function useBackOnline(offline: boolean, onBack: () => void): void {
   const wasOffline = useRef(offline);
   useEffect(() => {
     if (wasOffline.current && !offline) onBack();

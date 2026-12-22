@@ -3,14 +3,15 @@
 //
 // What these hold: two movements that each read a lot before the other wrote never take it below nothing; one that
 // named the lot is refused, one that did not takes the next lot; and expired stock that moved as it was handed back
-// leaves the pieces handed back with it in the kit; and a count of labelled units is saved where their lot says fewer.
+// leaves the pieces handed back with it in the kit; and labelled units are counted, moved and written
+// off where their lot says fewer, the lot never below nothing and never gaining.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { handBack } from "../../../src/domain/inventory/kit.ts";
 import { sendDelivery } from "../../../src/domain/inventory/kit-deliveries.ts";
 import { heldOf } from "../../../src/domain/inventory/stock-leaving.ts";
-import { sendStock } from "../../../src/domain/inventory/stock-transit.ts";
+import { receiveTransfer, sendBack, sendStock } from "../../../src/domain/inventory/stock-transit.ts";
 import { count, writeOff } from "../../../src/domain/inventory/stock.ts";
 import { racedBy } from "../booking/raced-db.ts";
 import { markDatabase, NOW } from "../basics.ts";
@@ -111,42 +112,101 @@ describe("two movements of one lot at once", () => {
   });
 });
 
-describe("a count of hair patches whose lot says fewer than the units held", () => {
-  it.each([1, 0])("saves both as missing where the lot says %i, and takes the lot to nothing", async (left) => {
-    await env.DB.prepare(
-      `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
-       VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
-    )
-      .bind(NOW.toISOString())
-      .run();
-    const added = await job.opsPost("/api/hair-systems", {
-      product: "essential",
-      base_width_in: 8,
-      base_length_in: 10,
-      colour: "1B",
-      grey_percent: 20,
-      density_percent: 100,
-      unit_cost: 1_200_000,
-    });
-    const { code } = await added.json<{ code: string }>();
-    const delivered = { consumable_code: code, quantity: 2, lot_code: "ESS-1", expires_on: "2028-03-31" };
-    await job.opsPost("/api/stock/deliveries", delivered);
-    // A fit that read its kit before a count marked its unit missing leaves its lot one short of the units there.
-    await env.DB.batch([
-      env.DB.prepare("UPDATE stock_balances SET quantity = ?1 WHERE consumable_code = ?2").bind(left, code),
-      env.DB.prepare(
-        "UPDATE stock_lot_balances SET quantity = ?1 WHERE lot_id = (SELECT id FROM stock_lots WHERE lot_code = 'ESS-1')",
-      ).bind(left),
-    ]);
-    const units = async () =>
-      (await env.DB.prepare("SELECT code, state FROM stock_units").all<{ code: string; state: string }>()).results;
-    const missing = (await units()).map((unit) => unit.code);
-    expect(missing).toHaveLength(2);
-    const counted = { code, place: "central", counted: 0, note: null, missing };
-    expect(await count(env.DB, counted, BY_OPS)).toMatchObject({ ok: true });
-    expect((await units()).map((unit) => unit.state)).toEqual(["missing", "missing"]);
+/** Two labelled units of a hair patch in the warehouse, their lot saying it holds only `left`; the patch's stock code. */
+async function lotSaying(left: number, held = 2): Promise<string> {
+  await env.DB.prepare(
+    `INSERT INTO services (kind, tier, name, minutes, sort, updated_by, updated_at)
+     VALUES ('first_fit', 'essential', 'Mane Man Essential', 120, 1, 'test', ?1)`,
+  )
+    .bind(NOW.toISOString())
+    .run();
+  const added = await job.opsPost("/api/hair-systems", {
+    product: "essential",
+    base_width_in: 8,
+    base_length_in: 10,
+    colour: "1B",
+    grey_percent: 20,
+    density_percent: 100,
+    unit_cost: 1_200_000,
+  });
+  const { code } = await added.json<{ code: string }>();
+  const delivered = { consumable_code: code, quantity: 2, lot_code: "ESS-1", expires_on: "2028-03-31" };
+  await job.opsPost("/api/stock/deliveries", delivered);
+  // A fit that read its kit before a count marked its unit missing leaves its lot one short of the units there.
+  await env.DB.batch([
+    env.DB.prepare("UPDATE stock_balances SET quantity = ?1 WHERE consumable_code = ?2").bind(held, code),
+    env.DB.prepare(
+      "UPDATE stock_lot_balances SET quantity = ?1 WHERE lot_id = (SELECT id FROM stock_lots WHERE lot_code = 'ESS-1')",
+    ).bind(left),
+  ]);
+  return code;
+}
+
+const units = async () =>
+  (
+    await env.DB.prepare("SELECT code, state, place FROM stock_units").all<{
+      code: string;
+      state: string;
+      place: string;
+    }>()
+  ).results;
+
+describe("hair patches whose lot says fewer than the units held", () => {
+  it.each([1, 0])(
+    "are both saved as missing by a count where the lot says %i, the lot then at nothing",
+    async (left) => {
+      const code = await lotSaying(left, left);
+      const missing = (await units()).map((unit) => unit.code);
+      expect(missing).toHaveLength(2);
+      const counted = { code, place: "central", counted: 0, note: null, missing };
+      expect(await count(env.DB, counted, BY_OPS)).toMatchObject({ ok: true });
+      expect((await units()).map((unit) => unit.state)).toEqual(["missing", "missing"]);
+      expect((await lots())["ESS-1"]).toBe(0);
+      expect(await heldOf(env.DB, code, "central")).toBe(0);
+    },
+  );
+
+  it.each([1, 0])("are both written off where the lot says %i, the lot then at nothing", async (left) => {
+    const code = await lotSaying(left);
+    const lost = { code, place: "central", quantity: 2, note: "Torn" };
+    expect(await writeOff(env.DB, lost, BY_OPS)).toMatchObject({ ok: true });
+    expect((await units()).map((unit) => unit.state)).toEqual(["written_off", "written_off"]);
     expect((await lots())["ESS-1"]).toBe(0);
     expect(await heldOf(env.DB, code, "central")).toBe(0);
+  });
+
+  it.each([1, 0])("are both handed to a kit where the lot says %i, which the kit's then says", async (left) => {
+    const code = await lotSaying(left);
+    const both = (await units()).map((unit) => unit.code);
+    const moving = { code, quantity: 2, from: "central", to: IMRAN, units: both };
+    expect(await sendStock(env.DB, moving, BY_OPS)).toMatchObject({ ok: true });
+    expect((await units()).map((unit) => unit.place)).toEqual([IMRAN, IMRAN]);
+    expect((await lots())["ESS-1"]).toBe(0);
+    expect((await lots(IMRAN))["ESS-1"] ?? 0).toBe(left);
+    expect(await heldOf(env.DB, code, IMRAN)).toBe(2);
+  });
+
+  it.each([
+    ["received", 1],
+    ["received", 0],
+    ["sent back", 1],
+    ["sent back", 0],
+  ])("are both sent and %s where the lot says %i, and the lot gains none", async (how, left) => {
+    const code = await lotSaying(left);
+    const moving = { code, quantity: 2, from: "central", to: IMRAN, waitForScan: true };
+    expect(await sendStock(env.DB, moving, BY_OPS)).toMatchObject({ ok: true });
+    expect((await lots())["ESS-1"]).toBe(0);
+    const id = (await env.DB.prepare("SELECT id FROM stock_transfers").first<string>("id")) ?? "";
+    const received = { received: 2, note: null };
+    const settled = how === "received" ? receiveTransfer(env.DB, id, received, BY_OPS) : sendBack(env.DB, id, BY_OPS);
+    expect(await settled).toMatchObject({ ok: true });
+    const place = how === "received" ? IMRAN : "central";
+    expect(await units()).toMatchObject([
+      { state: "held", place },
+      { state: "held", place },
+    ]);
+    expect((await lots(place))["ESS-1"] ?? 0).toBe(left);
+    expect(await heldOf(env.DB, code, place)).toBe(2);
   });
 });
 

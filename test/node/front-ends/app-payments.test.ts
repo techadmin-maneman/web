@@ -18,9 +18,11 @@ import {
   entryTitle,
   entryTone,
   entryWhat,
+  openRefundLine,
   paymentsAndCredits,
   refundDestination,
 } from "../../../apps/app/src/payments/entry.ts";
+import { payments } from "../../../apps/app/src/content.ts";
 import { plain } from "./plain-text.ts";
 
 const payment = (overrides: Record<string, unknown>) =>
@@ -56,6 +58,7 @@ const refund = (overrides: Record<string, unknown>) =>
     status: "processed",
     destination: "upi",
     speed: "normal",
+    made_again: false,
     visit: { id: "v", date: "2030-09-19", type: "first_fit" },
     booking: null,
     ...overrides,
@@ -88,6 +91,14 @@ describe("a refund in the list", () => {
     ]);
   });
 
+  it("is delayed when the bank turned it down, until it is sent again as a refund of its own", () => {
+    const failed = refund({ status: "failed" });
+    expect([entryStatus(failed), entryTone(failed)]).toEqual(["Refund delayed: we’re on it", "error"]);
+    const again = refund({ status: "failed", made_again: true });
+    expect([entryStatus(again), entryStatus(again, true)]).toEqual(["Refund sent again", "Refund sent again"]);
+    expect(entryTone(again)).toBe("neutral");
+  });
+
   it("is named in a WhatsApp asking for its voucher by what it gave back", () => {
     expect(entryNamed(refund({}))).toBe("first fit refund on 14 Sep 2030");
   });
@@ -106,6 +117,50 @@ describe("a payment in the list", () => {
     expect(entryWhat(payment({ visit: null, booking }))).toBe("First fit");
     expect(entryWhat(refund({ visit: null, booking: { ...booking, under_way: false } }))).toBe("First fit");
     expect(entryWhat(payment({ visit: null }))).toBe("Payment");
+  });
+
+  it("is named a hair patch where it paid for one made to order, and so is its refund", () => {
+    expect(entryTitle(payment({ visit: null, custom_order: true }))).toBe("Hair patch");
+    expect(entryMeta(refund({ visit: null, custom_order: true }), 2030)).toBe("14 Sep · Hair patch");
+  });
+});
+
+describe("a refund on its payment's page, while the payment stays paid", () => {
+  const open = (overrides: Record<string, unknown>) =>
+    plain(
+      openRefundLine(
+        { id: "r", date: "2030-09-14", amount: 4_720_000, status: "created", speed: "normal", ...overrides },
+        "2030-09-20",
+      ),
+    );
+
+  it("says how much is on its way and how long it takes", () => {
+    expect(open({})).toBe("Rs. 47,200 processing · 5 to 7 working days");
+    expect(open({ speed: null })).toBe("Rs. 47,200 processing");
+  });
+
+  it("keeps how long it takes on one line", () => {
+    const line = openRefundLine(
+      { id: "r", date: "2030-09-14", amount: 4_720_000, status: "created", speed: "normal" },
+      "2030-09-20",
+    );
+    expect(line).toMatch(/ · 5\u00a0to\u00a07\u00a0working\u00a0days$/u);
+  });
+
+  it("leaves no word of a late refund's line alone beneath the rest, on the payment's page or its own", () => {
+    const line = openRefundLine(
+      { id: "r", date: "2030-09-02", amount: 4_720_000, status: "created", speed: "normal" },
+      "2030-09-20",
+    );
+    expect([line, payments.lateRefund]).toEqual([
+      expect.stringMatching(/ than\u00a0it\u00a0should$/u),
+      expect.stringMatching(/ than\u00a0it\u00a0should$/u),
+    ]);
+  });
+
+  it("says a refund past its working days is late, and one the bank turned down is delayed", () => {
+    expect(open({ date: "2030-09-02" })).toBe("Rs. 47,200 processing · taking longer than it should");
+    expect(open({ date: "2030-09-02", status: "failed" })).toBe("Rs. 47,200 delayed: we’re on it");
   });
 });
 
@@ -173,6 +228,7 @@ describe("a visit’s payment the client was not home for", () => {
   it("has the receipt alone: no invoice comes for a visit that did not happen", () => {
     const detail = {
       ...notHome("charged"),
+      open_refunds: [],
       documents: { invoice: null, invoice_comes: null, fitted_on: null, receipt: null },
     };
     expect(documentsOf(detail)).toEqual(["receipt"]);

@@ -569,9 +569,9 @@ test("says on a phone's row what a supplier needs", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, comparing);
   const row = page.getByRole("link", { name: /Lumina Hair Co/ });
-  await expect(row).toContainText(`${copy.itemsMeta(1)}, ${copy.noPrice(1)}`);
-  await expect(row).toContainText(`${copy.openMeta(2)}, ${copy.late(1)}`);
-  // Its share on time stays on one line.
+  // What each count says stays on one line, its late or unpriced ones with it, and so does its share on time.
+  expect(await row.textContent()).toContain(`${copy.itemsMeta(1)},\u00a0${copy.noPrice(1)}`);
+  expect(await row.textContent()).toContain(`${copy.openMeta(2)},\u00a0${copy.late(1)}`);
   expect(await row.textContent()).toContain(copy.onTimeMeta(50).replaceAll(" ", "\u00a0"));
   await page.getByRole("heading", { name: copy.retiredTitle }).click();
   const retired = page.getByRole("link", { name: /Old Mill Traders/ });
@@ -661,6 +661,15 @@ test("lists a supplier's claims with In the books a column of its own, narrowed 
   for (const [at, name] of columns.entries()) {
     await expect(table.locator("tbody tr").first().locator(":is(th, td)").nth(at)).toHaveAttribute("data-label", name);
   }
+  // The order a claim is from stands under what it is of, however short that is.
+  const item = table.locator("tbody tr").first().locator(`td[data-label="${purchasing.claims.columns[2]}"]`);
+  await expect(item).toContainText(purchasing.claims.from("PO-0003"));
+  const apart = await item.evaluate((cell) => {
+    const [words, detail] = [document.createRange(), cell.querySelector("span")];
+    if (cell.firstChild !== null) words.selectNode(cell.firstChild);
+    return (detail?.getBoundingClientRect().top ?? 0) - words.getBoundingClientRect().bottom;
+  });
+  expect(apart, "px from the item down to its order").toBeGreaterThanOrEqual(0);
   await expectBadgeInColumn(page, table, purchasing.claims.columns[5], booksStatus.refused);
   await expectTableFits(page, table);
   await page.setViewportSize({ width: 1440, height: 900 });

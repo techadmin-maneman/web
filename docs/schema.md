@@ -1889,7 +1889,7 @@ Triggers: `client_app_alerts_sign_off_asked`, `client_app_alerts_sign_off_asked_
 
 Each person's way through a flow: what started it and what it is about, the instant its waits count from, the wait it stands at, and how it ended (ADR 0439).
 
-Made by `0315_flow_runs.sql`.
+Made by `0316_flow_runs.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1918,7 +1918,7 @@ Indexes:
 
 Each step a run has done or waits on, once: what it came to, what it made, and when the run goes on without a result (ADR 0439).
 
-Made by `0315_flow_runs.sql`.
+Made by `0316_flow_runs.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1957,7 +1957,7 @@ Indexes:
 
 Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).
 
-Made by `0314_flows.sql`; changed by `0315_flow_runs.sql`.
+Made by `0314_flows.sql`; changed by `0316_flow_runs.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2893,7 +2893,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0315_flow_runs.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`, `0316_flow_runs.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3818,7 +3818,7 @@ Indexes:
 
 The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`, `0315_refund_recorded_by_hand.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3834,6 +3834,7 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_in
 | `books_refund_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  |  |
 | `books_refused` | TEXT | yes |  |  | What Books said when it last refused to record the refund; null once it goes through. |
+| `books_settled_at` | TEXT | yes |  |  | When Finance were told of it with its payment, or marked its own task done; null while neither. |
 
 Indexes:
 

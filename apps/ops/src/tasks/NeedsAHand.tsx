@@ -39,6 +39,8 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
   const [acting, setActing] = useState<Action | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const title = alertTitle(alert.kind);
+  const resend = maySend && alert.send_again;
+  const acts = alert.link !== null || resend || mayMarkDone;
 
   const act = (action: Action) =>
     once(async () => {
@@ -63,35 +65,43 @@ function AlertRow({ alert, maySend, mayMarkDone, onClosed }: RowProps) {
         )}
       </div>
       <span className={styles.sla}>{copy.seen(alert.count, shortDate(indiaDate(alert.told_at)))}</span>
-      <div className={styles.foot}>
-        <span className={classes(shared.acts, styles.acts)}>
-          {alert.link !== null && (
-            <OpsLink className={shared.decide} to={alert.link}>
-              {copy.open}
-              <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
-            </OpsLink>
-          )}
-          {maySend && alert.send_again && (
-            <TextButton icon={ACTION_ICONS.send} tone="muted" compact disabled={busy} onClick={() => void act("send")}>
-              {acting === "send" ? copy.sending : copy.sendAgain}
-              <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
-            </TextButton>
-          )}
-          {mayMarkDone && (
-            <TextButton
-              icon={ACTION_ICONS.circleCheck}
-              tone="muted"
-              compact
-              disabled={busy}
-              onClick={() => void act("done")}
-            >
-              {acting === "done" ? copy.closing : copy.done}
-              <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
-            </TextButton>
-          )}
-        </span>
-        {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}
-      </div>
+      {acts && (
+        <div className={styles.foot}>
+          <span className={classes(shared.acts, styles.acts)}>
+            {alert.link !== null && (
+              <OpsLink className={shared.decide} to={alert.link}>
+                {copy.open}
+                <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
+              </OpsLink>
+            )}
+            {resend && (
+              <TextButton
+                icon={ACTION_ICONS.send}
+                tone="muted"
+                compact
+                disabled={busy}
+                onClick={() => void act("send")}
+              >
+                {acting === "send" ? copy.sending : copy.sendAgain}
+                <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
+              </TextButton>
+            )}
+            {mayMarkDone && (
+              <TextButton
+                icon={ACTION_ICONS.circleCheck}
+                tone="muted"
+                compact
+                disabled={busy}
+                onClick={() => void act("done")}
+              >
+                {acting === "done" ? copy.closing : copy.done}
+                <VisuallyHidden>{` · ${title}`}</VisuallyHidden>
+              </TextButton>
+            )}
+          </span>
+          {failed !== null && <Refusal inline said={errorText(copy.errors, { code: failed })} />}
+        </div>
+      )}
     </li>
   );
 }

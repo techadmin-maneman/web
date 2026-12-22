@@ -152,6 +152,14 @@ const NOBODY: DoneTask[] = [
   ),
 ];
 
+/** One closed by hand, for a login that may not see its client: the API gives neither the client nor the reason. */
+const HIDDEN = left("32", {
+  group: "made_to_order_ask",
+  person: null,
+  facts: { group: "made_to_order_ask", kind: "replacement", name: "Mane Man Natural" },
+  how: "closed",
+});
+
 /** What the days hold, whatever a narrowing finds. */
 const GROUPS = [...new Set(EACH.map((done) => done.group))];
 
@@ -174,7 +182,17 @@ let page: HTMLDivElement;
 let root: Root;
 let reads: string[];
 let answer:
-  "each" | "none" | "refused" | "forbidden" | "cut" | "risk" | "unnamed" | "nobody" | "written" | "written-client";
+  | "each"
+  | "none"
+  | "refused"
+  | "forbidden"
+  | "cut"
+  | "risk"
+  | "unnamed"
+  | "nobody"
+  | "written"
+  | "written-client"
+  | "hidden";
 let phone: boolean;
 
 const settle = (ms = 10) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -201,6 +219,7 @@ function answered(url: string): Promise<Response> {
       nobody: NOBODY,
       written: [WRITTEN],
       "written-client": [WRITTEN_FOR_CLIENT],
+      hidden: [HIDDEN],
       none: [],
     };
     const shown = narrowed ? [] : answer in lists ? lists[answer as keyof typeof lists] : EACH;
@@ -334,6 +353,12 @@ describe("Done on Tasks", () => {
     // The line beneath what it was, as the board gave it as it left; none where nothing kept what it turned on.
     expect(what?.[0]).toMatch(new RegExp(`^${tasks.groups.lead_to_contact}Left their details`));
     expect(what?.[1]).toBe(tasks.groups.lead_chat);
+  });
+
+  it("says a task was closed by hand, and no more, to a login that may not see its client", async () => {
+    answer = "hidden";
+    await openDone();
+    expect(rows()[0]?.slice(1)).toEqual(["Mane Man Natural", `${copy.hows.closed}You`, "You", expect.any(String)]);
   });
 
   it("words the line beneath as at the task's exit, not as today", async () => {

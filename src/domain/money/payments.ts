@@ -16,6 +16,7 @@ import { toE164 } from "../../lib/mobile.ts";
 import type { RazorpayPayment, RazorpayRefund } from "../../providers/payments/razorpay.ts";
 import { confirmPaidHold } from "../booking/bookings.ts";
 import { PAYMENT_TAKEN, statusIn } from "../../config/statuses.ts";
+import { STILL_TO_SEND } from "./payment-refunds.ts";
 import { personOfNumber, standingRecord } from "../../lib/second-numbers.ts";
 
 type PaymentStatus = "authorized" | "captured" | "failed" | "refunded" | "partially_refunded";
@@ -309,10 +310,25 @@ function refundStateOf(status: string): "processed" | "failed" | "created" {
 }
 
 /**
- * Writes a refund event, then the payment's refunded total and state from its processed refunds. False, with nothing
- * written, for a refund of a payment we have not heard of.
+ * When a refund failed: the time its event carries, or when we heard of it where the event has none. A time no later
+ * than the refund's own is when it was made, not when it failed, as in the samples Razorpay publishes.
  */
-export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: Date): Promise<boolean> {
+function failedAt(refund: RazorpayRefund, eventAt: number | undefined, now: Date): string {
+  const said = eventAt !== undefined && eventAt > refund.created_at ? eventAt * 1000 : now.getTime();
+  return new Date(Math.min(said, now.getTime())).toISOString();
+}
+
+/**
+ * Writes a refund event, then the payment's refunded total and state from its processed refunds. A failed refund keeps
+ * when it failed, whatever else is heard of it. False, with nothing written, for a refund of a payment we have not
+ * heard of. `eventAt` is the event's own time, in Unix seconds.
+ */
+export async function recordRefund(
+  db: D1Database,
+  refund: RazorpayRefund,
+  now: Date,
+  eventAt?: number,
+): Promise<boolean> {
   const at = now.toISOString();
   const payment = await db
     .prepare("SELECT id, amount FROM payments WHERE razorpay_payment_id = ?1")
@@ -331,7 +347,8 @@ export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: 
                          ELSE excluded.status END,
            speed = COALESCE(excluded.speed, refunds.speed),
            processed_at = COALESCE(refunds.processed_at, excluded.processed_at),
-           updated_at = excluded.updated_at`,
+           updated_at = CASE WHEN refunds.status = 'failed' AND excluded.status <> 'processed' THEN refunds.updated_at
+                             ELSE excluded.updated_at END`,
       )
       .bind(
         crypto.randomUUID(),
@@ -342,7 +359,7 @@ export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: 
         refund.speed_processed ?? refund.speed_requested ?? null,
         new Date(refund.created_at * 1000).toISOString(),
         status === "processed" ? at : null,
-        at,
+        status === "failed" ? failedAt(refund, eventAt, now) : at,
       ),
     db
       .prepare(
@@ -375,6 +392,8 @@ export async function recordRefund(db: D1Database, refund: RazorpayRefund, now: 
 interface KeptRefund {
   readonly status: "created" | "processed" | "failed";
   readonly amount: number;
+  /** What a failed one still has to send (STILL_TO_SEND, ./payment-refunds.ts). */
+  readonly stillToSend: number;
   readonly paymentId: string;
   readonly personId: string | null;
 }
@@ -382,7 +401,8 @@ interface KeptRefund {
 export async function keptRefund(db: D1Database, razorpayRefundId: string): Promise<KeptRefund | null> {
   return db
     .prepare(
-      `SELECT r.status, r.amount, p.razorpay_payment_id AS paymentId, p.person_id AS personId
+      `SELECT r.status, r.amount, ${STILL_TO_SEND} AS stillToSend, p.razorpay_payment_id AS paymentId,
+         p.person_id AS personId
        FROM refunds r JOIN payments p ON p.id = r.payment_id WHERE r.razorpay_refund_id = ?1`,
     )
     .bind(razorpayRefundId)

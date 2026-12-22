@@ -29,9 +29,17 @@ interface CountedItem {
   readonly sku_size: number;
 }
 
+/** Where a chat waiting on us is answered. */
+interface ChatFacts {
+  readonly mobile: string;
+  readonly instagram: string | null;
+  /** Whether its client has left the number it was on; missing from a task that went before this was kept. */
+  readonly number_left?: boolean | undefined;
+}
+
 export type TaskFacts =
-  | { readonly group: "unanswered_chat"; readonly mobile: string; readonly instagram: string | null }
-  | { readonly group: "lead_chat"; readonly mobile: string; readonly instagram: string | null }
+  | ({ readonly group: "unanswered_chat" } & ChatFacts)
+  | ({ readonly group: "lead_chat" } & ChatFacts)
   | { readonly group: "lead_to_contact"; readonly mobile: string }
   | {
       readonly group: "lead_follow_up";
@@ -82,7 +90,13 @@ export type TaskFacts =
       readonly no_contact: boolean;
     }
   | { readonly group: "recall_call"; readonly piece_codes: string[] }
-  | { readonly group: "stock_at_risk"; readonly consumable_code: string | null; readonly name: string | null }
+  | {
+      readonly group: "stock_at_risk";
+      readonly consumable_code: string | null;
+      readonly name: string | null;
+      /** The visit's start; none on an exit kept without it. */
+      readonly starts_at?: Instant;
+    }
   | { readonly group: "referral_review"; readonly signal: string | null }
   | { readonly group: "grievance" }
   | { readonly group: "number_change" }
@@ -174,6 +188,8 @@ export type TaskFacts =
   | {
       readonly group: "consumables_short";
       readonly kind: VisitType;
+      /** The visit's start; none on an exit kept without it. */
+      readonly starts_at?: Instant;
       readonly reason: ShortReason;
       readonly technician: string;
       /** Each consumable recorded below what was expected; empty where nothing was used. */

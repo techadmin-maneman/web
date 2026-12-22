@@ -23,7 +23,7 @@ import { ProviderError } from "../../providers/provider-error.ts";
 import type { RazorpayPayment, RazorpayPaymentLink } from "../../providers/payments/razorpay.ts";
 import { paymentsTab, type AlertOnce, type ResolveAlert } from "../platform/alerts.ts";
 import { recordBookingConsents } from "../privacy/booking-consents.ts";
-import { customOrderPaid } from "./custom-order-links.ts";
+import { customOrderNumber, customOrderPaid } from "./custom-order-links.ts";
 import { linkPaid } from "./payment-links-paid.ts";
 import { refundIfUnserviced } from "./visit-given-back.ts";
 import { refundIfTakenOff } from "./add-on-taken-off.ts";
@@ -102,6 +102,7 @@ interface FitToAsk {
 
 interface CustomOrderToAsk {
   readonly id: string;
+  readonly number: number;
   readonly person_id: string;
   readonly razorpay_link_id: string;
 }
@@ -115,7 +116,7 @@ interface FoundPaid {
 
 /** One question for Razorpay: the calls it may take, and asking it, which answers whether a payment was found. */
 interface Question {
-  /** What is asked about, as ops are told of it: "hold <id>", "link <id>" or "custom order <id>". */
+  /** What is asked about, as ops are told of it: "hold <id>", "link <id>" or "custom order CU-0042". */
   readonly about: string;
   readonly calls: number;
   readonly ask: () => Promise<boolean>;
@@ -147,7 +148,7 @@ export async function catchUpWithRazorpay(
     ask: () => askAboutLink(db, deps, link, now),
   }));
   const aboutCustomOrders = (await customOrdersToAsk(db, now)).map((order): Question => ({
-    about: `custom order ${order.id}`,
+    about: `custom order ${customOrderNumber(order.number)}`,
     calls: CALLS_PER_LINK,
     ask: () => askAboutCustomOrder(db, deps, order, now),
   }));
@@ -285,7 +286,7 @@ async function askAboutFit(db: D1Database, deps: CatchUpDeps, fit: FitToAsk, now
 async function customOrdersToAsk(db: D1Database, now: Date): Promise<CustomOrderToAsk[]> {
   const { results } = await db
     .prepare(
-      `SELECT k.id, k.person_id, k.razorpay_link_id FROM custom_orders k INDEXED BY custom_orders_awaiting_payment
+      `SELECT k.id, k.number, k.person_id, k.razorpay_link_id FROM custom_orders k INDEXED BY custom_orders_awaiting_payment
        WHERE k.state = 'awaiting_payment' AND k.razorpay_link_id IS NOT NULL
          AND k.link_sent_at > ?1 AND k.link_sent_at <= ?2
          AND (k.payment_checked_at IS NULL OR k.payment_checked_at <= ?3)
@@ -313,7 +314,7 @@ async function askAboutCustomOrder(
   const heard = await heardCaptured(db, paid.payment.id);
   await customOrderPaid(db, { orderId: order.id, payment: paid.payment }, deps, now);
   if (!heard) {
-    const paidFor = `custom order ${order.id}`;
+    const paidFor = `custom order ${customOrderNumber(order.number)}`;
     await tellFound(deps, { payment: paid.payment, paidFor, personId: order.person_id, next: CUSTOM_ORDER_FOLLOWS });
   }
   return true;

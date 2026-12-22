@@ -86,7 +86,7 @@ export function HomeScreen() {
         <AddOnCards asks={addOns} />
         {owed !== null && <PaymentOwed owed={owed} />}
         {me.prompt !== null && !offersHeldFit(me) && <Prompt prompt={me.prompt} />}
-        <HeldBookingCard />
+        <HeldBookingCard fitHeld={me.first_fit_held} offline={offline} />
         <CustomOrderCard fitBooked={fitBooked} />
         {invoice !== null && <InvoiceLine invoice={invoice} />}
         <HairSystemBlock me={me} />

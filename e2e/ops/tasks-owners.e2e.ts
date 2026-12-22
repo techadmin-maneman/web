@@ -12,6 +12,7 @@ import {
   type OpsReply,
   LISTED_WHOLE,
 } from "./fixtures.ts";
+import { rolesOf } from "./fixtures/whoami.ts";
 import { CLOSABLE, detail, keptBoard, NO_ALERTS, open, list, row, rows } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { ALERT_WORDS } from "../../src/config/alert-words.ts";
@@ -439,6 +440,30 @@ const oneAlert = (nth: number): OpsReply<"/api/alerts"> => ({
       send_again: false,
     },
   ],
+});
+
+test("leaves no empty row beneath an alert with no link, for one who may only view", async ({ page }) => {
+  const { alerts, ...rest } = oneAlert(1);
+  await open(page, TASKS, undefined, {
+    "GET /api/whoami": json({
+      signed_in_as: "ops@localhost",
+      sign_out: null,
+      staff: {
+        enforced: true,
+        listed: true,
+        roles: rolesOf([{ department: "operations", level: "view", geography: "national", place: null }]),
+        may_call: ["GET /api/tasks", "GET /api/alerts"],
+      },
+      cities: ["Gurgaon"],
+      every_city: true,
+    }),
+    "GET /api/alerts": json({ ...rest, alerts: alerts.map((each) => ({ ...each, link: null })) }),
+  });
+  await page.getByRole("button", { name: opsCopy.needsAHand.views.alerts(1) }).click();
+  const alert = page.getByRole("region", { name: opsCopy.needsAHand.title }).getByRole("listitem");
+  await expect(alert).toHaveCount(1);
+  await expect(alert.getByRole("button")).toHaveCount(0);
+  expect(await alert.evaluate((row) => [...row.children].filter((each) => each.textContent === "").length)).toBe(0);
 });
 
 // The page kept Alerts as the one open once none was left, so one raised later took the tasks off the screen.

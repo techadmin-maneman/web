@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
 import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
 import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { saltedHash } from "../../../src/lib/hash.ts";
@@ -305,6 +306,78 @@ describe("Razorpay's webhook: a refund that fails, and an order paid twice", () 
     await deliver(refundEvent("refund.processed", 3540000, "rfnd_2"), "evt_5");
     expect(await payment()).toMatchObject({ status: "refunded", refunded_amount: 3540000 });
     expect(await toRefund()).toEqual([]);
+  });
+
+  it("keeps a part that failed to refund while another part, asked for before it failed, is on its way", async () => {
+    await person("+919810000001");
+    await deliver(paymentEvent("payment.captured"), "evt_1");
+    await deliver(refundEvent("refund.created", 500000), "evt_2");
+    await deliver(refundEvent("refund.created", 200000, "rfnd_2"), "evt_3");
+    const at = (id: string, created: string) =>
+      env.DB.prepare("UPDATE refunds SET created_at = ?2 WHERE razorpay_refund_id = ?1").bind(id, created).run();
+    await at("rfnd_1", "2026-08-01T04:30:00.000Z");
+    await at("rfnd_2", "2026-08-01T04:35:00.000Z");
+    await deliver(refundEvent("refund.failed", 500000), "evt_4");
+    expect(await toRefund()).toEqual(["refund_failed 500000 pay_1"]);
+  });
+
+  describe("made again in Razorpay before its failure is heard of", () => {
+    /** Unix seconds, some minutes before the event is taken. */
+    const before = (minutes: number) => NOW.getTime() / 1000 - minutes * 60;
+    /** A refund made at one time, in an event Razorpay dates at another. */
+    function refundAt(event: string, id: string, times: { made: number; said: number }, amount = 500000) {
+      const { payload, ...rest } = refundEvent(event, amount, id);
+      const entity = { ...payload.refund.entity, created_at: times.made };
+      return { ...rest, payload: { ...payload, refund: { entity } }, created_at: times.said };
+    }
+
+    beforeEach(async () => {
+      await person("+919810000001");
+      await deliver(paymentEvent("payment.captured"), "evt_1");
+    });
+
+    it("is not asked for twice, as the event says when the first failed", async () => {
+      await deliver(refundAt("refund.created", "rfnd_2", { made: before(170), said: before(170) }), "evt_2");
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(180) }), "evt_3");
+      expect(await toRefund()).toEqual([]);
+      expect(await alertsKept()).toEqual([]);
+    });
+
+    it("asks in the alert alone for what a smaller refund since leaves to send", async () => {
+      await deliver(refundAt("refund.created", "rfnd_2", { made: before(170), said: before(170) }, 300000), "evt_2");
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(180) }), "evt_3");
+      expect(await toRefund()).toEqual([]);
+      const said = await env.DB.prepare("SELECT message FROM alerts").first<string>("message");
+      expect(said).toBe(
+        ALERT_WORDS.refund_failed({ refund: "rfnd_1", payment: "pay_1", amount: 500000, stillToSend: 200000 }),
+      );
+    });
+
+    it("never asks for more than is left of the payment", async () => {
+      await deliver(refundAt("refund.created", "rfnd_2", { made: before(170), said: before(170) }, 3000000), "evt_2");
+      const whole = { made: before(200), said: before(200) };
+      await deliver(refundAt("refund.failed", "rfnd_1", whole, 3540000), "evt_3");
+      expect(await toRefund()).toEqual(["refund_failed 540000 pay_1"]);
+    });
+
+    it("is still owed where the event's time is only when the refund was made, which says nothing of its failure", async () => {
+      await deliver(refundAt("refund.created", "rfnd_2", { made: before(170), said: before(170) }), "evt_2");
+      await deliver(refundAt("refund.failed", "rfnd_1", { made: before(200), said: before(200) }), "evt_3");
+      expect(await toRefund()).toEqual(["refund_failed 500000 pay_1"]);
+    });
+  });
+
+  it("keeps when a refund failed, whatever is heard of it after", async () => {
+    await deliver(paymentEvent("payment.captured"), "evt_1");
+    await deliver(refundEvent("refund.failed", 500000), "evt_2");
+    const failedAt = "2026-08-01T06:30:00.000Z";
+    const lastHeard = () => env.DB.prepare("SELECT updated_at FROM refunds").first<string>("updated_at");
+    await env.DB.prepare("UPDATE refunds SET updated_at = ?1").bind(failedAt).run();
+    await deliver(refundEvent("refund.created", 500000), "evt_3");
+    await deliver(refundEvent("refund.failed", 500000), "evt_4");
+    expect(await lastHeard()).toBe(failedAt);
+    await deliver(refundEvent("refund.processed", 500000), "evt_5");
+    expect(await lastHeard()).not.toBe(failedAt);
   });
 
   it("keeps a processed refund processed when a failure for it arrives late", async () => {

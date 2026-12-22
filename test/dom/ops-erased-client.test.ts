@@ -88,6 +88,7 @@ const ERASED: ErasedClientRecord = {
       gst_percent: 18,
       visit: { id: "22222222-2222-4222-8222-222222222222", date: "2026-09-10", type: "service" },
       booking: null,
+      custom_order: false,
       status: "captured",
       method: "upi",
       reference: "MM-2026-0841",

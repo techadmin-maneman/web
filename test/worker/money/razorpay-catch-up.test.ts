@@ -19,6 +19,7 @@ import {
   NOW,
   type TestDependencies,
 } from "../basics.ts";
+import { aCustomOrder } from "../fixtures/custom-orders.ts";
 import { asClient, client, fittedInAugust, signedIn, technician } from "../clients.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -314,6 +315,20 @@ describe("a payment link Razorpay could not say it had made", () => {
     expect(linksRead).toContain("plink_unheard");
     expect(payments.made.cancelledLinks).toEqual([]);
   });
+});
+
+it("names a custom order paid without its webhook by its number", async () => {
+  await aCustomOrder({
+    ...{ person_id: PERSON, number: 42, state: "awaiting_payment", razorpay_link_id: "plink_custom" },
+    link_sent_at: NOW.toISOString(),
+  });
+  payments.linksNow.set("plink_custom", { id: "plink_custom", status: "paid", order_id: "order_custom" });
+  payments.paymentsOn.set("order_custom", [captured("pay_custom", "order_custom", 10 * MINUTE, 3_000_000)]);
+  const deps = dependencies(HOUR);
+  await runAt(deps);
+  expect(deps.alerts.filter((alert) => alert.includes("pay_custom"))).toEqual([
+    expect.stringContaining("for custom order CU-0042 "),
+  ]);
 });
 
 describe("a one visit's payment link, paid without its webhook", () => {

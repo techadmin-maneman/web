@@ -37173,6 +37173,8 @@ export interface components {
                 /** @description Still being booked; false once refunded or let go. */
                 under_way: boolean;
             } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
             /** @enum {string} */
             status: "authorized" | "captured" | "refunded" | "partially_refunded";
             /** @description upi, card, netbanking and so on. */
@@ -37283,8 +37285,12 @@ export interface components {
                 /** @description Still being booked; false once refunded or let go. */
                 under_way: boolean;
             } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
+            /** @description A failed refund made again since, as another entry; false for any other refund. */
+            made_again: boolean;
             /** @description Where the money goes back to: the payment's method. */
             destination: string | null;
             /** @description normal (5 to 7 working days) or instant. */
@@ -42287,12 +42293,16 @@ export interface components {
             mobile: string;
             /** @description Their account's name, for a chat on Instagram. */
             instagram: string | null;
+            /** @description Whether they have left the number they wrote from: they are answered on the one they have now. */
+            number_left?: boolean;
         } | {
             /** @enum {string} */
             group: "lead_chat";
             mobile: string;
             /** @description Their account's name, for a chat on Instagram. */
             instagram: string | null;
+            /** @description Whether they have left the number they wrote from: they are answered on the one they have now. */
+            number_left?: boolean;
         } | {
             /** @enum {string} */
             group: "lead_to_contact";
@@ -42408,6 +42418,11 @@ export interface components {
             group: "stock_at_risk";
             consumable_code: string | null;
             name: string | null;
+            /**
+             * Format: date-time
+             * @description The visit's start; left out where an old exit has none.
+             */
+            starts_at?: string;
         } | {
             /** @enum {string} */
             group: "referral_review";
@@ -42585,6 +42600,11 @@ export interface components {
             group: "consumables_short";
             /** @enum {string} */
             kind: "consultation" | "first_fit" | "service" | "replacement";
+            /**
+             * Format: date-time
+             * @description The visit's start; left out where an old exit has none.
+             */
+            starts_at?: string;
             /** @enum {string} */
             reason: "client_supplies" | "ran_out" | "not_needed" | "other";
             technician: string;

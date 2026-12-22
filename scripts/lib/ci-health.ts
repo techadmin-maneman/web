@@ -110,7 +110,7 @@ async function checksOf(repository: string, runs: readonly unknown[], get: GitHu
       if (seen.has(once)) continue;
       seen.add(once);
 
-      // "unit tests (2 of 4)" is a part of "unit tests (part)".
+      // "unit tests (2 of 5)" is a part of "unit tests (part)".
       const whole = name.replace(/\(\d+ of \d+\)$/, "(part)");
       const check = checks.get(whole) ?? { times: [], failed: 0, flakes: new Set<string>() };
       checks.set(whole, check);

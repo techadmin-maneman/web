@@ -174,14 +174,49 @@ test("says a claim its link names is loading, then that it did not load, and ope
   });
   await page.goto("/purchasing#claim-cl-0");
   await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeVisible();
+  // Its drawer opens at once and says so in view, holding the keyboard, however far down the page the claims stand.
+  const waiting = page.getByRole("dialog", { name: copy.claims.columns[0], exact: true });
+  await expect(waiting).toBeInViewport();
+  await expect(waiting).toBeFocused();
+  await expect(waiting.getByText(states.loading, { exact: true })).toHaveCount(1);
   await expect(page.getByText(states.loading, { exact: true })).toHaveCount(1);
+  await waiting.evaluate((drawer) => {
+    drawer.dataset.opened = "once";
+  });
   first.release();
-  await expect(page.getByText(states.failed, { exact: true })).toBeVisible();
+  await expect(waiting.getByText(states.failed, { exact: true })).toBeInViewport();
   await expect(page.getByText(states.loading, { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: states.retry, exact: true }).click();
+  await waiting.getByRole("button", { name: states.retry, exact: true }).click();
   await expect(claimDrawer(page, 9)).toContainText(copy.claims.states.rejected);
+  // The claim comes into the drawer already open: another would slide in over it.
+  await expect(claimDrawer(page, 9)).toHaveAttribute("data-opened", "once");
+  await expect(claimDrawer(page, 9)).toBeFocused();
+  await expect(waiting).toHaveCount(0);
   await expect(page.getByText(states.failed, { exact: true })).toHaveCount(0);
 });
+
+// One it may not see and one since gone answer alike: an empty list.
+for (const more of [true, false]) {
+  test(`says in its drawer that a claim its link names is not there, the list ${more ? "cut short" : "whole"}`, async ({
+    page,
+  }) => {
+    await answer(page, {
+      "GET /api/purchase-orders": json(ORDERS),
+      "GET /api/supplier-claims": (route) => {
+        const asked = new URL(route.request().url()).searchParams.get("id");
+        return json(asked === null ? { ...CLAIMS, more } : { ...CLAIMS, claims: [] })(route);
+      },
+    });
+    await page.goto("/purchasing#claim-cl-0");
+    const drawer = page.getByRole("dialog", { name: copy.claims.columns[0], exact: true });
+    await expect(drawer.getByRole("alert")).toHaveText(copy.claims.missing);
+    await expect(drawer).toBeFocused();
+    await expect(drawer.getByRole("button", { name: states.retry, exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeFocused();
+  });
+}
 
 test("shows someone who may only look what a drafted claim says, with nothing to fill in", async ({ page }) => {
   // A login of one city, who may not open the photograph either.
@@ -455,7 +490,8 @@ test("lists the claims and the returned hair patches as rows on a phone, each op
   await expect(claims.getByRole("button", { name: copy.claims.open("CL-0001") })).toBeFocused();
 
   const piece = page.getByRole("region", { name: copy.returns.title, exact: true }).getByRole("listitem");
-  await expect(piece).toContainText(PIECE.handed_in_to);
+  // The place stays whole where the line wraps.
+  expect(await piece.textContent()).toContain(PIECE.handed_in_to.replaceAll(" ", "\u00a0"));
   await expect(piece).toContainText(copy.returns.until("Sun 20 Dec"));
   await expect(piece.getByRole("button", { name: copy.returns.claimLabel(PIECE.piece_code) })).toBeVisible();
   await piece.getByRole("button", { name: copy.returns.writeOffLabel(PIECE.piece_code) }).click();
@@ -642,6 +678,30 @@ test("claims a returned hair patch inside its warranty, and writes off another w
   // With none left, the list is not drawn at all, as the redesign's Purchasing draws neither list empty.
   await expect(pieces).toHaveCount(0);
   await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeFocused();
+});
+
+test("claims a returned hair patch once, however often Claim is pressed", async ({ page }) => {
+  const claimed = {
+    ...CLAIMS,
+    claims: [{ ...CLAIM, id: "cl-2", number: 2, piece_code: PIECE.piece_code }],
+    returns: [],
+  };
+  const claiming = changedBy(CLAIMS, claimed);
+  const held = heldBack(claiming.write);
+  let sent = 0;
+  await open(page, {
+    "GET /api/supplier-claims": claiming.read,
+    "POST /api/returned-pieces/{id}/claim": (route) => {
+      sent += 1;
+      return held.reply(route);
+    },
+  });
+  const claim = page.getByRole("button", { name: copy.returns.claimLabel(PIECE.piece_code) });
+  await pressTwice(claim);
+  await expect(claim).toHaveAttribute("aria-busy", "true");
+  held.release();
+  await expect(page.getByRole("region", { name: copy.claims.title })).toContainText("CL-0002");
+  expect(sent).toBe(1);
 });
 
 // A refusal is said where it is seen: in the drawer it came from, or above the pieces while no claim is listed.

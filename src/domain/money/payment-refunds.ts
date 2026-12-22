@@ -131,19 +131,32 @@ export const REFUND_OWED_LET_GO = `SELECT 'payment_to_refund' AS "group", p.id A
     JOIN people pe ON pe.id = h.person_id
    WHERE p.status = 'captured' AND p.appointment_id IS NULL AND h.state = 'released' AND h.refunded_at IS NULL`;
 
-/** And a refund Razorpay failed, with nothing made since. */
+/**
+ * How much of the payment `p` was asked for since its refund `r` failed, in paise. Another part asked for before it
+ * failed is not counted, so a failed refund's `updated_at` stays when it failed (recordRefund, ./payments.ts).
+ */
+const SENT_SINCE = `(SELECT COALESCE(SUM(later.amount), 0) FROM refunds later
+        WHERE later.payment_id = r.payment_id AND ${statusIn("later.status", REFUND_NOT_FAILED)}
+          AND later.created_at > r.updated_at)`;
+
+/**
+ * What is still to send of the failed refund `r` of the payment `p`, in paise: less what was asked for since, and never
+ * more than is left of the payment. Nothing or less once it was made again, which is a new row.
+ */
+export const STILL_TO_SEND = `MIN(r.amount - ${SENT_SINCE}, p.amount - ${GIVEN_BACK})`;
+
+/**
+ * And a refund Razorpay failed, until any other of its payment is asked for: a smaller one may be all the client agreed
+ * to. The alert of its failure stays until someone closes it.
+ */
 const REFUND_OWED_FAILED = `SELECT 'payment_to_refund' AS "group", p.id AS id, pe.id AS person_id, pe.name AS person_name,
-         'refund_failed ' || r.amount || ' ' || p.razorpay_payment_id AS detail,
-         json_object('why', 'refund_failed', 'amount', r.amount, 'payment', p.razorpay_payment_id) AS facts,
+         'refund_failed ' || ${STILL_TO_SEND} || ' ' || p.razorpay_payment_id AS detail,
+         json_object('why', 'refund_failed', 'amount', ${STILL_TO_SEND}, 'payment', p.razorpay_payment_id) AS facts,
          r.updated_at AS since,
          NULL AS due_by, '' AS episode
     FROM refunds r JOIN payments p ON p.id = r.payment_id
     JOIN people pe ON pe.id = p.person_id
-   WHERE r.status = 'failed' AND p.status <> 'refunded'
-     AND NOT EXISTS (
-       SELECT 1 FROM refunds later
-        WHERE later.payment_id = r.payment_id AND ${statusIn("later.status", REFUND_NOT_FAILED)}
-          AND later.created_at > r.created_at)`;
+   WHERE r.status = 'failed' AND ${SENT_SINCE} = 0 AND ${STILL_TO_SEND} > 0`;
 
 /**
  * And a one visit's fit paid for in the app before it started, then booked for another day instead

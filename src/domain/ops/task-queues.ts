@@ -379,7 +379,7 @@ export const QUEUES: readonly Queue[] = [
     group: "consumables_short",
     sql: `SELECT 'consumables_short' AS "group", a.id AS id, a.person_id AS person_id, pe.name AS person_name,
          s.reason AS detail,
-         json_object('kind', a.type, 'reason', s.reason, 'technician', COALESCE(t.name, ''),
+         json_object('kind', a.type, 'starts_at', a.window_start, 'reason', s.reason, 'technician', COALESCE(t.name, ''),
            'short', (SELECT json_group_array(json_object('name', COALESCE(c.name, j.value ->> 'code'),
                        'expected', j.value ->> 'expected', 'used', j.value ->> 'used'))
                      FROM json_each(s.short) j LEFT JOIN consumables c ON c.code = j.value ->> 'code')) AS facts,

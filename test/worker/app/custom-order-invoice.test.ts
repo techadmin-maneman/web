@@ -61,6 +61,12 @@ beforeEach(async () => {
 });
 
 describe("a custom order's invoice, on its payment's page", () => {
+  it("is on a payment said to be a custom order's, in the list and on its page", async () => {
+    const { entries } = await (await get("/api/payments")).json<{ entries: unknown[] }>();
+    expect(entries).toMatchObject([{ id: PAID, custom_order: true }]);
+    expect(await (await get(`/api/payments/${PAID}`)).json()).toMatchObject({ custom_order: true });
+  });
+
   it("comes after the visit until the fit is done, is due from that day, then is the fit's once sent", async () => {
     expect(await documents()).toEqual(AFTER_VISIT);
     await aFit(FIT, "scheduled");

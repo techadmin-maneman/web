@@ -3,6 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
+import { closedByCallStatements } from "../../../src/domain/ops/task-closures.ts";
 import type { App } from "../../../src/http/context.ts";
 import { aLead, aTechnician, aVisit } from "../fixtures/index.ts";
 import { AT, writeRow } from "../fixtures/rows.ts";
@@ -108,6 +109,32 @@ it("raises a recall call again for a recall after the call, which another call c
   expect(await open()).toEqual([`recall_call:${PERSON}`]);
   await call({ outcome: "spoke", tasks });
   expect(await open()).toEqual([]);
+});
+
+it("keeps a colleague's closing written since the board was read, and closes over one from before the task", async () => {
+  const task = { group: "recall_call", id: PERSON, since: YESTERDAY } as const;
+  const by = {
+    actor: { kind: "staff", id: "care@maneman.test" },
+    requestId: "r-1",
+    now: new Date(TODAY_AT_TEN),
+  } as const;
+  const closing = { task_group: task.group, subject_id: task.id, closed_by: "ravi@maneman.test" };
+  const kept = () => env.DB.prepare("SELECT closed_by, reason FROM task_closures").first();
+  const logged = () => env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'task.close'").first("n");
+
+  await writeRow(
+    "task_closures",
+    { ...closing, id: "k-1", reason: "Booked", closed_at: "2026-09-21T04:29:59.000Z" },
+    {},
+  );
+  await env.DB.batch(closedByCallStatements(env.DB, task, by));
+  expect(await kept()).toEqual({ closed_by: "ravi@maneman.test", reason: "Booked" });
+  expect(await logged()).toBe(0);
+
+  await env.DB.prepare("UPDATE task_closures SET closed_at = '2026-09-19T04:30:00.000Z'").run();
+  await env.DB.batch(closedByCallStatements(env.DB, task, by));
+  expect(await kept()).toEqual({ closed_by: "care@maneman.test", reason: null });
+  expect(await logged()).toBe(1);
 });
 
 it("leaves every task open on no answer or a wrong number, and refuses one ticked with either", async () => {

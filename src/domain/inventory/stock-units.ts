@@ -131,8 +131,8 @@ function piecesOf(total: number, lots: readonly { id: string; quantity: number }
 }
 
 /**
- * The units as a count takes them: one its lot no longer accounts for is of no known lot, so a count that finds it gone
- * takes no lot below nothing. A fit that read its kit before a count marked its unit missing leaves such a lot.
+ * The units as ops count, move or write them off: one its lot no longer accounts for is of no known lot, so its going
+ * takes no lot below nothing and its coming adds to none. A fit that read its kit before a count marked its unit missing leaves such a lot.
  */
 function unitsInLots(lots: readonly { id: string; quantity: number }[], units: readonly UnitRow[]): UnitRow[] {
   const left = new Map(lots.map((lot) => [lot.id, lot.quantity]));
@@ -147,8 +147,8 @@ function unitsInLots(lots: readonly { id: string; quantity: number }[], units: r
 /** A recalled lot last of all (docs/decisions/0187-recalls.md), then soonest to expire first. */
 const SOONEST_FIRST = "ORDER BY l.recalled_at IS NOT NULL, l.expires_on IS NULL, l.expires_on, l.received_at";
 
-/** The pieces a place holds of a hair system, in the order they leave; `counting`, for a count (unitsInLots). */
-export async function piecesAt(db: D1Database, code: string, place: Place, counting = false): Promise<Piece[]> {
+/** The pieces a place holds of a hair system, in the order they leave; `byOps`, as ops take them (unitsInLots). */
+export async function piecesAt(db: D1Database, code: string, place: Place, byOps = false): Promise<Piece[]> {
   const [held, lots, units] = await Promise.all([
     db
       .prepare("SELECT quantity FROM stock_balances WHERE consumable_code = ?1 AND place = ?2")
@@ -169,7 +169,7 @@ export async function piecesAt(db: D1Database, code: string, place: Place, count
       .bind(place, code)
       .all<UnitRow>(),
   ]);
-  const there = counting ? unitsInLots(lots.results, units.results) : units.results;
+  const there = byOps ? unitsInLots(lots.results, units.results) : units.results;
   return piecesOf(held ?? 0, lots.results, there);
 }
 
@@ -201,14 +201,14 @@ export async function takenFrom(
     readonly lotId?: string | null;
     readonly named?: readonly string[] | null;
     readonly prefer?: Prefer;
-    readonly counting?: boolean;
+    readonly byOps?: boolean;
   },
 ): Promise<Taken | null> {
   if ((await labelledAs(db, leaving.code)) === null) {
     if ((leaving.named ?? null) !== null) return null;
     return { units: [], takes: await soonestFirst(db, leaving) };
   }
-  const pieces = await piecesAt(db, leaving.code, leaving.place, leaving.counting);
+  const pieces = await piecesAt(db, leaving.code, leaving.place, leaving.byOps);
   const lotId = leaving.lotId ?? null;
   const picked = pick(
     lotId === null ? pieces : pieces.filter((piece) => piece.lotId === lotId),
@@ -251,7 +251,8 @@ export async function piecesArriving(
       .bind(transfer.id)
       .all<UnitRow>(),
   ]);
-  const picked = pick(piecesOf(transfer.quantity, lots.results, units.results), arrived, { named, prefer: "labelled" });
+  const carried = piecesOf(transfer.quantity, lots.results, unitsInLots(lots.results, units.results));
+  const picked = pick(carried, arrived, { named, prefer: "labelled" });
   if (picked === null) return null;
   const arriving = takenOf(picked);
   return { ...arriving, lost: units.results.map((unit) => unit.id).filter((id) => !arriving.units.includes(id)) };

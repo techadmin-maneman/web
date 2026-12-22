@@ -180,6 +180,12 @@ test("Payments: one list of payments and refunds, an entry’s documents, and a 
   await expect(page.getByText(/GST at/)).toHaveCount(0);
   await expect(page.getByText(appCopy.includingGst, { exact: true })).toHaveCount(0);
   await expect(page.getByText(client.reference)).toBeVisible();
+  // Paid still, with the refund on its way in a line of its own.
+  const fact = (name: string) => page.getByRole("term").filter({ hasText: name }).locator("+ dd");
+  await expect(fact(appCopy.payments.rows.status)).toHaveText(appCopy.payments.status.captured);
+  await expect(fact(appCopy.payments.refund)).toHaveText(
+    `${appCopy.payments.openRefund.processing("Rs. 1,000")} · ${appCopy.payments.openRefund.late}`,
+  );
   for (const name of ["Tax invoice", "Receipt"]) {
     const document = page.getByRole("button", { name: `${name} PDF, opens in a new tab`, exact: true });
     expect(await opensTheFile(page, document)).toMatch(/\.pdf$/);

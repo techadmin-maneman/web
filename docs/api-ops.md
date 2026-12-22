@@ -52804,6 +52804,10 @@ Request body:
       ],
       "description": "What it paid for while there is no visit yet: the booking its hold was making."
     },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -52976,6 +52980,7 @@ Request body:
     "gst_percent",
     "visit",
     "booking",
+    "custom_order",
     "status",
     "method",
     "reference",
@@ -53225,6 +53230,10 @@ Request body:
       ],
       "description": "What it paid for while there is no visit yet: the booking its hold was making."
     },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -53232,6 +53241,10 @@ Request body:
         "processed",
         "failed"
       ]
+    },
+    "made_again": {
+      "type": "boolean",
+      "description": "A failed refund made again since, as another entry; false for any other refund."
     },
     "destination": {
       "anyOf": [
@@ -53266,7 +53279,9 @@ Request body:
     "gst_percent",
     "visit",
     "booking",
+    "custom_order",
     "status",
+    "made_again",
     "destination",
     "speed"
   ],
@@ -76948,6 +76963,10 @@ Request body:
             "null"
           ],
           "description": "Their account's name, for a chat on Instagram."
+        },
+        "number_left": {
+          "type": "boolean",
+          "description": "Whether they have left the number they wrote from: they are answered on the one they have now."
         }
       },
       "required": [
@@ -76975,6 +76994,10 @@ Request body:
             "null"
           ],
           "description": "Their account's name, for a chat on Instagram."
+        },
+        "number_left": {
+          "type": "boolean",
+          "description": "Whether they have left the number they wrote from: they are answered on the one they have now."
         }
       },
       "required": [
@@ -77397,6 +77420,11 @@ Request body:
             "string",
             "null"
           ]
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The visit's start; left out where an old exit has none."
         }
       },
       "required": [
@@ -78187,6 +78215,11 @@ Request body:
             "service",
             "replacement"
           ]
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The visit's start; left out where an old exit has none."
         },
         "reason": {
           "type": "string",

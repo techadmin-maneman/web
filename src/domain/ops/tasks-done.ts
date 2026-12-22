@@ -5,7 +5,7 @@
 import { hasName } from "../../lib/person-name.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import {
-  CUSTOM_ORDER_GROUPS,
+  CLIENT_KEPT_GROUPS,
   isWrittenTask,
   TASK_GROUPS,
   type TaskExitHow,
@@ -53,6 +53,7 @@ interface DoneTask {
   readonly detail: string | null;
   /** Null for one that left before exits were written. */
   readonly how: TaskExitHow | null;
+  /** Staff's words, which may be about the client: null for a reader who may not see them. */
   readonly reason: string | null;
   readonly by: DoneBy | null;
   readonly opened_at: string | null;
@@ -69,7 +70,7 @@ interface Row {
   readonly person_name: string | null;
   readonly person_mobile: string | null;
   readonly erased: number;
-  /** 0 for a custom order's whose client the reader may not see. */
+  /** 0 for one of Supply chain's whose client the reader may not see. */
   readonly client_seen: number;
   readonly subject: string | null;
   readonly what: string | null;
@@ -97,9 +98,9 @@ const narrowedSql = (row: string) => `${row}.closed_at >= COALESCE(?2, '') AND (
     )} IN (SELECT value FROM json_each(r.value)))
     AND (?4 IS NULL OR ${row}.task_group = ?4)`;
 
-/** Whether a row's client may be named: a custom order's only within the reach bound at ?8. */
+/** Whether a row's client may be named: that of Supply chain's groups only within the reach bound at ?8. */
 const clientSeenSql = (row: string) =>
-  `(${row}.task_group NOT IN (${CUSTOM_ORDER_GROUPS.map((group) => `'${group}'`).join(", ")}) OR ${withinReach("client", "p", "?8")})`;
+  `(${row}.task_group NOT IN (${CLIENT_KEPT_GROUPS.map((group) => `'${group}'`).join(", ")}) OR ${withinReach("client", "p", "?8")})`;
 
 /** A span `s` closed with no exit written for it. */
 const unexitedSql = `s.closed_at IS NOT NULL
@@ -167,7 +168,7 @@ function doneOf(row: Row): DoneTask {
     erased,
     detail: writtenOf(row),
     how: row.how,
-    reason: row.reason,
+    reason: row.client_seen === 1 ? row.reason : null,
     by: byOf(row),
     opened_at: row.opened_at,
     closed_at: row.closed_at,
@@ -177,7 +178,7 @@ function doneOf(row: Row): DoneTask {
 }
 
 /**
- * The tasks that left within the days and places, newest first, a custom order's client named only where `clients`
+ * The tasks that left within the days and places, newest first, the client of Supply chain's named only where `clients`
  * reaches them; whether more did than are given; of which groups; who cleared them.
  */
 export async function tasksDone(db: D1Database, reach: DoneReach, clients: PlacesReached, asked: DoneAsked) {

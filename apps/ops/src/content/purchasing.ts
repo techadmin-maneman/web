@@ -151,6 +151,8 @@ export const purchasing = {
   /** The printed order (./OrderSheet.tsx): from us, to the supplier, and what to deliver where. */
   sheet: {
     title: "Purchase order",
+    /** An order's link that names none this login can open, as a client's and a supplier's page say it. */
+    missing: "No order at this link.",
     date: "Date",
     from: "From",
     supplier: "To",
@@ -281,6 +283,8 @@ export const purchasing = {
     totalOn: "Total, less rejected and withdrawn",
     find: "Find a claim or item",
     none: "No claims.",
+    /** As an order's link says it (sheet.missing). */
+    missing: "No claim at this link.",
     /** "CL-0007" */
     number: (number: number) => keptWhole(`CL-${String(number).padStart(4, "0")}`),
     open: (number: string) => keptWhole(`Open ${number}`),
