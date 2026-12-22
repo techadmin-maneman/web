@@ -24,9 +24,9 @@ export const CREDITS_ENDING: Source = {
   // The grant that names them may be spent or merged away, so a run any of them has is found again.
   starts: (pass, { from, to }) => ({
     sql: `SELECT g.person_id, 'credit_ledger' AS subject_kind,
-        COALESCE((SELECT MIN(had.subject_id) FROM credit_ledger s
-          JOIN flow_runs had ON had.flow_id = 'credits' AND had.subject_id = s.id
-          WHERE s.person_id = g.person_id AND s.kind = 'grant' AND s.expires_at = g.expires_at), MIN(g.id)) AS subject_id,
+        COALESCE((SELECT MIN(had.subject_id) FROM credit_ledger also
+          JOIN flow_runs had ON had.flow_id = 'credits' AND had.subject_id = also.id
+          WHERE also.person_id = g.person_id AND also.kind = 'grant' AND also.expires_at = g.expires_at), MIN(g.id)) AS subject_id,
         'credits_ending' AS event, ?7 AS counted_from, g.expires_at AS moment_at
       FROM credit_ledger g JOIN people p ON p.id = g.person_id
       WHERE g.kind = 'grant' AND g.expires_at >= ?5 AND g.expires_at < ?6 AND p.erased_at IS NULL AND ${GRANT_REMAINING} > 0
