@@ -18,15 +18,17 @@ const bookedIn = (span: { readonly from: string; readonly to: string }, also = "
       CASE WHEN EXISTS (SELECT 1 FROM flow_runs e WHERE e.flow_id = 'day' AND e.subject_id = a.id)
         THEN 'visit_moved' ELSE 'visit_booked' END AS event,
       a.window_start AS counted_from, a.window_start AS moment_at
-    FROM appointments a
-    WHERE a.window_start >= ?5 AND a.window_start < ?6 AND ${STILL_BOOKED} AND a.deleted_at IS NULL AND ${also}`,
+    FROM appointments a JOIN people p ON p.id = a.person_id
+    WHERE a.window_start >= ?5 AND a.window_start < ?6 AND ${STILL_BOOKED} AND a.deleted_at IS NULL
+      AND p.erased_at IS NULL AND ${also}`,
   values: [span.from, span.to],
 });
 
 const READS: Omit<RunReads, "city"> = {
   joins: "JOIN appointments a ON a.id = r.subject_id",
   // One called off is read too, so that its run is left.
-  stands: `a.window_start = r.counted_from AND a.deleted_at IS NULL AND (${STILL_BOOKED} OR a.status = 'cancelled')`,
+  stands: `a.window_start = r.counted_from AND a.deleted_at IS NULL AND p.erased_at IS NULL
+    AND (${STILL_BOOKED} OR a.status = 'cancelled')`,
   moment: { name: "visit" },
   since: "COALESCE(a.first_seen_at, a.synced_at)",
   facts: {

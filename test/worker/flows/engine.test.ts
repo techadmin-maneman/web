@@ -165,6 +165,27 @@ describe("a step that waits, of a kind the engine does not know", () => {
     expect(await kinds()).toEqual(["first_check_in"]);
   });
 
+  // Own hair patch has two kinds of run, each read by a query the other's runs are not found by.
+  it("goes on in whichever kind of run it was begun, where the flow has two", async () => {
+    const other: Source = {
+      ...SOURCE,
+      waits: ["never"],
+      reads: (pass, bind) => ({ ...SOURCE.reads(pass, bind), stands: "r.subject_kind = 'person'" }),
+    };
+    const flow = [other, SOURCE];
+    await aClient(1);
+    await send();
+    const came = { runId: flown[0]?.runId ?? "", step: "pigeon", result: "yes" };
+    expect(await resultCame(passAt(later(1), 24), PIGEONS, flow, came)).toEqual([]);
+    expect(await goOn(passAt(later(2)), PIGEONS, flow)).toHaveLength(1);
+
+    await aClient(2);
+    await send(later(3));
+    const next = { runId: flown[1]?.runId ?? "", step: "pigeon", result: "yes" };
+    expect(await resultCame(passAt(later(3)), PIGEONS, flow, next)).toHaveLength(1);
+    expect(await kinds()).toEqual(["first_check_in", "first_check_in"]);
+  });
+
   it("asks before it reaches anyone, and does twenty a pass, the earliest first", async () => {
     await aClient(1, false);
     for (let n = 2; n <= 23; n += 1) await aClient(n);

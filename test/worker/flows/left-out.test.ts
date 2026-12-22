@@ -53,6 +53,7 @@ const CHANGES: readonly (readonly [Flow, string, string])[] = [
   ["tomorrow's visit", "done", "UPDATE appointments SET status = 'completed'"],
   ["tomorrow's visit", "deleted", DELETED],
   ["tomorrow's visit", "put on another day", "UPDATE appointments SET window_start = '2026-09-28T06:30:00.000Z'"],
+  ["tomorrow's visit", "of a client erased", ERASED],
 ];
 
 const begin = async (flow: Flow) => {

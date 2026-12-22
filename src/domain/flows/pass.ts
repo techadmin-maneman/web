@@ -427,19 +427,34 @@ const followsResult =
   (after: string): boolean =>
     !sources.some(({ waits }) => waits.includes(after));
 
+/** Does what follows a result, reading the runs each way the flow's sources do: each way finds its own kind of run. */
+async function doFollowing(
+  pass: Pass,
+  flow: FlowToRun,
+  sources: readonly Source[],
+  which: { readonly run: string } | "every",
+): Promise<string[]> {
+  const written: string[] = [];
+  const ways = new Map(sources.map((source) => [source.reads, source]));
+  for (const source of ways.values()) {
+    const runs = await openRuns(pass, source, which);
+    written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: followsResult(sources) })));
+  }
+  return written;
+}
+
 /**
  * What a step that waits came to, and all that may follow at once. A result late, given twice, or for a step never
- * begun changes nothing. `sources` are the flow's, the first the one its runs are read with.
+ * begun changes nothing. `sources` are all of the flow's.
  */
 export async function resultCame(
   pass: Pass,
   flow: FlowToRun,
-  sources: readonly [Source, ...Source[]],
+  sources: readonly Source[],
   came: { readonly runId: string; readonly step: string; readonly result: string },
 ): Promise<string[]> {
   if (!(await recordResult(pass.db, came, came.result, pass.now))) return [];
-  const runs = await openRuns(pass, sources[0], { run: came.runId });
-  return doOpen(pass, flow, { runs, gone: sources[0].gone, serves: followsResult(sources) });
+  return doFollowing(pass, flow, sources, { run: came.runId });
 }
 
 /** Lets each step go on that has waited its longest, in every flow. */
@@ -449,9 +464,7 @@ export const letGo = ({ db, now }: Pass): Promise<string[]> => letGoPastLongest(
  * What follows a result and could not go as it came, such as a message whose hour had not: only of a flow with a step
  * that waits, so for any other nothing is read.
  */
-export async function goOn(pass: Pass, flow: FlowToRun, sources: readonly [Source, ...Source[]]): Promise<string[]> {
+export async function goOn(pass: Pass, flow: FlowToRun, sources: readonly Source[]): Promise<string[]> {
   const waits = [...flow.versions.values()].some(({ steps }) => steps.some((step) => "longest" in step));
-  if (!waits) return [];
-  const runs = await openRuns(pass, sources[0], "every");
-  return doOpen(pass, flow, { runs, gone: sources[0].gone, serves: followsResult(sources) });
+  return waits ? doFollowing(pass, flow, sources, "every") : [];
 }
