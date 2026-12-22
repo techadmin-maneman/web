@@ -19,6 +19,7 @@ import { PriceRow, priceText } from "../prices/index.ts";
 import { MoneyRow } from "@maneman/ui/RecordRows";
 import { Refusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
+import { ITEM_KEPT, RETIRED_ITEM_KEPT } from "../content/item-kept.ts";
 import { packagesCopy } from "../content/packages.ts";
 import { itemsApi } from "../items/index.ts";
 import { useAccess } from "../lib/access.ts";
@@ -70,6 +71,7 @@ function HairSystemFoot(props: {
   const access = useAccess();
   const [busy, once] = useOneAtATime();
   const [refused, setRefused] = useState<string | null>(null);
+  const deleteErrors = { ...errors, ...(piece.offered ? ITEM_KEPT : RETIRED_ITEM_KEPT) };
   const restore = () =>
     once(async () => {
       const answer = await itemsApi.restoreConsumable(piece.code);
@@ -106,11 +108,13 @@ function HairSystemFoot(props: {
       )}
       {!piece.used && access.mayCall("POST /api/consumables/{code}/delete") && (
         <DeleteAction
+          // Anew once retired or sold again: what an earlier delete was refused with no longer holds.
+          key={String(piece.offered)}
           beside
           name={piece.name}
           words={asked(copy.delete, piece.name, copy.deleteAsk)}
           send={() => itemsApi.deleteConsumable(piece.code)}
-          refusal={(code) => errorText(errors, { code })}
+          refusal={(code) => errorText(deleteErrors, { code })}
           onDeleted={async () => {
             await refresh();
             props.onGone();

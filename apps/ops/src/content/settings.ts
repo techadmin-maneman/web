@@ -3,6 +3,7 @@
 import { amountOf, pluralOf, quantity } from "@maneman/web-kit/figures";
 import { rupees } from "@maneman/web-kit/money";
 import { changed, FAILED, named, NOT_PERMITTED, OFFLINE, UNCONFIRMED, WAITING_FOR } from "./common.ts";
+import { ITEM_KEPT } from "./item-kept.ts";
 import { placePhrasing } from "./settings-shell.ts";
 import { dispatch } from "./dispatch.ts";
 import { supplierTabNames } from "./shell.ts";
@@ -885,8 +886,6 @@ export const settings = {
     days: "days",
     /** "Keeps 180 days", what a lot with no expiry of its own is given. */
     shelfLife: (days: number | null) => keptWhole(days === null ? "Does not expire" : `Keeps ${String(days)} days`),
-    /** One added by mistake; one whose stock has moved is retired instead. */
-    inUse: "Its stock has moved. Retire it instead.",
     deleted: "Deleted.",
     retire: "Retire",
     retireLabel: (name: string) => keptWhole(`Retire ${name}`),
@@ -948,6 +947,7 @@ export const settings = {
       from: "Today or later.",
       tier: "That service no longer exists.",
       items: "Unknown or repeated consumable.",
+      ...ITEM_KEPT,
       not_found: changed("No longer listed."),
       offline: OFFLINE,
       unconfirmed: UNCONFIRMED,

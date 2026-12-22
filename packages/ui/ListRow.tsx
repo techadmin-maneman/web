@@ -66,6 +66,7 @@ export function ListRow({
   action,
   current = false,
   chevron = false,
+  opened,
   download = false,
   wrap = false,
   disabled = false,
@@ -101,6 +102,8 @@ export function ListRow({
   readonly current?: boolean;
   /** A chevron at the end, saying the row opens a page of its own. */
   readonly chevron?: boolean;
+  /** With `onClick`: the row opens in place to those beneath it, and whether it has, by its chevron and aloud. */
+  readonly opened?: boolean;
   /** Its title run on to as many lines as it takes, never cut short: a sentence, its links' rings drawn whole. */
   readonly wrap?: boolean;
   /** Where it opens its thing in place: how the page finds it again, to put focus back as that thing closes. */
@@ -126,12 +129,15 @@ export function ListRow({
       </span>
       {end !== undefined && <span className={classes(styles.end, END_TONES[endTone])}>{end}</span>}
       {chevron && <Icon className={styles.chevron} d={GLYPHS.chevron} size="sm" />}
+      {opened !== undefined && (
+        <Icon className={classes(styles.sign, opened && styles.signOpen)} d={GLYPHS.chevron} size="sm" />
+      )}
     </>
   );
   const row = classes(styles.row, current && styles.current, rule !== undefined && styles[rule]);
   return (
     <li className={action === undefined ? undefined : styles.acting}>
-      <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current }}>{inside}</RowBody>
+      <RowBody {...{ id, row, to, href, download, onClick, disabled, label, current, opened }}>{inside}</RowBody>
       {action !== undefined && <span className={styles.action}>{action}</span>}
     </li>
   );
@@ -148,6 +154,7 @@ function RowBody({
   disabled,
   label,
   current,
+  opened,
   children,
 }: {
   readonly id: string | undefined;
@@ -159,6 +166,7 @@ function RowBody({
   readonly disabled: boolean;
   readonly label: string | undefined;
   readonly current: boolean;
+  readonly opened: boolean | undefined;
   readonly children: ReactNode;
 }) {
   const now = current ? "true" : undefined;
@@ -188,6 +196,7 @@ function RowBody({
         className={classes(row, styles.opens)}
         aria-label={label}
         aria-current={now}
+        aria-expanded={opened}
         disabled={disabled}
         onClick={onClick}
       >

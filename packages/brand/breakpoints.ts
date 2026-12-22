@@ -55,6 +55,8 @@ export const CONTAINER = {
   /** A table with every column but those that give way early. */
   beyondTableFirst: "(width >= 54rem)",
   tableSecond: "(width < 50rem)",
+  /** Under it a fifth of the tools' table no longer holds a cost in lakhs to the paisa: a larger share, then. */
+  toolCost: "(width < 44rem)",
   tableThird: "(width < 40rem)",
   /** Under it the site's header no longer holds the lockup, the free consultation and the menu side by side. */
   siteHeader: "(max-width: 328px)",

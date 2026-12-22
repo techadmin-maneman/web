@@ -1,6 +1,6 @@
 # 0378. Technicians' tools, their kits, and what they ask for
 
-- Status: accepted, on the owner's approval of 7 December 2026
+- Status: accepted, on the owner's approval of 7 December 2026; amended 22 December 2026 (point 9), on the owner's approval of 21 December 2026
 - Date: 2026-12-07
 - Topic: Field work
 - Amends [0087](0087-consumables-and-stock.md): a tool is a stock code too, which no job uses up
@@ -41,6 +41,10 @@ came. The owner asked on 7 December 2026 for all of it, and approved the screens
 7. **The technician is alerted** when a kit or items are sent, and when a request is declined. These cannot be turned off.
 8. **In Books a tool is a fixed asset when billed.** Its line posts to `BOOKS_BILL_TOOLS_ACCOUNT`. Depreciation, and
    writing off one lost or retired, are the CA's. No bill is made until all three accounts are set.
+9. **Tools lists a row a kind of tool,** with how many there are, where, how they stand and what they cost, opening to
+   its pieces (`packages/ui/ExpandRows.tsx`). Where narrows them to one place exactly, not to those under it, and the
+   counts and the total with them. Those lost or retired are listed the same way in a panel beneath, never among the
+   rest. Whoever reaches some places alone sees only the tools there ([0155](0155-the-stock-place-tree.md), point 6).
 
 ## Consequences
 

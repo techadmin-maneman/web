@@ -149,7 +149,7 @@ const HANDLED: Readonly<Record<string, string>> = {
   // A package added by mistake goes with its services, and with an add-on's own minutes on them.
   "add_on_minutes.kind -> services": "src/domain/booking/packages-console.ts deletes an add-on's minutes on them first",
   "add_on_minutes.tier -> services": "src/domain/booking/packages-console.ts deletes an add-on's minutes on them first",
-  // A consumable added by mistake goes with what services were set to use of it, and never once its stock has moved.
+  // A consumable added by mistake goes with what services were set to use of it, and never once anything else names it.
   "consumable_usage.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts deletes each service's use of it first",
   "hair_systems.code -> consumables": "src/domain/inventory/consumables.ts deletes a hair system's spec first",
@@ -160,8 +160,7 @@ const HANDLED: Readonly<Record<string, string>> = {
   "stock_balances.consumable_code -> consumables": "src/domain/inventory/consumables.ts refuses to delete one it names",
   "stock_transfers.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts refuses to delete one a movement names, and a transfer comes only with one",
-  "po_lines.consumable_code -> consumables":
-    "src/domain/inventory/consumables.ts refuses to delete one an order names: the foreign key refuses its batch, answered in_use",
+  "po_lines.consumable_code -> consumables": "src/domain/inventory/consumables.ts refuses to delete one an order names",
   "count_lines.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts refuses to delete one a count line names: the foreign key refuses its batch, answered in_use",
   "kit_template_lines.consumable_code -> consumables":
@@ -175,7 +174,7 @@ const HANDLED: Readonly<Record<string, string>> = {
   "supplier_claims.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts refuses to delete one an order names, and a claim comes only from an order's line",
   "supplier_items.consumable_code -> consumables":
-    "src/domain/inventory/consumables.ts refuses to delete one a supplier lists: the foreign key refuses its batch, answered in_use",
+    "src/domain/inventory/consumables.ts refuses to delete one a supplier lists",
   "stock_units.consumable_code -> consumables":
     "src/domain/inventory/consumables.ts refuses to delete one a movement names, and a unit comes only with stock that moved",
   "stock_lots.consumable_code -> consumables":
