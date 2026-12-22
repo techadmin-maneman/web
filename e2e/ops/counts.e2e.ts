@@ -306,6 +306,36 @@ test("keeps a sign-off inside its drawer, amounts in two units and a worth in cr
   expect(await panel.evaluate((drawer) => drawer.scrollWidth - drawer.clientWidth), "scrolls sideways").toBe(0);
 });
 
+test("keeps a sign-off's amounts on one line where one column alone holds two units", async ({ page }) => {
+  const gloves = differed("solvent", "Nitrile gloves", { unit: "piece", sku: "box", sku_size: 100 });
+  const remover = differed("tape_strips", "Adhesive remover", { unit: "ml", sku: "bottle", sku_size: 500 });
+  const lines = [
+    { ...gloves, held: 1200, counted: 1100, recounted: 1150 },
+    { ...remover, held: 6000, counted: 5500, recounted: 5500 },
+  ];
+  const panel = await openSignOff(page, { "GET /api/count-tasks/{id}/differences": json({ lines }) });
+  await expect(panel.getByRole("row").filter({ hasText: "Nitrile gloves" })).toContainText("11 boxes + 50 pieces");
+  const lineCounts = await panel.locator("tbody td:not(:last-child)").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const words = document.createRange();
+      words.selectNodeContents(cell);
+      return new Set([...words.getClientRects()].map((rect) => Math.round(rect.top))).size;
+    }),
+  );
+  expect(lineCounts, "lines each amount takes: held and counted, a row at a time").toEqual([1, 1, 1, 1]);
+});
+
+test("scrolls nothing sideways on a phone where a sign-off's costs did not load", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const panel = await openSignOff(page, { "GET /api/consumables": (route) => route.abort() });
+  await expect(panel.getByRole("row").filter({ hasText: "—None" })).toHaveCount(2);
+  const past = await panel.getByRole("table").evaluate((table) => {
+    const room = table.parentElement;
+    return room === null ? null : room.scrollWidth - room.clientWidth;
+  });
+  expect(past, "px past the table's room").toBe(0);
+});
+
 test("says nothing of a difference's worth to someone who may not read unit costs", async ({ page }) => {
   const panel = await openSignOff(page, { "GET /api/whoami": allBut((call) => call === "GET /api/consumables") });
   await expect(panel.getByRole("row").filter({ hasText: "Solvent" })).toContainText(copy.signed(-1, "1 bottle"));

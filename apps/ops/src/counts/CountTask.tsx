@@ -239,13 +239,21 @@ function columnsFor(costs: Costs): readonly Column<Line>[] {
   ];
 }
 
-/** An amount in two units runs on after its plus, each figure whole: "12 boxes + / 40 pieces". */
-const AMOUNT = classes(FIGURE, styles.amount);
+/** What a line says was held, counted last, and the difference, each figure kept with its unit. */
+const amountsOf = (line: Line) =>
+  [stock.held(line.held, line), stock.held(latestOf(line), line), differenceWords(line)].map(keptWhole);
+
+/** How the amounts are drawn: on one line, or, where two columns hold two units, after the plus: "12 boxes + / 40 pieces". */
+function amountLook(lines: readonly Line[]): string {
+  const inTwo = (column: number) => lines.some((line) => amountsOf(line)[column]?.includes(" + "));
+  return [0, 1, 2].filter(inTwo).length > 1 ? classes(FIGURE, styles.amount) : FIGURE;
+}
 
 /** Each line that differed: what was held, the latest count, and how far apart, with its worth where costs are read. */
 function Differences({ lines, titleId }: { readonly lines: readonly Line[]; readonly titleId: string }) {
   const costs = useCosts();
   const view = useTableView(lines, columnsFor(costs));
+  const amount = amountLook(lines);
   return (
     <TableScroll labelledBy={titleId}>
       <Table>
@@ -255,21 +263,25 @@ function Differences({ lines, titleId }: { readonly lines: readonly Line[]; read
           </tr>
         </thead>
         <tbody>
-          {view.shown.map((line) => (
-            <tr key={line.consumable_code}>
-              <RowHead
-                meta={latestOf(line) === line.counted ? undefined : copy.firstCount(stock.held(line.counted, line))}
-              >
-                <WholeWords text={keptWhole(line.name)} />
-              </RowHead>
-              <td className={AMOUNT}>{stock.held(line.held, line)}</td>
-              <td className={AMOUNT}>{stock.held(latestOf(line), line)}</td>
-              <td className={AMOUNT}>
-                {differenceWords(line)}
-                {costs !== null && <CellDetail>{costs === "failed" ? <NoValue /> : lineValue(costs, line)}</CellDetail>}
-              </td>
-            </tr>
-          ))}
+          {view.shown.map((line) => {
+            const [held, counted, difference] = amountsOf(line);
+            const first = copy.firstCount(keptWhole(stock.held(line.counted, line)));
+            return (
+              <tr key={line.consumable_code}>
+                <RowHead meta={latestOf(line) === line.counted ? undefined : first}>
+                  <WholeWords text={keptWhole(line.name)} />
+                </RowHead>
+                <td className={amount}>{held}</td>
+                <td className={amount}>{counted}</td>
+                <td className={amount}>
+                  {difference}
+                  {costs !== null && (
+                    <CellDetail>{costs === "failed" ? <NoValue /> : lineValue(costs, line)}</CellDetail>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
         <TableTotal view={view} />
       </Table>

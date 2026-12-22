@@ -4,11 +4,13 @@
 
 @layer ui {
   .gap {
+    position: relative;
     color: var(--ui-text-muted);
   }
 
   .spoken {
     position: absolute;
+    left: 0;
     width: var(--sr-only-size);
     height: var(--sr-only-size);
     overflow: hidden;
