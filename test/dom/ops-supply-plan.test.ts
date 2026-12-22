@@ -1,6 +1,6 @@
 // Operations · Supply plan in the console (apps/ops/src/supply-plan/; docs/decisions/0180-supply-plan.md): transfers
-// and orders each with why, approved at a quantity, rejected with why, decided ones saying what came of them, and the
-// plan drafted again. Every name is made up.
+// and orders each with the figures behind it, approved at a quantity or a run of them together, rejected with why,
+// decided ones saying what came of them, and the plan drafted again. Every name is made up.
 
 import { act, createElement } from "react";
 import { openDialogsAsJsdomCan } from "./dialogs.ts";
@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PageHead } from "../../apps/ops/src/frame/PageHead.tsx";
 import { SupplyPlanScreen } from "../../apps/ops/src/supply-plan/SupplyPlanScreen.tsx";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
+import { review } from "../../apps/ops/src/content/common.ts";
+import { dotted } from "../../packages/web-kit/kept-whole.ts";
 import { answered } from "./render-hook.ts";
 import { contractChecked } from "./contract-fetch.ts";
 
@@ -58,6 +60,8 @@ let posted: { path: string; body: unknown }[];
 /** What the next write leaves the plan as, and the plan as the last one left it, which every read after it answers. */
 let next: unknown;
 let stands: unknown;
+/** The writes refused, by path, as someone else had decided the line. */
+let refused: readonly string[];
 
 /** A button on the page, or in the drawer a line opens, which is drawn in the document's body. */
 const buttons = (text: string) =>
@@ -84,12 +88,16 @@ beforeEach(() => {
   posted = [];
   next = { ...FORECAST_REACH, lines: [LOAN, ORDER] };
   stands = next;
+  refused = [];
   vi.stubGlobal(
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const address = new URL(url, "https://ops.maneman.test");
       if (init?.method === "POST") {
         posted.push({ path: address.pathname, body: typeof init.body === "string" ? JSON.parse(init.body) : null });
+        if (refused.includes(address.pathname)) {
+          return Promise.resolve(Response.json({ error: { code: "order_state", request_id: "r-2" } }, { status: 409 }));
+        }
         stands = next;
         return Promise.resolve(Response.json(stands));
       }
@@ -130,11 +138,15 @@ async function show() {
 }
 
 describe("the supply plan", () => {
-  it("lists transfers and orders with why, and approves one at the quantity typed", async () => {
+  it("lists transfers and orders with the figures behind each, and approves one at the quantity typed", async () => {
     await show();
     expect(page.textContent).toContain("Delhi stockroom");
     expect(page.textContent).toContain("Kesh Supplies");
-    expect(page.textContent).toContain(copy.why({ need: 10, safety: 5, usable: 0, unit: "ml" }));
+    const cells = [...page.querySelectorAll("tr")].map((row) =>
+      [...row.children].map((cell) => cell.textContent.replaceAll("\u00a0", " ")),
+    );
+    expect(cells).toContainEqual(["Solvent", "Delhi stockroom", "10 ml", "5 ml", "0 ml", "5 bottles"]);
+    expect(cells).toContainEqual(["Solvent", "10 ml", "5 ml", "0 ml", "24 bottles", "Rs. 10,800"]);
     next = {
       ...FORECAST_REACH,
       lines: [
@@ -142,14 +154,12 @@ describe("the supply plan", () => {
         { ...ORDER, state: "approved", quantity: 24, po_number: 7 },
       ],
     };
-    // The row says where the line stands; its item opens it to decide.
-    expect(page.textContent).toContain(copy.states.proposed);
     await press(button("Solvent"));
     const quantity = document.body.querySelector<HTMLInputElement>('dialog input[inputmode="numeric"]');
     type(quantity, "4");
     await press(button(copy.approve));
     expect(posted).toEqual([{ path: "/api/supply-plan/lines/pl-1/approve", body: { quantity: 4 } }]);
-    expect(document.body.textContent).toContain(copy.approvedSaid);
+    expect(document.body.textContent).toContain(copy.approvedSaid.transfer);
     expect(page.textContent).toContain(copy.draftedAs(copy.order(7)));
   });
 
@@ -161,10 +171,39 @@ describe("the supply plan", () => {
     await press(button(copy.reject));
     type(document.body.querySelector<HTMLInputElement>('dialog input[maxlength="200"]'), "Bought last week");
     await press(button(copy.confirmReject));
-    expect(page.textContent).toContain("Rejected · Bought last week");
+    expect(page.textContent).toContain(dotted(copy.states.rejected, "Bought last week"));
     next = { ...FORECAST_REACH, lines: [] };
     await press(button(copy.draft));
     expect(page.textContent).toContain(copy.none);
     expect(posted.map((each) => each.path)).toEqual(["/api/supply-plan/lines/pl-2/reject", "/api/supply-plan/draft"]);
+  });
+
+  it("keeps the lines approved before one that is refused, and says why it stopped", async () => {
+    const tape = { ...LOAN, id: "pl-3", consumable_code: "tape_strips", name: "Tape strips" };
+    stands = { ...FORECAST_REACH, lines: [LOAN, tape, ORDER] };
+    await show();
+    next = { ...FORECAST_REACH, lines: [{ ...LOAN, state: "approved", quantity: 5 }, tape, ORDER] };
+    refused = ["/api/supply-plan/lines/pl-3/approve"];
+    await press(button(copy.group.approveAll(2)));
+    await press(button(review.send));
+    await answered();
+    expect(posted.map((each) => each.path)).toEqual([
+      "/api/supply-plan/lines/pl-1/approve",
+      "/api/supply-plan/lines/pl-3/approve",
+    ]);
+    const transfers = page.querySelector('section[aria-labelledby="plan-transfer"]');
+    expect(transfers?.textContent).toContain(copy.errors.order_state);
+    expect(transfers?.textContent).toContain("Tape strips");
+    expect(transfers?.textContent).not.toContain("Solvent");
+    expect(page.querySelector("#plan-decided")?.closest("section")?.textContent).toContain("Solvent");
+    expect(document.body.textContent).not.toContain(copy.group.approved(2));
+  });
+
+  it("names a kit by whose it is, apart from a stockroom of the same name", async () => {
+    const room = { ...LOAN, to: "Imran Qureshi" };
+    stands = { ...FORECAST_REACH, lines: [room, { ...room, id: "pl-3", to_kit: true }] };
+    await show();
+    const heads = [...page.querySelectorAll('th[scope="colgroup"]')].map((head) => head.textContent);
+    expect(heads).toEqual(["Imran Qureshi", copy.kitOf("Imran Qureshi")]);
   });
 });

@@ -1,5 +1,5 @@
-// Figures to compare at a glance: a line each, its name, a bar as long as its share of the largest, and the figure
-// itself beside it, so the chart is read as well as seen. The bars are drawn, not styled, so no figure is a style.
+// Figures to compare at a glance: a line each, its name, a bar as long as its share of the largest, or of a whole the
+// caller names (100 for a percentage), and the figure itself beside it, so the chart is read as well as seen. The bars are drawn, not styled, so no figure is a style.
 
 import type { ReactNode } from "react";
 import styles from "./bar-chart.module.css";
@@ -12,8 +12,17 @@ export interface Bar {
   readonly shown: ReactNode;
 }
 
-export function BarChart({ label, bars }: { readonly label: string; readonly bars: readonly Bar[] }) {
-  const most = Math.max(...bars.map((bar) => bar.value), 0);
+export function BarChart({
+  label,
+  bars,
+  outOf,
+}: {
+  readonly label: string;
+  readonly bars: readonly Bar[];
+  /** What a full bar stands for; a figure past it fills the bar and no more. */
+  readonly outOf?: number;
+}) {
+  const full = outOf ?? Math.max(...bars.map((bar) => bar.value), 0);
   return (
     <figure className={styles.chart} aria-label={label}>
       <ul className={styles.bars}>
@@ -21,7 +30,7 @@ export function BarChart({ label, bars }: { readonly label: string; readonly bar
           <li key={bar.key} className={styles.row}>
             <span className={styles.label}>{bar.label}</span>
             <svg className={styles.bar} viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
-              <rect width={most <= 0 ? 0 : (Math.max(bar.value, 0) / most) * 100} height="1" />
+              <rect width={full <= 0 ? 0 : Math.min((Math.max(bar.value, 0) / full) * 100, 100)} height="1" />
             </svg>
             <span className={styles.value}>{bar.shown}</span>
           </li>

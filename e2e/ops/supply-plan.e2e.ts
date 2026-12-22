@@ -1,6 +1,6 @@
 // Operations · Supply plan (docs/decisions/0180-supply-plan.md): the latest draft's transfers and orders, each with the
-// figures behind it, one approved at a changed quantity and one rejected with why; beneath, the forecast one city at a
-// time with how right it was (docs/decisions/0183-forecast-accuracy.md), and the events calendar
+// figures behind it, one approved at a changed quantity and one rejected with why; and, a view each, the forecast one
+// city at a time with how right it was (docs/decisions/0183-forecast-accuracy.md), and the events calendar
 // (docs/decisions/0182-the-events-calendar.md).
 
 import type { Page, Route } from "@playwright/test";
@@ -9,6 +9,7 @@ import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, json, type Answers, type OpsReply } from "./fixtures.ts";
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
+import { dotted } from "../../packages/web-kit/kept-whole.ts";
 import { chooseDays } from "./period.ts";
 
 const LOAN = {
@@ -107,6 +108,17 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
 }
 
+/** Turns the page to one of its views. */
+const turnTo = (page: Page, view: string) =>
+  page.getByRole("radiogroup", { name: copy.view }).getByRole("radio", { name: view }).click();
+
+/** The lines decided, folded beneath those that wait, opened. */
+async function decided(page: Page) {
+  const fold = page.getByRole("region", { name: copy.decided.title });
+  await fold.getByRole("heading", { name: copy.decided.title }).click();
+  return fold;
+}
+
 const posted = (page: Page, path: string) =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
@@ -121,7 +133,7 @@ test("says beside its title how many lines await approval, one approved not amon
   await expect(page.getByRole("main").getByText(copy.linesToApprove(0), { exact: true })).toHaveCount(0);
 });
 
-test("lists each transfer and order with why, and approves one at a changed quantity", async ({ page }) => {
+test("lists each transfer and order with its figures, and approves one at a changed quantity", async ({ page }) => {
   const approved = { ...PLAN, lines: [{ ...LOAN, state: "approved" as const, quantity: 4 }, ORDER] };
   const approving = changedBy(PLAN, approved);
   await open(page, {
@@ -131,19 +143,23 @@ test("lists each transfer and order with why, and approves one at a changed quan
   const transfers = page.getByRole("region", { name: copy.transfers });
   const row = transfers.getByRole("row").filter({ hasText: "Solvent" });
   await expect(row).toContainText("Delhi stockroom");
-  await expect(row).toContainText(copy.why({ need: 10, safety: 5, usable: 0, unit: "ml" }));
-  await expect(row).toContainText("5 bottles");
-  await expect(page.getByRole("region", { name: copy.orders })).toContainText("Kesh Supplies");
+  await expect(row.getByRole("cell")).toHaveText(["Delhi stockroom", "10 ml", "5 ml", "0 ml", "5 bottles"]);
+  const orders = page.getByRole("region", { name: copy.orders });
+  await expect(orders).toContainText("Kesh Supplies");
+  await expect(orders.getByRole("row").filter({ hasText: "Solvent" }).getByRole("cell").last()).toHaveText(
+    "Rs. 10,800",
+  );
 
-  // The row says where the line stands; its item opens it to decide.
-  await expect(row).toContainText(copy.states.proposed);
   await row.getByRole("button", { name: copy.openLine("Solvent") }).click();
   const line = page.getByRole("dialog", { name: "Solvent" });
   await line.getByLabel(copy.quantity("Solvent", "bottle")).fill("4");
   const request = posted(page, "/api/supply-plan/lines/pl-1/approve");
   await line.getByRole("button", { name: copy.approve }).click();
   expect((await request).postDataJSON()).toEqual({ quantity: 4 });
-  await expect(row).toContainText(copy.states.approved);
+  await expect(transfers).toHaveCount(0);
+  await expect((await decided(page)).getByRole("row").filter({ hasText: "Solvent" })).toContainText(
+    copy.states.approved,
+  );
   expect(await axeViolations(page)).toEqual([]);
 });
 
@@ -166,7 +182,9 @@ test("puts the lines for one place together, and approves them all at the quanti
     },
   });
   const transfers = page.getByRole("region", { name: copy.transfers });
-  await expect(transfers.getByRole("columnheader", { name: copy.group.title("Gurgaon stockroom", 2) })).toBeVisible();
+  await expect(
+    transfers.getByRole("columnheader", { name: copy.group.title("Gurgaon stockroom", 2, null) }),
+  ).toBeVisible();
   await transfers.getByRole("button", { name: copy.group.approveAll(2) }).click();
   const check = transfers.getByRole("group", { name: copy.group.check(2, "Gurgaon stockroom") });
   await expect(check).toBeFocused();
@@ -190,6 +208,7 @@ test("names each item whose lead time runs past the forecast", async ({ page }) 
 test("says a forecast every period of which is over is out of date", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-15T06:00:00.000Z"));
   await open(page);
+  await turnTo(page, copy.forecast.title);
   const forecast = page.getByRole("region", { name: copy.forecast.title });
   await expect(forecast).toContainText(copy.forecast.stale("21 Sep"));
 });
@@ -209,7 +228,7 @@ test("rejects a line with why", async ({ page }) => {
   const request = posted(page, "/api/supply-plan/lines/pl-2/reject");
   await line.getByRole("button", { name: copy.confirmReject }).click();
   expect((await request).postDataJSON()).toEqual({ reason: "Bought last week" });
-  await expect(orders).toContainText("Rejected · Bought last week");
+  await expect(await decided(page)).toContainText(dotted(copy.states.rejected, "Bought last week"));
 });
 
 test("shows a city’s forecast, and adds an event to the calendar", async ({ page }) => {
@@ -231,6 +250,7 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
     json({ ...CALENDAR, events: [WEDDINGS, diwali] }),
   );
   await open(page, { "GET /api/demand-events": calendar.read, "POST /api/demand-events": calendar.write });
+  await turnTo(page, copy.forecast.title);
   const forecast = page.getByRole("region", { name: copy.forecast.title });
   await expect(forecast).toContainText(copy.forecast.note(7, "21 Sep"));
   await expect(forecast.getByRole("columnheader", { name: "21 Sep" })).toHaveCount(0);
@@ -239,6 +259,7 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
   );
   await expect(forecast).toContainText(copy.accuracy.bias(-17));
 
+  await turnTo(page, copy.eventsView);
   const events = page.getByRole("region", { name: copy.events.title });
   await expect(events).toContainText("Wedding season");
   // Added in a drawer from the list's head (docs/decisions/0308-the-inventory-screens-to-the-22-november-redesign.md).
@@ -259,5 +280,66 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
   await expect(page.getByRole("status").filter({ hasText: copy.events.added })).toHaveText(copy.events.added);
   await expect(events).toContainText("Diwali");
   await expect(events).toContainText("Wedding season, early");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("says what an order costs as its quantity is typed, and what was refused in its drawer", async ({ page }) => {
+  await open(page, {
+    "POST /api/supply-plan/lines/{id}/approve": json(
+      { error: { code: "invalid_request", fields: ["supplier_id"], request_id: "r-1" } },
+      400,
+    ),
+  });
+  const orders = page.getByRole("region", { name: copy.orders });
+  await orders.getByRole("button", { name: copy.openLine("Solvent") }).click();
+  const line = page.getByRole("dialog", { name: "Solvent" });
+  await expect(line).toContainText(copy.line.from("Kesh Supplies"));
+  // What an order holds leaves out the cities' own stock, so its drawer names no shortfall.
+  await expect(line).not.toContainText(copy.line.short);
+  const quantity = line.getByLabel(copy.quantity("Solvent", "bottle"));
+  await quantity.fill("10");
+  await expect(line).toContainText(copy.line.costs("Rs. 4,500", "Rs. 450", "bottle"));
+  await quantity.fill("");
+  await expect(line).toContainText(copy.line.costs(null, "Rs. 450", "bottle"));
+  await expect(line.getByRole("button", { name: copy.approve })).toBeDisabled();
+  await quantity.fill("10");
+  await line.getByRole("button", { name: copy.approve }).click();
+  await expect(line.getByRole("alert")).toHaveText(copy.errors.supplier_id);
+});
+
+test("opens an item’s forecast to what makes it, and moves no column", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-09-22T06:00:00.000Z"));
+  await open(page);
+  await turnTo(page, copy.forecast.title);
+  const forecast = page.getByRole("region", { name: copy.forecast.title });
+  const heads = forecast.getByRole("table").first().getByRole("columnheader");
+  const places = () => heads.evaluateAll((all) => all.map((each) => Math.round(each.getBoundingClientRect().left)));
+  await expect(heads).toHaveCount(3);
+  const before = await places();
+  await forecast.getByRole("button", { name: "Solvent" }).click();
+  for (const layer of Object.values(copy.forecast.layers)) {
+    await expect(forecast.getByRole("rowheader", { name: layer })).toBeVisible();
+  }
+  expect(await places()).toEqual(before);
+});
+
+test("on a phone, lists each line by where it goes and each item’s next period, nothing wider than the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-09-22T06:00:00.000Z"));
+  const approved = { ...ORDER, id: "pl-3", state: "approved" as const, po_number: 32 };
+  await open(page, { "GET /api/supply-plan": json({ ...PLAN, lines: [LOAN, ORDER, approved] }) });
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  await expect(page.getByRole("list", { name: "Gurgaon stockroom" }).getByRole("listitem")).toContainText(
+    copy.row({ from: "Delhi stockroom", need: "10 ml", holds: "0 ml", cost: null }),
+  );
+  await expect(await decided(page)).toContainText(copy.order(32));
+  expect(await fits()).toBe(true);
+  await turnTo(page, copy.forecast.title);
+  const forecast = page.getByRole("region", { name: copy.forecast.title });
+  await forecast.getByRole("button", { name: "Solvent" }).click();
+  await expect(forecast.getByRole("list", { name: "Solvent" }).getByRole("listitem")).toHaveCount(2);
+  expect(await fits()).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
 });

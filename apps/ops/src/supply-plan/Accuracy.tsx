@@ -48,6 +48,7 @@ function Measured({ accuracy }: { accuracy: Accuracy }) {
     <>
       <BarChart
         label={copy.chart}
+        outOf={100}
         bars={accuracy.periods.map((period) => ({
           key: period.period_start,
           label: dayAfter(period.period_start, 0, true),

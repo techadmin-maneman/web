@@ -1,4 +1,4 @@
-/* What ./Forecast.tsx alone draws; what it shares is in ./supply-plan.module.css. */
+/* What the Supply plan's forecast draws (./Forecast.tsx, ./Accuracy.tsx). */
 
 .forecast {
   min-width: var(--ops-table-min);
@@ -15,5 +15,10 @@
 .high {
   display: block;
   font-size: var(--fs-13);
+  color: var(--ui-text-muted);
+}
+
+/* What a period's figure did not take, quieter than what it did. */
+.notTaken {
   color: var(--ui-text-muted);
 }
