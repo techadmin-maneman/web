@@ -52,4 +52,5 @@ that decides what a client gets: nothing is asked again unseen.
 
 ## Open
 
-- To check again when it is built: every place that writes each event, once PR 30 has merged.
+- Nothing. Every place that writes each event is held by `test/node/flows/told.test.ts`: the database tells the flows, and
+  the code does of a custom order called off (ADR 0440).
