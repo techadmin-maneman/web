@@ -9,6 +9,7 @@ import type { Task } from "../../../src/domain/ops/tasks.ts";
 import { createLogger } from "../../../src/log.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
 import { client } from "../clients.ts";
+import { aVisit } from "../fixtures/index.ts";
 import { NOW } from "../helpers.ts";
 
 const task = (group: TaskGroup, id: string, person: string | null): Task => ({
@@ -44,6 +45,7 @@ beforeEach(async () => {
 
 describe("each task's span", () => {
   it("opens from the task's own start, leaving out grievances and records marked as tests", async () => {
+    await aVisit({ id: "v1", person_id: "p-rohit" });
     const tasks = [
       task("at_risk_client", "v1", "p-rohit"),
       task("at_risk_client", "v2", "p-test"),
