@@ -23,7 +23,7 @@ import { opsInputs } from "../../http/ops-inputs.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
-import { clientInReach, permits } from "../../http/staff-access.ts";
+import { clientInReach, permits, wouldPermit } from "../../http/staff-access.ts";
 import { need } from "../../policy/route-need.ts";
 import { MAX_NOTE } from "../../config/consumables.ts";
 import { written } from "../../http/audit.ts";
@@ -195,8 +195,8 @@ const orderOut = (order: CustomOrder, managesSupply: boolean) => ({
   may_cancel: order.cancelledBy === "care" || (order.cancelledBy === "supply_manager" && managesSupply),
 });
 
-/** Whether the caller may cancel an approved purchase order, as POST /api/purchase-orders/{id}/cancel asks. */
-const mayCancelApproved = (c: Context<AppEnv>): Promise<boolean> => permits(c, need("supply_chain", "manage"));
+/** What cancelling an approved purchase order asks, as POST /api/purchase-orders/{id}/cancel asks. */
+const CANCELS_APPROVED = need("supply_chain", "manage");
 
 export async function ordersAnswer(c: Context<AppEnv>, personId: string) {
   const [orders, suppliers, profileReady, firstFitPaidAt, managesSupply] = await Promise.all([
@@ -206,7 +206,7 @@ export async function ordersAnswer(c: Context<AppEnv>, personId: string) {
     ).all<{ id: string; name: string; currency: string }>(),
     specReady(c.env.DB, personId),
     paidFirstFit(c.env.DB, personId),
-    mayCancelApproved(c),
+    wouldPermit(c, CANCELS_APPROVED),
   ]);
   return {
     orders: orders.map((order) => orderOut(order, managesSupply)),
@@ -341,8 +341,10 @@ export function registerOpsCustomOrders(app: App): void {
     async (c) => {
       const order = await reachedOrder(c, c.req.valid("param").id);
       if (order === null) return refuse(c, "not_found");
-      const by = (await mayCancelApproved(c)) ? "supply_manager" : "care";
-      if (order.cancelledBy === "supply_manager" && by === "care") return refuse(c, "not_permitted");
+      if (order.cancelledBy === "supply_manager" && !(await permits(c, CANCELS_APPROVED))) {
+        return refuse(c, "not_permitted");
+      }
+      const by = (await wouldPermit(c, CANCELS_APPROVED)) ? "supply_manager" : "care";
       if (!(await cancelCustomOrder(c.env.DB, order.id, by, written(c)))) return refuse(c, "order_state");
       const linkId = await c.env.DB.prepare("SELECT razorpay_link_id FROM custom_orders WHERE id = ?1")
         .bind(order.id)

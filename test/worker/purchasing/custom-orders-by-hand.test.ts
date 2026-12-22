@@ -190,8 +190,13 @@ describe("a custom order for a client whose first fit is paid", () => {
     };
     const [care, supply] = [as(CARE), as(BOTH)];
 
+    const logs = captureLogs();
+    const refusals = () => logs.lines().filter(({ event }) => event === "staff_access_refused").length;
     expect([await care.may(drafted.id), await care.may(approved.id)]).toEqual([true, false]);
+    // Only what is asked for and refused is logged as refused.
+    expect(refusals()).toBe(0);
     const refused = await care.cancel(approved.id);
+    expect(refusals()).toBe(1);
     expect(refused.status).toBe(403);
     expect(await codeOf(refused)).toMatchObject({ code: "not_permitted" });
     const state = "SELECT state FROM purchase_orders WHERE id = ?1";
