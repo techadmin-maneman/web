@@ -172,6 +172,36 @@ describe("an add-on taken off", () => {
     expect(payments.made.refunds).toEqual([{ paymentId: visit.razorpay_payment_id, amount: 72_000 }]);
   });
 
+  it("booked under a capped code in percent gives back what the visit's price falls by without it, each in turn", async () => {
+    await theVisit();
+    const addOn = env.DB.prepare(
+      `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
+         gst_percent, agreed_at) VALUES (?1, ?2, ?3, 'booking', 30, ?4, ?5, 5, ?3)`,
+    );
+    const at = NOW.toISOString();
+    await env.DB.batch([
+      ...[DYE, SCALP].map(({ code, price }) => addOn.bind(JOB, code, at, price.amount, price.amount_ex_gst)),
+      env.DB.prepare(
+        `INSERT INTO discount_codes (id, code, kind, value, cap, covers_first_fit, covers_service, covers_replacement,
+           once_per_client, created_by, created_at)
+         VALUES ('CAPPED', 'CAPPED', 'percent', 10, 25000, 1, 1, 1, 0, 'ops@example.test', ?1)`,
+      ).bind(at),
+      env.DB.prepare(
+        `INSERT INTO discount_code_uses (id, code_id, person_id, appointment_id, given_by, given_by_id, created_at)
+         VALUES ('u1', 'CAPPED', ?1, ?2, 'technician', ?3, ?4)`,
+      ).bind(PERSON, JOB, IMRAN, at),
+    ]);
+    // Rs. 2,100 with both comes to Rs. 3,400, less the code's most, Rs. 250 before GST: Rs. 3,137, the half rupee theirs.
+    const visit = await aPayment({ appointment_id: JOB, person_id: PERSON, amount: 313_700 });
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect((await takeOff(SCALP.code)).status).toBe(204);
+    // Without dye it is Rs. 2,340, and with neither Rs. 1,890, what the visit alone costs under the code.
+    expect(payments.made.refunds).toEqual([
+      { paymentId: visit.razorpay_payment_id, amount: 79_700 },
+      { paymentId: visit.razorpay_payment_id, amount: 45_000 },
+    ]);
+  });
+
   it("booked with a consultation and fit gives back what the fit's payment took for it, at the hair system chosen", async () => {
     job = await working("first_fit", { payments });
     await addOnsSet(NOW);

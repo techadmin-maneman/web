@@ -6,6 +6,7 @@
 
 import { exGst } from "../../config/gst.ts";
 import { PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
+import type { VisitType } from "../../config/visit-types.ts";
 import { sha256Hex } from "../../lib/hash.ts";
 import { payAtVisitLess } from "../booking/add-ons.ts";
 import { VISIT_UNDER_WAY } from "../booking/add-ons-on-the-day.ts";
@@ -16,6 +17,7 @@ import { refundReceipt } from "./refunds.ts";
 
 interface StandingRow {
   person_id: string;
+  type: VisitType;
   name: string;
   added_from: "booking" | "visit";
   amount: number;
@@ -34,7 +36,7 @@ interface StandingRow {
 function addOnOnVisit(db: D1Database, asked: Asked & { readonly code: string }): Promise<StandingRow | null> {
   return db
     .prepare(
-      `SELECT a.person_id, o.name, d.added_from, d.amount, d.amount_ex_gst, d.gst_percent, d.removed_at,
+      `SELECT a.person_id, a.type, o.name, d.added_from, d.amount, d.amount_ex_gst, d.gst_percent, d.removed_at,
               a.window_start, a.service_city, a.tier, a.one_visit,
               CASE WHEN a.one_visit IS NOT NULL
                 THEN (SELECT f.tier FROM fit_approvals f WHERE f.appointment_id = a.id) END AS fit_tier
@@ -66,7 +68,7 @@ function paidWithVisit(db: D1Database, appointmentId: string): Promise<Taken | n
 async function paidForBooked(db: D1Database, appointmentId: string, code: string, row: StandingRow): Promise<number> {
   const tier = row.one_visit === null ? row.tier : row.fit_tier;
   const visit = { ...row, id: appointmentId, tier };
-  return (await addOnsPaid(db, visit)).find((addOn) => addOn.code === code)?.amount ?? 0;
+  return (await addOnsPaid(db, visit, code)).find((addOn) => addOn.code === code)?.amount ?? 0;
 }
 
 /**

@@ -5,8 +5,10 @@
 
 import { rupees } from "@maneman/web-kit/money";
 import { paidForVisit, PAYMENT_HELD, PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
+import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { amountOff, discounted } from "../../policy/discount-codes.ts";
 import { addOnsFallAway, addOnsFor } from "../booking/add-ons.ts";
+import { visitPriceOf } from "../booking/client-prices.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { paymentsTab } from "../platform/alerts.ts";
 import { codeOnVisit, type VisitCode } from "./discount-code-uses.ts";
@@ -52,31 +54,78 @@ interface AddOnRow {
   readonly amount_ex_gst: number;
   readonly gst_percent: number;
   readonly added_from: "booking" | "visit";
-  readonly taken_off: number;
+  readonly removed_at: string | null;
+}
+
+/** The visit as its add-ons' figures read it. */
+interface VisitWithAddOns {
+  readonly id: string;
+  readonly person_id: string;
+  readonly type: VisitType;
+  readonly tier: string | null;
+  readonly window_start: string;
+  readonly service_city: string | null;
+  readonly one_visit: string | null;
+}
+
+/**
+ * What each add-on booked with the visit was paid for under a capped code in percent, by code: what the visit cost
+ * with it less what it would have cost without it, as the cap may have been reached before it. Built up from the visit
+ * alone: those kept, in the order they were added, then those taken off, the last first, `takingOff` (one about to be)
+ * before them, so that each gives back what the whole falls by and the figure of one already given back never changes.
+ * Null for any other code, or a visit the price book has no price for.
+ */
+async function paidUnderCap(
+  db: D1Database,
+  visit: VisitWithAddOns,
+  booked: readonly { readonly row: AddOnRow; readonly price: Price }[],
+  { code, takingOff }: { readonly code: VisitCode | null; readonly takingOff: string | null },
+): Promise<ReadonlyMap<string, number> | null> {
+  if (code?.terms.kind !== "percent" || code.terms.cap === null) return null;
+  if (visit.one_visit !== null && visit.tier === null) return null;
+  const on = indiaDate(new Date(visit.window_start));
+  const { type, tier, service_city: city, person_id: personId } = visit;
+  const alone = await visitPriceOf(db, { type, tier: tier ?? STANDARD_TIER, on, city, personId });
+  if (alone === null) return null;
+
+  const costOf = (whole: Price) => discounted(whole, amountOff(code.terms, whole.amount_ex_gst)).amount;
+  const kept = booked.filter(({ row }) => row.removed_at === null && row.code !== takingOff);
+  const going = booked.filter(({ row }) => row.removed_at === null && row.code === takingOff);
+  const gone = booked
+    .filter(({ row }) => row.removed_at !== null)
+    .toSorted((a, b) => (b.row.removed_at ?? "").localeCompare(a.row.removed_at ?? ""));
+
+  const parts = new Map<string, number>();
+  let whole: Price = alone;
+  for (const { row, price } of [...kept, ...going, ...gone]) {
+    const grown = {
+      ...{ amount: whole.amount + price.amount, amount_ex_gst: whole.amount_ex_gst + price.amount_ex_gst },
+      gst_percent: alone.gst_percent,
+    };
+    parts.set(row.code, costOf(grown) - costOf(whole));
+    whole = grown;
+  }
+  return parts;
 }
 
 /**
  * The add-ons the client agreed to on the visit, in the order they were added: those kept, and those booked with it
  * and taken off at it after the visit was paid, which the payment still holds. One taken off before, on a visit paid at
  * the visit, was never asked for (./add-on-taken-off.ts). One booked with the visit is sold at its booked price less
- * the share a discount code in percent takes, as the code took it off the whole; one booked with a consultation and fit
- * at its price on the visit's day for the hair system fitted, as the fit charged it. One added at the visit was priced
- * with its code's share already off. A credit made each nothing as it was written.
+ * the share a discount code in percent takes, as the code took it off the whole (a capped one's, `paidUnderCap`); one
+ * booked with a consultation and fit at its price on the visit's day for the hair system fitted, as the fit charged it.
+ * One added at the visit was priced with its code's share already off. A credit made each nothing as it was written.
+ * `takingOff` is the add-on about to be taken off, for what it gives back.
  */
 export async function addOnsPaid(
   db: D1Database,
-  visit: {
-    readonly id: string;
-    readonly tier: string | null;
-    readonly window_start: string;
-    readonly service_city: string | null;
-    readonly one_visit: string | null;
-  },
+  visit: VisitWithAddOns,
+  takingOff: string | null = null,
 ): Promise<PaidAddOn[]> {
   const { results } = await db
     .prepare(
       `SELECT x.add_on AS code, o.name, x.amount, x.amount_ex_gst, x.gst_percent, x.added_from,
-              x.removed_at IS NOT NULL AS taken_off
+              x.removed_at
        FROM appointment_add_ons x JOIN add_ons o ON o.code = x.add_on
        WHERE x.appointment_id = ?1 AND x.agreed_at IS NOT NULL
          AND (x.removed_at IS NULL OR (x.added_from = 'booking'
@@ -100,16 +149,18 @@ export async function addOnsPaid(
           ).map((addOn) => [addOn.code, addOn.price]),
         );
   const code = await codeOnVisit(db, visit.id);
-  const paid = results.map((row) => {
-    const booked = row.added_from === "booking";
-    const price = withFit.get(row.code) ?? row;
+  const priced = results.map((row) => ({ row, price: withFit.get(row.code) ?? row }));
+  const booked = priced.filter(({ row }) => row.added_from === "booking");
+  const underCap = await paidUnderCap(db, visit, booked, { code, takingOff });
+  const paid = priced.map(({ row, price }) => {
+    const withVisit = row.added_from === "booking";
     return {
       code: row.code,
       name: row.name,
-      amount: booked ? paidWithBooking(price, code).amount : price.amount,
+      amount: withVisit ? (underCap?.get(row.code) ?? paidWithBooking(price, code).amount) : price.amount,
       gst_percent: price.gst_percent,
-      withVisit: booked,
-      takenOff: row.taken_off === 1,
+      withVisit,
+      takenOff: row.removed_at !== null,
     };
   });
   return code?.terms.kind === "amount" ? withinPayment(paid, await visitPaid(db, visit.id)) : paid;
