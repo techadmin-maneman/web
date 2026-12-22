@@ -4491,6 +4491,20 @@
    "added": "2026-12-22",
    "ref": "e2e/ops/supplier-claims.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M425",
+   "class": "ui",
+   "triggers": [
+    "mocks",
+    "person"
+   ],
+   "check": "automated",
+   "text": "When the server stops answering a field to some logins, every fake and picture of that login stops giving it too: a screen test shows the row without it, and each fake row leaves only in a way the server really records.",
+   "source": "PR 27 review round 2, UI",
+   "added": "2026-12-22",
+   "ref": "test/dom/ops-tasks-done.test.ts",
+   "automate": "test"
   }
  ]
 }
