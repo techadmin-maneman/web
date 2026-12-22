@@ -5,8 +5,10 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
+import { expectBadgeInColumn, expectTableFits } from "./table-fits.ts";
 import { settings as settingsCopy } from "../../apps/ops/src/content/settings.ts";
 import { EDITING } from "../../apps/ops/src/content/common.ts";
+import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { shell } from "../../apps/ops/src/content/shell.ts";
 import { tables } from "../../packages/ui/words.ts";
@@ -40,6 +42,18 @@ const LUMINA = {
     },
   ],
 };
+
+/** What Lumina lists, as the purchase orders read it: without the supplier's own code, which a line carries. */
+const LISTED = [
+  {
+    consumable_code: "solvent",
+    unit_price: 1250,
+    gst_percent: 0,
+    pack_size: 12,
+    minimum_order: 24,
+    lead_time_days: 21,
+  },
+];
 
 const BOOK = {
   suppliers: [LUMINA],
@@ -290,8 +304,8 @@ test("drafts a new order from a supplier's page with that supplier chosen", asyn
   const orders = {
     orders: [],
     suppliers: [
-      { id: KESH_ID, name: "Kesh Supplies", currency: "INR", payment_terms_days: 15, items: LUMINA.items },
-      { id: LUMINA_ID, name: "Lumina Hair Co", currency: "USD", payment_terms_days: 30, items: LUMINA.items },
+      { id: KESH_ID, name: "Kesh Supplies", currency: "INR", payment_terms_days: 15, items: LISTED },
+      { id: LUMINA_ID, name: "Lumina Hair Co", currency: "USD", payment_terms_days: 30, items: LISTED },
     ],
     consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
     second_approval_above_rupees: 0,
@@ -367,11 +381,11 @@ test("drafts at the price an item was just given on the supplier's page", async 
       receipt_checks: [],
       letterhead: null,
     }) satisfies OpsReply<"/api/purchase-orders">;
-  const orders = keeping(ordersOf(unpriced.items));
+  const orders = keeping(ordersOf(LISTED.map((each) => ({ ...each, unit_price: null }))));
   await open(page, {
     "GET /api/suppliers": json({ ...BOOK, suppliers: [unpriced] }),
     "GET /api/purchase-orders": orders.read,
-    "POST /api/suppliers/{id}/items": orders.to(ordersOf(LUMINA.items), json(BOOK)),
+    "POST /api/suppliers/{id}/items": orders.to(ordersOf(LISTED), json(BOOK)),
   });
   await pageOf(page);
   await page.getByRole("button", { name: "Solvent (500 ml)" }).click();
@@ -423,4 +437,53 @@ test("says what share of each supplier's orders came on time and whole", async (
   await open(page, { "GET /api/supplier-scorecard": json(scores) });
   await expect(page.getByRole("columnheader", { name: copy.columns.onTime })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Lumina Hair Co" })).toContainText(copy.onTime(50));
+});
+
+test("lists a supplier's claims with In the books a column of its own, narrowed by it", async ({ page }) => {
+  const refused = {
+    id: "e2e00000-0000-4000-8000-0000000000d1",
+    number: 1,
+    supplier_id: LUMINA_ID,
+    consumable_code: "solvent",
+    name: "Solvent",
+    quantity: 2,
+    reason: "damaged" as const,
+    order_number: 3,
+    piece_code: null,
+    unit_price: 250,
+    currency: "USD",
+    state: "accepted" as const,
+    outcome: "credit" as const,
+    credit_amount: 400,
+    note: null,
+    note_sent: null,
+    note_settled: null,
+    note_withdrawn: null,
+    drafted_at: "2026-09-21T06:30:00.000Z",
+    sent_at: "2026-09-22T06:30:00.000Z",
+    decided_at: "2026-09-23T06:30:00.000Z",
+    photo_id: null,
+    failed_points: null,
+    books: "refused" as const,
+    books_refused: "The bill this credit is applied to is void.",
+  };
+  const synced = {
+    ...refused,
+    id: "e2e00000-0000-4000-8000-0000000000d2",
+    number: 2,
+    books: "applied" as const,
+    books_refused: null,
+  };
+  const read = { claims: [refused, synced], more: false, returns: [] } satisfies OpsReply<"/api/supplier-claims">;
+  await open(page, { "GET /api/supplier-claims": json(read) });
+  await page.goto(`/suppliers/${LUMINA_ID}/claims`);
+  const table = page.getByRole("region", { name: copy.tabs.claims }).getByRole("table");
+  await expect(table).not.toContainText("is void");
+  await expectBadgeInColumn(page, table, purchasing.claims.columns[5], booksStatus.refused);
+  await expectTableFits(page, table);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("combobox", { name: purchasing.claims.columns[5] }).selectOption(booksStatus.refused);
+  await expect(table.locator("tbody tr")).toHaveCount(1);
+  await expect(table).toContainText("CL-0001");
+  expect(await axeViolations(page)).toEqual([]);
 });

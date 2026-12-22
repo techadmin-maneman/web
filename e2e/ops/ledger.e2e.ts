@@ -8,13 +8,13 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, json, type OpsReply } from "./answer.ts";
 import { DAY_MONEY, TASKS } from "./fixtures.ts";
-import { expectTableFits, expectTotals } from "./table-fits.ts";
+import { expectBadgeInColumn, expectTableFits, expectTotals } from "./table-fits.ts";
 import { today } from "../../apps/ops/src/content/today.ts";
 import { noShows } from "../../apps/ops/src/content/no-shows.ts";
 import { ledger as copy } from "../../apps/ops/src/content/ledger.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { clients, tasks } from "../../apps/ops/src/content.ts";
-import { firstShown, tables } from "../../packages/ui/words.ts";
+import { CLOSE, firstShown, states, tables } from "../../packages/ui/words.ts";
 import { DATES } from "../../packages/ui/date-words.ts";
 
 const LEDGER = {
@@ -102,7 +102,7 @@ test("lists the days' payments, finds one by client, exports them, and shows the
   const rows = payments.locator("tbody tr");
   await expect(rows).toHaveCount(2);
   await expect(payments.getByRole("row").nth(1)).toContainText(booksStatus.refused);
-  await expect(payments.getByRole("row").nth(1)).toContainText("“Invoice INV-00412 is already paid in full.”");
+  await expect(payments.getByRole("row").nth(1)).not.toContainText("INV-00412");
   await expect(payments.getByRole("row").nth(2)).toContainText(copy.statuses.partially_refunded ?? "");
   await expect(payments.getByRole("row").nth(2)).toContainText(booksStatus.applied);
 
@@ -187,85 +187,70 @@ test("refunds what is left of a payment from its ledger row, with why", async ({
   expect(sent).toEqual([{ reason: "Paid twice through the app" }]);
 });
 
-test("draws In the books beneath the status on a narrow laptop as its column does, Books' words with it", async ({
-  page,
-}) => {
-  await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
-  await page.goto("/ledger");
-  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
-  const refused = payments.getByRole("row").nth(1).getByText(booksStatus.refused, { exact: true });
-  const tone = await refused.filter({ visible: true }).evaluate((badge) => getComputedStyle(badge).backgroundColor);
-  await page.setViewportSize({ width: 1024, height: 768 });
-  const row = payments.getByRole("row").nth(1);
-  await expect(row.getByText(`${copy.payments.columns[8] ?? ""}:`).filter({ visible: true })).toBeVisible();
-  await expect(refused.filter({ visible: true })).toHaveCSS("background-color", tone);
-  await expect(row.getByText("“Invoice INV-00412 is already paid in full.”").filter({ visible: true })).toBeVisible();
-  await expectTableFits(page, payments.getByRole("table"));
-});
-
-test("keeps each Books badge beneath the status inside its cell on a narrow laptop, its longest words included", async ({
+test("keeps each Books badge whole in a column of its own at every width, its longest words included", async ({
   page,
 }) => {
   const [refused, applied] = LEDGER.payments;
-  const waiting = (id: string, books: "invoice" | "not_applied", name: string) => ({
+  const standing = (last: string, books: "invoice" | "not_applied", name: string) => ({
     ...applied,
-    id,
-    reference: `MM-R-${id.slice(-2)}`,
-    person: { id: `22000000-0000-4000-8000-0000000000${id.slice(-2)}`, name },
+    id: `6a000000-0000-4000-8000-0000000000${last}`,
+    reference: `MM-R-${last}`,
+    person: { id: `22000000-0000-4000-8000-0000000000${last}`, name },
     kind: books === "not_applied" ? "custom_order" : "visit",
     books,
   });
   const rows = [
     refused,
-    waiting("6a000000-0000-4000-8000-000000000021", "invoice", "Ishaan Bhatnagar"),
-    waiting("6a000000-0000-4000-8000-000000000022", "not_applied", "Venkataraghavan Subramaniam"),
+    standing("21", "invoice", "Ishaan Bhatnagar"),
+    standing("22", "not_applied", "Venkataraghavan Subramaniam"),
   ];
   await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: rows }) });
-  await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/ledger");
-  const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
-  // On a narrow laptop, beneath the status: on one line, as drawn, and inside its cell.
-  for (const width of [1024, 1180, 1280]) {
-    await page.setViewportSize({ width, height: 768 });
-    for (const words of [booksStatus.invoice, booksStatus.not_applied]) {
-      const badge = payments.getByText(words, { exact: true }).filter({ visible: true });
-      await expect(badge).toBeVisible();
-      const { past, lines } = await badge.evaluate((drawn) => {
-        const cell = drawn.closest("td");
-        const box = drawn.getBoundingClientRect();
-        return {
-          past: cell === null ? Infinity : box.right - cell.getBoundingClientRect().right,
-          lines: box.height > parseFloat(getComputedStyle(drawn).minHeight) + 1 ? 2 : 1,
-        };
-      });
-      expect(past, `px "${words}" runs past its cell at ${String(width)}`).toBeLessThanOrEqual(0);
-      expect(lines, `lines "${words}" takes at ${String(width)}`).toBe(1);
-    }
+  const table = page.getByRole("region", { name: copy.payments.title, exact: true }).getByRole("table");
+  for (const words of [booksStatus.refused, booksStatus.invoice, booksStatus.not_applied]) {
+    await expectBadgeInColumn(page, table, copy.payments.columns[8] ?? "", words);
   }
   // A fifteen-letter word of a client's name breaks within its column, so the table keeps to its room to a phone's width.
-  await expectTableFits(page, payments.getByRole("table"));
+  await expectTableFits(page, table);
 });
 
-test("wraps a long refusal of Books' beneath its badge rather than squeeze a client's name", async ({ page }) => {
-  const [refused, ...rest] = LEDGER.payments;
-  const long = {
-    ...refused,
-    person: { id: "22000000-0000-4000-8000-000000000009", name: "Meenakshi Subramaniam" },
-    books_refused: "The amount applied to invoice INV-00412 exceeds its balance due, so the payment cannot be applied.",
-  };
-  await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: [long, ...rest] }) });
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("opens a payment read only from its date, with Books' words where it refused it", async ({ page }) => {
+  await answer(page, { "GET /api/payments/ledger": json(LEDGER) });
   await page.goto("/ledger");
   const payments = page.getByRole("region", { name: copy.payments.title, exact: true });
-  const name = payments.getByRole("row").nth(1).getByRole("cell", { name: "Meenakshi Subramaniam", exact: true });
-  const lines = await name.evaluate((cell) => {
-    const words = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
-    const range = document.createRange();
-    if (words !== null) range.selectNodeContents(words);
-    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
-  });
-  expect(lines, "lines the client's name takes").toBe(1);
-  await expectTableFits(page, payments.getByRole("table"));
+  const date = payments
+    .getByRole("row")
+    .nth(1)
+    .getByRole("button", { name: /MM-R-2/ });
+  await date.click();
+  const drawer = page.getByRole("dialog", { name: "Meera Iyer" });
+  await expect(drawer).toContainText("20 Sep · MM-R-2");
+  await expect(drawer.getByRole("link", { name: "Meera Iyer" })).toHaveAttribute(
+    "href",
+    /22000000-0000-4000-8000-000000000002/,
+  );
+  await expect(drawer).toContainText("Rs. 32,000");
+  await expect(drawer).toContainText(booksStatus.refused);
+  await expect(drawer).toContainText("“Invoice INV-00412 is already paid in full.”");
+  await expect(drawer.getByRole("button")).toHaveCount(1);
+  expect(await axeViolations(page)).toEqual([]);
+  await drawer.getByRole("button", { name: CLOSE }).click();
+  await expect(drawer).toBeHidden();
+  await expect(date).toBeFocused();
+});
+
+test("opens a payment with no client on a phone under its reference", async ({ page }) => {
+  const [paid] = LEDGER.payments;
+  const nobody = { ...paid, person: null, books: "none" as const, books_refused: null };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await answer(page, { "GET /api/payments/ledger": json({ ...LEDGER, payments: [nobody] }) });
+  await page.goto("/ledger");
+  await page.getByRole("button", { name: /MM-R-2/ }).click();
+  const drawer = page.getByRole("dialog", { name: "MM-R-2" });
+  await expect(drawer.getByRole("link")).toHaveCount(0);
+  // No client, nothing refunded, no part of Books': three gaps.
+  await expect(drawer.getByText(states.none)).toHaveCount(3);
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("keeps the payments to the page on a narrow screen, what has no column beneath what has", async ({ page }) => {
@@ -275,5 +260,6 @@ test("keeps the payments to the page on a narrow screen, what has no column bene
   await expectTableFits(page, payments.getByRole("table"));
   const row = payments.getByRole("row").filter({ hasText: "Rohit Malhotra" });
   await expect(row.getByText(`${copy.payments.columns[6] ?? ""}: Rs. 200`)).toBeVisible();
-  await expect(row.getByText("MM-R-1").filter({ visible: true })).toHaveCount(1);
+  // Beneath the date; the date's button says it too, to a screen reader alone.
+  await expect(row.getByText("MM-R-1", { exact: true }).filter({ visible: true })).toHaveCount(2);
 });

@@ -10,7 +10,7 @@ import { allBut } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
 import { expectDaysNarrow } from "./period.ts";
-import { expectTableFits } from "./table-fits.ts";
+import { expectBadgeInColumn, expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
 import { CLOSE, DISMISS, firstShown } from "../../packages/ui/words.ts";
@@ -212,7 +212,10 @@ test("closes a linked claim's drawer when it has moved on, the page saying so", 
 });
 
 test("withdraws a drafted claim once asked why, and keeps it on Keep it", async ({ page }) => {
-  const withdrawn = { ...CLAIMS, claims: [{ ...CLAIM, state: "withdrawn" as const, note_withdrawn: "Counted twice." }] };
+  const withdrawn = {
+    ...CLAIMS,
+    claims: [{ ...CLAIM, state: "withdrawn" as const, note_withdrawn: "Counted twice." }],
+  };
   const withdrawing = changedBy(CLAIMS, withdrawn);
   const first = heldBack(fails(403, "not_permitted"));
   let tries = 0;
@@ -356,12 +359,7 @@ test("says all a claim's row says in its drawer, with each note and photo, and l
 
   const settled = await openClaim(3);
   await expect(settled).toContainText(copy.claims.outcomes.credit);
-  for (const words of [
-    copy.claims.sentWith,
-    credited.note_sent,
-    copy.claims.settledWith,
-    credited.note_settled,
-  ]) {
+  for (const words of [copy.claims.sentWith, credited.note_sent, copy.claims.settledWith, credited.note_settled]) {
     await expect(settled.getByText(words, { exact: true })).toBeVisible();
   }
   await expect(settled.locator("input, select, textarea")).toHaveCount(0);
@@ -447,7 +445,7 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
   await expect(row).toContainText(booksStatus.next_sync);
 });
 
-test("says Books refused a claim's vendor credit, in Books' own words", async ({ page }) => {
+test("says Books refused a claim's vendor credit, in Books' own words once opened", async ({ page }) => {
   const refused = {
     ...CLAIM,
     state: "accepted" as const,
@@ -458,28 +456,14 @@ test("says Books refused a claim's vendor credit, in Books' own words", async ({
   };
   await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [refused] }) });
   const claims = page.getByRole("region", { name: copy.claims.title });
-  const row = claims.getByRole("row").filter({ hasText: "CL-0001" });
-  await expect(row).toContainText(booksStatus.refused);
-  await expect(row).toContainText("“The bill this credit is applied to is void.”");
-  await expectTableFits(page, claims.getByRole("table"));
-  // On a narrow laptop it stands beneath the status, drawn as its column draws it.
-  const badge = row.getByText(booksStatus.refused, { exact: true });
-  const tone = await badge.filter({ visible: true }).evaluate((shown) => getComputedStyle(shown).backgroundColor);
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await expect(row.getByText(`${copy.claims.columns[5]}:`).filter({ visible: true })).toBeVisible();
-  await expect(badge.filter({ visible: true })).toHaveCSS("background-color", tone);
-  const { past, lines } = await badge.filter({ visible: true }).evaluate((drawn) => {
-    const cell = drawn.closest("td");
-    const box = drawn.getBoundingClientRect();
-    return {
-      past: cell === null ? Infinity : box.right - cell.getBoundingClientRect().right,
-      lines: box.height > parseFloat(getComputedStyle(drawn).minHeight) + 1 ? 2 : 1,
-    };
-  });
-  expect(past, "px the badge runs past its cell").toBeLessThanOrEqual(0);
-  expect(lines, "lines the badge takes").toBe(1);
-  await expect(row.getByText("“The bill this credit is applied to is void.”").filter({ visible: true })).toBeVisible();
-  await expectTableFits(page, claims.getByRole("table"));
+  const table = claims.getByRole("table");
+  await expect(table).not.toContainText("The bill this credit is applied to is void.");
+  await expectBadgeInColumn(page, table, copy.claims.columns[5], booksStatus.refused);
+  await expectTableFits(page, table);
+  await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  await expect(claimDrawer(page, 1)).toContainText(booksStatus.refused);
+  await expect(claimDrawer(page, 1)).toContainText("“The bill this credit is applied to is void.”");
+  expect(await axeViolations(page)).toEqual([]);
 });
 
 test("runs a long supplier's name on to a second line before the claims scroll past their Value", async ({ page }) => {
@@ -498,13 +482,18 @@ test("runs a long supplier's name on to a second line before the claims scroll p
   });
   const claims = page.getByRole("region", { name: copy.claims.title }).getByRole("table");
   await expectTableFits(page, claims);
-  // A supplier's name as short as an amount keeps to its one line.
+  // On the narrowest the supplier has no column of its own: the name is beneath the claim's number.
+  const first = claims.getByRole("row").filter({ hasText: "CL-0001" });
+  await expect(first.getByRole("rowheader")).toContainText("Lumina Hair Co");
+  await expect(claims.getByRole("columnheader", { name: copy.claims.columns[1] })).toBeHidden();
+  // With a column, a supplier's name as short as an amount keeps to its one line.
+  await page.setViewportSize({ width: 768, height: 900 });
   const lines = await claims.getByRole("cell", { name: "Lumina Hair Co", exact: true }).evaluate((cell) => {
     const words = document.createRange();
     words.selectNodeContents(cell);
     return new Set([...words.getClientRects()].map((rect) => Math.round(rect.top))).size;
   });
-  expect(lines, "lines Lumina Hair Co takes at 601 px").toBe(1);
+  expect(lines, "lines Lumina Hair Co takes at 768 px").toBe(1);
 });
 
 test("claims a returned hair patch inside its warranty, and writes off another with why", async ({ page }) => {
