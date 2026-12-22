@@ -38,7 +38,7 @@ import { queueNextServiceReminders } from "../domain/visits/next-visit.ts";
 import { sendUnsentLinks } from "../domain/money/payment-links.ts";
 import type { OpsInputs } from "../domain/platform/ops-settings.ts";
 import { readDatabaseBytes, tellOfDatabaseSize, tellOfStorage } from "../domain/platform/storage-meter.ts";
-import { queueReminders } from "../domain/messages/visit-messages.ts";
+import { EVENING_BEFORE } from "../domain/flows/visit-day.ts";
 import { queueHairQuestions } from "../domain/visits/hair-questions.ts";
 import { ALLOTMENT_HOURLY, eveningCheckJob, hoursOf, lockTomorrow } from "./allotment-jobs.ts";
 import type { StaticConfig } from "../guard.ts";
@@ -47,6 +47,7 @@ import type { MeteredDatabase } from "../lib/d1-meter.ts";
 import type { Logger } from "../log.ts";
 import { enqueueBatch, notifyMessage } from "../domain/platform/enqueue.ts";
 import { analyticsJob } from "./analytics.ts";
+import { sendDue } from "./flow-jobs.ts";
 import { NUDGE_JOBS } from "./nudge-jobs.ts";
 import { ATTRIBUTION_JOBS } from "./conversions.ts";
 import { USAGE_JOBS } from "./usage.ts";
@@ -315,9 +316,9 @@ async function referralsJob({ env, deps, log, inputs }: CronContext): Promise<vo
 async function remindersJob({ env, deps, log, config, inputs }: CronContext): Promise<void> {
   const hours = await lockTomorrow({ env, deps, inputs });
   if (!isSwitchedOn("messaging", config)) return;
-  const reminders = await queueReminders(env.DB, deps.now(), await hours());
-  await queueMessages({ env, log }, reminders, "reminders");
-  if (reminders.length > 0) log.info("visit_reminders_queued", { count: reminders.length });
+  const given = { hours: await hours(), requestId: "reminders" };
+  const count = await sendDue({ env, deps, log, inputs }, [EVENING_BEFORE], given);
+  if (count > 0) log.info("visit_reminders_queued", { count });
   await queueMessages({ env, log }, await queueHairQuestions(env.DB, deps.now(), await hours()), "hair-questions");
 }
 

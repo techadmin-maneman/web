@@ -5,7 +5,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderMessage } from "../../../src/config/message-templates.ts";
-import { queueReminders } from "../../../src/domain/messages/visit-messages.ts";
+import { remindOfTomorrow } from "../flows/timed-pass.ts";
 import { composeVisitMessage, paidInApp } from "../../../src/domain/messages/visit-message-text.ts";
 import { CRON_JOBS } from "../../../src/scheduled/cron.ts";
 import { runCronJobs } from "../../../src/scheduled/cron-runner.ts";
@@ -246,50 +246,50 @@ describe("what a visit message says", () => {
 describe("the day-before reminders", () => {
   it("queues one for each visit tomorrow, from 6 pm in India, once", async () => {
     await visit("service", "2026-09-22T06:30:00.000Z");
-    expect(await queueReminders(env.DB, NOW)).toEqual([]);
+    expect(await remindOfTomorrow(NOW)).toEqual([]);
     const evening = new Date("2026-09-21T12:30:00Z"); // 6 pm in India
-    const queued = await queueReminders(env.DB, evening);
+    const queued = await remindOfTomorrow(evening);
     expect(queued).toHaveLength(1);
     expect((await messages()).results).toEqual([{ kind: "visit_reminder", subject_id: VISIT, state: "queued" }]);
-    expect(await queueReminders(env.DB, new Date("2026-09-21T15:00:00Z"))).toEqual([]);
+    expect(await remindOfTomorrow(new Date("2026-09-21T15:00:00Z"))).toEqual([]);
   });
 
   it("reminds again of a visit moved to a later day after its reminder", async () => {
     await visit("service", "2026-09-22T06:30:00.000Z");
-    expect(await queueReminders(env.DB, new Date("2026-09-21T12:30:00Z"))).toHaveLength(1);
+    expect(await remindOfTomorrow(new Date("2026-09-21T12:30:00Z"))).toHaveLength(1);
     await env.DB.prepare("UPDATE appointments SET window_start = ?1").bind(THURSDAY_NOON).run();
-    expect(await queueReminders(env.DB, new Date("2026-09-22T12:30:00Z"))).toEqual([]);
-    expect(await queueReminders(env.DB, new Date("2026-09-23T12:30:00Z"))).toHaveLength(1);
-    expect(await queueReminders(env.DB, new Date("2026-09-23T15:00:00Z"))).toEqual([]);
+    expect(await remindOfTomorrow(new Date("2026-09-22T12:30:00Z"))).toEqual([]);
+    expect(await remindOfTomorrow(new Date("2026-09-23T12:30:00Z"))).toHaveLength(1);
+    expect(await remindOfTomorrow(new Date("2026-09-23T15:00:00Z"))).toEqual([]);
   });
 
   it("does not remind twice of a visit moved within tomorrow", async () => {
     await visit("service", "2026-09-22T06:30:00.000Z");
-    expect(await queueReminders(env.DB, new Date("2026-09-21T12:30:00Z"))).toHaveLength(1);
+    expect(await remindOfTomorrow(new Date("2026-09-21T12:30:00Z"))).toHaveLength(1);
     await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T03:30:00.000Z'").run();
-    expect(await queueReminders(env.DB, new Date("2026-09-21T13:00:00Z"))).toEqual([]);
+    expect(await remindOfTomorrow(new Date("2026-09-21T13:00:00Z"))).toEqual([]);
   });
 
   it("leaves out a visit the day after tomorrow, and one no longer booked", async () => {
     await visit("service", "2026-09-23T06:30:00.000Z");
-    expect(await queueReminders(env.DB, new Date("2026-09-21T12:30:00Z"))).toEqual([]);
+    expect(await remindOfTomorrow(new Date("2026-09-21T12:30:00Z"))).toEqual([]);
     await env.DB.prepare(
       "UPDATE appointments SET window_start = '2026-09-22T06:30:00.000Z', status = 'cancelled'",
     ).run();
-    expect(await queueReminders(env.DB, new Date("2026-09-21T12:30:00Z"))).toEqual([]);
+    expect(await remindOfTomorrow(new Date("2026-09-21T12:30:00Z"))).toEqual([]);
   });
 
   // 6 pm is a console setting (docs/decisions/0088-every-policy-in-the-console.md).
   it("goes from the hour ops set, not before it", async () => {
     await visit("service", "2026-09-22T06:30:00.000Z");
-    expect(await queueReminders(env.DB, new Date("2026-09-21T12:30:00Z"), 20)).toEqual([]); // 6 pm
-    expect(await queueReminders(env.DB, new Date("2026-09-21T14:30:00Z"), 20)).toHaveLength(1); // 8 pm
+    expect(await remindOfTomorrow(new Date("2026-09-21T12:30:00Z"), 20)).toEqual([]); // 6 pm
+    expect(await remindOfTomorrow(new Date("2026-09-21T14:30:00Z"), 20)).toHaveLength(1); // 8 pm
   });
 
   it("goes from a morning hour, which has one figure before the colon", async () => {
     await visit("service", "2026-09-22T06:30:00.000Z");
-    expect(await queueReminders(env.DB, new Date("2026-09-21T02:00:00Z"), 8)).toEqual([]); // 7:30 am
-    expect(await queueReminders(env.DB, new Date("2026-09-21T03:00:00Z"), 8)).toHaveLength(1); // 8:30 am
+    expect(await remindOfTomorrow(new Date("2026-09-21T02:00:00Z"), 8)).toEqual([]); // 7:30 am
+    expect(await remindOfTomorrow(new Date("2026-09-21T03:00:00Z"), 8)).toHaveLength(1); // 8:30 am
   });
 
   it("is sent by the cron at the hour set in the console", async () => {

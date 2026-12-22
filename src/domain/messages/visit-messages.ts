@@ -7,16 +7,11 @@
 // it (src/policy/consents.ts). The sweeper queues any whose queue message was lost. Writing a message, whether it
 // is still worth sending, and the day-before reminders are here; its text is ./visit-message-text.ts.
 
-import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";
-import { DAY_BEFORE_REMINDER_HOUR } from "../../policy/job-visibility.ts";
+import { addDays, indiaDate } from "../../lib/india-time.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
-import type { TemplateName } from "../../config/message-templates.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
-import { statusIn, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { queueMessage } from "./queued-messages.ts";
-import { awaitingOf } from "./template-rows.ts";
 import { readOpsInputs } from "../platform/ops-settings.ts";
-import { reminderHourCame, type ReminderHours } from "../cities/city-rules.ts";
 
 export const VISIT_MESSAGE_KINDS = [
   "consultation_confirmation",
@@ -49,8 +44,6 @@ const ARRIVAL_TOO_LATE = "the check-in reached us too late to tell the client";
 
 /** The time in India reminders go from, on the day before a visit: "18:00" for the hour 18, "08:00" for 8. */
 export const remindersFrom = (hour: number): string => `${String(hour).padStart(2, "0")}:00`;
-/** How many reminders a cron pass queues, well inside its 50 outside calls. */
-const REMINDERS_PER_PASS = 20;
 
 /** A message about a visit, to go in the same batch as the change it tells of; send its ID to the queue after. */
 export function visitMessage(
@@ -178,8 +171,8 @@ function arrivalTooLate(writtenAt: Date, now: Date, withinMin: number): string |
 export const REMINDER_DAY_MOVED = "the visit moved off the day this reminder was for";
 
 /**
- * The day a reminder written at `writtenAt` is about. queueReminders writes one only for the next day's visits, so it
- * is the day after the one it was written on.
+ * The day a reminder written at `writtenAt` is about. One is written only for the next day's visits
+ * (src/domain/flows/visit-day.ts), so it is the day after the one it was written on.
  */
 function reminderDay(writtenAt: Date): string {
   return addDays(indiaDate(writtenAt), 1);
@@ -235,84 +228,4 @@ async function laterMoveTold(db: D1Database, appointmentId: string, writtenAt: D
     .bind(appointmentId, writtenAt.toISOString())
     .first();
   return later === null ? null : "a later move's message tells the new window";
-}
-
-/**
- * Queues the reminder for each consultation, or consultation and fit, starting within two hours, once: one booked
- * within those two hours has just had its confirmation, and none is sent. One moved four hours or more is reminded
- * again before its new time; one moved less keeps the reminder it had. None is written while its template awaits
- * WhatsApp's approval. Returns the messages' IDs, for the queue.
- */
-export async function queueConsultationsSoon(
-  db: D1Database,
-  now: Date,
-  held?: ReadonlySet<TemplateName>,
-): Promise<string[]> {
-  const awaiting = held ?? (await awaitingOf(db, ["consultation_soon_v1"]));
-  if (awaiting.has("consultation_soon_v1")) return [];
-  const until = new Date(now.getTime() + CONSULTATION_SOON_MINUTES * MINUTE_MS);
-  const { results } = await db
-    .prepare(
-      `SELECT a.id, a.person_id FROM appointments a
-       WHERE a.window_start > ?1 AND a.window_start <= ?2 AND (a.type = 'consultation' OR a.one_visit = 'booked')
-         AND ${statusIn("a.status", VISIT_NOT_BEGUN)} AND a.deleted_at IS NULL
-         AND COALESCE(a.first_seen_at, a.synced_at) <= strftime('%Y-%m-%dT%H:%M:%fZ', a.window_start, ?3)
-         AND NOT EXISTS (SELECT 1 FROM outbound_messages m
-           WHERE m.subject_id = a.id AND m.kind = 'consultation_soon' AND m.created_at >= ?4)
-       ORDER BY a.window_start LIMIT ?5`,
-    )
-    .bind(
-      now.toISOString(),
-      until.toISOString(),
-      `-${String(CONSULTATION_SOON_MINUTES)} minutes`,
-      new Date(now.getTime() - 2 * CONSULTATION_SOON_MINUTES * MINUTE_MS).toISOString(),
-      REMINDERS_PER_PASS,
-    )
-    .all<{ id: string; person_id: string }>();
-  const messages = results.map((visit) =>
-    visitMessage(db, { personId: visit.person_id, appointmentId: visit.id, kind: "consultation_soon", now }),
-  );
-  if (messages.length > 0) await db.batch(messages.map((message) => message.statement));
-  return messages.map((message) => message.id);
-}
-
-/**
- * Queues the reminders for tomorrow's visits, from the reminder hour in India the day before, 6 pm unless ops set
- * another: each booked visit once for the day it is on, so a visit reminded and then moved to another day is reminded
- * again the evening before its new day. Returns the messages' IDs, for the queue.
- */
-export async function queueReminders(
-  db: D1Database,
-  now: Date,
-  hour: ReminderHours = DAY_BEFORE_REMINDER_HOUR,
-): Promise<string[]> {
-  const came = reminderHourCame("a.service_city", 5, hour, now);
-  if (came === null) return [];
-  const today = indiaDate(now);
-  const tomorrow = addDays(today, 1);
-  // A reminder written today is about tomorrow (reminderDay); one from an earlier day was about an earlier day.
-  const writtenToday = indiaInstant(today, "00:00");
-  const { results } = await db
-    .prepare(
-      `SELECT a.id, a.person_id FROM appointments a
-       WHERE a.window_start >= ?1 AND a.window_start < ?2 AND ${statusIn("a.status", VISIT_NOT_BEGUN)}
-         AND a.deleted_at IS NULL
-         AND NOT EXISTS (SELECT 1 FROM outbound_messages m
-           WHERE m.subject_id = a.id AND m.kind = 'visit_reminder' AND m.created_at >= ?3)
-         AND ${came.sql}
-       ORDER BY a.window_start LIMIT ?4`,
-    )
-    .bind(
-      indiaInstant(tomorrow, "00:00").toISOString(),
-      indiaInstant(addDays(tomorrow, 1), "00:00").toISOString(),
-      writtenToday.toISOString(),
-      REMINDERS_PER_PASS,
-      ...came.values,
-    )
-    .all<{ id: string; person_id: string }>();
-  const messages = results.map((visit) =>
-    visitMessage(db, { personId: visit.person_id, appointmentId: visit.id, kind: "visit_reminder", now }),
-  );
-  if (messages.length > 0) await db.batch(messages.map((message) => message.statement));
-  return messages.map((message) => message.id);
 }

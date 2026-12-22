@@ -11,10 +11,11 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { composeVisitMessage } from "../../../src/domain/messages/visit-message-text.ts";
-import { isMessageStale, queueConsultationsSoon } from "../../../src/domain/messages/visit-messages.ts";
+import { isMessageStale } from "../../../src/domain/messages/visit-messages.ts";
 import { composeNudge, queueNudges, type NudgeKind } from "../../../src/domain/visits/nudges.ts";
 import { STOP_LINKS } from "../../../src/config/message-templates.ts";
 import { aConsent, aPerson, aTechnician, aVisit, dropTemplates, markTemplate } from "../fixtures/index.ts";
+import { remindOfDemosSoon } from "../flows/timed-pass.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -83,8 +84,8 @@ describe("a consultation's reminder", () => {
     await visit("service", inMinutes(90), { status: "scheduled" });
     const oneVisit = await visit("first_fit", inMinutes(105), { status: "scheduled", oneVisit: "booked" });
 
-    expect(await queueConsultationsSoon(env.DB, NOW, APPROVED.awaiting)).toHaveLength(2);
-    expect(await queueConsultationsSoon(env.DB, new Date(NOW.getTime() + 15 * MINUTE), APPROVED.awaiting)).toEqual([]);
+    expect(await remindOfDemosSoon(NOW, APPROVED.awaiting)).toHaveLength(2);
+    expect(await remindOfDemosSoon(new Date(NOW.getTime() + 15 * MINUTE), APPROVED.awaiting)).toEqual([]);
     expect((await queued()).map((row) => row.subject_id).sort()).toEqual([soon, oneVisit].sort());
     expect(await composeVisitMessage(env.DB, "consultation_soon", soon, PERSON)).toEqual({
       template: "consultation_soon_v1",
@@ -97,7 +98,7 @@ describe("a consultation's reminder", () => {
     const soon = await visit("consultation", new Date(NOW.getTime() + 100 * MINUTE).toISOString(), {
       status: "scheduled",
     });
-    await queueConsultationsSoon(env.DB, NOW, APPROVED.awaiting);
+    await remindOfDemosSoon(NOW, APPROVED.awaiting);
     const check = { db: env.DB, kind: "consultation_soon" as const, appointmentId: soon, writtenAt: NOW, now: NOW };
     expect(await isMessageStale(check)).toBeNull();
     await env.DB.prepare("UPDATE appointments SET window_start = '2026-09-22T06:30:00.000Z' WHERE id = ?1")
@@ -109,16 +110,16 @@ describe("a consultation's reminder", () => {
   it("is not written while its template awaits WhatsApp's approval", async () => {
     await visit("consultation", inMinutes(100), { status: "scheduled" });
     await markTemplate("awaiting", "consultation_soon_v1");
-    expect(await queueConsultationsSoon(env.DB, NOW)).toEqual([]);
+    expect(await remindOfDemosSoon(NOW)).toEqual([]);
     expect(await queued()).toEqual([]);
     await markTemplate("approved", "consultation_soon_v1");
-    expect(await queueConsultationsSoon(env.DB, NOW)).toHaveLength(1);
+    expect(await remindOfDemosSoon(NOW)).toHaveLength(1);
   });
 
   it("is written where the templates cannot be read, as the code has it approved", async () => {
     await visit("consultation", inMinutes(100), { status: "scheduled" });
     await dropTemplates();
-    expect(await queueConsultationsSoon(env.DB, NOW)).toHaveLength(1);
+    expect(await remindOfDemosSoon(NOW)).toHaveLength(1);
   });
 });
 

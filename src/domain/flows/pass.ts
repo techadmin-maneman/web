@@ -7,7 +7,7 @@ import { hasNumberSql } from "../../lib/mobile.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
 import type { SqlValue } from "../../lib/sql.ts";
 import type { Logger } from "../../log.ts";
-import { cameAt, openSpan, type ValueOf } from "../../policy/flow-times.ts";
+import { cameAt, openSpan, type Span, type ValueOf } from "../../policy/flow-times.ts";
 import {
   isBranch,
   isEnd,
@@ -25,7 +25,7 @@ import { latestConsentSql } from "../privacy/consents.ts";
 import { closeRuns, enterRuns, letGoPastLongest, recordResult, writePass, type Starts } from "./runs.ts";
 import { messageKindOf, type StepKind } from "./step-kinds.ts";
 
-/** How many of a wait's steps a pass does; one held back takes no place. */
+/** How many of a wait's steps a pass does, well inside a cron run's 50 outside calls; one held back takes no place. */
 const PER_PASS = 20;
 
 /** The messages that go once a client, whatever they are about. */
@@ -80,7 +80,8 @@ export interface RunReads {
 export interface Source {
   readonly flow: string;
   readonly waits: readonly string[];
-  readonly starts: (pass: Pass) => Starts | Promise<Starts | null> | null;
+  /** `reach` is what a moment must be in for a message of its waits to go now. */
+  readonly starts: (pass: Pass, reach: Span) => Starts;
   readonly reads: (pass: Pass, bind: Bind) => RunReads;
   /** Whether the moment a run was entered with may have changed, so every open run is read. */
   readonly momentMoves?: true;
@@ -159,7 +160,7 @@ function runOf(row: Row, reads: RunReads): OpenRun {
 }
 
 /** Which of a flow's open runs are read: those whose moment is in a span, every one, or one by its ID. */
-type Which = { readonly from: string | null; readonly to: string } | { readonly run: string } | "every";
+type Which = Span | { readonly run: string } | "every";
 
 function whichSql(which: Which, bind: Bind): string {
   if (which === "every") return "1 = 1";
@@ -312,7 +313,7 @@ function dueAt(step: Action, { now, valueOf }: Pass): string {
 }
 
 /** The widest span a wait's steps may go in, over the versions runs are on, each step then held to its own by the walk. */
-function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): { from: string | null; to: string } | null {
+function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): Span | null {
   const spans = [...flow.versions.values()].flatMap(({ steps }) => {
     const waited = steps.find((step) => step.id === wait);
     if (waited === undefined || !isWait(waited)) return [];
@@ -322,6 +323,11 @@ function spanOf(flow: FlowToRun, wait: string, { now, valueOf }: Pass): { from: 
       return openSpan({ wait: waited, late: step.late ?? "any", next: following }, now, valueOf) ?? [];
     });
   });
+  return widest(spans);
+}
+
+/** The span that holds every one given; null for none. */
+function widest(spans: readonly Span[]): Span | null {
   const froms = spans.flatMap(({ from }) => from ?? []).toSorted();
   const to = spans
     .map((span) => span.to)
@@ -348,17 +354,24 @@ function actionsAfter(steps: Walkable["steps"], wait: Wait): Action[] {
   return [...found.values()];
 }
 
+/** Whether the reminder hour has come in any city, for a source that waits for it. */
+export function hasHourCome(pass: Pass, source: Source): boolean {
+  const { city } = source.reads(pass, () => "NULL");
+  return city === null || reminderHourCame(city, 1, pass.hours, pass.now) !== null;
+}
+
 /** One job's pass over a flow: the messages it wrote, for the queue. Before any city's hour has come it reads nothing. */
 export async function serve(pass: Pass, flow: FlowToRun, source: Source): Promise<string[]> {
-  const { city } = source.reads(pass, () => "NULL");
-  if (city !== null && reminderHourCame(city, 1, pass.hours, pass.now) === null) return [];
-  const starts = await source.starts(pass);
-  if (starts !== null) await enterRuns(pass.db, flow, starts, pass.now);
+  if (!hasHourCome(pass, source)) return [];
+  const served = source.waits.flatMap((wait) => {
+    const span = spanOf(flow, wait, pass);
+    return span === null ? [] : [{ wait, span }];
+  });
+  const reach = widest(served.map(({ span }) => span));
+  if (reach !== null) await enterRuns(pass.db, flow, source.starts(pass, reach), pass.now);
   const written: string[] = [];
-  for (const wait of source.waits) {
-    const span = source.momentMoves === true ? "every" : spanOf(flow, wait, pass);
-    if (span === null) continue;
-    const runs = await openRuns(pass, source, span);
+  for (const { wait, span } of served) {
+    const runs = await openRuns(pass, source, source.momentMoves === true ? "every" : span);
     written.push(...(await doOpen(pass, flow, { runs, gone: source.gone, serves: (after) => after === wait })));
   }
   const before = source.closesBefore(pass);

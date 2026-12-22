@@ -1,0 +1,40 @@
+// The timed flows served in a test as their jobs serve them (src/scheduled/flow-jobs.ts), at the time and hours it sets.
+
+import { env } from "cloudflare:workers";
+import type { ReminderHours } from "../../../src/domain/cities/city-rules.ts";
+import type { Source } from "../../../src/domain/flows/pass.ts";
+import { serveTimed, type TimedFigures } from "../../../src/domain/flows/timed.ts";
+import { EVENING_BEFORE, TWO_HOURS_BEFORE } from "../../../src/domain/flows/visit-day.ts";
+import type { Held } from "../../../src/domain/flows/step-kinds.ts";
+import { createLogger } from "../../../src/log.ts";
+import { CREDIT_REMINDER_DAYS } from "../../../src/policy/credit-reminders.ts";
+import { CHECK_IN_DAYS } from "../../../src/policy/follow-ups.ts";
+import { DAY_BEFORE_REMINDER_HOUR } from "../../../src/policy/job-visibility.ts";
+import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
+import { OWN_PATCH_NUDGE_DAYS } from "../../../src/policy/own-patch.ts";
+
+export const FIGURES: TimedFigures = {
+  checkInDays: CHECK_IN_DAYS,
+  creditReminderDays: CREDIT_REMINDER_DAYS,
+  nextVisitDays: NEXT_VISIT_DAYS,
+  ownPatchNudgeDays: OWN_PATCH_NUDGE_DAYS,
+};
+
+interface Given {
+  readonly hours?: ReminderHours;
+  readonly figures?: Partial<TimedFigures>;
+  readonly held?: Held;
+}
+
+/** One pass at `now`: the IDs of the messages it wrote. */
+export async function passOf(sources: readonly Source[], now: Date, given: Given = {}): Promise<readonly string[]> {
+  const { hours = DAY_BEFORE_REMINDER_HOUR, figures, held = {} } = given;
+  const pass = { db: env.DB, now, log: createLogger(), hours, figures: { ...FIGURES, ...figures }, held };
+  return (await serveTimed(pass, sources)).messages;
+}
+
+export const remindOfTomorrow = (now: Date, hours?: ReminderHours) =>
+  passOf([EVENING_BEFORE], now, hours === undefined ? {} : { hours });
+
+export const remindOfDemosSoon = (now: Date, awaiting?: Held["awaiting"]) =>
+  passOf([TWO_HOURS_BEFORE], now, awaiting === undefined ? {} : { held: { awaiting } });

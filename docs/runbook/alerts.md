@@ -23,6 +23,7 @@ Some jobs run only where what they need is switched on: the invoices and Books n
 ## A daily job missed
 
 A job that does a day's or a week's work in one hour has a slot (`slot` in `src/scheduled/cron.ts`): the analytics copy and the stock's morning look daily, the task spans at 11 pm, the backup on Sundays at 3 am, each in India. It is due from its hour until it has run well since, so a slot missed, cut short or failed is caught up by the next hourly run (ADR 0195). One that has not run well for its period and two hours more, a day and two hours or a week and two hours, alerts once (`cron_job_missed:<job>`), and closes when it next runs well. Look for its `cron_job:<job>` alert and its own section; where each job stands:
+| A flow's timed WhatsApp messages are not all going: a version of it cannot be read or walked | `flow_stopped:<flow>` | itself, once each version reads | the worker's log (`flow_stopped`) has what is wrong with it; put its row in `flow_versions` right by a migration. What came due meanwhile goes once it reads, unless its day has passed (src/domain/flows/timed.ts) |
 
 ```sql
 SELECT job, last_success_at, first_seen_at, failed_runs, last_error, lease_until FROM cron_jobs ORDER BY job;

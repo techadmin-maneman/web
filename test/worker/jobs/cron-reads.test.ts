@@ -90,6 +90,13 @@ const HISTORY = [
   `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, sent_at)
    SELECT 'm-' || i, '${AGO}', 'p-' || i, 'visit_reminder', 'appointment', 'a-' || i, 'sent', '${AGO}', '${AGO}'
    FROM n`,
+  // A flow gone through each, its one step done (docs/decisions/0439-the-flow-engine.md).
+  `INSERT INTO flow_runs (id, flow_id, version, person_id, subject_kind, subject_id, event, counted_from, moment_at,
+     started_at, ended_at, outcome)
+   SELECT 'fr-' || i, 'day', 1, 'p-' || i, 'appointment', 'a-' || i, 'visit_booked', '${AGO}', '${AGO}', '${AGO}',
+     '${AGO}', 'done' FROM n`,
+  `INSERT INTO flow_steps_done (run_id, step, kind, state, result, at)
+   SELECT 'fr-' || i, 'reminder', 'message', 'done', 'sent', '${AGO}' FROM n`,
   // A payment link each sent on WhatsApp, long closed (docs/decisions/0300-payment-links-on-whatsapp.md).
   `INSERT INTO pay_links (id, person_id, subject_kind, subject_id, url, amount, what, open_until, made_at)
    SELECT 'pl-' || i, 'p-' || i, 'hold', 'h-' || i, 'https://rzp.io/rzp/x' || i, 200000, 'service visit',

@@ -196,6 +196,12 @@ const SMALL_TABLES = new Set([
 
 /** Statements that do read a whole table, each with why that is all right. */
 const ALLOWED = [
+  // What one pass of a flow came to, handed over as JSON lists (docs/decisions/0439-the-flow-engine.md): at most 500
+  // runs entered, and the few steps of a pass; each row they name is found by its key.
+  { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?2) entered JOIN flow_runs r" },
+  { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?1) s" },
+  { file: "src/domain/flows/runs.ts", sql: "FROM json_each(?1) e" },
+  { file: "src/domain/messages/queued-messages.ts", sql: "FROM json_each(?1) m JOIN flow_steps_done d" },
   {
     // A paid custom order's purchase order, drafted once: the guard reads the custom order by its key. The scan is SQLite's
     // look for custom orders pointing at the new purchase order, which it skips while no foreign key is broken.
@@ -259,6 +265,9 @@ const ALLOWED = [
  * no growing table from end to end.
  */
 const UNPLANNED = [
+  // A flow's runs entered and read, over its source's own SQL (src/domain/flows/visit-day.ts).
+  { file: "src/domain/flows/runs.ts", source: "FROM (${starts.sql}) s" },
+  { file: "src/domain/flows/pass.ts", source: "FROM flow_runs r JOIN people p ON p.id = r.person_id" },
   // The weekly backup reads every table whole, a page at a time, once a week in the hour from 3 am in India.
   { file: "src/domain/platform/backups.ts", source: "SELECT * FROM ${quoted(table.name)}" },
   { file: "src/domain/platform/backups.ts", source: "SELECT rowid AS backup_rowid, * FROM ${quoted(table.name)}" },
