@@ -25,6 +25,7 @@ import {
   ownUnpaid,
   paidNotBooked,
 } from "../../../src/domain/booking/hold-stages.ts";
+import { fittedOn } from "../../../src/domain/books/books-custom-orders.ts";
 import { attributionStatements } from "../../../src/domain/merging/merge-attribution.ts";
 import { endStatements, moveStatements, upkeepStatements } from "../../../src/domain/merging/merge-records.ts";
 import { hasHairQuestionsSql } from "../../../src/domain/clients/hair-profiles.ts";
@@ -321,6 +322,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   addressThen,
   bookedAhead: STATUSES.bookedAhead,
   creditSpentOn,
+  fittedOn,
   graceEnds,
   hasHairQuestionsSql,
   hasNumberSql,

@@ -28,7 +28,7 @@ export interface FittedOrder {
  * True where the custom order `order`'s piece was fitted on the visit `visit`, by the piece's own history, as a later
  * visit takes it off; false for one put back in the kit there by a correction.
  */
-const fittedOn = (order: string, visit: string): string =>
+export const fittedOn = (order: string, visit: string): string =>
   `EXISTS (SELECT 1 FROM stock_units u INDEXED BY stock_units_reserved
      JOIN stock_unit_events e ON e.unit_id = u.id
      WHERE u.custom_order_id = ${order} AND e.appointment_id = ${visit} AND e.state IN ('fitted', 'missing')
