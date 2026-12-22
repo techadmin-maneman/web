@@ -360,6 +360,28 @@ describe("a custom order's money, wherever it goes", () => {
     expect(await env.DB.prepare("SELECT state FROM purchase_orders").first<string>("state")).toBe("drafted");
   });
 
+  it("keeps its purchase order at the warehouse, its client shown only to national reach", async () => {
+    const [order] = (await (await raise()).json<Orders>()).orders;
+    await deliverRazorpay(linkPaid(await linkOf(order?.id ?? "")), { deps: job.deps });
+    const po = (await env.DB.prepare("SELECT id FROM purchase_orders").first<string>("id")) ?? "";
+    const added = await job.opsPost("/api/stock/places", {
+      kind: "stockroom",
+      name: "Gurgaon stockroom",
+      parent_id: "central",
+      city: "Gurgaon",
+    });
+    const room =
+      (await added.json<{ places: { id: string; name: string }[] }>()).places.find(
+        (place) => place.name === "Gurgaon stockroom",
+      )?.id ?? "";
+    await job.opsPost(`/api/stock/places/${room}`, { delivery_address: "Unit 4, Sector 44\nGurgaon 122003" });
+    const moved = await job.opsPost(`/api/purchase-orders/${po}/place`, { delivery_place_id: room });
+    expect(moved.status).toBe(400);
+    expect(await codeOf(moved)).toMatchObject({ code: "invalid_request", fields: ["delivery_place_id"] });
+    const stored = await env.DB.prepare("SELECT delivery_place_id FROM purchase_orders WHERE id = ?1").bind(po).first();
+    expect(stored).toEqual({ delivery_place_id: null });
+  });
+
   it("paid while Razorpay's word never came, is found by the hourly catch-up and its order drafted", async () => {
     const [order] = (await (await raise()).json<Orders>()).orders;
     const link = await linkOf(order?.id ?? "");

@@ -6,6 +6,7 @@
 
 import { exGst } from "../../config/gst.ts";
 import { PAYMENT_TAKEN, statusIn, visitOwnPayment } from "../../config/statuses.ts";
+import type { VisitType } from "../../config/visit-types.ts";
 import { sha256Hex } from "../../lib/hash.ts";
 import { payAtVisitLess } from "../booking/add-ons.ts";
 import { VISIT_UNDER_WAY } from "../booking/add-ons-on-the-day.ts";
@@ -17,12 +18,15 @@ import { refundReceipt } from "./refunds.ts";
 
 interface StandingRow {
   person_id: string;
+  type: VisitType;
   name: string;
   added_from: "booking" | "visit";
   amount: number;
   amount_ex_gst: number;
   gst_percent: number;
   removed_at: string | null;
+  /** How many add-ons booked with the visit still stand. */
+  booked_standing: number;
   window_start: string;
   service_city: string | null;
   tier: string | null;
@@ -31,12 +35,16 @@ interface StandingRow {
   fit_tier: string | null;
 }
 
+/** In SQL, how many add-ons booked with the visit ?1 still stand. */
+const BOOKED_STANDING = `(SELECT COUNT(*) FROM appointment_add_ons b
+  WHERE b.appointment_id = ?1 AND b.added_from = 'booking' AND b.removed_at IS NULL)`;
+
 /** The add-on on this technician's visit under way, standing or taken off; null for none. */
 function addOnOnVisit(db: D1Database, asked: Asked & { readonly code: string }): Promise<StandingRow | null> {
   return db
     .prepare(
-      `SELECT a.person_id, o.name, d.added_from, d.amount, d.amount_ex_gst, d.gst_percent, d.removed_at,
-              a.window_start, a.service_city, a.tier, a.one_visit,
+      `SELECT a.person_id, a.type, o.name, d.added_from, d.amount, d.amount_ex_gst, d.gst_percent, d.removed_at,
+              a.window_start, a.service_city, a.tier, a.one_visit, ${BOOKED_STANDING} AS booked_standing,
               CASE WHEN a.one_visit IS NOT NULL
                 THEN (SELECT f.tier FROM fit_approvals f WHERE f.appointment_id = a.id) END AS fit_tier
        FROM appointment_add_ons d
@@ -67,7 +75,7 @@ function paidWithVisit(db: D1Database, appointmentId: string): Promise<Taken | n
 async function paidForBooked(db: D1Database, appointmentId: string, code: string, row: StandingRow): Promise<number> {
   const tier = row.one_visit === null ? row.tier : row.fit_tier;
   const visit = { ...row, id: appointmentId, tier };
-  return (await addOnsPaid(db, visit)).find((addOn) => addOn.code === code)?.amount ?? 0;
+  return (await addOnsPaid(db, visit, code)).find((addOn) => addOn.code === code)?.amount ?? 0;
 }
 
 /**
@@ -115,10 +123,13 @@ export async function takeOffAddOn(
   // A booked add-on on a visit paid at the visit and not yet paid: what is asked for there drops by what it came to.
   const unpaidPart = row.added_from === "booking" ? await paidForBooked(db, appointmentId, code, row) : 0;
   if (row.removed_at === null && !(await takenOff(db, asked, row, unpaidPart))) {
-    // Another tap took it off between the read and the write, and that one gives back what is owed; or the visit
-    // closed meanwhile, and the add-on stands.
     const again = await addOnOnVisit(db, asked);
-    return again !== null && again.removed_at !== null;
+    // The visit closed meanwhile, and the add-on stands.
+    if (again === null) return false;
+    // Another tap took it off between the read and the write, and that one gives back what is owed.
+    if (again.removed_at !== null) return true;
+    // Another add-on went meanwhile, which changes what this one came to; each go has one fewer left to wait on.
+    return again.booked_standing < row.booked_standing && takeOffAddOn(db, deps, asked);
   }
   const what = `${row.name.toLowerCase()} at visit ${appointmentId}`;
   const personId = row.person_id;
@@ -147,7 +158,8 @@ export async function takeOffAddOn(
 
 /**
  * The add-on taken off by this take-off, its unpaid link closed with it, and what is asked at a visit paid at the visit
- * lowered by `unpaidPart`. False where nothing was taken off now.
+ * lowered by `unpaidPart`. False where nothing was taken off now, as where another booked with the visit went since
+ * `row` was read, which `unpaidPart` was worked out from.
  */
 async function takenOff(
   db: D1Database,
@@ -159,15 +171,18 @@ async function takenOff(
   const at = asked.now.toISOString();
   // Names this take-off, so only the one that took it off lowers what is asked at the visit, however close two come.
   const removalId = crypto.randomUUID();
+  // Each is marked after the last one taken off, as what one gives back turns on their order (./add-on-refunds.ts).
   const [taken] = await db.batch([
     db
       .prepare(
-        `UPDATE appointment_add_ons SET removed_at = ?3, removal_id = ?5
+        `UPDATE appointment_add_ons SET removal_id = ?5, removed_at = MAX(?3, COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ',
+           (SELECT MAX(o.removed_at) FROM appointment_add_ons o WHERE o.appointment_id = ?1), '+0.001 seconds'), ''))
          WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at IS NULL
+           AND (added_from <> 'booking' OR ${BOOKED_STANDING} = ?6)
            AND EXISTS (SELECT 1 FROM appointments a WHERE a.id = ?1 AND a.technician_id = ?4 AND ${VISIT_UNDER_WAY})
          RETURNING add_on`,
       )
-      .bind(appointmentId, code, at, asked.technicianId, removalId),
+      .bind(appointmentId, code, at, asked.technicianId, removalId, row.booked_standing),
     db
       .prepare(
         `UPDATE payment_links SET cancelled_at = ?3, updated_at = ?3

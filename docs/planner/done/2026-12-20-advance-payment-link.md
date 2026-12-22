@@ -8,8 +8,8 @@
 ## Means
 
 Full prepay stays, and a technician or ops can also send an interested client a link for an advance: a share of the
-recommended fit price that ops set. The balance is paid by link before the fit starts, Books gets a GST advance
-receipt and a fit invoice net of it, and the advance is fully refundable until the fit.
+recommended fit price that ops set. The balance is paid by link before the fit starts, Books gets a customer advance
+with no GST, applied to the fit invoice, and the advance is fully refundable until the fit.
 
 ## Now
 
@@ -33,7 +33,7 @@ receipt and a fit invoice net of it, and the advance is fully refundable until t
 - Two new ops settings: the share, 20% to start, and how long the link stays open, 24 hours to start.
 - An expired link can be sent again.
 - The balance is paid by link before the fit starts, as fits are today (ADR 0358).
-- The advance gets a GST advance receipt in Books, and the fit invoice is net of it.
+- The advance goes to Books as a customer advance with no GST, applied to the fit invoice, which carries the full GST.
 - The advance is fully refundable: ops refund it in full from the Payments tab at any time before the fit, through
   Razorpay, and cancelling the fit refunds it in full whatever the notice. The refund route asks
   `inOwnPlaces("money", "manage")`, as `POST /api/payments/{id}/refund` does (`src/policy/console-routes.ts`).
@@ -50,7 +50,7 @@ receipt and a fit invoice net of it, and the advance is fully refundable until t
 
 - With the share set at 20%, a technician and ops can each send an advance link for 20% of the recommended fit price.
 - A client who paid an advance books the fit and gets the balance link before it starts.
-- Books shows the GST advance receipt, then the fit invoice net of it.
+- Books shows the customer advance, then the fit invoice with the advance applied.
 - A refunded advance and a cancelled fit each return the full advance.
 - An expired advance link can be sent again.
 - A technician sending for a job not assigned to them is refused; an amount sent in the request is ignored, the server's
@@ -68,8 +68,9 @@ receipt and a fit invoice net of it, and the advance is fully refundable until t
 
 ## Open
 
-- The exact Books entry for a GST advance receipt, and how the fit invoice nets it off, needs checking with the owner's
-  accountant.
+- Settled by the owner's accountant (owner, 21 Dec 2026): no GST on a fit's advance (goods, Notification 66/2017); it
+  goes to Books as a customer advance with no tax, applied to the fit invoice, which carries the full GST; a refund or a
+  cancelled fit refunds the customer advance, with no GST to reverse; different months change nothing.
 - Built in PR 14, which needs PRs 4 and 13 merged first: the words after PR 4's rename, and PR 13's Books sync of
   payments, which the advance receipt joins.
 - "An expired link can be sent again": since #1126 a closed visit link is not resent, as Razorpay takes no payment past

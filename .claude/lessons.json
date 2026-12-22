@@ -3981,6 +3981,211 @@
    "added": "2026-12-22",
    "ref": "test/worker/field/field-trips.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M389",
+   "class": "a move of a record that another record pins",
+   "triggers": [
+    "api",
+    "write",
+    "data",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a field that moves a record (a purchase order's delivery place) must refuse records something else pins to where they are (a custom-order line), in the route and on screen",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "test/worker/purchasing/custom-orders.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M390",
+   "class": "a write that trusts a read made before it",
+   "triggers": [
+    "write",
+    "data",
+    "async",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a batch that acts on a value it read earlier (the order's place) re-checks that value in its last UPDATE, so a change in between fails the batch (racedBy from test/worker/booking/raced-db.ts)",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "test/worker/purchasing/receipts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M391",
+   "class": "costs shown past their reach",
+   "triggers": [
+    "api",
+    "money",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a read widened to city logins drops landed costs and stock costs (landed_unit_paise, sku_cost) for them, as readsCosts does elsewhere, not the order's own prices (owner-approved); test a city login's answer has them null",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "test/worker/purchasing/receipts.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M392",
+   "class": "a screen showing a stale read after a sibling write",
+   "triggers": [
+    "data",
+    "form",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a page holding two reads of related data (supplier items and the orders drawn from them) rereads the other after a write to one, so New order drafts at the price just set",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/suppliers.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M393",
+   "class": "a refusal with no words",
+   "triggers": [
+    "api",
+    "copy",
+    "ui",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "every new refusal a route can give (a place an order awaits cannot close) has its own words on the screen that sends it, read from the code and field; where one field names two causes, the route names each apart (active, or active and awaited); test each cause's words appear",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/stock.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M394",
+   "class": "a link to an item that opens it out of view",
+   "triggers": [
+    "nav",
+    "focus",
+    "scroll",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a #hash link that opens an item in a long list opens it in its drawer, and leaves the keyboard on its row as the drawer closes; test at 390 that the drawer is open and the row then has the focus",
+   "source": "FAIL review round 1, PR 17",
+   "added": "2026-12-21",
+   "ref": "e2e/ops/supplier-claims.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M395",
+   "class": "a form opened by someone who may only look",
+   "triggers": [
+    "ui",
+    "form",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "every drawer, form and button whose write asks more than its page's read (view opens the page, act sends): open it with whoami refusing that call (allBut in e2e/ops/fixtures/whoami.ts); the facts show, and no box, upload or button that would be refused does",
+   "source": "Self-review before round 4, PR 17",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/supplier-claims.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M396",
+   "class": "a drawer that says less than its row",
+   "triggers": [
+    "ui",
+    "form",
+    "tests"
+   ],
+   "check": "automated",
+   "text": "a record opened from its table row in a drawer says what the row says, the second lines included (a patch's code, the checks it failed), but for what its approved drawing leaves out, and labels its note and photo; row and drawer draw them with one part, and the test opens a record that has each fact",
+   "source": "FAIL review round 4, PR 17",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/supplier-claims.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M397",
+   "class": "a moved-on test whose page never changes",
+   "triggers": [
+    "tests",
+    "async"
+   ],
+   "check": "automated",
+   "text": "an e2e test of a write refused because the record has moved on answers it with changedBy(before, after, fails(409, ...)), so the read after it gives the changed record, and asserts what the page then shows (the row's new state, the drawer or panel gone); a fixed read passes on a page that never happens",
+   "source": "FAIL review round 4, PR 17",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/stock.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M398",
+   "class": "a joined pattern D1 refuses at length",
+   "triggers": [
+    "query"
+   ],
+   "check": "automated",
+   "text": "a LIKE or GLOB pattern joined from a column: D1 refuses one past 50 bytes, which a short test ID never shows; match with instr() or substr() and test with a full UUID",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/node/database/migration-check.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M399",
+   "class": "a write to a vendor whose answer was lost",
+   "triggers": [
+    "vendor",
+    "money"
+   ],
+   "check": "automated",
+   "text": "each write to a vendor asks first whether an earlier try already took: lose the answer once (stub loseAnswer), run the pass again, and assert one write, the record marked done and ops told nothing",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/worker/vendors/books-sync.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M400",
+   "class": "two of a set changed at once, each priced as if the other stood",
+   "triggers": [
+    "money",
+    "async"
+   ],
+   "check": "automated",
+   "text": "an amount worked out from the other rows of a set (a capped code over add-ons) is written only where the set still stands as read; run two under Promise.all and assert their sum, on what is given back and on what is still asked for",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/worker/booking/add-ons-taken-off.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M401",
+   "class": "a second payment of one link",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "every read of an advance link's payment matches razorpay_payment_id as well as the link: a second payment of the link is set against nothing, names no customer and reads Recorded, not applied",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/worker/money/payment-ledger.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M402",
+   "class": "a money state combined with a part refund",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a new state of a payment is tested with it whole, refunded in part and refunded in full, and for each kind (visit, advance, late fee, custom order), a client with no Books customer included",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/worker/money/payment-ledger.test.ts",
+   "automate": "test"
   }
  ]
 }

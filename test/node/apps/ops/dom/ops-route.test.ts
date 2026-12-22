@@ -25,6 +25,7 @@ import {
   stockPath,
   SETTINGS_PAGE_NAMES,
   SETTINGS_PAGES,
+  supplierPath,
   technicianPath,
   titleOf,
 } from "../../../../../apps/ops/src/route.ts";
@@ -33,6 +34,7 @@ import { ROUTE_NEEDS } from "../../../../../src/policy/console-routes.ts";
 
 const CLIENT = "22000000-0000-4000-8000-000000000001";
 const TECHNICIAN = "88000000-0000-4000-8000-000000000001";
+const SUPPLIER = "88000000-0000-4000-8000-0000000000c1";
 const VISIT = "99000000-0000-4000-8000-000000000001";
 
 describe("the ops console’s routes", () => {
@@ -151,6 +153,19 @@ describe("the ops console’s routes", () => {
     // Their tabs share one key, so moving between them does not read the roster again.
     expect(keyOf(routeOf(technicianPath(TECHNICIAN, "leave")))).toBe(keyOf(routeOf(technicianPath(TECHNICIAN))));
     expect(keyOf(routeOf("/technicians"))).not.toBe(keyOf(routeOf(technicianPath(TECHNICIAN))));
+  });
+
+  it("opens a supplier’s page on its items, and its orders and claims each at its own path", () => {
+    expect(routeOf("/suppliers")).toEqual({ page: "suppliers", supplierId: null, tab: "items" });
+    expect(routeOf(supplierPath(SUPPLIER))).toEqual({ page: "suppliers", supplierId: SUPPLIER, tab: "items" });
+    expect(routeOf(supplierPath(SUPPLIER, "claims"))).toEqual({
+      page: "suppliers",
+      supplierId: SUPPLIER,
+      tab: "claims",
+    });
+    expect(routeOf(`/suppliers/${SUPPLIER}/nowhere`)).toEqual({ page: "today" });
+    expect(keyOf(routeOf(supplierPath(SUPPLIER, "orders")))).toBe(keyOf(routeOf(supplierPath(SUPPLIER))));
+    expect(keyOf(routeOf("/suppliers"))).not.toBe(keyOf(routeOf(supplierPath(SUPPLIER))));
   });
 
   it("links to the dispatch board on a week, a city, a search and a visit, and reads every part back", () => {

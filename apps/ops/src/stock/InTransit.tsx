@@ -7,9 +7,11 @@ import { pluralOf } from "@maneman/web-kit/figures";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { CancelButton } from "@maneman/ui/CancelButton";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { Field, NumberInput, TextInput } from "@maneman/ui/Field";
+import { Field, Fieldset, NumberInput, TextInput } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
@@ -47,6 +49,20 @@ const receiptOf = (received: number, units: readonly string[], note: string) => 
   ...(note === "" ? {} : { note }),
 });
 
+/** Records what arrived of one transfer, once, and what it was refused for. */
+function useReceipt(transfer: Transfer, onDone: ReceivingProps["onDone"]) {
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const [busy, once] = useOneAtATime();
+  const record = (receipt: ReturnType<typeof receiptOf>) =>
+    once(async () => {
+      setFailure(null);
+      const answer = await stockApi.receiveTransfer(transfer.id, receipt);
+      if (answer.ok) onDone(answer.body);
+      else setFailure({ code: answer.code, fields: answer.fields });
+    });
+  return { failure, busy, record };
+}
+
 /** What arrived of one transfer, and a word on it, before it is recorded. */
 function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   const item = skuOf(stock, transfer.consumable_code);
@@ -55,22 +71,17 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
   const [typed, setArrived] = useState(String(transfer.quantity / each));
   const [units, setUnits] = useState<readonly string[]>([]);
   const [note, setNote] = useState("");
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const { failure, busy, record } = useReceipt(transfer, onDone);
   const consumable = stock.consumables.find((each) => each.code === transfer.consumable_code);
   const arrived = units.length > 0 ? String(units.length) : typed;
   const figure = Number(arrived) * each;
   const over = figure > transfer.quantity;
   const ready = /^\d{1,6}$/.test(arrived.trim()) && !over;
   const refused = (box: string) => boxError(copy.errors, failure, box);
-  const record = async () => {
-    const answer = await stockApi.receiveTransfer(transfer.id, receiptOf(figure, units, note.trim()));
-    if (answer.ok) onDone(answer.body);
-    else setFailure({ code: answer.code, fields: answer.fields });
-  };
   return (
-    <div className={form.group}>
-      {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} />}
-      <div className={form.fields}>
+    <>
+      <Fieldset className={form.fields} legend={copy.receive} legendLook="hidden" disabled={busy}>
+        {consumable?.hair_system === true && <PieceScans units={units} onUnits={setUnits} amongFields />}
         <Field
           label={words.record.inUnit(copy.arrived, pluralOf(each === item.sku_size ? item.sku : item.unit))}
           className={form.field}
@@ -103,15 +114,16 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
             />
           )}
         </Field>
-      </div>
+      </Fieldset>
       {ready && figure < transfer.quantity && <Note>{copy.short(words.held(transfer.quantity - figure, item))}</Note>}
       <FormActions>
         <Button
           icon={ACTION_ICONS.check}
           variant="primary"
           size="small"
+          busy={busy}
           disabled={!ready}
-          onClick={() => void record()}
+          onClick={() => void record(receiptOf(figure, units, note.trim()))}
         >
           {copy.confirm}
         </Button>
@@ -122,7 +134,24 @@ function Receiving({ stock, transfer, onDone }: ReceivingProps) {
         />
       </FormActions>
       <FormRefusal className={form.error} errors={copy.errors} failure={failure} boxes={["received", "note"]} />
-    </div>
+    </>
+  );
+}
+
+const nameOf = (stock: Stock, transfer: Transfer): string =>
+  stock.consumables.find((each) => each.code === transfer.consumable_code)?.name ?? transfer.consumable_code;
+
+function ReceivingDrawer({ stock, transfer, onDone }: ReceivingProps) {
+  return (
+    <FormDrawer
+      title={copy.receiveLabel(nameOf(stock, transfer), placeName(stock, transfer.to))}
+      sub={copy.sentFrom(placeName(stock, transfer.from))}
+      onClose={() => {
+        onDone(null);
+      }}
+    >
+      <Receiving stock={stock} transfer={transfer} onDone={onDone} />
+    </FormDrawer>
   );
 }
 
@@ -133,8 +162,7 @@ const FROM = "first";
 function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () => void; onSendBack: () => void }) {
   const { stock, transfer } = props;
   const access = useAccess();
-  const what =
-    stock.consumables.find((each) => each.code === transfer.consumable_code)?.name ?? transfer.consumable_code;
+  const what = nameOf(stock, transfer);
   const from = placeName(stock, transfer.from);
   const to = placeName(stock, transfer.to);
   const sent = shortDate(indiaDate(transfer.sent_at));
@@ -177,15 +205,19 @@ function TransferRow(props: { stock: Stock; transfer: Transfer; onReceive: () =>
   );
 }
 
-export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stock: Stock) => void }) {
+export function InTransit(props: {
+  stock: Stock;
+  onChanged: (stock: Stock) => void;
+  /** Said by the screen: this panel goes with the last transfer received. */
+  onSaid: (words: string) => void;
+}) {
+  const { stock, onChanged } = props;
   const [receiving, setReceiving] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const transfer = stock.in_transit.find((each) => each.id === receiving);
-  const nameOf = (each: Transfer) =>
-    stock.consumables.find((consumable) => consumable.code === each.consumable_code)?.name ?? each.consumable_code;
   const [item, many, from, to, sent] = copy.columns;
   const view = useTableView(stock.in_transit, [
-    { label: item, sort: nameOf },
+    { label: item, sort: (each: Transfer) => nameOf(stock, each) },
     { label: many, sort: (each: Transfer) => each.quantity, figure: true, width: "count" },
     { label: from, sort: (each: Transfer) => placeName(stock, each.from), width: "amount", givesWay: FROM },
     { label: to, sort: (each: Transfer) => placeName(stock, each.to), width: "amount" },
@@ -233,13 +265,15 @@ export function InTransit({ stock, onChanged }: { stock: Stock; onChanged: (stoc
       </TableScroll>
       <TableEnd view={view} />
       {transfer !== undefined && (
-        <Receiving
+        <ReceivingDrawer
           key={transfer.id}
           stock={stock}
           transfer={transfer}
           onDone={(next) => {
             setReceiving(null);
-            if (next !== null) onChanged(next);
+            if (next === null) return;
+            onChanged(next);
+            props.onSaid(copy.received);
           }}
         />
       )}

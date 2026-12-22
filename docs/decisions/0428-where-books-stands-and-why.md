@@ -19,12 +19,15 @@ good. The owner approved the plan on 20 December 2026 and the drawings on 21 Dec
 
 ## Decision
 
-1. **Books' refusal is kept** on the payment, the receipt and the claim (`books_refused`, migration 0300): written by the
-   pass when Books refuses, cleared when Books takes it, when ops mark the refusal's alert done (a refused apply is
-   never asked again), and when a kept charge goes to ops as one with nothing to be set against. A payment Books has,
-   refunded in full, reads Synced whatever was refused before.
+1. **Books' refusal is kept** on the payment, the receipt and the claim (`books_refused`, migration 0300), and on the
+   refund (migration 0309): written by the pass when Books refuses, cleared when Books takes it, when ops mark the
+   refusal's alert done (a refused apply is never asked again), and when a payment goes to ops as one with nothing to be
+   set against. A payment Books has, refunded in full, reads Synced whatever was refused of it before, unless Books
+   refused a refund of it: then it reads Books refused, with the words of the latest refund refused.
 2. **The Ledger names where Books stands** as a badge: Synced; Waiting for the invoice; Recorded, not applied, for a
-   custom order's payment Books has; No Books customer, once the pass has looked, and for a payment with no client
+   custom order's payment Books has, and for one the pass found nothing to set against and told ops of
+   (`books_unapplied`), which is kept on the payment (`books_unapplied_at`, migration 0309) and so stays once ops mark the
+   alert done; No Books customer, once the pass has looked, and for a payment with no client
    or an erased one, as none is ever made; Books refused, with Books' words beneath; Settle by hand, for a payment
    refunded in part with nothing kept, which the pass never sets against an invoice; Next sync, for a record the pass
    has not reached. A payment not taken shows a dash. The reasons come from

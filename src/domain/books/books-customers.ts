@@ -119,15 +119,17 @@ export async function updateCustomerOf(
 }
 
 /**
- * The customer the visit's payment was recorded under, which its invoice must be raised to for the two to be set
- * together. Null for a person erased.
+ * The customer the visit's payment was recorded under, or with none of its own the advance taken off it, which its
+ * invoice must be raised to for the two to be set together. Null for a person erased.
  */
 export const paidCustomerOf = (db: D1Database, visitId: string): Promise<string | null> =>
   db
     .prepare(
       `SELECT pa.books_customer_id FROM payments pa JOIN people pe ON pe.id = pa.person_id AND pe.erased_at IS NULL
-       WHERE pa.appointment_id = ?1 AND pa.books_payment_id IS NOT NULL AND pa.books_customer_id IS NOT NULL
-       ORDER BY pa.captured_at LIMIT 1`,
+       WHERE (pa.appointment_id = ?1
+           OR pa.razorpay_payment_id IN (SELECT razorpay_payment_id FROM advance_links WHERE fit_id = ?1))
+         AND pa.books_payment_id IS NOT NULL AND pa.books_customer_id IS NOT NULL
+       ORDER BY pa.kind = 'advance', pa.captured_at LIMIT 1`,
     )
     .bind(visitId)
     .first<string>("books_customer_id");

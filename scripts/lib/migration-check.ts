@@ -134,13 +134,19 @@ const PATTERN_BYTES = 50;
 
 /**
  * No LIKE or GLOB longer than D1 takes: it refuses one only as a row is read, so a local database, its table empty,
- * and SQLite itself both let it pass. Compare with substr() or instr() instead.
+ * and SQLite itself both let it pass. One joined together with || has no length to read here, so none is taken. Compare
+ * with substr() or instr() instead.
  */
 function checkPatterns(file: MigrationFile): string[] {
-  const patterns = [...withoutComments(file.sql).matchAll(/\b(?:LIKE|GLOB)\s+'((?:[^']|'')*)'/gi)];
-  return patterns
+  const sql = withoutComments(file.sql);
+  const joined = /\b(?:LIKE|GLOB)\s+(?:'(?:[^']|'')*'|[\w.?]+)\s*\|\|/i.test(sql)
+    ? [`${file.name}: a LIKE pattern joined with || may be longer than D1 matches LIKE against; use instr()`]
+    : [];
+  const patterns = [...sql.matchAll(/\b(?:LIKE|GLOB)\s+'((?:[^']|'')*)'/gi)];
+  const long = patterns
     .filter(([, pattern = ""]) => new TextEncoder().encode(pattern).length > PATTERN_BYTES)
     .map(([, pattern = ""]) => `${file.name}: '${pattern}' is longer than D1 matches LIKE against; use substr()`);
+  return [...long, ...joined];
 }
 
 /**

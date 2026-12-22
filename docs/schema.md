@@ -2958,7 +2958,7 @@ Indexes:
 
 The mirror of Razorpay's payments, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_changes.sql`, `0037_cron_indexes.sql`, `0039_money_path.sql`, `0096_payments_to_refund.sql`, `0099_retention.sql`, `0201_trigger_clocks.sql`, `0216_razorpay_settlements.sql`, `0279_two_records_one_client.sql`, `0300_books_refused.sql`, `0304_advance_links.sql`, `0309_books_set_against_nothing.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2990,6 +2990,7 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0020_visit_c
 | `books_refused` | TEXT | yes |  |  | What Books said when it last refused to record the payment or set it against its invoice; null once it goes through. |
 | `kind` | TEXT | no | `'visit'` |  | What a payment paid for: the visit, or a late fee for moving it. |
 | `advance_link_id` | TEXT | yes |  | → `advance_links.id` | The advance link an advance paid, so its refund and the fit's balance find it. |
+| `books_unapplied_at` | TEXT | yes |  |  | When the sync found no invoice to set the payment against and left it to ops; null for one set against its invoice. |
 
 Indexes:
 
@@ -3383,7 +3384,7 @@ Made by `0016_booking.sql`; changed by `0220_prices_with_gst.sql`.
 
 Each purchase order to a supplier: its state from drafted to closed or cancelled, who approved, sent or cancelled it, and when (ADR 0166).
 
-Made by `0141_purchase_orders.sql`; changed by `0232_made_to_order_task_indexes.sql`.
+Made by `0141_purchase_orders.sql`; changed by `0232_made_to_order_task_indexes.sql`, `0307_supplier_figures_and_delivery_place.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3407,9 +3408,11 @@ Made by `0141_purchase_orders.sql`; changed by `0232_made_to_order_task_indexes.
 | `cancel_reason` | TEXT | yes |  |  |  |
 | `updated_at` | TEXT | no |  |  |  |
 | `change_id` | TEXT | yes |  |  | The last change's own token, which its audit entry is written only where it stands. |
+| `delivery_place_id` | TEXT | yes |  | → `stock_places.id` | The warehouse, hub or stockroom the order is delivered to and received at. Every order drafted before this was delivered to the warehouse. |
 
 Indexes:
 
+- `purchase_orders_by_delivery_place`: on (`delivery_place_id`, `state`)
 - `purchase_orders_open`: on (`expected_on`), where `state IN ('approved', 'sent', 'part_received')`
 - `purchase_orders_unsent`: on (`drafted_at`), where `state IN ('drafted', 'approved')`
 - A `UNIQUE` constraint: unique on (`number`)
@@ -3686,7 +3689,7 @@ Indexes:
 
 The mirror of Razorpay's refunds, and where each stands in Books (ADR 0044).
 
-Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`.
+Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_indexes.sql`, `0096_payments_to_refund.sql`, `0309_books_set_against_nothing.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -3701,6 +3704,7 @@ Made by `0014_payments.sql`; changed by `0019_books_payments.sql`, `0037_cron_in
 | `updated_at` | TEXT | no |  |  |  |
 | `books_refund_id` | TEXT | yes |  |  |  |
 | `books_checked_at` | TEXT | yes |  |  |  |
+| `books_refused` | TEXT | yes |  |  | What Books said when it last refused to record the refund; null once it goes through. |
 
 Indexes:
 
@@ -4422,7 +4426,7 @@ Triggers: `stock_movements_balance`, `stock_movements_no_update`, `stock_movemen
 
 Where stock is kept, as a tree: the national warehouse, zone hubs, city stockrooms and a kit for each technician, which a trigger adds with them (ADR 0155).
 
-Made by `0133_stock_places.sql`.
+Made by `0133_stock_places.sql`; changed by `0307_supplier_figures_and_delivery_place.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -4436,6 +4440,7 @@ Made by `0133_stock_places.sql`.
 | `active` | INTEGER | no | `1` |  |  |
 | `created_by` | TEXT | no |  |  |  |
 | `created_at` | TEXT | no |  |  |  |
+| `delivery_address` | TEXT | yes |  |  | A hub's or stockroom's address for deliveries, as the lines printed on a purchase order. The warehouse's is the letterhead's own. |
 
 Indexes:
 
@@ -4626,19 +4631,19 @@ Indexes:
 
 What each supplier supplies of a stock code: their code, price of one SKU in their currency and its GST, pack, minimum order and lead time (ADR 0165, ADR 0372).
 
-Made by `0140_suppliers.sql`; changed by `0263_skus_and_supplier_gst.sql`.
+Made by `0140_suppliers.sql`; changed by `0263_skus_and_supplier_gst.sql`, `0307_supplier_figures_and_delivery_place.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
 | `supplier_id` | TEXT | no |  | primary key; → `suppliers.id` |  |
 | `consumable_code` | TEXT | no |  | primary key; → `consumables.code` |  |
 | `their_code` | TEXT | yes |  |  |  |
-| `unit_price` | INTEGER | no |  |  | One unit's price in the supplier's currency, in its smallest unit: paise for rupees, cents for dollars. |
 | `pack_size` | INTEGER | no |  |  |  |
 | `minimum_order` | INTEGER | no |  |  |  |
-| `lead_time_days` | INTEGER | no |  |  |  |
 | `updated_at` | TEXT | no |  |  |  |
 | `gst_percent` | INTEGER | no | `0` |  |  |
+| `unit_price` | INTEGER | yes |  |  | One unit's price in the supplier's currency, in its smallest unit: paise for rupees, cents for dollars. |
+| `lead_time_days` | INTEGER | yes |  |  |  |
 
 Indexes:
 

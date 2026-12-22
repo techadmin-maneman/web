@@ -20,7 +20,9 @@ first number was never shown to be theirs, nor that the two were likely one pers
    (`tryon_jobs.number_proved_at`), whatever they have booked; they wrote to us from it or pressed a button in its chat
    (an archived chat alone shows nothing, as the archive takes chats of our messages too); they hold a session in the
    app on it, which lasts until the sweeper deletes the session, 30 days after it ends; or a visit was booked or held
-   for them (`src/domain/clients/number-checked.ts`). Anyone else's shows "Number not checked": a warning badge in their
+   for them (`src/domain/clients/number-checked.ts`). Sign-ins made before a code was kept on the lead were put there
+   from the sessions still held (`migrations/0308_number_proofs_from_sessions.sql`): the earliest client session
+   since the number last changed, on their last lead, where none said so already. Anyone else's shows "Number not checked": a warning badge in their
    page's head, and beside their step on Leads. A record whose number was given up to someone else has no number to
    check, and shows neither.
 2. **Possibly the same person** is another record, first on record within a day of theirs, whose number is one digit

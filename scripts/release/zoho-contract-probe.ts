@@ -253,6 +253,12 @@ async function probeBooksPayments(): Promise<void> {
     return "a PDF";
   });
 
+  await check("books payment_invoices, an invoice it is not set against", async () => {
+    if (payment === undefined) skip("no payment to read");
+    expectThat((await books.appliedToInvoice(payment.payment_id, "0")) === 0, "it was found set against one");
+    return "none of it";
+  });
+
   await check(
     "books find_refund, a refund it holds",
     async () => {

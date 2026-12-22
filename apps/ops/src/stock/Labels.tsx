@@ -5,10 +5,8 @@
 
 import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Panel } from "@maneman/ui/Panel";
-import { plainDate } from "@maneman/web-kit/plain-date";
 import { Button, RowButton } from "@maneman/ui/Button";
-import { Checkbox, type Choice, ChoiceGroup, ChoiceOptions, Field, NumberInput, Select } from "@maneman/ui/Field";
-import { EmptyState } from "@maneman/ui/EmptyState";
+import { Checkbox, type Choice, ChoiceGroup, ChoiceOptions, Field, Select } from "@maneman/ui/Field";
 import { Note } from "@maneman/ui/Note";
 import { NoValue } from "@maneman/ui/NoValue";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -27,6 +25,7 @@ import { LabelSheet, type PrintedLabel } from "./LabelSheet.tsx";
 import { placeChoices } from "./StockForm.tsx";
 import styles from "./labels.module.css";
 import { holdingOf } from "./holdings.ts";
+import { lotLine, LotLabels } from "./LotLabels.tsx";
 import { Refusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { stockApi } from "./stock-api.ts";
@@ -36,13 +35,6 @@ export interface LabelsFor {
   readonly code: string;
   readonly place: string;
 }
-
-/** A lot by its code and expiry: written out on screen, shortened on the printed label. */
-const lotLine = (lotCode: string | null, expiresOn: string | null, printed = false): string | null => {
-  if (lotCode === null) return null;
-  if (expiresOn === null) return lotCode;
-  return `${lotCode} · ${(printed ? copy.printedExpires : copy.expires)(plainDate(expiresOn))}`;
-};
 
 type Unit = StockUnits["units"][number];
 
@@ -223,91 +215,6 @@ function PieceLabels({ name, at }: { name: string; at: LabelsFor }) {
   );
 }
 
-const MAX_COPIES = 200;
-
-/** The lots a place holds of one consumable. */
-const lotsAt = (stock: Stock, at: LabelsFor) => holdingOf(stock, at.code, at.place)?.lots ?? [];
-
-function LotLabels({ stock, name, at }: { stock: Stock; name: string; at: LabelsFor }) {
-  const lots = lotsAt(stock, at);
-  const [lotId, setLotId] = useState(lots[0]?.id ?? "");
-  const [copies, setCopies] = useState("1");
-  const [failed, setFailed] = useState(false);
-  const [printing, setPrinting] = useState<readonly PrintedLabel[] | null>(null);
-  const lot = lots.find((each) => each.id === lotId);
-  const count = /^\d{1,3}$/.test(copies) ? Number(copies) : 0;
-  if (lots.length === 0) return <EmptyState look="panel" line={copy.noLots} />;
-
-  const print = async () => {
-    if (lot === undefined) return;
-    setFailed(false);
-    const answer = await stockApi.labelLot(lot.id);
-    if (!answer.ok) {
-      setFailed(true);
-      return;
-    }
-    const printed = { code: answer.body.label, name, lot: lotLine(lot.lot_code, lot.expires_on, true) };
-    setPrinting(Array.from({ length: count }, () => printed));
-  };
-
-  return (
-    <>
-      <div className={form.fields}>
-        <Field label={copy.lot} className={form.field}>
-          {(control) => (
-            <Select
-              {...control}
-              value={lotId}
-              onChange={(event) => {
-                setLotId(event.target.value);
-              }}
-            >
-              {lots.map((each) => (
-                <option key={each.id} value={each.id}>
-                  {lotLine(each.lot_code, each.expires_on)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={copy.copies} className={form.field}>
-          {(control) => (
-            <NumberInput
-              {...control}
-              min={1}
-              max={MAX_COPIES}
-              value={copies}
-              onChange={(event) => {
-                setCopies(event.target.value);
-              }}
-            />
-          )}
-        </Field>
-      </div>
-      <FormActions>
-        <Button
-          icon={ACTION_ICONS.printer}
-          variant="primary"
-          size="small"
-          disabled={count < 1 || count > MAX_COPIES || printing !== null}
-          onClick={() => void print()}
-        >
-          {printing === null ? copy.print(count) : copy.printing}
-        </Button>
-      </FormActions>
-      {failed && <Refusal className={form.error} said={copy.noLabel} />}
-      {printing !== null && (
-        <LabelSheet
-          labels={printing}
-          onPrinted={() => {
-            setPrinting(null);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
 /** One of the items or the places, by name. */
 function LabelChoice(props: {
   label: string;
@@ -366,7 +273,11 @@ export function Labels({ stock, focus }: { stock: Stock; focus: LabelsFor | null
       {labelledEach ? (
         <PieceLabels key={`${code}:${place}`} name={consumable.name} at={at} />
       ) : (
-        <LotLabels key={`${code}:${place}`} stock={stock} name={consumable?.name ?? code} at={at} />
+        <LotLabels
+          key={`${code}:${place}`}
+          lots={holdingOf(stock, code, place)?.lots ?? []}
+          name={consumable?.name ?? code}
+        />
       )}
     </Panel>
   );

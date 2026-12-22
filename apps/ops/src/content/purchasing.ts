@@ -108,7 +108,17 @@ export const purchasing = {
     note: "Note (optional)",
     send: "Draft order",
     drafted: "Drafted.",
-    noItems: "This supplier lists nothing yet. Add its items in Settings, Suppliers.",
+    noItems: "This supplier lists nothing yet. Add its items in Suppliers.",
+    /** A line's hint where the supplier's item has no price yet. */
+    noPrice: "No price",
+    deliveredTo: "Delivered to",
+    /** A hub or stockroom with no delivery address yet, under Delivered to. */
+    notSet: "Not set",
+    unpriced: (item: string, supplier: string) =>
+      keptWhole(`${item} has no price from ${supplier}. Set its price on the supplier first.`),
+    /** Changing where an approved order goes, refused to one who may only draft. */
+    approvedOnly: "Only an Operations manager can change where an approved order goes.",
+    noAddress: (place: string) => keptWhole(`${place} has no delivery address. Set it in Stock, Places first.`),
   },
   /** The printed order (./OrderSheet.tsx): from us, to the supplier, and what to deliver where. */
   sheet: {
@@ -225,7 +235,7 @@ export const purchasing = {
     /** "21 Sep · INV-88" */
     line: (date: string, invoice: string | null) => keptWhole(invoice === null ? date : `${date} · ${invoice}`),
     /** "Solvent: 24 accepted, 2 damaged · Rs. 55 landed" */
-    item: (line: { name: string; received: number; damaged: number; failed: number; landed: string }) =>
+    item: (line: { name: string; received: number; damaged: number; failed: number; landed: string | null }) =>
       keptWhole(
         [
           `${line.name}: ${String(line.received)} accepted`,
@@ -233,7 +243,7 @@ export const purchasing = {
           line.failed > 0 ? `${String(line.failed)} failed check` : null,
         ]
           .filter((part) => part !== null)
-          .join(", ") + ` · ${line.landed} landed`,
+          .join(", ") + (line.landed === null ? "" : ` · ${line.landed} landed`),
       ),
   },
   claims: {
@@ -260,9 +270,11 @@ export const purchasing = {
       keptWhole(piece === null ? `${name} × ${String(quantity)}` : name),
     from: (order: string) => keptWhole(`From ${order}`),
     note: "Note (optional)",
+    /** The note a claim already carries, read in its drawer. */
+    noted: "Note",
     send: "Mark sent",
     withdraw: "Withdraw",
-    why: "Reason",
+    why: "Reason for withdrawing",
     confirmWithdraw: "Withdraw the claim",
     /** Only a supplier in rupees may charge GST. */
     credit: (currency: string) => keptWhole(`Credit${currency === "INR" ? " before GST" : ""}, ${currency}`),
@@ -323,7 +335,8 @@ export const purchasing = {
     alt: "The photo",
     remove: "Remove photo",
     storing: "Storing the photo…",
-    view: "Photo",
+    photo: "Photo",
+    view: "View photo",
   },
   errors: ERRORS,
 };
