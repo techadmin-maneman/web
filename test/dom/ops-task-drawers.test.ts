@@ -99,7 +99,8 @@ beforeEach(() => {
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const path = new URL(url, "https://ops.maneman.test").pathname;
-      if (path.endsWith("/pieces")) return Promise.resolve(Response.json({ pieces: [], theirs: [], failure_reasons: [] }));
+      if (path.endsWith("/pieces"))
+        return Promise.resolve(Response.json({ pieces: [], theirs: [], failure_reasons: [] }));
       const body = JSON.parse(init?.body as string) as { owner?: string };
       sent.push({ path, body });
       if (refusal !== null) {

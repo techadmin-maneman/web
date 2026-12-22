@@ -24,7 +24,7 @@ describe("the printed care card", () => {
   ])("says the same as the policy of %s", (_point, says, never) => {
     const policy = aftercarePolicy.sections.flatMap((section) => [
       section.heading,
-      ...section.blocks.map((block) => block.text),
+      ...section.blocks.map((block) => JSON.stringify(block)),
     ]);
     const card = [...careCard.front, ...careCard.back].flatMap((section) => [section.heading, ...section.lines]);
     for (const words of [policy, card]) {
