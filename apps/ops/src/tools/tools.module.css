@@ -42,6 +42,24 @@
 /* The day it was bought is beneath its label from here (Table's `givesWay`), its room the others'. */
 @container table (width < 54rem) {
   .kind {
+    width: 25.5%;
+  }
+
+  .where {
+    width: 16.5%;
+  }
+
+  .standing {
+    width: 30%;
+  }
+
+  .cost {
+    width: 20%;
+  }
+}
+
+@container table (width < 44rem) {
+  .kind {
     width: 27%;
   }
 

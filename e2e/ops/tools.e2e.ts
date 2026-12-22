@@ -70,6 +70,34 @@ test("ends every cost on one line down the table, the largest to the paisa too, 
   }
 });
 
+test("keeps three standings, and the day a tool was bought, each on one line on a small laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const [clipper] = TOOLS.tools;
+  if (clipper === undefined) throw new Error("no tool to list");
+  const tools = ["in_use", "spare", "on_its_way"].map((status, at) => ({
+    ...clipper,
+    id: `unit-9${String(at)}`,
+    label: `T-009${String(at)}`,
+    bought_on: "2026-12-22",
+    status,
+  }));
+  await open(page, { "GET /api/tools": json({ ...TOOLS, tools }) });
+  // The room of the scroll bar a laptop draws, which a browser under test does not.
+  await page.locator("html").evaluate((root) => {
+    root.style.paddingRight = "15px";
+  });
+  await opened(page, clipper.name);
+  const linesOf = (words: Locator) =>
+    words.evaluate((each) => {
+      const range = document.createRange();
+      range.selectNodeContents(each);
+      return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+    });
+  expect(await linesOf(page.getByRole("cell", { name: "1 in use · 1 spare · 1 on its way" }))).toBe(1);
+  const bought = row(page, "T-0090").getByText("22 Dec 2026").filter({ visible: true });
+  expect(await linesOf(bought)).toBe(1);
+});
+
 test("breaks a long name in its own column, not over how the tool stands", async ({ page }) => {
   const place = { id: "t-9", kind: "kit", name: "Venkatanarasimharajuvaripeta Rao" };
   await open(page, { "GET /api/tools": json({ ...TOOLS, tools: TOOLS.tools.map((tool) => ({ ...tool, place })) }) });
