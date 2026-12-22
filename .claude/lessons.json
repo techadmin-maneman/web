@@ -3842,6 +3842,36 @@
    "added": "2026-12-22",
    "ref": "test/worker/care/automatic-messages.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M379",
+   "class": "privacy",
+   "triggers": [
+    "person",
+    "query",
+    "write"
+   ],
+   "check": "automated",
+   "text": "a record that stays open when its client is erased (a dispute, a no-show, an open visit): whose it is comes from the record, not from a join that drops the erased, or a read narrowed to that client finds it gone and what settles it later is not recorded",
+   "source": "PR 15 review round 5 on 8cf017c76 (logic FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/task-exits.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M380",
+   "class": "routes",
+   "triggers": [
+    "api",
+    "write",
+    "person"
+   ],
+   "check": "automated",
+   "text": "one act reached by two routes (an erasure decided on its request, or done from the client's page): what is wired round the act is wired at every caller of the function that does it, found by grep, each with its own test",
+   "source": "PR 15 review round 5 on 8cf017c76 (logic FAIL)",
+   "added": "2026-12-22",
+   "ref": "test/worker/ops/ops-client-record.test.ts",
+   "automate": "test"
   }
  ]
 }
