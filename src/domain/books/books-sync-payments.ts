@@ -112,13 +112,15 @@ interface PaymentToApply {
 /**
  * A visit's payment taken in advance, set against its invoice once Books has sent it. A late fee is not the visit's
  * price, so it is never set against the visit's invoice: it is kept money (below). A custom order's payment names no
- * visit, so it stays recorded with nothing set against it: the fit's invoice does not carry the order's price.
+ * visit: it is set against the fit's invoice that carries the order (./books-custom-orders.ts).
  */
 export async function paymentsToApply(pass: Pass): Promise<PaymentToApply[]> {
   const { results } = await pass.db
     .prepare(
       `SELECT p.id, p.person_id, p.books_payment_id, p.amount, a.books_invoice_id
-       FROM payments p JOIN appointments a ON a.id = p.appointment_id
+       FROM payments p JOIN appointments a ON a.id = COALESCE(p.appointment_id,
+         (SELECT k.invoiced_fit_id FROM custom_orders k
+          WHERE k.person_id = p.person_id AND k.razorpay_payment_id = p.razorpay_payment_id))
        WHERE p.books_payment_id IS NOT NULL AND p.books_applied_at IS NULL AND a.books_invoice_id IS NOT NULL
          AND p.status = 'captured' AND ${paidAtVisit("p")}
          AND (p.books_checked_at IS NULL OR p.books_checked_at < ?1)

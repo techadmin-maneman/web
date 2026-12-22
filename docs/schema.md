@@ -1535,7 +1535,7 @@ Indexes:
 
 Each hair system made for one client to their exact spec: the spec, supplier and price, its payment link and payment, and the order it was bought on (ADR 0174).
 
-Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`, `0299_custom_order_free_and_by_hand.sql`.
+Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_custom_order_money.sql`, `0299_custom_order_free_and_by_hand.sql`, `0310_custom_order_invoiced_fit.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -1570,6 +1570,7 @@ Made by `0147_custom_orders.sql`; changed by `0149_custom_refunds.sql`, `0160_cu
 | `refund_asked_at` | TEXT | yes |  |  |  |
 | `payment_checked_at` | TEXT | yes |  |  |  |
 | `amount` | INTEGER | no | `0` |  | Migration number: 0299 contract: docs/decisions/0427-free-and-hand-recorded-custom-orders.md custom_orders.amount may be 0, swapped in place as 0265 did, since po_lines reference custom_orders; a `manual:` payment or refund sits in the Razorpay ID columns already. backfill: under 100 custom orders on either database, one write each. |
+| `invoiced_fit_id` | TEXT | yes |  | → `appointments.id` | Migration number: 0310 The fit whose Books invoice carries a custom order as its own line (docs/decisions/0428-where-books-stands-and-why.md), which the order's payment is then set against. Null until that invoice is sent. |
 
 Indexes:
 

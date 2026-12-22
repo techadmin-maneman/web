@@ -40,6 +40,7 @@
 import type { CallBudget } from "../../lib/call-budget.ts";
 import { type Logger } from "../../log.ts";
 import { claimsToCredit, creditClaim } from "./books-credits.ts";
+import { leaveLeftOff, ordersLeftOff } from "./books-custom-orders.ts";
 import { addVendor, billReceipt, receiptsToBill, vendorsToAdd, type BillAccounts } from "./books-bills.ts";
 import { CALLS_PER_KEPT, invoiceKept, keptMoney, keptSinceRefunded } from "./books-kept.ts";
 import { RECHECK_AFTER_MS } from "./vendor-pass.ts";
@@ -152,6 +153,10 @@ export async function syncBooks({
   for (const payment of await paymentsToApply(pass)) {
     if (!budget.spend(CALLS_PER_RECORD)) return summary;
     if (await applyPayment(pass, payment)) summary.applied += 1;
+  }
+  for (const payment of await ordersLeftOff(pass)) {
+    if (!budget.spend(CALLS_PER_RECORD)) return summary;
+    await leaveLeftOff(pass, payment);
   }
   for (const kept of await keptMoney(pass)) {
     if (!budget.spend(CALLS_PER_KEPT)) return summary;

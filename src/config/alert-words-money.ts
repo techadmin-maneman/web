@@ -100,6 +100,15 @@ export const MONEY_ALERT_WORDS = {
   books_unapplied: (a: { readonly what: string; readonly books: string; readonly why: string }) =>
     `Refund ${a.what}, or keep it in Books as the client's credit: it has nothing to be set against (${a.why}). ` +
     `Books payment ${a.books}.`,
+  /** A custom order's payment, whose fit's invoice was sent with no line for the order. */
+  books_order_left_off: (a: {
+    readonly payment: string;
+    readonly order: string;
+    readonly invoice: string;
+    readonly books: string;
+  }) =>
+    `Invoice custom order ${a.order} in Books by hand, and set payment ${a.payment} against it: its fit's invoice ` +
+    `${a.invoice} was sent without it. Books payment ${a.books}.`,
   /** A payment refunded in part, none of it kept as a charge, which the sync sets against no invoice. */
   books_by_hand: (a: { readonly payment: string; readonly left: number; readonly books: string }) =>
     `Settle payment ${a.payment} in Books by hand: it was refunded in part, so the sync sets the ${rupees(a.left)} ` +

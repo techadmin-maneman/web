@@ -1,5 +1,6 @@
 // What a visit was sold for, for its invoice in Books (src/domain/books/books-invoices.ts): the visit's own line, and
-// each add-on's, named, at the GST held with its price (docs/decisions/0431-add-ons.md).
+// each add-on's, named, at the GST held with its price (docs/decisions/0431-add-ons.md). A custom order fitted at it is
+// one more line (./books-custom-orders.ts).
 
 import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { ADD_ON_GST } from "../../config/gst.ts";
@@ -7,12 +8,13 @@ import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { discounted } from "../../policy/discount-codes.ts";
 import type { SoldVisit } from "../../policy/prepayment.ts";
-import type { BooksAddOnLine, BooksGst, NewBooksInvoice } from "../../providers/books/index.ts";
+import type { BooksAddOnLine, BooksGst } from "../../providers/books/index.ts";
 import { visitPriceOf } from "../booking/client-prices.ts";
 import { addOnsPaid, type PaidAddOn } from "../money/add-on-refunds.ts";
 import { codeOnVisit, priceAfterCode } from "../money/discount-code-uses.ts";
 import type { Price } from "../money/price-book.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
+import { ordersSold, type FittedOrder } from "./books-custom-orders.ts";
 
 /** An add-on the client agreed to on the visit, at what it was sold for (../money/add-on-refunds.ts). */
 export type InvoicedAddOn = PaidAddOn;
@@ -35,25 +37,30 @@ const soldInAll = (addOns: readonly InvoicedAddOn[]): number =>
 
 /**
  * The add-ons' lines, for the invoice: each kept at what it was sold for, under its own SAC, taxed at its own rate once
- * GST is on; nothing for a visit with none.
+ * GST is on.
  */
 export function addOnLines(
   addOns: readonly InvoicedAddOn[],
   gst: { readonly on: boolean; readonly intraState: boolean },
   description: string,
-): Pick<NewBooksInvoice, "addOns"> {
-  const lines = kept(addOns);
-  if (lines.length === 0) return {};
+): BooksAddOnLine[] {
   const lineOf = (addOn: InvoicedAddOn): BooksAddOnLine => {
     const tax: BooksGst | null = gst.on ? { percent: addOn.gst_percent, intraState: gst.intraState } : null;
     return { name: addOn.name, description, rate: addOn.amount, gstCode: ADD_ON_GST.code, tax };
   };
-  return { addOns: lines.map(lineOf) };
+  return kept(addOns).map(lineOf);
 }
 
-/** The visit and its add-ons as one sale, for the invoice's total: the visit's own figures with every add-on added. */
-export const withAddOnsSold = (visit: SoldVisit, addOns: readonly InvoicedAddOn[]): SoldVisit =>
-  visit.soldFor === null ? visit : { ...visit, soldFor: visit.soldFor + soldInAll(addOns) };
+/**
+ * The visit with its add-ons and the custom orders fitted at it as one sale, for the invoice's total: the visit's own
+ * figures with each one's added.
+ */
+export const soldTogether = (
+  visit: SoldVisit,
+  addOns: readonly InvoicedAddOn[],
+  orders: readonly FittedOrder[],
+): SoldVisit =>
+  visit.soldFor === null ? visit : { ...visit, soldFor: visit.soldFor + soldInAll(addOns) + ordersSold(orders) };
 
 /** A visit as its figures are worked out: what it was, of which service, and when. */
 export interface PricedVisit {
