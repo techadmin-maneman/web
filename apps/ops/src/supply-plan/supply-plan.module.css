@@ -1,8 +1,10 @@
 /* The Supply plan's lines to approve (./LineGroup.tsx, ./Lines.tsx). */
 
-/* A run's head: where its lines go, and the way to approve them together. */
+/* A run's head: where its lines go, and the way to approve them together. Its foot is a button cell's, with one or
+   without, as the button goes while the check is open. */
 .groupHead th {
   padding-top: var(--sp-16);
+  padding-bottom: var(--sp-4);
   text-align: left;
 }
 
