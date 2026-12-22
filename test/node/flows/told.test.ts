@@ -97,4 +97,24 @@ describe("what tells the flows of a change", () => {
     expect(writes).toHaveLength(3);
     expect(writes.filter(({ next }) => next !== "tellOfOrder")).toEqual([]);
   });
+
+  it("writes no row beside a statement whose changed rows are counted as exactly one", () => {
+    const told = new Set(
+      triggers.map(({ table, sql }) => `${sql.includes("AFTER INSERT") ? "INSERT INTO" : "UPDATE"} ${table}`),
+    );
+    const beside = globSync("src/**/*.ts").flatMap((file) => {
+      const text = readFileSync(file, "utf8");
+      if (!/changes(?: \?\? 0\))? [!=]== 1/.test(text)) return [];
+      const written = [...text.matchAll(/(INSERT|UPDATE)(?: OR [A-Z]+)?( INTO)? ([a-z_]+)/g)];
+      return written
+        .map(([, verb, into = "", table]) => `${verb}${into} ${table}`)
+        .filter((write) => told.has(write))
+        .map((write) => `${file.replaceAll("\\", "/")}: ${write}`);
+    });
+    expect(beside.toSorted()).toEqual([
+      // Neither is the one counted: an order made, and a visit cancelled once the change is claimed.
+      "src/domain/purchasing/custom-orders.ts: INSERT INTO custom_orders",
+      "src/domain/visits/visit-cancel.ts: UPDATE appointments",
+    ]);
+  });
 });
