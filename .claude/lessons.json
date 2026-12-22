@@ -4393,6 +4393,76 @@
    "added": "2026-12-22",
    "ref": "test/worker/messages/template-rows.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M418",
+   "class": "data",
+   "triggers": [
+    "data",
+    "messaging"
+   ],
+   "check": "automated",
+   "text": "A flow's branch that ends in 'otherwise' says nothing unless each case it takes is one the code tells of: every payment, refund and event that sends nothing today has a walk that expects nothing",
+   "source": "PR 29, logic review, round 2",
+   "added": "2026-12-22",
+   "ref": "test/node/flows/seeded-flows.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M419",
+   "class": "async",
+   "triggers": [
+    "ui",
+    "async"
+   ],
+   "check": "automated",
+   "text": "Every view a page can show is in its address, not in state alone: a refusal because something changed draws the page afresh, so each view is refused so once, in a test, and is still the one shown",
+   "source": "PR 24, logic review, round 1",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/supply-plan.e2e.ts, e2e/ops/quality.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M420",
+   "class": "code",
+   "triggers": [
+    "code",
+    "form"
+   ],
+   "check": "automated",
+   "text": "A figure moved from the code into Settings is tested at a value other than its default, on the route that answers it and the screen that uses it, and its Settings row is pictured (read, edited, refused, view-only) in the same round",
+   "source": "PR 24, logic and UI reviews, round 2",
+   "added": "2026-12-22",
+   "ref": "test/worker/inventory/stock-quality.test.ts, e2e/ops/quality.e2e.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M421",
+   "class": "data",
+   "triggers": [
+    "api",
+    "person"
+   ],
+   "check": "automated",
+   "text": "Words somebody typed freely (a reason, a note) answered to a login that keeps to its own cities are held to the same reach as the rows beside them: a test reads them from its own city, another city and a national role, in the list and opened",
+   "source": "PR 24, security review, round 2",
+   "added": "2026-12-22",
+   "ref": "test/worker/inventory/recalls.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M422",
+   "class": "ui",
+   "triggers": [
+    "list",
+    "ui"
+   ],
+   "check": "automated",
+   "text": "Tables with their own heads that become lists on a phone keep a visible head over each list, and a column nobody on the page has a value for is left out, not filled with dashes",
+   "source": "PR 24, UI review, round 2",
+   "added": "2026-12-22",
+   "ref": "e2e/ops/supply-plan.e2e.ts, e2e/ops/quality.e2e.ts",
+   "automate": "test"
   }
  ]
 }

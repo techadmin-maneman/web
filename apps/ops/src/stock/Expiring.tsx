@@ -2,9 +2,7 @@
 // warning days (`stock_watch`), or has, soonest first, with where it is, how much is there and what that is worth. The
 // morning alert says the same in the chat; here ops act on it, moving the stock or writing it off from its row.
 
-import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Badge } from "@maneman/ui/Badge";
-import { RowButton } from "@maneman/ui/Button";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { FormDrawer } from "@maneman/ui/FormDrawer";
 import { ListRow, ListRows } from "@maneman/ui/ListRow";
@@ -12,26 +10,25 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { Note } from "@maneman/ui/Note";
 import { Panel } from "@maneman/ui/Panel";
 import { RowHead } from "@maneman/ui/RowHead";
-import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, RowActions, Table, TableScroll } from "@maneman/ui/Table";
+import { ACTIONS, CellDetail, columnWidth, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Table";
 import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { Toast } from "@maneman/ui/Toast";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { addDays, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
-import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { amountsWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import { useRef, useState } from "react";
 import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { stockViews } from "../content/stock-views.ts";
-import { useAccess } from "../lib/access.ts";
 import { useHeadingAfter } from "../lib/heading-after.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
 import { skuOf } from "./holdings.ts";
-import { RECORDING } from "./RecordMovement.tsx";
-import { mayRecordAt, mayTransfer, placeName, StockForm } from "./StockForm.tsx";
+import { LotActButtons, useLotActs, type LotAct } from "./LotActs.tsx";
+import { placeName, StockForm } from "./StockForm.tsx";
 import { useCosts, type Costs } from "./useCosts.ts";
 
 const words = stockViews.expiring;
@@ -48,19 +45,9 @@ function expiringLots(stock: Stock) {
 }
 
 type ExpiringLot = ReturnType<typeof expiringLots>[number];
-type Act = "transfer" | "write_off";
 
 /** Its row: a lot is listed once at each place that holds it. */
 const rowOf = (lot: ExpiringLot): string => `${lot.id}/${lot.place}`;
-
-/** What the person may do about a lot where it is. */
-function useActs(stock: Stock): (lot: ExpiringLot) => readonly Act[] {
-  const { mayCall } = useAccess();
-  const acts = (["transfer", "write_off"] as const).filter(
-    (act) => mayCall(RECORDING[act]) && (act === "write_off" || mayTransfer(stock)),
-  );
-  return (lot) => (mayRecordAt(stock, lot.place) ? acts : []);
-}
 
 /** What the table and the phone's list say of a lot. */
 const saying = (stock: Stock, costs: Costs) => ({
@@ -105,14 +92,13 @@ interface Drawn {
   readonly said: ReturnType<typeof saying>;
   readonly costs: Costs;
   readonly view: TableView<ExpiringLot>;
-  readonly actsOn: (lot: ExpiringLot) => readonly Act[];
-  readonly onAct: (lot: ExpiringLot, act: Act) => void;
+  readonly actsAt: (place: string) => readonly LotAct[];
+  readonly onAct: (lot: ExpiringLot, act: LotAct) => void;
 }
 
-function LotRow({ said, costs, actsOn, onAct, lot }: Omit<Drawn, "view"> & { readonly lot: ExpiringLot }) {
+function LotRow({ said, costs, actsAt, onAct, lot }: Omit<Drawn, "view"> & { readonly lot: ExpiringLot }) {
   const expired = said.expired(lot);
   const value = said.value(lot);
-  const acts = actsOn(lot);
   return (
     <tr>
       <RowHead>
@@ -138,30 +124,14 @@ function LotRow({ said, costs, actsOn, onAct, lot }: Omit<Drawn, "view"> & { rea
         </td>
       )}
       <td className={ACTIONS}>
-        <RowActions>
-          {acts.includes("transfer") && (
-            <RowButton
-              icon={ACTION_ICONS.arrowRightLeft}
-              aria-label={words.transfer(lot.lot_code, said.place(lot))}
-              onClick={() => {
-                onAct(lot, "transfer");
-              }}
-            >
-              {copy.record.kinds.transfer}
-            </RowButton>
-          )}
-          {acts.includes("write_off") && (
-            <RowButton
-              icon={ACTION_ICONS.packageX}
-              aria-label={words.writeOff(lot.lot_code, said.place(lot))}
-              onClick={() => {
-                onAct(lot, "write_off");
-              }}
-            >
-              {copy.record.kinds.write_off}
-            </RowButton>
-          )}
-        </RowActions>
+        <LotActButtons
+          acts={actsAt(lot.place)}
+          lotCode={lot.lot_code}
+          place={said.place(lot)}
+          onAct={(act) => {
+            onAct(lot, act);
+          }}
+        />
       </td>
     </tr>
   );
@@ -192,20 +162,20 @@ function DeskTable(drawn: Drawn) {
 }
 
 /** A lot's row opens what is likeliest done about it: an expired one is written off, one still good moved. */
-function PhoneList({ said, view, actsOn, onAct }: Drawn) {
+function PhoneList({ said, view, actsAt, onAct }: Drawn) {
   return (
     <>
       <ListRows label={words.title} inPanel>
         {view.shown.map((lot) => {
           const expired = said.expired(lot);
           const value = said.value(lot);
-          const acts = actsOn(lot);
+          const acts = actsAt(lot.place);
           const [act] = expired ? acts.toReversed() : acts;
           return (
             <ListRow
               key={rowOf(lot)}
               title={keptWhole(dotsKept(said.item(lot)))}
-              meta={keptWhole(
+              meta={amountsWhole(
                 dotted(lot.lot_code, said.place(lot), said.left(lot), value === null ? null : roundRupees(value)),
               )}
               end={expired ? words.expired : said.day(lot)}
@@ -234,7 +204,7 @@ function Lots({ stock, onAct }: { readonly stock: Stock; readonly onAct: Drawn["
   const view = useTableView(expiringLots(stock), columnsFor(said, costs), {
     search: (lot) => `${said.item(lot)} ${lot.lot_code} ${said.place(lot)}`,
   });
-  const drawn = { said, costs, view, actsOn: useActs(stock), onAct };
+  const drawn = { said, costs, view, actsAt: useLotActs(stock), onAct };
   const phone = useIsPhone();
   return (
     <>
@@ -246,15 +216,15 @@ function Lots({ stock, onAct }: { readonly stock: Stock; readonly onAct: Drawn["
 }
 
 export function Expiring({ stock, onChanged }: { stock: Stock; onChanged: (next: Stock) => void }) {
-  const [acting, setActing] = useState<{ readonly lot: ExpiringLot; readonly act: Act } | null>(null);
-  const actsOn = useActs(stock);
+  const [acting, setActing] = useState<{ readonly lot: ExpiringLot; readonly act: LotAct } | null>(null);
+  const actsAt = useLotActs(stock);
   const [said, say] = useSaid();
   const heading = useRef<HTMLHeadingElement>(null);
   const focusHeading = useHeadingAfter(heading);
   const close = () => {
     setActing(null);
   };
-  const others = acting === null ? [] : actsOn(acting.lot).filter((act) => act !== acting.act);
+  const others = acting === null ? [] : actsAt(acting.lot.place).filter((act) => act !== acting.act);
   return (
     <Panel titleId="stock-expiring" title={words.title} headingRef={heading}>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}

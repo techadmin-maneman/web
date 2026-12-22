@@ -8,13 +8,19 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { counts as copy } from "../content/counts.ts";
-import type { CountTasks } from "./CountClasses.tsx";
+import type { CountTask, CountTasks } from "./CountClasses.tsx";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { FormActions } from "@maneman/ui/FormActions";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { countsApi } from "./counts-api.ts";
 
-export function StartCount({ countTasks, onStarted }: { countTasks: CountTasks; onStarted: (id: string) => void }) {
+export function StartCount({
+  countTasks,
+  onStarted,
+}: {
+  countTasks: CountTasks;
+  onStarted: (task: CountTask) => void;
+}) {
   const [place, setPlace] = useState("");
   const [item, setItem] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -22,9 +28,8 @@ export function StartCount({ countTasks, onStarted }: { countTasks: CountTasks; 
   const start = async () => {
     setFailure(null);
     const answer = await countsApi.startCount({ place_id: place, consumable_code: item });
-    if (answer.ok) {
-      onStarted(answer.body.task.id);
-    } else setFailure({ code: answer.code, fields: answer.fields });
+    if (answer.ok) onStarted(answer.body.task);
+    else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
     <>

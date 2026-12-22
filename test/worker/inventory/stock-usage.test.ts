@@ -11,7 +11,13 @@ import { NOW, markDatabase, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, SAMEER, working, type Working } from "../job-fixtures.ts";
 
 interface Usage {
-  technicians: { technician_id: string; visits: number; over_percent: number | null; flagged: boolean }[];
+  technicians: {
+    technician_id: string;
+    visits: number;
+    over_percent: number | null;
+    flagged: boolean;
+    items: { name: string; unit: string; expected: number; used: number }[];
+  }[];
   places: {
     place_id: string;
     lost_value: number;
@@ -77,6 +83,7 @@ describe("usage and shrinkage", () => {
         [SAMEER, 2, 0, false],
       ],
     );
+    expect(usage.technicians[0]?.items).toMatchObject([{ name: "Solvent", unit: "ml", expected: 60, used: 90 }]);
   });
 
   // A technician says what is left when they ask for more: the count short in their kit is use, and no loss.

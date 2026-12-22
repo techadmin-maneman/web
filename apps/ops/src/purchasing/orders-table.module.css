@@ -1,0 +1,21 @@
+/* The purchase orders' own cells (./OrdersTable.tsx). */
+
+/* How much has come: the words over a line filling. */
+.received {
+  display: grid;
+  gap: calc(var(--sp-4) + var(--sp-2));
+  width: calc(2 * var(--sp-48) + var(--sp-8));
+}
+
+/* A late order's badge, before the day it was expected. */
+.late {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  white-space: nowrap;
+}
+
+/* A name of two or three words, kept on one line. */
+.oneLine {
+  white-space: nowrap;
+}

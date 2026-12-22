@@ -18,7 +18,7 @@ const TEMPLATES: Readonly<Record<Preset, TemplateName>> = {
 };
 
 /** How long after the phone queued it a word still helps: at the gate for ten minutes, the others for thirty. */
-const STILL_HELPS_MINUTES: Readonly<Record<Preset, number>> = { on_the_way: 30, at_gate: 10, running_late: 30 };
+export const STILL_HELPS_MINUTES: Readonly<Record<Preset, number>> = { on_the_way: 30, at_gate: 10, running_late: 30 };
 
 const tooLate = (preset: Preset, writtenAt: Date, now: Date): boolean =>
   now.getTime() - writtenAt.getTime() > STILL_HELPS_MINUTES[preset] * MINUTE_MS;

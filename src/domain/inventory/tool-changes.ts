@@ -5,13 +5,13 @@ import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { auditStatement, auditStatementIfWritten, opsEntry } from "../platform/audit.ts";
 import { sendDelivery, type Sent } from "./kit-deliveries.ts";
 import { settleNotReceived } from "./not-received.ts";
+import { leavingCondition } from "./stock-leaving.ts";
 import { lotMoves } from "./stock-lots.ts";
 import { placeById, WAREHOUSE, type Place } from "./stock-places.ts";
 import { takenFrom, unitChanges } from "./stock-units.ts";
 import {
   deliveryStatements,
   kindOf,
-  leavingCondition,
   movementStatementWhen,
   transferStock,
   unitWritten,
@@ -167,7 +167,7 @@ export async function loseTool(
       db,
       { movement, id: movementId },
       written,
-      leavingCondition({ code, place: place.id, quantity: 1, units: taken.units }),
+      leavingCondition({ code, place: place.id, quantity: 1, ...taken }),
     ),
     auditStatementIfWritten(
       db,

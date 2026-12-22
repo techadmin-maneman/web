@@ -63,6 +63,9 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     "The calendar of uplifts ops keep, each an event in a city or every city, which lifts the forecast's baseline (ADR 0179).",
   drive_factors:
     "Each city's drive times learned from its technicians' drives, a row a weekday or the weekend and hour: the middle drive's time as a per cent of its estimate and how many drives stand behind it, written afresh each night (ADR 0294).",
+  flows: "Each flow of messages to clients: whether it is on, and what of it is locked (ADR 0436, ADR 0437).",
+  flow_versions:
+    "Each version of a flow: what starts it, whom it is for, when they leave it, and its steps; the newest published is in force, and one with no date is the draft (ADR 0436).",
   forecast_accuracy:
     "How right each forecast run was: its first period's expected use and high case of each stock code in each city beside what the kits used (ADR 0183).",
   forecast_lines:

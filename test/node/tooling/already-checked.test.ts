@@ -19,15 +19,17 @@ interface Repo {
 
 /** The jobs that do the work of each check, every one run and passed. */
 const WORK = {
-  "unit tests (1 of 4)": "success",
-  "unit tests (2 of 4)": "success",
-  "unit tests (3 of 4)": "success",
-  "unit tests (4 of 4)": "success",
+  "unit tests (1 of 5)": "success",
+  "unit tests (2 of 5)": "success",
+  "unit tests (3 of 5)": "success",
+  "unit tests (4 of 5)": "success",
+  "unit tests (5 of 5)": "success",
   build: "success",
-  "browser tests (1 of 4)": "success",
-  "browser tests (2 of 4)": "success",
-  "browser tests (3 of 4)": "success",
-  "browser tests (4 of 4)": "success",
+  "browser tests (1 of 5)": "success",
+  "browser tests (2 of 5)": "success",
+  "browser tests (3 of 5)": "success",
+  "browser tests (4 of 5)": "success",
+  "browser tests (5 of 5)": "success",
   "browser tests (Lighthouse)": "success",
   "smoke (local)": "success",
 };
@@ -103,11 +105,11 @@ describe("a staging deploy's merge", () => {
       Object.entries({
         ...FULL,
         build: "skipped",
-        "browser tests (${{ matrix.part == 'lighthouse' && 'Lighthouse' || format('{0} of 4', matrix.part) }})":
+        "browser tests (${{ matrix.part == 'lighthouse' && 'Lighthouse' || format('{0} of 5', matrix.part) }})":
           "skipped",
         "smoke (local)": "skipped",
-        "unit tests (1 of 4)": "skipped",
-      }).filter(([name]) => !/^browser tests \((\d of 4|Lighthouse)\)$/.test(name)),
+        "unit tests (1 of 5)": "skipped",
+      }).filter(([name]) => !/^browser tests \((\d of 5|Lighthouse)\)$/.test(name)),
     );
     expect((await alreadyChecked("o/r", MERGE, github({ runs: [skipped] }))).passed).toEqual(["static"]);
   });

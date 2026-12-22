@@ -576,10 +576,14 @@
  * figures scrolling beneath it, so no row's action is past the edge on a narrow screen. The console's tables alone: a
  * drawing scrolled the same way, as the Day view's hours, keeps its last column where it falls.
  */
+.scroll .table {
+  --row-ground: var(--ui-raised);
+}
+
 .scroll .table:has(td:last-child :is(button, a)) :is(th, td):last-child {
   position: sticky;
   right: 0;
-  background: var(--ui-raised);
+  background: var(--row-ground);
 }
 
 /* Its head keeps the heads' band. */

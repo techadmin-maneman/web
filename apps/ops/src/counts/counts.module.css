@@ -40,6 +40,12 @@
   white-space: normal;
 }
 
+/* How many are counted, level with the button it stands beside. */
+.progress {
+  align-self: center;
+  margin: 0;
+}
+
 /* Why a count differs, beneath its table: a box across the drawer for a sentence. */
 .why {
   margin-top: var(--sp-16);

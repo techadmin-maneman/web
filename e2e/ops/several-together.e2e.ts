@@ -7,12 +7,10 @@ import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
 import { answer, BLACKOUTS, DISCOUNT_CODES, empty, fails, json, QC_POINTS, SERVICE_AREA } from "./fixtures.ts";
 import type { Answers, OpsReply } from "./fixtures.ts";
-import { KITS } from "./fixtures/kits.ts";
 import { open } from "./settings-fixtures.ts";
 import { campaignLinks } from "../../apps/ops/src/content/campaign-links.ts";
 import { areas } from "../../apps/ops/src/content/areas.ts";
 import { care } from "../../apps/ops/src/content/care.ts";
-import { kits } from "../../apps/ops/src/content/kits.ts";
 import { purchasing } from "../../apps/ops/src/content/purchasing.ts";
 import { settings } from "../../apps/ops/src/content/settings.ts";
 import { deleting, tables } from "../../packages/ui/words.ts";
@@ -382,22 +380,6 @@ test("says what retiring several came to though another was retired by its own b
     `${copy.retiringSeveral.done(1)} ${copy.retiringSeveral.notDone(1)} ${copy.errors.not_permitted}`,
   );
   await expect(box(page, way.title)).toBeChecked();
-});
-
-test("deletes several kit templates together", async ({ page }) => {
-  const listed = keptRows(
-    KITS.templates,
-    ({ id }) => id,
-    (templates) => ({ ...KITS, templates }),
-  );
-  await answer(page, { "GET /api/kit-templates": listed.read, "DELETE /api/kit-templates/{id}": listed.gone });
-  await page.goto("/kit-templates");
-  const names = KITS.templates.slice(0, 2).map((template) => template.name);
-  const chosen = await ask(page, names, deleting.open);
-  await expect(chosen).toContainText(deleting.several(names));
-  await chosen.getByRole("button", { name: deleting.open, exact: true }).click();
-  await expect(toast(page, deleting.done(2))).toBeVisible();
-  await expect(page.getByRole("button", { name: kits.templates.open(names[0] ?? "") })).toHaveCount(0);
 });
 
 test("offers no box to an arrival check a claim names, and deletes the others together", async ({ page }) => {

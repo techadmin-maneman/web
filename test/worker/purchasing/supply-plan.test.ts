@@ -17,7 +17,10 @@ interface Plan {
     kind: string;
     from: string | null;
     to: string | null;
+    to_kit: boolean;
     supplier: string | null;
+    unit_price: number | null;
+    currency: string | null;
     proposed: number;
     state: string;
     po_number: number | null;
@@ -83,6 +86,40 @@ describe("the supply plan", () => {
       expect.objectContaining({ kind: "transfer", from: "National warehouse", to: "Gurgaon stockroom", proposed: 5 }),
       expect.objectContaining({ kind: "order", supplier: "Kesh Supplies", proposed: 24 }),
     ]);
+  });
+
+  it("gives an order's price as its supplier lists it, in their currency, and a transfer none", async () => {
+    await draftPlan(env.DB, "run-1", NOW, 7);
+    const prices = async () => (await plan()).lines.map((line) => [line.kind, line.unit_price, line.currency]);
+    expect(await prices()).toEqual([
+      ["transfer", null, null],
+      ["transfer", null, null],
+      ["order", 4500, "INR"],
+    ]);
+    await env.DB.prepare("UPDATE suppliers SET currency = 'USD'").run();
+    expect((await prices())[2]).toEqual(["order", 4500, "USD"]);
+    // One whose price was taken off since is drawn with none, not at nought.
+    await env.DB.prepare("UPDATE supplier_items SET unit_price = NULL").run();
+    expect((await prices())[2]).toEqual(["order", null, "USD"]);
+  });
+
+  it("says a transfer to a technician's kit is one, and one to a stockroom is not", async () => {
+    await draftPlan(env.DB, "run-1", NOW, 7);
+    expect((await plan()).lines.map((line) => line.to_kit)).toEqual([false, false, false]);
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO stock_places (id, kind, name, parent_id, zone, city, technician_id, created_by, created_at)
+         SELECT 'plan-kit', 'kit', NULL, 'gurgaon-room', NULL, NULL, id, 'test', ?1 FROM technicians
+         WHERE NOT EXISTS (SELECT 1 FROM stock_places WHERE kind = 'kit') LIMIT 1`,
+      ).bind(NOW.toISOString()),
+      env.DB.prepare(
+        `UPDATE plan_lines SET to_place = (SELECT id FROM stock_places WHERE kind = 'kit' LIMIT 1)
+         WHERE from_place = 'delhi-room'`,
+      ),
+    ]);
+    const [loan] = (await plan()).lines;
+    expect(loan).toMatchObject({ from: "Delhi stockroom", to_kit: true });
+    expect(loan?.to).toBeTruthy();
   });
 
   it("orders nothing from a supplier whose item has no price or no lead time yet", async () => {
@@ -158,9 +195,10 @@ describe("the supply plan", () => {
       await request(job.ops, "/api/stock/forecast")
     ).json<{
       run: { run_on: string } | null;
-      lines: { city: string }[];
+      lines: { city: string; unit: string }[];
     }>();
     expect(forecast.run?.run_on).toBe("2026-09-21");
+    expect(forecast.lines.map((line) => line.unit)).toEqual(["ml", "ml"]);
     expect(forecast.lines.map((line) => line.city).sort()).toEqual(["Delhi", "Gurgaon"]);
 
     await env.DB.batch([env.DB.prepare("DELETE FROM forecast_lines"), env.DB.prepare("DELETE FROM forecast_runs")]);

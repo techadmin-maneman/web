@@ -79,7 +79,9 @@ const handBackRoute = techRoute({
   },
   responses: {
     200: KIT,
-    400: errorResponse("invalid_request: fields names pieces for a label not of a piece the kit holds as returned"),
+    400: errorResponse(
+      "invalid_request: fields names pieces for a label not of a piece the kit holds as returned, or expired for expired stock that moved as it was handed back",
+    ),
     401: SIGNED_IN,
   },
 });

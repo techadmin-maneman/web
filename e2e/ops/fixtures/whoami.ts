@@ -38,14 +38,14 @@ export const allBut = (refused: (call: string) => boolean): Answer =>
     every_city: true,
   } satisfies OpsReply<"/api/whoami">);
 
-/** Someone holding one of the built-in roles everywhere, and what the API says they may do. */
-export function holding(role: BuiltInRole): Answer {
+/** Someone holding one of the built-in roles, everywhere or in one city, and what the API says they may do. */
+export function holding(role: BuiltInRole, city: string | null = null): Answer {
   const { levels } = BUILT_IN_ROLES[role];
   const access = {
     enforced: true,
     caller: { kind: "person", active: true },
     zoneOf: new Map<string, string>(),
-    roles: [{ levels, place: NATIONAL }],
+    roles: [{ levels, place: city === null ? NATIONAL : ({ geography: "city", name: city } as const) }],
   } as const;
   const forLeads = routesOpenForLeads(access);
   return json({
@@ -54,12 +54,12 @@ export function holding(role: BuiltInRole): Answer {
     staff: {
       enforced: true,
       listed: true,
-      roles: [{ levels, geography: "national", place: null }],
+      roles: [{ levels, geography: city === null ? "national" : "city", place: city }],
       may_call: routesOpen(access),
       ...(forLeads.length === 0 ? {} : { may_call_for_leads: forLeads }),
     },
-    cities: ["Gurgaon", "Delhi", "Noida"],
-    every_city: true,
+    cities: city === null ? ["Gurgaon", "Delhi", "Noida"] : [city],
+    every_city: city === null,
   } satisfies OpsReply<"/api/whoami">);
 }
 

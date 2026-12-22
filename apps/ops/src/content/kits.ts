@@ -5,7 +5,14 @@ import { pluralOf, quantity } from "@maneman/web-kit/figures";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { changed, FAILED, NOT_PERMITTED, OFFLINE, UNCONFIRMED } from "./common.ts";
 
-const skus = (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "SKU" : "SKUs"}`);
+/** What a template holds: "3 tools · 4 SKUs". */
+const inKit = (tools: number, skus: number) =>
+  dotted(
+    keptWhole(`${quantity(tools)} ${tools === 1 ? "tool" : "tools"}`),
+    keptWhole(`${quantity(skus)} ${skus === 1 ? "SKU" : "SKUs"}`),
+  );
+
+const kitCount = (count: number) => keptWhole(`${quantity(count)} ${count === 1 ? "kit" : "kits"}`);
 
 /** "Imran Qureshi, Sandeep Yadav and Vikram Singh". */
 const listed = (names: readonly string[]) => new Intl.ListFormat("en-IN", { type: "conjunction" }).format(names);
@@ -23,22 +30,32 @@ export const kits = {
     none: "No kit templates yet.",
     columns: {
       template: "Template",
-      tools: "Tools",
-      consumables: "Consumables",
+      inKit: "In a kit",
+      /** The place a kit is sent from first: "In the warehouse", "At Gurgaon stockroom". */
+      at: (place: { readonly kind: string; readonly name: string }) =>
+        place.kind === "warehouse" ? "In the warehouse" : keptWhole(`At ${place.name}`),
       cost: "Cost",
       technicians: "Technicians",
       actions: "Actions",
     },
-    skus,
-    /** A phone row's line beneath the name: "6 tools · 10 SKUs · Imran Qureshi". */
-    meta: (tools: number, consumables: number, technicians: string) =>
-      dotted(keptWhole(`${quantity(tools)} ${tools === 1 ? "tool" : "tools"}`), skus(consumables), technicians),
+    /** Beside the title, while technicians have no kit. */
+    toIssue: (count: number) => `${kitCount(count)} to issue`,
+    inKit,
+    /** How many kits a place holds enough for. */
+    kits: kitCount,
+    /** Beneath that, where it is fewer than wait for one. */
+    runsOutFirst: (item: string) => `${keptWhole(item)} runs out first`,
+    /** The same on a phone, in the line beneath the name. */
+    enoughFor: (count: number) => keptWhole(`enough for ${kitCount(count)}`),
+    /** On a phone, what the place holds of a line: "14 bottles in the warehouse". */
+    heldThere: (amount: string, place: { readonly kind: string; readonly name: string }) =>
+      keptWhole(`${amount} ${place.kind === "warehouse" ? "in the warehouse" : `at ${place.name}`}`),
     /** Whose kit it filled: up to two by name, then how many more. */
     technicians: (names: readonly string[]) => {
       const shown = names.slice(0, 2).map((name) => name.replaceAll(" ", "\u00a0"));
       return shown.join(", ") + (names.length > 2 ? keptWhole(` and ${String(names.length - 2)} more`) : "");
     },
-    open: (name: string) => keptWhole(`Open ${name}`),
+    change: (name: string) => keptWhole(`Change ${name}`),
     issue: (name: string) => keptWhole(`Issue ${name}`),
     copy: (name: string) => keptWhole(`Copy ${name}`),
     add: "Add a template",

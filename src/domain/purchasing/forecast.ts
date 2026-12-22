@@ -112,12 +112,13 @@ export interface Forecast {
   readonly horizonPeriods: number;
   readonly dueRate: number;
   readonly fitRate: number;
-  readonly lines: (ForecastLine & { readonly name: string })[];
+  readonly lines: (ForecastLine & { readonly name: string; readonly unit: string })[];
 }
 
 type LineRow = {
   consumable_code: string;
   name: string;
+  unit: string;
   city: string;
   period: number;
   booked: number;
@@ -146,8 +147,8 @@ export async function latestForecast(db: D1Database, city: string | null): Promi
   if (run === null) return null;
   const { results } = await db
     .prepare(
-      `SELECT l.consumable_code, COALESCE(c.name, l.consumable_code) AS name, l.city, l.period, l.booked, l.due,
-         l.pipeline, l.baseline, l.expected, l.high
+      `SELECT l.consumable_code, COALESCE(c.name, l.consumable_code) AS name, COALESCE(c.unit, '') AS unit, l.city,
+         l.period, l.booked, l.due, l.pipeline, l.baseline, l.expected, l.high
        FROM forecast_lines l LEFT JOIN consumables c ON c.code = l.consumable_code
        WHERE l.run_id = ?1 AND (?2 IS NULL OR l.city = ?2) ORDER BY l.city, l.consumable_code, l.period`,
     )
@@ -162,6 +163,7 @@ export async function latestForecast(db: D1Database, city: string | null): Promi
     lines: results.map((row) => ({
       code: row.consumable_code,
       name: row.name,
+      unit: row.unit,
       city: row.city,
       period: row.period,
       booked: row.booked,

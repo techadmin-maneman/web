@@ -1,6 +1,9 @@
 // Recalls, behind Access (docs/decisions/0187-recalls.md).
 //
-// Read with Operations VIEW; raised and closed with MANAGE. Each write answers the recall as GET /api/recalls/{id} does.
+// Read with Operations VIEW: every recall in the list, its reason only where its lot is in the caller's own places or
+// worn in their cities, and one opened keeping to those places and clients, whom it names only to a caller who may see
+// them. Raised and closed with MANAGE in every place, and
+// only there are the lots to raise one on listed. Each write answers the recall as GET /api/recalls/{id} does.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -17,9 +20,9 @@ import {
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
-import { json } from "../../http/openapi.ts";
-import { reachOf } from "../../http/staff-access.ts";
+import { reachOf, routeReach } from "../../http/staff-access.ts";
 import { CLIENT_SEEN } from "../../policy/console-routes.ts";
+import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { MAX_NOTE } from "../../config/consumables.ts";
 import { queueMessage } from "../../http/queue-message.ts";
@@ -34,13 +37,15 @@ const RecallSchema = z.object({
   unit: z.string().openapi({ description: "What one of the lot's item is counted in: strip, ml, piece." }),
   sku: z.string(),
   sku_size: z.number().int(),
-  reason: z.string(),
+  reason: z.string().nullable().openapi({
+    description: "Null where none of the lot is in the caller's own places, nor worn by a client of their cities.",
+  }),
   raised_at: z.string(),
   closed_at: z.string().nullable(),
 });
 
 const DETAIL = {
-  description: "A recall, where its lot's stock is and who wears its pieces",
+  description: "A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities",
   ...json(
     RecallSchema.extend({
       held: z.array(z.object({ place_id: z.string(), place: z.string(), quantity: z.number().int() })),
@@ -56,6 +61,9 @@ const DETAIL = {
           due_on: z.string().nullable(),
         }),
       ),
+      clients: z.number().int().openapi({
+        description: "How many clients wear its pieces, named or not: one wearing two of them counted once.",
+      }),
     }).openapi("Recall"),
   ),
 };
@@ -74,9 +82,9 @@ const listRoute = opsRoute({
         z
           .object({
             recalls: z.array(RecallSchema),
-            lots: z.array(
-              z.object({ id: z.string(), lot_code: z.string(), consumable_code: z.string(), name: z.string() }),
-            ),
+            lots: z
+              .array(z.object({ id: z.string(), lot_code: z.string(), consumable_code: z.string(), name: z.string() }))
+              .openapi({ description: "None for a caller whose role is not in every place: they may raise none." }),
           })
           .openapi("Recalls"),
       ),
@@ -157,17 +165,22 @@ const detailJson = (recall: RecallDetail) => ({
     person: each.person,
     due_on: each.dueOn,
   })),
+  clients: recall.clients,
 });
 
 async function detailAnswer(c: Context<AppEnv>, id: string) {
-  const recall = await recallDetail(c.env.DB, id, await reachOf(c, CLIENT_SEEN));
+  const recall = await recallDetail(c.env.DB, id, await routeReach(c), await reachOf(c, CLIENT_SEEN));
   if (recall === null) return refuse(c, "not_found");
   return c.json(detailJson(recall), 200);
 }
 
 export function registerOpsRecalls(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const [all, lots] = await Promise.all([recalls(c.env.DB), recallableLots(c.env.DB)]);
+    const reached = await routeReach(c);
+    const [all, lots] = await Promise.all([
+      recalls(c.env.DB, reached),
+      reached.kind === "everywhere" ? recallableLots(c.env.DB) : [],
+    ]);
     return c.json(
       {
         recalls: all.map(recallJson),

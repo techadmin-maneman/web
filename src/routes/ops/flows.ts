@@ -1,0 +1,147 @@
+// The WhatsApp flows as they stand, behind Access (Growth; docs/decisions/0436-flows-as-data.md). Read only.
+
+import { z } from "@hono/zod-openapi";
+import type { App } from "../../http/context.ts";
+import { errorResponse, refuse } from "../../http/errors.ts";
+import { json } from "../../http/openapi.ts";
+import { opsRoute } from "../../http/session-routes.ts";
+import { flowInFull, listFlows, type Flow } from "../../domain/flows/flows.ts";
+import { FLOW_EVENTS, FlowDefinition, StepLocks } from "../../policy/flows.ts";
+
+const ProblemsSchema = z.array(z.string()).openapi({
+  description:
+    "What is wrong with it, for whoever mends it; empty for one that can be walked from its start to an end.",
+});
+
+const flowFields = {
+  id: z.string(),
+  name: z.string(),
+  on: z.boolean(),
+  locked: z.boolean().openapi({ description: "Whether no one may change it (docs/decisions/0437-locked-flows.md)." }),
+  problems: ProblemsSchema,
+};
+
+const publishedFields = {
+  published_at: z.union([z.iso.datetime(), z.null()]).openapi({ description: "Null for the draft." }),
+  published_by: z.union([z.string(), z.null()]).openapi({
+    description: "Null for the draft, and for a version a release brought.",
+  }),
+};
+
+const FlowSummarySchema = z
+  .object({
+    ...flowFields,
+    starts: z.array(z.enum(FLOW_EVENTS)).openapi({
+      description: "What starts the version in force, or the draft where none is published; so with the next two.",
+    }),
+    only_for: FlowDefinition.shape.only_for,
+    messages: z.array(z.string()).openapi({ description: "The message each step sends, in the order of the steps." }),
+    version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
+    ...publishedFields,
+    draft: z.union([z.number().int(), z.null()]).openapi({ description: "The draft's number; null without one." }),
+  })
+  .strict()
+  .openapi("FlowSummary");
+
+const FlowVersionSchema = z
+  .object({
+    version: z.number().int(),
+    ...publishedFields,
+    definition: z
+      .union([z.object(FlowDefinition.shape).strict().openapi("FlowDefinition"), z.null()])
+      .openapi({ description: "Null where its row cannot be read." }),
+    problems: ProblemsSchema,
+  })
+  .strict()
+  .openapi("FlowVersion");
+
+const FlowSchema = z
+  .object({
+    ...flowFields,
+    step_locks: z.union([StepLocks, z.null()]).openapi({
+      description:
+        "The steps no edit may change: all of one, or its place alone. Null where they cannot be read, so none may be.",
+    }),
+    version: z.union([z.number().int(), z.null()]).openapi({ description: "The version in force, if any." }),
+    versions: z.array(FlowVersionSchema).openapi({ description: "Every version, newest first; the draft among them." }),
+    links: z
+      .array(
+        z
+          .object({
+            setting: z.string(),
+            key: z.string().optional(),
+            value: z.union([z.number(), z.null()]).openapi({ description: "Null where the link names no number." }),
+          })
+          .strict(),
+      )
+      .openapi({ description: "What each setting a length links to stands at now." }),
+    reminder_hour: z.union([z.number().int(), z.null()]).openapi({
+      description: "The hour in India `from_reminder_hour` stands for now, but in a city with an hour of its own.",
+    }),
+  })
+  .strict()
+  .openapi("Flow");
+
+const listRoute = opsRoute({
+  method: "get",
+  path: "/api/flows",
+  summary: "Every flow of messages to clients, with what starts it and its version in force",
+  responses: {
+    200: {
+      description: "The flows, in the list's order",
+      ...json(
+        z
+          .object({ flows: z.array(FlowSummarySchema) })
+          .strict()
+          .openapi("Flows"),
+      ),
+    },
+  },
+});
+
+const flowRoute = opsRoute({
+  method: "get",
+  path: "/api/flows/{id}",
+  summary: "One flow, with the steps of every version it has had",
+  request: { params: z.object({ id: z.string().min(1).max(64) }) },
+  responses: {
+    200: { description: "The flow", ...json(z.object({ flow: FlowSchema }).strict().openapi("FlowAnswer")) },
+    404: errorResponse("not_found"),
+  },
+});
+
+function summaryOf({ id, name, on, locked, in_force, draft, problems }: Flow) {
+  const definition = (in_force ?? draft)?.definition ?? null;
+  return {
+    id,
+    name,
+    on,
+    locked,
+    problems,
+    starts: definition?.starts.map(({ event }) => event) ?? [],
+    only_for: definition?.only_for ?? [],
+    messages: definition?.steps.flatMap((step) => (step.kind === "message" ? [step.template] : [])) ?? [],
+    version: in_force?.version ?? null,
+    published_at: in_force?.published_at ?? null,
+    published_by: in_force?.published_by ?? null,
+    draft: draft?.version ?? null,
+  };
+}
+
+export function registerOpsFlows(app: App): void {
+  app.openapi(listRoute, async (c) => {
+    const flows = await listFlows(c.env.DB, c.var.log);
+    return c.json({ flows: flows.map(summaryOf) }, 200);
+  });
+
+  app.openapi(flowRoute, async (c) => {
+    const flow = await flowInFull(c.env.DB, c.req.valid("param").id, c.var.log);
+    if (flow === null) return refuse(c, "not_found");
+    const { id, name, on, locked, problems, step_locks, in_force, versions, links, reminder_hour } = flow;
+    const version = in_force?.version ?? null;
+    return c.json(
+      { flow: { id, name, on, locked, problems, step_locks, version, versions, links, reminder_hour } },
+      200,
+    );
+  });
+}

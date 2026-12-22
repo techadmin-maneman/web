@@ -27,6 +27,7 @@ const ForecastSchema = z
       z.object({
         consumable_code: z.string(),
         name: z.string(),
+        unit: z.string().openapi({ description: "What its figures count: strip, ml, sachet." }),
         city: z.string(),
         period: z.number().int(),
         booked: Figure,
@@ -130,6 +131,7 @@ export function registerOpsForecast(app: App): void {
         lines: (forecast?.lines ?? []).map((line) => ({
           consumable_code: line.code,
           name: line.name,
+          unit: line.unit,
           city: line.city,
           period: line.period,
           booked: line.booked,

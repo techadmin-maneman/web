@@ -10,6 +10,7 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
 import { auditStatementWhen, type AuditEntry } from "../platform/audit.ts";
 import { hasKit } from "./kit-issued.ts";
+import { lotsStillHeld } from "./stock-leaving.ts";
 import { lotMoves, soonestFirst, type LotTake } from "./stock-lots.ts";
 import type { Place } from "./stock-places.ts";
 import { settlementOf, TRANSFER_COLUMNS, type TransferRow } from "./stock-transit.ts";
@@ -142,7 +143,7 @@ async function sentBefore(db: D1Database, sending: Sending): Promise<Sent | null
  * something else was sent under its ID (not_changeable); or, naming `lines.<code>`, where the place it is sent from has
  * not enough of an item.
  */
-export async function sendDelivery(db: D1Database, sending: Sending, written: Written): Promise<Sent> {
+export async function sendDelivery(db: D1Database, sending: Sending, written: Written, tries = 3): Promise<Sent> {
   const { from } = sending;
   const before = await sentBefore(db, sending);
   if (before !== null) return before;
@@ -171,10 +172,11 @@ export async function sendDelivery(db: D1Database, sending: Sending, written: Wr
     ...settledWith(db, sending, token, written),
   ]);
   if (sent?.meta.changes === 1) return { ok: true, lowered: [from] };
-  // Sent by the same request tried again, or refused for what changed since it was read.
+  // Sent by the same request tried again; or worked out again from what the place holds now.
   const meanwhile = await sentBefore(db, sending);
   if (meanwhile !== null) return meanwhile;
-  return (await standsToSend(db, sending)) ? refusal("invalid_request", ["lines"]) : refusal("not_changeable");
+  if (!(await standsToSend(db, sending))) return refusal("not_changeable");
+  return tries > 1 ? sendDelivery(db, sending, written, tries - 1) : refusal("invalid_request", ["lines"]);
 }
 
 /** A kit not yet issued, and a request still open. */
@@ -206,7 +208,8 @@ function deliveryStatement(
          AND NOT EXISTS (SELECT 1 FROM json_each(?10) j WHERE COALESCE((SELECT quantity FROM stock_balances
            WHERE consumable_code = j.key AND place = ?6), 0) < j.value)
          AND (SELECT COUNT(*) FROM stock_units WHERE id IN (SELECT value FROM json_each(?11)) AND place = ?6
-           AND state = 'held' AND repair_since IS NULL) = ?12`,
+           AND state = 'held' AND repair_since IS NULL) = ?12
+         AND ${lotsStillHeld("?13", "?6")}`,
     )
     .bind(
       sending.technicianId,
@@ -221,6 +224,7 @@ function deliveryStatement(
       JSON.stringify(Object.fromEntries(totals)),
       JSON.stringify(units),
       units.length,
+      JSON.stringify(parcels.flatMap((parcel) => parcel.takes)),
     );
 }
 

@@ -827,6 +827,21 @@ export interface Rows {
     readonly technician_id: string | null;
     readonly updated_at: string;
   };
+  readonly flow_versions: {
+    readonly flow_id: string;
+    readonly version: number;
+    readonly definition: string;
+    readonly published_at: string | null;
+    readonly published_by: string | null;
+  };
+  readonly flows: {
+    readonly id: string;
+    readonly name: string;
+    readonly position: number;
+    readonly is_on: number;
+    readonly locked: number;
+    readonly step_locks: string;
+  };
   readonly forecast_accuracy: {
     readonly run_id: string;
     readonly consumable_code: string;

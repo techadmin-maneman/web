@@ -1,5 +1,6 @@
 // What there is to send, and how much of it: what each place holds, in SKUs, and the figures typed against it.
 
+import { sumOf } from "@maneman/web-kit/figures";
 import type { Kits, KitTemplate } from "./kits-api.ts";
 
 const WHOLE = /^\d{1,3}$/;
@@ -17,11 +18,32 @@ export const heldAt = (kits: Kits, place: string, code: string): number =>
 
 export const itemOf = (kits: Kits, code: string) => kits.items.find((item) => item.code === code);
 
-/** How many of a template's tools, or its consumables, it holds. */
-export const countOf = (kits: Kits, template: KitTemplate, tools: boolean): number =>
-  template.lines
-    .filter((line) => (itemOf(kits, line.consumable_code)?.tool === true) === tools)
-    .reduce((sum, line) => sum + line.quantity, 0);
+/** What a template holds: how many tools, each one counted, and how many SKUs, however many of each. */
+export function countsOf(kits: Kits, template: KitTemplate): { readonly tools: number; readonly skus: number } {
+  const [tools, consumables] = [true, false].map((tool) =>
+    template.lines.filter((line) => (itemOf(kits, line.consumable_code)?.tool === true) === tool),
+  );
+  return { tools: sumOf(tools ?? [], (line) => line.quantity), skus: consumables?.length ?? 0 };
+}
+
+/** Whether a place holds less of a line than the technicians with no kit need, each sent this template. */
+export const isShort = (kits: Kits, place: string, line: KitTemplate["lines"][number]): boolean =>
+  heldAt(kits, place, line.consumable_code) < line.quantity * kits.joiners.length;
+
+/** How many of a template's kits a place holds enough for, and the item that runs out first. */
+export function enoughFor(
+  kits: Kits,
+  place: string,
+  template: KitTemplate,
+): { readonly count: number; readonly first: string } | null {
+  const [least] = template.lines
+    .map((line) => ({
+      count: Math.floor(heldAt(kits, place, line.consumable_code) / line.quantity),
+      first: itemOf(kits, line.consumable_code)?.name ?? line.consumable_code,
+    }))
+    .toSorted((a, b) => a.count - b.count);
+  return least ?? null;
+}
 
 /** Whether they see what things cost us. */
 export const seesCosts = (kits: Kits): boolean => kits.items.every((item) => item.sku_cost !== null);

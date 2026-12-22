@@ -17,7 +17,7 @@ import { classes } from "@maneman/ui/classes";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { addDays, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
-import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { amountsWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import type { Stock } from "../api.ts";
 import { shell } from "../content/shell.ts";
@@ -361,7 +361,7 @@ function KeptListRow({ view, kept }: { readonly view: View; readonly kept: Kept 
   return (
     <ListRow
       title={nameOf(view, kept)}
-      meta={keptWhole(
+      meta={amountsWhole(
         dotted(
           state === null ? null : held,
           kept.reserved > 0 ? copy.reserved(kept.reserved) : null,
@@ -370,7 +370,7 @@ function KeptListRow({ view, kept }: { readonly view: View; readonly kept: Kept 
           coming === null ? null : copy.phone.onItsWay(coming),
         ),
       )}
-      end={state?.word ?? held}
+      end={state?.word ?? amountsWhole(held)}
       endTone={endToneOf(state)}
       {...(state?.need === "below" ? BELOW : {})}
     />
@@ -389,7 +389,7 @@ function PhoneList({ view, table, opened }: Drawn) {
               key={group.key}
               {...opened(group.key)}
               title={groupName(view, group)}
-              meta={keptWhole(
+              meta={amountsWhole(
                 dotted(
                   heldIn(view, group),
                   coming === null ? null : copy.phone.onItsWay(coming),
