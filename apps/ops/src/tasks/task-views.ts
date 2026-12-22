@@ -4,7 +4,7 @@
 
 import type { Task, TaskGroup, Tasks } from "../api.ts";
 import { daysUntil } from "../lib/due.ts";
-import { subjectOf } from "../lib/task-links.ts";
+import { orderCalled, subjectOf } from "../lib/task-links.ts";
 
 type Group = TaskGroup["group"];
 
@@ -97,11 +97,11 @@ export const awake = (board: Tasks, { group, task }: OnBoard): Tasks => ({
 export const without = (board: Tasks, { group, task }: OnBoard, looking: Looking): Tasks =>
   withTasks(board, group, looking, (tasks) => tasks.filter((each) => each.id !== task.id));
 
-/** Whom a task is about, as the board searches it: what its Who column shows, and a client's number. */
+/** Whom a task is about, as the board searches it: what its Who column shows, a client's number, and a custom order's. */
 const whoOf = ({ group, task }: Pick<Row, "group" | "task">): string =>
-  `${subjectOf(group, task)} ${task.person?.mobile ?? ""}`;
+  `${subjectOf(group, task)} ${task.person?.mobile ?? ""} ${orderCalled(task.facts) ?? ""}`;
 
-/** The rows of the kind asked, and of the client or technician found by part of a name, or a client's number. */
+/** The rows of the kind asked, and of the client or technician found by part of a name, or by a client's or custom order's number. */
 function ofKindAndClient(rows: readonly Row[], filter: TaskFilter): Row[] {
   const search = filter.search.trim().toLowerCase();
   return rows.filter(
