@@ -113,6 +113,8 @@ export const stock = {
     soonest: "Soonest to expire",
     /** "SV-2611 · expires 30 Nov" */
     lotLine: (lot: string, expires: string | null) => keptWhole(expires === null ? lot : `${lot} · expires ${expires}`),
+    /** More typed than the lot chosen has there: "Lot SV-2611 has 1 bottle + 50 ml left." */
+    overLot: (lot: string, left: string) => keptWhole(`Lot ${lot} has ${left} left.`),
     check: "Review",
   },
   confirm: {
@@ -223,9 +225,10 @@ export const stock = {
     to: "From and to must be different places.",
     place_id: changed("Unknown place."),
     lot_id: changed("That lot isn’t held there."),
-    units: "A label scanned isn’t held there. Check the items.",
+    units: "A label scanned isn’t held there, or is of another lot. Check the items.",
     quantity: "One delivery labels at most 500 items.",
     held: "More than that place holds. Check the quantity.",
+    lot: "More than is left of that lot. Check the quantity.",
     note: "Say what happened, in up to 200 characters.",
     offline: OFFLINE,
     unconfirmed: UNCONFIRMED,

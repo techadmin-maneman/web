@@ -79,7 +79,7 @@ test("sends a lot from its row, that lot and no other, from the place it is at",
   expect((await sent).postDataJSON()).toEqual(move);
 });
 
-test("forgets the lot once the place written off at is another", async ({ page }) => {
+test("lets go of the lot while the place written off at is another", async ({ page }) => {
   const panel = await openExpiring(page);
   await panel.getByRole("button", { name: words.writeOff("TS-0910", "National warehouse") }).click();
   const drawer = drawerOf(page);
@@ -89,7 +89,25 @@ test("forgets the lot once the place written off at is another", async ({ page }
   await place.selectOption({ label: "Imran Qureshi" });
   await expect(lot).toHaveCount(0);
   await place.selectOption({ label: "National warehouse" });
-  await expect(lot).toHaveValue("");
+  await expect(lot).toHaveValue("lot-3");
+  // Another choice made by hand is the one kept: none here, so a transfer names no lot.
+  await lot.selectOption({ label: stock.record.soonest });
+  await drawer.getByLabel(stock.record.kinds.transfer).check();
+  await drawer.getByLabel(stock.record.inUnit(stock.record.quantity, "strips")).fill("41");
+  await expect(drawer.getByRole("button", { name: stock.record.check })).toBeEnabled();
+});
+
+test("stops more than is left of the lot, by its name, before it is sent", async ({ page }) => {
+  const panel = await openExpiring(page);
+  await panel.getByRole("button", { name: words.transfer("SV-0930", "Imran Qureshi") }).click();
+  const drawer = drawerOf(page);
+  const over = drawer.getByText(stock.record.overLot("SV-0930", "1 bottle + 50 ml"));
+  await drawer.getByLabel(bottles).fill("2");
+  await expect(over).toBeVisible();
+  await expect(drawer.getByRole("button", { name: stock.record.check })).toBeDisabled();
+  await drawer.getByLabel(bottles).fill("1");
+  await expect(over).toHaveCount(0);
+  await expect(drawer.getByRole("button", { name: stock.record.check })).toBeEnabled();
 });
 
 test("offers only what the person may do, and nothing where they may not record", async ({ page }) => {
@@ -141,4 +159,31 @@ test("opens on a phone what is likeliest done: an expired lot's write-off, a goo
   await expect(drawer).toBeHidden();
   await panel.getByRole("button", { name: /SV-0930/ }).click();
   await expect(drawer.getByLabel(stock.record.kinds.transfer)).toBeChecked();
+});
+
+test("keeps a phone row's lot where the other of the two is chosen, either way", async ({ page }) => {
+  const panel = await openExpiring(page, {
+    "POST /api/stock/transfers": json(EXPIRING),
+    "POST /api/stock/write-offs": json(EXPIRING),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const drawer = drawerOf(page);
+  const send = async (path: string) => {
+    await drawer.getByRole("button", { name: stock.record.check }).click();
+    const sent = posted(page, path);
+    await drawer.getByRole("button", { name: review.send }).click();
+    const body: unknown = (await sent).postDataJSON();
+    await expect(drawer).toBeHidden();
+    return body;
+  };
+  await panel.getByRole("button", { name: /TS-0910/ }).click();
+  await drawer.getByLabel(stock.record.kinds.transfer).check();
+  await drawer.getByLabel(stock.record.inUnit(stock.record.quantity, "strips")).fill("30");
+  expect(await send("/api/stock/transfers")).toMatchObject({ from: "central", quantity: 30, lot_id: "lot-3" });
+
+  await panel.getByRole("button", { name: /SV-0930/ }).click();
+  await drawer.getByLabel(stock.record.kinds.write_off).check();
+  await expect(drawer.getByLabel(stock.record.lostLot)).toHaveValue("lot-2");
+  await drawer.getByLabel(stock.record.lossNote).fill("Cap left open");
+  expect(await send("/api/stock/write-offs")).toMatchObject({ place_id: IMRAN, quantity: 150, lot_id: "lot-2" });
 });
