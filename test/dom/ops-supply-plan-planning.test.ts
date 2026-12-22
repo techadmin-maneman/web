@@ -25,6 +25,7 @@ const RUN = { run_on: "2026-09-21", period_days: 7, horizon_periods: 2, due_rate
 const line = (city: string, period: number, expected: number, high: number) => ({
   consumable_code: "solvent",
   name: "Solvent",
+  unit: "ml",
   city,
   period,
   booked: expected,

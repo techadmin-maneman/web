@@ -61418,6 +61418,10 @@ Request body:
           "name": {
             "type": "string"
           },
+          "unit": {
+            "type": "string",
+            "description": "What its figures count: strip, ml, sachet."
+          },
           "city": {
             "type": "string"
           },
@@ -61446,6 +61450,7 @@ Request body:
         "required": [
           "consumable_code",
           "name",
+          "unit",
           "city",
           "period",
           "booked",
@@ -61522,11 +61527,29 @@ Request body:
               "null"
             ]
           },
+          "to_kit": {
+            "type": "boolean",
+            "description": "Whether it goes to a technician's kit, which `to` names by them."
+          },
           "supplier": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "unit_price": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "An order's price for one SKU before GST, in its currency's smallest unit; null where the supplier lists none."
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The supplier's, for an order."
           },
           "proposed": {
             "type": "integer",
@@ -61581,7 +61604,10 @@ Request body:
           "city",
           "from",
           "to",
+          "to_kit",
           "supplier",
+          "unit_price",
+          "currency",
           "proposed",
           "quantity",
           "usable",

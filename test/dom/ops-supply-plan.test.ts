@@ -26,7 +26,10 @@ const LOAN = {
   city: "Gurgaon",
   from: "Delhi stockroom",
   to: "Gurgaon stockroom",
+  to_kit: false,
   supplier: null,
+  unit_price: null,
+  currency: null,
   proposed: 5,
   quantity: null,
   usable: 0,
@@ -44,6 +47,8 @@ const ORDER = {
   from: null,
   to: null,
   supplier: "Kesh Supplies",
+  unit_price: 45000,
+  currency: "INR",
   proposed: 24,
 };
 

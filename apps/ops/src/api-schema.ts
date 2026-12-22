@@ -38944,6 +38944,8 @@ export interface components {
             lines: {
                 consumable_code: string;
                 name: string;
+                /** @description What its figures count: strip, ml, sachet. */
+                unit: string;
                 city: string;
                 period: number;
                 booked: number;
@@ -38970,7 +38972,13 @@ export interface components {
                 city: string | null;
                 from: string | null;
                 to: string | null;
+                /** @description Whether it goes to a technician's kit, which `to` names by them. */
+                to_kit: boolean;
                 supplier: string | null;
+                /** @description An order's price for one SKU before GST, in its currency's smallest unit; null where the supplier lists none. */
+                unit_price: number | null;
+                /** @description The supplier's, for an order. */
+                currency: string | null;
                 /** @description In SKUs. */
                 proposed: number;
                 /** @description In SKUs, as approved. */

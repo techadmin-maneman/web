@@ -22,7 +22,10 @@ const LOAN = {
   city: "Gurgaon",
   from: "Delhi stockroom",
   to: "Gurgaon stockroom",
+  to_kit: false,
   supplier: null,
+  unit_price: null,
+  currency: null,
   proposed: 5,
   quantity: null,
   usable: 0,
@@ -41,6 +44,8 @@ const ORDER = {
   from: null,
   to: null,
   supplier: "Kesh Supplies",
+  unit_price: 45000,
+  currency: "INR",
   proposed: 24,
 };
 
@@ -61,6 +66,7 @@ const FORECAST = {
   lines: [0, 1].map((period) => ({
     consumable_code: "solvent",
     name: "Solvent",
+    unit: "ml",
     city: "Gurgaon",
     period,
     booked: 10,
