@@ -7,7 +7,15 @@ import { indiaDate } from "../../lib/india-time.ts";
 import { isRefusal } from "../../providers/provider-error.ts";
 import { paymentsTab } from "../platform/alerts.ts";
 import { leaveUnapplied } from "./books-kept.ts";
-import { type Pass, claimToRecord, tellFailure, closeFailures, claimToApply, markApplied } from "./books-pass.ts";
+import {
+  type FailedRecord,
+  type Pass,
+  claimToRecord,
+  tellFailure,
+  closeFailures,
+  claimToApply,
+  markApplied,
+} from "./books-pass.ts";
 import { type PaymentPaidFor, supplyOf } from "./receipt-supply.ts";
 import { PER_PASS } from "./vendor-pass.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";
@@ -145,14 +153,23 @@ export async function applyPayment(pass: Pass, payment: PaymentToApply): Promise
   } as const;
 
   let invoice;
+  let already = 0;
   try {
     invoice = await deps.books.invoice(payment.books_invoice_id);
+    // An earlier try whose answer never came may have set it already, which shows as an invoice part or all paid.
+    if (invoice !== null && invoice.balance < invoice.total) {
+      already = await deps.books.appliedToInvoice(payment.books_payment_id, invoice.id);
+    }
   } catch (error) {
     await tellFailure(pass, failed, error);
     return false;
   }
   // A draft waits the hour its claim holds it for.
   if (invoice?.status === "draft") return false;
+  if (already > 0) {
+    await finishApplied(pass, payment, failed, already);
+    return true;
+  }
   if (invoice === null || invoice.status === "void" || invoice.balance === 0) {
     pass.log.warn("books_apply_skipped", { payment_id: payment.id, invoice_status: invoice?.status ?? "missing" });
     const why = `invoice ${payment.books_invoice_id} is ${invoice?.status ?? "missing"}`;
@@ -169,10 +186,20 @@ export async function applyPayment(pass: Pass, payment: PaymentToApply): Promise
     if (isRefusal(error)) await markApplied(pass, payment.id);
     return false;
   }
+  await finishApplied(pass, payment, failed, applied);
+  return true;
+}
+
+/** Books has it set against its invoice: the sync is done with it, and ops are told of any left over. */
+async function finishApplied(
+  pass: Pass,
+  payment: PaymentToApply,
+  failed: FailedRecord,
+  applied: number,
+): Promise<void> {
   await markApplied(pass, payment.id);
   await closeFailures(pass, failed);
-  if (applied < payment.amount) await tellLeftOver(pass, payment, invoice.balance);
-  return true;
+  if (applied < payment.amount) await tellLeftOver(pass, payment, applied);
 }
 
 /** What the invoice did not owe of the payment stays in Books as the client's credit, and ops are told once. */

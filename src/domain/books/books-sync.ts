@@ -57,6 +57,9 @@ import { CALLS_PER_SETTLEMENT, recordSettlement, settlementsToRecord } from "./b
 
 /** Outside calls one record may cost: Books' look for it, Books' record, and the alert it may send. */
 export const CALLS_PER_RECORD = 3;
+
+/** Outside calls one payment set against its invoice may cost: both looked at, the setting, and the alert it may send. */
+export const CALLS_PER_APPLY = 4;
 /** Outside calls one customer may cost: Books' write, and the alert it may send. */
 export const CALLS_PER_CUSTOMER = 2;
 
@@ -150,7 +153,7 @@ export async function syncBooks({
     if (await recordPayment(pass, payment)) summary.recorded += 1;
   }
   for (const payment of await paymentsToApply(pass)) {
-    if (!budget.spend(CALLS_PER_RECORD)) return summary;
+    if (!budget.spend(CALLS_PER_APPLY)) return summary;
     if (await applyPayment(pass, payment)) summary.applied += 1;
   }
   for (const kept of await keptMoney(pass)) {

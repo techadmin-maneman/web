@@ -433,6 +433,46 @@ describe("payments and refunds", () => {
       expect(await openAlerts()).toEqual({ n: 0 });
     });
 
+    it.each(["an advance", "the balance"])(
+      "asks Books again of %s it set against the invoice with the answer lost, and neither sets it twice nor tells ops",
+      async (lost) => {
+        await anAdvance({ person_id: PERSON, fit_id: VISIT }, { captured_at: TAKEN });
+        if (lost === "the balance") await secondPayment();
+        await invoiced("inv-41");
+        const stub = createStubBooks();
+        const books: StubBooks = {
+          ...stub,
+          invoice: () => {
+            const applied = stub.made.applied.reduce((sum, each) => sum + each.amount, 0);
+            return Promise.resolve(sent({ total: 3_600_000, balance: 3_600_000 - applied }));
+          },
+        };
+        // The advance is asked first, so it is through before the balance's answer is lost.
+        const until = lost === "the balance" ? 1 : 0;
+        const apply = books.applyToInvoice;
+        let tries = 0;
+        const losing: StubBooks = {
+          ...books,
+          applyToInvoice: (...call) => {
+            if (tries === until) stub.loseAnswer("applyToInvoice");
+            tries += 1;
+            return apply(...call);
+          },
+        };
+        await pass(losing, "books-customer-9");
+        const set = stub.made.applied.map((each) => each.amount);
+        expect(set).toEqual(lost === "the balance" ? [600_000, 3_000_000] : [600_000]);
+
+        expect(await pass(losing, "books-customer-9", later(RECHECK_AFTER_MS + 1000))).toEqual(did({ applied: 1 }));
+        expect(stub.made.applied).toHaveLength(set.length);
+        const { results } = await env.DB.prepare(
+          "SELECT books_applied_at IS NOT NULL AS applied, books_unapplied_at AS unapplied FROM payments",
+        ).all();
+        expect(results).toEqual(set.map(() => ({ applied: 1, unapplied: null })));
+        expect(told).toEqual([]);
+      },
+    );
+
     it("records a custom order's payment but sets only the fit visit's own payment against the fit's invoice", async () => {
       // A custom order's payment names no visit: its order does, through the piece fitted on it.
       await payment();

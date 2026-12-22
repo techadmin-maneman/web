@@ -10,6 +10,7 @@
 //   GET    /books/v3/customerpayments&customer_id=&reference_number=      { customerpayments }
 //   POST   /books/v3/customerpayments                { payment }, its product_description the receipt's description
 //                                                    of supply; GET .../{id} with &accept=pdf, the receipt
+//   GET    /books/v3/customerpayments/{id}           { payment }, its invoices what it is set against
 //   GET    /books/v3/customerpayments/{id}/refunds   { payment_refunds }; POST records one
 //   PUT    /books/v3/contacts                        keyed by X-Unique-Identifier-Key/-Value and X-Upsert:
 //                                                    201 added or 200 saved, { contact }
@@ -131,6 +132,8 @@ const Invoice = z.object({
 const PaymentsFound = z.object({
   customerpayments: z.array(z.object({ payment_id: z.string(), reference_number: z.string().nullish() })).default([]),
 });
+/** The invoices a payment is set against, in Books' rupees. */
+const InvoicesPaid = z.array(z.object({ invoice_id: z.string(), amount_applied: z.number() })).default([]);
 const RefundsFound = z.object({
   payment_refunds: z
     .array(z.object({ payment_refund_id: z.string(), reference_number: z.string().nullish() }))
@@ -193,7 +196,7 @@ function documentCalls({ request, org, read }: BooksApi): Documents {
 
 type Payments = Pick<
   BooksProvider,
-  "findPayment" | "recordPayment" | "receiptPdf" | "applyToInvoice" | "findRefund" | "recordRefund"
+  "findPayment" | "recordPayment" | "receiptPdf" | "applyToInvoice" | "appliedToInvoice" | "findRefund" | "recordRefund"
 >;
 
 function paymentCalls({ request, org, read }: BooksApi): Payments {
@@ -242,6 +245,18 @@ function paymentCalls({ request, org, read }: BooksApi): Payments {
         method: "POST",
         body: { invoice_payments: [{ payment_id: paymentId, amount_applied: rupees(amount) }] },
       });
+    },
+
+    async appliedToInvoice(paymentId, invoiceId) {
+      const paid = await read({
+        step: "payment_invoices",
+        path: payments(paymentId),
+        schema: InvoicesPaid,
+        under: ["payment", "invoices"],
+      });
+      return paid
+        .filter((each) => each.invoice_id === invoiceId)
+        .reduce((sum, each) => sum + paise(each.amount_applied), 0);
     },
 
     async findRefund(paymentId, reference) {

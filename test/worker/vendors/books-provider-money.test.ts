@@ -214,6 +214,20 @@ describe("Books: payments, receipts and refunds", () => {
     expect(body(calls[1])).toEqual({ invoice_payments: [{ payment_id: "bp-1", amount_applied: 30000 }] });
   });
 
+  it("says what of a payment an invoice has, in paise, and 0 for one it is not set against", async () => {
+    const { books, calls } = zohoBooks({
+      [ZOHO_TOKEN_URL]: () => tokenIssued(),
+      [`${BOOKS_API}/customerpayments/bp-1`]: () =>
+        json({
+          code: 0,
+          payment: { payment_id: "bp-1", invoices: [{ invoice_id: "inv-1", amount_applied: 6000.5 }] },
+        }),
+    });
+    expect(await books.appliedToInvoice("bp-1", "inv-1")).toBe(600050);
+    expect(calls[1]?.method).toBe("GET");
+    expect(await books.appliedToInvoice("bp-1", "inv-2")).toBe(0);
+  });
+
   it("records a refund from the given account, and returns its ID", async () => {
     const { books, calls } = zohoBooks({
       [ZOHO_TOKEN_URL]: () => tokenIssued(),
