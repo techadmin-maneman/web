@@ -3927,6 +3927,20 @@
    "added": "2026-12-22",
    "ref": "test/node/policy/leads.test.ts",
    "automate": "test"
+  },
+  {
+   "id": "M385",
+   "class": "async",
+   "triggers": [
+    "write",
+    "api"
+   ],
+   "check": "automated",
+   "text": "a read or write added to a technician's step: run field-trips by name, and send it beside the reads the step already waits on, never one after another",
+   "source": "PR 15 (#1149) CI on f97e5dc72: check-in 14 trips to D1 against 10, start 11 against 6",
+   "added": "2026-12-22",
+   "ref": "test/worker/field/field-trips.test.ts",
+   "automate": "test"
   }
  ]
 }
