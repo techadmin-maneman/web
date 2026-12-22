@@ -1,6 +1,7 @@
 // A hair system marked failed by Care, or its failure taken back, on the client's Hair systems tab, and a guarantee
 // claim closed with whether its hair system was at fault (docs/decisions/0273-why-a-hair-system-failed.md).
 
+import type { Locator } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { CLIENT, empty, json, keeping, PIECES, type OpsReply } from "./fixtures.ts";
@@ -126,6 +127,10 @@ test("closes a guarantee claim with its hair system at fault, why from the job s
   const fault = closing(page).getByLabel(opsCopy.clients.atFault.label);
   // No is where it starts, so nothing is marked failed unless Care say so.
   await expect(fault).toHaveValue("");
+  const widthOf = async (box: Locator) => (await box.boundingBox())?.width;
+  expect(await widthOf(fault), "the boxes of one form, as wide as each other").toBe(
+    await widthOf(closing(page).getByLabel(words.label)),
+  );
   await fault.selectOption("edges_lifting");
   await closing(page).getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
   await expect.poll(() => closed).toEqual([{ reason: "Refit booked for Thursday.", failure_reason: "edges_lifting" }]);

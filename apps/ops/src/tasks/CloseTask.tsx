@@ -138,7 +138,13 @@ export function CloseTask({
           )}
           {as === "fit_guarantee_claim" && task.person !== null && (
             <Suspense fallback={null}>
-              <AtFault clientId={task.person.id} value={fault} disabled={busy} onChange={setFault} />
+              <AtFault
+                clientId={task.person.id}
+                className={form.wide}
+                value={fault}
+                disabled={busy}
+                onChange={setFault}
+              />
             </Suspense>
           )}
         </div>
