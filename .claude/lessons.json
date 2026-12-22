@@ -4119,6 +4119,73 @@
    "added": "2026-12-22",
    "ref": "e2e/ops/stock.e2e.ts",
    "automate": "test"
+  },
+  {
+   "id": "M398",
+   "class": "a joined pattern D1 refuses at length",
+   "triggers": [
+    "query"
+   ],
+   "check": "automated",
+   "text": "a LIKE or GLOB pattern joined from a column: D1 refuses one past 50 bytes, which a short test ID never shows; match with instr() or substr() and test with a full UUID",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/node/database/migration-check.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M399",
+   "class": "a write to a vendor whose answer was lost",
+   "triggers": [
+    "vendor",
+    "money"
+   ],
+   "check": "automated",
+   "text": "each write to a vendor asks first whether an earlier try already took: lose the answer once (stub loseAnswer), run the pass again, and assert one write, the record marked done and ops told nothing",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/worker/vendors/books-sync.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M400",
+   "class": "two of a set changed at once, each priced as if the other stood",
+   "triggers": [
+    "money",
+    "async"
+   ],
+   "check": "automated",
+   "text": "an amount worked out from the other rows of a set (a capped code over add-ons) is written only where the set still stands as read; run two under Promise.all and assert their sum, on what is given back and on what is still asked for",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/worker/booking/add-ons-taken-off.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M401",
+   "class": "a second payment of one link",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "every read of an advance link's payment matches razorpay_payment_id as well as the link: a second payment of the link is set against nothing, names no customer and reads Recorded, not applied",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/worker/money/payment-ledger.test.ts",
+   "automate": "test"
+  },
+  {
+   "id": "M402",
+   "class": "a money state combined with a part refund",
+   "triggers": [
+    "money"
+   ],
+   "check": "automated",
+   "text": "a new state of a payment is tested with it whole, refunded in part and refunded in full, and for each kind (visit, advance, late fee, custom order), a client with no Books customer included",
+   "source": "FAIL review round 1, PR 20",
+   "added": "2026-12-22",
+   "ref": "test/worker/money/payment-ledger.test.ts",
+   "automate": "test"
   }
  ]
 }

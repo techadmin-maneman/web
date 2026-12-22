@@ -48,7 +48,8 @@ it time on the day or put it on an invoice, and building each extra on its own w
    that step alone (ADR 0087), so nothing is taken at the close by itself.
 8. **The invoice.** Each add-on the client agreed to and kept is a line of its own after the visit's, on no Books item,
    named, under SAC 999721 (`ADD_ON_GST`) at the GST held with its price, at what it was sold for: booked with the visit,
-   its price less a percent code's share; added at the visit, as its link asked. The visit's line is its own payment less
+   its price less a percent code's share, or under a capped one what the visit cost with it less what it would have cost
+   without it; added at the visit, as its link asked. The visit's line is its own payment less
    the add-ons booked with it; an add-on's own link's payment is its line's (`src/domain/books/books-sold.ts`).
    An add-on booked and paid with the visit, then taken off, gives its part of the visit's payment back, and that
    payment, refunded in part with nothing kept, is set against its invoice by hand: the Payments ledger says Settle by

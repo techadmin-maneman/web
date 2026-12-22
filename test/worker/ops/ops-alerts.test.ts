@@ -23,7 +23,7 @@ import {
 } from "../helpers.ts";
 import { enforce, listStaff, opsAs, person as staffPerson } from "./staff-fixtures.ts";
 import { insertJob, insertPerson } from "../tryon-fixtures.ts";
-import { aPayment, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aPayment, aPerson, aRefund, aTechnician, aVisit } from "../fixtures/index.ts";
 import { MAX_SYNC_ATTEMPTS } from "../../../src/config/pipeline.ts";
 
 const PERSON = "11111111-1111-4111-8111-111111111111";
@@ -162,6 +162,16 @@ describe("marking an alert done", () => {
       env.DB.prepare("SELECT books_refused FROM payments WHERE id = ?1").bind(id).first("books_refused");
     expect(await refused(payment.id)).toBeNull();
     expect(await refused(other.id)).toBe("Invoice is void.");
+  });
+
+  it("stops quoting Books' refusal of a refund once ops mark it done", async () => {
+    await aPerson({ id: PERSON, name: "Kabir Sethi" });
+    const payment = await aPayment({ person_id: PERSON });
+    const refund = await aRefund({ payment_id: payment.id ?? "", books_refused: "Account is inactive." });
+    await alertOnce({ key: `books_refund_refused:${refund.id ?? ""}`, message: "Books refused it." });
+
+    expect((await post(`/api/alerts/${await idOf("books_refund_refused")}/resolve`)).status).toBe(204);
+    expect(await env.DB.prepare("SELECT books_refused FROM refunds").first("books_refused")).toBeNull();
   });
 
   it("asks Manage to record an erasure as done in the CRM, as any erasure does", async () => {

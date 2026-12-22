@@ -1,7 +1,7 @@
 // What a visit was sold for, for its invoice in Books (src/domain/books/books-invoices.ts): the visit's own line, and
 // each add-on's, named, at the GST held with its price (docs/decisions/0431-add-ons.md).
 
-import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
+import { paidForVisit } from "../../config/statuses.ts";
 import { ADD_ON_GST } from "../../config/gst.ts";
 import { STANDARD_TIER, type VisitType } from "../../config/visit-types.ts";
 import { indiaDate } from "../../lib/india-time.ts";
@@ -86,7 +86,8 @@ export async function codeOff(
 }
 
 /**
- * What the client was sold the visit for: what they paid for it, less the add-ons booked with it (`withAddOns`), or,
+ * What the client was sold the visit for: what they paid for it, an advance taken off it included, less the add-ons
+ * booked with it (`withAddOns`), or,
  * for a visit no payment names, the price book's price on the day it happened, less the discount code entered on it.
  * An add-on's own link's payment is its own line's. And whether a referral credit paid for it, by the ledger, or the
  * hold that booked it asked for one and the client had none left.
@@ -100,8 +101,7 @@ export async function soldVisit(
   const row = await db
     .prepare(
       `SELECT
-         (SELECT SUM(p.amount) FROM payments p
-           WHERE p.appointment_id = ?1 AND ${visitOwnPayment("p")} AND ${statusIn("p.status", PAYMENT_HELD)}) AS paid,
+         ${paidForVisit("?1")} AS paid,
          ${creditSpentOn("?1")} AS with_credit,
          EXISTS (SELECT 1 FROM slot_holds WHERE appointment_id = ?1 AND use_credit = 1) AS on_credit`,
     )
