@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { areasPage, cityWords, guides } from "../../../site/src/content/guides.ts";
+import { termsIn } from "../../../site/src/lib/guide-terms.ts";
 import { publishProblems } from "../../../site/src/lib/publish-gate.ts";
 import { llmsText } from "../../../site/src/lib/llms.ts";
 import { pageDates } from "../../../site/src/lib/page-dates.ts";
@@ -22,6 +23,23 @@ describe("the guides", () => {
       expect(listed, guide.slug).toContain(`(https://maneman.in/guides/${guide.slug}): ${guide.description}`);
     }
     expect(dates.get("/areas/gurgaon")).toBe(cityWords.Gurgaon?.updated);
+  });
+
+  it("name the terms a section explains, and take no sentence for one", () => {
+    const named = (slug: string) =>
+      (guides.find((guide) => guide.slug === slug)?.sections ?? []).flatMap((section) =>
+        termsIn(section.paragraphs).flatMap((term) => term?.term ?? []),
+      );
+    const range = ["Essential", "Active", "Natural", "Celebrity"];
+    expect(named("hair-patch-for-men")).toEqual(["The front and temples", "The crown", "The whole top", ...range]);
+    expect(named("what-a-hair-patch-costs")).toEqual([
+      ...["Mono", "Lace", "Silk", "Thin skin"],
+      ...["Rinse after a swim", "Keep heat low", "Keep oil off the hairline", "Keep your service visits"],
+    ]);
+    // Its first section opens with a sentence that has a colon of its own.
+    const materials = named("hair-patch-materials");
+    expect(materials.slice(0, 4)).toEqual(["Lace", "Mono", "Skin", "Silk, multi-layer"]);
+    expect(materials).toContain("80%, light");
   });
 
   it("compare with a cell for every column", () => {
