@@ -184,6 +184,15 @@ describe("placing one from before", () => {
     expect(await runs()).toBe(0);
   });
 
+  it("tells a wait in days from one in hours, which has a time", async () => {
+    const [placed] = await place("few_hours", false);
+    expect(placed?.coming.map(({ wait, byDay }) => [wait, byDay])).toEqual([
+      ["few_hours", false],
+      ["two_days", true],
+      ["week", true],
+    ]);
+  });
+
   it("enters one run once, which sends from that wait on and nothing before it", async () => {
     expect(await place("two_days", true, later(NOW, 1))).toMatchObject([{ state: "placed" }]);
     expect(await place("few_hours", true, later(NOW, 2))).toMatchObject([{ state: "in_it" }]);

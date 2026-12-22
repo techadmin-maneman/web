@@ -47,8 +47,10 @@ interface Start {
 interface Coming {
   readonly wait: string;
   readonly at: string;
+  /** Whether it is a day, with no time of its own. */
+  readonly byDay: boolean;
   readonly messages: readonly string[];
-  /** Whether its messages are still to come, may go at the next pass, or are too late to go. */
+  /** Whether its messages are still to come, may go at the next pass, or are past their time, sent before it or not. */
   readonly when: "to_come" | "now" | "too_late";
 }
 
@@ -90,7 +92,8 @@ function comingFrom(pass: Pass, flow: FlowToRun, wait: string, moment: Date): Co
     const instant = moment.toISOString();
     const came = span.from !== null && instant < span.from ? "too_late" : "now";
     const messages = actionsAfter(steps, step).flatMap(({ template }) => template ?? []);
-    return [{ wait: step.id, at: at.toISOString(), messages, when: instant >= span.to ? "to_come" : came }];
+    const byDay = "by" in step.until && "days" in step.until.by;
+    return [{ wait: step.id, at: at.toISOString(), byDay, messages, when: instant >= span.to ? "to_come" : came }];
   });
 }
 
