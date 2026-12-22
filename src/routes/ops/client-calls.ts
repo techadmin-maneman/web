@@ -1,7 +1,9 @@
 // A call with a client, logged from their page (docs/decisions/0434-task-exits.md): what came of it and a note, kept as
-// a contact with them is, and the call tasks it dealt with, closed with it. One that did not reach them closes none.
+// a contact with them is, and the call tasks it dealt with, closed with it. One that did not reach them closes none. A
+// lead's is Log a contact (./leads.ts), which asks when to call again or that they are lost.
 
 import { z } from "@hono/zod-openapi";
+import { isLead } from "../../domain/clients/leads.ts";
 import { contactStatements } from "../../domain/leads/lead-contacts.ts";
 import { closedByCallStatements } from "../../domain/ops/task-closures.ts";
 import { written } from "../../http/audit.ts";
@@ -49,7 +51,7 @@ const callRoute = opsRoute({
     204: { description: "Logged, and its tasks closed" },
     400: errorResponse("invalid_request: fields names tasks where the call did not reach them"),
     403: errorResponse("access_required, or not_permitted: a task of a department the caller may not act in"),
-    404: errorResponse("not_found: no such client, or one elsewhere"),
+    404: errorResponse("not_found: no such client, a lead, or one elsewhere"),
   },
 });
 
@@ -57,7 +59,7 @@ export function registerOpsClientCalls(app: App): void {
   app.openapi(callRoute, async (c) => {
     const { id } = c.req.valid("param");
     const { outcome, note = null, tasks } = c.req.valid("json");
-    if ((await clientInReach(c, id)) === null) return refuse(c, "not_found");
+    if ((await clientInReach(c, id)) === null || (await isLead(c.env.DB, id))) return refuse(c, "not_found");
     const groups = [...new Set(tasks.map(({ group }) => group))];
     const allowed = await Promise.all(groups.map((group) => permits(c, taskNeed(group, "act"))));
     if (allowed.includes(false)) return refuse(c, "not_permitted");

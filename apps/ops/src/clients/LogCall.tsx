@@ -20,6 +20,8 @@ import type { Tasks } from "../api.ts";
 import { clients, tasks as taskCopy } from "../content.ts";
 import { leads } from "../content/leads.ts";
 import { taskNeed, useAccess } from "../lib/access.ts";
+import { useCity } from "../lib/city.ts";
+import { readTasks } from "../lib/waiting.ts";
 import { clientsApi, type ClientCall } from "./clients-api.ts";
 
 const copy = leads.log;
@@ -163,6 +165,7 @@ function CallDrawer(props: { clientId: string; name: string; onSaved: () => void
 export function LogCall({ clientId, name, onLogged }: { clientId: string; name: string; onLogged: () => void }) {
   const [open, setOpen] = useState(false);
   const [logged, setLogged] = useState(0);
+  const { city } = useCity();
   if (!useAccess().mayCall("POST /api/clients/{id}/calls")) return null;
   return (
     <>
@@ -185,6 +188,8 @@ export function LogCall({ clientId, name, onLogged }: { clientId: string; name: 
             setOpen(false);
             setLogged((times) => times + 1);
             onLogged();
+            // The menu counts what the call closed.
+            void readTasks(city);
           }}
           onClose={() => {
             setOpen(false);

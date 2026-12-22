@@ -1,6 +1,7 @@
 // A visit whose technician added an add-on on the day that may run into their next visit (docs/decisions/0431-add-ons.md):
 // the add-on is still added, and ops hear of it on Tasks, the task naming the next visit, its client and its time, so
-// they can tell that client. It goes once the visit under way closes, the add-on is taken off, or the next visit begins.
+// they can tell that client. It goes once the visit under way closes, the add-on is taken off, the next visit begins, or
+// a call with that client is logged as dealing with it.
 
 import { statusIn, VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { addDays, indiaDate, indiaInstant } from "../../lib/india-time.ts";

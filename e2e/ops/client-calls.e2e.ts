@@ -4,11 +4,12 @@
 import type { Page } from "@playwright/test";
 import { clients, tasks as taskCopy } from "../../apps/ops/src/content.ts";
 import { leads } from "../../apps/ops/src/content/leads.ts";
+import { shell } from "../../apps/ops/src/content/shell.ts";
 import { states } from "../../packages/ui/words.ts";
 import { axeViolations } from "../a11y.ts";
 import { expect, test } from "../support.ts";
-import { openClient, openTasks, READ_TIMELINE } from "./clients-fixtures.ts";
-import { CLIENT, empty, fails, json, keeping, LISTED_WHOLE, type Answers, type OpsReply } from "./fixtures.ts";
+import { openClient, openTasks, READ_RECORD, READ_TIMELINE } from "./clients-fixtures.ts";
+import { CLIENT, empty, fails, json, keeping, LISTED_WHOLE, RECORD, type Answers, type OpsReply } from "./fixtures.ts";
 import { allBut } from "./fixtures/whoami.ts";
 import { expectSending, heldBack } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
@@ -98,6 +99,9 @@ test("closes the tasks ticked with the call, and reads Open tasks and the Timeli
   const timeline = keeping({ lines: [] });
   const sent: unknown[] = [];
   const saved = board.to(boardOf(AT_RISK), timeline.to(LOGGED, empty()));
+  // The menu's Tasks, read out with how many wait.
+  const inMenu = (count: number) =>
+    page.getByRole("link", { name: new RegExp(`^${shell.waiting(shell.nav.tasks, count, false)}`, "u") });
   const drawer = await openDrawer(page, {
     "GET /api/tasks": board.read,
     [READ_TIMELINE]: timeline.read,
@@ -130,6 +134,7 @@ test("closes the tasks ticked with the call, and reads Open tasks and the Timeli
       tasks: [{ group: "recall_call", id: RECALL.tasks[0]?.id }],
     },
   ]);
+  await expect(inMenu(1)).toBeVisible();
   await expect(openTasks(page).getByRole("listitem")).toHaveCount(1);
   await expect(openTasks(page)).not.toContainText(taskCopy.groups.recall_call);
   await expect(page.getByText("Will come in on Saturday.")).toBeVisible();
@@ -216,6 +221,13 @@ test("offers the tasks again when they fail to load", async ({ page }) => {
   down = false;
   await again.click();
   await expect(drawer.getByRole("checkbox", { name: taskCopy.groups.recall_call })).toBeChecked();
+});
+
+test("shows no Log a call on a lead's page, whose contacts are logged on Follow-up", async ({ page }) => {
+  await openClient(page, `/clients/${CLIENT.id}`, { [READ_RECORD]: json({ ...RECORD, is_lead: true }) });
+  await expect(page.getByRole("heading", { name: CLIENT.name, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Follow-up/u })).toBeVisible();
+  await expect(openButton(page)).toHaveCount(0);
 });
 
 test("shows no Log a call to one who may not log it", async ({ page }) => {

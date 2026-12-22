@@ -132,7 +132,10 @@ export function ClientHead(props: {
           {clients.head.call}
         </ButtonLink>
       )}
-      {hasNumber(record.mobile) && <LogCall clientId={record.id} name={record.name} onLogged={props.onLogged} />}
+      {/* A lead's contacts are logged on Follow-up, which asks when to call again. */}
+      {hasNumber(record.mobile) && !record.is_lead && (
+        <LogCall clientId={record.id} name={record.name} onLogged={props.onLogged} />
+      )}
       <WhatsApp record={record} />
       {booking.mayBook && (
         <Button

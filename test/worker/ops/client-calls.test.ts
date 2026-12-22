@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
-import { aTechnician, aVisit } from "../fixtures/index.ts";
+import { aLead, aTechnician, aVisit } from "../fixtures/index.ts";
 import { AT, writeRow } from "../fixtures/rows.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, request } from "../helpers.ts";
 import { PERSON, REFERRED, person } from "./ops-tasks-fixtures.ts";
@@ -46,6 +46,10 @@ async function recalled(who: string, id: string, raisedAt: string): Promise<void
   await writeRow("recalls", { ...recall, raised_at: raisedAt }, {});
   await writeRow("recall_pieces", { recall_id: id, piece_id: id, due_before: "2027-01-28" }, {});
 }
+
+/** Makes them a client: a service of theirs done. */
+const serviced = (who: string) =>
+  aVisit({ person_id: who, window_start: YESTERDAY, status: "completed", type: "service" });
 
 async function notBegun(who: string): Promise<string> {
   await aTechnician({ id: "t-late" });
@@ -94,6 +98,7 @@ it("keeps a call that reached them, and closes the tasks it dealt with and no ot
 });
 
 it("raises a recall call again for a recall after the call, which another call closes", async () => {
+  await serviced(PERSON);
   await recalled(PERSON, "1", YESTERDAY);
   const tasks = [{ group: "recall_call", id: PERSON }];
   await call({ outcome: "spoke", tasks });
@@ -114,7 +119,35 @@ it("leaves every task open on no answer or a wrong number, and refuses one ticke
   expect(await open()).toEqual(before);
 });
 
+it("is no lead's, whose contacts are logged with when to call again: the call they are owed stays", async () => {
+  const LEAD = "33000000-0000-4000-8000-000000000001";
+  await person(LEAD, "Kabir Sethi", "+919810000003");
+  await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(LEAD).run();
+  await aLead(LEAD, { source: "form", created_at: YESTERDAY });
+  const owed = await open(LEAD);
+  expect(owed).toEqual([expect.stringMatching(/^lead_to_contact:/u)]);
+  for (const outcome of ["no_answer", "wrong", "spoke"]) {
+    expect((await call({ outcome }, ops, LEAD)).status, outcome).toBe(404);
+  }
+  expect(await open(LEAD)).toEqual(owed);
+  expect((await env.DB.prepare("SELECT 1 FROM lead_contacts").all()).results).toEqual([]);
+});
+
+it("leaves the call for an ending patch until one reaches a client whose own patch we service", async () => {
+  await aVisit({ person_id: PERSON, window_start: YESTERDAY, status: "completed", type: "service", tier: "own_patch" });
+  const patch = { kind: "french_lace", ends_month: "2026-09", recorded_from: "console", recorded_at: YESTERDAY };
+  await writeRow("current_patches", { id: "cp-1", person_id: PERSON, ...patch }, {});
+  expect(await open()).toContain("patch_ending:cp-1");
+  for (const outcome of ["no_answer", "wrong"]) {
+    expect((await call({ outcome })).status, outcome).toBe(204);
+    expect(await open(), outcome).toContain("patch_ending:cp-1");
+  }
+  expect((await call({ outcome: "spoke" })).status).toBe(204);
+  expect(await open()).not.toContain("patch_ending:cp-1");
+});
+
 it("closes only a kind of task the caller may act on, and logs nothing where one is not", async () => {
+  await serviced(PERSON);
   const late = await notBegun(PERSON);
   await listStaff("care@maneman.test", ["clients_care:act:national"]);
   await enforce();

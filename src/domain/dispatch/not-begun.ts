@@ -1,7 +1,7 @@
 // A visit its technician has not begun once its arrival window is over (docs/decisions/0277-alerts-that-come-sooner.md):
 // today's, with a technician, and no check-in of theirs that passed. The client is waiting at home, so ops hear of it
 // at once, on Tasks and in the alert space, and call the technician and the client. A check-in, a close or a cancel
-// puts it right; once the day is over, a visit still open is Tasks' "Visit left open" instead (./unassigned.ts).
+// puts it right, and a call with the client logged as dealing with it ends the task and its alert both; once the day is over, a visit still open is Tasks' "Visit left open" instead (./unassigned.ts).
 
 import { statusIn, VISIT_LIVE, VISIT_NOT_BEGUN } from "../../config/statuses.ts";
 import { ALERT_WORDS } from "../../config/alert-words.ts";

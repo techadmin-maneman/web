@@ -130,7 +130,7 @@ no-show or a dispute still to decide, a payment to refund and an open visit. Tho
 Every group but heard_from_missing leaves as 'lapsed' past the lapse days. The look's own exits ('other', 'erased',
 'lapsed', and none for a hidden service call) are proved in `ops/task-exits.test.ts`.
 
-**A call logged on a client's page closes the call tasks it dealt with** (22 December 2026, the owner's ruling): those ticked of recall call, at-risk client, fit not signed, low rating, message not delivered, visit not begun and late for the next visit, only where the call reached them and the caller may act on each (`CALL_TASK_GROUPS`, `src/routes/ops/client-calls.ts`). They leave as "call_logged". A closing holds only for what the task was about: a recall raised after it, or a visit moved and again not begun, is a task again.
+**A call logged on a client's page closes the call tasks it dealt with** (22 December 2026, the owner's ruling): those ticked of recall call, at-risk client, fit not signed, low rating, message not delivered, visit not begun and late for the next visit, only where the call reached them and the caller may act on each (`CALL_TASK_GROUPS`, `src/routes/ops/client-calls.ts`). They leave as "call_logged", and an alert that tells of the same thing, as a visit not begun's does, is put right with them. A lead has no Log a call: their contacts are logged on Follow-up, which asks when to call again. For a client, a patch that is ending also stays a task until a call reaches them. A closing holds only for what the task was about: a recall raised after it, or a visit moved and again not begun, is a task again.
 
 ## Consequences
 
