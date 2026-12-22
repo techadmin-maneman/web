@@ -89,6 +89,26 @@ test("a guide answers in short, compares side by side, and opens one question at
   await expect(page.getByText(first.a)).toBeHidden();
 });
 
+test("a guide's open question leaves the home page's space beneath its answer", async ({ page }) => {
+  const guide = guides.find((each) => each.questions !== undefined);
+  if (guide === undefined) throw new Error("no guide asks a question");
+  const spaceBeneath = () =>
+    page
+      .locator("main details[open] .answer")
+      .first()
+      .evaluate((answer) => {
+        const words = document.createRange();
+        words.selectNodeContents(answer);
+        const row = answer.closest("details")?.getBoundingClientRect().bottom ?? NaN;
+        return Math.round(row - words.getBoundingClientRect().bottom);
+      });
+  await page.goto("/");
+  const home = await spaceBeneath();
+  expect(home).toBeGreaterThan(8);
+  await page.goto(`/guides/${guide.slug}`);
+  expect(await spaceBeneath()).toBe(home);
+});
+
 // A term with a figure in it, or of four words, was left plain beside its neighbours.
 test("sets each term a guide explains in bold, and no sentence", async ({ page }) => {
   const guide = guides.find((each) => each.slug === "hair-patch-materials");
