@@ -25,7 +25,7 @@ export interface FittedOrder {
   readonly books_customer_id: string | null;
 }
 
-/** The custom orders paid for and fitted on the visit; none for a free one, or one refunded. */
+/** The custom orders paid for and fitted on the visit; none free, refunded, or on another fit's sent invoice. */
 export async function ordersFittedOn(
   db: D1Database,
   visit: { readonly id: string; readonly person_id: string },
@@ -38,6 +38,7 @@ export async function ordersFittedOn(
        FROM custom_orders k JOIN payments p ON p.razorpay_payment_id = k.razorpay_payment_id
        WHERE k.person_id = ?1 AND p.person_id = ?1 AND k.amount > 0 AND k.refunded_at IS NULL
          AND ${statusIn("p.status", PAYMENT_HELD)} AND ${fittedOn("k.id", "?2")}
+         AND (k.invoiced_fit_id IS NULL OR k.invoiced_fit_id = ?2)
        ORDER BY k.number`,
     )
     .bind(visit.person_id, visit.id)

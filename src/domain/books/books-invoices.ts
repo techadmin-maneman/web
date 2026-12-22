@@ -329,7 +329,7 @@ async function sendIfSold(pass: Pass, visit: Visit, invoice: BooksInvoice): Prom
   const hold = invoiceHold(invoice.total, sold);
   if (hold !== null) {
     pass.log.warn("invoice_held", { appointment_id: visit.id, hold });
-    await tellHeld({ pass, visit, invoice, hold, sold });
+    await tellHeld({ pass, visit, invoice, hold, sold, orders });
     return false;
   }
   try {
@@ -375,12 +375,14 @@ async function tellHeld({
   invoice,
   hold,
   sold,
+  orders,
 }: {
   pass: Pass;
   visit: Visit;
   invoice: BooksInvoice;
   hold: InvoiceHold;
   sold: SoldVisit;
+  orders: readonly FittedOrder[];
 }): Promise<void> {
   await pass.deps.alertOnce({
     key: `invoice_draft:${visit.id}`,
@@ -390,6 +392,7 @@ async function tellHeld({
       held: hold,
       total: invoice.total,
       soldFor: sold.soldFor ?? 0,
+      orders: orders.map((order) => order.number),
     }),
     link: linkTo(visit),
   });

@@ -20,6 +20,10 @@ type MarketingUnread = { readonly error: string } & (
   { readonly figures: "visits" } | { readonly figures: "places" | "ads"; readonly platform: string }
 );
 
+/** " with custom orders CU-0042 and CU-0043"; nothing for none. */
+const withOrders = (orders: readonly string[]): string =>
+  orders.length === 0 ? "" : ` with custom order${orders.length === 1 ? "" : "s"} ${orders.join(" and ")}`;
+
 export const MONEY_ALERT_WORDS = {
   // Refunds and payments.
   refund_left: (a: RefundLeft) =>
@@ -107,7 +111,7 @@ export const MONEY_ALERT_WORDS = {
     readonly invoice: string;
     readonly books: string;
   }) =>
-    `Invoice custom order ${a.order} in Books by hand, and set payment ${a.payment} against it: its fit's invoice ` +
+    `Invoice custom order ${a.order} in Books by hand, and set its payment ${a.payment} against it: its fit's invoice ` +
     `${a.invoice} was sent without it. Books payment ${a.books}.`,
   /** A payment refunded in part, none of it kept as a charge, which the sync sets against no invoice. */
   books_by_hand: (a: { readonly payment: string; readonly left: number; readonly books: string }) =>
@@ -176,9 +180,11 @@ export const MONEY_ALERT_WORDS = {
     readonly held: DraftHeld;
     readonly total: number;
     readonly soldFor: number;
+    /** The custom orders fitted at the visit, "CU-0042", each a line of its own on the invoice. */
+    readonly orders: readonly string[];
   }) =>
     ({
-      price_differs: `Correct invoice ${a.invoice} in Books to ${rupees(a.soldFor)}, what the visit was sold for: it totals ${rupees(a.total)}, so it is held as a draft until it matches.`,
+      price_differs: `Correct invoice ${a.invoice} in Books to ${rupees(a.soldFor)}, what the visit was sold for${withOrders(a.orders)}: it totals ${rupees(a.total)}, so it is held as a draft until it matches.`,
       price_unknown: `Check invoice ${a.invoice}'s ${rupees(a.total)} in Books and send it there: nothing here says what the visit was sold for.`,
       credit_missing: `Charge, send or delete draft invoice ${a.invoice} in Books: the visit was booked on a referral credit the client no longer had, so nothing paid for it.`,
     })[a.held] + ` Visit ${a.visit}.`,

@@ -3,6 +3,7 @@
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { ALERT_WORDS } from "../../../src/config/alert-words.ts";
 import type { GstRegistration } from "../../../src/config/gst.ts";
 import { ordersLeftOff } from "../../../src/domain/books/books-custom-orders.ts";
 import { raiseBooksInvoices } from "../../../src/domain/books/books-invoices.ts";
@@ -203,12 +204,25 @@ describe("a custom order on its fit's invoice", () => {
     expect(await invoicedFit()).toBeNull();
   });
 
+  it("has no line on a second fit's invoice once its own fit's carries it", async () => {
+    await aVisit({ id: "first-fit", person_id: PERSON, type: "first_fit", tier: "standard", status: "cancelled" });
+    await env.DB.prepare("UPDATE custom_orders SET invoiced_fit_id = 'first-fit'").run();
+    const books = createStubBooks();
+    expect(await invoicePass(books)).toEqual({ raised: 1, issued: 1 });
+    expect(books.made.invoices[0]).not.toHaveProperty("addOns");
+    expect(await invoicedFit()).toBe("first-fit");
+  });
+
   it("holds a draft without its line, and tells ops what the visit was sold for with it", async () => {
     const stub = createStubBooks();
     const books = { ...stub, createInvoice: stub.createInvoice.bind(stub) };
     books.createInvoice = ({ addOns: _, ...invoice }) => stub.createInvoice(invoice);
     expect(await invoicePass(books)).toEqual({ raised: 1, issued: 0 });
-    expect(told[0]).toContain("Rs. 65,000");
+    expect(told[0]).toContain("Rs. 65,000, what the visit was sold for with custom order CU-0042");
+    const two = { invoice: "INV-1", visit: VISIT, total: 1, soldFor: 2, orders: ["CU-0042", "CU-0043"] };
+    expect(ALERT_WORDS.invoice_draft({ ...two, held: "price_differs" })).toContain(
+      "sold for with custom orders CU-0042 and CU-0043: it totals",
+    );
     expect(await invoicedFit()).toBeNull();
   });
 
@@ -313,7 +327,9 @@ describe("a custom order on its fit's invoice", () => {
     await syncPass(books);
     expect(books.made.applied).toEqual([]);
     expect(told).toHaveLength(1);
-    expect(told[0]).toMatch(/^Invoice custom order CU-0042 in Books by hand, and set payment order-paid against it/);
+    expect(told[0]).toMatch(
+      /^Invoice custom order CU-0042 in Books by hand, and set its payment order-paid against it/,
+    );
     // The Ledger reads it as recorded and not applied, not as synced.
     const left = await env.DB.prepare("SELECT books_unapplied_at AS at FROM payments WHERE id = 'order-paid'").first();
     expect(left).toEqual({ at: AFTER.toISOString() });
