@@ -364,13 +364,18 @@ test("finds the piece a label names, where it is and its history", async ({ page
       { at: "2026-09-21T06:30:00.000Z", state: "held", place_id: IMRAN, by: "ops@maneman.in" },
     ],
   } satisfies OpsReply<"/api/stock/units/{code}">;
-  await open(page, { "GET /api/stock": json(withPieces), "GET /api/stock/units/{code}": json(found) });
+  await open(page, {
+    "GET /api/stock": json(withPieces),
+    "GET /api/stock/units": json(NO_UNITS),
+    "GET /api/stock/units/{code}": json(found),
+  });
   await showView(page, stock.views.names.labels);
   const labels = page.getByRole("region", { name: stockLabels.title });
   const find = labels.getByLabel(stockLabels.find);
   await find.fill("MM-ESS-0000001-B");
   await find.press("Enter");
-  const status = labels.getByRole("status");
+  // The panel's own rows may still be loading, which is a status too.
+  const status = labels.getByRole("status").filter({ hasText: found.code });
   await expect(status).toContainText(`MM-ESS-0000001-B · ${HAIR.name} · HS-1 · Expires 31 Mar 2028`);
   await expect(status).toContainText(stockLabels.where("Held", "Imran Qureshi"));
   await expect(labels.getByRole("list", { name: stockLabels.history }).getByRole("listitem")).toHaveCount(2);
@@ -399,7 +404,11 @@ for (const [status, states, said] of TOOLS_FOUND) {
       place_id: null,
       history: states.map((state) => ({ at: "2026-09-14T06:30:00.000Z", state, place_id: IMRAN, by: IMRAN })),
     } satisfies OpsReply<"/api/stock/units/{code}">;
-    await open(page, { "GET /api/stock": json(withTool), "GET /api/stock/units/{code}": json(found) });
+    await open(page, {
+      "GET /api/stock": json(withTool),
+      "GET /api/stock/units": json(NO_UNITS),
+      "GET /api/stock/units/{code}": json(found),
+    });
     await showView(page, stock.views.names.labels);
     const labels = page.getByRole("region", { name: stockLabels.title });
     await labels.getByLabel(stockLabels.find).fill("T-0001");
