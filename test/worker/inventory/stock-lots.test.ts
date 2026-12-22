@@ -88,7 +88,7 @@ describe("what leaves a place", () => {
     const late = await env.DB.prepare("SELECT id FROM stock_lots WHERE lot_code = 'LATE'").first<string>("id");
     const move = { consumable_code: "solvent", from: "central", to: IMRAN, wait_for_scan };
     const more = await job.opsPost("/api/stock/transfers", { ...move, quantity: 101, lot_id: late });
-    expect(await errorOf(more)).toMatchObject({ fields: ["quantity.held"] });
+    expect(await errorOf(more)).toMatchObject({ fields: ["quantity.lot"] });
     const none = await job.opsPost("/api/stock/transfers", { ...move, quantity: 30, lot_id: "no-such-lot" });
     expect(await errorOf(none)).toMatchObject({ fields: ["lot_id"] });
     expect((await job.opsPost("/api/stock/transfers", { ...move, quantity: 30, lot_id: late })).status).toBe(200);
@@ -129,7 +129,7 @@ describe("what leaves a place", () => {
     expect(total).toBe(170);
   });
 
-  it("writes off the lot named, as one that expired, and refuses a lot the place holds none of", async () => {
+  it("writes off the lot named, as one that expired, and refuses more than is left of it, or a lot the place holds none of", async () => {
     const book = await (
       await request(job.ops, "/api/stock")
     ).json<{
@@ -144,6 +144,9 @@ describe("what leaves a place", () => {
       { lot_code: "SOON", expires_on: "2026-10-31", quantity: 100 },
       { lot_code: "LATE", expires_on: "2027-06-30", quantity: 60 },
     ]);
+
+    const more = await job.opsPost("/api/stock/write-offs", { ...lost, quantity: 61, lot_id: late?.id });
+    expect((await errorOf(more)).fields).toEqual(["quantity.lot"]);
 
     const refused = await job.opsPost("/api/stock/write-offs", { ...lost, place_id: IMRAN, lot_id: late?.id });
     expect((await errorOf(refused)).fields).toEqual(["lot_id"]);

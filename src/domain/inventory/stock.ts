@@ -449,8 +449,8 @@ export async function writeOff(
   const taken = await takenFrom(db, { ...input, lotId: input.lotId ?? null, named: input.units ?? null });
   if (taken === null) return refusal("invalid_request", ["units"]);
   const takes = taken.takes;
-  if (input.lotId !== undefined && input.lotId !== null && takes.length === 0)
-    return refusal("invalid_request", ["lot_id"]);
+  const short = lotShort(input, takes);
+  if (short !== null) return refusal("invalid_request", [short]);
   const movement = {
     code: input.code,
     place: input.place,

@@ -108,10 +108,10 @@ export interface UnitRow {
 export function lotShort(
   moving: { readonly quantity: number; readonly lotId?: string | null },
   takes: readonly LotTake[],
-): "lot_id" | "quantity.held" | null {
+): "lot_id" | "quantity.lot" | null {
   if ((moving.lotId ?? null) === null) return null;
   if (takes.length === 0) return "lot_id";
-  return takes.reduce((sum, take) => sum + take.quantity, 0) < moving.quantity ? "quantity.held" : null;
+  return takes.reduce((sum, take) => sum + take.quantity, 0) < moving.quantity ? "quantity.lot" : null;
 }
 
 /** A lot's pieces, or those of no lot: the ones never labelled, then its units. */
