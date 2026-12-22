@@ -36,7 +36,12 @@ export function MoneyFigures() {
   return (
     <StatTiles className={styles.figures}>
       {/* Each with a line beneath, if an empty one, so the figures stand level with the UPI's. */}
-      <StatTile label={words.collected(true)} value={rupees(loaded.value.collected)} note="" />
+      <StatTile
+        label={words.collected(true)}
+        value={rupees(loaded.value.collected)}
+        note=""
+        className={styles.amount}
+      />
       {owed !== null && (
         <StatTile
           label={tasks.groups.payment_owed}
@@ -56,7 +61,12 @@ export function MoneyFigures() {
           to={kindPath("upi_due")}
         />
       )}
-      <StatTile label={words.processing} value={rupees(loaded.value.refunds_processing)} note="" />
+      <StatTile
+        label={words.processing}
+        value={rupees(loaded.value.refunds_processing)}
+        note=""
+        className={styles.amount}
+      />
     </StatTiles>
   );
 }
