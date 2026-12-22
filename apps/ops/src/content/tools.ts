@@ -33,9 +33,13 @@ export const tools = {
   },
   /** Where a kind of tool's pieces are, at more than one. */
   places: (count: number) => keptWhole(`${quantity(count)} places`),
-  /** How a kind of tool's pieces stand: "2 in use · 1 spare". */
+  /** How a kind of tool's pieces stand, each count whole on its line: "2 in use · 1 spare". */
   standing: (counts: readonly { readonly status: keyof typeof statuses; readonly count: number }[]) =>
-    keptWhole(dotted(...counts.map(({ status, count }) => `${quantity(count)} ${statuses[status].toLowerCase()}`))),
+    dotted(
+      ...counts.map(({ status, count }) =>
+        `${quantity(count)} ${statuses[status].toLowerCase()}`.replaceAll(" ", "\u00a0"),
+      ),
+    ),
   /** A phone row's line beneath a kind's name: "3 pieces · 2 in use · 1 spare · Rs. 18,000". */
   meta: (count: number, standing: string, cost: string | null) =>
     keptWhole(dotted(`${quantity(count)} ${count === 1 ? "piece" : "pieces"}`, standing, cost)),

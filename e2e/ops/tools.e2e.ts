@@ -48,6 +48,31 @@ test("keeps a tool's long name inside the page on a narrow screen", async ({ pag
   expect(await main.evaluate((each) => each.scrollWidth - each.clientWidth), "scrolls sideways").toBe(0);
 });
 
+test("ends every cost on one line down the table, one in lakhs too, on a small laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const tools = TOOLS.tools.map((tool) => ({ ...tool, cost: 3_00_000_00 }));
+  await open(page, { "GET /api/tools": json({ ...TOOLS, tools }) });
+  await opened(page, "Cordless clipper");
+  const table = page.getByRole("table").first();
+  await expect(table.locator("tfoot")).toContainText("Rs. 18,00,000");
+  const ends = await table.locator("tr > :last-child").evaluateAll((cells) =>
+    cells.map((cell) => {
+      const words = document.createRange();
+      words.selectNodeContents(cell);
+      return Math.round(words.getBoundingClientRect().right);
+    }),
+  );
+  expect(new Set(ends).size, `where each ends: ${ends.join(", ")}`).toBe(1);
+});
+
+test("breaks a long name in its own column, not over how the tool stands", async ({ page }) => {
+  const place = { id: "t-9", kind: "kit", name: "Venkatanarasimharajuvaripeta Rao" };
+  await open(page, { "GET /api/tools": json({ ...TOOLS, tools: TOOLS.tools.map((tool) => ({ ...tool, place })) }) });
+  await opened(page, "Cordless clipper");
+  await expect(row(page, "T-0001")).toContainText(place.name);
+  await expectTableFits(page, page.getByRole("table").first(), { to: 700 });
+});
+
 test("sets those lost or retired under their panel's title, and a kind's pieces in from it, on a phone", async ({
   page,
 }) => {

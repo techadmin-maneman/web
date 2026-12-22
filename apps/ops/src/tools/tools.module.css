@@ -23,6 +23,26 @@
   width: 13%;
 }
 
+/* A place named by one long word breaks it, rather than running over how the tool stands. */
+.place {
+  overflow-wrap: break-word;
+}
+
+/* Once the day it was bought has gone beneath its label, its room is the cost's, for one in lakhs. */
+@container table (width < 54rem) {
+  .where {
+    width: 18%;
+  }
+
+  .standing {
+    width: 30%;
+  }
+
+  .cost {
+    width: 19%;
+  }
+}
+
 /* A tool's record (./ToolDrawer.tsx): beneath its values, what happened to it. */
 
 .history {

@@ -161,7 +161,7 @@ function PieceRow({ tool, costs, onOpen }: { readonly tool: Tool } & Pick<Drawn,
       cells={
         <>
           <td />
-          <td>{whereOf(tool)}</td>
+          <td className={styles.place}>{whereOf(tool)}</td>
           <td>
             <ToolStatus status={tool.status} />
           </td>
@@ -190,7 +190,7 @@ function DeskTable({ id, view, costs, opened, onOpen }: Drawn & { readonly id: s
             cells={
               <>
                 <td className={FIGURE}>{quantity(kind.pieces.length)}</td>
-                <td>{placesOf(kind)}</td>
+                <td className={styles.place}>{placesOf(kind)}</td>
                 <td>{standing(kind)}</td>
                 <td className={givesWay(BOUGHT)} />
                 {costs && <td className={FIGURE}>{costOf(kind.pieces)}</td>}

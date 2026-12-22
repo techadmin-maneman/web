@@ -106,6 +106,10 @@ describe("Tools' table", () => {
     expect(named()).toEqual(["Scissors", "Clipper"]);
   });
 
+  it("breaks the line of how they stand between counts, never inside one", () => {
+    expect(copy.standing([{ status: "on_its_way", count: 1 }])).toBe("1\u00a0on\u00a0its\u00a0way");
+  });
+
   it("shows no cost to someone who sees none", () => {
     draw(TOOLS.map((each) => ({ ...each, cost: null })));
     expect(page.textContent).not.toContain("Rs.");
