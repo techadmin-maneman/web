@@ -221,6 +221,20 @@ describe("payments and refunds", () => {
         await pass(createStubBooks(), null, later(RECHECK_AFTER_MS * 2));
         expect(told).toEqual([expect.stringContaining("Rs. 30,000 of it was refunded.")]);
       });
+
+      it("gives none for one that came back as the job ran, which its payment's own task named", async () => {
+        await payment();
+        await env.DB.prepare("UPDATE payments SET person_id = NULL, refunded_amount = 3000000").run();
+        await refund("processed");
+        await env.DB.prepare("UPDATE refunds SET processed_at = ?1").bind(later(1000).toISOString()).run();
+        await pass(createStubBooks(), null);
+        await env.DB.batch([
+          env.DB.prepare(SETTLE).bind(NOW.toISOString()),
+          env.DB.prepare("UPDATE alerts SET resolved_at = ?1").bind(NOW.toISOString()),
+        ]);
+        await pass(createStubBooks(), null, later(RECHECK_AFTER_MS * 2));
+        expect(told).toEqual([expect.stringContaining("Rs. 30,000 of it was refunded.")]);
+      });
     });
 
     it("records none until Razorpay has processed it, or while no refund account is set", async () => {

@@ -115,7 +115,8 @@ interface PaymentWithNoClient {
   reference: string | null;
   razorpay_payment_id: string;
   amount: number;
-  refunded_amount: number;
+  /** Its refunds that are back, as a JSON list. */
+  refunds: string;
   erased: number;
 }
 
@@ -126,7 +127,9 @@ interface PaymentWithNoClient {
 export async function tellPaymentsWithNoClient(pass: Pass): Promise<void> {
   const { results } = await pass.db
     .prepare(
-      `SELECT p.id, p.reference, p.razorpay_payment_id, p.amount, p.refunded_amount, pe.id IS NOT NULL AS erased
+      `SELECT p.id, p.reference, p.razorpay_payment_id, p.amount, pe.id IS NOT NULL AS erased,
+         (SELECT json_group_array(json_object('id', r.id, 'amount', r.amount)) FROM refunds r
+           WHERE r.payment_id = p.id AND r.status = 'processed') AS refunds
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
        WHERE p.books_payment_id IS NULL AND p.captured_at IS NOT NULL AND p.books_settled_at IS NULL
          AND (pe.id IS NULL OR pe.erased_at IS NOT NULL)
@@ -137,24 +140,22 @@ export async function tellPaymentsWithNoClient(pass: Pass): Promise<void> {
     .bind(PER_PASS)
     .all<PaymentWithNoClient>();
   for (const payment of results) {
+    const refunds = JSON.parse(payment.refunds) as { id: string; amount: number }[];
     await pass.deps.alertOnce({
       key: noClientKey(payment.id),
       message: ALERT_WORDS.books_no_client({
         payment: payment.id,
         reference: payment.reference ?? payment.razorpay_payment_id,
         amount: payment.amount,
-        refunded: payment.refunded_amount,
+        refunded: refunds.reduce((sum, refund) => sum + refund.amount, 0),
         erased: payment.erased === 1,
       }),
       link: "/ledger",
     });
-    // Those processed by now are in the words just told, and need no task of their own.
+    // Those the words just told count need no task of their own; one that comes back meanwhile does.
     await pass.db
-      .prepare(
-        `UPDATE refunds SET books_settled_at = ?2
-         WHERE payment_id = ?1 AND status = 'processed' AND COALESCE(processed_at, created_at) <= ?2`,
-      )
-      .bind(payment.id, pass.at)
+      .prepare("UPDATE refunds SET books_settled_at = ?2 WHERE id IN (SELECT value FROM json_each(?1))")
+      .bind(JSON.stringify(refunds.map(({ id }) => id)), pass.at)
       .run();
   }
 }
