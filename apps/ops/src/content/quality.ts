@@ -45,11 +45,14 @@ export const quality = {
       held.places === 0 ? "None held" : keptWhole(`${held.amount} held in ${amountOf(held.places, "place")}`),
       clients === 0
         ? "No client wears it"
-        : keptWhole(`${amountOf(clients, "client")} ${clients === 1 ? "wears" : "wear"} it`),
+        : keptWhole(`${amountOf(clients, "client")} ${clients === 1 ? "wears" : "wear"}\u00a0it`),
     ),
+  /** "In your cities · 9 pieces held in 3 places · 4 clients wear it", to someone shown their own cities alone. */
+  inYourCities: (reach: string) => dotted("In your cities", reach),
   held: "Where it is",
   heldColumns: ["Place", "Quantity"] as const,
   noneHeld: "None held anywhere.",
+  noneHeldHere: "None held in your cities.",
   worn: "Who wears it",
   wornColumns: ["Client", "Hair patch", "Due"] as const,
   /** "Due 23 Dec", on a phone's row. */
@@ -58,6 +61,7 @@ export const quality = {
   bookFree: "Book, free",
   bookFreeLabel: (person: string) => keptWhole(`Book ${person}’s replacement, free`),
   noneWorn: "No client wears it.",
+  noneWornHere: "No client in your cities wears it.",
   close: "Close recall",
   closedSaid: "Closed. The lot stays blocked.",
   failures: "Failure rates",

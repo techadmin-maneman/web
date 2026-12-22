@@ -5,11 +5,13 @@
 // wears it are read from the ledger and the pieces.
 
 import { auditStatement } from "../platform/audit.ts";
-import type { Place } from "./stock-places.ts";
+import { isPlaceWithin, type Place, placesWithin } from "./stock-places.ts";
 import type { Written } from "./stock.ts";
 import { queueMessage } from "../messages/queued-messages.ts";
+import { reachBinding, withinReach } from "../clients/places.ts";
 import { read, readAll } from "../../lib/read-all.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
+import type { PlacesReached } from "../../policy/access.ts";
 
 export interface Recall {
   readonly id: string;
@@ -100,10 +102,14 @@ export async function recallableLots(db: D1Database): Promise<RecallableLot[]> {
   return results.map((row) => ({ id: row.id, lotCode: row.lot_code, code: row.code, name: row.name }));
 }
 
-/** A recall with where its lot's stock is and who wears its pieces; null where there is none. */
-export async function recallDetail(db: D1Database, id: string): Promise<RecallDetail | null> {
+/**
+ * A recall with where its lot's stock is and who wears its pieces, of the places and the clients within reach; null
+ * where there is none.
+ */
+export async function recallDetail(db: D1Database, id: string, reached: PlacesReached): Promise<RecallDetail | null> {
   const row = await db.prepare(`${RECALL} WHERE r.id = ?1`).bind(id).first<RecallRow>();
   if (row === null) return null;
+  const within = await placesWithin(db, reached);
   const { held, worn } = await readAll(db, {
     held: read<{ place: string; name: string | null; quantity: number }>(
       db
@@ -120,19 +126,21 @@ export async function recallDetail(db: D1Database, id: string): Promise<RecallDe
           `SELECT p.id, p.piece_code AS code, p.person_id, pe.name AS person, p.replacement_due_at AS due_on
          FROM stock_units u JOIN pieces p ON p.piece_code = u.code JOIN people pe ON pe.id = p.person_id
          WHERE u.lot_id = ?1 AND u.state = 'fitted' AND p.deleted_at IS NULL AND p.failed_at IS NULL
-           AND p.replaced_at IS NULL AND pe.erased_at IS NULL
+           AND p.replaced_at IS NULL AND pe.erased_at IS NULL AND ${withinReach("client", "pe", "?2")}
          ORDER BY pe.name COLLATE NOCASE`,
         )
-        .bind(row.lot_id),
+        .bind(row.lot_id, reachBinding(reached)),
     ),
   });
   return {
     ...recallOf(row),
-    held: held.map((each) => ({
-      placeId: each.place,
-      place: each.name ?? each.place,
-      quantity: each.quantity,
-    })),
+    held: held
+      .filter((each) => isPlaceWithin(within, each.place))
+      .map((each) => ({
+        placeId: each.place,
+        place: each.name ?? each.place,
+        quantity: each.quantity,
+      })),
     worn: worn.map((each) => ({
       pieceId: each.id,
       pieceCode: each.code,

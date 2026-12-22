@@ -8442,7 +8442,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description A recall, where its lot's stock is and who wears its pieces */
+                /** @description A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -8532,7 +8532,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description A recall, where its lot's stock is and who wears its pieces */
+                /** @description A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -8626,7 +8626,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description A recall, where its lot's stock is and who wears its pieces */
+                /** @description A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -39305,6 +39305,7 @@ export interface components {
                 raised_at: string;
                 closed_at: string | null;
             }[];
+            /** @description None for a caller whose role is not in every place: they may raise none. */
             lots: {
                 id: string;
                 lot_code: string;

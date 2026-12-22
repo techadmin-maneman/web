@@ -176,20 +176,18 @@ function Figures({ risk, rates, recalls }: Reads) {
           };
         }}
       />
-      {recalls.may && (
-        <Figure
-          label={words.recalls}
-          loaded={recalls.loaded}
-          figure={({ recalls: all }) => {
-            const open = all.filter(isOpen).length;
-            return {
-              value: open,
-              tone: open > 0 ? "warning" : "plain",
-              note: all.length === 0 ? "" : words.raised(all.length),
-            };
-          }}
-        />
-      )}
+      <Figure
+        label={words.recalls}
+        loaded={recalls.loaded}
+        figure={({ recalls: all }) => {
+          const open = all.filter(isOpen).length;
+          return {
+            value: open,
+            tone: open > 0 ? "warning" : "plain",
+            note: all.length === 0 ? "" : words.raised(all.length),
+          };
+        }}
+      />
     </StatTiles>
   );
 }
@@ -206,9 +204,7 @@ function Views(props: { readonly reads: Reads; readonly view: View; readonly onV
         options={[
           ...(risk.may ? [["risk", names.risk, valueOfLoad(risk.loaded)?.lots.length ?? 0] as const] : []),
           ["failures", names.failures],
-          ...(recalls.may
-            ? [["recalls", copy.recalls, valueOfLoad(recalls.loaded)?.recalls.filter(isOpen).length ?? 0] as const]
-            : []),
+          ["recalls", copy.recalls, valueOfLoad(recalls.loaded)?.recalls.filter(isOpen).length ?? 0],
         ]}
         value={props.view}
         onChange={props.onView}
@@ -311,10 +307,9 @@ function QualityLoaded({ reads, onQuality }: { readonly reads: Reads; readonly o
 export function QualityScreen() {
   const { mayCall } = useAccess();
   const mayRisk = mayCall("GET /api/stock/expiry-risk");
-  const mayRecalls = mayCall("GET /api/recalls");
   const [risk, retryRisk] = useLoad<Risk>(mayRisk ? qualityApi.expiryRisk : unread);
   const [rates, retryRates] = useLoad(qualityApi.failures);
-  const [recalls, retryRecalls, setQuality] = useLoad<Quality>(mayRecalls ? qualityApi.recalls : unread);
+  const [recalls, retryRecalls, setQuality] = useLoad<Quality>(qualityApi.recalls);
   const all = [risk, rates, recalls];
   // Drawn once all three have answered, so no figure or count moves what stands beneath it; kept from then on.
   const [drawn, setDrawn] = useState(false);
@@ -339,7 +334,7 @@ export function QualityScreen() {
       reads={{
         risk: { may: mayRisk, loaded: risk, retry: retryRisk },
         rates: { may: true, loaded: rates, retry: retryRates },
-        recalls: { may: mayRecalls, loaded: recalls, retry: retryRecalls },
+        recalls: { may: true, loaded: recalls, retry: retryRecalls },
       }}
       onQuality={setQuality}
     />

@@ -12726,7 +12726,8 @@
                 "consumable_code",
                 "name"
               ]
-            }
+            },
+            "description": "None for a caller whose role is not in every place: they may raise none."
           }
         },
         "required": [
@@ -51179,7 +51180,7 @@
         },
         "responses": {
           "200": {
-            "description": "A recall, where its lot's stock is and who wears its pieces",
+            "description": "A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities",
             "content": {
               "application/json": {
                 "schema": {
@@ -51322,7 +51323,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A recall, where its lot's stock is and who wears its pieces",
+            "description": "A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities",
             "content": {
               "application/json": {
                 "schema": {
@@ -51465,7 +51466,7 @@
         ],
         "responses": {
           "200": {
-            "description": "A recall, where its lot's stock is and who wears its pieces",
+            "description": "A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities",
             "content": {
               "application/json": {
                 "schema": {

@@ -6,7 +6,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, IMRAN, json, STOCK, type OpsReply } from "./fixtures.ts";
-import { allBut } from "./fixtures/whoami.ts";
+import { holding } from "./fixtures/whoami.ts";
 import { posted } from "./stock-fixtures.ts";
 import { CLOSE, review } from "../../apps/ops/src/content/common.ts";
 import { quality as copy } from "../../apps/ops/src/content/quality.ts";
@@ -348,20 +348,39 @@ test("shows what was read where one of the three could not be, and reads it agai
   await expect(page.getByText(states.failed)).toHaveCount(0);
 });
 
-test("opens to someone who may not see recalls, and asks for none", async ({ page }) => {
-  const asked: string[] = [];
-  page.on("request", (sent) => asked.push(new URL(sent.url()).pathname));
+test("opens a recall in one city to its own places and clients, saying so, with nothing to start or close", async ({
+  page,
+}) => {
+  let detail: OpsReply<"/api/recalls/{id}"> = {
+    ...DETAIL,
+    held: [{ place_id: IMRAN, place: "Imran Qureshi", quantity: 1 }],
+  };
   await answer(page, {
-    "GET /api/whoami": allBut((call) => call.includes("/api/recalls")),
+    "GET /api/whoami": holding("supply_chain", "Gurgaon"),
+    "GET /api/recalls": json({ ...RAISED, lots: [] }),
+    "GET /api/recalls/{id}": (route) => json(detail)(route),
     "GET /api/quality/failures": json(RATES),
     "GET /api/stock/expiry-risk": json(RISK),
   });
   await page.goto("/quality");
-  await expect(page.getByRole("region", { name: copy.risk })).toContainText("SOON");
-  await expect(page.getByRole("radiogroup", { name: copy.show }).getByRole("radio")).toHaveCount(2);
-  await expect(page.getByText(copy.figures.recalls)).toHaveCount(0);
+  await show(page, copy.recalls);
+  const list = page.getByRole("region", { name: copy.recalls });
+  await list.getByRole("button", { name: copy.view(copy.number(1)) }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toContainText(copy.inYourCities(copy.reach({ amount: "1 piece", places: 1 }, 1)));
+  await expect(drawer.getByRole("button", { name: copy.close })).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.raise })).toHaveCount(0);
-  expect(asked).not.toContain("/api/recalls");
+  // The line's last word never stands alone on a phone's second line.
+  expect(copy.reach({ amount: "3 pieces", places: 2 }, 2)).toMatch(/wear\u00a0it$/);
+
+  // Held and worn in other cities alone: the page says only what it was told of theirs.
+  detail = { ...detail, held: [], worn: [] };
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await list.getByRole("button", { name: copy.view(copy.number(1)) }).click();
+  await expect(drawer).toContainText(copy.noneHeldHere);
+  await expect(drawer).toContainText(copy.noneWornHere);
+  await expect(drawer).not.toContainText(copy.noneHeld);
 });
 
 test("marks a group failing more than all fitted, and none too small to say", async ({ page }) => {

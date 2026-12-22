@@ -28,7 +28,7 @@ import form from "@maneman/ui/forms.module.css";
 import { BookVisit } from "../clients/index.ts";
 import { quality as copy } from "../content/quality.ts";
 import { stock } from "../content/stock.ts";
-import { useAccess } from "../lib/access.ts";
+import { type Access, useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { FormActions } from "@maneman/ui/FormActions";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -196,16 +196,24 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   );
 }
 
+/** Whether a recall is read over every place, or only in the reader's own cities. */
+const seesEveryPlace = (access: Access) => access.reaches({ level: "view", area: "supply_chain" });
+
 /** Where a recall's lot is and who wears it. */
 function Whereabouts({ recall, onClosed }: { recall: Detail; onClosed: OnRecall }) {
   const access = useAccess();
+  const everywhere = seesEveryPlace(access);
   return (
     <>
       <h3 className={form.ruleTitle}>{copy.held}</h3>
-      {recall.held.length === 0 ? <EmptyState look="panel" line={copy.noneHeld} /> : <HeldRows recall={recall} />}
+      {recall.held.length === 0 ? (
+        <EmptyState look="panel" line={everywhere ? copy.noneHeld : copy.noneHeldHere} />
+      ) : (
+        <HeldRows recall={recall} />
+      )}
       <h3 className={form.ruleTitle}>{copy.worn}</h3>
       {recall.worn.length === 0 ? (
-        <EmptyState look="panel" line={copy.noneWorn} />
+        <EmptyState look="panel" line={everywhere ? copy.noneWorn : copy.noneWornHere} />
       ) : (
         <WornRows worn={recall.worn} mayBook={recall.closed_at === null && access.mayCall("POST /api/visits")} />
       )}
@@ -239,6 +247,7 @@ export function OpenRecall(props: {
   const { recall } = props;
   const load = useCallback(() => qualityApi.recall(recall.id), [recall.id]);
   const [loaded, retry, setDetail] = useLoad(load);
+  const everywhere = seesEveryPlace(useAccess());
   return (
     <FormDrawer
       title={`${copy.number(recall.number)} · ${copy.lotLabel(recall.name, recall.lot_code)}`}
@@ -250,7 +259,7 @@ export function OpenRecall(props: {
         {loaded.state === "failed" && <PanelFailed onRetry={retry} requestId={loaded.requestId} />}
         {loaded.state === "loaded" && (
           <>
-            <Note>{reachOf(loaded.value)}</Note>
+            <Note>{everywhere ? reachOf(loaded.value) : copy.inYourCities(reachOf(loaded.value))}</Note>
             <Whereabouts
               recall={loaded.value}
               onClosed={(closed, said) => {

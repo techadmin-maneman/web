@@ -1,6 +1,8 @@
 // Recalls, behind Access (docs/decisions/0187-recalls.md).
 //
-// Read with Operations VIEW; raised and closed with MANAGE. Each write answers the recall as GET /api/recalls/{id} does.
+// Read with Operations VIEW: every recall in the list, and one opened keeping to the caller's own places and the clients
+// of their cities. Raised and closed with MANAGE in every place, and only there are the lots to raise one on listed.
+// Each write answers the recall as GET /api/recalls/{id} does.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -17,6 +19,7 @@ import {
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
+import { routeReach } from "../../http/staff-access.ts";
 import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { MAX_NOTE } from "../../config/consumables.ts";
@@ -38,7 +41,7 @@ const RecallSchema = z.object({
 });
 
 const DETAIL = {
-  description: "A recall, where its lot's stock is and who wears its pieces",
+  description: "A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities",
   ...json(
     RecallSchema.extend({
       held: z.array(z.object({ place_id: z.string(), place: z.string(), quantity: z.number().int() })),
@@ -69,9 +72,9 @@ const listRoute = opsRoute({
         z
           .object({
             recalls: z.array(RecallSchema),
-            lots: z.array(
-              z.object({ id: z.string(), lot_code: z.string(), consumable_code: z.string(), name: z.string() }),
-            ),
+            lots: z
+              .array(z.object({ id: z.string(), lot_code: z.string(), consumable_code: z.string(), name: z.string() }))
+              .openapi({ description: "None for a caller whose role is not in every place: they may raise none." }),
           })
           .openapi("Recalls"),
       ),
@@ -155,14 +158,15 @@ const detailJson = (recall: RecallDetail) => ({
 });
 
 async function detailAnswer(c: Context<AppEnv>, id: string) {
-  const recall = await recallDetail(c.env.DB, id);
+  const recall = await recallDetail(c.env.DB, id, await routeReach(c));
   if (recall === null) return refuse(c, "not_found");
   return c.json(detailJson(recall), 200);
 }
 
 export function registerOpsRecalls(app: App): void {
   app.openapi(listRoute, async (c) => {
-    const [all, lots] = await Promise.all([recalls(c.env.DB), recallableLots(c.env.DB)]);
+    const everywhere = (await routeReach(c)).kind === "everywhere";
+    const [all, lots] = await Promise.all([recalls(c.env.DB), everywhere ? recallableLots(c.env.DB) : []]);
     return c.json(
       {
         recalls: all.map(recallJson),

@@ -11299,7 +11299,7 @@ Request body:
 }
 ```
 
-**200**: A recall, where its lot's stock is and who wears its pieces
+**200**: A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities
 
 ```json
 {
@@ -11419,7 +11419,7 @@ Request body:
 
 One recall: where its lot's stock is, and who wears its pieces
 
-**200**: A recall, where its lot's stock is and who wears its pieces
+**200**: A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities
 
 ```json
 {
@@ -11539,7 +11539,7 @@ One recall: where its lot's stock is, and who wears its pieces
 
 A recall closed once its stock and pieces are dealt with; the lot stays blocked
 
-**200**: A recall, where its lot's stock is and who wears its pieces
+**200**: A recall, where its lot's stock is and who wears its pieces, within the caller's own places and cities
 
 ```json
 {
@@ -62749,7 +62749,8 @@ Request body:
           "consumable_code",
           "name"
         ]
-      }
+      },
+      "description": "None for a caller whose role is not in every place: they may raise none."
     }
   },
   "required": [
