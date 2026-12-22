@@ -195,6 +195,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/visits/{id}/discount-code/remove": inOwnPlaces("money", "act"),
   // National Finance only until the route keeps to the caller's cities.
   "POST /api/payment-links/{id}/resend": need("money", "act"),
+  "POST /api/clients/{id}/advance-link": inOwnPlaces("money", "act"),
   "GET /api/prices": readFromAnyPlace("money"),
   "POST /api/prices": need("money", "manage"),
   "POST /api/prices/correct": need("money", "manage"),
@@ -346,6 +347,9 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/services/{kind}/{tier}/name": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/description": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/length": need("settings_prices", "manage"),
+  "POST /api/add-ons": need("settings_prices", "manage"),
+  "PATCH /api/add-ons/{code}": need("settings_prices", "manage"),
+  "POST /api/add-ons/{code}/services/{kind}/{tier}/minutes": need("settings_prices", "manage"),
   "POST /api/services/{kind}/order": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/retire": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/restore": need("settings_prices", "manage"),

@@ -68,13 +68,14 @@ export function withDays(shown: readonly Day[], fresh: readonly Day[]): Day[] {
 }
 
 /**
- * Where the day a visit is offered on is full: that it is, and that the next open day is chosen, or, with none open
- * after it, to pick another. Nothing once the client has chosen some other day.
+ * Where the day a visit is offered on is full, while the day chosen is still the one the sheet opened on (the first
+ * open from today): that it is, and that the next open day is chosen where that day comes after it, else to pick
+ * another. Nothing once the client has chosen some other day.
  */
 export function offeredFullLine(days: readonly Day[], offered: string | null, chosen: string | null): string | null {
   const day = days.find((each) => each.date === offered);
   if (offered === null || day === undefined || !isFull(day)) return null;
-  if (chosen === null) return booking.when.offeredFullPickAnother(weekdayDate(offered));
-  if (chosen === firstOpenFrom(days, offered)) return booking.when.offeredFull(weekdayDate(offered));
-  return null;
+  if (chosen !== null && chosen !== firstOpenFrom(days, "")) return null;
+  if (chosen !== null && chosen > offered) return booking.when.offeredFull(weekdayDate(offered));
+  return booking.when.offeredFullPickAnother(weekdayDate(offered));
 }

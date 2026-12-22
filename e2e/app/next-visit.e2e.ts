@@ -1,11 +1,11 @@
 // The next visit, offered in the app and booked by the client (docs/decisions/0086-the-next-visit-is-offered.md):
-// Home's prompt in its order, the booking sheet opened with the day and window offered chosen, a fitted
+// Home's prompt in its order, the booking sheet opened on today with the day offered marked and at a tap, a fitted
 // client's choice of a service or a replacement, and the page on what a replacement involves, which replaces the
 // WhatsApp hand-off. Against the local mm-api, with the clients of e2e/app/next-visit.ts, who only read: nothing
 // is held for them here.
 
 import type { Page } from "@playwright/test";
-import { listMonth, shortDate, weekdayDate } from "../../packages/web-kit/dates.ts";
+import { indiaClock, listMonth, shortDate, weekdayDate } from "../../packages/web-kit/dates.ts";
 import { indiaDate } from "../../src/lib/india-time.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
@@ -42,11 +42,11 @@ const startsOn = (date: string) =>
     };
   });
 
-/** India's day tomorrow. */
-const tomorrow = () => daysAfter(indiaDate(new Date()), 1);
+/** India's day today. */
+const today = () => indiaDate(new Date());
 
 /**
- * The sheet's days, a fortnight from the day asked for and never before tomorrow, as the API gives them, with every
+ * The sheet's days, a fortnight from the day asked for and never before today, as the API gives them, with every
  * window open, so the day and window offered are free whatever the other tests hold on them. It is answered in the
  * API's place, since only the browser resolves app.localhost; the API's own days are test/worker/booking/next-visit.test.ts's.
  * Returns what the sheet asked for.
@@ -59,7 +59,10 @@ async function everyWindowOpen(page: Page): Promise<URL[]> {
       const url = new URL(route.request().url());
       asked.push(url);
       const from = url.searchParams.get("from");
-      const start = from === null || from < tomorrow() ? tomorrow() : from;
+      const type = url.searchParams.get("type");
+      // A first fit opens tomorrow; every other kind today.
+      const first = type === "first_fit" ? daysAfter(today(), 1) : today();
+      const start = from === null || from < first ? first : from;
       const price = { amount_ex_gst: 200000, amount: 200000, gst_percent: 0 };
       const days = Array.from({ length: 14 }, (_, index) => ({
         date: daysAfter(start, index),
@@ -71,17 +74,16 @@ async function everyWindowOpen(page: Page): Promise<URL[]> {
         ],
         starts: startsOn(daysAfter(start, index)),
       }));
-      const last = daysAfter(tomorrow(), 44);
-      const type = url.searchParams.get("type");
+      const last = daysAfter(today(), 45);
       return route.fulfill({
-        json: { type, service: SERVICE, price, change_notice_hours: 24, opens: tomorrow(), last, days },
+        json: { type, service: SERVICE, price, add_ons: [], change_notice_hours: 24, opens: first, last, days },
       });
     },
   );
   return asked;
 }
 
-test("Home offers the next service on the day it falls due, and the sheet opens with that day and window", async ({
+test("Home offers the next service on the day it falls due, and the sheet opens on today with that day at a tap", async ({
   page,
 }) => {
   const { due } = nextVisitClients();
@@ -100,14 +102,23 @@ test("Home offers the next service on the day it falls due, and the sheet opens 
 
   await page.getByRole("button", { name: appCopy.home.prompt.bookNext }).click();
   const when = page.getByRole("dialog", { name: appCopy.booking.when.title });
-  await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(due.date)));
-  // Brought into view, though the strip starts a week before it.
-  await expect(when.locator(CHOSEN_DAY)).toBeInViewport();
-  // The strip starts a week before the day offered, where it can.
+  // The strip opens on today, its first open day chosen with no time, and the due day marked
+  // (docs/decisions/0430-book-from-today.md).
+  await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(today())));
   expect(asked[0]?.searchParams.get("type")).toBe("service");
-  expect(asked[0]?.searchParams.get("from")).toBe(daysAfter(due.date, -7));
+  expect(asked[0]?.searchParams.get("from")).toBeNull();
+  await expect(when.locator(CHOSEN_TIME)).toHaveCount(0);
+  await expect(
+    when.getByRole("radio", { name: `${weekdayDate(due.date)}, ${appCopy.booking.when.due}` }),
+  ).toBeVisible();
+  await expect(when.getByText(/\d+ (left|open)/)).toHaveCount(0);
   await accessible(page);
-  // The morning offered, at its first start.
+  // The due day at a tap, at the first start of the morning offered.
+  const firstMorning = startsOn(due.date)[0]?.starts_at ?? "";
+  await when
+    .getByRole("button", { name: appCopy.booking.when.dueOn(shortDate(due.date), indiaClock(firstMorning)) })
+    .click();
+  await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(due.date)));
   await expect(when.locator(CHOSEN_TIME)).toHaveAccessibleName("9 am");
   await expect(when.getByRole("button", { name: appCopy.booking.when.continue, exact: true })).toBeEnabled();
   await when.getByRole("button", { name: appCopy.booking.close }).click();
@@ -152,7 +163,7 @@ test("Visits lets a fitted client book a service or a replacement, each in its o
 
   await page.getByRole("button", { name: appCopy.home.next.book }).click();
   const when = page.getByRole("dialog", { name: appCopy.booking.when.title });
-  await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(due.date)));
+  await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(today())));
   expect(asked.at(-1)?.searchParams.get("type")).toBe("service");
 });
 
@@ -188,7 +199,7 @@ test("Home offers the replacement where the piece falls due first, and a page sa
   await expect(tiers.getByRole("radio", { checked: true })).toHaveCount(1);
   await tiers.getByRole("button", { name: appCopy.booking.tier.next }).click();
   const when = page.getByRole("dialog", { name: appCopy.booking.when.titleDate });
-  await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(replacement.date)));
+  await expect(when.locator(CHOSEN_DAY)).toHaveAccessibleName(dayNamed(weekdayDate(today())));
   expect(asked.at(-1)?.searchParams.get("type")).toBe("replacement");
   // No window is offered: the client chooses a time.
   await expect(when.locator(CHOSEN_TIME)).toHaveCount(0);

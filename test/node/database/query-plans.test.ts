@@ -132,6 +132,11 @@ const SMALL_TABLES = new Set([
   "services",
   // A row a package, which grows with what ops sell, as services does (docs/decisions/0211-packages.md).
   "packages",
+  // A row an add-on ops offer, the kinds it goes with and a service's own minutes for it, which grow with what ops sell
+  // (docs/decisions/0431-add-ons.md).
+  "add_ons",
+  "add_on_visits",
+  "add_on_minutes",
   // What ops set: prices as they change, the day's windows, closed days, the job sheet's lists and the consumables.
   "price_book",
   "slot_times",
@@ -327,6 +332,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   numbersOfSql,
   onlyWroteSql,
   ownUnpaid,
+  paidAtVisit: STATUSES.paidAtVisit,
   paidNotBooked,
   personOfNumberSql,
   priorityColumns,
@@ -337,6 +343,7 @@ const FRAGMENTS: Readonly<Record<string, (...names: never[]) => string>> = {
   statusNotIn: STATUSES.statusNotIn,
   tierOf,
   visitCity,
+  visitOwnPayment: STATUSES.visitOwnPayment,
   waitsOnUs,
   wroteSince,
 };

@@ -22,7 +22,7 @@ import { boxError, type Failure } from "@maneman/web-kit/refusal";
 import { longDate, shortMonth } from "@maneman/web-kit/dates";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { typeOfBase } from "@rules/config/patch-kinds.ts";
 import type { ClientRecord } from "../api.ts";
 import { currentPatch as copy } from "../content/current-patch.ts";
@@ -57,7 +57,7 @@ function rowsOf(current: Current) {
 }
 
 /** Ours, from its piece: a fit recorded with none says so. */
-export function OurPatch({ patch }: { patch: NonNullable<ClientRecord["our_patch"]> }) {
+export function OurPatch({ patch, every }: { patch: NonNullable<ClientRecord["our_patch"]>; every: ReactNode }) {
   const recorded = (value: string | null) => (value === null ? copy.notRecorded : longDate(value));
   return (
     <Panel titleId="current-patch" title={copy.title}>
@@ -76,6 +76,7 @@ export function OurPatch({ patch }: { patch: NonNullable<ClientRecord["our_patch
           { term: copy.nextService, details: recorded(patch.next_service_on) },
         ]}
       />
+      {every}
     </Panel>
   );
 }
@@ -155,10 +156,13 @@ function PatchForm(props: {
 export function CurrentPatch({
   clientId,
   current,
+  every,
   onSaved,
 }: {
   clientId: string;
   current: Current;
+  /** How often they are serviced, beneath the rows of one worn (./ServiceEveryRow.tsx). */
+  every: ReactNode;
   onSaved: (current: Current) => void;
 }) {
   const [changing, setChanging] = useState(false);
@@ -221,7 +225,10 @@ export function CurrentPatch({
           )}
         </>
       ) : (
-        <DescriptionList layout="ends" className={styles.patchRows} items={rows} />
+        <>
+          <DescriptionList layout="ends" className={styles.patchRows} items={rows} />
+          {current.patch?.kind !== "none" && every}
+        </>
       )}
       {saved !== null && <Toast>{saved}</Toast>}
     </Panel>

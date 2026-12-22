@@ -72,7 +72,12 @@ const PaymentEntrySchema = z
     utr: z.union([z.string(), z.null()]).openapi({
       description: "Paid by UPI at the visit: the bank's reference ops recorded it under. Null for any other payment.",
     }),
-    purpose: z.enum(["visit", "late_fee"]).openapi({ description: "What it paid for: the visit, or a late fee." }),
+    purpose: z
+      .enum(["visit", "late_fee", "advance"])
+      .openapi({ description: "What it paid for: the visit, a late fee, or an advance on the fit." }),
+    hair_system: z
+      .union([z.string(), z.null()])
+      .openapi({ description: "An advance's: the hair system it is towards, by its name now. Null on any other." }),
     charge: z
       .union([
         z
@@ -248,7 +253,7 @@ export function registerClientPayments(app: App): void {
   app.openapi(paymentsRoute, async (c) => {
     const session = clientOf(c);
     const [owed, entries, credits] = await Promise.all([
-      owedPayments(c.env.DB, session.subjectId),
+      owedPayments(c.env.DB, session.subjectId, c.var.deps.now()),
       paymentEntries(c.env.DB, session.subjectId, c.var.deps.now()),
       creditLines(c.env.DB, session.subjectId, c.var.deps.now()),
     ]);

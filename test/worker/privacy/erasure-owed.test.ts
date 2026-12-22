@@ -8,7 +8,8 @@ import { createLogger } from "../../../src/log.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
 import { REFUND_OWED_LET_GO } from "../../../src/domain/money/payment-refunds.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
-import { aPayment, aVisit } from "../fixtures/index.ts";
+import { anAdvance, aPayment, aVisit } from "../fixtures/index.ts";
+import { writeRow } from "../fixtures/rows.ts";
 import {
   appFor,
   captureLogs,
@@ -25,6 +26,20 @@ beforeEach(async () => {
   await markDatabase();
   captureLogs();
 });
+
+/** An advance link of Rs. 6,000 on a Rs. 30,000 fit, closed at NOW unless a test says otherwise. */
+const ADVANCE_LINK = {
+  tier: "natural",
+  price: 3_000_000,
+  share_percent: 20,
+  amount: 600_000,
+  amount_ex_gst: 508_475,
+  gst_percent: 18,
+  closes_at: NOW.toISOString(),
+  sent_by: "ops@localhost",
+  created_at: NOW.toISOString(),
+  updated_at: NOW.toISOString(),
+};
 
 /** A payment we captured and hold, with no visit behind it. */
 async function paymentHeld(personId: string): Promise<void> {
@@ -109,6 +124,22 @@ describe("erasure while something is still owed", () => {
       visits: [],
       payments: [{ id: "payment-1", reference: "MM-2026-0001", amount: 200000 }],
     });
+  });
+
+  it("refuses a client whose advance we hold, until a fit has taken it off its price", async () => {
+    const personId = await book();
+    const { advance, payment } = await anAdvance({ person_id: personId }, { reference: "MM-2026-0009" });
+
+    const held = await erase(personId);
+    expect(held.status).toBe(409);
+    expect(await held.json()).toMatchObject({
+      error: { code: "payment_held" },
+      payments: [{ id: payment.id, reference: "MM-2026-0009", amount: 600_000 }],
+    });
+
+    const fit = await aVisit({ person_id: personId, type: "first_fit", status: "completed" });
+    await env.DB.prepare("UPDATE advance_links SET fit_id = ?1 WHERE id = ?2").bind(fit.id, advance.id).run();
+    expect((await erase(personId)).status).toBe(200);
   });
 
   it("refuses a client whose cancelled visit's refund is not yet made, names what it owes, and erases once made", async () => {
@@ -348,6 +379,49 @@ describe("erasure while a booking is not yet a visit, or a payment link is unpai
 
     expect(await statusOf(personId, { deps })).toBe(200);
 
+    expect((deps.payments as StubPayments).made.cancelledLinks).toEqual([]);
+  });
+
+  it("refuses a client with an advance link open, and erasing anyway cancels it at Razorpay and blanks its address", async () => {
+    const personId = await book();
+    const open = { closes_at: new Date(NOW.getTime() + 3_600_000).toISOString(), paid_at: null };
+    await writeRow("advance_links", ADVANCE_LINK, {
+      ...open,
+      id: "advance-open",
+      person_id: personId,
+      razorpay_link_id: "plink_advance",
+      short_url: "https://rzp.io/i/advance",
+      sent_at: NOW.toISOString(),
+    });
+
+    const held = await erase(personId);
+    expect(held.status).toBe(409);
+    expect(await held.json()).toMatchObject({
+      error: { code: "payment_owed" },
+      links: [{ id: "advance-open", reference: null, amount: 600_000 }],
+    });
+
+    const deps = fakeDependencies();
+    expect(await statusOf(personId, { deps, body: { override_open_bookings: true } })).toBe(200);
+    expect((deps.payments as StubPayments).made.cancelledLinks).toEqual(["plink_advance"]);
+    const address = await env.DB.prepare("SELECT short_url FROM advance_links WHERE id = 'advance-open'").first();
+    expect(address).toEqual({ short_url: null });
+  });
+
+  it("is not held up by an advance link that has closed or that Razorpay refused", async () => {
+    const personId = await book();
+    await writeRow("advance_links", ADVANCE_LINK, { id: "advance-closed", person_id: personId, paid_at: null });
+    const later = new Date(NOW.getTime() + 3_600_000).toISOString();
+    await writeRow("advance_links", ADVANCE_LINK, {
+      id: "advance-refused",
+      person_id: personId,
+      closes_at: later,
+      paid_at: null,
+      refused_at: NOW.toISOString(),
+    });
+    const deps = fakeDependencies();
+
+    expect(await statusOf(personId, { deps })).toBe(200);
     expect((deps.payments as StubPayments).made.cancelledLinks).toEqual([]);
   });
 

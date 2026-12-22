@@ -6,6 +6,11 @@ import { useLatest } from "../useLatest.ts";
 import { keptLink } from "./history.ts";
 
 type Plan = OpenWindows["plan"];
+/**
+ * What the days are asked for: a plan, or a service of their own patch with add-ons, by code, which takes longer and
+ * costs more: "own_patch:dye,scalp_care".
+ */
+type Asked = Plan | `own_patch:${string}`;
 
 /** The id of the line that says nothing is open. */
 export const NONE_OPEN = "none-open";
@@ -16,35 +21,47 @@ export const NONE_OPEN = "none-open";
  * taken, shutting the start booking was refused at, which the next answer, planned on the estimate of the drives,
  * would offer again. `paysInApp`: the one visit's fit is paid for in the client's app before it starts
  * (docs/decisions/0358-the-fit-is-paid-before-it-starts.md). `linkWaits`: back from Razorpay unpaid, the link this tab
- * was sent on to still takes payment, as the days last answered had it.
+ * was sent on to still takes payment, as the days last answered had it. `addOns`: the add-ons on offer with a service
+ * of their own patch, as the days last answered had it, and `ticked` asks for the days of that service with those
+ * (docs/decisions/0431-add-ons.md).
  */
-export function useOpenWindows(pincode: string, plan: Plan) {
-  const [answers, setAnswers] = useState<Partial<Record<Plan, OpenDays>>>({});
-  const [failures, setFailures] = useState<Partial<Record<Plan, boolean>>>({});
-  const lastAsked = useRef<Partial<Record<Plan, symbol>>>({});
+export function useOpenWindows(pincode: string, plan: Plan, ticked: readonly string[] = []) {
+  const codes = plan === "own_patch" ? ticked.join(",") : "";
+  const asked: Asked = codes === "" ? plan : `own_patch:${codes}`;
+  const [answers, setAnswers] = useState<Partial<Record<Asked, OpenDays>>>({});
+  const [failures, setFailures] = useState<Partial<Record<Asked, boolean>>>({});
+  const lastAsked = useRef<Partial<Record<Asked, symbol>>>({});
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
   // As production takes it, until the API answers.
   const [paysInApp, setPaysInApp] = useState(true);
   const [linkWaits, setLinkWaits] = useState(false);
+  const [addOns, setAddOns] = useState<OpenWindows["add_ons"]>([]);
 
   const load = useCallback(
     async (fresh: boolean) => {
-      const asking = Symbol(plan);
-      lastAsked.current[plan] = asking;
-      setFailures((known) => ({ ...known, [plan]: false }));
+      const asking = Symbol(asked);
+      lastAsked.current[asked] = asking;
+      setFailures((known) => ({ ...known, [asked]: false }));
       const hold = plan === "own_patch" ? keptLink() : null;
-      const answer = await fetchOpenWindows(pincode, plan, { fresh, hold });
+      const answer = await fetchOpenWindows(pincode, plan, {
+        fresh,
+        hold,
+        addOns: codes === "" ? [] : codes.split(","),
+      });
       if (!answer.ok) {
         // An earlier asking's failure says nothing of one still under way.
-        if (lastAsked.current[plan] === asking) setFailures((known) => ({ ...known, [plan]: true }));
+        if (lastAsked.current[asked] === asking) setFailures((known) => ({ ...known, [asked]: true }));
         return;
       }
       const { body } = answer;
-      setAnswers((known) => ({ ...known, [body.plan]: body.days }));
+      setAnswers((known) => ({ ...known, [asked]: body.days }));
       setPaysInApp(body.pays_in_app);
-      if (body.plan === "own_patch") setLinkWaits(body.link_waits);
+      if (body.plan === "own_patch") {
+        setLinkWaits(body.link_waits);
+        setAddOns(body.add_ons);
+      }
     },
-    [pincode, plan],
+    [pincode, plan, asked, codes],
   );
 
   useEffect(() => {
@@ -63,13 +80,14 @@ export function useOpenWindows(pincode: string, plan: Plan) {
     };
   }, [linkWaits, plan, load]);
 
-  const days = withoutRefused(answers[plan] ?? null, refused);
+  const days = withoutRefused(answers[asked] ?? null, refused);
   return {
     days,
     /** The days could not be had, and nothing is asking for them now. */
-    failed: days === null && failures[plan] === true,
+    failed: days === null && failures[asked] === true,
     paysInApp,
     linkWaits,
+    addOns,
     refresh: (refusedAt: string | null = null) => {
       if (refusedAt !== null) setRefused((was) => new Set([...was, refusedAt]));
       return load(true);

@@ -112,6 +112,7 @@ function Tab(props: TabProps) {
         payments={record.payments}
         links={record.payment_links}
         invoices={record.invoices}
+        advance={record.advance}
         credits={record.credits}
         onCredits={(credits) => {
           onMade((was) => ({ ...was, credits }));

@@ -344,6 +344,12 @@ export const clients = {
         link: (amount: string) => keptWhole(`${amount}, by payment link.`),
         /** While online payment is off: nothing now, and ops record the UPI payment once it arrives. */
         atVisit: (amount: string) => keptWhole(`${amount}, by UPI at the visit. Record it when it arrives.`),
+        /** A first fit after a paid advance: its price, the advance, then the balance. */
+        withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
+        advancePaid: (amount: string) => keptWhole(`Advance paid ${amount}`),
+        balance: (amount: string) => keptWhole(`Balance ${amount}, by link before the\u00a0fit`),
+        balanceAtVisit: (amount: string) =>
+          keptWhole(`Balance ${amount}, by UPI at the visit. Record it when it arrives.`),
       },
       book: "Book",
       booking: "Booking…",
@@ -357,6 +363,16 @@ export const clients = {
       full: "Full",
       taken: "Taken",
       addCode: "Add a discount code",
+      /** The add-ons offered with the visit, a tick each; the group's name, read aloud only. */
+      addOns: "Add to the visit",
+      /**
+       * An add-on with the visit, its name as typed but its first capital lowered before small letters: "Add dye: Rs.
+       * 800 · 30 min more"; null for the price where the visit is free.
+       */
+      addOn: (name: string, price: string | null, minutes: number) =>
+        keptWhole(
+          `Add ${/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name}: ${price ?? "free, with their free visit"} · ${String(minutes)} min more`,
+        ),
       /** The panel's main action, once a time is chosen: "Book Tue 3 Nov, 2 pm", the hour and its am or pm on one line. */
       bookAt: (day: string, time: string) => keptWhole(`Book ${day}, ${time.replace(" ", "\u00a0")}`),
       chooseTime: "Choose a time",
@@ -584,6 +600,7 @@ export const clients = {
     visitDay: (date: string) => keptWhole(`of ${date}`),
     unlinked: "Payment",
     lateFee: "Late fee",
+    advance: "Advance",
     refund: "Refund",
     paymentStates: {
       authorized: "Processing",
@@ -602,6 +619,10 @@ export const clients = {
     refundLabel: (amount: string) => keptWhole(`Refund ${amount} of this payment`),
     refundReason: "Why",
     refundAmount: "Amount, Rs.",
+    /** An advance goes back only in full: its drawer says so where the amount box would be. */
+    refundAdvanceLabel: (amount: string) => keptWhole(`Refund the ${amount} advance`),
+    refundInFullLabel: "Amount",
+    refundInFull: "In full, to the way they paid.",
     /** What is wrong with the amount typed: more than is left, or nothing. */
     refundAmountOver: (left: string) => keptWhole(`No more than ${left}.`),
     refundAmountNone: "Enter an amount.",
@@ -610,6 +631,7 @@ export const clients = {
     refundErrors: {
       refund_not_due: "Already refunded, or a refund is on its way.",
       paid_by_upi: "Paid by UPI at the visit: refund it by UPI from the bank.",
+      payment_held: "A fit is being booked net of this advance. Refund it once that booking is made or lapses.",
       unavailable: "Razorpay didn’t make the refund. Make it by hand in Razorpay, once.",
       invalid_request: "Say why, and give an amount no more than is left.",
       not_found: "This payment can’t be refunded here.",
@@ -630,6 +652,8 @@ export const clients = {
     /** "Natural hair patch, visit of 25 Sep 2027", the visit on one line. */
     what: (product: string, day: string | null) =>
       keptWhole(day === null ? product : `${product}, visit\u00a0of\u00a0${day}`),
+    /** An advance's link, by the hair system it is towards: "Advance, Natural hair patch". */
+    advance: (product: string) => keptWhole(`Advance, ${product}`),
     states: {
       making: "Creating…",
       open: "Unpaid",
@@ -643,6 +667,40 @@ export const clients = {
     copied: "Link copied.",
     /** The browser would not copy it: the address, to copy by hand. */
     notCopied: (url: string) => `Not copied. Copy it by hand: ${url}`,
+  },
+  /** Sending an advance link for a share of the recommended hair system's fit price (POST /api/clients/{id}/advance-link). */
+  advance: {
+    open: "Send advance link",
+    title: "Send an advance link",
+    rows: {
+      system: "Hair patch",
+      recommended: (name: string) => keptWhole(`${name} (recommended)`),
+      price: "Price",
+      withGst: (amount: string) => keptWhole(`${amount} incl. GST`),
+      advance: (percent: number) => keptWhole(`Advance, ${String(percent)}%`),
+      balance: "Balance",
+      byLink: (amount: string) => keptWhole(`${amount}, paid by link before the\u00a0fit`),
+      openFor: "Link open for",
+      hours: (hours: number) => keptWhole(`${String(hours)} ${hours === 1 ? "hour" : "hours"}`),
+    },
+    refundable: "Refunded in full if they cancel before the fit.",
+    send: "Send the link",
+    sending: "Sending…",
+    sent: "Sent. The advance link is on its way to them.",
+    /** Why none was sent, from the record or the send's answer. */
+    refused: {
+      no_system: "No hair patch recommended yet. Record one on the hair profile first.",
+      unpriced: "The recommended hair patch has no price today.",
+      open: "An advance link of theirs is still open, or paid.",
+    },
+    errors: {
+      unavailable: "Razorpay couldn’t create the link. Try again in a minute.",
+      not_found: "This client can’t be sent a link.",
+      not_permitted: NOT_PERMITTED,
+      offline: OFFLINE,
+      unconfirmed: UNCONFIRMED,
+      unknown: FAILED,
+    },
   },
   /* Our words, all of them: where each finished visit's invoice stands in Books. */
   invoices: {

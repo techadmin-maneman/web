@@ -37,6 +37,28 @@ export interface Rows {
     readonly conversion_ranking: string | null;
     readonly read_at: string;
   };
+  readonly add_on_minutes: {
+    readonly add_on: string;
+    readonly kind: string;
+    readonly tier: string;
+    readonly minutes: number;
+    readonly updated_by: string;
+    readonly updated_at: string;
+  };
+  readonly add_on_visits: {
+    readonly add_on: string;
+    readonly kind: string;
+  };
+  readonly add_ons: {
+    readonly code: string;
+    readonly name: string;
+    readonly minutes: number | null;
+    readonly consumable: string | null;
+    readonly offered: number;
+    readonly created_at: string;
+    readonly updated_by: string;
+    readonly updated_at: string;
+  };
   readonly addresses: {
     readonly id: string;
     readonly person_id: string;
@@ -70,6 +92,29 @@ export interface Rows {
     readonly picture: string | null;
     readonly read_at: string;
   };
+  readonly advance_links: {
+    readonly id: string;
+    readonly person_id: string;
+    readonly appointment_id: string | null;
+    readonly tier: string;
+    readonly price: number;
+    readonly share_percent: number;
+    readonly amount: number;
+    readonly amount_ex_gst: number;
+    readonly gst_percent: number;
+    readonly razorpay_link_id: string | null;
+    readonly short_url: string | null;
+    readonly sent_at: string | null;
+    readonly closes_at: string;
+    readonly refused_at: string | null;
+    readonly asked_at: string | null;
+    readonly razorpay_payment_id: string | null;
+    readonly paid_at: string | null;
+    readonly fit_id: string | null;
+    readonly sent_by: string;
+    readonly created_at: string;
+    readonly updated_at: string;
+  };
   readonly alerts: {
     readonly id: string;
     readonly key: string;
@@ -81,6 +126,19 @@ export interface Rows {
     readonly resolved_at: string | null;
     readonly told_at: string | null;
     readonly last_told_at: string | null;
+  };
+  readonly appointment_add_ons: {
+    readonly appointment_id: string;
+    readonly add_on: string;
+    readonly added_at: string;
+    readonly added_from: string;
+    readonly minutes: number;
+    readonly amount: number;
+    readonly amount_ex_gst: number;
+    readonly gst_percent: number;
+    readonly agreed_at: string | null;
+    readonly removed_at: string | null;
+    readonly late: number;
   };
   readonly appointments: {
     readonly id: string;
@@ -1260,17 +1318,19 @@ export interface Rows {
   readonly pay_links: {
     readonly id: string;
     readonly person_id: string;
-    readonly subject_kind: string;
     readonly subject_id: string;
     readonly url: string;
     readonly amount: number;
     readonly what: string;
     readonly open_until: string;
     readonly made_at: string;
+    readonly subject_kind: string;
   };
   readonly payment_links: {
     readonly id: string;
-    readonly appointment_id: string;
+    readonly appointment_id: string | null;
+    readonly add_on: string | null;
+    readonly add_on_appointment_id: string | null;
     readonly tier: string;
     readonly amount: number;
     readonly amount_ex_gst: number;
@@ -1313,12 +1373,13 @@ export interface Rows {
     readonly books_payment_id: string | null;
     readonly books_checked_at: string | null;
     readonly books_applied_at: string | null;
-    readonly kind: string;
     readonly amount_ex_gst: number | null;
     readonly gst_percent: number | null;
     readonly books_kept_invoice_id: string | null;
     readonly books_customer_id: string | null;
     readonly books_refused: string | null;
+    readonly kind: string;
+    readonly advance_link_id: string | null;
   };
   readonly people: {
     readonly id: string;
@@ -1354,6 +1415,7 @@ export interface Rows {
     readonly merged_into: string | null;
     readonly said_city: string | null;
     readonly birth_year: number | null;
+    readonly service_every_days: number | null;
   };
   readonly person_attribution: {
     readonly person_id: string;
@@ -1804,6 +1866,14 @@ export interface Rows {
     readonly hold_id: string | null;
     readonly move_id: string | null;
   };
+  readonly slot_hold_add_ons: {
+    readonly hold_id: string;
+    readonly add_on: string;
+    readonly minutes: number;
+    readonly amount: number;
+    readonly amount_ex_gst: number;
+    readonly gst_percent: number;
+  };
   readonly slot_holds: {
     readonly id: string;
     readonly person_id: string;
@@ -1857,6 +1927,7 @@ export interface Rows {
     readonly starts_at: string | null;
     readonly technician_chosen: number;
     readonly booked_from: string | null;
+    readonly advance_link_id: string | null;
   };
   readonly slot_times: {
     readonly id: string;

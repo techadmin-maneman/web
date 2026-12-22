@@ -12,7 +12,7 @@ import { indiaDate, indiaTime } from "../../lib/india-time.ts";
 import { minutesBetween } from "../../lib/durations.ts";
 import { timeRange } from "../../lib/time-range.ts";
 import { ONE_VISIT_NAME, type VisitType, VISIT_TYPE_NAMES } from "../../config/visit-types.ts";
-import { statusIn, PAYMENT_HELD } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import type { BookingWindow } from "../../config/scheduling.ts";
 import { type NoShowDecision, type DisputeRuling, WAIVER_GIVES_BACK, type Waiver } from "../../policy/no-show.ts";
 import { creditSpentOn } from "../visits/visit-facts.ts";
@@ -245,7 +245,7 @@ async function textOf(
   if (kind === "payment_receipt") {
     const payment = await db
       .prepare(
-        `SELECT amount, reference FROM payments WHERE appointment_id = ?1 AND kind = 'visit' AND status = 'captured'
+        `SELECT amount, reference FROM payments WHERE appointment_id = ?1 AND ${visitOwnPayment("payments")} AND status = 'captured'
          ORDER BY captured_at LIMIT 1`,
       )
       .bind(appointmentId)
@@ -312,7 +312,7 @@ async function paidAhead(db: D1Database, appointmentId: string): Promise<PaidAhe
   const payment = await db
     .prepare(
       `SELECT amount - refunded_amount AS amount, method FROM payments
-       WHERE appointment_id = ?1 AND kind = 'visit' AND ${statusIn("status", PAYMENT_HELD)}
+       WHERE appointment_id = ?1 AND ${visitOwnPayment("payments")} AND ${statusIn("status", PAYMENT_HELD)}
        ORDER BY captured_at LIMIT 1`,
     )
     .bind(appointmentId)
@@ -324,7 +324,9 @@ async function paidAhead(db: D1Database, appointmentId: string): Promise<PaidAhe
 /** Where a refund of the visit's payment goes, as a message names it: "UPI". */
 async function refundDestination(db: D1Database, appointmentId: string): Promise<string> {
   const payment = await db
-    .prepare("SELECT method FROM payments WHERE appointment_id = ?1 AND kind = 'visit' ORDER BY captured_at LIMIT 1")
+    .prepare(
+      `SELECT method FROM payments WHERE appointment_id = ?1 AND ${visitOwnPayment("payments")} ORDER BY captured_at LIMIT 1`,
+    )
     .bind(appointmentId)
     .first<{ method: string | null }>();
   return DESTINATIONS[payment?.method ?? ""] ?? "payment method";

@@ -29,18 +29,24 @@ import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import { type SoldTerms, changeChargedOnBooking } from "../../policy/moving-a-visit.ts";
 import { stripStart } from "../../policy/next-visit.ts";
 import { type SlotTimes, windowAt, windowTimesOf } from "../../policy/slot-times.ts";
-import { PriceSchema, ServiceSchema, StartSchema, Tier } from "../schemas/booking.ts";
+import { AddOnSchema, AddOnsQuery, PriceSchema, ServiceSchema, StartSchema, Tier } from "../schemas/booking.ts";
 import { startGrid } from "../../policy/start-times.ts";
 import { MINUTE_MS } from "../../lib/durations.ts";
 import { ONE_VISIT_FIT, fittingOf } from "../../domain/booking/occupancy.ts";
 import { ONE_VISIT_TERMS, planStartsIn } from "../../policy/one-visit.ts";
 import { cityOfPerson } from "../../domain/cities/cities.ts";
+import { addOnsFor } from "../../domain/booking/add-ons.ts";
 
 const AvailabilitySchema = z
   .object({
     type: z.enum(VISIT_TYPES),
     service: ServiceSchema.openapi({ description: "The service the windows are for: a move's is its visit's." }),
     price: PriceSchema.openapi({ description: "The first day's price." }),
+    add_ons: z.array(AddOnSchema).openapi({
+      description:
+        "The add-ons on offer with this visit, at their prices on the first day asked (docs/decisions/0431-add-ons.md); " +
+        "none for a demo or a move. With add_ons, the starts are for the visit with those asked.",
+    }),
     change_notice_hours: z.number().int().openapi({
       description: "The notice a visit booked here is sold under: a move keeps its visit's own, else as ops set it.",
     }),
@@ -194,6 +200,33 @@ const serviceBody = (service: { readonly tier: string; readonly name: string; re
   minutes: service.minutes,
 });
 
+/**
+ * The add-ons on offer with a new visit, at their prices on the first day asked. A move keeps the add-ons its visit has:
+ * they are chosen with a new visit.
+ */
+const addOnsOffered = async (
+  db: D1Database,
+  visit: { readonly move: unknown; readonly tier: string; readonly type: VisitType; readonly start: string },
+  city: string | null,
+) => (visit.move === null ? addOnsFor(db, { kind: visit.type, tier: visit.tier }, { on: visit.start, city }) : []);
+
+/**
+ * What a visit costs on a day: a one visit, or a free or late-fee move, the same whichever day it goes to; a new visit
+ * that day's price, in the client's city.
+ */
+function priceOnDay(
+  db: D1Database,
+  sold: { readonly oneVisit: boolean; readonly kept: boolean; readonly price: Price },
+) {
+  return async (
+    visit: { readonly type: VisitType; readonly tier: string; readonly city: string | null; readonly personId: string },
+    date: string,
+  ): Promise<Price> => {
+    if (sold.oneVisit || sold.kept) return sold.price;
+    return (await visitPriceOf(db, { ...visit, on: date })) ?? sold.price;
+  };
+}
+
 const availabilityRoute = selfServeRoute({
   method: "get",
   path: "/api/availability",
@@ -219,6 +252,7 @@ const availabilityRoute = selfServeRoute({
             "A consultation and fit in one visit, asked as a first fit by a client who may book a consultation: " +
             "held for both, with nothing paid until they are fitted (docs/decisions/0105-a-consultation-and-fit-in-one-visit.md).",
         }),
+      add_ons: AddOnsQuery,
     }),
   },
   responses: {
@@ -237,7 +271,7 @@ const availabilityRoute = selfServeRoute({
 export function registerClientAvailability(app: App): void {
   app.openapi(availabilityRoute, async (c) => {
     const personId = clientOf(c).subjectId;
-    const { type, tier, from, moving: movingId, one_visit: asked } = c.req.valid("query");
+    const { type, tier, from, moving: movingId, one_visit: asked, add_ons: addOnsAsked } = c.req.valid("query");
     const oneVisit = asked === "true";
     if (!servesItself(c, type, oneVisit)) return refuse(c, "ops_assisted");
     if (oneVisit && movingId !== undefined) return refuse(c, "not_bookable");
@@ -255,13 +289,19 @@ export function registerClientAvailability(app: App): void {
     if (movingId !== undefined && move === null) return refuse(c, "not_changeable");
     const offered = move === null ? await bookable(c, personId, { type, tier, oneVisit }, start) : null;
     if (typeof offered === "string") return notOffered(c, offered, outside ? "not_served" : null);
-    const service = move === null ? offered : await movedService(c, move.terms.visit);
+    const service = move === null ? offered : await movedService(c, move.terms);
     const price = move === null ? (offered?.price ?? null) : move.terms.move.price;
     if (service === null || price === null) return refuse(c, "not_bookable");
     if (outside) return refuse(c, "not_served");
     // A replacement opens no sooner than its hair system can be fitted, of the package it is sold as; the strip starts
     // there where that is later than the day asked for.
+    // Read beside the rest, but first where the starts must have room for them.
+    const addOnsRead = addOnsOffered(db, { move, tier: service.tier, type, start }, city);
     const { open, first } = await openDays(c, personId, { type, tier: service.tier }, { range, from, start });
+    // Waited on here only where the starts must have room for some.
+    const asking = new Set(addOnsAsked ?? []);
+    const grownBy = asking.size === 0 ? [] : (await addOnsRead).filter((addOn) => asking.has(addOn.code));
+    const minutes = grownBy.reduce((sum, addOn) => sum + addOn.minutes, service.minutes);
     // A move in place keeps the visit's technician; a charged move books a new visit with anyone.
     const moving = move === null || move.terms.move.cost === "charged" ? null : move.moving;
     const kept = move !== null && moving !== null ? move.terms.sold : null;
@@ -276,45 +316,37 @@ export function registerClientAvailability(app: App): void {
       // A new visit's window the client is paying for stays open to them, its hold given back; a one visit pays at none.
       atCheckout: move === null && !oneVisit ? { type, tier: service.tier } : null,
     };
-    // A free or late-fee move costs the same whichever day it goes to; a new visit costs that day's price, in the
-    // client's city. Each day's price is read beside the days themselves, not after them.
-    const priceOn = async (date: string): Promise<Price> => {
-      if (oneVisit || (move !== null && move.terms.move.cost !== "charged")) return price;
-      return (await visitPriceOf(db, { type, tier: service.tier, on: date, city, personId })) ?? price;
-    };
+    // Each day's price is read beside the days themselves, not after them.
+    const priceOn = priceOnDay(db, { oneVisit, kept: move !== null && move.terms.move.cost !== "charged", price });
     const dates = Array.from({ length: BOOKING_DAYS }, (_, index) => addDays(first, index));
-    const [days, schedule, prices] = await Promise.all([
+    const [days, schedule, addOns, prices] = await Promise.all([
       availability({
         db,
         placing,
-        visit: { minutes: service.minutes, until, fitting: oneVisit ? ONE_VISIT_FIT : fittingOf(type, service.tier) },
+        visit: { minutes, until, fitting: oneVisit ? ONE_VISIT_FIT : fittingOf(type, service.tier) },
         from: first,
         days: BOOKING_DAYS,
         now,
       }),
       loadSlotSchedule(db),
-      Promise.all(dates.map(async (date) => [date, await priceOn(date)] as const)),
+      addOnsRead,
+      Promise.all(
+        dates.map(async (date) => [date, await priceOn({ type, tier: service.tier, city, personId }, date)] as const),
+      ),
     ]);
     const pricedOn = new Map(prices);
     // A day before the bookable days open, or past the last, is offered to nobody. Each window says its hours that day,
     // and whether a visit booked in it now would already cost the client to change.
     const inputs = await opsInputs(c);
     const strip = days.map((day) =>
-      stripDay(day, {
-        times: schedule.on(day.date),
-        oneVisit,
-        open,
-        minutes: service.minutes,
-        inputs,
-        terms,
-        now,
-      }),
+      stripDay(day, { times: schedule.on(day.date), oneVisit, open, minutes, inputs, terms, now }),
     );
     return c.json(
       {
         type,
         service: serviceBody(service),
         price,
+        add_ons: addOns,
         change_notice_hours: terms.noticeHours,
         opens: open.opens,
         last: range.last,

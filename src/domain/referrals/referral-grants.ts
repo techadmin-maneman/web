@@ -26,7 +26,7 @@ import { auditStatementIfStamped, type AuditEntry } from "../platform/audit.ts";
 import { clawBack, grantCreditsIf } from "../money/credits.ts";
 import type { MessageKind } from "../../config/message-kinds.ts";
 import { firstNameOf } from "../../lib/names.ts";
-import { PAYMENT_HELD, statusIn } from "../../config/statuses.ts";
+import { PAYMENT_HELD, statusIn, visitOwnPayment } from "../../config/statuses.ts";
 import { recordsOfSql } from "../../lib/second-numbers.ts";
 
 interface ReferralAttribution {
@@ -233,7 +233,7 @@ function grantStatements({
 
 /** A first fit that counts: any but a one visit, and a one visit once it is paid or owes nothing. */
 export const FIRST_FIT_COUNTS = `(a.one_visit IS NULL OR a.nothing_owed_at IS NOT NULL OR EXISTS (SELECT 1 FROM payments p
-      WHERE p.appointment_id = a.id AND p.kind = 'visit' AND ${statusIn("p.status", PAYMENT_HELD)}))`;
+      WHERE p.appointment_id = a.id AND ${visitOwnPayment("p")} AND ${statusIn("p.status", PAYMENT_HELD)}))`;
 
 // Each referral with its friend's first fit done.
 // CROSS JOIN keeps the referrals as the outer loop. Left to itself, SQLite walks every visit ever made to
@@ -449,7 +449,7 @@ export async function clawBackRefunded(db: D1Database, now: Date): Promise<numbe
   const { results } = await db
     .prepare(
       `SELECT r.id FROM referral_attributions r
-       JOIN payments p ON p.appointment_id = r.first_fit_appointment_id AND p.kind = 'visit'
+       JOIN payments p ON p.appointment_id = r.first_fit_appointment_id AND ${visitOwnPayment("p")}
        WHERE r.grant_state IN ('granted', 'approved') AND p.status = 'refunded' LIMIT ?1`,
     )
     .bind(PER_PASS)

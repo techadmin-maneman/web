@@ -16,7 +16,8 @@
 // each as one of the services ops offer.
 
 import { lookToShow } from "../../domain/try-on/refused-looks.ts";
-import { ownPatchAsked } from "../../domain/clients/own-patch.ts";
+import { ownPatchAsked } from "../../domain/money/changed-demos.ts";
+import { addOnsAsked } from "../../domain/money/add-on-links.ts";
 import { usageMeasured } from "../../domain/analytics/usage-choice.ts";
 import { usageKeyOf } from "../../http/usage-key.ts";
 import { z } from "@hono/zod-openapi";
@@ -63,6 +64,7 @@ import { clientPackage } from "../../domain/clients/client-package.ts";
 import { wornHairSystem } from "../../domain/clients/worn-hair-system.ts";
 import { theirPatchNow } from "../../domain/clients/worn-patches.ts";
 import { pricedFor } from "../../domain/booking/client-prices.ts";
+import { addOnsFor, addOnsForEach } from "../../domain/booking/add-ons.ts";
 import { servicesFor } from "../../policy/own-patch.ts";
 import { offeredTo, retiredPackagesOn } from "../../policy/services.ts";
 import { partsOf } from "../../policy/packages.ts";
@@ -108,20 +110,22 @@ async function beingBookedBody(db: D1Database, underWay: BookingUnderWay | null)
 
 /**
  * What Home calls the client's attention to: the bell's count, Visits' open issues, a refused look to show, the
- * questions before a visit, and the line on their own patch; and another brand's hair patch, where they wear one.
+ * questions before a visit, the line on their own patch and the add-ons added at their visit; and another brand's hair
+ * patch, where they wear one.
  */
 async function homeAlerts(c: Context<AppEnv>, personId: string, now: Date) {
-  const [unread, issuesOpen, look, questions, ownPatch, theirs] = await Promise.all([
+  const [unread, issuesOpen, look, questions, ownPatch, theirs, addOns] = await Promise.all([
     unreadClientAlerts(c.env.DB, personId, now),
     openIssueCount(c.env.DB, personId),
     lookToShow(c.env.DB, personId, now),
     questionsNow(c.env.DB, personId, now),
     ownPatchAsked(c.env.DB, personId, c.var.deps.now()),
     theirPatchNow(c.env.DB, personId),
+    addOnsAsked(c.env.DB, personId, now),
   ]);
   return {
     ...{ alerts_unread: unread, issues_open: issuesOpen, look_to_show: look, questions },
-    ...{ own_patch: ownPatch, own_hair_patch: theirs },
+    ...{ own_patch: ownPatch, own_hair_patch: theirs, add_ons_asked: addOns },
   };
 }
 
@@ -211,11 +215,15 @@ async function offeredServices(
   const onSale = servicesFor(offeredAmong(of.sold.services, of.tomorrow, of.types), of.fitted);
   // Every replacement they may choose: those still sold, and their own package's once it is not.
   const services = offeredTo(onSale, retiredPackagesOn(of.sold.services, of.tomorrow), of.onPackage);
-  const priced = await pricedFor(db, services, { personId: of.personId, on: of.tomorrow, city: of.sold.city });
+  const at = { on: of.tomorrow, city: of.sold.city };
+  const [priced, addOns] = await Promise.all([
+    pricedFor(db, services, { personId: of.personId, ...at }),
+    addOnsForEach(db, services, at),
+  ]);
   // A first fit's and a replacement's parts: the hair system, and its package's service visit.
   const visitOf = (tier: string) =>
     of.sold.services.find((each) => each.kind === "service" && each.tier === tier)?.price ?? null;
-  return priced.map((service) => ({
+  return priced.map((service, index) => ({
     type: service.kind,
     tier: service.tier,
     name: service.name,
@@ -223,6 +231,7 @@ async function offeredServices(
     minutes: service.minutes,
     price: service.price,
     parts: isAFitting(service.kind) ? partsOf(service.price, visitOf(service.tier)) : null,
+    add_ons: addOns[index] ?? [],
   }));
 }
 
@@ -234,7 +243,9 @@ async function oneVisitOffered(
 ) {
   if (!types.includes("consultation") || !servesItself(c, "first_fit", true)) return null;
   const visit = await oneVisitOn(c.env.DB, on);
-  return visit === null ? null : { minutes: visit.minutes };
+  if (visit === null) return null;
+  const addOns = await addOnsFor(c.env.DB, { kind: "first_fit", tier: visit.tier }, { on: on.date, city: on.city });
+  return { minutes: visit.minutes, add_ons: addOns.map(({ code, name, minutes }) => ({ code, name, minutes })) };
 }
 
 /** Whether the client's use of the app is measured, and the key PostHog measures them under while it is. */
@@ -270,7 +281,7 @@ export function registerClientMe(app: App): void {
         cityOfPerson(db, personId).then(async (city) => ({ city, services: await servicesOnDay(db, tomorrow, city) })),
         homeFactsOf(c, personId, now),
         pendingInviteOf(db, personId, now, nameOnInvite),
-        owedPayments(db, personId),
+        owedPayments(db, personId, now),
         consultationRecap(db, personId),
         clientPackage(db, personId),
         wornHairSystem(db, personId),

@@ -16,7 +16,7 @@ export type SendNow = (messageId: string) => Promise<unknown>;
 
 /** What a link pays for, by our key for it. */
 export interface PayLinkSubject {
-  readonly kind: "hold" | "custom_order" | "payment_link";
+  readonly kind: "hold" | "custom_order" | "payment_link" | "advance";
   readonly id: string;
 }
 
@@ -47,13 +47,13 @@ const newToken = (): string => toBase64Url(crypto.getRandomValues(new Uint8Array
 const messageOf = (
   db: D1Database,
   id: string,
-  sent: { readonly personId: string; readonly token: string },
+  sent: { readonly personId: string; readonly token: string; readonly advance: boolean },
   at: string,
 ) =>
   queueMessage(db, {
     id,
     personId: sent.personId,
-    kind: "payment_link",
+    kind: sent.advance ? "advance_link" : "payment_link",
     subject: { kind: "pay_link", id: sent.token },
     at,
   });
@@ -79,7 +79,7 @@ export function payLinkStatements(
       open_until: made.openUntil.toISOString(),
       made_at: at,
     }),
-    messageOf(db, messageId, { personId: made.personId, token }, at),
+    messageOf(db, messageId, { personId: made.personId, token, advance: made.subject.kind === "advance" }, at),
   ];
 }
 
@@ -120,7 +120,8 @@ export async function payLinkSentAgain(
     .first<{ id: string; person_id: string }>();
   if (sent === null) return false;
   const messageId = crypto.randomUUID();
-  await messageOf(db, messageId, { personId: sent.person_id, token: sent.id }, now.toISOString()).run();
+  const advance = subject.kind === "advance";
+  await messageOf(db, messageId, { personId: sent.person_id, token: sent.id, advance }, now.toISOString()).run();
   await sendNow(messageId);
   return true;
 }
@@ -140,25 +141,28 @@ export async function openPayLink(db: D1Database, token: string, now: Date): Pro
 
 /**
  * The message for a token: {{1}} the first name, {{2}} the amount, {{3}} what it pays for, {{4}} until when, and {{5}}
- * our address for it, which the approved template draws as its button. Skipped once the link has closed.
+ * our address for it, which the approved template draws as its button; an advance's in its own words. Skipped once the
+ * link has closed.
  */
 export async function composePaymentLink(
   db: D1Database,
   sent: { readonly token: string; readonly personId: string; readonly origin: string },
   now: Date,
-): Promise<{ readonly template: "payment_link_v1"; readonly params: string[] } | { readonly skip: string }> {
+): Promise<
+  { readonly template: "payment_link_v1" | "advance_link_v1"; readonly params: string[] } | { readonly skip: string }
+> {
   const link = await db
     .prepare(
-      `SELECT l.amount, l.what, l.open_until, p.name, ${CLOSED_WITH_VISIT} AS closed FROM pay_links l JOIN people p ON p.id = l.person_id
-       WHERE l.id = ?1 AND l.person_id = ?2`,
+      `SELECT l.amount, l.what, l.open_until, l.subject_kind, p.name, ${CLOSED_WITH_VISIT} AS closed
+       FROM pay_links l JOIN people p ON p.id = l.person_id WHERE l.id = ?1 AND l.person_id = ?2`,
     )
     .bind(sent.token, sent.personId)
-    .first<{ amount: number; what: string; open_until: string; name: string; closed: number }>();
+    .first<{ amount: number; what: string; open_until: string; subject_kind: string; name: string; closed: number }>();
   if (link === null) return { skip: "no such payment link" };
   if (link.closed === 1 || link.open_until <= now.toISOString()) return { skip: "the payment link has closed" };
   const until = `${shortDate(indiaDate(link.open_until))}, ${indiaClock(link.open_until)}`;
   return {
-    template: "payment_link_v1",
+    template: link.subject_kind === "advance" ? "advance_link_v1" : "payment_link_v1",
     params: [firstNameOf(link.name), rupees(link.amount), link.what, until, `${sent.origin}/pay/${sent.token}`],
   };
 }

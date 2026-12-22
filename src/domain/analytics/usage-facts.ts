@@ -48,7 +48,7 @@ interface FactsRow {
 const FACTS = `SELECT p.id, p.name, p.mobile_e164, ${clientCityOf("p")} AS city, ${stageSql("p", "?2", "?3")} AS stage,
     COALESCE(${clientChannelSql("pa")}, 'direct') AS channel, p.package,
     ${latestConsentSql("p.id", "whatsapp_launches")} AS launches, ${latestConsentSql("p.id", "whatsapp_visits")} AS visits,
-    ${everyDaysSql("p.package")} AS every, p.created_at,
+    ${everyDaysSql("p.package", "p.service_every_days")} AS every, p.created_at,
     (SELECT MAX(a.window_start) FROM appointments a WHERE a.person_id = p.id AND a.deleted_at IS NULL
       AND a.status = 'completed' AND a.window_start IS NOT NULL AND a.window_end IS NOT NULL
       AND a.type IN ('first_fit', 'service', 'replacement')) AS fitted

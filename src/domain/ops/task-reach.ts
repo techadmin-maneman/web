@@ -11,6 +11,7 @@ const TASK_RECORDS: Readonly<Record<TaskGroup, PlacedRecord>> = {
   move_unanswered: "visit",
   reschedule_request: "reschedule_request",
   visit_not_begun: "visit",
+  late_for_next_visit: "visit",
   visit_left_open: "visit",
   unassigned_visit: "visit",
   unanswered_chat: "conversation",

@@ -27,7 +27,7 @@ export const ledger = {
     refund: "Refund",
     more: (cap: number) => keptWhole(`Showing the latest ${String(cap)}. Choose fewer days to see the rest.`),
   },
-  kinds: { visit: "Visit", late_fee: "Late fee", custom_order: "Custom order" } as Readonly<
+  kinds: { visit: "Visit", late_fee: "Late fee", custom_order: "Custom order", advance: "Advance" } as Readonly<
     Record<string, string | undefined>
   >,
   methods: {

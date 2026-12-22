@@ -12,6 +12,7 @@ import { recordPayment, referenceHold } from "../money/payments.ts";
 import type { LinkHold } from "./booked-hold.ts";
 import type { Hold } from "./hold-slot.ts";
 import type { Sale, VisitAsked } from "./visit-booking.ts";
+import { holdAdvanceKept } from "../money/advance-links.ts";
 
 /** What of a sale its link says: the service, and what is paid for it. */
 type LinkSale = { readonly service: Pick<Sale["service"], "name">; readonly price: Sale["price"] };
@@ -68,7 +69,7 @@ async function holdReference(db: D1Database, holdId: string, now: Date): Promise
  * a client whose number is on the allowlist, which in production is every client; the answer says whether it did, so
  * ops are never told a link went that did not. A name typed for the client is theirs once the link is made. With none,
  * why, and the hold is then the caller's to let go; none is kept either where the hold was let go while Razorpay made
- * it, as by the client's erasure, and the link is cancelled.
+ * it, as by the client's erasure, or the advance its price is net of was refunded meanwhile, and the link is cancelled.
  */
 export async function sendHoldLink(
   db: D1Database,
@@ -111,7 +112,7 @@ export async function sendHoldLink(
     db
       .prepare(
         `UPDATE slot_holds SET payment_link_id = ?2, payment_link_url = ?3, updated_at = ?4
-         WHERE id = ?1 AND state = 'held'`,
+         WHERE id = ?1 AND state = 'held' AND ${holdAdvanceKept("slot_holds")}`,
       )
       .bind(hold.id, made.id, made.shortUrl, now.toISOString()),
     ...(typedName?.keptWith(hold.id) ?? []),

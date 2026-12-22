@@ -5209,6 +5209,384 @@ Change the demo under way into a service of the client's own hair patch
 }
 ```
 
+### GET /api/tech/jobs/{id}/add-ons
+
+The add-ons that may be added to the visit under way, and those on it
+
+**200**: What may be added, and what is on the visit
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianAddOns"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: not this technician's visit under way, or the add-on is not offered with it, or is on it already
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/add-ons
+
+Add an add-on to the visit under way, for the client to agree to in their app
+
+Request body:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201**: The add-on, added now or before
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianAddedAddOn"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: not this technician's visit under way, or the add-on is not offered with it, or is on it already
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### DELETE /api/tech/jobs/{id}/add-ons/{code}
+
+Take an add-on off the visit under way: its link closes, and what was paid for it goes back in full
+
+**204**: Taken off, now or before
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: not on this technician's visit under way
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### GET /api/tech/pieces/lookup
 
 The piece a label names
@@ -5746,6 +6124,516 @@ Text a one visit's client its payment link again, from the visit's close
               "type": "string",
               "enum": [
                 "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/add-ons/{code}/payment-link/resend
+
+Text the client the payment link of an add-on on the visit again, from the visit or its close
+
+**200**: What sending it again came to
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianLinkResent"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive: ops switched the technician off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such job of this technician's, or no link made for that add-on on it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**429**: rate_limited: texted three times today already
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "rate_limited"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: Razorpay did not answer; try again in a minute
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/advance-link
+
+Send the visit's client an advance link for a share of their recommended hair system's fit price
+
+**200**: What sending it came to
+
+```json
+{
+  "$ref": "#/components/schemas/AdvanceSent"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive: ops switched the technician off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such job of this technician's, or not a demo closed as done
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**503**: unavailable: Razorpay did not make the link; try again in a minute
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "unavailable"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/tech/jobs/{id}/advance-link/resend
+
+Text the visit's client their open advance link again, from the visit's close
+
+**200**: What sending it again came to
+
+```json
+{
+  "$ref": "#/components/schemas/TechnicianAdvanceResent"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**401**: session_required; device_revoked; technician_inactive: ops switched the technician off
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "session_required",
+                "device_revoked",
+                "technician_inactive"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such job of this technician's, or not a demo closed as done
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**429**: rate_limited: texted three times today already
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "rate_limited"
               ]
             }
           },
@@ -10360,6 +11248,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
       ],
       "description": "The patch the client wears that we did not supply, as last recorded, for the close to start from (docs/decisions/0407-the-patch-they-wear.md). Null until it is, once we have fitted them, and until the day before the visit."
     },
+    "service_every": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/ServiceEvery"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "At a service visit, for the close to start from (ADR 0429); null at any other, and while locked."
+    },
     "handoff": {
       "$ref": "#/components/schemas/Handoff"
     },
@@ -10455,6 +11354,17 @@ One of the client's try-on looks, under the card's own unlock, never cached
       "type": "boolean",
       "description": "A demo whose client we have not fitted, which may become a service of their own hair patch (ADR 0425)."
     },
+    "advance": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/JobAdvance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "On a demo; else null (ADR 0432)."
+    },
     "sign_off": {
       "anyOf": [
         {
@@ -10545,6 +11455,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "birth_year",
     "client_alerts",
     "current_patch",
+    "service_every",
     "handoff",
     "client_visits",
     "reschedule_asked",
@@ -10553,6 +11464,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "fit_approval",
     "own_patch",
     "may_be_service",
+    "advance",
     "sign_off",
     "sent_back"
   ],
@@ -11569,6 +12481,41 @@ One of the client's try-on looks, under the card's own unlock, never cached
 }
 ```
 
+### ServiceEvery
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "own": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Their own days between service visits, 7 to most; null to follow their package."
+    },
+    "package": {
+      "type": "integer",
+      "description": "Their package's days, which they follow while own is null."
+    },
+    "most": {
+      "type": "integer",
+      "description": "The most their own may be: 90, or how far ahead clients may book."
+    }
+  },
+  "required": [
+    "own",
+    "package",
+    "most"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### Handoff
 
 ```json
@@ -11786,6 +12733,79 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "asked_at",
     "asks",
     "price"
+  ],
+  "additionalProperties": false
+}
+```
+
+### JobAdvance
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "not_sent",
+        "sent",
+        "paid",
+        "closed",
+        "no_system",
+        "unpriced"
+      ],
+      "description": "not_sent: one can be sent, for the amount; closed: the last closed unpaid, and a new one can be sent; sent: open and unpaid, to text again; paid: kept for the fit; no_system: no hair system is recommended yet; unpriced: the one recommended has no price today."
+    },
+    "hair_system": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The hair system's name; null for none."
+    },
+    "price": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the fit price it is a share of."
+    },
+    "share_percent": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "amount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: what the link asks for."
+    },
+    "hours": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "How long a link sent now stays open."
+    },
+    "url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "An open one's link, to show the client; else null."
+    }
+  },
+  "required": [
+    "state",
+    "hair_system",
+    "price",
+    "share_percent",
+    "amount",
+    "hours",
+    "url"
   ],
   "additionalProperties": false
 }
@@ -13281,6 +14301,19 @@ One of the client's try-on looks, under the card's own unlock, never cached
               "description": "The patch the client wears that we did not supply, as they told the technician: at a consultation they are not going ahead after, or a service of it (docs/decisions/0407-the-patch-they-wear.md). Its end is worked out."
             }
           ]
+        },
+        "service_every_days": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 90
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0429-a-clients-own-service-interval.md). Kept only from a service visit's close."
         }
       },
       "required": [
@@ -13344,6 +14377,19 @@ One of the client's try-on looks, under the card's own unlock, never cached
               "description": "The patch the client wears that we did not supply, as they told the technician: at a consultation they are not going ahead after, or a service of it (docs/decisions/0407-the-patch-they-wear.md). Its end is worked out."
             }
           ]
+        },
+        "service_every_days": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 90
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "At a service visit, the client's own days between service visits, 7 to 90, where the technician changed them; null to follow their package again (docs/decisions/0429-a-clients-own-service-interval.md). Kept only from a service visit's close."
         }
       },
       "required": [
@@ -13578,7 +14624,7 @@ One of the client's try-on looks, under the card's own unlock, never cached
             },
             "price": {
               "type": "integer",
-              "description": "In paise, GST included: what the client agrees to."
+              "description": "In paise, GST included: what the client agrees to; 0 with a free service visit they hold."
             }
           },
           "required": [
@@ -13639,6 +14685,168 @@ One of the client's try-on looks, under the card's own unlock, never cached
     "changed_at",
     "minutes",
     "price"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianAddOns
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "offered": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TechnicianAddOnOffer"
+      },
+      "description": "What may be added now, in the order ops added them: none while payment online is off."
+    },
+    "added": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TechnicianAddedAddOn"
+      },
+      "description": "Those on the visit, none taken off."
+    }
+  },
+  "required": [
+    "offered",
+    "added"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianAddOnOffer
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client pays for it, 0 where a credit or code covers it."
+    },
+    "in_kit": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How many of the consumable it uses are in the technician's kit; null for one that uses none."
+    },
+    "late": {
+      "type": "boolean",
+      "description": "It would run past the end of the day or into the drive to the next visit; it may be added all the same."
+    },
+    "next_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "When the technician's next visit today starts, where it would run into it; null otherwise."
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "minutes",
+    "price",
+    "in_kit",
+    "late",
+    "next_at"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianAddedAddOn
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "price": {
+      "type": "integer",
+      "description": "In paise, GST included: what the client pays for it, 0 where a credit or code covers it."
+    },
+    "from": {
+      "type": "string",
+      "enum": [
+        "booking",
+        "visit"
+      ]
+    },
+    "agreed": {
+      "type": "boolean",
+      "description": "Whether the client has agreed to it: at booking, as it was booked."
+    },
+    "link": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sent": {
+              "type": "boolean"
+            },
+            "paid": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "url",
+            "sent",
+            "paid"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "minutes",
+    "price",
+    "from",
+    "agreed",
+    "link"
   ],
   "additionalProperties": false
 }
@@ -13727,6 +14935,60 @@ One of the client's try-on looks, under the card's own unlock, never cached
         "closed"
       ],
       "description": "resent or sent: sent to the client, on WhatsApp alone for a visit booked in the app; not_texted: messaging may not text this number; paid: the client has paid; refused: Razorpay would not make it, and ops are told on the Tasks board; closed: the link has closed, so nothing was sent."
+    }
+  },
+  "required": [
+    "outcome"
+  ],
+  "additionalProperties": false
+}
+```
+
+### AdvanceSent
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "no_system",
+        "open",
+        "unpriced"
+      ],
+      "description": "sent: Razorpay made the link and it went to the client, for the amount; no_system: the client has no hair system recommended, so nothing was sent; open: another advance link of theirs is open, or paid and not refunded; unpriced: the recommended hair system has no price today."
+    },
+    "amount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "In paise, with GST: the share in Settings of the fit's price today. Null when nothing was sent."
+    }
+  },
+  "required": [
+    "outcome",
+    "amount"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TechnicianAdvanceResent
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "resent",
+        "not_open"
+      ],
+      "description": "resent: sent to the client again; not_open: none is open, paid or closed, so none went."
     }
   },
   "required": [

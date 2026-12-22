@@ -21,6 +21,11 @@ const HeldSchema = z
             .nullable()
             .openapi({ description: "Its start; null for one held before starts." }),
           amount: z.number().int().openapi({ description: "What it costs them, in paise." }),
+          advance: z
+            .number()
+            .int()
+            .nullable()
+            .openapi({ description: "The advance taken off its price, in paise; null for none." }),
           pay_url: z.string().openapi({ description: "The link to pay by." }),
           open_until: z.string().openapi({ description: "When it is held until; then its time goes back." }),
         })
@@ -50,6 +55,7 @@ export function registerClientHeldBookings(app: App): void {
           date: each.date,
           starts_at: each.startsAt,
           amount: each.amount,
+          advance: each.advance,
           pay_url: each.url,
           open_until: each.openUntil,
         })),

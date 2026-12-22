@@ -1,0 +1,19 @@
+/* The add-ons' panels (./AddOnPanels.tsx) and a new one's drawer (./AddAddOn.tsx): the visits that differ set apart from
+   the usual price and length. */
+
+.differentFor {
+  margin-top: var(--sp-16);
+}
+
+/* A new add-on's figures, two to a row, as a new package's are: the shared grid's cell set to half its row. */
+.pairs {
+  --field-cell: calc(50% - var(--sp-16));
+}
+
+/* The visits an add-on goes with, ticked in its row as a member's days off are. */
+.ticks {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fill, minmax(var(--ops-column-narrow), 1fr));
+  gap: var(--sp-8) var(--sp-16);
+}

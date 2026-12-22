@@ -26,7 +26,9 @@ type RefundFor =
   /** A custom order refunded in full (./custom-order-refunds.ts). */
   | { readonly kind: "custom_order"; readonly orderId: string }
   /** A one visit's fit paid for before it started, then decided against (./fit-approvals.ts). */
-  | { readonly kind: "not_fitted"; readonly appointmentId: string };
+  | { readonly kind: "not_fitted"; readonly appointmentId: string }
+  /** An add-on paid for with its visit at booking, taken off it (./add-on-taken-off.ts): a hash of visit and add-on. */
+  | { readonly kind: "add_on"; readonly key: string };
 
 const NO_SHOW_RECEIPTS = { waived: "nw", charged: "nc", "refunded on dispute": "nd" } as const;
 
@@ -47,6 +49,8 @@ export function refundReceipt(refund: RefundFor): string {
       return `co-${refund.orderId}`;
     case "not_fitted":
       return `nf-${refund.appointmentId}`;
+    case "add_on":
+      return `ao-${refund.key}`;
   }
 }
 

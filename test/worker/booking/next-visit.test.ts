@@ -217,9 +217,9 @@ describe("what the app offers next (GET /api/me)", () => {
       window: "morning",
     });
     expect(home.prompt).toMatchObject({ kind: "next_visit", type: "replacement", due_on: "2026-09-10" });
-    // The app asks for the strip from a week before the day offered: it starts tomorrow, the first day bookable.
+    // A strip asked for from before the first day bookable starts on it: today (docs/decisions/0430-book-from-today.md).
     const strip = await availability("type=replacement&from=2026-09-15");
-    expect(strip.days[0]?.date).toBe("2026-09-22");
+    expect(strip.days[0]?.date).toBe("2026-09-21");
   });
 
   // ADR 0086, amended by ADR 0085: the visit offered is one of the services ops keep.
@@ -269,6 +269,12 @@ describe("what the app offers next (GET /api/me)", () => {
     await visit("service", "2026-09-10T04:30:00.000Z");
     await env.DB.prepare("UPDATE packages SET service_every_days = 45 WHERE code = 'standard'").run();
     expect((await me()).booking.next).toMatchObject({ type: "service", date: "2026-10-25" });
+  });
+
+  it("counts the due day from the client's own days before their package's", async () => {
+    await visit("service", "2026-09-10T04:30:00.000Z");
+    await env.DB.prepare("UPDATE people SET service_every_days = 15 WHERE id = ?1").bind(PERSON).run();
+    expect((await me()).booking.next).toMatchObject({ type: "service", due_on: "2026-09-25" });
   });
 
   it("offers the first fit once the consultation is done, in the consultation's window", async () => {
@@ -400,6 +406,13 @@ describe("the reminder of the next service", () => {
     expect((await reminders()).results).toEqual([
       { kind: "next_service_reminder", subject_kind: "appointment", subject_id: done, state: "queued" },
     ]);
+  });
+
+  it("is written a week before a client's own days fall due, where their package's would not yet", async () => {
+    await visit("service", "2026-09-13T04:30:00.000Z"); // 15 days on: due Monday 28 September
+    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toEqual([]);
+    await env.DB.prepare("UPDATE people SET service_every_days = 15 WHERE id = ?1").bind(PERSON).run();
+    expect(await queueNextServiceReminders(env.DB, EVENING, NEXT_VISIT_DAYS)).toHaveLength(1);
   });
 
   it("is written for one past its day until the client is at risk, and then not", async () => {

@@ -12,6 +12,7 @@ import { fitsNothingToday } from "../lib/progress.ts";
 import type { Queued } from "../store/outbox.ts";
 import { paidAndKept } from "./fit-approval-standing.ts";
 import { useOutbox } from "../lib/useOutbox.ts";
+import { AddOns } from "./AddOns.tsx";
 import { ChangedLink } from "./ClosedParts.tsx";
 import { changedAt } from "./own-patch-standing.ts";
 import shared from "./steps.module.css";
@@ -101,6 +102,7 @@ export function Summary({ job }: { job: Job }) {
         </dl>
       </section>
       <ChangedLink job={job} />
+      <AddOns job={job} />
     </>
   );
 }

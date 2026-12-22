@@ -108,7 +108,8 @@ export async function personalDataStatements(
     db
       .prepare(
         `UPDATE people SET erased_at = ?2, name = 'Erased', email = NULL, mobile_e164 = ${goneNumberSql("erased")},
-           contactable = 0, pincode = NULL, said_city = NULL, birth_year = NULL
+           contactable = 0, pincode = NULL, said_city = NULL, birth_year = NULL,
+           service_every_days = NULL
          WHERE id = ?1`,
       )
       .bind(personId, at),
@@ -240,6 +241,8 @@ function opsWordsAbout(db: D1Database, personId: string): D1PreparedStatement[] 
   return [
     // Ops' note on a custom order made for them, and its payment link's address (docs/decisions/0174-custom-orders.md).
     db.prepare("UPDATE custom_orders SET note = NULL, short_url = NULL WHERE person_id = ?1").bind(personId),
+    // An advance link's address (docs/decisions/0432-an-advance-on-the-fit.md).
+    db.prepare("UPDATE advance_links SET short_url = NULL WHERE person_id = ?1").bind(personId),
     db
       .prepare(
         `UPDATE referral_attributions SET review_reason = NULL, attach_reason = NULL

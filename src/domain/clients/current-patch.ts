@@ -106,7 +106,7 @@ const PATCH_ROW = "id, brand, kind, fitted_month, ends_month, last_service_date,
 const ABOUT = `SELECT ${FITTED} AS fitted, ${askedNotSql("?1")} AS asked_not,
   (SELECT MAX(date(a.window_start, '+330 minutes')) FROM appointments a WHERE a.person_id = ?1 AND ${servicedSql("a")})
     AS serviced_on,
-  ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)")} AS every, ${welcomeOnMarkSql("?1")} AS welcome`;
+  ${everyDaysSql("(SELECT package FROM people WHERE id = ?1)", "(SELECT service_every_days FROM people WHERE id = ?1)")} AS every, ${welcomeOnMarkSql("?1")} AS welcome`;
 
 /** The patch they wear now; null for one we have fitted. */
 export async function currentPatchOf(db: D1Database, personId: string): Promise<CurrentPatch | null> {

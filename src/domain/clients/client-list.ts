@@ -156,7 +156,7 @@ const LISTED = `
     SELECT client.id, client.name, client.mobile_e164, client.created_at, ${stageSql("client", "?7", "?8")} AS stage,
       ${NEXT_VISIT_COLUMNS("client")},
       ${clientCityOf("client")} AS city,
-      iif(${asked("?9", "own")} IS NULL, NULL, ${nextServiceSql("client.id", "client.package")}) AS service_due
+      iif(${asked("?9", "own")} IS NULL, NULL, ${nextServiceSql("client.id", "client.package", "client.service_every_days")}) AS service_due
     FROM people client
     WHERE ${clientSql("client")} AND ${withinReach("client", "client", "?1")}
       AND (?6 IS NULL OR client.id IN (SELECT value FROM json_each(?6)))

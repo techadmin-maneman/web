@@ -174,6 +174,17 @@ describe("once the Staff list is enforced", () => {
     });
     expect(upheld.status).toBe(404);
   });
+
+  it("asks Finance MANAGE to refund a payment, an advance's included", async () => {
+    await listStaff("money@maneman.in", ["finance:act:national"]);
+    const money = opsAs(person("money@maneman.in"));
+
+    const refunded = await post(money, `/api/payments/${crypto.randomUUID()}/refund`, {
+      reason: "Changed their mind.",
+    });
+    expect(refunded.status).toBe(403);
+    expect(await errorCode(refunded)).toBe("not_permitted");
+  });
 });
 
 describe("GET /api/whoami", () => {

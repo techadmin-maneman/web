@@ -38,6 +38,7 @@ export const NEXT_VERSION: Partial<Record<TemplateName, TemplateName>> = {
 export const AWAITING_APPROVAL: ReadonlySet<TemplateName> = new Set<TemplateName>([
   "custom_order_paid_v1",
   "custom_order_refunded_v1",
+  "advance_link_v1",
 ]);
 
 /** The version of a text to send: the next one once WhatsApp has approved it, else the text itself. */
