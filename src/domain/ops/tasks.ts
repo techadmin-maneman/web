@@ -33,13 +33,13 @@ import { DAY_MS } from "../../lib/durations.ts";
 import { CARE_HOURS, type CareHours } from "../../policy/care-hours.ts";
 import { dueByTheClock, LEAD_OWNERS_GROUPS, oneALead } from "../leads/lead-tasks.ts";
 import { LEAD_RULES, NEW_LEAD_TASK_DAYS, type LeadRules } from "../../policy/leads.ts";
-import { reachBinding } from "../clients/places.ts";
+import { idWithinReach, reachBinding } from "../clients/places.ts";
 import { EVERYWHERE, type PlacesReached } from "../../policy/access.ts";
 import { LOST_AFTER_DAYS, lostIfDoneBy } from "../../policy/client-standing.ts";
 import { PATCH_RULE } from "../../policy/current-patch.ts";
 import { factsOf, type TaskFacts } from "./task-facts.ts";
 import { taskWithinReach } from "./task-reach.ts";
-import { isWrittenTask } from "../../policy/tasks.ts";
+import { isCustomOrderTask, isWrittenTask } from "../../policy/tasks.ts";
 import { QUEUES as KEPT_QUEUES, type Queue, type ReadAt } from "./task-queues.ts";
 import { STAFF_TASK_QUEUES } from "./staff-tasks.ts";
 import { snoozedNow, snoozeKey, type Asleep } from "./task-snoozes.ts";
@@ -57,8 +57,9 @@ export interface Task {
   readonly id: string;
   readonly group: TaskGroup;
   /**
-   * Whose it is; null for an erased client, whose record is gone, but for a payment to refund, which names them as
-   * "Erased" and opens the record kept of their money, and an erasure to finish in the CRM, which names them so too.
+   * Whose it is; null for a custom order's to a reader who may not see its client, and for an erased client, whose
+   * record is gone, but for a payment to refund, which names them as "Erased" and opens the record kept of their
+   * money, and an erasure to finish in the CRM, which names them so too.
    * The mobile is there on a move the client has not heard of and a patch ending soon, for the call, and for somebody
    * with no name yet, whom it stands for.
    */
@@ -244,6 +245,8 @@ interface BoardScope {
   readonly lapseDays?: number;
   /** Where the caller's roles reach for each group; everywhere when left out, as the nightly look reads. */
   readonly reach?: (group: TaskGroup) => PlacesReached;
+  /** Where the caller may see clients, for the groups that name theirs to nobody else; everywhere when left out. */
+  readonly clients?: PlacesReached;
   /** One client's tasks alone. */
   readonly person?: string;
   /** Keep the tasks snoozed until later apart (docs/decisions/0303-snoozing-a-task.md); a span is still open. */
@@ -251,6 +254,14 @@ interface BoardScope {
   /** The board's times where they are read already, so the look waits on one round trip. */
   readonly times?: BoardTimes;
 }
+
+/** A queue's tasks, each without its client where the reach bound at `clients` does not get to them. */
+const clientsWithin = (sql: string, clients: string): string => {
+  const seen = idWithinReach("client", "q.person_id", clients);
+  return `SELECT q."group", q.id, CASE WHEN ${seen} THEN q.person_id END AS person_id,
+         CASE WHEN ${seen} THEN q.person_name END AS person_name, q.detail, q.facts, q.since, q.due_by, q.episode
+    FROM (${sql}) q`;
+};
 
 /**
  * A queue's statement, `read` its list or its count, kept to the tasks within reach and, where asked, about the one
@@ -266,7 +277,10 @@ function statementOf(
   const person = `?${String(binds.length + 2)}`;
   const kept = `${taskWithinReach(queue.group, "t.id", reach)} AND (${person} IS NULL OR t.person_id = ${person})`;
   const reached = scope.reach?.(queue.group) ?? EVERYWHERE;
-  return db.prepare(read(queue.sql, kept)).bind(...binds, reachBinding(reached), scope.person ?? null);
+  const bound = [...binds, reachBinding(reached), scope.person ?? null];
+  const clients = isCustomOrderTask(queue.group) ? scope.clients : undefined;
+  const arms = clients === undefined ? queue.sql : clientsWithin(queue.sql, `?${String(bound.length + 1)}`);
+  return db.prepare(read(arms, kept)).bind(...bound, ...(clients === undefined ? [] : [reachBinding(clients)]));
 }
 
 /**

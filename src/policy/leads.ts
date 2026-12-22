@@ -12,6 +12,12 @@ export const CONTACT_WAYS = ["call", "whatsapp", "met"] as const;
 export type ContactWay = (typeof CONTACT_WAYS)[number];
 
 export const CONTACT_OUTCOMES = ["spoke", "later", "no_answer", "wrong", "not_interested"] as const;
+/** What may come of a call with a client: a lead's other two are about winning them. */
+export const CALL_OUTCOMES = [
+  "spoke",
+  "no_answer",
+  "wrong",
+] as const satisfies readonly (typeof CONTACT_OUTCOMES)[number][];
 export type ContactOutcome = (typeof CONTACT_OUTCOMES)[number];
 
 /** The outcomes that reached them, whatever they said. */

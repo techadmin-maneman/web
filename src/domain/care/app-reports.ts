@@ -10,7 +10,7 @@ import { reportReference, reportReferenceSql, type ProblemCategory } from "../..
 import { warrantyEndsOn } from "../../policy/purchasing.ts";
 import { usageEventRow } from "../attribution/usage-events.ts";
 import { carePersonStatement } from "./care-people.ts";
-import { chatOpened, FROM_APP } from "./chat-opened.ts";
+import { chatLeavesNumber, chatOpened, FROM_APP } from "./chat-opened.ts";
 import { fileInbound } from "./file-inbound.ts";
 
 /** Each category as Care read it in the thread. */
@@ -162,6 +162,7 @@ export async function reportProblem(db: D1Database, report: ProblemReport): Prom
          RETURNING number`,
       )
       .bind(id, report.personId, report.category, report.visitId, claim, report.text, report.at.toISOString()),
+    chatLeavesNumber(db, report.mobileE164, report.at.toISOString()),
     chatOpened(db, report.mobileE164, report.at.toISOString()),
     filedWords(db, report, id),
     db

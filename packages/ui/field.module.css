@@ -536,6 +536,11 @@
     border-color: var(--ui-strong);
   }
 
+  .file:disabled {
+    background: var(--ui-box-off);
+    cursor: default;
+  }
+
   .file::file-selector-button {
     min-height: var(--tap);
     margin-right: var(--sp-12);
@@ -547,6 +552,12 @@
     font-size: var(--fs-15);
     font-weight: var(--weight-medium);
     cursor: pointer;
+  }
+
+  .file:disabled::file-selector-button {
+    border-color: var(--ui-line-control);
+    color: var(--ui-text-muted);
+    cursor: default;
   }
 
   .range {

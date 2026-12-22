@@ -83,6 +83,8 @@ describe("the session", () => {
       consulted: null,
       // Nothing paid for or booked in the app is waiting for FSM (docs/decisions/0095-a-booking-fsm-refuses-is-held.md).
       being_booked: null,
+      // Nor is a first fit held while it waits to be paid for.
+      first_fit_held: false,
       missed_visit: null,
       payment_owed: null,
       alerts_unread: 0,

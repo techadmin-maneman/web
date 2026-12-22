@@ -236,6 +236,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/care-team/move-all": need("clients_care", "manage"),
   "GET /api/quick-replies": need("clients_care", "view"),
   "POST /api/clients/{id}/remedies": need("clients_care", "act"),
+  // Whoever may close one of the tasks a call deals with (src/policy/tasks.ts, CALL_TASK_GROUPS).
+  "POST /api/clients/{id}/calls": inOwnPlaces(["clients_care", "dispatch"], "act"),
   "GET /api/remedies": need("clients_care", "view"),
   "GET /api/care-numbers": need("reports", "view"),
   // The messages waiting on us: what every page says of them, and the phone that rings (ADR 0388).
@@ -431,6 +433,9 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
 
 /** What seeing a group of tasks, or taking a task of it, asks: the board keeps each task to the caller's cities. */
 export const taskNeed = (group: TaskGroup, level: Level): RouteNeed => inOwnPlaces(TASK_AREAS[group], level);
+
+/** What seeing a client asks, as their own page does (./client-routes.ts): who else is given a custom order's client. */
+export const CLIENT_SEEN: RouteNeed = inOwnPlaces("clients_care", "view");
 
 /** What seeing a kind of alert, or acting on one, asks: its area (./areas.ts), nationally, since an alert names no city. */
 export const alertNeed = (kind: string, level: Level): RouteNeed => need(alertArea(kind), level);

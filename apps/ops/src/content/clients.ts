@@ -142,6 +142,12 @@ export const clients = {
     { tab: "history", label: "History" },
   ],
   /** The head's facts beneath the name, and a badge beside it once their replacement is past its day. */
+  logCall: {
+    open: "Log a call",
+    title: (name: string) => keptWhole(`Call with ${name}`),
+    closes: "Tasks it closes",
+    saved: "Call logged.",
+  },
   head: {
     /** "Client since 3 Dec 2026", the day they first booked. */
     since: (date: string) => keptWhole(`Client since ${date}`),

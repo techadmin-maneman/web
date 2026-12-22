@@ -95,3 +95,27 @@ export async function expectTotals(page: Page, table: Locator, cells: readonly s
     })
     .toEqual(cells.map(plainSpaces));
 }
+
+/** Expects the badge to stand under its own column's head, on one line and inside its cell, from a desk down to the
+ * first width past a phone's. */
+export async function expectBadgeInColumn(page: Page, table: Locator, head: string, words: string): Promise<void> {
+  const badge = table.locator("tbody").getByText(words, { exact: true });
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(badge).toBeVisible();
+    const drawn = await badge.evaluate((shown) => {
+      const cell = shown.closest("td");
+      const box = shown.getBoundingClientRect();
+      const heads = shown.closest("table")?.querySelectorAll<HTMLElement>("thead th");
+      return {
+        head: heads?.[cell?.cellIndex ?? -1]?.innerText.trim(),
+        past: cell === null ? Infinity : box.right - cell.getBoundingClientRect().right,
+        lines: box.height > parseFloat(getComputedStyle(shown).minHeight) + 1 ? 2 : 1,
+      };
+    });
+    const at = `"${words}", the window ${String(width)} px wide`;
+    expect(drawn.head, `the head over ${at}`).toBe(head);
+    expect(drawn.past, `px past its cell, ${at}`).toBeLessThanOrEqual(0);
+    expect(drawn.lines, `lines of ${at}`).toBe(1);
+  }
+}

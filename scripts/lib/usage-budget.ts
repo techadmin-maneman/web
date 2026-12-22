@@ -59,12 +59,13 @@ export const PHOTO_ALLOWANCE = {
  * (src/domain/visits/own-patch-messages.ts), and the cancelled fits whose advance is still to give back
  * (src/domain/money/advance-links.ts), and the evening's look for tasks done about strangers' chats it deletes
  * (src/domain/privacy/retention.ts), six rows, and the custom orders' payments whose fit was invoiced without them
- * (src/domain/books/books-custom-orders.ts), two, read a few more;
+ * (src/domain/books/books-custom-orders.ts), two, and the payments with no client, which Finance is told of to record
+ * by hand (src/domain/books/books-sync-payments.ts), one, read a few more;
  * and beside it, each job's own record, its lease taken and its outcome noted,
  * and the hour's look for a job missed: about four rows a job, whatever the history
  * (docs/decisions/0195-the-cron-a-job-at-a-time.md).
  */
-export const cronRowsReadPerQuietRun = (jobs: number): number => 254 + 4 * jobs;
+export const cronRowsReadPerQuietRun = (jobs: number): number => 255 + 4 * jobs;
 /**
  * The most statements one minute's run may send D1, its own record's included: a fifth of the 1,000 an invocation may
  * send, so a job that loops over a table fails here before it fails in a run.

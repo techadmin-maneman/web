@@ -19,12 +19,13 @@ import { useTableView } from "@maneman/ui/useTableView";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { indiaDate, shortDate } from "@maneman/web-kit/dates";
 import { boxError, errorText, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { type Stock } from "../api.ts";
 import { stockTransit as copy } from "../content/stock-transit.ts";
 import form from "@maneman/ui/forms.module.css";
 import { classes } from "@maneman/ui/classes";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { notWhole } from "../lib/whole.ts";
 import { PieceScans } from "./PieceScans.tsx";
 import { placeName } from "./StockForm.tsx";
@@ -211,7 +212,13 @@ export function InTransit(props: {
   /** Said by the screen: this panel goes with the last transfer received. */
   onSaid: (words: string) => void;
 }) {
-  const { stock, onChanged } = props;
+  const { stock } = props;
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The row goes, its buttons with it, and the panel with the last: the keyboard goes on to the title still there.
+  const onChanged = (next: Stock) => {
+    props.onChanged(next);
+    goOnFrom(() => heading.current ?? document.getElementById("content"));
+  };
   const [receiving, setReceiving] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const transfer = stock.in_transit.find((each) => each.id === receiving);
@@ -236,7 +243,7 @@ export function InTransit(props: {
     else setFailure({ code: answer.code, fields: answer.fields });
   };
   return (
-    <Panel titleId="stock-in-transit" title={copy.title}>
+    <Panel titleId="stock-in-transit" title={copy.title} headingRef={heading}>
       <Narrowing view={view} label={copy.narrow} />
       <TableScroll labelledBy="stock-in-transit">
         <Table controls>

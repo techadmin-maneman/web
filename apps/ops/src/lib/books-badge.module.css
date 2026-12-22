@@ -11,16 +11,17 @@ td .said {
   max-inline-size: calc(var(--measure-line) / 2);
 }
 
-/* Beneath another column's value, the badge, on one line, goes to the line after its column's name where it does not
-   fit beside it. */
-.named {
-  white-space: normal;
+/* The badge with Books' words after it, on one line where there is room. */
+.saidLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
 }
 
-/* Where every column that can has given way, a value beneath another wraps (packages/ui/table.module.css), the badge's
-   words with it. */
-@container table (width < 40rem) {
-  .named > * {
-    white-space: normal;
-  }
+.words {
+  font-size: var(--fs-13);
+  line-height: var(--lh-145);
+  color: var(--ui-text-muted);
+  white-space: normal;
 }

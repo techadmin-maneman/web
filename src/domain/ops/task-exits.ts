@@ -91,14 +91,17 @@ const subjectOf = (task: Task): string | null => task.person?.name ?? task.detai
 const factsKept = ({ facts, person }: Task): string =>
   JSON.stringify("mobile" in facts && person !== null ? { ...facts, mobile: null } : facts);
 
-const listOf = (tasks: readonly Task[], about: string | null) =>
+/** A task leaving the board; `about`, whose it is where the board no longer names them, once erased. */
+type Leaving = Task & { readonly about?: string | null };
+
+const listOf = (tasks: readonly Leaving[], about: string | null) =>
   JSON.stringify(
     tasks.map((task) => ({
       id: crypto.randomUUID(),
       group: task.group,
       subject: task.id,
       episode: task.episode,
-      person: task.person?.id ?? about,
+      person: task.person?.id ?? task.about ?? about,
       name: subjectOf(task),
       since: task.since,
       facts: factsKept(task),
@@ -107,7 +110,7 @@ const listOf = (tasks: readonly Task[], about: string | null) =>
   );
 
 /** The statement that writes an exit for each task given. */
-export function exitStatement(db: D1Database, tasks: readonly Task[], act: TaskExitAct): D1PreparedStatement {
+export function exitStatement(db: D1Database, tasks: readonly Leaving[], act: TaskExitAct): D1PreparedStatement {
   return db
     .prepare(EXIT)
     .bind(listOf(tasks, act.person ?? null), act.how, act.reason ?? null, act.by, act.at.toISOString());

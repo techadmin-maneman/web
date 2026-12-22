@@ -22,10 +22,17 @@ import { purchasing as po } from "../content/purchasing.ts";
 import { settings } from "../content/settings.ts";
 import { PageActions, PageAside, useRecordHead, useRecordTitle, type RecordHead } from "../frame/PageHead.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
-import { useAccess } from "../lib/access.ts";
+import { notPermitted, useAccess } from "../lib/access.ts";
 import { phoneWords } from "../lib/phone.ts";
 import { useSaid } from "../lib/said.ts";
-import { DraftOrder, OrdersTable, purchasingApi, SupplierClaimsTable, type Orders } from "../purchasing/index.ts";
+import {
+  DraftOrder,
+  OrdersTable,
+  purchasingApi,
+  SupplierClaimsTable,
+  type Orders,
+  type SupplierClaims,
+} from "../purchasing/index.ts";
 import { SUPPLIER_TABS, supplierPath, type SupplierTab } from "../route.ts";
 import { countryName } from "./country.ts";
 import { SupplierItems } from "./SupplierItems.tsx";
@@ -34,7 +41,8 @@ import { suppliersApi, type Supplier, type Suppliers } from "./suppliers-api.ts"
 import styles from "./supplier-screen.module.css";
 
 const copy = settings.suppliers;
-type Score = Success<paths["/api/supplier-scorecard"]["get"]>["suppliers"][number];
+type Scores = Success<paths["/api/supplier-scorecard"]["get"]>;
+type Score = Scores["suppliers"][number];
 
 const loadSuppliers = () => suppliersApi.suppliers();
 const loadScores = () => purchasingApi.scorecard();
@@ -142,10 +150,16 @@ function useHistory(supplierId: string) {
   const access = useAccess();
   const readsOrders = access.mayCall("GET /api/purchase-orders");
   const readsClaims = access.mayCall("GET /api/supplier-claims");
-  const loadOrders = useCallback(() => purchasingApi.orders(supplierId), [supplierId]);
-  const loadClaims = useCallback(() => purchasingApi.claims(supplierId), [supplierId]);
-  const [orders, retryOrders, , rereadOrders] = useLoad(loadOrders, `orders ${supplierId}`);
-  const [claims, retryClaims] = useLoad(loadClaims, `claims ${supplierId}`);
+  const loadOrders = useCallback(() => purchasingApi.orders({ supplier: supplierId }), [supplierId]);
+  const loadClaims = useCallback(() => purchasingApi.claims({ supplier: supplierId }), [supplierId]);
+  const [orders, retryOrders, , rereadOrders] = useLoad(
+    readsOrders ? loadOrders : notPermitted<Orders>,
+    `orders ${supplierId}`,
+  );
+  const [claims, retryClaims] = useLoad(
+    readsClaims ? loadClaims : notPermitted<SupplierClaims>,
+    `claims ${supplierId}`,
+  );
   return { readsOrders, readsClaims, orders, retryOrders, rereadOrders, claims, retryClaims };
 }
 
@@ -184,8 +198,8 @@ function SupplierPage({ supplier, suppliers, tab, onSaved: setSuppliers }: PageP
     setSuppliers(next);
     void history.rereadOrders();
   };
-  const [scores] = useLoad(loadScores);
   const readsScores = useAccess().mayCall("GET /api/supplier-scorecard");
+  const [scores] = useLoad(readsScores ? loadScores : notPermitted<Scores>);
   const tabs = SUPPLIER_TABS.filter(
     (each) => (each !== "orders" || history.readsOrders) && (each !== "claims" || history.readsClaims),
   );

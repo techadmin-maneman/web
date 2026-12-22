@@ -4,7 +4,16 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openTechnicianSession } from "../../../src/domain/dispatch/technicians.ts";
-import { appFor, fakeDependencies, fakeQueue, markDatabase, NOW, request, type TestDependencies } from "../helpers.ts";
+import {
+  appFor,
+  fakeDependencies,
+  fakeQueue,
+  markDatabase,
+  NOW,
+  request,
+  slowBoards,
+  type TestDependencies,
+} from "../helpers.ts";
 import { syntheticJpeg } from "../tryon-fixtures.ts";
 import { anAdvance } from "../fixtures/payments.ts";
 import {
@@ -27,7 +36,7 @@ let cookie: string;
 const bindings = () => ({ MESSAGE_QUEUE: messageQueue }) as unknown as Partial<Env>;
 
 /** A write from the technician's phone that reaches the API at `at`, as a phone replaying its outbox does. */
-const postAt = (at: Date, path: string, body: unknown, eventId: string) =>
+const postAt = (at: Date, path: string, body: unknown, eventId: string, more: Partial<Env> = {}) =>
   request(
     appFor("local", fakeDependencies({ now: () => at }), {}, "tech"),
     path,
@@ -42,7 +51,7 @@ const postAt = (at: Date, path: string, body: unknown, eventId: string) =>
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     },
-    bindings(),
+    { ...bindings(), ...more },
   );
 
 /** A write from the console. */
@@ -162,11 +171,13 @@ describe("a technician's steps", () => {
     expect(await statusOf(TODAY_JOB)).toBe("completed");
   });
 
+  // The board is slow to answer: the step waits for the look before it, which would else find the visit closed already.
   it("take a visit left open off the board as done, by the technician who closed it", async () => {
     // Worked from 13:02 with no signal, and sent the next day, once the visit was left open on the board.
     const sentAt = minutesAfterStart(24 * 60 + 90);
     await work(sentAt, TODAY_JOB, UP_TO_THE_OUTCOME);
-    const closed = await postAt(sentAt, `/api/tech/jobs/${TODAY_JOB}/outcome`, { outcome: "done" }, uuidv7At(80));
+    const slow = { DB: slowBoards(env.DB) };
+    const closed = await postAt(sentAt, `/api/tech/jobs/${TODAY_JOB}/outcome`, { outcome: "done" }, uuidv7At(80), slow);
     expect(closed.status).toBe(202);
 
     const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();

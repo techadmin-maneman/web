@@ -183,6 +183,20 @@ describe("an exit written by the look", () => {
     expect(await exits()).toHaveLength(1);
   });
 
+  it("keeps no line and no facts of a lapsed task whose client was erased, and whose it was", async () => {
+    const facts = { group: "no_show_dispute", kept: 50_000 } as const;
+    const old = { ...task("no_show_dispute", "d1", "p-rohit", "2026-06-01T05:00:00.000Z"), facts, detail: "50000" };
+    await recordTaskSpans(env.DB, board([old]), look(OPENED));
+    await env.DB.prepare("UPDATE people SET erased_at = ?1 WHERE id = 'p-rohit'").bind(OPENED.toISOString()).run();
+    // The board keeps the dispute, and leaves out whose it is.
+    expect(await recordTaskSpans(env.DB, board([{ ...old, person: null }]), look(CLEARED))).toMatchObject({
+      lapsed: 1,
+    });
+
+    const { results } = await env.DB.prepare("SELECT how, person_id, subject, facts FROM task_exits").all();
+    expect(results).toEqual([{ how: "lapsed", person_id: "p-rohit", subject: null, facts: null }]);
+  });
+
   it("is 'lapsed' for 500 tasks a night at most, the rest the night after", async () => {
     const old = Array.from({ length: 501 }, (_, at) =>
       task("at_risk_client", `v${String(at)}`, "p-rohit", "2026-06-01T05:00:00.000Z"),

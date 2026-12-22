@@ -83,7 +83,7 @@ function Actions(props: {
   lead: Lead;
   onOpen: (open: Open) => void;
   /** The button of each form, which the keyboard goes back to as it closes. */
-  openers: Readonly<Record<NonNullable<Open>, ReturnType<typeof useAskFocus>["opener"]>>;
+  openers: Readonly<Record<NonNullable<Open>, ReturnType<typeof useAskFocus<HTMLButtonElement>>["opener"]>>;
   onReopened: () => void;
 }) {
   const { lead, onOpen } = props;

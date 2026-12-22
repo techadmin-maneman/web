@@ -163,6 +163,21 @@
   overflow-wrap: anywhere;
 }
 
+/* By stands beneath How on a narrow table: its room goes to the name and to how it left. */
+@container table (width < 69rem) {
+  .done th:nth-child(1) {
+    width: 32%;
+  }
+
+  .done th:nth-child(2) {
+    width: 22%;
+  }
+
+  .done th:nth-child(3) {
+    width: 26%;
+  }
+}
+
 /* A snoozed task's drawer foot, on a phone: Unsnooze, and why it was refused beneath it. */
 .snoozedFoot {
   display: flex;

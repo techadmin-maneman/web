@@ -193,7 +193,7 @@ function Steps(props: {
 interface Cancel {
   readonly asking: boolean;
   readonly ask: () => void;
-  readonly opener: ReturnType<typeof useAskFocus>["opener"];
+  readonly opener: ReturnType<typeof useAskFocus<HTMLButtonElement>>["opener"];
 }
 
 function CancelOpen({ cancel }: { cancel: Cancel }) {
@@ -211,7 +211,7 @@ function CancelOpen({ cancel }: { cancel: Cancel }) {
 function CancelAsk(props: {
   order: Order;
   onAnswer: (answer: Answer, said: string) => void;
-  focus: ReturnType<typeof useAskFocus>;
+  focus: ReturnType<typeof useAskFocus<HTMLButtonElement>>;
   onKeep: () => void;
 }) {
   const { order, onAnswer, focus } = props;

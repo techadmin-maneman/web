@@ -122,7 +122,14 @@ export const opsPost = (path: string, body: unknown) =>
   );
 
 /** A write that reaches the API at `at`, as a phone replaying its outbox from a basement does. */
-export const postAt = (at: Date, path: string, body: unknown, eventId: string, headers: Record<string, string> = {}) =>
+export const postAt = (
+  at: Date,
+  path: string,
+  body: unknown,
+  eventId: string,
+  headers: Record<string, string> = {},
+  more: Partial<Env> = {},
+) =>
   request(
     techAt(at),
     path,
@@ -137,7 +144,7 @@ export const postAt = (at: Date, path: string, body: unknown, eventId: string, h
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     },
-    bindings(),
+    { ...bindings(), ...more },
   );
 
 /** Today's job starts at 13:00 in India. */

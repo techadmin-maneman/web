@@ -22,6 +22,7 @@ import { registerOpsClientPhotos } from "./client-photos.ts";
 import { registerOpsClientPieces } from "./client-pieces.ts";
 import { registerOpsClientRecord } from "./client-record.ts";
 import { registerOpsClientTimeline } from "./client-timeline.ts";
+import { registerOpsClientCalls } from "./client-calls.ts";
 import { registerOpsClientReferral } from "./client-referral.ts";
 import { registerOpsClients } from "./clients.ts";
 import { registerOpsConsumables } from "./consumables.ts";
@@ -150,6 +151,7 @@ export const OPS_ROUTES: readonly ((app: App) => void)[] = [
   // A visit ops cancel for a client, or close by hand for a technician whose phone was lost.
   registerOpsVisitChanges,
   registerOpsUpiPayments,
+  registerOpsClientCalls,
   registerOpsClientReferral,
   // An address a client gives ops on the phone (docs/decisions/0092-task-owners.md).
   registerOpsClientAddress,

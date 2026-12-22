@@ -25,7 +25,7 @@ import { routeReach } from "../../http/staff-access.ts";
 import { DaysQuery } from "../schemas/days.ts";
 import { Code, Note, PlaceId } from "../schemas/stock.ts";
 import { LotCode, MovementsSchema, Quantity, StockSchema } from "./stock.schemas.ts";
-import { movementJson, placeJson, stockAnswer, supplyPlaces } from "./stock.ts";
+import { movementJson, namedPlaceJson, stockAnswer, supplyPlaces } from "./stock.ts";
 
 /** How many rows one request takes: each is a few reads and a batch, and a request has its own budget of queries. */
 const MOVEMENTS_PER_REQUEST = 50;
@@ -187,7 +187,7 @@ export function registerOpsStockMovements(app: App): void {
       {
         movements: read.movements.map(movementJson),
         more: read.more,
-        other_places: every.filter((place) => named.has(place.id)).map(placeJson),
+        other_places: every.filter((place) => named.has(place.id)).map(namedPlaceJson),
       },
       200,
     );

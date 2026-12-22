@@ -33,7 +33,13 @@ interface Orders {
     second_approved_by: string | null;
     cancel_reason: string | null;
     needs_second_approval: boolean;
-    lines: { consumable_code: string; quantity: number; unit_price: number }[];
+    lines: {
+      consumable_code: string;
+      quantity: number;
+      unit_price: number;
+      their_code: string | null;
+      pack_size: number | null;
+    }[];
     delivery_place_id: string;
   }[];
   suppliers: { id: string; items: unknown[] }[];
@@ -270,6 +276,15 @@ describe("the list of orders", () => {
     expect(cut.orders).toHaveLength(ORDERS_SHOWN);
     expect(cut.more).toBe(true);
     expect(cut.orders[0]?.state).toBe("drafted");
+
+    // The one left out is still read where a link names it, alone.
+    const listed = new Set(cut.orders.map((order) => order.id));
+    const all = await env.DB.prepare("SELECT id FROM purchase_orders").all<{ id: string }>();
+    const left = all.results.map((each) => each.id).filter((id) => !listed.has(id));
+    expect(left).toHaveLength(1);
+    const one = await (await request(job.ops, `/api/purchase-orders?id=${left[0] ?? ""}`)).json<Orders>();
+    expect(one.orders.map((order) => order.id)).toEqual(left);
+    expect(one.more).toBe(false);
   });
 
   it("lists one supplier's orders alone where the supplier is named", async () => {
@@ -506,6 +521,9 @@ describe("where an order is delivered", () => {
     await post(head, `/api/purchase-orders/${id}/cancel`, { reason: "Ordered twice" });
     const cancelled = await post(head, `/api/purchase-orders/${id}/place`, { delivery_place_id: room });
     expect((await fieldsOf(cancelled)).code).toBe("order_state");
+    // The order is past moving for one who may not approve it too, so that is what they are told.
+    const past = await post(buyer, `/api/purchase-orders/${id}/place`, { delivery_place_id: room });
+    expect([past.status, (await fieldsOf(past)).code]).toEqual([409, "order_state"]);
   });
 
   it("are shown to a city login only for its own places, the suppliers of those orders without their lists", async () => {
@@ -527,6 +545,27 @@ describe("where an order is delivered", () => {
       ["solvent", "number"],
       ["tape_strips", "number"],
     ]);
+  });
+
+  it("carry each line's own code and pack size of the supplier's for the print, to a city login too", async () => {
+    await addressed(ROOM_ADDRESS);
+    await job.opsPost(`/api/suppliers/${supplier}/items`, {
+      consumable_code: "solvent",
+      their_code: "KS-SOL-500",
+      unit_price: 4500,
+      pack_size: 12,
+      minimum_order: 24,
+      lead_time_days: 7,
+    });
+    await ordered(room);
+    await listStaff("ops.gurgaon@maneman.test", ["supply_chain:view:city:Gurgaon"]);
+    await enforce();
+    const asked = await request(opsAs(person("ops.gurgaon@maneman.test")), "/api/purchase-orders");
+    const answer = await asked.json<Orders>();
+    expect(answer.orders[0]?.lines).toEqual([
+      expect.objectContaining({ consumable_code: "solvent", their_code: "KS-SOL-500", pack_size: 12 }),
+    ]);
+    expect(answer.suppliers).toEqual([expect.objectContaining({ id: supplier, items: [] })]);
   });
 
   it("name the places a login acts at, so one who views everywhere is offered Receive only at its own", async () => {

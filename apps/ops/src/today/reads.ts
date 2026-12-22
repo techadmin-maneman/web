@@ -3,12 +3,7 @@
 
 import { useLoad } from "@maneman/ui/useLoad";
 import type { Answer } from "../api.ts";
-import { useAccess, type OpsCall } from "../lib/access.ts";
-
-/** A read the person may not make is not made: it answers as the API would refuse it. */
-function notPermitted<T>(): Promise<Answer<T>> {
-  return Promise.resolve({ ok: false, status: 403, code: "not_permitted", fields: [], moved: null, requestId: null });
-}
+import { notPermitted, useAccess, type OpsCall } from "../lib/access.ts";
 
 /** What a read answered, null where it has not, and whether it is still out: a call that would be refused is not. */
 export interface Read<T> {

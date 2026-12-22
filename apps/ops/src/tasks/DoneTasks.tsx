@@ -12,7 +12,7 @@ import { ListRow, ListRows } from "@maneman/ui/ListRow";
 import { NoValue } from "@maneman/ui/NoValue";
 import { Panel } from "@maneman/ui/Panel";
 import { PanelFailed, PanelLoading } from "@maneman/ui/States";
-import { RowOpener, Table } from "@maneman/ui/Table";
+import { CellDetail, givesWay, RowOpener, Table, TableScroll } from "@maneman/ui/Table";
 import { PeriodRange } from "@maneman/ui/TableTools";
 import { ClearButton, Toolbar } from "@maneman/ui/Toolbar";
 import { useLoad } from "@maneman/ui/useLoad";
@@ -20,6 +20,7 @@ import { WholeWords } from "@maneman/ui/WholeWords";
 import { apiNow } from "@maneman/web-kit/clock";
 import { addDays, indiaClock, indiaDate, shortDate, todayInIndia } from "@maneman/web-kit/dates";
 import { dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { isWrittenTask } from "@rules/policy/tasks.ts";
 import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { components } from "../api-schema.ts";
@@ -32,7 +33,7 @@ import { calledOf } from "../lib/called.ts";
 import { useCity } from "../lib/city.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { nameIn } from "../lib/chat-called.ts";
-import { taskClientPath, technicianOf } from "../lib/task-links.ts";
+import { orderCalled, taskClientPath, technicianOf, visitCalled } from "../lib/task-links.ts";
 import { staffName } from "../lib/who.ts";
 import { subOf } from "./task-subs.ts";
 import { tasksApi, type DoneAsked } from "./tasks-api.ts";
@@ -79,13 +80,16 @@ function clientWords({ person, erased }: DoneTask): string | null {
   return erased ? tasks.disputeErased : null;
 }
 
-/** What the board calls a task about nobody: what one written by hand asks for is its second line, never its name. */
+/** What a task written by hand asks for: its second line, never its name. */
+const writtenWords = ({ group, detail }: DoneTask): string | null => (isWrittenTask(group) ? detail : null);
+
+/** What the board calls a task about nobody. */
 function nobodysWords({ group, facts, detail, opened_at: since }: DoneTask): string | null {
   if (detail !== null) return tasks.write.noClient;
   if (group === "no_show_dispute") return tasks.disputeErased;
   if (facts === undefined) return null;
   if (facts.group === "unanswered_chat" || facts.group === "lead_chat") return nameIn({ person: null, ...facts });
-  return technicianOf({ facts }) ?? (since === null ? null : tasks.visit(shortDate(indiaDate(since))));
+  return technicianOf({ facts }) ?? orderCalled(facts) ?? (since === null ? null : visitCalled(facts, since));
 }
 
 /** Whom it was about, or what the board called a task about nobody; null where nothing of either was kept. */
@@ -112,7 +116,7 @@ const said = (words: string | null): ReactNode => words ?? <NoValue />;
 function subWords(done: DoneTask): string | undefined {
   const { facts, due, opened_at: since } = done;
   if (facts === undefined || due === null || since === null) return undefined;
-  if (done.group.startsWith("staff_task_") && done.detail === null) return undefined;
+  if (isWrittenTask(done.group) && done.detail === null) return undefined;
   const task: Task = { id: done.id, person: done.person, facts, detail: done.detail, since, due, owner: null };
   return subOf(task, new Date(done.closed_at));
 }
@@ -173,49 +177,64 @@ interface Shown {
   readonly onOpen: (done: DoneTask) => void;
 }
 
-/** Snoozed's table, its What cell opening the row, with no action column. */
-function DoneTable({ shown, me, onOpen }: Shown) {
+/** One row: By stands beneath How where the table has no room for its column. */
+function DoneRow({ done, me, onOpen }: { readonly done: DoneTask } & Omit<Shown, "shown">) {
+  const by = byWords(done, me);
   return (
-    <Table fixed className={styles.done}>
-      <thead>
-        <tr>
-          <th scope="col">{tasks.columns.what}</th>
-          <th scope="col">{tasks.columns.who}</th>
-          <th scope="col">{copy.how}</th>
-          <th scope="col">{copy.by}</th>
-          <th scope="col">{copy.when}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {shown.map((done) => (
-          <tr key={done.id}>
-            <th scope="row">
-              <RowOpener
-                meta={subWords(done)}
-                onOpen={() => {
-                  onOpen(done);
-                }}
-              >
-                {groups[done.group]}
-              </RowOpener>
-            </th>
-            <td>
-              <Subject done={done} />
-            </td>
-            <td>{said(howWords(done))}</td>
-            <td>{said(byWords(done, me))}</td>
-            <td>{whenWords(done.closed_at)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </Table>
+    <tr>
+      <th scope="row">
+        <RowOpener
+          meta={subWords(done)}
+          onOpen={() => {
+            onOpen(done);
+          }}
+        >
+          {groups[done.group]}
+        </RowOpener>
+      </th>
+      <td>
+        <Subject done={done} />
+      </td>
+      <td>
+        {said(howWords(done))}
+        {by !== null && <CellDetail once="early">{by}</CellDetail>}
+      </td>
+      <td className={givesWay("early")}>{said(by)}</td>
+      <td>{whenWords(done.closed_at)}</td>
+    </tr>
   );
 }
 
-/** Whom it was about and how it left; the table's dash for either not kept. */
+/** Snoozed's table, its What cell opening the row, with no action column. */
+function DoneTable({ shown, ...row }: Shown) {
+  return (
+    <TableScroll labelledBy="tasks-done">
+      <Table fixed className={styles.done}>
+        <thead>
+          <tr>
+            <th scope="col">{tasks.columns.what}</th>
+            <th scope="col">{tasks.columns.who}</th>
+            <th scope="col">{copy.how}</th>
+            <th scope="col" className={givesWay("early")}>
+              {copy.by}
+            </th>
+            <th scope="col">{copy.when}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((done) => (
+            <DoneRow key={done.id} done={done} {...row} />
+          ))}
+        </tbody>
+      </Table>
+    </TableScroll>
+  );
+}
+
+/** Whom it was about, what one written by hand asked for, and how it left; the table's dash for who or how not kept. */
 function listMeta(done: DoneTask): ReactNode {
-  const [who, how] = [subjectWords(done), howWords(done)];
-  if (who !== null && how !== null) return <WholeWords text={dotted(who, how)} />;
+  const [who, what, how] = [subjectWords(done), writtenWords(done), howWords(done)];
+  if (who !== null && how !== null) return <WholeWords text={dotted(who, ...(what === null ? [] : [what]), how)} />;
   return (
     <>
       {who === null ? <NoValue /> : <WholeWords text={dotted(who)} />}

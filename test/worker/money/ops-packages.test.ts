@@ -10,7 +10,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { App } from "../../../src/http/context.ts";
 import { appFor, fakeDependencies, markDatabase, request } from "../helpers.ts";
-import { aHairSystemOf, aPackage } from "../fixtures/index.ts";
+import { aHairSystemOf, aPackage, aPerson } from "../fixtures/index.ts";
 import { offeredServices } from "../../../src/domain/booking/services.ts";
 import { NEXT_VISIT_DAYS } from "../../../src/policy/next-visit.ts";
 
@@ -271,5 +271,17 @@ describe("the booking horizon", () => {
     expect(await answer.json()).toMatchObject({
       error: { code: "figures_conflict", fields: ["booking_days.horizon", "packages.service_every_days"] },
     });
+  });
+
+  it("is refused short of one client's own interval, naming it and not a package's", async () => {
+    await aPerson({ service_every_days: 42 });
+    const horizonOf = (horizon: number) =>
+      send("POST", "/api/settings/booking_days", { value: { ...NEXT_VISIT_DAYS, horizon } });
+    const answer = await horizonOf(41);
+    expect(answer.status).toBe(422);
+    expect(await answer.json()).toMatchObject({
+      error: { code: "figures_conflict", fields: ["booking_days.horizon", "clients.own_service_every_days"] },
+    });
+    expect((await horizonOf(42)).status).toBe(200);
   });
 });

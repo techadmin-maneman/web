@@ -82,7 +82,7 @@ const AddItemsSchema = z
     consumable_codes: z
       .array(z.string().min(1).max(64))
       .min(1)
-      .max(200)
+      .max(SUPPLIER_BOUNDS.itemsAtOnce)
       .refine((codes) => new Set(codes).size === codes.length, "Each stock code once.")
       .openapi({ description: "Stock codes put on the list with their price and lead time left to fill in." }),
   })

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { exitStatement, type TaskExitAct } from "../../../src/domain/ops/task-exits.ts";
 import { recordTaskSpans } from "../../../src/domain/ops/task-spans.ts";
 import type { Task } from "../../../src/domain/ops/tasks.ts";
+import { personalDataStatements } from "../../../src/domain/privacy/erasure-statements.ts";
 import type { App } from "../../../src/http/context.ts";
 import { DEPARTMENTS } from "../../../src/policy/access.ts";
 import type { TaskGroup } from "../../../src/policy/tasks.ts";
@@ -393,6 +394,21 @@ describe("the tasks done", () => {
 
     expect(await nobodys("unanswered_chat")).toEqual([{ detail: null, facts: chat }]);
     expect(await nobodys("staff_task_operations")).toMatchObject([{ detail: "Count the Gurgaon stockroom" }]);
+  });
+
+  it("gives what a task written by hand about a client asks for, until they are erased", async () => {
+    await writeRow(
+      "staff_tasks",
+      { id: "w2", department: "operations", what: "Bring the walnut swatches", person_id: ROHIT, city: "Gurgaon" },
+      { due_at: AT, created_by: PRIYA, created_at: "2026-09-18T05:00:00Z", done_at: AT, done_by: PRIYA },
+    );
+    const rohit = { id: ROHIT, name: "Rohit Malhotra" };
+    await left(task("staff_task_operations", "w2", rohit), { how: "done", by: PRIYA, at: AT });
+    const written = async () => (await doneFor(everyone(), `${WEEK}&group=staff_task_operations`)).tasks;
+
+    expect(await written()).toMatchObject([{ person: rohit, detail: "Bring the walnut swatches" }]);
+    await env.DB.batch(await personalDataStatements(env.DB, ROHIT, NOW.toISOString()));
+    expect(JSON.stringify(await written())).not.toContain("walnut");
   });
 
   it("gives every group a task left from in those days and places, whatever else is asked", async () => {

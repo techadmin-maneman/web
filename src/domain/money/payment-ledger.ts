@@ -11,7 +11,7 @@ import { invoicedVisit } from "./payment-invoice.ts";
 
 /**
  * Where Books stands with a payment: all done, as an advance on a fit is once recorded
- * (docs/decisions/0432-an-advance-on-the-fit.md); or why not yet: waiting for its visit's invoice, recorded with
+ * (docs/decisions/0432-an-advance-on-the-fit.md) and one ops finished there by hand; or why not yet: waiting for its visit's invoice, recorded with
  * nothing to be set against, no customer in Books to record it under, it or its refund refused by Books, refunded in
  * part with nothing kept and so left for ops to settle by hand, or simply the next hourly sync's to do; or nothing for
  * Books, as it was never taken.
@@ -58,6 +58,8 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly recorded: number;
   readonly applied: number;
   readonly unapplied: number;
+  /** Ops marked its task done, having finished it in Books by hand. */
+  readonly settled: number;
   /** What Books said of the latest refund it refused; null when it refused none. */
   readonly refund_refused: string | null;
   readonly customer: number;
@@ -98,6 +100,7 @@ function booksOf(row: PaymentRow): InBooks {
   // Refunded in full once Books has it, only the refund is left to ask, so a refusal of the payment is over.
   if (row.recorded === 1 && row.refunded_whole === 1) return row.refund_refused === null ? "applied" : "refused";
   if (row.books_refused !== null) return "refused";
+  if (row.settled === 1 && (row.by_hand === 1 || row.recorded === 0)) return "applied";
   if (row.unapplied === 1) return row.by_hand === 1 ? "by_hand" : "not_applied";
   if (row.applied === 1) return "applied";
   if (row.recorded === 1) return unappliedOf(row);
@@ -124,7 +127,7 @@ export async function ledgerPayments(
          CASE WHEN ${paysForCustomOrder} THEN 'custom_order' ELSE p.kind END AS kind,
          p.method, p.status, p.amount, p.refunded_amount, p.created_at, p.captured_at,
          p.books_payment_id IS NOT NULL AS recorded, p.books_applied_at IS NOT NULL AS applied, p.books_refused,
-         p.books_unapplied_at IS NOT NULL AS unapplied,
+         p.books_unapplied_at IS NOT NULL AS unapplied, p.books_settled_at IS NOT NULL AS settled,
          (SELECT r.books_refused FROM refunds r WHERE r.payment_id = p.id AND r.books_refused IS NOT NULL
           ORDER BY r.created_at DESC, r.rowid DESC LIMIT 1) AS refund_refused,
          COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL AS customer,

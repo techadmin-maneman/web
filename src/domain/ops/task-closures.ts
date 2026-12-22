@@ -5,7 +5,7 @@
 // row's id; the board then leaves the task out (src/domain/ops/tasks.ts), and a
 // later visit left partly done, or a client at risk after a later visit, is a task of its own.
 
-import { auditStatementIfWritten, type AuditEntry } from "../platform/audit.ts";
+import { auditStatementIfWritten, type AuditEntry, type Written } from "../platform/audit.ts";
 import type { TaskKey } from "./task-owners.ts";
 
 interface Closing {
@@ -71,6 +71,35 @@ export async function closeTask(
         ]
       : []),
   ]);
+}
+
+/**
+ * A task closed by a call logged with its client, and its audit entry, for the call's batch. In place of an earlier
+ * closing: a client's recall call is theirs by name, so a later recall opens it again. No reason is kept, as what was
+ * said is the call's own note.
+ */
+export function closedByCallStatements(db: D1Database, task: TaskKey, written: Written): D1PreparedStatement[] {
+  const id = crypto.randomUUID();
+  const { actor, requestId, now } = written;
+  const entry = {
+    ...{
+      surface: "ops" as const,
+      actor,
+      action: "task.close" as const,
+      subject: { kind: "task" as const, id: task.id },
+    },
+    ...{ requestId, detail: { group: task.group } },
+  };
+  return [
+    db
+      .prepare(
+        `INSERT INTO task_closures (id, task_group, subject_id, reason, closed_by, closed_at)
+         VALUES (?1, ?2, ?3, NULL, ?4, ?5) ON CONFLICT (task_group, subject_id) DO UPDATE SET id = excluded.id,
+           reason = NULL, closed_by = excluded.closed_by, closed_at = excluded.closed_at`,
+      )
+      .bind(id, task.group, task.id, actor.id, now.toISOString()),
+    auditStatementIfWritten(db, entry, now, { table: "task_closures", id }),
+  ];
 }
 
 /** How ops closed the visits of these left partly done without a follow-up, by visit. */

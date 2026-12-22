@@ -50,9 +50,12 @@ export interface CustomOrder {
   readonly pieceAt: string | null;
   readonly refundReason: "not_ordered" | "late" | "failed_check" | null;
   readonly raisedAt: string;
-  /** Whether it may still be cancelled, as `cancelCustomOrder` holds it. */
-  readonly mayCancel: boolean;
+  /** Who may still cancel it, as `cancelCustomOrder` holds it; null for nobody. */
+  readonly cancelledBy: Canceller | null;
 }
+
+/** Care, or, once its purchase order is approved, only whoever may cancel a purchase order. */
+type Canceller = "care" | "supply_manager";
 
 type OrderRow = {
   id: string;
@@ -107,13 +110,13 @@ function statusOf(row: OrderRow): CustomOrderStatus {
   return row.po_state === "sent" || row.po_state === "part_received" ? "ordered" : "paid";
 }
 
-/** CANCELLABLE_SQL, read from the row: unpaid, or free and not refunded with its purchase order still a draft. */
-const mayCancel = (row: OrderRow): boolean =>
-  row.state === "awaiting_payment" ||
-  (row.state === "paid" &&
-    row.amount === 0 &&
-    row.refunded_at === null &&
-    (row.po_state === null || row.po_state === "drafted" || row.po_state === "approved"));
+/** `cancellableSql`, read from the row: unpaid, or free and not refunded with its purchase order not yet sent. */
+function cancellerOf(row: OrderRow): Canceller | null {
+  if (row.state === "awaiting_payment") return "care";
+  if (row.state !== "paid" || row.amount !== 0 || row.refunded_at !== null) return null;
+  if (row.po_state === "approved") return "supply_manager";
+  return row.po_state === null || row.po_state === "drafted" ? "care" : null;
+}
 
 const orderOf = (row: OrderRow): CustomOrder => ({
   id: row.id,
@@ -141,7 +144,7 @@ const orderOf = (row: OrderRow): CustomOrder => ({
   pieceAt: row.piece_at,
   refundReason: row.refund_reason,
   raisedAt: row.raised_at,
-  mayCancel: mayCancel(row),
+  cancelledBy: cancellerOf(row),
 });
 
 /** The client's custom orders, newest first. */
@@ -264,22 +267,24 @@ export async function raiseCustomOrder(
 }
 
 /**
- * Whether the order may still be cancelled: one not yet paid, or a free one whose purchase order is not sent, as it
- * then cost nothing and nothing is ordered. A paid one is refunded instead, never cancelled.
+ * Whether the order may still be cancelled: one not yet paid, or a free one whose purchase order is in one of `states`,
+ * as it then cost nothing and nothing is ordered. A paid one is refunded instead, never cancelled.
  */
-const CANCELLABLE_SQL = `(k.state = 'awaiting_payment'
+const cancellableSql = (states: string): string => `(k.state = 'awaiting_payment'
   OR (k.state = 'paid' AND k.amount = 0 AND k.refunded_at IS NULL
-    AND NOT EXISTS (SELECT 1 FROM purchase_orders o WHERE o.id = k.po_id AND o.state NOT IN ('drafted', 'approved'))))`;
+    AND NOT EXISTS (SELECT 1 FROM purchase_orders o WHERE o.id = k.po_id AND o.state NOT IN (${states}))))`;
 
 /**
- * A custom order cancelled where it still may be, and a free one's draft purchase order with it. Whether it was.
+ * A custom order cancelled where it still may be, and a free one's purchase order with it: a draft by Care, one approved
+ * only by whoever may cancel a purchase order. Whether it was.
  */
-export async function cancelCustomOrder(db: D1Database, id: string, written: Written): Promise<boolean> {
+export async function cancelCustomOrder(db: D1Database, id: string, by: Canceller, written: Written): Promise<boolean> {
+  const states = by === "supply_manager" ? "'drafted', 'approved'" : "'drafted'";
   const at = written.now.toISOString();
   const [cancelled] = await db.batch([
     db
       .prepare(
-        `UPDATE custom_orders AS k SET state = 'cancelled', updated_at = ?2 WHERE k.id = ?1 AND ${CANCELLABLE_SQL}`,
+        `UPDATE custom_orders AS k SET state = 'cancelled', updated_at = ?2 WHERE k.id = ?1 AND ${cancellableSql(states)}`,
       )
       .bind(id, at),
     db
@@ -288,7 +293,7 @@ export async function cancelCustomOrder(db: D1Database, id: string, written: Wri
              (SELECT printf('CU-%04d cancelled before it was sent', number) FROM custom_orders WHERE id = ?1),
            updated_at = ?2
          WHERE id = (SELECT po_id FROM custom_orders WHERE id = ?1 AND state = 'cancelled' AND updated_at = ?2)
-           AND state IN ('drafted', 'approved')`,
+           AND state IN (${states})`,
       )
       .bind(id, at, written.actor.id),
     auditStatementWhen(

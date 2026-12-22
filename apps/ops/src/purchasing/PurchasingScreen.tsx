@@ -19,7 +19,7 @@ import { Note } from "@maneman/ui/Note";
 import { useLoad } from "@maneman/ui/useLoad";
 import { useRowPanel, type RowOpener } from "@maneman/ui/useRowPanel";
 import { inCurrency } from "@maneman/web-kit/money";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { rowPath, useTargetRow } from "@maneman/ui/target";
 import { firstShown } from "@maneman/ui/words";
 import { purchasing as copy } from "../content/purchasing.ts";
@@ -189,6 +189,28 @@ export function OrdersTable({
   );
 }
 
+/** An order a link names that the list, cut short, leaves out: read by itself, and again after each step. */
+function OlderOrder(props: { id: string; panelId: string; onChanged: (orders: Orders, words: string) => void }) {
+  const { id } = props;
+  const [loaded, retry, , reread] = useLoad(useCallback(() => purchasingApi.orders({ id }), [id]));
+  if (loaded.state === "loading") return <PanelLoading />;
+  if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
+  const [order] = loaded.value.orders;
+  if (order === undefined) return null;
+  return (
+    <OrderPanel
+      id={props.panelId}
+      orders={loaded.value}
+      order={order}
+      onChanged={async (next, words) => {
+        await reread();
+        props.onChanged(next, words);
+      }}
+      onRead={reread}
+    />
+  );
+}
+
 /** The row kind an order's link names: "#order-<id>". */
 const ORDER_ROW = "order-";
 
@@ -229,9 +251,18 @@ export function PurchasingScreen() {
               id={panelId}
               orders={current}
               order={opened}
-              onChanged={changed}
-              onRead={setOrders}
+              onChanged={(next, words) => {
+                changed(next, words);
+                return Promise.resolve();
+              }}
+              onRead={(next) => {
+                setOrders(next);
+                return Promise.resolve();
+              }}
             />
+          )}
+          {opened === null && open !== null && current.more && (
+            <OlderOrder key={open} id={open} panelId={panelId} onChanged={changed} />
           )}
           {access.mayCall("POST /api/purchase-orders") && (
             <PageActions>
