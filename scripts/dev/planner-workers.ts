@@ -84,7 +84,7 @@ const REFUSED = [
 ].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]);
 
 /**
- * Opus 5.5 (a 1M window): a worker hands over when it has added its run's budget (`runBudget`, passed as
+ * Opus 5.6 (a 1M window): a worker hands over when it has added its run's budget (`runBudget`, passed as
  * PLANNER_BUDGET), measured by `~/.claude/scripts/context-used.mjs`. The run loads no MCP server: none from settings
  * (`--strict-mcp-config`), none of claude.ai's connectors (ENABLE_CLAUDEAI_MCP_SERVERS in `start`), and it is
  * refused a cloud task (RemoteTrigger) and `claude` typed in the shell, the usual ways to start a session that
@@ -95,7 +95,7 @@ const WORKER_ARGS = [
   "-p",
   "/pr",
   "--model",
-  "claude-opus-5-5",
+  "claude-opus-5-6",
   "--strict-mcp-config",
   "--permission-mode",
   "auto",
