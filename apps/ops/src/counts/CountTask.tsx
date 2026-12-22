@@ -244,7 +244,7 @@ const amountsOf = (line: Line) =>
   [stock.held(line.held, line), stock.held(latestOf(line), line), differenceWords(line)].map(keptWhole);
 
 /** How the amounts are drawn: on one line, or, where two columns hold two units, after the plus: "12 boxes + / 40 pieces". */
-function amountLook(lines: readonly Line[]): string {
+function amountLook(lines: readonly Line[]) {
   const inTwo = (column: number) => lines.some((line) => amountsOf(line)[column]?.includes(" + "));
   return [0, 1, 2].filter(inTwo).length > 1 ? classes(FIGURE, styles.amount) : FIGURE;
 }
