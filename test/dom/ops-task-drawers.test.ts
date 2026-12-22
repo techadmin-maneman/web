@@ -6,7 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
-import { closeWords } from "../../apps/ops/src/tasks/CloseTask.tsx";
+import { closeWords } from "../../apps/ops/src/tasks/task-closing.ts";
 import type { Task } from "../../apps/ops/src/api.ts";
 import { tasks } from "../../apps/ops/src/content.ts";
 import { rupees } from "../../packages/web-kit/money.ts";
@@ -55,13 +55,13 @@ const buttonIn = (within: ParentNode | null, text: string) =>
   [...(within?.querySelectorAll("button") ?? [])].find((each) => each.textContent.trim() === text);
 const opener = (label: string) => buttonIn(page, `${label} · ${SUBJECT}`);
 
-function boxOf<Box extends HTMLElement>(label: string): Box | null {
+function boxOf(label: string): HTMLSelectElement | HTMLTextAreaElement | null {
   const field = [...document.querySelectorAll("label")].find((each) => each.textContent.trim() === label);
-  return field === undefined ? null : document.querySelector<Box>(`#${CSS.escape(field.htmlFor)}`);
+  return field === undefined ? null : document.querySelector(`#${CSS.escape(field.htmlFor)}`);
 }
 
 function fill(label: string, value: string) {
-  const box = boxOf<HTMLSelectElement | HTMLTextAreaElement>(label);
+  const box = boxOf(label);
   if (box === null) throw new Error(`no box ${label}`);
   act(() => {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box) as object, "value")?.set?.call(box, value);
@@ -73,6 +73,8 @@ async function press(button: HTMLButtonElement | undefined) {
   if (button === undefined) throw new Error("no such button");
   await act(async () => {
     button.click();
+    // The drawer is loaded as it is first opened.
+    await vi.dynamicImportSettled();
     await answered();
   });
 }
@@ -97,7 +99,7 @@ beforeEach(() => {
     "fetch",
     contractChecked("ops", (url: string, init?: RequestInit) => {
       const path = new URL(url, "https://ops.maneman.test").pathname;
-      if (path.endsWith("/pieces")) return Promise.resolve(Response.json({ pieces: [], failure_reasons: [] }));
+      if (path.endsWith("/pieces")) return Promise.resolve(Response.json({ pieces: [], theirs: [], failure_reasons: [] }));
       const body = JSON.parse(init?.body as string) as { owner?: string };
       sent.push({ path, body });
       if (refusal !== null) {

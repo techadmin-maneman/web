@@ -6,15 +6,19 @@ import { ACTION_ICONS } from "@maneman/brand/action-icons";
 import { Refusal } from "@maneman/ui/Refusal";
 import { errorText } from "@maneman/web-kit/refusal";
 import { Button, RowButton } from "@maneman/ui/Button";
+import { lazyScreen } from "@maneman/ui/lazyScreen";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
-import { useRef, useState, type RefObject } from "react";
+import { Suspense, useRef, useState, type RefObject } from "react";
 import { type Task, type TaskGroup } from "../api.ts";
 import { tasks } from "../content.ts";
-import { AssignTask } from "./AssignTask.tsx";
-import { closableTask, CloseTask, closeWords } from "./CloseTask.tsx";
+import { closableTask, closeWords } from "./task-closing.ts";
 import shared from "./tasks.module.css";
 import { tasksApi } from "./tasks-api.ts";
+
+/** The two drawers, each loaded when first opened, so Today's first load leaves them out. */
+const AssignTask = lazyScreen(() => import("./AssignTask.tsx").then((module) => module.AssignTask));
+const CloseTask = lazyScreen(() => import("./CloseTask.tsx").then((module) => module.CloseTask));
 
 type Group = TaskGroup["group"];
 
@@ -147,34 +151,36 @@ export function TaskActions(props: TaskActionsProps) {
           />
         )}
       </span>
-      {open === "give" && (
-        <AssignTask
-          group={group}
-          task={task}
-          subject={subject}
-          owner={owner}
-          me={me}
-          staff={staff}
-          onOwner={(next) => {
-            onOwner(next);
-            backTo(giveButton);
-          }}
-          onClose={() => {
-            backTo(giveButton);
-          }}
-        />
-      )}
-      {open === "close" && closing !== null && (
-        <CloseTask
-          as={closing}
-          task={task}
-          subject={subject}
-          onClosed={onClosed}
-          onClose={() => {
-            backTo(closeButton);
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {open === "give" && (
+          <AssignTask
+            group={group}
+            task={task}
+            subject={subject}
+            owner={owner}
+            me={me}
+            staff={staff}
+            onOwner={(next) => {
+              onOwner(next);
+              backTo(giveButton);
+            }}
+            onClose={() => {
+              backTo(giveButton);
+            }}
+          />
+        )}
+        {open === "close" && closing !== null && (
+          <CloseTask
+            as={closing}
+            task={task}
+            subject={subject}
+            onClosed={onClosed}
+            onClose={() => {
+              backTo(closeButton);
+            }}
+          />
+        )}
+      </Suspense>
       {failed !== null && <Refusal inline said={errorText(tasks.owner.errors, { code: failed })} />}
     </>
   );

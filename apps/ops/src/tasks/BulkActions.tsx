@@ -20,7 +20,7 @@ import { REASON_MAX_CHARS } from "@rules/policy/decision-reasons.ts";
 import { useEffect, useState } from "react";
 import { tasks } from "../content.ts";
 import { staffName } from "../lib/who.ts";
-import { closableAs, closeWords } from "./CloseTask.tsx";
+import { closableAs, closeWords } from "./task-closing.ts";
 import type { Acting } from "./TaskDetail.tsx";
 import { keyOf } from "./TaskTable.tsx";
 import type { Row } from "./task-views.ts";
