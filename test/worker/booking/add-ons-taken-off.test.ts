@@ -213,7 +213,8 @@ describe("an add-on taken off", () => {
     expect(payments.made.refunds).toEqual([{ paymentId: visit.razorpay_payment_id, amount: 72_000 }]);
   });
 
-  it("booked under a capped code in percent gives back what the visit's price falls by without it, each in turn", async () => {
+  /** Dye and Scalp care booked with the visit under 10% off, Rs. 250 before GST at most. */
+  async function bookedUnderCap() {
     await theVisit();
     const addOn = env.DB.prepare(
       `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount, amount_ex_gst,
@@ -232,6 +233,10 @@ describe("an add-on taken off", () => {
          VALUES ('u1', 'CAPPED', ?1, ?2, 'technician', ?3, ?4)`,
       ).bind(PERSON, JOB, IMRAN, at),
     ]);
+  }
+
+  it("booked under a capped code in percent gives back what the visit's price falls by without it, each in turn", async () => {
+    await bookedUnderCap();
     // Rs. 2,100 with both comes to Rs. 3,400, less the code's most, Rs. 250 before GST: Rs. 3,137, the half rupee theirs.
     const visit = await aPayment({ appointment_id: JOB, person_id: PERSON, amount: 313_700 });
     expect((await takeOff(DYE.code)).status).toBe(204);
@@ -241,6 +246,29 @@ describe("an add-on taken off", () => {
       { paymentId: visit.razorpay_payment_id, amount: 79_700 },
       { paymentId: visit.razorpay_payment_id, amount: 45_000 },
     ]);
+  });
+
+  it("booked with another under a capped code and taken off at the same moment, gives back what both came to and no more", async () => {
+    await bookedUnderCap();
+    await aPayment({ appointment_id: JOB, person_id: PERSON, amount: 313_700 });
+    const both = () => Promise.all([takeOff(DYE.code), takeOff(SCALP.code)]);
+    expect((await both()).map((answer) => answer.status)).toEqual([204, 204]);
+    const given = () => payments.made.refunds.reduce((sum, refund) => sum + refund.amount, 0);
+    // With neither, the visit is Rs. 1,890 of the Rs. 3,137.
+    expect(given()).toBe(124_700);
+    await both();
+    expect(given()).toBe(124_700);
+  });
+
+  it("booked with another under a capped code on a visit not yet paid, lowers what is asked for by what both came to", async () => {
+    await bookedUnderCap();
+    await aHold({
+      ...{ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, pay_at_visit: 1 },
+      ...{ amount: 313_700, amount_ex_gst: 298_762, gst_percent: 5 },
+    });
+    await Promise.all([takeOff(DYE.code), takeOff(SCALP.code)]);
+    const asked = await env.DB.prepare("SELECT amount FROM slot_holds WHERE appointment_id = ?1").bind(JOB).first();
+    expect(asked).toEqual({ amount: 189_000 });
   });
 
   it("booked with a consultation and fit gives back what the fit's payment took for it, at the hair system chosen", async () => {
