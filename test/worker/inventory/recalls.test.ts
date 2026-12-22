@@ -3,20 +3,22 @@
 //
 // What these hold: a lot is recalled once, with why; the recall says where its stock is and who wears its pieces, each
 // worn piece made due today; the kit's pieces of it leave the job card's list; a transfer takes a recalled lot last;
-// a recall is closed once; and a one-city login reads every recall, and in one its own places and clients alone.
+// a recall is closed once; a one-city login reads every recall, and in one its own places and clients alone; and a
+// client is named only to a login that may see them.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, JOB, PERSON, piecesHeld, working, type Working } from "../job-fixtures.ts";
-import { enforce, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
+import { enforce, type GrantCode, listStaff, opsAs, person } from "../ops/staff-fixtures.ts";
 import { composeRecallNotice } from "../../../src/domain/inventory/recall-notice.ts";
 
 interface Detail {
   id: string;
   closed_at: string | null;
   held: { place_id: string; quantity: number }[];
-  worn: { piece_code: string; person: string; due_on: string | null }[];
+  worn: { piece_code: string; person_id: string | null; person: string | null; due_on: string | null }[];
+  clients: number;
 }
 
 let job: Working;
@@ -71,6 +73,27 @@ beforeEach(async () => {
     ).bind(PERSON, worn, JOB, NOW.toISOString()),
   ]);
 });
+
+/** The lot recalled with Imran, his kit and Rohit's address in Gurgaon; the warehouse is in no city. */
+async function raisedInGurgaon() {
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO serviceable_pincodes (pincode, area, city, served, launched_at)
+       VALUES ('122018', 'Sector 65', 'Gurgaon', 1, ?1) ON CONFLICT (pincode) DO NOTHING`,
+    ).bind(NOW.toISOString()),
+    env.DB.prepare("UPDATE technicians SET city = 'Gurgaon' WHERE id = ?1").bind(IMRAN),
+  ]);
+  const raised = await job.opsPost("/api/recalls", { lot_id: lot, reason: "Shedding" });
+  await enforce();
+  return raised.json<Detail>();
+}
+
+/** The console as someone holding those grants alone. */
+async function readerWith(...grants: GrantCode[]) {
+  const email = `${grants.join("-").replaceAll(/[:_]/g, "-").toLowerCase()}@maneman.in`;
+  await listStaff(email, grants);
+  return opsAs(person(email));
+}
 
 describe("a recall", () => {
   it("blocks a lot once, saying where its stock is and who wears it, each worn piece made due today", async () => {
@@ -152,21 +175,8 @@ describe("a recall", () => {
   });
 
   it("is read in one city with that city's own places and clients alone, and neither raised nor closed there", async () => {
-    // Imran and his kit are in Gurgaon, where Rohit's address is; the warehouse is in no city.
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO serviceable_pincodes (pincode, area, city, served, launched_at)
-         VALUES ('122018', 'Sector 65', 'Gurgaon', 1, ?1) ON CONFLICT (pincode) DO NOTHING`,
-      ).bind(NOW.toISOString()),
-      env.DB.prepare("UPDATE technicians SET city = 'Gurgaon' WHERE id = ?1").bind(IMRAN),
-    ]);
-    const raised = await (await job.opsPost("/api/recalls", { lot_id: lot, reason: "Shedding" })).json<Detail>();
-    await enforce();
-    const reader = async (reach: string) => {
-      const email = `${reach.replaceAll(":", "-").toLowerCase()}@maneman.in`;
-      await listStaff(email, [`supply_chain:manage:${reach}`]);
-      return opsAs(person(email));
-    };
+    const raised = await raisedInGurgaon();
+    const reader = (reach: string) => readerWith(`supply_chain:manage:${reach}`, `clients_care:view:${reach}`);
     const read = async (app: Working["ops"]) => {
       const book = await (await request(app, "/api/recalls")).json<{ recalls: { id: string }[]; lots: unknown[] }>();
       const detail = await (await request(app, `/api/recalls/${raised.id}`)).json<Detail>();
@@ -193,6 +203,34 @@ describe("a recall", () => {
         body: JSON.stringify({ lot_id: lot, reason: "Again" }),
       });
       expect(refused.status, path).toBe(403);
+    }
+  });
+
+  it("counts the clients who wear it, and names each only to a login that may see them", async () => {
+    // Rohit wears a second piece of the lot: two pieces, one client.
+    const second = (await labelsAt("central")).find((unit) => unit.lot_code === "BAD")?.code ?? "";
+    await env.DB.batch([
+      env.DB.prepare("UPDATE stock_units SET state = 'fitted', place = NULL WHERE code = ?1").bind(second),
+      env.DB.prepare(
+        `INSERT INTO pieces (id, fsm_id, person_id, piece_code, fitted_at, replacement_due_at, synced_at)
+         VALUES ('piece-2', 'piece-2', ?1, ?2, '2026-09-01', '2027-03-01', ?3)`,
+      ).bind(PERSON, second, NOW.toISOString()),
+    ]);
+    const raised = await raisedInGurgaon();
+    const read = async (...grants: GrantCode[]) => {
+      const said = await (await request(await readerWith(...grants), `/api/recalls/${raised.id}`)).text();
+      const { worn: rows, clients } = JSON.parse(said) as Detail;
+      return { said, clients, names: rows.map((each) => each.person), ids: rows.map((each) => each.person_id) };
+    };
+    for (const stock of ["supply_chain:view:national", "supply_chain:view:city:Gurgaon"] as const) {
+      const seen = await read(stock, "clients_care:view:city:Gurgaon");
+      expect(seen).toMatchObject({ clients: 1, names: ["Rohit Malhotra", "Rohit Malhotra"], ids: [PERSON, PERSON] });
+      for (const others of [[], ["clients_care:view:city:Delhi"]] as const) {
+        const kept = await read(stock, ...others);
+        expect(kept, stock).toMatchObject({ clients: 1, names: [null, null], ids: [null, null] });
+        expect(kept.said).not.toContain(PERSON);
+        expect(kept.said).not.toContain("Rohit");
+      }
     }
   });
 });

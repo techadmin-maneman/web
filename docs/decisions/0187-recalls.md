@@ -1,6 +1,6 @@
 # 0187. Recalls
 
-- Status: accepted
+- Status: accepted. Amended by [ADR 0436](0436-the-buying-screens-by-what-waits.md): a one-city login opens a recall to its own places and clients, and a client is named only to a login that may see them (item 3).
 - Date: 2026-10-12
 - Topic: Field work
 
@@ -16,7 +16,7 @@ The scope: recall in one action. Block a lot everywhere, see which kits hold it 
    - every deduction, transfer and piece count takes a recalled lot last;
    - a kit hands its recalled stock back with its expired stock (ADR 0164).
      Nothing refuses a step the technician has already taken.
-3. **Where it is and who wears it:** the recall lists each place holding the lot, from the lot ledger (ADR 0157), and each client wearing one of its labelled pieces.
+3. **Where it is and who wears it:** the recall lists each place holding the lot, from the lot ledger (ADR 0157), and each client wearing one of its labelled pieces. A login that keeps to its own cities is told of those alone. The clients are counted for every reader, and named only to one with Clients & care where they are.
 4. **Each worn piece is made due for replacement on the recall day,** so the Tasks board's replacement orders ask for it; the day it was due before is kept in `recall_pieces`.
 5. **No client is messaged from here** until counsel answers INV-7; the list says whom to contact.
 6. **Closed** once its stock and pieces are dealt with.

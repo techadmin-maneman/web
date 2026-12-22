@@ -77,8 +77,8 @@ function byReason(rows: readonly FitRow[], reasons: readonly JobSheetItem[], rea
 
 /**
  * The labelled pieces fitted since the day, and how many failed, five ways: over the whole business, but for the
- * technicians, who are named only in the places given (null for every place), and a reason typed in somebody's own
- * words, read only by those who see every place.
+ * technicians, who are named only in the places given (null for every place), and the suppliers and a reason typed in
+ * somebody's own words, read only by those who see every place.
  */
 export async function failureRates(
   db: D1Database,
@@ -104,7 +104,7 @@ export async function failureRates(
   return {
     byCode: grouped(results, (row) => row.name),
     byLot: grouped(results, (row) => (row.lot_code === null ? null : `${row.name} · ${row.lot_code}`)),
-    bySupplier: grouped(results, (row) => row.supplier),
+    bySupplier: within === null ? grouped(results, (row) => row.supplier) : [],
     byTechnician: grouped(results, (row) => (named(row) ? row.technician : null)),
     byReason: byReason(results, reasons, within === null),
   };

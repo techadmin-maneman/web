@@ -1,8 +1,8 @@
 // Recalls, behind Access (docs/decisions/0187-recalls.md).
 //
 // Read with Operations VIEW: every recall in the list, and one opened keeping to the caller's own places and the clients
-// of their cities. Raised and closed with MANAGE in every place, and only there are the lots to raise one on listed.
-// Each write answers the recall as GET /api/recalls/{id} does.
+// of their cities, whom it names only to a caller who may see them. Raised and closed with MANAGE in every place, and
+// only there are the lots to raise one on listed. Each write answers the recall as GET /api/recalls/{id} does.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -19,7 +19,8 @@ import {
 import { written } from "../../http/audit.ts";
 import type { App, AppEnv } from "../../http/context.ts";
 import { errorResponse, refuse } from "../../http/errors.ts";
-import { routeReach } from "../../http/staff-access.ts";
+import { reachOf, routeReach } from "../../http/staff-access.ts";
+import { CLIENT_SEEN } from "../../policy/console-routes.ts";
 import { json } from "../../http/openapi.ts";
 import { indiaDate } from "../../lib/india-time.ts";
 import { MAX_NOTE } from "../../config/consumables.ts";
@@ -49,11 +50,17 @@ const DETAIL = {
         z.object({
           piece_id: z.string().openapi({ description: "What a replacement booked free names as `covers`." }),
           piece_code: z.string(),
-          person_id: z.string(),
-          person: z.string(),
+          person_id: z
+            .string()
+            .nullable()
+            .openapi({ description: "Null, as is their name, to a caller who may not see the client." }),
+          person: z.string().nullable(),
           due_on: z.string().nullable(),
         }),
       ),
+      clients: z.number().int().openapi({
+        description: "How many clients wear its pieces, named or not: one wearing two of them counted once.",
+      }),
     }).openapi("Recall"),
   ),
 };
@@ -155,10 +162,11 @@ const detailJson = (recall: RecallDetail) => ({
     person: each.person,
     due_on: each.dueOn,
   })),
+  clients: recall.clients,
 });
 
 async function detailAnswer(c: Context<AppEnv>, id: string) {
-  const recall = await recallDetail(c.env.DB, id, await routeReach(c));
+  const recall = await recallDetail(c.env.DB, id, await routeReach(c), await reachOf(c, CLIENT_SEEN));
   if (recall === null) return refuse(c, "not_found");
   return c.json(detailJson(recall), 200);
 }

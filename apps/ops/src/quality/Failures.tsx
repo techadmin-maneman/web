@@ -19,10 +19,12 @@ import type { Loaded } from "@maneman/ui/useLoad";
 import { useState } from "react";
 import type { paths } from "../api-schema.ts";
 import { quality as copy } from "../content/quality.ts";
+import { useAccess } from "../lib/access.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { RowHead } from "@maneman/ui/RowHead";
 import { NoValue } from "@maneman/ui/NoValue";
+import { seesEveryPlace } from "./Recall.tsx";
 
 export type Rates = Success<paths["/api/quality/failures"]["get"]>;
 type Way = "code" | "lot" | "supplier" | "technician" | "reason";
@@ -45,8 +47,9 @@ export function allFitted(rates: Rates) {
   return { fitted, failed, rate: failureRatePercent(failed, fitted) };
 }
 
-/** The way the rates are grouped, in the panel's head beside its title. */
+/** The way the rates are grouped, in the panel's head beside its title: by supplier only over every place. */
 function WayChoice({ way, onWay }: { way: Way; onWay: (way: Way) => void }) {
+  const everywhere = seesEveryPlace(useAccess());
   return (
     <Field label={copy.failuresBy} labelHidden>
       {(control) => (
@@ -59,7 +62,7 @@ function WayChoice({ way, onWay }: { way: Way; onWay: (way: Way) => void }) {
             onWay(event.target.value as Way);
           }}
         >
-          {WAYS.map((each) => (
+          {WAYS.filter((each) => everywhere || each !== "supplier").map((each) => (
             <option key={each} value={each}>
               {copy.ways[each]}
             </option>

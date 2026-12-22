@@ -88,7 +88,7 @@ function HeldRows({ recall }: { recall: Detail }) {
 type Worn = Detail["worn"][number];
 
 /** A worn piece's replacement, booked free from the recall (docs/decisions/0192-free-remakes.md). */
-function BookFree({ worn }: { worn: Worn }) {
+function BookFree({ clientId, person, covers }: { clientId: string; person: string; covers: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -96,7 +96,7 @@ function BookFree({ worn }: { worn: Worn }) {
         icon={ACTION_ICONS.calendarPlus}
         variant="outline"
         size="small"
-        aria-label={copy.bookFreeLabel(worn.person)}
+        aria-label={copy.bookFreeLabel(person)}
         onClick={() => {
           setOpen(true);
         }}
@@ -105,9 +105,9 @@ function BookFree({ worn }: { worn: Worn }) {
       </Button>
       {open && (
         <BookVisit
-          clientId={worn.person_id}
-          name={worn.person}
-          prefill={{ choice: "replacement", covers: worn.piece_id }}
+          clientId={clientId}
+          name={person}
+          prefill={{ choice: "replacement", covers }}
           onClose={() => {
             setOpen(false);
           }}
@@ -117,10 +117,16 @@ function BookFree({ worn }: { worn: Worn }) {
   );
 }
 
+/** Booking a worn piece's replacement, for a client the reader may see. */
+const bookingOf = ({ person_id, person, piece_id }: Worn) =>
+  person_id !== null && person !== null ? (
+    <BookFree clientId={person_id} person={person} covers={piece_id} />
+  ) : undefined;
+
 function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }) {
   const [client, piece, due] = copy.wornColumns;
   const view = useTableView(worn, [
-    { label: client, sort: (each: Worn) => each.person },
+    { label: client, sort: (each: Worn) => each.person ?? "" },
     { label: piece, sort: (each: Worn) => each.piece_code, width: "short" },
     { label: due, sort: (each: Worn) => each.due_on ?? "", width: "short" },
   ]);
@@ -133,9 +139,12 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
           label={copy.worn}
           row={(each) => ({
             key: each.piece_id,
-            title: each.person,
-            meta: dotted(each.piece_code, each.due_on === null ? null : copy.dueOn(plainDate(each.due_on))),
-            ...(mayBook ? { action: <BookFree worn={each} /> } : {}),
+            title: each.person ?? each.piece_code,
+            meta: dotted(
+              each.person === null ? null : each.piece_code,
+              each.due_on === null ? null : copy.dueOn(plainDate(each.due_on)),
+            ),
+            ...(mayBook ? { action: bookingOf(each) } : {}),
           })}
         />
         <TableEnd view={view} />
@@ -156,10 +165,10 @@ function WornRows({ worn, mayBook }: { worn: readonly Worn[]; mayBook: boolean }
         <tbody>
           {view.shown.map((each) => (
             <tr key={each.piece_id}>
-              <RowHead>{each.person}</RowHead>
+              <RowHead>{each.person ?? <NoValue />}</RowHead>
               <td>{each.piece_code}</td>
               <td>{each.due_on === null ? <NoValue /> : plainDate(each.due_on)}</td>
-              <td className={ACTIONS}>{mayBook && <BookFree worn={each} />}</td>
+              <td className={ACTIONS}>{mayBook && bookingOf(each)}</td>
             </tr>
           ))}
         </tbody>
@@ -196,8 +205,8 @@ function CloseRecall({ id, onClosed }: { id: string; onClosed: OnRecall }) {
   );
 }
 
-/** Whether a recall is read over every place, or only in the reader's own cities. */
-const seesEveryPlace = (access: Access) => access.reaches({ level: "view", area: "supply_chain" });
+/** Whether the page is read over every place, or only in the reader's own cities. */
+export const seesEveryPlace = (access: Access) => access.reaches({ level: "view", area: "supply_chain" });
 
 /** Where a recall's lot is and who wears it. */
 function Whereabouts({ recall, onClosed }: { recall: Detail; onClosed: OnRecall }) {
@@ -224,8 +233,8 @@ function Whereabouts({ recall, onClosed }: { recall: Detail; onClosed: OnRecall 
   );
 }
 
-/** How far a recall reaches, in a line: a client wearing two of its pieces counted once. */
-const reachOf = ({ held, worn, ...item }: Detail): string =>
+/** How far a recall reaches, in a line. */
+const reachOf = ({ held, clients, ...item }: Detail): string =>
   copy.reach(
     {
       amount: stock.held(
@@ -234,7 +243,7 @@ const reachOf = ({ held, worn, ...item }: Detail): string =>
       ),
       places: held.length,
     },
-    new Set(worn.map((each) => each.person_id)).size,
+    clients,
   );
 
 /** The recall opened in its drawer, under its row's own words at once, so the press is answered while it is read. */

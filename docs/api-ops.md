@@ -62841,10 +62841,17 @@ Request body:
             "type": "string"
           },
           "person_id": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null, as is their name, to a caller who may not see the client."
           },
           "person": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "due_on": {
             "type": [
@@ -62861,6 +62868,10 @@ Request body:
           "due_on"
         ]
       }
+    },
+    "clients": {
+      "type": "integer",
+      "description": "How many clients wear its pieces, named or not: one wearing two of them counted once."
     }
   },
   "required": [
@@ -62877,7 +62888,8 @@ Request body:
     "raised_at",
     "closed_at",
     "held",
-    "worn"
+    "worn",
+    "clients"
   ]
 }
 ```
@@ -63007,7 +63019,8 @@ Request body:
           "failed",
           "rate_percent"
         ]
-      }
+      },
+      "description": "None for a caller whose role is not in every place."
     },
     "by_technician": {
       "type": "array",

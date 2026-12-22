@@ -1,7 +1,8 @@
 // Failure rates and value at risk, behind Access (docs/decisions/0188-failure-rates-and-value-at-risk.md).
 //
 // Failure rates read with Operations VIEW, the same in every place but for the technicians, named in the caller's places
-// alone; the value at risk with MANAGE in the caller's places, since it values stock.
+// alone, and the suppliers, named to a caller in every place; the value at risk with MANAGE in the caller's places, since
+// it values stock.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -37,7 +38,7 @@ const failuresRoute = opsRoute({
             }),
             by_code: z.array(Group),
             by_lot: z.array(Group),
-            by_supplier: z.array(Group),
+            by_supplier: z.array(Group).openapi({ description: "None for a caller whose role is not in every place." }),
             by_technician: z.array(Group),
             by_reason: z.array(Group).openapi({
               description:

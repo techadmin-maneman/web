@@ -54,6 +54,20 @@ async function labelledStock(): Promise<string[]> {
   return labels.results.map((unit) => unit.code);
 }
 
+/** Lot L1 as Harbour Hair's order brought it in, each at ?1. */
+const RECEIVED = [
+  `INSERT INTO suppliers (id, name, country, currency, payment_terms_days, warranty_days, created_at, updated_at)
+   VALUES ('sup-1', 'Harbour Hair', 'CN', 'USD', 30, 90, ?1, ?1)`,
+  `INSERT INTO purchase_orders (id, number, supplier_id, currency, state, drafted_by, drafted_at, updated_at)
+   VALUES ('po-1', 1, 'sup-1', 'USD', 'received', 'ops@maneman.test', ?1, ?1)`,
+  `INSERT INTO po_lines (id, po_id, consumable_code, quantity, unit_price)
+   SELECT 'pol-1', 'po-1', consumable_code, 4, 12000 FROM stock_lots WHERE lot_code = 'L1' AND ?1 IS NOT NULL`,
+  `INSERT INTO receipts (id, po_id, received_by, received_at, rupee_rate, rate_micro, freight_paise, duty_paise,
+     clearing_paise) VALUES ('rc-1', 'po-1', 'ops@maneman.test', ?1, 8325, 83250000, 0, 0, 0)`,
+  `INSERT INTO receipt_lines (id, receipt_id, po_line_id, received, damaged, qc_failed, landed_unit_paise, lot_code)
+   SELECT 'rl-1', 'rc-1', 'pol-1', 4, 0, 0, 999000, 'L1' WHERE ?1 IS NOT NULL`,
+];
+
 describe("failure rates", () => {
   it("count the pieces fitted from labelled stock, and those that failed, by code, lot and technician", async () => {
     const labels = (await labelledStock()).slice(0, 2);
@@ -81,9 +95,10 @@ describe("failure rates", () => {
     expect(rates.by_technician).toMatchObject([{ name: "Imran Qureshi", fitted: 2, failed: 1 }]);
   });
 
-  it("are the whole business's in one city, whose own technicians alone are named", async () => {
+  it("are the whole business's in one city, whose own technicians alone are named, and no supplier", async () => {
     const [label = ""] = await labelledStock();
     await env.DB.batch([
+      ...RECEIVED.map((sql) => env.DB.prepare(sql).bind(NOW.toISOString())),
       env.DB.prepare("UPDATE technicians SET city = 'Gurgaon' WHERE id = ?1").bind(IMRAN),
       env.DB.prepare("UPDATE stock_units SET state = 'fitted', place = NULL WHERE code = ?1").bind(label),
       env.DB.prepare(
@@ -91,11 +106,16 @@ describe("failure rates", () => {
          VALUES ('piece-0', 'piece-0', ?1, ?2, '2026-08-01', '2027-02-01', ?3, ?4)`,
       ).bind(PERSON, label, JOB, NOW.toISOString()),
     ]);
-    const read = async (city: string) =>
-      (await request(await managerIn(city), "/api/quality/failures")).json<
-        Record<"by_code" | "by_technician", { name: string; fitted: number }[]>
+    const ratesFor = async (ops: Working["ops"]) =>
+      (await request(ops, "/api/quality/failures")).json<
+        Record<"by_code" | "by_supplier" | "by_technician", { name: string; fitted: number }[]>
       >();
+    const read = async (city: string) => ratesFor(await managerIn(city));
+    expect((await ratesFor(job.ops)).by_supplier).toEqual([
+      expect.objectContaining({ name: "Harbour Hair", fitted: 1 }),
+    ]);
     const here = await read("Gurgaon");
+    expect(here.by_supplier).toEqual([]);
     expect(here.by_technician).toEqual([expect.objectContaining({ name: "Imran Qureshi", fitted: 1 })]);
     const elsewhere = await read("Delhi");
     expect(elsewhere.by_code).toEqual(here.by_code);

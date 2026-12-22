@@ -40,6 +40,7 @@ const DETAIL = {
       due_on: "2026-09-21",
     },
   ],
+  clients: 1,
 };
 const BOOK = {
   recalls: [RECALL],
@@ -107,6 +108,7 @@ function type(input: HTMLInputElement | null, value: string) {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/quality");
   openDialogsAsJsdomCan();
   posted = [];
   answers = [];

@@ -45,10 +45,11 @@ const DETAIL = {
       due_on: "2026-09-21",
     },
   ],
+  clients: 1,
 } satisfies OpsReply<"/api/recalls/{id}">;
 
 /** The recall as the list has it. */
-const { held: _held, worn: _worn, ...RECALL } = DETAIL;
+const { held: _held, worn: _worn, clients: _clients, ...RECALL } = DETAIL;
 const RAISED = { ...BOOK, recalls: [RECALL] } satisfies OpsReply<"/api/recalls">;
 
 const GROUP = { name: "Essential 8x10", fitted: 8, failed: 1, rate_percent: 12.5 };
@@ -393,13 +394,59 @@ test("opens a recall in one city to its own places and clients, saying so, with 
   expect(copy.reach({ amount: "3 pieces", places: 2 }, 2)).toMatch(/wear\u00a0it$/);
 
   // Held and worn in other cities alone: the page says only what it was told of theirs.
-  detail = { ...detail, held: [], worn: [] };
+  detail = { ...detail, held: [], worn: [], clients: 0 };
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await list.getByRole("button", { name: copy.view(copy.number(1)) }).click();
   await expect(drawer).toContainText(copy.noneHeldHere);
   await expect(drawer).toContainText(copy.noneWornHere);
   await expect(drawer).not.toContainText(copy.noneHeld);
+});
+
+// The answer names a client only to a login with Clients & care where they are.
+for (const width of [390, 1440]) {
+  test(`counts who wears a recall, naming and booking nobody for a login that may not see them, at ${String(width)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const [first] = DETAIL.worn;
+    const unnamed = ["MM-ESS-0000001-A", "MM-ESS-0000002-B"].map((piece_code, index) => ({
+      ...first,
+      piece_id: `piece-${String(index)}`,
+      piece_code,
+      person_id: null,
+      person: null,
+    }));
+    await answer(page, {
+      "GET /api/recalls": json(RAISED),
+      "GET /api/recalls/{id}": json({ ...DETAIL, worn: unnamed, clients: 1 }),
+      "GET /api/quality/failures": json(RATES),
+      "GET /api/stock/expiry-risk": json(RISK),
+    });
+    await page.goto("/quality?show=recalls");
+    const list = page.getByRole("region", { name: copy.recalls });
+    await list.getByRole("button", { name: copy.view(copy.number(1)) }).click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toContainText(copy.reach({ amount: "2 pieces", places: 1 }, 1));
+    for (const { piece_code } of unnamed) await expect(drawer.getByText(piece_code)).toHaveCount(1);
+    await expect(drawer.getByRole("button", { name: /^Book/ })).toHaveCount(0);
+  });
+}
+
+test("groups failure rates by supplier only over every place", async ({ page }) => {
+  let reader = holding("supply_chain");
+  await answer(page, {
+    "GET /api/whoami": (route) => reader(route),
+    "GET /api/recalls": json(BOOK),
+    "GET /api/quality/failures": json(RATES),
+    "GET /api/stock/expiry-risk": json(RISK),
+  });
+  const ways = page.getByRole("combobox", { name: copy.failuresBy }).locator("option");
+  await page.goto("/quality?show=failures");
+  await expect(ways).toHaveText(Object.values(copy.ways));
+  reader = holding("supply_chain", "Gurgaon");
+  await page.reload();
+  await expect(ways).toHaveText([copy.ways.code, copy.ways.lot, copy.ways.technician, copy.ways.reason]);
 });
 
 test("marks a group failing more than all fitted, and none too small to say", async ({ page }) => {
@@ -473,7 +520,7 @@ test("adds up what the expiring lots are worth, those that match alone", async (
 });
 
 test("narrows the recalls to the days they were started on", async ({ page }) => {
-  const { held: _held, worn: _worn, ...recall } = DETAIL;
+  const { held: _held, worn: _worn, clients: _clients, ...recall } = DETAIL;
   const march = { ...recall, id: "rc-2", number: 2, raised_at: "2026-03-04T06:30:00.000Z" };
   await answer(page, {
     "GET /api/recalls": json({ ...BOOK, recalls: [recall, march] }),

@@ -642,7 +642,7 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0169](0169-supplier-claims.md) | Supplier claims | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0283](0283-changed-and-deleted-while-unused.md), [0372](0372-skus-and-supplier-gst.md) |
 | [0170](0170-stock-photos.md) | Photographs of stock | 2026-10-12 | accepted |  |
 | [0171](0171-vendor-credits.md) | Vendor credits | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0428](0428-where-books-stands-and-why.md) |
-| [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted |  |
+| [0172](0172-supplier-scorecard.md) | Supplier scorecard | 2026-10-12 | accepted | [0436](0436-the-buying-screens-by-what-waits.md) |
 | [0173](0173-matching-a-client-to-stock.md) | Matching a client to stock | 2026-10-12 | accepted |  |
 | [0174](0174-custom-orders.md) | Custom orders | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0427](0427-free-and-hand-recorded-custom-orders.md), [0428](0428-where-books-stands-and-why.md) |
 | [0175](0175-custom-pieces-reserved.md) | Custom pieces reserved | 2026-10-12 | accepted |  |
@@ -657,8 +657,8 @@ This file is written by `npm run adr-index` from the records' own headers, and `
 | [0184](0184-the-one-visit-range.md) | The one-visit range | 2026-10-12 | accepted |  |
 | [0185](0185-cycle-counts.md) | Cycle counts | 2026-10-12 | accepted | [0372](0372-skus-and-supplier-gst.md), [0378](0378-tools-and-kits.md) |
 | [0186](0186-usage-and-shrinkage.md) | Usage against expected, and shrinkage | 2026-10-12 | accepted | [0378](0378-tools-and-kits.md) |
-| [0187](0187-recalls.md) | Recalls | 2026-10-12 | accepted |  |
-| [0188](0188-failure-rates-and-value-at-risk.md) | Failure rates and value at risk | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md) |
+| [0187](0187-recalls.md) | Recalls | 2026-10-12 | accepted | [0436](0436-the-buying-screens-by-what-waits.md) |
+| [0188](0188-failure-rates-and-value-at-risk.md) | Failure rates and value at risk | 2026-10-12 | accepted | [0270](0270-the-design-checks-api-side.md), [0273](0273-why-a-hair-system-failed.md), [0436](0436-the-buying-screens-by-what-waits.md) |
 | [0189](0189-the-staff-list-on-by-default.md) | The Staff list on by default | 2026-10-13 | accepted |  |
 | [0190](0190-foreign-orders-judged-at-a-rate.md) | Foreign orders judged at a rate | 2026-10-13 | accepted |  |
 | [0191](0191-a-replaced-piece-comes-off.md) | A replaced piece comes off | 2026-10-13 | accepted |  |

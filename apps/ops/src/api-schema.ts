@@ -39336,10 +39336,13 @@ export interface components {
                 /** @description What a replacement booked free names as `covers`. */
                 piece_id: string;
                 piece_code: string;
-                person_id: string;
-                person: string;
+                /** @description Null, as is their name, to a caller who may not see the client. */
+                person_id: string | null;
+                person: string | null;
                 due_on: string | null;
             }[];
+            /** @description How many clients wear its pieces, named or not: one wearing two of them counted once. */
+            clients: number;
         };
         RecallRaise: {
             lot_id: string;
@@ -39362,6 +39365,7 @@ export interface components {
                 failed: number;
                 rate_percent: number | null;
             }[];
+            /** @description None for a caller whose role is not in every place. */
             by_supplier: {
                 name: string;
                 fitted: number;
