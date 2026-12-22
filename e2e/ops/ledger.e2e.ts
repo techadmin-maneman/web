@@ -24,7 +24,7 @@ const LEDGER = {
     {
       id: "6a000000-0000-4000-8000-000000000002",
       reference: "MM-R-2",
-      person: { id: "22000000-0000-4000-8000-000000000002", name: "Meera Iyer" },
+      person: { id: "22000000-0000-4000-8000-000000000002", name: "Ishaan Puri" },
       kind: "visit",
       method: "card",
       status: "captured",
@@ -223,9 +223,9 @@ test("opens a payment read only from its date, with Books' words where it refuse
     .nth(1)
     .getByRole("button", { name: /MM-R-2/ });
   await date.click();
-  const drawer = page.getByRole("dialog", { name: "Meera Iyer" });
+  const drawer = page.getByRole("dialog", { name: "Ishaan Puri" });
   await expect(drawer).toContainText("20 Sep · MM-R-2");
-  await expect(drawer.getByRole("link", { name: "Meera Iyer" })).toHaveAttribute(
+  await expect(drawer.getByRole("link", { name: "Ishaan Puri" })).toHaveAttribute(
     "href",
     /22000000-0000-4000-8000-000000000002/,
   );

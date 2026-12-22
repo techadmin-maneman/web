@@ -1,6 +1,6 @@
 # No "Book your first fit" offer while a first fit is held
 
-- **Asked:** found in PR 14's review; the owner, 21 December 2026: "Go with your recommendations for PR 14" (question 9:
+- **Asked:** "Go with your recommendations for PR 14" (the owner, 21 December 2026, to its question 9, found in review:
   the offer beside a held fit is main's and goes in its own ticket)
 - **Area:** client app
 - **Size:** S
@@ -32,7 +32,8 @@ card that says the fit is held and asks them to pay. The offer should not show w
 
 ## Questions asked
 
-None yet.
+1. The offer beside a held fit was there before PR 14: may it go in a ticket of its own? **Answer:** "Go with your
+   recommendations for PR 14"
 
 ## Open
 
