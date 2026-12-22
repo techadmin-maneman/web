@@ -177,7 +177,10 @@ function OfferedRow(props: RowProps & { readonly isSet: boolean }) {
   );
 }
 
-/** The panel head's Add a visit, gone once the last visit is added: the keyboard then goes to the panel's heading. */
+/**
+ * The panel head's Add a visit, named by its add-on as the panels are many, and gone once the last visit is added: the
+ * keyboard then goes to the panel's heading.
+ */
 function AddVisitButton(props: {
   readonly addOn: AddOn;
   readonly choices: ReturnType<typeof visitChoices>;
@@ -188,7 +191,7 @@ function AddVisitButton(props: {
 }) {
   const { addOn, heading } = props;
   return (
-    <DrawerButton icon={ACTION_ICONS.plus} label={copy.addVisit} title={copy.addVisitTo(addOn.name)}>
+    <DrawerButton icon={ACTION_ICONS.plus} label={copy.addVisitTo(addOn.name)}>
       {(close) => (
         <AddVisit
           addOn={addOn}

@@ -10,6 +10,7 @@ import { writeRow } from "../fixtures/rows.ts";
 import { NOW, request } from "../helpers.ts";
 import { post } from "../ops/staff-fixtures.ts";
 import {
+  aChatWith,
   ago,
   aPersonsId,
   asksNoContact,
@@ -20,6 +21,7 @@ import {
   lose,
   NEHA,
   neha,
+  OURS,
   tasks,
 } from "./lead-fixtures.ts";
 
@@ -120,6 +122,17 @@ describe("a lead's own hair patch past its next service", () => {
     await env.DB.prepare("DELETE FROM appointments").run();
     await expectDue(id);
     await contact(id, {});
+    await expectNone(id);
+  });
+
+  it("goes once one of us writes to them since it came up, not for a message before", async () => {
+    const id = await aLeadServiced(40);
+    const closed = () => env.DB.prepare("UPDATE conversations SET state = 'closed'").run();
+    await aChatWith(id, [5 * DAY, OURS]);
+    await closed();
+    await expectDue(id);
+    await aChatWith(id, [1, OURS]);
+    await closed();
     await expectNone(id);
   });
 

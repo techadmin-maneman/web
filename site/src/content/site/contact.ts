@@ -68,6 +68,8 @@ export const islandFailed = {
 /** The business as search engines read it (LocalBusiness). Only published facts. */
 export const business = {
   name: "Mane Man",
+  /** Our Google Business Profile, by the number Google knows it by: the one our review link opens. */
+  googleProfile: "https://www.google.com/maps?cid=8557889806003376392",
   description: `Hair patches in 100% real human hair, fitted at your home across ${serviceArea}. The demo is free.`,
   /**
    * The cities a build that reads none from the console names: a local one, for its tests. A deploy's build names the

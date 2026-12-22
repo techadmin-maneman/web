@@ -329,6 +329,47 @@ describe("POST /api/no-shows/:id/decision", () => {
     });
   });
 
+  it("takes the case off Tasks once ruled on, by whoever ruled", async () => {
+    await rule({ decision: "charged", reason: "Nobody came to the door" });
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      { task_group: "no_show_decision", subject_id: CASE, person_id: PERSON, how: "other", closed_by: "ops@localhost" },
+    ]);
+  });
+
+  it("keeps an erased client's case on Tasks until it is ruled on, by whoever rules", async () => {
+    const erased = await request(
+      ops,
+      `/api/clients/${PERSON}/erasure`,
+      {
+        method: "POST",
+        headers: { Origin: "https://maneman.test", "Content-Type": "application/json" },
+        body: JSON.stringify({ override_open_bookings: true }),
+      },
+      { CRM_QUEUE: fakeQueue() },
+    );
+    expect(erased.status).toBe(200);
+    expect((await env.DB.prepare("SELECT 1 FROM task_exits").all()).results).toEqual([]);
+
+    await rule({ decision: "charged", reason: "Nobody came to the door" });
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, subject, facts, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "no_show_decision",
+        subject_id: CASE,
+        person_id: PERSON,
+        subject: null,
+        facts: null,
+        how: "other",
+        closed_by: "ops@localhost",
+      },
+    ]);
+  });
+
   it("keeps no waiver on a charge", async () => {
     await rule({ decision: "charged", reason: "Nobody came to the door" });
     expect(await env.DB.prepare("SELECT waiver_payment, waiver_credit FROM no_show_cases").first()).toEqual({

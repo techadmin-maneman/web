@@ -22,7 +22,8 @@ export async function leadsPastHorizon(
     .prepare(
       `SELECT i.consumable_code AS code, c.name, i.lead_time_days
        FROM supplier_items i JOIN suppliers s ON s.id = i.supplier_id JOIN consumables c ON c.code = i.consumable_code
-       WHERE s.retired_at IS NULL ORDER BY i.consumable_code, i.unit_price`,
+       WHERE s.retired_at IS NULL AND i.unit_price IS NOT NULL AND i.lead_time_days IS NOT NULL
+       ORDER BY i.consumable_code, i.unit_price`,
     )
     .all<{ code: string; name: string; lead_time_days: number }>();
   const cheapest = new Map<string, { code: string; name: string; lead_time_days: number }>();

@@ -215,6 +215,17 @@ interface Outstanding {
   readonly truncated: boolean;
 }
 
+/** What the queues are read by, the same for every look: the widest a package's cadence runs, and the slot times. */
+export interface BoardTimes {
+  readonly every: { readonly least: number; readonly most: number };
+  readonly schedule: SlotSchedule;
+}
+
+export async function boardTimes(db: D1Database): Promise<BoardTimes> {
+  const [every, schedule] = await Promise.all([cadenceRange(db), loadSlotSchedule(db)]);
+  return { every, schedule };
+}
+
 /** Which tasks a look reads, and the figures ops set that they are counted by, the committed ones where left out. */
 interface BoardScope {
   /** The next visit's days (src/policy/next-visit.ts), which At-risk client and First fit to book are counted by. */
@@ -237,6 +248,8 @@ interface BoardScope {
   readonly person?: string;
   /** Keep the tasks snoozed until later apart (docs/decisions/0303-snoozing-a-task.md); a span is still open. */
   readonly awake?: true;
+  /** The board's times where they are read already, so the look waits on one round trip. */
+  readonly times?: BoardTimes;
 }
 
 /**
@@ -330,9 +343,8 @@ export async function outstandingTasks(
   const lapseDays = scope.lapseDays ?? TASK_LAPSE_DAYS;
   const patchCallDays = scope.patchCallDays ?? PATCH_RULE.call_days;
   // What the queues do not depend on is read with the cadence they do, so the board waits on two round trips.
-  const [every, schedule, asleep] = await Promise.all([
-    cadenceRange(db),
-    loadSlotSchedule(db),
+  const [{ every, schedule }, asleep] = await Promise.all([
+    scope.times ?? boardTimes(db),
     scope.awake === true ? snoozedNow(db, now) : null,
   ]);
   const at = readAt(now, days, { lostAfter, every, arrival, lapseDays, patchCallDays });

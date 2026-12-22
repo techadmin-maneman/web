@@ -42,6 +42,15 @@ beforeEach(async () => {
   await job.workTo("consumables");
 });
 
+describe("an item a visit used", () => {
+  it("is not deleted, and says so, though none of it was ever in stock", async () => {
+    await step({ items: [{ code: "tape_strips", quantity: 4 }], short_reason: "ran_out" });
+    const refused = await job.opsPost("/api/consumables/tape_strips/delete");
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "used_on_visit" } });
+  });
+});
+
 describe("a job short of what its service expects", () => {
   it("is refused without a reason, and taken with one, which gives ops a task naming what was short", async () => {
     const short = { items: [{ code: "tape_strips", quantity: 4 }] };

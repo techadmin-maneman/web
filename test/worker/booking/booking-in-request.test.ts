@@ -8,6 +8,9 @@ import { clawBack, creditBalance, grantCredits } from "../../../src/domain/money
 import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
+import { visitUpkeep } from "../../../src/domain/visits/visit-upkeep.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import {
   appFor,
   captureLogs,
@@ -20,6 +23,7 @@ import {
   withProof,
 } from "../helpers.ts";
 import { technician } from "../clients.ts";
+import { aGenericFirstFit, aLead, aPerson, aVisit, keepUpVisits } from "../fixtures/index.ts";
 import {
   PERSON,
   at,
@@ -96,6 +100,30 @@ describe("a paid booking", () => {
     expect((await messagesOf(PERSON)).results).toHaveLength(1);
   });
 
+  it("writes the client's at-risk task off as booked, by the client", async () => {
+    await fittedClient();
+    // Fitted on 1 August and due a service every 30 days, Rohit is at risk by NOW with nothing booked.
+    await env.DB.batch(visitUpkeep(env.DB, { people: [PERSON] }, NOW.toISOString()));
+    const groups = async () => (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks.map((task) => task.group);
+    const ordered = await heldAndOrdered();
+    expect(await groups()).toContain("at_risk_client");
+    await webhook("payment.captured", "evt_paid", payment("pay_1", ordered));
+    expect(await groups()).not.toContain("at_risk_client");
+
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "at_risk_client",
+        subject_id: "fit-1",
+        person_id: PERSON,
+        how: "visit_booked",
+        closed_by: "client",
+      },
+    ]);
+  });
+
   it("refunds a payment Razorpay made after the hold and its grace ran out, and books nothing", async () => {
     await fittedClient();
     const ordered = await heldAndOrdered();
@@ -133,6 +161,61 @@ describe("a free booking", () => {
     expect((await messagesOf(NEWCOMER)).results).toEqual([
       { kind: "consultation_confirmation", subject_id: booked?.appointment_id },
     ]);
+  });
+
+  it("takes the call a lead was owed off the board as booked, by the client", async () => {
+    await signedInClient(NEWCOMER, "+919810000005", "Karan Bhatia");
+    await env.DB.prepare("UPDATE people SET contactable = 1 WHERE id = ?1").bind(NEWCOMER).run();
+    await aLead(NEWCOMER, { source: "form", created_at: new Date(NOW.getTime() - 5 * 60_000).toISOString() });
+    const held = await call(NEWCOMER, "/api/holds", {
+      method: "POST",
+      body: { type: "consultation", date: "2026-09-24", window: "morning" },
+    });
+    const hold = await held.json<{ id: string }>();
+    await call(NEWCOMER, "/api/bookings", { method: "POST", body: { hold_id: hold.id, terms: true } });
+
+    const exits = await env.DB.prepare("SELECT task_group, subject_id, how, closed_by FROM task_exits").all();
+    expect(exits.results).toEqual([
+      { task_group: "lead_to_contact", subject_id: NEWCOMER, how: "visit_booked", closed_by: "client" },
+    ]);
+  });
+
+  it("takes the first fit a client consulted was to book off the board as booked, by the client, no one else's", async () => {
+    await signedInClient(PERSON, "+919810000001", "Rohit Malhotra");
+    const other = (await aPerson({ name: "Kabir Sood" })).id ?? "";
+    const consulted = { type: "consultation", status: "completed", window_start: "2026-09-01T06:30:00.000Z" };
+    for (const person of [PERSON, other]) await aVisit({ person_id: person, ...consulted });
+    await keepUpVisits();
+    await aGenericFirstFit();
+    const toBook = async () =>
+      (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
+        .filter((task) => task.group === "first_fit_to_book")
+        .map((task) => task.id)
+        .sort();
+    expect(await toBook()).toEqual([PERSON, other].sort());
+
+    const ordered = await heldAndOrdered({
+      type: "first_fit",
+      tier: "standard",
+      date: "2026-09-24",
+      window: "morning",
+    });
+    await webhook("payment.captured", "evt_paid", payment("pay_1", ordered));
+
+    expect(await toBook()).toEqual([other]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results.filter((exit) => exit.task_group === "first_fit_to_book")).toEqual([
+      {
+        task_group: "first_fit_to_book",
+        subject_id: PERSON,
+        person_id: PERSON,
+        how: "visit_booked",
+        closed_by: "client",
+      },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id !== PERSON)).toEqual([]);
   });
 
   // A client is given a Care person at their first booking where no chat has given one (ADR 0131).

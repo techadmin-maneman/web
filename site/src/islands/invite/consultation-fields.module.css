@@ -24,13 +24,20 @@ p.linkNote {
 /* Each add-on, ticked onto a service of their own patch: edged as a card is, twice over once ticked. */
 .addOn {
   margin-top: var(--sp-12);
-  padding: var(--sp-16);
   border: var(--hairline) solid var(--line-200);
 }
 
 .addOnOn {
-  padding: calc(var(--sp-16) - var(--rule-strong) + var(--hairline));
   border: var(--rule-strong) solid var(--ink-900);
+}
+
+/* The box's room inside its edge is the label's own, so a tap anywhere in the box ticks it. */
+.addOnLine {
+  padding: var(--sp-16);
+}
+
+.addOnOn > .addOnLine {
+  padding: calc(var(--sp-16) - var(--rule-strong) + var(--hairline));
 }
 
 .addOnLine > :last-child {

@@ -18,7 +18,7 @@ export const itemsApi = {
   retireConsumable: (code: string, from: string) =>
     client.post("/api/consumables/{code}/retire", { path: { code }, body: { from } }),
   restoreConsumable: (code: string) => client.post("/api/consumables/{code}/restore", { path: { code } }),
-  /** Refused, as in_use, once stock of it has moved or a job used it. */
+  /** Refused with what keeps it (`ITEM_KEPT`, ../content/item-kept.ts), once anything has named it. */
   deleteConsumable: (code: string) => client.post("/api/consumables/{code}/delete", { path: { code } }),
   /** A service's whole list: a consumable left out is expected no more. */
   setServiceUsage: (usage: ServiceUsage) => client.post("/api/service-usage", { body: usage }),

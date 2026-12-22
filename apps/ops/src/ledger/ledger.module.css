@@ -10,3 +10,10 @@
 .figures {
   margin-bottom: var(--sp-8);
 }
+
+/* A client's long name wraps within its column, rather than pushing the columns after it out of view. Only a word too
+   long for the column breaks: the column keeps room for a surname of a dozen letters. */
+.client {
+  min-width: calc(var(--ops-column) + var(--sp-16));
+  overflow-wrap: anywhere;
+}

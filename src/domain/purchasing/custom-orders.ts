@@ -89,7 +89,7 @@ const ORDER_SQL = `SELECT k.id, k.number, k.person_id, k.product, k.base_width_i
     k.promised_on, k.state, k.short_url, k.link_sent_at,
     COALESCE((SELECT y.captured_at FROM payments y WHERE y.razorpay_payment_id = k.razorpay_payment_id), k.paid_at)
       AS paid_at,
-    CASE WHEN k.state <> 'paid' THEN NULL WHEN k.amount = 0 THEN 'free'
+    CASE WHEN k.amount = 0 THEN 'free' WHEN k.state <> 'paid' THEN NULL
       WHEN k.razorpay_payment_id LIKE 'manual:%'
         THEN (SELECT y.method FROM payments y WHERE y.razorpay_payment_id = k.razorpay_payment_id)
       ELSE 'razorpay' END AS paid_by,

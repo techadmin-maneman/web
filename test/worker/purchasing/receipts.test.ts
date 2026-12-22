@@ -4,13 +4,18 @@
 // What these hold: what arrives of an order sent goes into the warehouse in its lot, the damaged and those that failed
 // their check never do; each line's landed cost is the supplier's price in rupees and its share of the extras, kept on
 // its lot; a hair system's pieces are labelled as they arrive, and a tool's, each at what it cost; the order is part received, then received, or closed
-// short; and a receipt is refused against an order not sent, a line not of it, or another currency with no rate.
+// short; and a receipt is refused against an order not sent, a line not of it, or another currency with no rate. An
+// order delivered to a stockroom is received there, by a login whose places hold it, whatever place a request names;
+// a delivery with no order still goes only into the warehouse.
 
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { receiveOrder } from "../../../src/domain/purchasing/receipts.ts";
 import { landedUnitCosts } from "../../../src/policy/purchasing.ts";
+import { racedBy } from "../booking/raced-db.ts";
 import { markDatabase, NOW, request } from "../helpers.ts";
 import { working, type Working } from "../job-fixtures.ts";
+import { enforce, listStaff, opsAs, person, post } from "../ops/staff-fixtures.ts";
 
 let job: Working;
 
@@ -19,14 +24,14 @@ interface Orders {
     id: string;
     state: string;
     lines: { id: string; consumable_code: string; received: number }[];
-    receipts: { lines: { received: number; landed_unit_paise: number }[] }[];
+    receipts: { lines: { received: number; landed_unit_paise: number | null }[] }[];
   }[];
 }
 
 const fieldsOf = async (res: Response) => (await res.json<{ error: { code: string; fields?: string[] } }>()).error;
-const held = async (code: string) =>
-  (await env.DB.prepare("SELECT quantity FROM stock_balances WHERE consumable_code = ?1 AND place = 'central'")
-    .bind(code)
+const held = async (code: string, place = "central") =>
+  (await env.DB.prepare("SELECT quantity FROM stock_balances WHERE consumable_code = ?1 AND place = ?2")
+    .bind(code, place)
     .first<number>("quantity")) ?? 0;
 
 async function supplierOf(currency: string, items: { code: string; price: number }[]): Promise<string> {
@@ -59,12 +64,13 @@ async function supplierOf(currency: string, items: { code: string; price: number
 }
 
 /** An order to the supplier, drafted, approved twice and sent. */
-async function sentOrder(supplier: string, lines: { consumable_code: string; quantity: number }[]) {
+async function sentOrder(supplier: string, lines: { consumable_code: string; quantity: number }[], place = "central") {
   const drafted = await job.opsPost("/api/purchase-orders", {
     supplier_id: supplier,
     lines,
     expected_on: null,
     note: null,
+    delivery_place_id: place,
   });
   const order = (await drafted.json<Orders>()).orders[0];
   const id = order?.id ?? "";
@@ -246,6 +252,143 @@ describe("a receipt against an order in rupees", () => {
     await job.opsPost(`/api/purchase-orders/${order.id}/receipts`, receipt([line(lineId, 6)]));
     const closed = await job.opsPost(`/api/purchase-orders/${order.id}/close`);
     expect((await closed.json<Orders>()).orders.find((each) => each.id === order.id)?.state).toBe("closed");
+  });
+});
+
+describe("a receipt against an order delivered to a stockroom", () => {
+  let room: string;
+  let order: { id: string; lines: { id: string }[] };
+
+  beforeEach(async () => {
+    const added = await job.opsPost("/api/stock/places", {
+      kind: "stockroom",
+      name: "Gurgaon stockroom",
+      parent_id: "central",
+      city: "Gurgaon",
+    });
+    room =
+      (await added.json<{ places: { id: string; name: string }[] }>()).places.find(
+        (place) => place.name === "Gurgaon stockroom",
+      )?.id ?? "";
+    await job.opsPost(`/api/stock/places/${room}`, { delivery_address: "Unit 4, Sector 44\nGurgaon 122003" });
+    const supplier = await supplierOf("INR", [{ code: "solvent", price: 4500 }]);
+    order = await sentOrder(supplier, [{ consumable_code: "solvent", quantity: 48 }], room);
+    await listStaff("ops.gurgaon@maneman.test", ["supply_chain:act:city:Gurgaon"]);
+    await listStaff("ops.delhi@maneman.test", ["supply_chain:act:city:Delhi"]);
+    await enforce();
+  });
+
+  it("is received there by Gurgaon ops, and refused to a login whose places do not hold it", async () => {
+    const lineId = order.lines[0]?.id ?? "";
+    const delhi = await post(
+      opsAs(person("ops.delhi@maneman.test")),
+      `/api/purchase-orders/${order.id}/receipts`,
+      receipt([line(lineId, 24)]),
+    );
+    expect(delhi.status).toBe(404);
+    expect((await fieldsOf(delhi)).code).toBe("not_found");
+
+    const gurgaon = opsAs(person("ops.gurgaon@maneman.test"));
+    const taken = await post(
+      gurgaon,
+      `/api/purchase-orders/${order.id}/receipts`,
+      receipt([line(lineId, 24, { lot_code: "SV-9" })]),
+    );
+    expect(taken.status).toBe(200);
+    expect(await held("solvent", room)).toBe(24);
+    expect(await held("solvent")).toBe(0);
+  });
+
+  it("lands at the place the order names, whatever place the request names", async () => {
+    const lineId = order.lines[0]?.id ?? "";
+    const gurgaon = opsAs(person("ops.gurgaon@maneman.test"));
+    const named = await post(
+      gurgaon,
+      `/api/purchase-orders/${order.id}/receipts?delivery_place_id=central`,
+      receipt([line(lineId, 24)]),
+    );
+    expect(named.status).toBe(200);
+    expect(await held("solvent", room)).toBe(24);
+    expect(await held("solvent")).toBe(0);
+    const inBody = await post(
+      gurgaon,
+      `/api/purchase-orders/${order.id}/receipts`,
+      receipt([line(lineId, 24)], { delivery_place_id: "central" }),
+    );
+    expect(inBody.status).toBe(400);
+    expect(await held("solvent", room)).toBe(24);
+  });
+
+  it("lands nothing where the order was moved after the receipt read its place", async () => {
+    const moved = racedBy(
+      () =>
+        env.DB.prepare("UPDATE purchase_orders SET delivery_place_id = 'central' WHERE id = ?1").bind(order.id).run(),
+      "INSERT INTO receipts",
+    );
+    const asked = {
+      poId: order.id,
+      lines: [
+        {
+          poLineId: order.lines[0]?.id ?? "",
+          received: 24,
+          damaged: 0,
+          qcFailed: 0,
+          qcFailedPoints: [],
+          lotCode: null,
+          expiresOn: null,
+        },
+      ],
+      supplierInvoice: null,
+      checks: [],
+      rateMicro: null,
+      extras: { freight: 0, duty: 0, clearing: 0 },
+      note: null,
+      within: null,
+    };
+    const written = { actor: { kind: "staff", id: "ops@localhost" }, requestId: "race", now: NOW } as const;
+    expect(await receiveOrder(moved, asked, written)).toEqual({ ok: false, code: "order_state" });
+    expect(await held("solvent", room)).toBe(0);
+    expect(await held("solvent")).toBe(0);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM receipts").first<number>("n")).toBe(0);
+  });
+
+  it("shows Gurgaon ops what arrived, but not what it landed at", async () => {
+    const gurgaon = opsAs(person("ops.gurgaon@maneman.test"));
+    const taken = await post(
+      gurgaon,
+      `/api/purchase-orders/${order.id}/receipts`,
+      receipt([line(order.lines[0]?.id ?? "", 24)]),
+    );
+    const shown = (await taken.json<Orders>()).orders.find((each) => each.id === order.id);
+    expect(shown?.receipts[0]?.lines[0]).toMatchObject({ received: 24, landed_unit_paise: null });
+    await listStaff("head@maneman.test", ["supply_chain:manage:national"]);
+    const national = await request(opsAs(person("head@maneman.test")), "/api/purchase-orders");
+    const costed = (await national.json<Orders>()).orders.find((each) => each.id === order.id);
+    expect(costed?.receipts[0]?.lines[0]).toMatchObject({ received: 24, landed_unit_paise: 4500 });
+  });
+
+  it("cannot then be sent elsewhere, something of it having arrived", async () => {
+    const lineId = order.lines[0]?.id ?? "";
+    await post(
+      opsAs(person("ops.gurgaon@maneman.test")),
+      `/api/purchase-orders/${order.id}/receipts`,
+      receipt([line(lineId, 24)]),
+    );
+    await listStaff("head@maneman.test", ["supply_chain:manage:national"]);
+    const moved = await post(opsAs(person("head@maneman.test")), `/api/purchase-orders/${order.id}/place`, {
+      delivery_place_id: "central",
+    });
+    expect(moved.status).toBe(409);
+    expect((await fieldsOf(moved)).code).toBe("order_state");
+  });
+});
+
+describe("a delivery with no order", () => {
+  it("goes only into the warehouse, refusing a place named", async () => {
+    const delivery = { consumable_code: "solvent", quantity: 10, lot_code: "SV-2", expires_on: null };
+    expect((await job.opsPost("/api/stock/deliveries", delivery)).status).toBe(200);
+    expect(await held("solvent")).toBe(10);
+    expect((await job.opsPost("/api/stock/deliveries", { ...delivery, place: "stockroom-gurgaon" })).status).toBe(400);
   });
 });
 

@@ -29,7 +29,9 @@ interface DeleteWords {
 
 type Tone = "destructive" | "danger" | "primary";
 
-type Answer<Body> = { readonly ok: true; readonly body: Body } | { readonly ok: false; readonly code: string };
+type Answer<Body> =
+  | { readonly ok: true; readonly body: Body }
+  | { readonly ok: false; readonly code: string; readonly fields?: readonly string[] };
 
 /** The question, and the second press that answers it, held back until the word asked for is typed. */
 function Asking(props: {
@@ -145,8 +147,8 @@ export function DeleteAction<Body>({
   /** A word to type before the second press goes, for a switch that reaches everyone. */
   readonly typed?: string;
   readonly send: () => Promise<Answer<Body>>;
-  /** Why the API refused, in the page's own words. */
-  readonly refusal: (code: string) => string;
+  /** Why the API refused, in the page's own words, from its code and the fields it named. */
+  readonly refusal: (code: string, fields: readonly string[]) => string;
   readonly onDeleted: (body: Body) => void | Promise<void>;
   /** Where a row's own Delete opened it: it opens asking, and Cancel closes it. */
   readonly onCancel?: () => void;
@@ -170,7 +172,7 @@ export function DeleteAction<Body>({
       if (!answer.ok) {
         // A row's own Delete keeps its panel, with the reason and its Cancel; the page's goes back to its button.
         if (onCancel === undefined) setAsking(false);
-        setFailed(refusal(answer.code));
+        setFailed(refusal(answer.code, answer.fields ?? []));
         return;
       }
       await onDeleted(answer.body);

@@ -40,6 +40,8 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/dispatch/moves/{id}/told": inOwnPlaces("dispatch", "act"),
   // Each area sees its own groups of tasks, and Act takes one of them or gives it to someone (TASK_AREAS).
   "GET /api/tasks": inOwnAreas("view"),
+  // The tasks that left, each group's where the board's own would be seen (ADR 0434).
+  "GET /api/tasks/done": inOwnAreas("view"),
   "PUT /api/tasks/{group}/{id}/owner": inOwnAreas("act"),
   // Anyone who opens Tasks may write a task, for any department; marking one done asks Act in its own (ADR 0302).
   "POST /api/tasks": inOwnAreas("view"),
@@ -353,13 +355,14 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/services/{kind}/order": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/retire": need("settings_prices", "manage"),
   "POST /api/services/{kind}/{tier}/restore": need("settings_prices", "manage"),
-  "GET /api/purchase-orders": need("supply_chain", "view"),
+  "GET /api/purchase-orders": readFromAnyPlace("supply_chain"),
   "POST /api/purchase-orders": need("supply_chain", "act"),
   "POST /api/purchase-orders/letterhead": need("supply_chain", "manage"),
   "POST /api/purchase-orders/{id}/approve": need("supply_chain", "manage"),
   "POST /api/purchase-orders/{id}/send": need("supply_chain", "act"),
   "POST /api/purchase-orders/{id}/cancel": need("supply_chain", "manage"),
-  "POST /api/purchase-orders/{id}/receipts": need("supply_chain", "act"),
+  "POST /api/purchase-orders/{id}/place": need("supply_chain", "act"),
+  "POST /api/purchase-orders/{id}/receipts": inOwnPlaces("supply_chain", "act"),
   "POST /api/purchase-orders/{id}/close": need("supply_chain", "manage"),
   "GET /api/supplier-claims": need("supply_chain", "view"),
   "POST /api/supplier-claims/{id}/send": need("supply_chain", "act"),
@@ -385,6 +388,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/suppliers/{id}/retire": need("supply_chain", "manage"),
   "POST /api/suppliers/{id}/restore": need("supply_chain", "manage"),
   "POST /api/suppliers/{id}/items": need("supply_chain", "manage"),
+  "POST /api/suppliers/{id}/items/add": need("supply_chain", "manage"),
   "POST /api/suppliers/{id}/items/{code}/remove": need("supply_chain", "manage"),
   "GET /api/consumables": need("supply_chain", "view"),
   "POST /api/consumables": need("supply_chain", "manage"),

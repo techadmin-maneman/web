@@ -15,6 +15,8 @@ interface RowProps {
   readonly mayChange: boolean;
   readonly save: (typed: string) => Promise<string | null | typeof HANDED_ON>;
   readonly id?: string | undefined;
+  /** Its name above its value and Change at the row's end, as in a page's narrow column (EditableRow's `item`). */
+  readonly item?: boolean;
 }
 
 /** A line of words: a name, a number, a note. `shown` is how it reads where it differs from what is typed. */
@@ -30,6 +32,7 @@ export function TextRow(
     <EditableRow<string>
       id={props.id}
       label={props.label}
+      item={props.item}
       words={EDITING}
       mayChange={props.mayChange}
       value={props.shown ?? props.value}
@@ -66,6 +69,7 @@ export function LinesRow(
     <EditableRow<string>
       id={props.id}
       label={props.label}
+      item={props.item}
       words={EDITING}
       mayChange={props.mayChange}
       value={<span className={rows.lines}>{props.shown ?? props.value}</span>}
@@ -103,6 +107,7 @@ export function FigureRow(
     <EditableRow<string>
       id={props.id}
       label={props.label}
+      item={props.item}
       now={props.now}
       note={props.note}
       words={EDITING}
@@ -129,10 +134,16 @@ export function FigureRow(
 }
 
 /** A value that only reads: what follows from others, as whether one is still offered; `action`, a way on from it. */
-export function ReadRow(props: { readonly label: string; readonly value: ReactNode; readonly action?: ReactNode }) {
+export function ReadRow(props: {
+  readonly label: string;
+  readonly value: ReactNode;
+  readonly action?: ReactNode;
+  readonly item?: boolean;
+}) {
   return (
     <EditableRow<null>
       label={props.label}
+      item={props.item}
       words={EDITING}
       mayChange={false}
       value={props.value}
@@ -156,6 +167,7 @@ export function MoneyRow(props: RowProps & { readonly paise: number }) {
     <EditableRow<string>
       id={props.id}
       label={props.label}
+      item={props.item}
       words={EDITING}
       mayChange={props.mayChange}
       value={rupees(props.paise)}
@@ -194,6 +206,7 @@ export function ChoiceRow(
     <EditableRow<string>
       id={props.id}
       label={props.label}
+      item={props.item}
       words={EDITING}
       mayChange={props.mayChange}
       value={shown}

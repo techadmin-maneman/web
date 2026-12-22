@@ -1,7 +1,9 @@
 # 0326. One page per city, and one footer
 
 - Status: accepted. Amended by [ADR 0327](0327-a-city-switched-off.md): every page's footer leaves out a city
-  switched off, and staging's site rebuilds when the cities served change.
+  switched off, and staging's site rebuilds when the cities served change. Point 1 amended on the
+  owner's ruling of 22 December 2026: a city may have a title, a hero line and paragraphs of its own (`cityWords` in
+  `site/src/content/guides.ts`), as Gurgaon has; its questions stay the home page's.
 - Date: 2026-11-26
 - Topic: The site
 - Amends [0321](0321-the-gurgaon-page.md): Gurgaon's paid ads land on Gurgaon's city page, not on a page of their own

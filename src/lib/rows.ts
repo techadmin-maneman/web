@@ -139,6 +139,10 @@ export interface Rows {
     readonly agreed_at: string | null;
     readonly removed_at: string | null;
     readonly late: number;
+    readonly listed_amount: number | null;
+    readonly listed_amount_ex_gst: number | null;
+    readonly code_use_id: string | null;
+    readonly removal_id: string | null;
   };
   readonly appointments: {
     readonly id: string;
@@ -1598,6 +1602,7 @@ export interface Rows {
     readonly cancel_reason: string | null;
     readonly updated_at: string;
     readonly change_id: string | null;
+    readonly delivery_place_id: string | null;
   };
   readonly push_subscriptions: {
     readonly device_id: string;
@@ -2102,6 +2107,7 @@ export interface Rows {
     readonly active: number;
     readonly created_by: string;
     readonly created_at: string;
+    readonly delivery_address: string | null;
   };
   readonly stock_risks: {
     readonly appointment_id: string;
@@ -2202,12 +2208,12 @@ export interface Rows {
     readonly supplier_id: string;
     readonly consumable_code: string;
     readonly their_code: string | null;
-    readonly unit_price: number;
     readonly pack_size: number;
     readonly minimum_order: number;
-    readonly lead_time_days: number;
     readonly updated_at: string;
     readonly gst_percent: number;
+    readonly unit_price: number | null;
+    readonly lead_time_days: number | null;
   };
   readonly suppliers: {
     readonly id: string;
@@ -2242,6 +2248,22 @@ export interface Rows {
     readonly closed_by: string;
     readonly closed_at: string;
   };
+  readonly task_exits: {
+    readonly id: string;
+    readonly task_group: string;
+    readonly subject_id: string;
+    readonly episode: string;
+    readonly person_id: string | null;
+    readonly subject: string | null;
+    readonly city: string | null;
+    readonly opened_at: string | null;
+    readonly facts: string | null;
+    readonly due: string | null;
+    readonly how: string;
+    readonly reason: string | null;
+    readonly closed_by: string | null;
+    readonly closed_at: string;
+  };
   readonly task_owners: {
     readonly task_group: string;
     readonly subject_id: string;
@@ -2267,6 +2289,7 @@ export interface Rows {
     readonly city: string | null;
     readonly opened_at: string;
     readonly closed_at: string | null;
+    readonly person_id: string | null;
   };
   readonly tech_alert_kinds_off: {
     readonly technician_id: string;

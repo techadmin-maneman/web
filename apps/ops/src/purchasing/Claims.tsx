@@ -1,5 +1,5 @@
 // Operations · Purchasing, its claims (docs/decisions/0169-supplier-claims.md): every open claim on a supplier and the
-// latest settled, each opened beneath the list for its next step; then the returned pieces handed in to settle.
+// latest settled, each opened in a drawer for its next step; then the returned pieces handed in to settle.
 
 import { Toast } from "@maneman/ui/Toast";
 import { Panel } from "@maneman/ui/Panel";
@@ -10,13 +10,16 @@ import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Ta
 import { Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/ui/TableTools";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
 import { useLoad } from "@maneman/ui/useLoad";
+import { FormDrawer } from "@maneman/ui/FormDrawer";
+import { ReadRow } from "@maneman/ui/RecordRows";
 import { errorText, type Failure } from "@maneman/web-kit/refusal";
 import { indiaDate } from "@maneman/web-kit/dates";
 import { keptWhole } from "@maneman/web-kit/kept-whole";
 import { inCurrency } from "@maneman/web-kit/money";
 import { plainDate } from "@maneman/web-kit/plain-date";
 import { firstShown } from "@maneman/ui/words";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { rowId, useTargetRow } from "@maneman/ui/target";
 import { purchasing as copy } from "../content/purchasing.ts";
 import form from "@maneman/ui/forms.module.css";
 import { PanelLoading, PanelFailed } from "@maneman/ui/States";
@@ -25,6 +28,7 @@ import { ClaimSteps, type ClaimAnswer } from "./ClaimSteps.tsx";
 import { ReturnedPieces } from "./ReturnedPieces.tsx";
 import type { Claim, SupplierClaims, Orders } from "./types.ts";
 import { Refusal } from "@maneman/ui/Refusal";
+import styles from "./purchasing.module.css";
 import { RowHead } from "@maneman/ui/RowHead";
 import { purchasingApi } from "./purchasing-api.ts";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
@@ -42,13 +46,16 @@ const BOOKS = "first";
 
 const loadClaims = () => purchasingApi.claims();
 
-/** What a claim is worth: the credit given, else what was claimed at the order's price. */
-const worthOf = (claim: Claim): number => claim.credit_amount ?? claim.unit_price * claim.quantity;
+/** How a link to one claim names it: "/purchasing#claim-…". */
+const CLAIM_ROW = rowId("claim", "");
 
-const isOn = (claim: Claim): boolean => claim.state !== "rejected" && claim.state !== "withdrawn";
+/** What a claim is worth: the credit given, else what was claimed at the order's price. */
+export const worthOf = (claim: Claim): number => claim.credit_amount ?? claim.unit_price * claim.quantity;
+
+export const isOn = (claim: Claim): boolean => claim.state !== "rejected" && claim.state !== "withdrawn";
 
 /** Where a claim stands in words: its outcome once settled, else its state. */
-const standingOf = (claim: Claim) =>
+export const standingOf = (claim: Claim) =>
   claim.outcome === null ? copy.claims.states[claim.state] : copy.claims.outcomes[claim.outcome];
 
 /** Where Books stands with a claim's vendor credit, in the words its badge reads. */
@@ -91,28 +98,54 @@ function columnsFor(supplierOf: (id: string) => string): readonly Column<Claim>[
   ];
 }
 
-function ClaimRow(props: { claim: Claim; supplier: string; onOpen: () => void }) {
+/** What a claim is for, a hair patch's code beneath it: the same in the table and the claim's drawer. */
+function ItemClaimed({ claim }: { claim: Claim }) {
+  return (
+    <>
+      {copy.claims.item(claim.name, claim.quantity, claim.piece_code)}
+      {claim.piece_code !== null && (
+        <CellDetail>
+          <WholeWords text={claim.piece_code} />
+        </CellDetail>
+      )}
+    </>
+  );
+}
+
+/** Why it is claimed, the checks its pieces failed beneath. */
+function ReasonClaimed({ claim }: { claim: Claim }) {
+  return (
+    <>
+      {copy.claims.reasons[claim.reason]}
+      {failedOn(claim) !== "" && <CellDetail>{failedOn(claim)}</CellDetail>}
+    </>
+  );
+}
+
+function ClaimRow(props: { claim: Claim; supplier: string; onOpen: (id: string) => void }) {
   const { claim } = props;
   return (
     <tr>
       <RowHead>
-        <TextButton compact aria-label={copy.claims.open(copy.claims.number(claim.number))} onClick={props.onOpen}>
+        {/* A link to the claim comes to this button, so the keyboard is back on it as the drawer closes. */}
+        <TextButton
+          compact
+          id={rowId("claim", claim.id)}
+          aria-label={copy.claims.open(copy.claims.number(claim.number))}
+          onClick={() => {
+            props.onOpen(claim.id);
+          }}
+        >
           {copy.claims.number(claim.number)}
         </TextButton>
         <CellDetail once={DRAFTED}>{plainDate(indiaDate(claim.drafted_at))}</CellDetail>
       </RowHead>
-      <td>{props.supplier}</td>
+      <td className={styles.supplier}>{props.supplier}</td>
       <td>
-        {copy.claims.item(claim.name, claim.quantity, claim.piece_code)}
-        {claim.piece_code !== null && (
-          <CellDetail>
-            <WholeWords text={claim.piece_code} />
-          </CellDetail>
-        )}
+        <ItemClaimed claim={claim} />
       </td>
       <td>
-        {copy.claims.reasons[claim.reason]}
-        {failedOn(claim) !== "" && <CellDetail>{failedOn(claim)}</CellDetail>}
+        <ReasonClaimed claim={claim} />
       </td>
       <td>
         {standingOf(claim)}
@@ -157,14 +190,7 @@ function ClaimsTable({
           </thead>
           <tbody>
             {view.shown.map((claim) => (
-              <ClaimRow
-                key={claim.id}
-                claim={claim}
-                supplier={supplierOf(claim.supplier_id)}
-                onOpen={() => {
-                  onOpen(claim.id);
-                }}
-              />
+              <ClaimRow key={claim.id} claim={claim} supplier={supplierOf(claim.supplier_id)} onOpen={onOpen} />
             ))}
           </tbody>
           {/* Of the whole list only: a total of one cut short would leave the rest out. */}
@@ -193,6 +219,15 @@ export function Claims({ orders }: { orders: Orders }) {
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
   const opened = current?.claims.find((each) => each.id === open) ?? null;
+  // A link to one claim (from its supplier's page: rowPath("/purchasing", "claim", id)) opens it once loaded.
+  const loadedClaims = current !== null;
+  const target = useTargetRow(loadedClaims);
+  useEffect(() => {
+    if (!loadedClaims || !target?.startsWith(CLAIM_ROW)) return;
+    setOpen(target.slice(CLAIM_ROW.length));
+    // Followed once: the page read again, as when the claim has moved on, says so rather than opening it over the words.
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [loadedClaims, target, setOpen]);
   if (loaded.state === "loading") return <PanelLoading />;
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (current === null) return null;
@@ -203,23 +238,21 @@ export function Claims({ orders }: { orders: Orders }) {
       {current.claims.length > 0 && (
         <Panel titleId="claims" title={copy.claims.title}>
           <ClaimsTable claims={current} supplierOf={supplierOf} onOpen={setOpen} />
-          {opened !== null && (
-            <div className={form.group}>
-              <Note>
-                {copy.claims.number(opened.number)} · {copy.claims.from(copy.number(opened.order_number))}
-                {opened.note !== null && ` · ${opened.note}`}
-              </Note>
-              {opened.photo_id !== null && (
-                <Note>
-                  <TextLink href={`/api/stock-photos/${opened.photo_id}`} newTab>
-                    {copy.photo.view}
-                  </TextLink>
-                </Note>
-              )}
-              <ClaimSteps key={opened.id} claim={opened} onAnswer={answered} />
-            </div>
-          )}
         </Panel>
+      )}
+      {opened !== null && (
+        <ClaimDrawer
+          key={opened.id}
+          claim={opened}
+          supplier={supplierOf(opened.supplier_id)}
+          onClose={() => {
+            setOpen(null);
+          }}
+          onDone={(answer, words) => {
+            setOpen(null);
+            answered(answer, words);
+          }}
+        />
       )}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       {current.returns.length > 0 && (
@@ -228,5 +261,42 @@ export function Claims({ orders }: { orders: Orders }) {
         </Panel>
       )}
     </>
+  );
+}
+
+/** One claim in a drawer beside the list, opened by its row or a link to it; a refusal is said in the drawer. */
+function ClaimDrawer(props: {
+  claim: Claim;
+  supplier: string;
+  onClose: () => void;
+  onDone: (answer: ClaimAnswer, words: string) => void;
+}) {
+  const { claim } = props;
+  const [, , item, reason, status, , , value] = copy.claims.columns;
+  return (
+    <FormDrawer
+      title={copy.claims.number(claim.number)}
+      sub={`${copy.claims.from(copy.number(claim.order_number))} · ${props.supplier}`}
+      onClose={props.onClose}
+    >
+      <div className={form.record}>
+        <ReadRow label={item} value={<ItemClaimed claim={claim} />} />
+        <ReadRow label={reason} value={<ReasonClaimed claim={claim} />} />
+        <ReadRow label={status} value={standingOf(claim)} />
+        <ReadRow label={value} value={inCurrency(worthOf(claim), claim.currency)} />
+        {claim.note !== null && <ReadRow label={copy.claims.noted} value={claim.note} />}
+        {claim.photo_id !== null && (
+          <ReadRow
+            label={copy.photo.photo}
+            value={
+              <TextLink href={`/api/stock-photos/${claim.photo_id}`} newTab>
+                {copy.photo.view}
+              </TextLink>
+            }
+          />
+        )}
+      </div>
+      <ClaimSteps claim={claim} onDone={props.onDone} onClose={props.onClose} />
+    </FormDrawer>
   );
 }

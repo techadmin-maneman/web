@@ -177,6 +177,22 @@ export function unreferencedAssets(assets: readonly string[], texts: readonly st
   return assets.filter((asset) => !texts.some((text) => text.includes(asset)));
 }
 
+/** A list of links in llms.txt: a page's name, its path and what it answers. */
+export interface LlmsSection {
+  readonly heading: string;
+  readonly links: readonly { readonly name: string; readonly path: string; readonly about: string }[];
+}
+
+/** llms.txt (llmstxt.org): who we are and the pages worth reading, for an AI assistant answering about us. */
+export function llmsFile(name: string, about: string, sections: readonly LlmsSection[]): string {
+  const lists = sections.map(({ heading, links }) =>
+    [`## ${heading}`, "", ...links.map((link) => `- [${link.name}](${SITE_ORIGIN}${link.path}): ${link.about}`)].join(
+      "\n",
+    ),
+  );
+  return `${[`# ${name}`, `> ${about}`, ...lists].join("\n\n")}\n`;
+}
+
 const STYLESHEET_LINK = /<link rel="stylesheet" href="\/_astro\/([^"]+\.css)">/g;
 
 /** The stylesheets a built page links, in the order they apply. */
@@ -194,8 +210,12 @@ export function withOneStylesheet(html: string, file: string): string {
   });
 }
 
-export function sitemapFile(paths: readonly string[]): string {
-  const urls = paths.map((path) => `  <url><loc>${SITE_ORIGIN}${path}</loc></url>`);
+/** The pages, each with the day its words last changed where that is known (page-dates.ts). */
+export function sitemapFile(paths: readonly string[], dates: ReadonlyMap<string, string> = new Map()): string {
+  const urls = paths.map((path) => {
+    const day = dates.get(path);
+    return `  <url><loc>${SITE_ORIGIN}${path}</loc>${day === undefined ? "" : `<lastmod>${day}</lastmod>`}</url>`;
+  });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

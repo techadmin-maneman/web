@@ -6,18 +6,25 @@ import type { Page } from "@playwright/test";
 import { expect, test, TINY_JPEG } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, changedBy, fails, jpeg, json, keeping, type Answers, type OpsReply } from "./fixtures.ts";
+import { allBut } from "./fixtures/whoami.ts";
+import { expectSending, heldBack } from "./form-drawer.ts";
+import { pressTwice } from "./twice.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
 import { purchasing as copy } from "../../apps/ops/src/content/purchasing.ts";
 import { booksStatus } from "../../apps/ops/src/content/books-status.ts";
-import { firstShown } from "../../packages/ui/words.ts";
+import { DISMISS, firstShown } from "../../packages/ui/words.ts";
 
 const ORDERS = {
   orders: [],
   suppliers: [{ id: "sup-1", name: "Lumina Hair Co", currency: "USD", payment_terms_days: 0, items: [] }],
   consumables: [],
   second_approval_above_rupees: 0,
+  acts_at: null,
   more: false,
+  delivery_places: [
+    { id: "central", kind: "warehouse", name: "National warehouse", active: true, delivery_address: null },
+  ],
   receipt_checks: [],
   letterhead: null,
 } satisfies OpsReply<"/api/purchase-orders">;
@@ -97,6 +104,10 @@ async function open(page: Page, extra: Answers = {}): Promise<void> {
 const posted = (page: Page, path: string) =>
   page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
+/** One claim's drawer, named by its number. */
+const claimDrawer = (page: Page, number: number) =>
+  page.getByRole("dialog", { name: copy.claims.number(number), exact: true });
+
 test("lists each claim with its reason and value, and marks a drafted one sent", async ({ page }) => {
   const sent = { ...CLAIMS, claims: [{ ...CLAIM, state: "sent" as const, note: "Photos emailed." }] };
   const sending = changedBy(CLAIMS, sent);
@@ -108,13 +119,151 @@ test("lists each claim with its reason and value, and marks a drafted one sent",
   await expect(row).toContainText("USD 5.00");
 
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
-  await expect(claims).toContainText(copy.claims.from("PO-0003"));
-  await claims.getByLabel(copy.claims.note).fill("Photos emailed.");
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByLabel(copy.claims.note).fill("Photos emailed.");
+  expect(await axeViolations(page)).toEqual([]);
   const request = posted(page, "/api/supplier-claims/cl-1/send");
-  await claims.getByRole("button", { name: copy.claims.send }).click();
+  await drawer.getByRole("button", { name: copy.claims.send }).click();
   expect((await request).postDataJSON()).toEqual({ note: "Photos emailed.", photo_id: null });
   await expect(row).toContainText(copy.claims.states.sent);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("opens the claim a link names in its drawer, and leaves the keyboard on its row as it closes", async ({
+  page,
+}) => {
+  await answer(page, {
+    "GET /api/purchase-orders": json(ORDERS),
+    "GET /api/supplier-claims": json(CLAIMS),
+    "GET /api/supplier-scorecard": json(SCORES),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/purchasing#claim-cl-1");
+  const drawer = claimDrawer(page, 1);
+  await expect(drawer).toBeFocused();
+  // The row is out of sight behind it on a phone, so what the claim is of reads above its steps.
+  await expect(drawer).toContainText(copy.claims.from("PO-0003"));
+  for (const fact of ["Solvent", copy.claims.reasons.damaged, copy.claims.states.drafted, "USD 5.00"]) {
+    await expect(drawer).toContainText(fact);
+  }
+  await expect(drawer.getByLabel(copy.claims.note)).toBeVisible();
+  await drawer.getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(drawer).toHaveCount(0);
+  const row = page.getByRole("button", { name: copy.claims.open("CL-0001") });
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport();
+});
+
+test("shows someone who may only look what a drafted claim says, with nothing to fill in", async ({ page }) => {
+  await open(page, { "GET /api/whoami": allBut((call) => call.startsWith("POST /api/supplier-claims")) });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await expect(drawer).toContainText(copy.claims.reasons.damaged);
+  await expect(drawer.locator("input, select, textarea")).toHaveCount(0);
+  await expect(drawer.getByRole("button")).toHaveCount(1);
+});
+
+test("holds a claim's drawer while it sends, says a refusal in it, and sends again", async ({ page }) => {
+  const sent = { ...CLAIMS, claims: [{ ...CLAIM, state: "sent" as const }] };
+  const sending = changedBy(CLAIMS, sent);
+  const first = heldBack(fails(403, "not_permitted"));
+  let tries = 0;
+  await open(page, {
+    "GET /api/supplier-claims": sending.read,
+    "POST /api/supplier-claims/{id}/send": (route) => {
+      tries += 1;
+      return tries === 1 ? first.reply(route) : sending.write(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await pressTwice(drawer.getByRole("button", { name: copy.claims.send }));
+  await expectSending(drawer);
+  first.release();
+  await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  expect(tries).toBe(1);
+  // Withdrawing asked for instead: the refusal was of the sending, so it is not left standing under it.
+  await drawer.getByRole("button", { name: copy.claims.withdraw, exact: true }).click();
+  await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toHaveCount(0);
+  await drawer.getByRole("button", { name: DISMISS.keep }).click();
+  await drawer.getByRole("button", { name: copy.claims.send }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(copy.claims.sentSaid)).toBeVisible();
+});
+
+test("closes a linked claim's drawer when it has moved on, the page saying so", async ({ page }) => {
+  const sent = { ...CLAIMS, claims: [{ ...CLAIM, state: "sent" as const }] };
+  const movedOn = changedBy(CLAIMS, sent, fails(409, "claim_state"));
+  await answer(page, {
+    "GET /api/purchase-orders": json(ORDERS),
+    "GET /api/supplier-claims": movedOn.read,
+    "GET /api/supplier-scorecard": json(SCORES),
+    "POST /api/supplier-claims/{id}/send": movedOn.write,
+  });
+  await page.goto("/purchasing#claim-cl-1");
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByRole("button", { name: copy.claims.send }).click();
+  await expect(page.getByText(copy.errors.claim_state)).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: "CL-0001" })).toContainText(copy.claims.states.sent);
+});
+
+test("withdraws a drafted claim once asked why, and keeps it on Keep it", async ({ page }) => {
+  const withdrawn = { ...CLAIMS, claims: [{ ...CLAIM, state: "withdrawn" as const, note: "Counted twice." }] };
+  const withdrawing = changedBy(CLAIMS, withdrawn);
+  const first = heldBack(fails(403, "not_permitted"));
+  let tries = 0;
+  await open(page, {
+    "GET /api/supplier-claims": withdrawing.read,
+    "POST /api/supplier-claims/{id}/withdraw": (route) => {
+      tries += 1;
+      return tries === 1 ? first.reply(route) : withdrawing.write(route);
+    },
+  });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByRole("button", { name: copy.claims.withdraw, exact: true }).click();
+  const confirm = drawer.getByRole("button", { name: copy.claims.confirmWithdraw });
+  const why = drawer.getByLabel(copy.claims.why, { exact: true });
+  await expect(why).toBeFocused();
+  await expect(confirm).toBeDisabled();
+  await expect(drawer.getByRole("button", { name: copy.claims.send })).toHaveCount(0);
+  await expect(drawer.getByLabel(copy.photo.claim)).toHaveCount(0);
+
+  await drawer.getByRole("button", { name: DISMISS.keep }).click();
+  await expect(drawer.getByRole("button", { name: copy.claims.send })).toBeEnabled();
+  const withdraw = drawer.getByRole("button", { name: copy.claims.withdraw, exact: true });
+  await expect(withdraw).toBeFocused();
+  await withdraw.click();
+  await why.fill("Counted twice.");
+  expect(await axeViolations(page)).toEqual([]);
+
+  await pressTwice(confirm);
+  await expectSending(drawer);
+  first.release();
+  await expect(drawer.getByText(copy.errors.not_permitted, { exact: true })).toBeVisible();
+  expect(tries).toBe(1);
+  const request = posted(page, "/api/supplier-claims/cl-1/withdraw");
+  await confirm.click();
+  expect((await request).postDataJSON()).toEqual({ note: "Counted twice." });
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(copy.claims.withdrawnSaid, { exact: true })).toBeVisible();
+  const row = page.getByRole("region", { name: copy.claims.title }).getByRole("row").filter({ hasText: "CL-0001" });
+  await expect(row).toContainText(copy.claims.states.withdrawn);
+});
+
+test("keeps a claim from being sent, or withdrawn, while its photograph is on its way", async ({ page }) => {
+  const photo = heldBack(json({ photo_id: PHOTO_ID }, 201));
+  await open(page, { "POST /api/stock-photos": photo.reply, "GET /api/stock-photos/{id}": jpeg(TINY_JPEG.buffer) });
+  await page.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
+  const drawer = claimDrawer(page, 1);
+  await drawer.getByLabel(copy.photo.claim).setInputFiles(TINY_JPEG);
+  await expect(drawer.getByText(copy.photo.storing)).toBeVisible();
+  const steps = [copy.claims.send, copy.claims.withdraw].map((name) => drawer.getByRole("button", { name }));
+  for (const step of steps) await expect(step).toBeDisabled();
+  photo.release();
+  await expect(drawer.getByRole("img", { name: copy.photo.alt })).toBeVisible();
+  for (const step of steps) await expect(step).toBeEnabled();
 });
 
 test("narrows the claims to the days they were drafted on, and the pieces to the days they came back", async ({
@@ -149,6 +298,57 @@ test("names what a hair system's pieces failed on a claim for its failed check",
   const row = page.getByRole("region", { name: copy.claims.title }).getByRole("row").filter({ hasText: "CL-0001" });
   await expect(row).toContainText(copy.claims.reasons.qc_failed);
   await expect(row).toContainText("Colour against the ring, Hair density");
+});
+
+test("says all a claim's row says in its drawer, with its note and photo, and leaves a settled one nothing to fill in", async ({
+  page,
+}) => {
+  const patch = { ...CLAIM, name: PIECE.name, quantity: 1, reason: "warranty" as const, piece_code: PIECE.piece_code };
+  const failed = {
+    ...CLAIM,
+    id: "cl-2",
+    number: 2,
+    name: PIECE.name,
+    reason: "qc_failed" as const,
+    failed_points: ["Colour against the ring", "Hair density"],
+    state: "sent" as const,
+    note: "Two pieces a shade lighter than the ring.",
+    photo_id: PHOTO_ID,
+  };
+  const credited = {
+    ...failed,
+    id: "cl-3",
+    number: 3,
+    state: "accepted" as const,
+    outcome: "credit" as const,
+    credit_amount: 500,
+  };
+  await open(page, { "GET /api/supplier-claims": json({ ...CLAIMS, claims: [patch, failed, credited] }) });
+  const openClaim = async (number: number) => {
+    await page.getByRole("button", { name: copy.claims.open(copy.claims.number(number)) }).click();
+    return claimDrawer(page, number);
+  };
+  const ofPatch = await openClaim(1);
+  for (const fact of [PIECE.name, PIECE.piece_code, copy.claims.reasons.warranty]) {
+    await expect(ofPatch).toContainText(fact);
+  }
+  await ofPatch.getByRole("button", { name: DISMISS.cancel }).click();
+
+  const ofFailed = await openClaim(2);
+  await expect(ofFailed).toContainText("Colour against the ring, Hair density");
+  await expect(ofFailed.getByText(copy.claims.noted, { exact: true })).toBeVisible();
+  await expect(ofFailed.getByText(failed.note, { exact: true })).toBeVisible();
+  await expect(ofFailed.getByRole("link", { name: copy.photo.view })).toHaveAttribute(
+    "href",
+    `/api/stock-photos/${PHOTO_ID}`,
+  );
+  expect(await axeViolations(page)).toEqual([]);
+  await ofFailed.getByRole("button", { name: DISMISS.cancel }).click();
+
+  const settled = await openClaim(3);
+  await expect(settled).toContainText(copy.claims.outcomes.credit);
+  await expect(settled.getByText(credited.note, { exact: true })).toBeVisible();
+  await expect(settled.locator("input, select, textarea")).toHaveCount(0);
 });
 
 test("keeps the returned hair patches and the suppliers' scores to the page on a narrow laptop", async ({ page }) => {
@@ -206,18 +406,21 @@ test("settles a sent claim as the credit the supplier gave", async ({ page }) =>
     ],
   };
   const settling = changedBy({ ...CLAIMS, claims: [sentClaim] }, credited);
+  const held = heldBack(settling.write);
   await open(page, {
     "GET /api/supplier-claims": settling.read,
-    "POST /api/supplier-claims/{id}/decide": settling.write,
+    "POST /api/supplier-claims/{id}/decide": held.reply,
   });
   const claims = page.getByRole("region", { name: copy.claims.title });
   await claims.getByRole("button", { name: copy.claims.open("CL-0001") }).click();
-  const credit = claims.getByLabel(copy.claims.credit("USD"));
+  const credit = claimDrawer(page, 1).getByLabel(copy.claims.credit("USD"));
   await expect(credit).toHaveValue("5.00");
   await credit.fill("4");
   const request = posted(page, "/api/supplier-claims/cl-1/decide");
-  await claims.getByRole("button", { name: copy.claims.credited }).click();
+  await claimDrawer(page, 1).getByRole("button", { name: copy.claims.credited }).click();
   expect((await request).postDataJSON()).toEqual({ outcome: "credit", credit_amount: 400, note: null });
+  await expectSending(claimDrawer(page, 1));
+  held.release();
   const row = claims.getByRole("row").filter({ hasText: "CL-0001" });
   await expect(row).toContainText(copy.claims.outcomes.credit);
   await expect(row).toContainText(booksStatus.next_sync);
@@ -256,6 +459,31 @@ test("says Books refused a claim's vendor credit, in Books' own words", async ({
   expect(lines, "lines the badge takes").toBe(1);
   await expect(row.getByText("“The bill this credit is applied to is void.”").filter({ visible: true })).toBeVisible();
   await expectTableFits(page, claims.getByRole("table"));
+});
+
+test("runs a long supplier's name on to a second line before the claims scroll past their Value", async ({ page }) => {
+  const long = {
+    id: "sup-2",
+    name: "Qingdao Premium Hair Products Co",
+    currency: "USD",
+    payment_terms_days: 0,
+    items: [],
+  };
+  const credited = { ...CLAIM, state: "accepted" as const, outcome: "credit" as const, credit_amount: 400 };
+  const theirs = { ...credited, id: "cl-2", number: 2, supplier_id: long.id, books: "refused" as const };
+  await open(page, {
+    "GET /api/purchase-orders": json({ ...ORDERS, suppliers: [...ORDERS.suppliers, long] }),
+    "GET /api/supplier-claims": json({ ...CLAIMS, claims: [{ ...credited, books: "applied" as const }, theirs] }),
+  });
+  const claims = page.getByRole("region", { name: copy.claims.title }).getByRole("table");
+  await expectTableFits(page, claims);
+  // A supplier's name as short as an amount keeps to its one line.
+  const lines = await claims.getByRole("cell", { name: "Lumina Hair Co", exact: true }).evaluate((cell) => {
+    const words = document.createRange();
+    words.selectNodeContents(cell);
+    return new Set([...words.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines, "lines Lumina Hair Co takes at 601 px").toBe(1);
 });
 
 test("claims a returned hair patch inside its warranty, and writes off another with why", async ({ page }) => {

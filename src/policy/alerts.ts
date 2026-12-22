@@ -114,6 +114,13 @@ const FINANCE_KINDS = [
   "books_apply_failed",
   "books_refund_refused",
   "books_refund_failed",
+  "books_kept_refused",
+  "books_kept_failed",
+  // A receipt's bill and a claim's credit: Supply chain's in the areas (src/policy/areas.ts).
+  "books_bill_refused",
+  "books_bill_failed",
+  "books_credit_refused",
+  "books_credit_failed",
   "razorpay_refund_unheard",
   "razorpay_payment_unheard",
   "razorpay_catch_up_not_booked",

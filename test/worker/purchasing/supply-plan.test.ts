@@ -85,6 +85,16 @@ describe("the supply plan", () => {
     ]);
   });
 
+  it("orders nothing from a supplier whose item has no price or no lead time yet", async () => {
+    for (const blank of ["unit_price", "lead_time_days"]) {
+      await env.DB.prepare(`UPDATE supplier_items SET ${blank} = NULL`).run();
+      expect(await draftPlan(env.DB, "run-1", NOW, 7), blank).toBe(2);
+      const ordered = (await plan()).lines.filter((line) => line.supplier === "Kesh Supplies");
+      expect(ordered, blank).toEqual([]);
+      await env.DB.prepare("UPDATE supplier_items SET unit_price = 4500, lead_time_days = 0").run();
+    }
+  });
+
   it("lends, sends and orders in whole SKUs, counting those on order, and approves in them", async () => {
     await env.DB.prepare("UPDATE consumables SET sku = 'bottle', sku_size = 4 WHERE code = 'solvent'").run();
     // Gurgaon is 15 ml short, 4 bottles: Delhi spares 5 ml, 1 bottle; the warehouse's 5 ml, 1 more; 2 are ordered.

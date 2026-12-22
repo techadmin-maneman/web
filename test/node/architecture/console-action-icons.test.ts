@@ -27,6 +27,7 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "discount-codes/CodesTable.tsx": 1,
   "grievances/GrievancesScreen.tsx": 1,
   "items/Consumables.tsx": 1,
+  "kit/OpeningKit.tsx": 1,
   "kit-templates/KitTemplatesScreen.tsx": 1,
   // A figure that opens the people it counts, the columns' way back to the view as it came, and a row's name that
   // opens the rows it is made of.
@@ -42,14 +43,12 @@ const KEEPS_WORDS: Readonly<Record<string, number>> = {
   "roles/Roles.tsx": 1,
   "staff/Staff.tsx": 1,
   "stock/PlacesPanel.tsx": 1,
-  "suppliers/SupplierItems.tsx": 1,
-  "suppliers/Suppliers.tsx": 1,
   "supply-plan/SupplyPlanScreen.tsx": 1,
   "technician-pay/PayRates.tsx": 1,
   "technician-pay/PayStatement.tsx": 1,
   "technician-pay/TechnicianPay.tsx": 1,
   "technicians/KitPanels.tsx": 1,
-  "tools/ToolsScreen.tsx": 1,
+  "tools/ToolTable.tsx": 1,
   "usage/UsageScreen.tsx": 1,
   "words/WordsScreen.tsx": 1,
   // The day the board shows, a visit's client or time, a day's routes.

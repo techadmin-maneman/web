@@ -549,6 +549,24 @@ describe("the Tasks board", () => {
     expect(await heardTasks()).toEqual([]);
   });
 
+  it("writes the answer kept as the ask's exit, by whoever kept it", async () => {
+    await env.DB.prepare(
+      `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, attributed_channel,
+         last_touch_channel, meta_state, google_state, created_at)
+       VALUES ('e3', 'consult_done', 'a1', ?1, '2026-09-20T05:00:00.000Z', 'direct', 'direct', 'pending', 'pending',
+         '2026-09-20T05:00:00.000Z')`,
+    )
+      .bind(KNOWN)
+      .run();
+    expect(await heardTasks()).toHaveLength(1);
+
+    expect((await post(care(), `/api/clients/${KNOWN}/heard-from`, { heard_from: "youtube" })).status).toBe(204);
+    expect(await heardTasks()).toEqual([]);
+    expect(await rows("SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits")).toEqual([
+      { task_group: "heard_from_missing", subject_id: KNOWN, person_id: KNOWN, how: "other", closed_by: CARE },
+    ]);
+  });
+
   it("does not ask a client whose channel already says it", async () => {
     await env.DB.prepare(
       `INSERT INTO conversions (event_id, event, subject_id, person_id, occurred_at, attributed_channel,

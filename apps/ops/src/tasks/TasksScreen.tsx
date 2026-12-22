@@ -28,6 +28,7 @@ import { useIsPhone } from "../lib/media.ts";
 import { subjectOf } from "../lib/task-links.ts";
 import { useCity } from "../lib/city.ts";
 import { readTasks } from "../lib/waiting.ts";
+import { DoneTasks } from "./DoneTasks.tsx";
 import { NeedsAHand } from "./NeedsAHand.tsx";
 import { SnoozedTasks, type SnoozedTask } from "./SnoozedTasks.tsx";
 import { BulkActions } from "./BulkActions.tsx";
@@ -161,7 +162,7 @@ function useCounts(of: {
 }
 
 /** The page's tabs. */
-type View = "tasks" | "snoozed" | "alerts";
+type View = "tasks" | "snoozed" | "done" | "alerts";
 
 /**
  * What the queue is given: the tab open, the alerts counted beside it, where to say how many are open and how many
@@ -329,18 +330,19 @@ function TaskQueue({ view, heading, alerts, onOpen, onSnoozed, filter, onFilter 
   );
 }
 
-/** The tab the address names, so the page opened again, as after a task found gone, is still on those snoozed. */
-const SNOOZED_TAB = ["tab", "snoozed"] as const;
+/** The tab the address names, so the page opened again, as after a task found gone, is still on those snoozed or done. */
+const TAB = "tab";
+const NAMED_TABS: readonly View[] = ["snoozed", "done"];
 
 function keepTab(view: View): void {
   const address = new URL(window.location.href);
-  if (view === "snoozed") address.searchParams.set(...SNOOZED_TAB);
-  else address.searchParams.delete(SNOOZED_TAB[0]);
+  if (NAMED_TABS.includes(view)) address.searchParams.set(TAB, view);
+  else address.searchParams.delete(TAB);
   window.history.replaceState(window.history.state, "", address.pathname + address.search + address.hash);
 }
 
 const tabHere = (): View =>
-  new URLSearchParams(window.location.search).get(SNOOZED_TAB[0]) === SNOOZED_TAB[1] ? "snoozed" : "tasks";
+  NAMED_TABS.find((view) => view === new URLSearchParams(window.location.search).get(TAB)) ?? "tasks";
 
 /**
  * Which tab is open. The last alert gone takes its tab with it: the tasks are opened, so an alert raised later
@@ -404,12 +406,14 @@ export function TasksScreen() {
       <Tabs label={views.label}>
         {tab("tasks", <Counted words={views.tasks} count={open} />)}
         {tab("snoozed", <Counted words={views.snoozed} count={snoozed} />)}
+        {tab("done", views.done)}
         {alerts !== 0 && tab("alerts", views.alerts(alerts))}
       </Tabs>
       <div hidden={view !== "alerts"}>
         <NeedsAHand onCount={counted} />
       </div>
-      <div className={styles.board} hidden={view === "alerts"}>
+      {view === "done" && <DoneTasks />}
+      <div className={styles.board} hidden={view === "alerts" || view === "done"}>
         <TaskQueue
           view={view}
           heading={heading}

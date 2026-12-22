@@ -9,7 +9,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { rupees } from "@maneman/web-kit/money";
 import type { AddOnAsked } from "../api.ts";
 import { home } from "../content.ts";
-import { failedHere, sendingHere, type AddOnAsks } from "./add-on-asks.ts";
+import { failedHere, repricedHere, sendingHere, type AddOnAsks } from "./add-on-asks.ts";
 import styles from "./home.module.css";
 
 const copy = home.addOns;
@@ -52,7 +52,11 @@ function AddOnCard({ asks, asked }: { readonly asks: AddOnAsks; readonly asked: 
           <p className={styles.promptLine}>
             {asked.price === 0 ? copy.nowFree(asked.minutes) : copy.now(asked.minutes, rupees(asked.price))}
           </p>
-          {failedHere(asks, asked) && <InlineMessage tone="error">{home.ownPatch.failed}</InlineMessage>}
+          {failedHere(asks, asked) && (
+            <InlineMessage tone="error">
+              {repricedHere(asks, asked) ? copy.repriced : home.ownPatch.failed}
+            </InlineMessage>
+          )}
           <Button
             variant="primary"
             size="action"

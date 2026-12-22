@@ -181,6 +181,25 @@ describe("a number change", () => {
     expect(staff).toBe("ops@localhost");
   });
 
+  it("leaves Tasks once ops decide it, by whoever decided", async () => {
+    const { body } = await start();
+    await verify(body.request_id, "old", codeTo(OLD));
+    await verify(body.request_id, "new", codeTo(NEW));
+    await send(ops, "POST", `/api/number-changes/${body.request_id}/decision`, { decision: "confirm", reason: null });
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "number_change",
+        subject_id: body.request_id,
+        person_id: "p1",
+        how: "other",
+        closed_by: "ops@localhost",
+      },
+    ]);
+  });
+
   // A phone that went with the old number stayed signed in for 90 days.
   it("keeps that the code to their own number proved it, and that the new one's did not", async () => {
     await aLead("p1");

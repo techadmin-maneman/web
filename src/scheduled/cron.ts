@@ -509,7 +509,8 @@ export const CRON_JOBS: readonly CronJob[] = [
   // The nightly copy Zoho Analytics reports from (docs/decisions/0146-the-nightly-analytics-copy.md).
   { name: "analytics_nightly", needs: "nothing", every: 60, at: 31, slot: { hour: 3 }, run: analyticsJob },
   ...ALLOTMENT_HOURLY,
-  // When each task opened and closed, for the reporting copy (docs/decisions/0147-task-spans.md).
+  // When each task opened and closed, for the reporting copy (docs/decisions/0147-task-spans.md), and an exit for each
+  // that went with nothing logged (docs/decisions/0434-task-exits.md).
   { name: "task_spans", needs: "nothing", every: 60, at: 26, slot: { hour: 23 }, run: taskSpansJob },
   // A kind of WhatsApp refused too often in the last day (src/domain/messages/refusal-rates.ts).
   { name: "refusal_rates", needs: "nothing", every: 60, at: 47, run: refusalRatesJob },

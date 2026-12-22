@@ -64,6 +64,12 @@ async function visitOfLink(db: D1Database, link: PaidLink): Promise<PaidVisit | 
   return { ...paidLink, appointmentId: visit.id, personId: visit.person_id, ownLink: ownLinkOf(visit) };
 }
 
+/** The client a visit's link was for; null for a link that names no visit of ours. */
+export async function personOfLink(db: D1Database, link: RazorpayPaymentLink): Promise<string | null> {
+  const ours = await visitOfLink(db, { razorpayLinkId: link.id, reference: link.reference_id ?? null });
+  return ours?.personId ?? null;
+}
+
 interface VisitOfLinkRow {
   id: string;
   person_id: string;
@@ -152,10 +158,11 @@ export async function linkPaid(
   const ours = await visitOfLink(db, { razorpayLinkId: paid.link.id, reference: paid.link.reference_id ?? null });
   if (ours === null) return null;
   const notes = { appointment_id: ours.appointmentId, person_id: ours.personId };
-  await recordPayment({ db, payment: { ...paid.payment, notes }, status: "captured", hashSalt, now });
-  if (ours.linkId === null) return ours;
+  const linkId = ours.linkId;
+  await recordPayment({ db, payment: { ...paid.payment, notes }, status: "captured", hashSalt, now, linkId });
+  if (linkId === null) return ours;
   const paidAt = new Date(paid.payment.created_at * 1000).toISOString();
-  await markLinkPaid(db, ours.linkId, { razorpayPaymentId: paid.payment.id, paidAt }, now);
+  await markLinkPaid(db, linkId, { razorpayPaymentId: paid.payment.id, paidAt }, now);
   return ours;
 }
 

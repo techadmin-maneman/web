@@ -5,6 +5,9 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { clientInboxOf } from "../../../src/domain/clients/app-alerts.ts";
 import { openTechnicianSession } from "../../../src/domain/dispatch/technicians.ts";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
+import { aPerson } from "../fixtures/index.ts";
 import { NOW, request } from "../helpers.ts";
 import {
   AS_THE_BOARD_SHOWS_IT,
@@ -27,6 +30,7 @@ import {
   TODAY_JOB,
   TODAY_START,
   useFieldDay,
+  uuidv7At,
 } from "./field-fixtures.ts";
 
 useFieldDay();
@@ -187,6 +191,36 @@ describe("checking in", () => {
       .bind(LATER_JOB)
       .first<{ n: number }>();
     expect(landed?.n).toBe(0);
+  });
+});
+
+// A visit not begun is its client's task, so the check-in that begins it writes its exit from their board.
+describe("a visit not begun, as the check-in takes it off the board", () => {
+  it("goes as other, by the technician who checked in, and no one else's", async () => {
+    const late = minutesAfterStart(90);
+    const other = (await aPerson({ name: "Kabir Sood" })).id ?? "";
+    await insertJob(OTHER_JOB, { start: TODAY_START.toISOString(), technician: SAMEER, person: other });
+    const notBegun = async () =>
+      (await outstandingTasks(env.DB, late, TASK_SLA_HOURS)).tasks
+        .filter((task) => task.group === "visit_not_begun")
+        .map((task) => task.id)
+        .sort();
+    expect(await notBegun()).toEqual([TODAY_JOB, OTHER_JOB].sort());
+
+    const arrived = await postAt(late, `/api/tech/jobs/${TODAY_JOB}/checkin`, AT_THE_DOOR, uuidv7At(88));
+
+    expect(await arrived.json()).toMatchObject({ passed: true });
+    expect(await notBegun()).toEqual([OTHER_JOB]);
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results.filter((exit) => exit.task_group === "visit_not_begun")).toEqual([
+      {
+        ...{ task_group: "visit_not_begun", subject_id: TODAY_JOB, person_id: PERSON },
+        ...{ how: "other", closed_by: `technician:${IMRAN}` },
+      },
+    ]);
+    expect(exits.results.filter((exit) => exit.person_id !== PERSON)).toEqual([]);
   });
 });
 

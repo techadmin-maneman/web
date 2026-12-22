@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { acceptOwnPatch } from "../../../src/domain/clients/own-patch.ts";
 import { takeOffAddOn } from "../../../src/domain/money/add-on-taken-off.ts";
+import { readPersonData } from "../../../src/domain/privacy/data-export.ts";
 import { createLogger } from "../../../src/log.ts";
 import { ProviderError } from "../../../src/providers/provider-error.ts";
 import { createStubPayments, type StubPayments } from "../../../src/providers/payments/stub.ts";
@@ -107,6 +108,21 @@ describe("an add-on taken off", () => {
     expect(payments.made.refunds).toEqual([]);
   });
 
+  it("stays in the client's data export, with its price, when they agreed and when it came off", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    const held = (await readPersonData(env.DB, env.BACKUPS, PERSON)) as { visit_add_ons: unknown[] };
+    expect(held.visit_add_ons).toHaveLength(2);
+    expect(held.visit_add_ons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: DYE.name, amount: DYE.price.amount, removed_at: NOW.toISOString() }),
+        expect.objectContaining({ name: SCALP.name, amount: SCALP.price.amount, agreed_at: null, removed_at: null }),
+      ]),
+    );
+    expect(held.visit_add_ons).toContainEqual(expect.objectContaining({ agreed_at: NOW.toISOString() }));
+  });
+
   it("paid by its link is refunded in full, once however often it is tapped, the visit's own payment untouched", async () => {
     await theVisit(DYE.code);
     await aPayment({ appointment_id: JOB, person_id: PERSON, amount: 300_000 });
@@ -116,6 +132,31 @@ describe("an add-on taken off", () => {
     expect((await takeOff(DYE.code)).status).toBe(204);
     expect(payments.made.refunds).toEqual([{ paymentId: paid.razorpay_payment_id, amount: DYE.price.amount }]);
     expect(payments.made.cancelledLinks).toEqual([]);
+  });
+
+  it("taken off by a tap that stopped before its money went back gives it back when tapped again", async () => {
+    await theVisit(DYE.code, SCALP.code);
+    await theyAgree(DYE.code, DYE.price.amount);
+    await theyAgree(SCALP.code, SCALP.price.amount);
+    const paid = await linkPaid(DYE.code, DYE.price.amount);
+    // The first taps' writes landed, and nothing was asked of Razorpay after them.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE appointment_add_ons SET removed_at = ?2 WHERE appointment_id = ?1").bind(
+        JOB,
+        NOW.toISOString(),
+      ),
+      env.DB.prepare("UPDATE payment_links SET cancelled_at = ?2 WHERE add_on = ?1").bind(
+        SCALP.code,
+        NOW.toISOString(),
+      ),
+    ]);
+    expect((await takeOff(DYE.code)).status).toBe(204);
+    expect((await takeOff(SCALP.code)).status).toBe(204);
+    expect(payments.made.refunds).toEqual([{ paymentId: paid.razorpay_payment_id, amount: DYE.price.amount }]);
+    expect(payments.made.cancelledLinks).toEqual([(await linkOf(SCALP.code))?.razorpay_link_id]);
+    // Tapped once more, nothing goes twice.
+    expect((await takeOff(SCALP.code)).status).toBe(204);
+    expect(payments.made.cancelledLinks).toHaveLength(1);
   });
 
   it("paid by its link after it is read and before it is written is refunded in full all the same", async () => {
@@ -211,6 +252,35 @@ describe("an add-on taken off", () => {
       .first<{ amount: number; amount_ex_gst: number }>();
     expect(hold).toEqual({ amount: 300_000, amount_ex_gst: 285_714 + SCALP.price.amount_ex_gst - 47_619 });
     expect(payments.made.refunds).toEqual([]);
+  });
+
+  it("booked with a visit paid at the visit takes its price off once where two take-offs land in one moment", async () => {
+    await theVisit();
+    const whole = 300_000 + SCALP.price.amount;
+    await aHold({
+      ...{ person_id: PERSON, technician_id: IMRAN, state: "booked", appointment_id: JOB, pay_at_visit: 1 },
+      ...{ amount: whole, amount_ex_gst: 285_714 + SCALP.price.amount_ex_gst, gst_percent: 5 },
+    });
+    await booked(SCALP.code, SCALP.price.amount);
+    const asked = { technicianId: IMRAN, jobId: JOB, now: NOW, code: SCALP.code };
+    const deps = { ...fakeDependencies({ payments }), log: createLogger() };
+    let first = true;
+    // The other take-off, read at the same moment, is written between this one's read and its write.
+    const otherBetween = new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          if (first) await takeOffAddOn(env.DB, deps, asked);
+          first = false;
+          return db.batch(statements);
+        };
+      },
+    });
+    expect(await takeOffAddOn(otherBetween, deps, asked)).toBe(true);
+    const hold = await env.DB.prepare("SELECT amount FROM slot_holds WHERE appointment_id = ?1")
+      .bind(JOB)
+      .first<number>("amount");
+    expect(hold).toBe(300_000);
   });
 
   it("booked with a visit paid at the visit, brought to nothing, leaves nothing to collect there", async () => {

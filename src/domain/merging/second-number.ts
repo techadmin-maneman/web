@@ -21,6 +21,14 @@ export async function removeSecondNumber(
       sql: isTheirs(10, 11),
       binds: [personId, mobileE164],
     }),
+    // A task that left the board while the chat was nobody's kept the number, which goes with it (as chatsFollowNumber).
+    db
+      .prepare(
+        `UPDATE task_exits SET subject = NULL, facts = NULL
+         WHERE person_id IS NULL AND task_group IN ('unanswered_chat', 'lead_chat')
+           AND subject_id IN (SELECT id FROM conversations WHERE mobile_e164 = ?2 AND ${isTheirs(1, 2)})`,
+      )
+      .bind(personId, mobileE164),
     db
       .prepare(
         `UPDATE conversations SET person_id = COALESCE(person_id, ?1), mobile_e164 = ${goneNumberSql("released")},

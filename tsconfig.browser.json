@@ -35,6 +35,7 @@
     "playwright.site-staging.config.ts",
     "playwright.staging.config.ts",
     "playwright.timelapse.config.ts",
+    "scripts/build/make-care-card.ts",
     "scripts/dev/seed-local.ts",
     "scripts/fidelity/*.ts",
     "scripts/lib/fidelity.ts",

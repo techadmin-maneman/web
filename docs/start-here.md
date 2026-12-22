@@ -159,7 +159,7 @@ this map, or when the map names something that no longer exists.
   `client-billing`, `refunds`, `checkout-alerts` (Checkout failing to load), `auto-refunds`, `cancel-refunds`, `credits`, `credit-reminders`, `discount-codes`,
   `discount-code-holds`, `discount-code-uses`, `discount-uses-list`, `discount-code-visits`, `discount-code-figures`,
   `requested-codes`,
-  `net-revenue` (revenue, before GST and after refunds, ADR 0393), `day-money`, `payment-ledger` (Finance's ledger of payments and unpaid links), `one-visit-money`, `price-book`, `price-lookup` (a price in force, the city's own first), `hair-system-prices` (what each hair patch sells for), `city-prices`,
+  `net-revenue` (revenue, before GST and after refunds, ADR 0393), `day-money`, `payment-ledger` (Finance's ledger of payments and unpaid links), `kept-charges` (a charge kept, and a part refund with none kept, in SQL), `one-visit-money`, `price-book`, `price-lookup` (a price in force, the city's own first), `hair-system-prices` (what each hair patch sells for), `city-prices`,
   `razorpay-catch-up`, `razorpay-events` (Razorpay's events, applied from their queue), `razorpay-settlements`
   (Razorpay's payouts to the bank), `advance-links` (an advance on the fit, ADR 0432), `advance-fits` (the fit an advance is taken off), `advance-paid` (an advance's link paid), `custom-order-links`, `custom-order-payments` (a custom order's payment made
   outside Razorpay, recorded by ops), `custom-order-refunds`, `payment-refunds`, `upi-payments` (a visit paid by UPI at the visit, recorded by ops),
@@ -387,7 +387,7 @@ docs/tracking.md).
 
 - **Database work** (`src/domain/ops/`): `needs-a-hand`, `alert-names`, `tasks`, `task-queues` (the board's queues), `custom-order-tasks` (a paid custom order's order to send and piece to fit), `patch-tasks` (a patch we did not supply, near its end), `fit-details-tasks` (a fit booked with their size, colour or density blank), `task-facts` (what each task turns on),
   `task-reach` (whose cities each is in), `task-closures`, `task-owners`, `task-snoozes`, `staff-tasks` (tasks written by hand), `grievances`, `activity`, `activity-areas` (each entry's area, and what it did), `staff`,
-  `task-spans` (when each task opened and closed), `targets` (each month's plan, city by city), `roles` (the business's
+  `task-spans` (when each task opened and closed), `task-exits` (how and by whom each left the board), `task-clearing` (what an action cleared of one client's tasks), `tasks-done` (the tasks that left the board, for Done on Tasks), `targets` (each month's plan, city by city), `roles` (the business's
   own roles and who holds which, at a place), `last-admin` (the last national Admin, kept in the write itself)
 - **Rules** (`src/policy/`): `tasks`, `alerts`, `client-errors`, `grievances`, `ops-settings`, `console-routes`, `route-need`, `access`,
   `decision-reasons`, `areas`, `roles`, `role-edits`, `decide`

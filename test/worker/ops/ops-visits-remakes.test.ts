@@ -2,9 +2,13 @@
 // done, a piece of a recalled lot, and a piece that failed. NOW is Monday 21 September 2026, 12 noon in India. Every
 // name, number and price is made up.
 
-import { aGenericFirstFit, aPackage } from "../fixtures/index.ts";
+import { aGenericFirstFit, aPackage, aPerson } from "../fixtures/index.ts";
+import { AT, writeRow } from "../fixtures/rows.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { outstandingTasks } from "../../../src/domain/ops/tasks.ts";
+import { insertRow } from "../../../src/lib/sql.ts";
+import { TASK_SLA_HOURS } from "../../../src/policy/tasks.ts";
 import { createStubPayments } from "../../../src/providers/payments/stub.ts";
 import { appFor, captureLogs, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
 import { IMRAN, NATURAL, ROHIT, WEDNESDAY, bindings, holdOf, rohit, technician, visit } from "./ops-visits-fixtures.ts";
@@ -190,4 +194,80 @@ describe("a piece to replace", () => {
       .run();
     expect(await owed("replacement")).toEqual([]);
   });
+});
+
+// Each owed to Rohit and to another client; booking what makes Rohit's good takes his task alone off the board.
+describe("what a free visit makes good, as its booking takes it off the board", () => {
+  const SATURDAY = "2026-09-19T04:30:00.000Z";
+  /** A piece fitted to the client in August, due in January unless it says, failed where it says. */
+  const pieceOf = async (person: string, due: { failed_at?: string; replacement_due_at?: string }) => {
+    const id = `piece-${person}`;
+    const fitted = { fitted_at: "2026-08-01", replacement_due_at: "2027-01-28", ...due, synced_at: AT };
+    await writeRow(
+      "pieces",
+      { id, fsm_id: id, person_id: person, piece_code: `MM-ESS-${person.slice(0, 7)}-B`, ...fitted },
+      {},
+    );
+    return id;
+  };
+  const OWED = {
+    partial_visit: async (person) => {
+      const fit = await visit(person, "first_fit", "terminated", SATURDAY, IMRAN);
+      const partly = { outcome: "partial", partial_reason: "piece_not_ready", ended_at: SATURDAY, updated_at: AT };
+      await writeRow("visit_outcomes", { id: `row-${fit}`, appointment_id: fit, ...partly }, {});
+      return { task: fit, covers: fit, kind: "first_fit", tier: NATURAL.tier };
+    },
+    recall_call: async (person) => {
+      // A recall brings the piece's due day forward to the day it is raised.
+      const piece = await pieceOf(person, { replacement_due_at: "2026-09-21" });
+      const lot = { consumable_code: "hs1", lot_code: "MHI-E810", received_at: AT };
+      const recall = { number: 1, lot_id: "lot-1", reason: "Shedding", raised_by: "ops@localhost", raised_at: AT };
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO consumables (code, name, unit, unit_cost, created_at, updated_at)
+           VALUES ('hs1', 'Essential 8x10 1B', 'piece', 1200000, ?1, ?1)`,
+        ).bind(AT),
+        insertRow(env.DB, "stock_lots", { id: "lot-1", ...lot }, "ON CONFLICT DO NOTHING"),
+        insertRow(env.DB, "recalls", { id: "rcl-1", ...recall }, "ON CONFLICT DO NOTHING"),
+        insertRow(env.DB, "recall_pieces", { recall_id: "rcl-1", piece_id: piece, due_before: "2027-01-28" }),
+      ]);
+      return { task: person, covers: piece, kind: "replacement" };
+    },
+    made_to_order_ask: async (person) => {
+      const piece = await pieceOf(person, { failed_at: "2026-09-18T06:00:00.000Z" });
+      const ask = { person_id: person, kind: "replacement", tier: NATURAL.tier, requested_at: AT };
+      await writeRow("made_to_order_asks", { id: `ask-${person}`, ...ask }, {});
+      return { task: `ask-${person}`, covers: piece, kind: "replacement" };
+    },
+  } satisfies Record<
+    string,
+    (person: string) => Promise<{ task: string; covers: string; kind: string; tier?: string }>
+  >;
+
+  it.each(Object.entries(OWED))(
+    "takes a client's %s off the board as booked, by who booked, and no one else's",
+    async (group, owe) => {
+      await rohit(group === "partial_visit" ? "consulted" : "fitted");
+      const { task, ...asked } = await owe(ROHIT);
+      const other = (await owe((await aPerson({ name: "Kabir Sood" })).id ?? "")).task;
+      const board = async () =>
+        (await outstandingTasks(env.DB, NOW, TASK_SLA_HOURS)).tasks
+          .filter((each) => each.group === group)
+          .map((each) => each.id)
+          .sort();
+      expect(await board()).toEqual([task, other].sort());
+
+      const answer = await book({ client: ROHIT, date: WEDNESDAY, window: "morning", ...asked });
+
+      expect(answer.status).toBe(201);
+      expect(await board()).toEqual([other]);
+      const exits = await env.DB.prepare(
+        "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+      ).all();
+      expect(exits.results.filter((exit) => exit.task_group === group)).toEqual([
+        { task_group: group, subject_id: task, person_id: ROHIT, how: "visit_booked", closed_by: "ops@localhost" },
+      ]);
+      expect(exits.results.filter((exit) => exit.person_id !== ROHIT)).toEqual([]);
+    },
+  );
 });

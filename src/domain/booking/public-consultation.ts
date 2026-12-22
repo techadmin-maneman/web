@@ -437,7 +437,6 @@ export async function bookConsultation(
   const oneVisit = request.plan === "one_visit";
   const asked = await checkRequest(db, request, { now, selfServeBooking: form.selfServeBooking });
   if (!asked.ok) return asked;
-  const { pincode } = asked;
   const checked = await form.checkPerson(request.mobile, request.turnstileToken, request.name);
   if (!checked.ok) return checked;
   // Nothing is looked up or written for a number until its WhatsApp code was entered, whatever the plan: the code then
@@ -454,14 +453,14 @@ export async function bookConsultation(
   const { saved, savedPincode, outside } = await savedPlaceOf(db, knownId);
   let earlier: string | null = null;
   if (knownId !== null) {
-    const known = { personId: knownId, saved, addressOutsideArea: outside, area: placeOf(pincode) };
+    const known = { personId: knownId, saved, addressOutsideArea: outside, area: placeOf(asked.pincode) };
     const answered = await answerKnownNumber(form, request, known);
     if (!answered.ok || answered.state !== "may_book") return answered;
     ({ earlier } = answered);
   }
   // The visit goes to the address on the account where there is one, which is served, or the person would have been
   // answered above; else to the address typed, in the pincode checked.
-  const visitPincode = savedPincode ?? pincode;
+  const visitPincode = savedPincode ?? asked.pincode;
   // Priced where it goes, as the app and the console price it.
   const visit = visitPincode.pincode === request.pincode ? visitTyped : await visitAt(visitPincode.pincode);
   const code = await oneVisitCode(form, request, knownId, { oneVisit, pincode: visitPincode.pincode });
@@ -472,6 +471,7 @@ export async function bookConsultation(
     checked,
     hasSavedAddress: saved !== null,
   });
+  if (knownId !== null) await form.tasksBefore(person.id);
   const placed = await holdOrRequest(form, {
     request,
     personId: person.id,
@@ -518,7 +518,7 @@ export async function bookConsultation(
     window: placed.window,
     startsAt: placed.startsAt,
     // The place typed, as a new number is told, wherever the visit goes.
-    area: placeOf(pincode),
+    area: placeOf(asked.pincode),
     credits: invited.credits,
     invite: invited.invite,
     plan: request.plan,

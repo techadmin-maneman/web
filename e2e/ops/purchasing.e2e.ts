@@ -2,7 +2,7 @@
 // opened to approve, mark sent, cancel with why, or print; and a new order drafted from a supplier's list.
 
 import type { Page } from "@playwright/test";
-import { DISMISS, firstShown } from "../../packages/ui/words.ts";
+import { firstShown } from "../../packages/ui/words.ts";
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import {
@@ -23,75 +23,9 @@ import { settings } from "../../apps/ops/src/content/settings.ts";
 import { EDITING, WHOLE_NUMBER } from "../../apps/ops/src/content/common.ts";
 import { expectDaysNarrow } from "./period.ts";
 import { expectTableFits } from "./table-fits.ts";
+import { expectSending } from "./form-drawer.ts";
 import { pressTwice } from "./twice.ts";
-
-const ORDER = {
-  id: "po-1",
-  number: 7,
-  supplier_id: "sup-1",
-  currency: "INR",
-  state: "drafted" as const,
-  expected_on: "2026-10-15",
-  note: null,
-  gst: 38_880,
-  total: 254_880,
-  lines: [
-    {
-      id: "pl-1",
-      consumable_code: "solvent",
-      quantity: 48,
-      sku_size: 500,
-      unit_price: 4500,
-      gst_percent: 18,
-      received: 0,
-      hair_system: false,
-    },
-  ],
-  drafted_by: "ops@maneman.in",
-  drafted_at: "2026-09-21T06:30:00.000Z",
-  approved_by: null,
-  approved_by_name: null,
-  second_approved_by: null,
-  sent_at: null,
-  cancel_reason: null,
-  needs_second_approval: true,
-  custom_order: null,
-  receipts: [],
-};
-
-const BOOK = {
-  orders: [ORDER],
-  suppliers: [
-    {
-      id: "sup-1",
-      name: "Kesh Supplies",
-      currency: "INR",
-      payment_terms_days: 30,
-      items: [
-        {
-          consumable_code: "solvent",
-          their_code: "KS-SOL-500",
-          unit_price: 4500,
-          gst_percent: 18,
-          pack_size: 12,
-          minimum_order: 24,
-          lead_time_days: 7,
-        },
-      ],
-    },
-  ],
-  consumables: [{ code: "solvent", name: "Solvent", unit: "ml", sku: "bottle", sku_size: 500, sku_cost: 4000 }],
-  second_approval_above_rupees: 0,
-  more: false,
-  receipt_checks: [
-    { id: "base_size", name: "Base size" },
-    { id: "colour", name: "Colour against the ring" },
-    { id: "density", name: "Hair density" },
-    { id: "lace_knots", name: "Lace and knots" },
-    { id: "label", name: "Label" },
-  ],
-  letterhead: null,
-} satisfies OpsReply<"/api/purchase-orders">;
+import { BOOK, open, ORDER, posted } from "./purchasing-fixtures.ts";
 
 const LETTERHEAD = {
   legal_name: "Mane Man Private Limited",
@@ -105,20 +39,6 @@ const FIRST_APPROVED = {
   ...BOOK,
   orders: [{ ...ORDER, approved_by: "ops@maneman.in", approved_by_name: "ops@maneman.in" }],
 };
-
-async function open(page: Page, extra: Answers = {}): Promise<void> {
-  await answer(page, {
-    "GET /api/purchase-orders": json(BOOK),
-    "GET /api/supplier-claims": json({ claims: [], more: false, returns: [] }),
-    "GET /api/supplier-scorecard": json({ suppliers: [] }),
-    ...extra,
-  });
-  await page.goto("/purchasing");
-  await expect(page.getByRole("heading", { level: 1, name: copy.title })).toBeVisible();
-}
-
-const posted = (page: Page, path: string) =>
-  page.waitForRequest((request) => request.url().endsWith(path) && request.method() === "POST");
 
 test("says beside its title how many orders await approval, an order sent not among them", async ({ page }) => {
   const sent = { ...ORDER, id: "po-2", number: 8, state: "sent" as const };
@@ -283,26 +203,6 @@ test("does not offer the second approval to the manager who gave the first", asy
   await expect(panel.getByRole("button", { name: copy.order.secondApprove })).toHaveCount(0);
 });
 
-test("cancels an order, with why", async ({ page }) => {
-  const cancelled = { ...BOOK, orders: [{ ...ORDER, state: "cancelled", cancel_reason: "Out of stock" }] };
-  const cancelling = changedBy(BOOK, cancelled);
-  await open(page, {
-    "GET /api/purchase-orders": cancelling.read,
-    "POST /api/purchase-orders/{id}/cancel": cancelling.write,
-  });
-  await page.getByRole("button", { name: copy.open("PO-0007") }).click();
-  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
-  await panel.getByRole("button", { name: copy.order.cancel }).click();
-  await panel.getByLabel(copy.order.reason).fill("Out of stock");
-  const sent = posted(page, "/api/purchase-orders/po-1/cancel");
-  await panel.getByRole("button", { name: copy.order.confirmCancel }).click();
-  expect((await sent).postDataJSON()).toEqual({ reason: "Out of stock" });
-  await expect(panel).toContainText(copy.order.cancelledWhy("Out of stock"));
-  // Cancelled, nothing is left to cancel or keep.
-  await expect(panel.getByRole("button", { name: DISMISS.keep })).toHaveCount(0);
-  await expect(panel.getByLabel(copy.order.reason)).toHaveCount(0);
-});
-
 /** The form that drafts an order, opened from the page's head. */
 async function newOrder(page: Page) {
   await page.getByRole("button", { name: copy.draft.title }).click();
@@ -339,6 +239,7 @@ test("drafts an order from a supplier’s list, no box in a table, its total sho
     lines: [{ consumable_code: "solvent", quantity: 36 }],
     expected_on: "2026-10-20",
     note: null,
+    delivery_place_id: "central",
   });
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -366,6 +267,18 @@ test("questions a price far above what Items say an item costs, and clears the f
   const again = await newOrder(page);
   await expect(again.getByLabel(copy.draft.quantity("bottle"))).toHaveValue("24");
   await expect(again.getByLabel(copy.draft.note)).toHaveValue("");
+});
+
+test("offers no Receive, nor a change of place, on an order delivered where the login does not act", async ({
+  page,
+}) => {
+  const sent = { ...ORDER, state: "sent" as const, approved_by: "a@maneman.in", second_approved_by: "b@maneman.in" };
+  await open(page, { "GET /api/purchase-orders": json({ ...BOOK, orders: [sent], acts_at: ["e2e-gurgaon-room"] }) });
+  await page.getByRole("button", { name: copy.open("PO-0007") }).click();
+  const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
+  await expect(panel.getByText(copy.draft.deliveredTo)).toBeVisible();
+  await expect(panel.getByRole("button", { name: copy.receive.open })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: `${EDITING.change} ${copy.draft.deliveredTo}` })).toHaveCount(0);
 });
 
 test("receives what arrived of a sent order, and lists the receipt with its landed cost", async ({ page }) => {
@@ -410,7 +323,7 @@ test("receives what arrived of a sent order, and lists the receipt with its land
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
-  const form = panel.getByRole("group", { name: copy.receive.title });
+  const form = page.getByRole("dialog", { name: copy.receive.open }).getByRole("group", { name: copy.receive.title });
   await form.getByLabel(copy.receive.received("bottle")).fill("24");
   await form.getByLabel(copy.receive.damaged).fill("2");
   await form.getByLabel(copy.receive.lot).fill("SV-7");
@@ -479,7 +392,7 @@ async function receivingHair(page: Page, checks: readonly string[], extra: Answe
   await page.getByRole("button", { name: copy.open("PO-0007") }).click();
   const panel = page.getByRole("region", { name: "PO-0007 · Kesh Supplies" });
   await panel.getByRole("button", { name: copy.receive.open }).click();
-  const form = panel.getByRole("group", { name: copy.receive.title });
+  const form = page.getByRole("dialog", { name: copy.receive.open }).getByRole("group", { name: copy.receive.title });
   await form.getByLabel(copy.receive.received("piece")).fill("2");
   await form.getByLabel(copy.receive.failed).fill("1");
   return form;
@@ -567,7 +480,7 @@ test("records a receipt once, however fast its button is pressed twice, nothing 
   });
   await pressTwice(form.getByRole("button", { name: copy.receive.send }));
   await expect(form.getByRole("button", { name: copy.receive.sending })).toBeVisible();
-  for (const box of await form.getByRole("textbox").all()) await expect(box).toBeDisabled();
+  await expectSending(page.getByRole("dialog", { name: copy.receive.open }));
   release();
   await expect(page.getByText(copy.receive.done)).toBeVisible();
   expect(sent).toBe(1);

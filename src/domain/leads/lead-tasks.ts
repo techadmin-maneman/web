@@ -1,5 +1,5 @@
 // Growth's tasks on the board (docs/decisions/0413-leads-for-growth.md): a lead to call, from the moment they left their
-// details; the follow-ups due today; a lead's message past its reply-by time, which is their owner's to answer; and
+// details or first wrote to us; the follow-ups due today; a lead's message past its reply-by time, which is their owner's to answer; and
 // a consultation asked for and not booked. Those about the hair patch they wear are ../ops/patch-tasks.ts's.
 // Each is its lead's owner's until it is given to someone else (../ops/tasks.ts).
 
@@ -12,7 +12,7 @@ import type { TaskGroup } from "../../policy/tasks.ts";
 import { waitsOnUs } from "../care/waiting-chats.ts";
 import { growthHasSql, leadSql } from "../clients/leads.ts";
 import { askedNotSql } from "../../lib/asked-not.ts";
-import { followUpStandsSql, owedACallSql } from "./lead-steps.ts";
+import { followUpStandsSql, lastRepliedSql, owedACallSql } from "./lead-steps.ts";
 
 /** That the person `person` is a lead lost: no task asks for them until they are tried again. */
 export const lostSql = (person: string): string => `EXISTS (SELECT 1 FROM person_attribution lost
@@ -22,7 +22,7 @@ const BOOKED = (person: string): string => `EXISTS (SELECT 1 FROM appointments v
   AND v.deleted_at IS NULL AND ${statusIn("v.status", VISIT_LIVE)})`;
 
 /**
- * Those who left their details from ?1 on and are owed a call, with no visit to come; each time they come back is its own
+ * Those who left their details or first wrote to us from ?1 on and are owed a call, with no visit to come; each time they come back is its own
  * task. One who asked for a consultation has a task of their own.
  */
 const NEW_LEADS = `SELECT 'lead_to_contact' AS "group", p.id AS id, p.id AS person_id, p.name AS person_name,
@@ -37,13 +37,16 @@ const NEW_LEADS = `SELECT 'lead_to_contact' AS "group", p.id AS id, p.id AS pers
 /**
  * The follow-ups of the leads still open that fall before ?1, tomorrow's first moment; each time set is its own task. One
  * tried again has why they were lost: in the words ops saved, or by its code where they saved none (../ops/task-facts.ts).
+ * A message one of us writes them once it is set, from the day it falls due, answers it as a call would.
  */
 const FOLLOW_UPS = `SELECT 'lead_follow_up' AS "group", f.person_id AS id, f.person_id AS person_id, p.name AS person_name,
     f.at AS detail, json_object('at', f.at, 'why', f.why, 'mobile', p.mobile_e164, 'was_lost',
       COALESCE((SELECT w.label FROM lost_reasons w WHERE w.code = f.lost_reason), f.lost_reason)) AS facts, f.at AS since,
     f.at AS due_by, f.at AS episode
   FROM lead_follow_ups f JOIN people p ON p.id = f.person_id
- WHERE f.at < ?1 AND ${leadSql("p")} AND NOT ${lostSql("p.id")} AND NOT ${BOOKED("p.id")} AND ${followUpStandsSql("f")}`;
+ WHERE f.at < ?1 AND ${leadSql("p")} AND NOT ${lostSql("p.id")} AND NOT ${BOOKED("p.id")} AND ${followUpStandsSql("f")}
+   AND NOT COALESCE(${lastRepliedSql("f.person_id")} >=
+     MAX(f.set_at, MIN(f.at, strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-1 day'))), 0)`;
 
 /**
  * A consultation asked for is read only while the client has no consultation booked or done, `booked`, which the
@@ -71,13 +74,17 @@ const CONSULTATIONS_ASKED = `SELECT 'consultation_request' AS "group", r.id AS i
         WHERE fit.person_id = r.person_id AND fit.type = 'first_fit' AND fit.deleted_at IS NULL
           AND ${statusNotIn("fit.status", VISIT_CALLED_OFF)}))`;
 
-/** The chats waiting on us whose client is a lead of somebody's in Growth. */
+/**
+ * The chats waiting on us whose client is a lead of somebody's in Growth, until a contact with them is logged after
+ * their last message: a call answers it as a reply would.
+ */
 const LEAD_CHATS = `SELECT 'lead_chat' AS "group", c.id AS id, c.person_id AS person_id, p.name AS person_name,
     c.mobile_e164 AS detail, json_object('mobile', c.mobile_e164, 'instagram', ${accountNameSql("c")}) AS facts,
     c.last_inbound_at AS since, NULL AS due_by,
     '' AS episode
   FROM conversations c JOIN people p ON p.id = c.person_id
- WHERE ${waitsOnUs("c")} AND ${growthHasSql("c.person_id")}`;
+ WHERE ${waitsOnUs("c")} AND ${growthHasSql("c.person_id")}
+   AND NOT EXISTS (SELECT 1 FROM lead_contacts lc WHERE lc.person_id = c.person_id AND lc.at >= c.last_inbound_at)`;
 
 export const LEAD_QUEUES: readonly {
   readonly group: TaskGroup;

@@ -120,9 +120,13 @@ type ClaimRow = {
   books_refused: string | null;
 };
 
-/** Every open claim, newest first, then the latest settled; `more` where settled ones are left out. */
+/**
+ * Every open claim, newest first, then the latest settled, of one supplier where one is named; `more` where settled
+ * ones are left out.
+ */
 export async function supplierClaims(
   db: D1Database,
+  supplierId: string | null = null,
 ): Promise<{ readonly claims: readonly SupplierClaim[]; readonly more: boolean }> {
   const columns = `k.id, k.number, k.supplier_id, k.consumable_code, c.name, k.quantity, k.reason, o.number AS order_number,
     u.code AS piece_code, k.unit_price, k.currency, k.state, k.outcome, k.credit_amount, k.note, k.drafted_at, k.sent_at,
@@ -132,16 +136,20 @@ export async function supplierClaims(
     JOIN receipts r ON r.id = l.receipt_id JOIN purchase_orders o ON o.id = r.po_id
     LEFT JOIN stock_units u ON u.id = k.unit_id`;
   const [open, settled] = await db.batch<ClaimRow>([
-    db.prepare(
-      `SELECT ${columns} FROM supplier_claims k INDEXED BY supplier_claims_open ${joins}
-       WHERE k.state IN ('drafted', 'sent') ORDER BY k.drafted_at DESC, k.rowid DESC`,
-    ),
+    db
+      .prepare(
+        `SELECT ${columns} FROM supplier_claims k INDEXED BY supplier_claims_open ${joins}
+       WHERE k.state IN ('drafted', 'sent') AND (?1 IS NULL OR k.supplier_id = ?1)
+       ORDER BY k.drafted_at DESC, k.rowid DESC`,
+      )
+      .bind(supplierId),
     db
       .prepare(
         `SELECT ${columns} FROM supplier_claims k ${joins}
-         WHERE k.state NOT IN ('drafted', 'sent') ORDER BY k.drafted_at DESC, k.rowid DESC LIMIT ?1`,
+         WHERE k.state NOT IN ('drafted', 'sent') AND (?2 IS NULL OR k.supplier_id = ?2)
+         ORDER BY k.drafted_at DESC, k.rowid DESC LIMIT ?1`,
       )
-      .bind(SETTLED_SHOWN + 1),
+      .bind(SETTLED_SHOWN + 1, supplierId),
   ]);
   const latest = settled?.results ?? [];
   const claims = [...(open?.results ?? []), ...latest.slice(0, SETTLED_SHOWN)].map((row) => ({

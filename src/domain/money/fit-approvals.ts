@@ -71,6 +71,22 @@ const STILL_OPEN = (visit: string) =>
 const NO_ORDER = `razorpay_order_id = NULL, order_amount = NULL, order_amount_ex_gst = NULL, order_gst_percent = NULL,
   order_use_id = NULL`;
 
+/**
+ * For the batch that takes a booked add-on off a one visit: Checkout's order for the price with it is let go where that
+ * take-off (`removalId`) took it off, so a payment on that order is "off_its_order" (`fitPaid`).
+ */
+export const fitOrderLetGo = (
+  db: D1Database,
+  removed: { readonly visitId: string; readonly removalId: string; readonly at: string },
+) =>
+  db
+    .prepare(
+      `UPDATE fit_approvals SET ${NO_ORDER}, updated_at = ?3
+       WHERE appointment_id = ?1 AND state = 'asked' AND razorpay_order_id IS NOT NULL
+         AND EXISTS (SELECT 1 FROM appointment_add_ons WHERE appointment_id = ?1 AND removal_id = ?2)`,
+    )
+    .bind(removed.visitId, removed.removalId, removed.at);
+
 const approvalOfRow = (row: ApprovalRow): FitApproval => ({
   state: row.state,
   product: row.tier,

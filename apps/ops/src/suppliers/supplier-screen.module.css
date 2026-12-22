@@ -1,0 +1,58 @@
+/* A supplier's page (./SupplierScreen.tsx), laid out as a client's (../clients/client-screen.module.css). */
+
+.page,
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-20);
+  min-width: 0;
+}
+
+/* Beside the column of figures the tabs close up, as a client's do; a phone's run on to more either way. */
+@media (min-width: 601px) {
+  .tabsRoom {
+    container: supplier-tabs / inline-size;
+  }
+}
+
+@container supplier-tabs (width < 54rem) {
+  .tabs {
+    column-gap: var(--sp-16);
+  }
+}
+
+/* The column of figures and details the frame sets beside the tab (PageAside). */
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  min-width: 0;
+}
+
+/* Beneath the tab, not beside it: its panels as far apart as the tab's. */
+@media (max-width: 1279px) {
+  .aside {
+    gap: var(--sp-20);
+  }
+}
+
+/* A link that names no supplier, said as a gone client's page says it (../clients/erase.module.css). */
+.missing {
+  max-width: var(--ops-panel);
+  padding: var(--sp-24) var(--sp-28);
+}
+
+.missingName {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: var(--weight-regular);
+  font-size: var(--fs-30);
+}
+
+.missingBack {
+  display: inline-block;
+  margin-top: var(--sp-16);
+  font-size: var(--fs-14);
+  color: var(--ui-text);
+  text-decoration: underline;
+}

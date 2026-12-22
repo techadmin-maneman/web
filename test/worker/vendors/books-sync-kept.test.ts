@@ -392,4 +392,26 @@ describe("a charge we keep", () => {
     expect(await openAlerts()).toEqual({ n: 0 });
     expect(told).toHaveLength(1);
   });
+
+  it("whose invoice Books refused, then voided, no longer reads refused, and the refusal's alert closes", async () => {
+    await payment();
+    await cancelled("cancelled", 400000);
+    const books = createStubBooks();
+    books.refuseNext("createInvoice");
+    await pass(books, "books-customer-9");
+    const refusal = () =>
+      env.DB.prepare(
+        `SELECT p.books_refused,
+           (SELECT COUNT(*) FROM alerts WHERE key = 'books_kept_refused:' || p.id AND resolved_at IS NULL) AS open
+         FROM payments p WHERE p.id = ?1`,
+      )
+        .bind(PAYMENT)
+        .first<{ books_refused: string | null; open: number }>();
+    expect((await refusal())?.open).toBe(1);
+    expect((await refusal())?.books_refused).not.toBeNull();
+
+    const voided: BooksInvoice = sent({ id: "inv-void", status: "void", reference: PAYMENT });
+    await pass({ ...books, findInvoice: () => Promise.resolve(voided) }, null, later(RECHECK_AFTER_MS * 2));
+    expect(await refusal()).toEqual({ books_refused: null, open: 0 });
+  });
 });

@@ -220,6 +220,7 @@ describe("the ledger", () => {
         zone: null,
         city: null,
         active: true,
+        delivery_address: null,
       },
       expect.objectContaining({ ...kit, id: IMRAN, name: "Imran Qureshi" }),
       expect.objectContaining({ ...kit, id: SAMEER, name: "Sameer Bhatt" }),

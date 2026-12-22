@@ -63,7 +63,11 @@ const KEPT_IN = new Set([
   "src/config/approved-templates.ts",
   "src/config/whatsapp-menu.ts",
 ]);
-const isKept = (path: string, text: string): boolean => PUBLISHED.has(text) || (KEPT_IN.has(path) && KEPT.has(text));
+/** The head over how many there are of a kind of tool, each of them a piece (docs/decisions/0378-tools-and-kits.md). */
+const isToolsCount = (path: string, text: string): boolean =>
+  path === "apps/ops/src/content/tools.ts" && text === "Pieces";
+const isKept = (path: string, text: string): boolean =>
+  PUBLISHED.has(text) || (KEPT_IN.has(path) && KEPT.has(text)) || isToolsCount(path, text);
 
 /** What else a person reads: the console, the technician app, and the API's own words. */
 const STAFF_ROOTS = ["apps/ops/src", "apps/tech/src", "src/config", "src/domain", "src/policy", "src/queues"];

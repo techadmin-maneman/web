@@ -3,10 +3,10 @@
 // rows Razorpay's webhook and the console's own UPI record already write (docs/decisions/0044-payments-mirror.md):
 // nothing here is totalled or kept.
 
-import { visitOwnPayment } from "../../config/statuses.ts";
 import { addDays, indiaInstant } from "../../lib/india-time.ts";
 import type { PlacesReached } from "../../policy/access.ts";
 import { reachBinding, withinReach } from "../clients/places.ts";
+import { keptCharge, refundedInPartWithNothingKept } from "./kept-charges.ts";
 
 /**
  * Where Books stands with a payment: all done; or why not yet: waiting for its visit's invoice, a custom order's
@@ -61,6 +61,7 @@ interface PaymentRow extends Omit<LedgerPayment, "person" | "books"> {
   readonly customer_tried: number;
   readonly refunded_whole: number;
   readonly by_hand: number;
+  readonly kept: number;
   readonly custom_order: number;
   readonly invoiced: number;
 }
@@ -80,24 +81,12 @@ const personOf = (row: { person_id: string | null; person_name: string | null; e
     ? null
     : { id: row.person_id, name: row.person_name };
 
-/**
- * The sync sets only a payment still whole against its invoice, and keeps a part-refunded one's rest only as a late fee,
- * a change's kept charge or a no-show charged and not refunded (src/domain/books/books-kept.ts): any other is ops'.
- */
-const refundedInPartWithNothingKept = `p.status = 'partially_refunded' AND NOT (p.appointment_id IS NOT NULL AND (
-    p.kind = 'late_fee'
-    OR EXISTS (SELECT 1 FROM visit_changes c WHERE c.payment_id = p.id AND c.kind IN ('cancelled', 'replaced')
-      AND c.kept_amount > 0)
-    OR EXISTS (SELECT 1 FROM no_show_cases n WHERE n.appointment_id = p.appointment_id AND ${visitOwnPayment("p")}
-      AND n.decision = 'charged' AND n.kept_amount > 0
-      AND NOT EXISTS (SELECT 1 FROM no_show_disputes d WHERE d.case_id = n.id AND d.ruling = 'refunded'))))`;
-
 /** Why a payment Books has recorded is not set against an invoice yet. */
 function unappliedOf(row: PaymentRow): InBooks {
   if (row.by_hand === 1) return "by_hand";
   // The sync never sets a custom order's payment against an invoice (src/domain/books/books-sync-payments.ts).
   if (row.custom_order === 1) return "not_applied";
-  return row.invoiced === 1 ? "next_sync" : "invoice";
+  return row.invoiced === 1 || row.kept === 1 ? "next_sync" : "invoice";
 }
 
 function booksOf(row: PaymentRow): InBooks {
@@ -129,7 +118,7 @@ export async function ledgerPayments(
          p.books_payment_id IS NOT NULL AS recorded, p.books_applied_at IS NOT NULL AS applied, p.books_refused,
          COALESCE(p.books_customer_id, pe.books_customer_id) IS NOT NULL AS customer,
          pe.books_checked_at IS NOT NULL AS customer_tried, p.refunded_amount >= p.amount AS refunded_whole,
-         ${refundedInPartWithNothingKept} AS by_hand,
+         ${refundedInPartWithNothingKept} AS by_hand, ${keptCharge} AS kept,
          ${paysForCustomOrder} AS custom_order, f.books_invoice_id IS NOT NULL AS invoiced
        FROM payments p LEFT JOIN people pe ON pe.id = p.person_id
          LEFT JOIN appointments f ON f.id = p.appointment_id

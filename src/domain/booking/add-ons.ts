@@ -207,14 +207,20 @@ export async function addOnsOwedWithFit(
 
 /**
  * For the batch that takes a booked add-on off a visit paid at the visit and not yet paid: what is asked for there drops
- * by what the add-on came to, never below nothing, where the add-on was taken off by this batch (`removed_at` = `at`).
- * Brought to nothing, nothing is collected there: the visit is paid at the visit no more.
+ * by what the add-on came to, never below nothing, where the add-on was taken off by this batch (`removal_id` =
+ * `removalId`). Brought to nothing, nothing is collected there: the visit is paid at the visit no more.
  */
 export function payAtVisitLess(
   db: D1Database,
-  taken: { readonly visitId: string; readonly code: string; readonly at: string; readonly part: Price },
+  taken: {
+    readonly visitId: string;
+    readonly code: string;
+    readonly at: string;
+    readonly removalId: string;
+    readonly part: Price;
+  },
 ): D1PreparedStatement {
-  const { visitId, code, at, part } = taken;
+  const { visitId, code, at, removalId, part } = taken;
   return db
     .prepare(
       `UPDATE slot_holds SET amount = MAX(0, amount - ?4), amount_ex_gst = MAX(0, amount_ex_gst - ?5), updated_at = ?3,
@@ -222,9 +228,9 @@ export function payAtVisitLess(
        WHERE appointment_id = ?1 AND pay_at_visit = 1 AND state = 'booked' AND ?4 > 0
          AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.appointment_id = ?1 AND ${visitOwnPayment("p")}
                            AND ${statusIn("p.status", PAYMENT_HELD)})
-         AND EXISTS (SELECT 1 FROM appointment_add_ons WHERE appointment_id = ?1 AND add_on = ?2 AND removed_at = ?3)`,
+         AND EXISTS (SELECT 1 FROM appointment_add_ons WHERE appointment_id = ?1 AND add_on = ?2 AND removal_id = ?6)`,
     )
-    .bind(visitId, code, at, part.amount, part.amount_ex_gst);
+    .bind(visitId, code, at, part.amount, part.amount_ex_gst, removalId);
 }
 
 /** For the batch that closes a one visit that fitted nothing: its add-ons fall away with the fit, and nothing is owed. */

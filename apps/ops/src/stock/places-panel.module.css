@@ -12,3 +12,8 @@
 .depth3 {
   margin-left: calc(var(--sp-16) * 3);
 }
+
+/* A delivery address as it prints, a line at a time. */
+.address {
+  white-space: pre-line;
+}

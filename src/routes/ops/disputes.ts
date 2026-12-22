@@ -21,6 +21,7 @@ import { REFUNDING_A_DISPUTE } from "../../policy/console-routes.ts";
 import { needsReason, REASON_MAX_CHARS } from "../../policy/decision-reasons.ts";
 import { DISPUTE_RULINGS } from "../../policy/no-show.ts";
 import { dueAt } from "../../policy/tasks.ts";
+import { decidingTasks } from "../../http/task-board.ts";
 
 /** As many as the board can usefully hold. */
 const LIMIT = 50;
@@ -116,21 +117,23 @@ export function registerOpsDisputes(app: App): void {
       return refuse(c, "not_permitted");
     }
 
-    const ruled = await ruleOnDispute(c.env.DB, {
-      disputeId: id,
-      ruling,
-      reason: reason ?? "",
-      actor: staff.id,
-      audit: {
-        surface: "ops",
-        actor: staff,
-        action: "no_show.dispute_rule",
-        subject: { kind: "no_show_dispute", id },
-        requestId: c.var.requestId,
-        detail: { ruling },
-      },
-      now: c.var.deps.now(),
-    });
+    const ruled = await decidingTasks(c, { record: "dispute", id }, () =>
+      ruleOnDispute(c.env.DB, {
+        disputeId: id,
+        ruling,
+        reason: reason ?? "",
+        actor: staff.id,
+        audit: {
+          surface: "ops",
+          actor: staff,
+          action: "no_show.dispute_rule",
+          subject: { kind: "no_show_dispute", id },
+          requestId: c.var.requestId,
+          detail: { ruling },
+        },
+        now: c.var.deps.now(),
+      }),
+    );
     if (ruled === null) return refuse(c, "not_found");
     const notify = (messageId: string) => queueMessage(c, messageId);
     await afterRuling(c.env.DB, { ...c.var.deps, log: c.var.log, notify }, ruled);

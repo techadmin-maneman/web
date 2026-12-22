@@ -25935,6 +25935,91 @@ Mark a task written by hand done; it leaves the board
 }
 ```
 
+### GET /api/tasks/done
+
+The tasks that left the board over some days, how and who cleared each, the newest first
+
+**200**: The first 200, of the groups and places the caller's board is read in
+
+```json
+{
+  "$ref": "#/components/schemas/TasksDone"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: no View in any department
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/tasks/{group}/{id}/unsnooze
 
 Put a snoozed task back on the board now, as it was
@@ -38194,7 +38279,7 @@ Offer a retired consumable again
 
 ### POST /api/consumables/{code}/delete
 
-Delete a consumable added by mistake, while no stock of it has moved and no job has used it
+Delete a consumable or a tool added by mistake, while nothing names it
 
 **200**: Every consumable and each service's expected use
 
@@ -38313,7 +38398,7 @@ Delete a consumable added by mistake, while no stock of it has moved and no job 
 }
 ```
 
-**409**: in_use: stock of it has moved, or a job used it; retire it instead
+**409**: has_pieces: a tool with labelled pieces; has_stock: it is in stock or has been; used_on_visit: a visit used it; has_orders: a purchase order names it; supplier_lists: a supplier lists it; in_use: a kit template, an add-on, a count or the supply plan names it; retire it instead
 
 ```json
 {
@@ -38330,7 +38415,12 @@ Delete a consumable added by mistake, while no stock of it has moved and no job 
             "code": {
               "type": "string",
               "enum": [
-                "in_use"
+                "in_use",
+                "has_pieces",
+                "has_stock",
+                "used_on_visit",
+                "has_orders",
+                "supplier_lists"
               ]
             }
           },
@@ -39682,7 +39772,7 @@ Request body:
 
 ### POST /api/stock/places/{id}
 
-A place renamed, moved under another, or closed or opened again; a kit only moved
+A place renamed, moved under another, closed or opened again, or a hub's or stockroom's delivery address set; a kit only moved
 
 Request body:
 
@@ -39700,7 +39790,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, or active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place
+**400**: invalid_request: fields names name for a kit or one another place has, parent_id for the warehouse or no open place above it, active for the warehouse, a kit, a place still holding stock or with an open place under it, or one under a closed place; active and awaited for a place an order is still to be delivered to; or delivery_address for the warehouse, a kit, or taking away the address of a place an order is still to be delivered to
 
 ```json
 {
@@ -41454,6 +41544,98 @@ Request body:
 ```json
 {
   "$ref": "#/components/schemas/SupplierItem"
+}
+```
+
+**200**: Every supplier
+
+```json
+{
+  "$ref": "#/components/schemas/Suppliers"
+}
+```
+
+**400**: invalid_request: fields names name for one another supplier has, id for no such supplier, or consumable_code for none
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+### POST /api/suppliers/{id}/items/add
+
+Stock codes put on a supplier's list together, their figures left to fill in
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/SupplierItemsAdded"
 }
 ```
 
@@ -43679,6 +43861,42 @@ Open orders and the latest settled, with the suppliers to order from
 }
 ```
 
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 **403**: access_required
 
 ```json
@@ -43735,7 +43953,7 @@ Request body:
 }
 ```
 
-**400**: invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, or lines for one named twice
+**400**: invalid_request: fields names supplier_id for no active supplier, lines.N for a stock code it does not list or fewer than its minimum, lines.N.unit_price for one with no price yet, lines for one named twice, or delivery_place_id for a place an order may not be delivered to
 
 ```json
 {
@@ -44213,6 +44431,171 @@ An approved order marked sent
 }
 ```
 
+### POST /api/purchase-orders/{id}/place
+
+Where an order is delivered and received, changed before anything of it arrives
+
+Request body:
+
+```json
+{
+  "$ref": "#/components/schemas/PurchaseOrderPlace"
+}
+```
+
+**200**: The purchase orders
+
+```json
+{
+  "$ref": "#/components/schemas/PurchaseOrders"
+}
+```
+
+**400**: invalid_request: fields names delivery_place_id for a place an order may not be delivered to, or an order carrying a custom order
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**403**: access_required, or not_permitted: once approved, only Operations MANAGE changes it
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "access_required",
+                "not_permitted"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**404**: not_found: no such order
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "not_found"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
+**409**: order_state: something of it has arrived, or it was cancelled
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "order_state"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
+}
+```
+
 ### POST /api/purchase-orders/{id}/cancel
 
 An order cancelled, with why, before anything of it arrived
@@ -44380,7 +44763,7 @@ Request body:
 
 ### POST /api/purchase-orders/{id}/receipts
 
-What arrived of an order at the warehouse, with its lots and landed cost
+What arrived of an order at the place it is delivered to, with its lots and landed cost
 
 Request body:
 
@@ -44471,7 +44854,7 @@ Request body:
 }
 ```
 
-**404**: not_found: no such order
+**404**: not_found: no such order, or one delivered outside the caller's places
 
 ```json
 {
@@ -44507,7 +44890,7 @@ Request body:
 }
 ```
 
-**409**: order_state: the order is not sent or part received
+**409**: order_state: the order is not sent or part received, or moved to another place meanwhile
 
 ```json
 {
@@ -44709,6 +45092,42 @@ Open claims on suppliers and the latest settled, and the returned pieces handed 
 ```json
 {
   "$ref": "#/components/schemas/SupplierClaims"
+}
+```
+
+**400**: invalid_request
+
+```json
+{
+  "allOf": [
+    {
+      "$ref": "#/components/schemas/ErrorResponse"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "invalid_request"
+              ]
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": {}
+    }
+  ]
 }
 ```
 
@@ -48899,6 +49318,11 @@ Request body:
             "not_permitted",
             "last_admin",
             "in_use",
+            "has_pieces",
+            "has_stock",
+            "used_on_visit",
+            "has_orders",
+            "supplier_lists",
             "figures_conflict",
             "transfer_settled",
             "order_state",
@@ -53684,6 +54108,40 @@ Request body:
         "opened_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "how": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "closed",
+            "done",
+            "call_logged",
+            "chat_replied",
+            "wrote_back",
+            "visit_booked",
+            "visit_done",
+            "marked_lost",
+            "follow_up_moved",
+            "payment_recorded",
+            "lapsed",
+            "erased",
+            "other",
+            null
+          ],
+          "description": "Of one closed, how it left; null for one opened, or one that left before exits."
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of one closed by hand, why."
         }
       },
       "required": [
@@ -53694,7 +54152,9 @@ Request body:
         "event",
         "group",
         "text",
-        "opened_at"
+        "opened_at",
+        "how",
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -57796,6 +58256,11 @@ Request body:
             "not_permitted",
             "last_admin",
             "in_use",
+            "has_pieces",
+            "has_stock",
+            "used_on_visit",
+            "has_orders",
+            "supplier_lists",
             "figures_conflict",
             "transfer_settled",
             "order_state",
@@ -69766,6 +70231,7 @@ Request body:
         "purchase_order.cancel",
         "purchase_order.receive",
         "purchase_order.close",
+        "purchase_order.deliver_to",
         "supplier_claim.send",
         "supplier_claim.withdraw",
         "supplier_claim.decide",
@@ -75287,6 +75753,348 @@ Request body:
     "city",
     "due",
     "owner"
+  ],
+  "additionalProperties": false
+}
+```
+
+### TasksDone
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/DoneTask"
+      }
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "More left in those days than are listed."
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "untold_move",
+          "move_unanswered",
+          "reschedule_request",
+          "visit_not_begun",
+          "late_for_next_visit",
+          "visit_left_open",
+          "unassigned_visit",
+          "recall_call",
+          "unanswered_chat",
+          "message_undelivered",
+          "city_matter",
+          "remedy_approval",
+          "leave_conflict",
+          "leave_request",
+          "fit_details_missing",
+          "address_to_confirm",
+          "lead_to_contact",
+          "lead_follow_up",
+          "lead_chat",
+          "consultation_request",
+          "first_fit_to_book",
+          "patch_ending",
+          "patch_service_due",
+          "heard_from_missing",
+          "replacement_order",
+          "made_to_order_ask",
+          "custom_order_to_send",
+          "custom_piece_to_fit",
+          "stock_at_risk",
+          "at_risk_client",
+          "partial_visit",
+          "consumables_short",
+          "fit_unsigned",
+          "fit_guarantee_claim",
+          "low_rating",
+          "erasure_follow_up",
+          "kit_request",
+          "items_missing",
+          "kit_to_issue",
+          "referral_review",
+          "no_show_decision",
+          "no_show_dispute",
+          "number_change",
+          "erasure_request",
+          "grievance",
+          "draft_invoice",
+          "payment_owed",
+          "upi_due",
+          "payment_to_refund",
+          "staff_task_operations",
+          "staff_task_customer_care",
+          "staff_task_finance",
+          "staff_task_growth",
+          "staff_task_admin"
+        ]
+      },
+      "description": "The groups tasks left from in those days, whatever else was asked."
+    },
+    "staff": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Who of staff cleared a task in those days."
+    }
+  },
+  "required": [
+    "tasks",
+    "truncated",
+    "groups",
+    "staff"
+  ],
+  "additionalProperties": false
+}
+```
+
+### DoneTask
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "group": {
+      "type": "string",
+      "enum": [
+        "untold_move",
+        "move_unanswered",
+        "reschedule_request",
+        "visit_not_begun",
+        "late_for_next_visit",
+        "visit_left_open",
+        "unassigned_visit",
+        "recall_call",
+        "unanswered_chat",
+        "message_undelivered",
+        "city_matter",
+        "remedy_approval",
+        "leave_conflict",
+        "leave_request",
+        "fit_details_missing",
+        "address_to_confirm",
+        "lead_to_contact",
+        "lead_follow_up",
+        "lead_chat",
+        "consultation_request",
+        "first_fit_to_book",
+        "patch_ending",
+        "patch_service_due",
+        "heard_from_missing",
+        "replacement_order",
+        "made_to_order_ask",
+        "custom_order_to_send",
+        "custom_piece_to_fit",
+        "stock_at_risk",
+        "at_risk_client",
+        "partial_visit",
+        "consumables_short",
+        "fit_unsigned",
+        "fit_guarantee_claim",
+        "low_rating",
+        "erasure_follow_up",
+        "kit_request",
+        "items_missing",
+        "kit_to_issue",
+        "referral_review",
+        "no_show_decision",
+        "no_show_dispute",
+        "number_change",
+        "erasure_request",
+        "grievance",
+        "draft_invoice",
+        "payment_owed",
+        "upi_due",
+        "payment_to_refund",
+        "staff_task_operations",
+        "staff_task_customer_care",
+        "staff_task_finance",
+        "staff_task_growth",
+        "staff_task_admin"
+      ]
+    },
+    "person": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mobile": {
+          "type": "string",
+          "description": "Their number now, for one who has given no name, to name them by. Left out elsewhere."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "The client it was about; null for a task about nobody, or one erased since."
+    },
+    "erased": {
+      "type": "boolean"
+    },
+    "detail": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What a task written by hand about nobody asks for."
+    },
+    "how": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "closed",
+        "done",
+        "call_logged",
+        "chat_replied",
+        "wrote_back",
+        "visit_booked",
+        "visit_done",
+        "marked_lost",
+        "follow_up_moved",
+        "payment_recorded",
+        "lapsed",
+        "erased",
+        "other",
+        null
+      ],
+      "description": "How it left; null for one that left before this was recorded."
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Closed by hand: why."
+    },
+    "by": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "staff"
+              ]
+            },
+            "email": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "email"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "client"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "technician"
+              ]
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "system"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Who cleared it; the system where nobody did; null for one that left before this was recorded."
+    },
+    "opened_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "closed_at": {
+      "type": "string"
+    },
+    "facts": {
+      "$ref": "#/components/schemas/TaskFacts"
+    },
+    "due": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When it fell due, as it left."
+    }
+  },
+  "required": [
+    "id",
+    "group",
+    "person",
+    "erased",
+    "detail",
+    "how",
+    "reason",
+    "by",
+    "opened_at",
+    "closed_at",
+    "due"
   ],
   "additionalProperties": false
 }
@@ -81522,6 +82330,17 @@ Request body:
           "active": {
             "type": "boolean",
             "description": "Open; a kit is open while its technician is."
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
           }
         },
         "required": [
@@ -81531,7 +82350,8 @@ Request body:
           "parent_id",
           "zone",
           "city",
-          "active"
+          "active",
+          "delivery_address"
         ],
         "additionalProperties": false
       },
@@ -81598,6 +82418,17 @@ Request body:
           "active": {
             "type": "boolean",
             "description": "Open; a kit is open while its technician is."
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
           }
         },
         "required": [
@@ -81607,7 +82438,8 @@ Request body:
           "parent_id",
           "zone",
           "city",
-          "active"
+          "active",
+          "delivery_address"
         ],
         "additionalProperties": false
       },
@@ -82183,6 +83015,15 @@ Request body:
     },
     "active": {
       "type": "boolean"
+    },
+    "delivery_address": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 5,
+      "maxLength": 400,
+      "description": "As the lines a purchase order prints; null takes it away."
     }
   },
   "additionalProperties": false
@@ -82356,6 +83197,17 @@ Request body:
           "active": {
             "type": "boolean",
             "description": "Open; a kit is open while its technician is."
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
           }
         },
         "required": [
@@ -82365,7 +83217,8 @@ Request body:
           "parent_id",
           "zone",
           "city",
-          "active"
+          "active",
+          "delivery_address"
         ],
         "additionalProperties": false
       },
@@ -82529,6 +83382,17 @@ Request body:
           "active": {
             "type": "boolean",
             "description": "Open; a kit is open while its technician is."
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
           }
         },
         "required": [
@@ -82538,7 +83402,8 @@ Request body:
           "parent_id",
           "zone",
           "city",
-          "active"
+          "active",
+          "delivery_address"
         ],
         "additionalProperties": false
       },
@@ -82605,6 +83470,17 @@ Request body:
           "active": {
             "type": "boolean",
             "description": "Open; a kit is open while its technician is."
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a purchase order is delivered, as it prints: a hub's or stockroom's own, the warehouse's the letterhead's; null until set."
           }
         },
         "required": [
@@ -82614,7 +83490,8 @@ Request body:
           "parent_id",
           "zone",
           "city",
-          "active"
+          "active",
+          "delivery_address"
         ],
         "additionalProperties": false
       },
@@ -83622,8 +84499,15 @@ Request body:
                   ]
                 },
                 "unit_price": {
-                  "type": "integer",
-                  "description": "One SKU's, before GST, in the supplier's currency, its smallest unit."
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "One SKU's, before GST, in the supplier's currency, its smallest unit; null till filled."
                 },
                 "gst_percent": {
                   "type": "integer"
@@ -83635,7 +84519,14 @@ Request body:
                   "type": "integer"
                 },
                 "lead_time_days": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -83819,10 +84710,13 @@ Request body:
       "pattern": "^[^\\p{Cc}]+$/u"
     },
     "unit_price": {
-      "type": "integer",
+      "type": [
+        "integer",
+        "null"
+      ],
       "minimum": 0,
       "maximum": 100000000,
-      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees."
+      "description": "One SKU's price before GST, in the supplier's currency, in its smallest unit: paise for rupees. Null until filled in; a purchase order refuses the item until it is."
     },
     "gst_percent": {
       "type": "number",
@@ -83840,10 +84734,13 @@ Request body:
       "maximum": 100000
     },
     "lead_time_days": {
-      "type": "integer",
+      "type": [
+        "integer",
+        "null"
+      ],
       "minimum": 0,
       "maximum": 365,
-      "description": "As the supplier promises."
+      "description": "As the supplier promises; null until filled in."
     }
   },
   "required": [
@@ -83853,6 +84750,31 @@ Request body:
     "pack_size",
     "minimum_order",
     "lead_time_days"
+  ],
+  "additionalProperties": false
+}
+```
+
+### SupplierItemsAdded
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "consumable_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "minItems": 1,
+      "maxItems": 200,
+      "description": "Stock codes put on the list with their price and lead time left to fill in."
+    }
+  },
+  "required": [
+    "consumable_codes"
   ],
   "additionalProperties": false
 }
@@ -84993,6 +85915,10 @@ Request body:
               }
             ]
           },
+          "delivery_place_id": {
+            "type": "string",
+            "description": "The warehouse, hub or stockroom it is delivered to and received at, of delivery_places."
+          },
           "gst": {
             "type": "integer",
             "description": "The GST in the total."
@@ -85230,8 +86156,15 @@ Request body:
                         ]
                       },
                       "landed_unit_paise": {
-                        "type": "integer",
-                        "description": "What one cost landed, in paise."
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "What one cost landed, in paise; null to one who sees only their own places."
                       }
                     },
                     "required": [
@@ -85268,6 +86201,7 @@ Request body:
           "state",
           "expected_on",
           "note",
+          "delivery_place_id",
           "gst",
           "total",
           "lines",
@@ -85326,7 +86260,15 @@ Request body:
                   "description": "The supplier's own code for it, which the order prints."
                 },
                 "unit_price": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null until filled in; an order refuses the item until it is."
                 },
                 "gst_percent": {
                   "type": "integer",
@@ -85339,7 +86281,14 @@ Request body:
                   "type": "integer"
                 },
                 "lead_time_days": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -85387,8 +86336,11 @@ Request body:
             "type": "integer"
           },
           "sku_cost": {
-            "type": "integer",
-            "description": "What one SKU costs us, in paise."
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "What one SKU costs us, in paise; null for one who reads only their own places, whom costs are not shown."
           }
         },
         "required": [
@@ -85401,6 +86353,62 @@ Request body:
         ],
         "additionalProperties": false
       }
+    },
+    "delivery_places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "warehouse",
+              "hub",
+              "stockroom",
+              "kit"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A hub's or stockroom's, as the order prints it; null for the warehouse, whose is deliver_to."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "active",
+          "delivery_address"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The warehouse, hubs and stockrooms within reach, in the tree's order: an order is delivered to the warehouse or an open one with an address."
+    },
+    "acts_at": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "The places where the caller may receive an order or change where it goes, by id; null for every place."
     },
     "second_approval_above_rupees": {
       "type": "integer"
@@ -85484,6 +86492,8 @@ Request body:
     "more",
     "suppliers",
     "consumables",
+    "delivery_places",
+    "acts_at",
     "second_approval_above_rupees",
     "receipt_checks",
     "letterhead"
@@ -85593,6 +86603,13 @@ Request body:
       "minLength": 1,
       "maxLength": 200,
       "pattern": "^[^\\p{Cc}]+$/u"
+    },
+    "delivery_place_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "default": "central",
+      "description": "The warehouse, or an open hub or stockroom with a delivery address; the warehouse when left out."
     }
   },
   "required": [
@@ -85600,6 +86617,26 @@ Request body:
     "lines",
     "expected_on",
     "note"
+  ],
+  "additionalProperties": false
+}
+```
+
+### PurchaseOrderPlace
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "delivery_place_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "A place by its ID: central for the warehouse, a kit by its technician's ID."
+    }
+  },
+  "required": [
+    "delivery_place_id"
   ],
   "additionalProperties": false
 }

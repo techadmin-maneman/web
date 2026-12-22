@@ -128,6 +128,23 @@ describe("ops' review", () => {
     expect((await creditBalance(env.DB, FRIEND, NOW)).visits).toBe(0);
   });
 
+  it("takes the held reward off the referrer's Tasks once decided, by whoever decided", async () => {
+    await held();
+    await decide({ decision: "reject", reason: "Same household" });
+    const exits = await env.DB.prepare(
+      "SELECT task_group, subject_id, person_id, how, closed_by FROM task_exits",
+    ).all();
+    expect(exits.results).toEqual([
+      {
+        task_group: "referral_review",
+        subject_id: ATTRIBUTION,
+        person_id: REFERRER,
+        how: "other",
+        closed_by: "ops@localhost",
+      },
+    ]);
+  });
+
   // A grant held for a consultation and fit never paid answered 404 to either decision, and sat on Tasks for ever.
   it("rejects a held grant whose consultation and fit is not paid, and approves it only once it is", async () => {
     await held();

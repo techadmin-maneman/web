@@ -14,13 +14,14 @@ import { queueCrmContact } from "../../http/contact-sync.ts";
 import type { AppEnv } from "../../http/context.ts";
 import { INBOX_VIEWS, listConversations, PAGE_THREADS, countConversations } from "../../domain/care/inbox.ts";
 import { failWornPiece } from "../../domain/inventory/piece-failures.ts";
-import { addNote, CLOSE_REASONS, closeConversation, replyTo } from "../../domain/care/replies.ts";
+import { addNote, chatPerson, CLOSE_REASONS, closeConversation, replyTo } from "../../domain/care/replies.ts";
 import { photoLink } from "../../domain/care/chat-photos.ts";
 import { markNotAClient } from "../../domain/care/mark-not-a-client.ts";
 import { routeReach } from "../../http/staff-access.ts";
 import { narrowedTo } from "../../policy/access.ts";
 import { CAPTION_MAX_CHARS } from "../../policy/chat-photos.ts";
 import { changeOf, inboxContext, threadNow } from "../../http/chat-thread.ts";
+import { clearingTasks } from "../../http/task-board.ts";
 import { ConversationSchema, ThreadSchema } from "./conversations.schemas.ts";
 
 const listRoute = opsRoute({
@@ -206,11 +207,10 @@ function registerAnswers(app: App): void {
     const { id } = c.req.valid("param");
     const { text, photo_id: photoId } = c.req.valid("json");
     const photo = photoId === undefined ? {} : { photo: { id: photoId, link: () => linkTo(c, photoId) } };
-    const replied = await replyTo(c.env.DB, c.var.deps, c.var.config.settings.messaging, {
-      ...changeOf(c, id),
-      text,
-      ...photo,
-    });
+    const person = await chatPerson(c.env.DB, id);
+    const replied = await clearingTasks(c, { person, how: "chat_replied" }, () =>
+      replyTo(c.env.DB, c.var.deps, c.var.config.settings.messaging, { ...changeOf(c, id), text, ...photo }),
+    );
     if (replied === "no_photo") return refuse(c, "invalid_request", ["photo_id"]);
     if (replied === "too_long") return refuse(c, "invalid_request", ["text"]);
     if (replied === "not_found" || replied === "erased") return refuse(c, "not_found");
@@ -236,7 +236,10 @@ function registerAnswers(app: App): void {
       const failed = await failWornPiece(c.env.DB, { conversationId: id, reason: failure }, changeOf(c, id));
       if (!failed.ok) return refuse(c, failed.code === "not_found" ? "not_found" : "invalid_request", failed.fields);
     }
-    const closed = await closeConversation(c.env.DB, { ...changeOf(c, id), reason });
+    const person = await chatPerson(c.env.DB, id);
+    const closed = await clearingTasks(c, { person, how: "closed", reason }, () =>
+      closeConversation(c.env.DB, { ...changeOf(c, id), reason }),
+    );
     if (closed === "not_found") return refuse(c, "not_found");
     const thread = await threadNow(c, id);
     if (thread === null) return refuse(c, "not_found");

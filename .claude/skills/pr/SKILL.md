@@ -61,11 +61,10 @@ goes, and hands over to a fresh session before its context fills. Arguments are 
    since its start with the run's budget, `PLANNER_BUDGET` (set by `scripts/dev/planner-workers.ts` from the run count:
    165k for runs 1 to 20, 330k for 21 to 30, 660k from 31; a session run by hand may pass its own as the argument; with
    neither it uses 165k, and it never goes below 165k). Run it from anywhere in the worktree. Once it says HAND OVER,
-   or before you
-   stop for any reason, update `HANDOFF.md` so a session that has read nothing else can carry on, then tell the owner:
-   start a new Claude Code session in this folder and type `/pr`. In a `/master` run, when work
-   is left and nothing is needed from the owner, set `Status: handover` instead and stop: the master starts the fresh
-   session. A stop on `question`, `stuck` or `pr-open` keeps that word, or the owner is never told.
+   or before you stop for any reason, update `HANDOFF.md` so a session that has read nothing else can carry on, then
+   tell the owner: start a new Claude Code session in this folder and type `/pr`. In a `/master` run, when work is left
+   and nothing is needed from the owner, set `Status: handover` instead and stop: the master starts the fresh session.
+   A stop on `question`, `stuck` or `pr-open` keeps that word, or the owner is never told.
    Keep `HANDOFF.md` to about 200 lines of what the next run needs (Goal and tickets, Rules, Progress: Done in a line
    each with its hash, Next, decisions still in force, and Questions for the owner); move finished history word for word
    to `.handoff-logs/HANDOFF-archive.md`, newest first, and read it only where a line points there. Test, build and

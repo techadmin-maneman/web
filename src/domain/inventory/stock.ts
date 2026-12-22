@@ -186,6 +186,8 @@ interface Delivered {
   readonly quantity: number;
   readonly note: string | null;
   readonly lot?: ReceivedLot;
+  /** Where it lands: the warehouse, or the hub or stockroom a purchase order is delivered to. */
+  readonly place?: { readonly id: Place; readonly kind: PlaceKind };
 }
 
 /**
@@ -202,21 +204,22 @@ export async function deliveryStatements(
   const product = await labelledAs(db, input.code);
   if (product !== null && input.quantity > MAX_LABELLED) return refusal("invalid_request", ["quantity"]);
   const lot = input.lot ?? { lotCode: null, expiresOn: null };
+  const place = input.place ?? { id: WAREHOUSE, kind: "warehouse" as const };
   const movement = { code: input.code, quantity: input.quantity, note: input.note };
   const received = await receivedLotMoves(
     db,
-    { code: input.code, lot, movementId: id, quantity: input.quantity },
+    { code: input.code, lot, movementId: id, quantity: input.quantity, place: place.id },
     written.now,
   );
   const units = Array.from({ length: product === null ? 0 : input.quantity }, () => crypto.randomUUID());
   const statements = [
-    movementStatement(db, { ...movement, place: WAREHOUSE, kind: "warehouse", reason: "received" }, written, id),
+    movementStatement(db, { ...movement, place: place.id, kind: place.kind, reason: "received" }, written, id),
     ...received.statements,
     ...newUnits(db, {
       ids: units,
       code: input.code,
       product: product ?? "",
-      place: WAREHOUSE,
+      place: place.id,
       lot: received.lotCode === null ? { lotId: null } : { lotCode: received.lotCode },
       movementId: id,
       ...unitWritten(written),

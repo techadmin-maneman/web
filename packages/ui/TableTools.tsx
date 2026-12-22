@@ -149,8 +149,9 @@ export function PeriodRange(props: {
  * The search, the lists and the period that narrow the table on one row, and at its end, once narrowed, how many rows
  * match.
  */
-export function Narrowing<Row>({
+export function Narrowing<Row, Sorting = Row>({
   view,
+  sorting,
   label,
   search,
   finding,
@@ -158,6 +159,8 @@ export function Narrowing<Row>({
   children,
 }: {
   view: TableView<Row>;
+  /** The rows its order sorts, where the table sums up those it narrows, a row a kind (./ExpandRows.tsx). */
+  sorting?: TableView<Sorting>;
   label: string;
   /** The search box's own name, where the page words it; "Search" otherwise. */
   search?: string;
@@ -170,7 +173,8 @@ export function Narrowing<Row>({
   const dated = view.columns.some((column) => column.day !== undefined);
   const forDesk =
     view.searchable || dated || view.columns.some((column) => column.choice !== undefined) || children !== undefined;
-  const once = sortGivesWay(view);
+  const once = sorting === undefined ? sortGivesWay(view) : sortGivesWay(sorting);
+  const orderLook = classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once]);
   // Of rows the API was asked for by their days, a count of them all says nothing, nor does one of none while they come.
   const counted = view.total > 0 && !(view.asked && view.matching === view.total);
   const bar = (
@@ -215,7 +219,11 @@ export function Narrowing<Row>({
       )}
       {dated && <PeriodRange period={view.period} onPeriod={view.setPeriod} />}
       {children}
-      <SortChoice view={view} inBar className={classes(styles.phoneOnly, once !== undefined && SORTS_ONCE[once])} />
+      {sorting === undefined ? (
+        <SortChoice view={view} inBar className={orderLook} />
+      ) : (
+        <SortChoice view={sorting} inBar className={orderLook} />
+      )}
     </Toolbar>
   );
   return once === undefined ? bar : <div className={styles.sortRoom}>{bar}</div>;

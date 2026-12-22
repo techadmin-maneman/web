@@ -11,7 +11,10 @@ export interface AddOnAsks {
   readonly asked: readonly AddOnAsked[];
   /** The add-ons whose "I agree" is on its way: each card its own, so one tap holds up no other. */
   readonly sending: readonly string[];
-  /** The add-ons whose last tap did not go through. With no signal the screen says so above them, so it is not said again. */
+  /**
+   * The add-ons whose last tap did not go through, each at the price it was tapped at. With no signal the screen says so
+   * above them, so it is not said again.
+   */
   readonly failed: readonly string[];
   readonly offline: boolean;
   readonly agree: (asked: AddOnAsked) => void;
@@ -22,7 +25,7 @@ const keyOf = (asked: AddOnAsked) => `${asked.appointment_id}:${asked.code}`;
 const pricedKeyOf = (asked: AddOnAsked) => `${keyOf(asked)}:${String(asked.price)}`;
 
 export function useAddOnAsks(): AddOnAsks {
-  const { me, refresh, offline } = useSession();
+  const { me, refresh, reread, offline } = useSession();
   // The ref holds a second tap on one card off before its busy reaches the button (docs/decisions/0058-one-tap-per-intent.md).
   const running = useRef(new Set<string>());
   const [sending, setSending] = useState<readonly string[]>([]);
@@ -42,10 +45,18 @@ export function useAddOnAsks(): AddOnAsks {
     void (async () => {
       try {
         const answer = await api.agreeToAddOn(asked.appointment_id, asked.code, asked.price);
-        setFailed((before) => [...before.filter((each) => each !== key), ...(answer.ok ? [] : [key])]);
-        if (answer.ok) setAgreed((before) => [...before, pricedKeyOf(asked)]);
-        // Refused too, where it reached us: no longer waiting at that price, so Home says what is asked now.
-        if (answer.ok || answer.code !== "offline") refresh();
+        // Refused where it reached us: no longer waiting at that price. Home is read again before the card says why,
+        // so where the price changed it says so straight away.
+        if (!answer.ok && answer.code !== "offline") await reread();
+        const tapped = pricedKeyOf(asked);
+        setFailed((before) => [
+          ...before.filter((each) => !each.startsWith(`${key}:`)),
+          ...(answer.ok ? [] : [tapped]),
+        ]);
+        if (answer.ok) {
+          setAgreed((before) => [...before, pricedKeyOf(asked)]);
+          refresh();
+        }
       } finally {
         running.current.delete(key);
         setSending((before) => before.filter((each) => each !== key));
@@ -58,6 +69,11 @@ export function useAddOnAsks(): AddOnAsks {
   return { asked, sending, failed: offline ? [] : failed, offline, agree };
 }
 
-export const failedHere = (asks: AddOnAsks, asked: AddOnAsked): boolean => asks.failed.includes(keyOf(asked));
+export const failedHere = (asks: AddOnAsks, asked: AddOnAsked): boolean =>
+  asks.failed.some((each) => each.startsWith(`${keyOf(asked)}:`));
+
+/** A tap refused because the price moved: Home, read again, asks at another price than the one tapped. */
+export const repricedHere = (asks: AddOnAsks, asked: AddOnAsked): boolean =>
+  failedHere(asks, asked) && !asks.failed.includes(pricedKeyOf(asked));
 
 export const sendingHere = (asks: AddOnAsks, asked: AddOnAsked): boolean => asks.sending.includes(keyOf(asked));
