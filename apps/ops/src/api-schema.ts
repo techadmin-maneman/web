@@ -39348,6 +39348,8 @@ export interface components {
         FailureRates: {
             /** Format: date */
             since: string;
+            /** @description How many of a group must have been fitted before its rate is marked as above the rest. */
+            fewest_fitted: number;
             by_code: {
                 name: string;
                 fitted: number;

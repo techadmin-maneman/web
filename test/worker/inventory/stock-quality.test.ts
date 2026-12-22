@@ -130,6 +130,14 @@ describe("failure rates", () => {
       { name: "Edges lifting", fitted: 4, failed: 2 },
       { name: "Torn at the crown", fitted: 4, failed: 1 },
     ]);
+    // What was typed may name a client or a technician, of any city.
+    const inOneCity = await (
+      await request(await managerIn("Delhi"), "/api/quality/failures")
+    ).json<{ by_reason: { name: string; fitted: number; failed: number }[] }>();
+    expect(inOneCity.by_reason).toMatchObject([
+      { name: "Edges lifting", fitted: 4, failed: 2 },
+      { name: "Other", fitted: 4, failed: 1 },
+    ]);
   });
 });
 

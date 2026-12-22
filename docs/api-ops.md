@@ -62918,6 +62918,10 @@ Request body:
       "type": "string",
       "format": "date"
     },
+    "fewest_fitted": {
+      "type": "integer",
+      "description": "How many of a group must have been fitted before its rate is marked as above the rest."
+    },
     "by_code": {
       "type": "array",
       "items": {
@@ -63067,6 +63071,7 @@ Request body:
   },
   "required": [
     "since",
+    "fewest_fitted",
     "by_code",
     "by_lot",
     "by_supplier",

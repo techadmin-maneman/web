@@ -230,7 +230,7 @@ In the console, Settings · Rules: kept in D1 (`ops_settings`), in force from th
 | `half_day_leave_hours` | Half-day leave | hours | `4` |
 | `stock_watch` | Stock alerts | days | `{"expiry_warning_days":30,"demand_days":28,"transfer_overdue_days":7}` |
 | `stock_usage` | Usage flags | days | `{"days":28,"over_percent":20,"min_visits":5,"write_offs":3}` |
-| `stock_quality` | Quality figures | days | `{"failure_days":365,"pace_days":28}` |
+| `stock_quality` | Quality figures | days | `{"failure_days":365,"pace_days":28,"fewest_fitted":10}` |
 | `cycle_counts` | Cycle counts | days | `{"weekly":7,"monthly":30,"quarterly":90,"recount_above_percent":5}` |
 | `kit_check` | Tomorrow's kits | hour of the day, in India | `{"from_hour":17,"one_visit_range":5,"top_up_weekday":0}` |
 | `scorecard_days` | Supplier scorecard | days | `365` |

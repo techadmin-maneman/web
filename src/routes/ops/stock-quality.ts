@@ -32,6 +32,9 @@ const failuresRoute = opsRoute({
         z
           .object({
             since: z.iso.date(),
+            fewest_fitted: z.number().int().openapi({
+              description: "How many of a group must have been fitted before its rate is marked as above the rest.",
+            }),
             by_code: z.array(Group),
             by_lot: z.array(Group),
             by_supplier: z.array(Group),
@@ -91,7 +94,8 @@ const groupJson = (group: FailureGroup) => ({
 
 export function registerOpsStockQuality(app: App): void {
   app.openapi(failuresRoute, async (c) => {
-    const since = addDays(indiaDate(c.var.deps.now()), -(await opsInputs(c)).stockQuality.failure_days);
+    const { failure_days, fewest_fitted } = (await opsInputs(c)).stockQuality;
+    const since = addDays(indiaDate(c.var.deps.now()), -failure_days);
     const sheet = await jobSheet(c.env.DB);
     const within = await placesWithin(c.env.DB, await routeReach(c));
     const reasons = [...sheet.failureReasons.items, ...sheet.failureReasons.retired];
@@ -99,6 +103,7 @@ export function registerOpsStockQuality(app: App): void {
     return c.json(
       {
         since,
+        fewest_fitted,
         by_code: rates.byCode.map(groupJson),
         by_lot: rates.byLot.map(groupJson),
         by_supplier: rates.bySupplier.map(groupJson),

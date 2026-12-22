@@ -72,18 +72,19 @@ function WayChoice({ way, onWay }: { way: Way; onWay: (way: Way) => void }) {
 
 type Group = Rates["by_code"][number];
 
-/** Fewer fitted than this say too little for a group to be marked. */
-const FEWEST_FITTED = 10;
-
-/** Whether a group fails more than the rest. A reason's rate is a share of the failures of all, never above them. */
-const isAbove = (group: Group, way: Way, all: number | null) =>
-  way !== "reason" && all !== null && group.fitted >= FEWEST_FITTED && (group.rate_percent ?? 0) > all;
+/**
+ * Whether a group fails more than the rest, once enough of it were fitted to say. A reason's rate is a share of the
+ * failures of all, never above them.
+ */
+const aboveIn = (rates: Rates, way: Way, all: number | null) => (group: Group) =>
+  way !== "reason" && all !== null && group.fitted >= rates.fewest_fitted && (group.rate_percent ?? 0) > all;
 
 const rateOf = (rate: number | null) => (rate === null ? <NoValue /> : copy.rate(rate));
 
 function GroupTable({ rates, way }: { rates: Rates; way: Way }) {
   const [, fitted, failed, rate] = copy.failureColumns;
   const all = allFitted(rates);
+  const isAbove = aboveIn(rates, way, all.rate);
   const view = useTableView(groupsOf(rates, way), [
     { label: copy.ways[way], sort: (group: Group) => group.name },
     {
@@ -120,7 +121,7 @@ function GroupTable({ rates, way }: { rates: Rates; way: Way }) {
             title: codeWhole(dotsKept(keptWhole(group.name))),
             meta: copy.failedOf(group.failed, group.fitted),
             end: rateOf(group.rate_percent),
-            endTone: isAbove(group, way, all.rate) ? "warning" : "plain",
+            endTone: isAbove(group) ? "warning" : "plain",
           })}
         />
         <ListTotal view={view} label={copy.allFitted} />
@@ -143,7 +144,7 @@ function GroupTable({ rates, way }: { rates: Rates; way: Way }) {
               <td className={FIGURE}>{group.fitted}</td>
               <td className={FIGURE}>{group.failed}</td>
               <td className={FIGURE}>
-                {isAbove(group, way, all.rate) ? (
+                {isAbove(group) ? (
                   <Badge tone="warning">{rateOf(group.rate_percent)}</Badge>
                 ) : (
                   rateOf(group.rate_percent)

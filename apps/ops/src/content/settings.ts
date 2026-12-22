@@ -446,7 +446,11 @@ export const settings = {
         min_visits: "Once they have done",
         write_offs: "Flag a kit at",
       },
-      stock_quality: { failure_days: "Failure rates over the last", pace_days: "Usage pace over the last" },
+      stock_quality: {
+        failure_days: "Failure rates over the last",
+        pace_days: "Usage pace over the last",
+        fewest_fitted: "Mark a rate once fitted",
+      },
       cycle_counts: {
         weekly: "Weekly items, every",
         monthly: "Monthly items, every",

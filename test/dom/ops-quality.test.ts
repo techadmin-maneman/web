@@ -49,6 +49,7 @@ const BOOK = {
 const GROUP = { name: "Essential 8x10", fitted: 8, failed: 1, rate_percent: 12.5 };
 const RATES = {
   since: "2025-09-21",
+  fewest_fitted: 10,
   by_code: [GROUP],
   by_lot: [{ ...GROUP, name: "Essential 8x10 · BAD-0921" }],
   by_supplier: [{ ...GROUP, name: "Lumina Hair Co" }],

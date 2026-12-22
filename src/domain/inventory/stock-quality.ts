@@ -50,12 +50,17 @@ function grouped(rows: readonly FitRow[], nameOf: (row: FitRow) => string | null
 
 /**
  * Of every piece fitted, how many failed for each reason: by the failure list's words for its code, so a reason ops
- * have since reworded counts once; a failure kept in words alone, by those words. One kept with no reason is left out.
+ * have since reworded counts once; a failure kept in words alone, by those words, or as "Other" where they are not to
+ * be read: what was typed may name somebody. One kept with no reason is left out.
  */
-function byReason(rows: readonly FitRow[], reasons: readonly JobSheetItem[]): FailureGroup[] {
+function byReason(rows: readonly FitRow[], reasons: readonly JobSheetItem[], readsTyped: boolean): FailureGroup[] {
   const words = new Map(reasons.map((item) => [item.id, item.label]));
-  const reasonOf = (row: FitRow) =>
-    (row.failure_code === null ? undefined : words.get(row.failure_code)) ?? row.failure_reason ?? "";
+  const reasonOf = (row: FitRow) => {
+    const listed = row.failure_code === null ? undefined : words.get(row.failure_code);
+    if (listed !== undefined) return listed;
+    const typed = row.failure_reason ?? "";
+    return typed === "" || readsTyped ? typed : "Other";
+  };
   const counts = Map.groupBy(
     rows.filter((row) => row.failed === 1 && reasonOf(row) !== ""),
     reasonOf,
@@ -72,7 +77,8 @@ function byReason(rows: readonly FitRow[], reasons: readonly JobSheetItem[]): Fa
 
 /**
  * The labelled pieces fitted since the day, and how many failed, five ways: over the whole business, but for the
- * technicians, who are named only in the places given (null for every place).
+ * technicians, who are named only in the places given (null for every place), and a reason typed in somebody's own
+ * words, read only by those who see every place.
  */
 export async function failureRates(
   db: D1Database,
@@ -100,7 +106,7 @@ export async function failureRates(
     byLot: grouped(results, (row) => (row.lot_code === null ? null : `${row.name} · ${row.lot_code}`)),
     bySupplier: grouped(results, (row) => row.supplier),
     byTechnician: grouped(results, (row) => (named(row) ? row.technician : null)),
-    byReason: byReason(results, reasons),
+    byReason: byReason(results, reasons, within === null),
   };
 }
 
