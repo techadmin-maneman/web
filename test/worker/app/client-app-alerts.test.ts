@@ -4,8 +4,7 @@
 // name and number here is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AWAITING_APPROVAL } from "../../../src/config/approved-templates.ts";
+import { beforeEach, describe, expect, it } from "vitest";
 import { recordFromClient } from "../../../src/domain/clients/hair-profiles.ts";
 import { askSignOff } from "../../../src/domain/field/sign-offs.ts";
 import { pushNewClientAlerts } from "../../../src/domain/clients/app-alerts.ts";
@@ -16,6 +15,7 @@ import { createCallBudget } from "../../../src/lib/call-budget.ts";
 import { createLogger } from "../../../src/log.ts";
 import { deleteExpiredRecords } from "../../../src/scheduled/sweeper.ts";
 import { appFor, fakeDependencies, markDatabase, NOW, request } from "../helpers.ts";
+import { dropTemplates, markTemplate } from "../fixtures/index.ts";
 import { IMRAN, SANA, SANDEEP, client, technician, visit } from "../booking/client-booking-fixtures.ts";
 import { OPTIONS, sweepEnv } from "../jobs/sweeper-fixtures.ts";
 
@@ -100,10 +100,15 @@ describe("an alert in the client's app", () => {
   it("is the reminder as it was while WhatsApp has not approved the one that asks", async () => {
     const rohit = await client();
     await message(rohit.id, "visit_reminder", await visit(rohit.id, "consultation", "scheduled", TOMORROW, IMRAN));
-    const awaiting = vi.spyOn(AWAITING_APPROVAL, "has").mockReturnValue(true);
-    const alerts = await inbox(rohit);
-    awaiting.mockRestore();
-    expect(alerts.map((alert) => alert.kind)).toEqual(["visit_reminder"]);
+    await markTemplate("awaiting", "visit_reminder_questions_v1");
+    expect((await inbox(rohit)).map((alert) => alert.kind)).toEqual(["visit_reminder"]);
+  });
+
+  it("is still shown, and asks as the code has it, where the templates cannot be read", async () => {
+    const rohit = await client();
+    await message(rohit.id, "visit_reminder", await visit(rohit.id, "consultation", "scheduled", TOMORROW, IMRAN));
+    await dropTemplates();
+    expect((await inbox(rohit)).map((alert) => alert.kind)).toEqual(["hair_questions"]);
   });
 
   it("is not written beside a message that is WhatsApp's alone, nor one written already skipped", async () => {

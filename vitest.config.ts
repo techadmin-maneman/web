@@ -14,6 +14,9 @@ export const NODE_PROJECT = {
     name: "node",
     environment: "node",
     include: ["test/node/**/*.test.ts"],
+    // A test that applies every migration is doing work, not hanging, and outruns vitest's five seconds on a busy
+    // machine, as the worker project's below do.
+    testTimeout: 30_000,
   },
 };
 

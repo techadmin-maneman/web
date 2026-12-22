@@ -2,15 +2,12 @@
 // NOW is Monday 21 September 2026, 12 noon in India. Every name and number here is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
-import { AWAITING_APPROVAL } from "../../../src/config/approved-templates.ts";
-import { HINDI_APPROVED } from "../../../src/config/hindi-templates.ts";
-import type { TemplateName } from "../../../src/config/message-templates.ts";
+import { beforeEach, describe, expect, it } from "vitest";
 import { inTheirLanguage } from "../../../src/domain/messages/message-language.ts";
 import { visitMessage } from "../../../src/domain/messages/visit-messages.ts";
 import type { MessagingProvider, OutboundMessage } from "../../../src/providers/messaging/index.ts";
 import { sendMessage } from "../../../src/queues/messaging.ts";
-import { aConsent, aPerson, aTechnician, aVisit } from "../fixtures/index.ts";
+import { aConsent, aPerson, aTechnician, aVisit, markTemplate } from "../fixtures/index.ts";
 import { captureLogs, fakeDependencies, markDatabase, NOW } from "../helpers.ts";
 import { config, log, PERSON, THURSDAY_NOON, VISIT } from "./visit-messages-fixtures.ts";
 
@@ -32,14 +29,13 @@ const chose = (language: "en" | "hi" | null, mobile = MOBILE) =>
     .bind(mobile, NOW.toISOString(), language)
     .run();
 
-const aMessage = (message: { template?: TemplateName; hindi?: Record<number, string> | undefined } = {}) => ({
-  template: "consultation_booked_v1" as TemplateName,
+const aMessage = (message: { hindi?: Record<number, string> | undefined } = {}) => ({
   params: ["Rohit", "consultation"],
   hindi: { 2: "डेमो" } as Record<number, string> | undefined,
   ...message,
 });
-const goesIn = async (message = aMessage()) => {
-  const { language, params } = await inTheirLanguage(env.DB, PERSON, message);
+const goesIn = async (message = aMessage(), hindiApproved = true) => {
+  const { language, params } = await inTheirLanguage(env.DB, PERSON, message, hindiApproved);
   return [language, params[1]];
 };
 const HINDI = ["hi", "डेमो"];
@@ -64,12 +60,7 @@ describe("the language a message goes in", () => {
 
   it("is English where WhatsApp has not approved the Hindi, or the message has none", async () => {
     await chose("hi");
-    const approved = HINDI_APPROVED as Set<TemplateName>;
-    approved.delete("visit_moved_v1");
-    onTestFinished(() => {
-      approved.add("visit_moved_v1");
-    });
-    expect(await goesIn(aMessage({ template: "visit_moved_v1" }))).toEqual(ENGLISH);
+    expect(await goesIn(aMessage(), false)).toEqual(ENGLISH);
     expect(await goesIn(aMessage({ hindi: undefined }))).toEqual(ENGLISH);
   });
 
@@ -135,13 +126,15 @@ describe("a message to someone who chose Hindi", () => {
   });
 
   it("goes as the version before while WhatsApp has not approved the next", async () => {
-    const awaiting = AWAITING_APPROVAL as Set<TemplateName>;
-    awaiting.add("consultation_booked_v2");
-    onTestFinished(() => {
-      awaiting.delete("consultation_booked_v2");
-    });
+    await markTemplate("awaiting", "consultation_booked_v2");
     const sent = await sentThrough({ authKey: "key", integratedNumber: "919800000000", webhookToken: null });
     expect(sent).toMatchObject([{ template: "consultation_booked_v1", language: "hi" }]);
+  });
+
+  it("goes in English while WhatsApp has not approved its template in Hindi", async () => {
+    await markTemplate("awaiting", "consultation_booked_v2", "hi");
+    const sent = await sentThrough({ authKey: "key", integratedNumber: "919800000000", webhookToken: null });
+    expect(sent).toMatchObject([{ template: "consultation_booked_v2", language: "en", form: { language: "en" } }]);
   });
 
   it("goes in English through the WhatsApp bridge, which has the English words alone", async () => {

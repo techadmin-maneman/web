@@ -10,4 +10,5 @@ export { aPayment, aPaymentLink, aRefund, anAdvance } from "./payments.ts";
 export { aGenericFirstFit, aHairSystemOf, aPackage } from "./packages.ts";
 export { aConsent, aHairProfile, aLead, anAddress, aPerson } from "./people.ts";
 export { aTechnician } from "./technicians.ts";
+export { dropTemplates, markTemplate } from "./templates.ts";
 export { aCheckin, anOutcome, aNoShow, aVisit, keepUpVisits } from "./visits.ts";

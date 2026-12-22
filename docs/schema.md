@@ -38,7 +38,7 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 | Payments and refunds | `payments`, `refunds`, `razorpay_events`, `payment_links`, `advance_links`, `fit_approvals`, `changed_demos`, `appointment_add_ons`, `razorpay_settlements` | Money Razorpay took or gave back is unrecorded, and Razorpay does not send it again. A settlement since is read again from Razorpay within the week; one older is not. A payment link sent since has no row, though a payment on it still finds its visit; a hair system sent to a client to approve since is asked again by the technician, and one paid since is paid on the Payments tab though its fit waits; a demo changed into a service since has lost the price its client agreed to, and an add-on booked or added since is gone from its visit; an advance link sent since has no row, so a payment on it is not netted off the fit | Adding the rows since `<T>`, checked against Razorpay's dashboard |
 | Discount codes | `discount_codes`, `discount_code_uses` | A code made or switched off since goes back, and a use since is forgotten, so a single-use code works again | Making or switching off the code again in the console. `discount_code_uses` is only ever added to |
 | Bookings and moves | `appointments`, `slot_holds`, `slot_hold_add_ons`, `slot_claims`, `dispatch_moves`, `move_proposals`, `visit_changes`, `consultation_requests`, `first_fit_requests` | A visit booked, moved or cancelled since is lost, and its time can be booked again | The rows since `<T>`, before the switch is turned off |
-| Messages | `outbound_messages`, `pay_links`, `cohort_sends` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again | The rows since `<T>`, before the switch is turned off |
+| Messages | `outbound_messages`, `pay_links`, `cohort_sends`, `message_template_versions`, `message_template_texts` | The sweeper sends again what was sent since; a payment link sent since opens the closed page until it is sent again; a cohort's member sent a template since may be sent it again; a template approved since waits again | The rows since `<T>`, before the switch is turned off |
 | The Care inbox | `conversations`, `chat_messages`, `chat_photos`, `instagram_reads`, `client_reports`, `client_report_photos`, `care_owners`, `lead_owners`, `lead_follow_ups`, `care_weekly_off`, `care_leave`, `care_names`, `city_matters`, `quick_replies`, `remedies`, `technician_updates` | A message written since, the client's or ours, is gone from its thread | The rows since `<T>`; WhatsApp's own copy shows what was said |
 | Technicians' steps, pieces and photographs | `job_events`, `checkins`, `visit_outcomes`, `consumables_used`, `consumable_shortfalls`, `no_show_cases`, `no_show_disputes`, `no_show_refunds`, `pieces`, `photos`, `photo_sets` | Steps, check-ins, outcomes, pieces fitted, no-shows, disputes and the refunds they owe since are lost; a photograph's file is kept with no row | The rows since `<T>` |
 | Hair profiles | `hair_profiles` | A profile recorded since is lost, and one an erasure blanked since is whole again | Adding the rows since `<T>`: they are only ever added. Erasing again blanks the rest |
@@ -168,6 +168,8 @@ What each group of tables means if it is left as it was at `<T>`, and how it is 
 - [lost_reasons](#lost_reasons): Why a client is not going ahead with a fit after their consultation, as ops set them, one they took off kept as retired; none means the committed list (ADR 0149).
 - [made_to_order_asks](#made_to_order_asks): A client's ask for a hair system made to order, kept as the app tells them their size is, one a client, visit and package while open, a Tasks row until ops close it, having ordered it (ADR 0253).
 - [maintenance](#maintenance): One row while D1 is being restored: the cron and the queue consumers stand still until it is deleted (runbook, "Restoring D1").
+- [message_template_texts](#message_template_texts): Each version's text in English and in Hindi, as WhatsApp has it: its variables, its buttons, and whether WhatsApp has approved it (ADR 0435).
+- [message_template_versions](#message_template_versions): Each version of each WhatsApp template but the login code's: the message it is a version of, how WhatsApp files it, and whether a picture goes above it (ADR 0435).
 - [move_proposals](#move_proposals): A move to another day ops asked a client to confirm: where the visit would go, until when, and whether it was accepted, taken back or made moot (ADR 0115).
 - [no_show_cases](#no_show_cases): The evidence a no-show is ruled on, the ruling, and what a charge cost the client (ADR 0065, ADR 0072, ADR 0096).
 - [no_show_disputes](#no_show_disputes): A client's dispute of a no-show's charge, one a charge, and ops' ruling on it, refunded or upheld, with their reason (ADR 0096).
@@ -2530,6 +2532,39 @@ Made by `0071_maintenance.sql`.
 | `reason` | TEXT | no |  |  |  |
 | `started_at` | TEXT | no | `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')` |  |  |
 
+## message_template_texts
+
+Each version's text in English and in Hindi, as WhatsApp has it: its variables, its buttons, and whether WhatsApp has approved it (ADR 0435).
+
+Made by `0313_message_templates.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `name` | TEXT | no |  | primary key; → `message_template_versions.name` |  |
+| `language` | TEXT | no |  | primary key |  |
+| `body` | TEXT | no |  |  | As WhatsApp has it, its variables numbered from 1. |
+| `takes` | TEXT | no |  |  | For each variable in turn, the message's param it takes (JSON). |
+| `buttons` | TEXT | no |  |  | Its buttons in order (JSON). |
+| `status` | TEXT | no |  |  | 'approved' goes, 'awaiting' waits for WhatsApp; any other is a fault, and the code's text goes. |
+
+## message_template_versions
+
+Each version of each WhatsApp template but the login code's: the message it is a version of, how WhatsApp files it, and whether a picture goes above it (ADR 0435).
+
+Made by `0313_message_templates.sql`.
+
+| Column | Type | May be empty | Default | Key | What it holds |
+| --- | --- | --- | --- | --- | --- |
+| `name` | TEXT | no |  | primary key | What WhatsApp knows it by. |
+| `message` | TEXT | no |  |  | The message it is a version of, as the code asks for it: the name of its first version. |
+| `version` | INTEGER | no |  |  |  |
+| `category` | TEXT | no |  |  | How WhatsApp files it, the same in both languages. |
+| `image_header` | INTEGER | no |  |  | 1 where a picture goes above the text. |
+
+Indexes:
+
+- A `UNIQUE` constraint: unique on (`message`, `version`)
+
 ## move_proposals
 
 A move to another day ops asked a client to confirm: where the visit would go, until when, and whether it was accepted, taken back or made moot (ADR 0115).
@@ -2770,7 +2805,7 @@ Indexes:
 
 Each WhatsApp message, from queued to sent, delivered and read, with its words and buttons as it went (ADR 0041, ADR 0388).
 
-Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`.
+Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand_offs_and_messages.sql`, `0093_outbound_message_due_at.sql`, `0172_retention_reaches_every_table.sql`, `0211_client_app_alerts.sql`, `0221_refused_messages.sql`, `0233_pay_links.sql`, `0252_whatsapp_only_nudges.sql`, `0260_cohort_sends.sql`, `0271_every_message_in_the_chat.sql`, `0294_own_patch_messages.sql`, `0304_advance_links.sql`, `0313_message_templates.sql`.
 
 | Column | Type | May be empty | Default | Key | What it holds |
 | --- | --- | --- | --- | --- | --- |
@@ -2792,6 +2827,7 @@ Made by `0003_tryon.sql`; changed by `0006_outbound_messages_v2.sql`, `0044_hand
 | `due_at` | TEXT | yes |  |  |  |
 | `text` | TEXT | yes |  |  | The words as they went, never the address a button opens; NULL for one sent before they were kept, and once erased. |
 | `buttons` | TEXT | yes |  |  | The words on its buttons, a JSON array; NULL where it had none. |
+| `template_version` | TEXT | yes |  |  | NULL where it went as a message with buttons in the chat, or before versions were kept. No foreign key: a message already sent must be marked so even where its template's row is missing, or it would go again. |
 
 Indexes:
 
