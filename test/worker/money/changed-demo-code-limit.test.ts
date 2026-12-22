@@ -2,8 +2,9 @@
 // visit and the add-ons added before the client agreed share the one limit. Every figure here is made up.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { agreeToPrice } from "../../../src/domain/money/changed-demos.ts";
+import { discounted } from "../../../src/policy/discount-codes.ts";
 import { addOnsSet, DYE, SCALP } from "../booking/add-on-fixtures.ts";
 import { aPerson, aVisit } from "../fixtures/index.ts";
 import { AT, writeRow } from "../fixtures/rows.ts";
@@ -53,4 +54,50 @@ it("takes Rs. 200 off the visit, the Rs. 50 left off the first add-on, and nothi
     { add_on: DYE.code, amount: 74_700, code_use_id: "u1" },
     { add_on: SCALP.code, amount: SCALP.price.amount, code_use_id: "u1" },
   ]);
+});
+
+describe("where the technician adds Scalp care under the code as the client agrees", () => {
+  // Its own ten per cent, Rs. 47.62.
+  const scalp = discounted(SCALP.price, 4_762);
+  const scalpBetween = () =>
+    new Proxy(env.DB, {
+      get(db, key) {
+        if (key !== "batch") return Reflect.get(db, key, db) as unknown;
+        return async (statements: D1PreparedStatement[]) => {
+          await db
+            .prepare(
+              `INSERT INTO appointment_add_ons (appointment_id, add_on, added_at, added_from, minutes, amount,
+                 amount_ex_gst, gst_percent, listed_amount, listed_amount_ex_gst, code_use_id)
+               VALUES (?1, ?2, ?3, 'visit', 30, ?4, ?5, 5, ?6, ?7, 'u1')`,
+            )
+            .bind(
+              ...[VISIT, SCALP.code, "2026-09-01T05:01:00.000Z", scalp.amount, scalp.amount_ex_gst],
+              ...[SCALP.price.amount, SCALP.price.amount_ex_gst],
+            )
+            .run();
+          return db.batch(statements);
+        };
+      },
+    });
+  const agreed = { personId: PERSON, price: 189_000, now: NOW };
+
+  beforeEach(() => env.DB.prepare("DELETE FROM appointment_add_ons WHERE add_on = ?1").bind(SCALP.code).run());
+
+  it("is not agreed to at a price for Dye whose share that took, and is once read again", async () => {
+    expect(await agreeToPrice(scalpBetween(), agreed)).toBeNull();
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM payment_links").first("n")).toBe(0);
+    expect(await agreeToPrice(env.DB, agreed)).toMatchObject({ linked: true });
+    // Rs. 250 less the visit's Rs. 200 and Scalp care's Rs. 47.62.
+    const dye = env.DB.prepare("SELECT amount FROM appointment_add_ons WHERE add_on = ?1").bind(DYE.code);
+    expect(await dye.first("amount")).toBe(discounted(DYE.price, 238).amount);
+  });
+
+  it("is agreed to where Dye was priced under the code already, so is not priced again", async () => {
+    await env.DB.prepare(
+      "UPDATE appointment_add_ons SET amount = ?1, amount_ex_gst = ?2, code_use_id = 'u1' WHERE add_on = ?3",
+    )
+      .bind(discounted(DYE.price, 238).amount, discounted(DYE.price, 238).amount_ex_gst, DYE.code)
+      .run();
+    expect(await agreeToPrice(scalpBetween(), agreed)).toMatchObject({ linked: true });
+  });
 });

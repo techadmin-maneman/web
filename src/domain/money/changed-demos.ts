@@ -22,6 +22,7 @@ import {
   limitLeft,
   priceAfterCode,
   takenByAddOns,
+  takenOffAddOns,
 } from "./discount-code-uses.ts";
 import type { Price } from "./price-lookup.ts";
 import { referenceLink } from "./payments.ts";
@@ -102,13 +103,16 @@ export async function agreeToPrice(
   if (owed.price.amount !== agreed.price) return null;
   const linkId = crypto.randomUUID();
   const at = now.toISOString();
+  const addOns = await addOnsAsAgreed(db, { visitId, withCredit: owed.withCredit, off: owed.off, at });
   // Agreed while the visit is the client's and live, at the price it was changed at, and the code on it as read where
-  // the price is less a code: a free service visit leaves a code nothing to take off.
+  // the price is less a code: a free service visit leaves a code nothing to take off. Where add-ons are priced again
+  // under the code's limit, it has as much left as they were priced at: one added meanwhile may have taken some.
   const stands = `c.appointment_id = ?1 AND c.agreed_at IS NULL AND c.amount = ?3
     AND EXISTS (SELECT 1 FROM appointments a WHERE a.id = ?1 AND a.person_id = ?2 AND a.deleted_at IS NULL
       AND ${statusIn("a.status", VISIT_LIVE)})
-    AND ${owed.withCredit ? "?4 IS NULL" : codeAsRead("?1", "?4")}`;
-  const values = [visitId, personId, change.amount, owed.useId] as const;
+    AND ${owed.withCredit ? "?4 IS NULL" : codeAsRead("?1", "?4")}
+    AND (?5 IS NULL OR ${takenOffAddOns("?1", "?4")} = ?5)`;
+  const values = [visitId, personId, change.amount, owed.useId, addOns.taken] as const;
   const { amount, amount_ex_gst: exGst, gst_percent: gst } = owed.price;
   const paidBy = owed.withCredit
     ? [redeemCreditForChange(db, { personId, appointmentId: visitId, listed: change.amount, now })]
@@ -116,8 +120,8 @@ export async function agreeToPrice(
         db
           .prepare(
             `INSERT INTO payment_links (id, appointment_id, tier, amount, amount_ex_gst, gst_percent, created_at, updated_at)
-             SELECT ?5, c.appointment_id, '${OWN_PATCH_TIER}', ?6, ?7, ?8, ?9, ?9 FROM changed_demos c
-             WHERE ${stands} AND ?6 > 0
+             SELECT ?6, c.appointment_id, '${OWN_PATCH_TIER}', ?7, ?8, ?9, ?10, ?10 FROM changed_demos c
+             WHERE ${stands} AND ?7 > 0
              ON CONFLICT (appointment_id) DO NOTHING`,
           )
           .bind(...values, linkId, amount, exGst, gst, at),
@@ -125,19 +129,19 @@ export async function agreeToPrice(
       ];
   // Paid by what was written above: the link, the free service visit, or nothing left after the code.
   const paid = owed.withCredit
-    ? "EXISTS (SELECT 1 FROM credit_ledger r WHERE r.kind = 'redeem' AND r.source_id = ?1 AND r.created_at = ?6)"
-    : "(?5 = 0 OR EXISTS (SELECT 1 FROM payment_links WHERE id = ?7))";
+    ? "EXISTS (SELECT 1 FROM credit_ledger r WHERE r.kind = 'redeem' AND r.source_id = ?1 AND r.created_at = ?7)"
+    : "(?6 = 0 OR EXISTS (SELECT 1 FROM payment_links WHERE id = ?8))";
   const before = [...paidBy, ...owed.fix];
   const written = await db.batch<{ appointmentId: string; windowStart: string }>([
     ...before,
     db
       .prepare(
-        `UPDATE changed_demos AS c SET agreed_at = ?6 WHERE ${stands} AND ${paid}
+        `UPDATE changed_demos AS c SET agreed_at = ?7 WHERE ${stands} AND ${paid}
          RETURNING appointment_id AS appointmentId,
            (SELECT window_start FROM appointments WHERE id = appointment_id) AS windowStart`,
       )
       .bind(...values, amount, at, ...(owed.withCredit ? [] : [linkId])),
-    ...(await addOnsAsAgreed(db, { visitId, withCredit: owed.withCredit, off: owed.off, at })),
+    ...addOns.statements,
   ]);
   const row = written[before.length]?.results[0];
   return row === undefined ? null : { ...row, linked: amount > 0 };
@@ -148,7 +152,8 @@ export async function agreeToPrice(
  * visit: free with the free service visit it uses; else, where the visit's code is no longer the one each was priced
  * under, its price before any code less the share the code now on the visit takes, up to what the visit's own price,
  * `off` taken from it, leaves of the code's limit. Each is written only where the agreement was, and while the client
- * has not yet agreed to the add-on at its old price.
+ * has not yet agreed to the add-on at its old price. `taken` is what the code had taken off the add-ons as read, where
+ * any is priced again under its limit; null where none is.
  */
 interface AddedRow {
   readonly add_on: string;
@@ -163,7 +168,7 @@ interface AddedRow {
 async function addOnsAsAgreed(
   db: D1Database,
   agreed: { readonly visitId: string; readonly withCredit: boolean; readonly off: number; readonly at: string },
-): Promise<D1PreparedStatement[]> {
+): Promise<{ readonly statements: D1PreparedStatement[]; readonly taken: number | null }> {
   const { visitId, withCredit, off, at } = agreed;
   const [{ results: added }, code] = await Promise.all([
     db
@@ -177,7 +182,9 @@ async function addOnsAsAgreed(
       .all<AddedRow>(),
     withCredit ? null : codeOnVisit(db, visitId),
   ]);
-  let left = limitLeft(code, off + (await takenByAddOns(db, visitId, code)));
+  const taken = await takenByAddOns(db, visitId, code);
+  let left = limitLeft(code, off + taken);
+  const limited = left !== Infinity;
   const statements: D1PreparedStatement[] = [];
   for (const row of added) {
     const asAdded = { amount: row.amount, amount_ex_gst: row.amount_ex_gst, gst_percent: row.gst_percent };
@@ -201,7 +208,7 @@ async function addOnsAsAgreed(
         .bind(visitId, row.add_on, price.amount, price.amount_ex_gst, price.gst_percent, row.amount, at, useId),
     );
   }
-  return statements;
+  return { statements, taken: limited && statements.length > 0 ? taken : null };
 }
 
 /** What the client pays for the changed demo on the visit: agreed, what they agreed to; else what it costs them now. */

@@ -213,6 +213,17 @@ describe("what is offered", () => {
       expect(await prices()).toEqual([DYE.price.amount, SCALP.price.amount]);
     });
 
+    it("reads that from the price a demo was changed at, where the visit is one changed into the service", async () => {
+      await theVisit();
+      await capped(null);
+      await env.DB.prepare("UPDATE discount_codes SET cap = 15000").run();
+      const price = { amount: 105_000, amount_ex_gst: 100_000, gst_percent: 5 };
+      const changed = { appointment_id: JOB, changed_at: NOW.toISOString(), minutes: 60, agreed_at: null };
+      await writeRow("changed_demos", { ...changed, ...price }, {});
+      // Rs. 100 of the Rs. 150 is off the visit's Rs. 1,000, so Rs. 50 is left.
+      expect(await prices()).toEqual([less(DYE, 5_000), less(SCALP, 4_762)]);
+    });
+
     it("is not written at a price whose share another add-on took since it was read", async () => {
       await theVisit();
       await capped(20_000);
