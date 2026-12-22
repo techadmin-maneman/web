@@ -58,6 +58,15 @@ describe("a task about nobody, called by its visit", () => {
     expect(nobodys(visit)).toBe("Visit of Tue 28 Sep");
     expect(nobodys({ group: "no_show_decision", technician: "Imran Khan" })).toBe("Visit of Tue 21 Sep");
   });
+
+  it("is by its number for a custom order whose client the reader may not see, said once", () => {
+    const order = { group: "custom_order_to_send", order: 42, purchase_order: 7, purchase_order_id: "po-7" } as const;
+    const facts = { ...order, approved: false };
+    const now = new Date("2027-09-22T06:00:00.000Z");
+    expect(nobodys(facts)).toBe("CU-0042");
+    expect(plain(subOf({ ...task("a1"), person: null, facts }, now) ?? "")).toBe("PO-0007 to approve and send");
+    expect(plain(subOf({ ...task("a1"), facts }, now) ?? "")).toBe("CU-0042 · PO-0007 to approve and send");
+  });
 });
 
 // The key a chat on Instagram is kept under was drawn as its task's name where the account had none.

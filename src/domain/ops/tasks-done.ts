@@ -3,8 +3,15 @@
 // only when.
 
 import { hasName } from "../../lib/person-name.ts";
-import { isWrittenTask, TASK_GROUPS, type TaskExitHow, type TaskGroup } from "../../policy/tasks.ts";
-import { clientCityOf } from "../clients/places.ts";
+import type { PlacesReached } from "../../policy/access.ts";
+import {
+  CUSTOM_ORDER_GROUPS,
+  isWrittenTask,
+  TASK_GROUPS,
+  type TaskExitHow,
+  type TaskGroup,
+} from "../../policy/tasks.ts";
+import { clientCityOf, reachBinding, withinReach } from "../clients/places.ts";
 import { cityOnBoardSql } from "./task-reach.ts";
 
 /** Each group read, with the cities it is read in: null for everywhere. */
@@ -33,7 +40,10 @@ type DoneBy =
 interface DoneTask {
   readonly id: string;
   readonly group: TaskGroup;
-  /** The client it was about, while they are not erased; with their number now where they have given no name. */
+  /**
+   * The client it was about, while they are not erased and the reader may see them; with their number now where they
+   * have given no name.
+   */
   readonly person: { readonly id: string; readonly name: string; readonly mobile?: string } | null;
   /** Their number now, for the facts that name one; never answered beside a name. */
   readonly mobile: string | null;
@@ -59,6 +69,8 @@ interface Row {
   readonly person_name: string | null;
   readonly person_mobile: string | null;
   readonly erased: number;
+  /** 0 for a custom order's whose client the reader may not see. */
+  readonly client_seen: number;
   readonly subject: string | null;
   readonly what: string | null;
   readonly how: TaskExitHow | null;
@@ -85,6 +97,10 @@ const narrowedSql = (row: string) => `${row}.closed_at >= COALESCE(?2, '') AND (
     )} IN (SELECT value FROM json_each(r.value)))
     AND (?4 IS NULL OR ${row}.task_group = ?4)`;
 
+/** Whether a row's client may be named: a custom order's only within the reach bound at ?8. */
+const clientSeenSql = (row: string) =>
+  `(${row}.task_group NOT IN (${CUSTOM_ORDER_GROUPS.map((group) => `'${group}'`).join(", ")}) OR ${withinReach("client", "p", "?8")})`;
+
 /** A span `s` closed with no exit written for it. */
 const unexitedSql = `s.closed_at IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM task_exits gone WHERE gone.task_group = s.task_group
@@ -92,7 +108,7 @@ const unexitedSql = `s.closed_at IS NOT NULL
       AND gone.closed_at <= s.closed_at)`;
 
 const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_name, p.mobile_e164 AS person_mobile, COALESCE(p.erased_at IS NOT NULL, 0) AS erased,
-    e.subject, w.what, e.how, e.reason, e.closed_by, t.name AS technician, 1 AS exit, e.opened_at, e.closed_at AS closed_at, e.facts, e.due
+    COALESCE(${clientSeenSql("e")}, 0) AS client_seen, e.subject, w.what, e.how, e.reason, e.closed_by, t.name AS technician, 1 AS exit, e.opened_at, e.closed_at AS closed_at, e.facts, e.due
   FROM task_exits e JOIN json_each(?1) r ON r.key = e.task_group
   LEFT JOIN people p ON p.id = e.person_id
   LEFT JOIN technicians t ON e.closed_by = 'technician:' || t.id
@@ -100,7 +116,8 @@ const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_nam
   WHERE ${narrowedSql("e")} AND (?5 IS NULL OR e.how = ?5)
     AND (?6 IS NULL OR (?6 = 'system' AND e.closed_by IS NULL) OR e.closed_by = ?6)
   UNION ALL
-  SELECT s.id, s.task_group, s.person_id, p.name, p.mobile_e164, COALESCE(p.erased_at IS NOT NULL, 0), NULL, w.what, NULL, NULL, NULL, NULL,
+  SELECT s.id, s.task_group, s.person_id, p.name, p.mobile_e164, COALESCE(p.erased_at IS NOT NULL, 0),
+    COALESCE(${clientSeenSql("s")}, 0), NULL, w.what, NULL, NULL, NULL, NULL,
     0, s.opened_at, s.closed_at, NULL, NULL
   FROM task_spans s JOIN json_each(?1) r ON r.key = s.task_group
   LEFT JOIN people p ON p.id = s.person_id
@@ -138,7 +155,7 @@ function writtenOf(row: Row): string | null {
 
 function doneOf(row: Row): DoneTask {
   const erased = row.erased === 1;
-  const known = row.person_id !== null && !erased;
+  const known = row.person_id !== null && !erased && row.client_seen === 1;
   // A client who had given no name as it left goes by the one given since, if any.
   const name = row.subject === null || row.subject === "" ? (row.person_name ?? "") : row.subject;
   const mobile = known ? row.person_mobile : null;
@@ -159,15 +176,18 @@ function doneOf(row: Row): DoneTask {
   };
 }
 
-/** The tasks that left within the days and places, newest first; whether more did than are given; of which groups; who cleared them. */
-export async function tasksDone(db: D1Database, reach: DoneReach, asked: DoneAsked) {
+/**
+ * The tasks that left within the days and places, newest first, a custom order's client named only where `clients`
+ * reaches them; whether more did than are given; of which groups; who cleared them.
+ */
+export async function tasksDone(db: D1Database, reach: DoneReach, clients: PlacesReached, asked: DoneAsked) {
   const places = JSON.stringify(reach);
   const days = [places, asked.since, asked.until] as const;
   const group = asked.group ?? null;
   const [done, groups, staff] = await Promise.all([
     db
       .prepare(DONE)
-      .bind(...days, group, asked.how ?? null, asked.by ?? null, DONE_SHOWN + 1)
+      .bind(...days, group, asked.how ?? null, asked.by ?? null, DONE_SHOWN + 1, reachBinding(clients))
       .all<Row>(),
     db
       .prepare(GROUPS)

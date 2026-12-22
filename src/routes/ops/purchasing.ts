@@ -28,6 +28,7 @@ import {
   type StockPlace,
 } from "../../domain/inventory/stock-places.ts";
 import { permits, reachOf } from "../../http/staff-access.ts";
+import { CLIENT_SEEN } from "../../policy/console-routes.ts";
 import { need } from "../../policy/route-need.ts";
 import { receiptsOf } from "../../domain/purchasing/receipts.ts";
 import { allSuppliers, type Supplier } from "../../domain/purchasing/suppliers.ts";
@@ -274,8 +275,7 @@ function printedAs(suppliers: readonly Supplier[], supplierId: string, code: str
 export async function ordersAnswer(c: Context<AppEnv>, only: Only = {}) {
   const [within, clients, actsAt] = await Promise.all([
     viewedPlaces(c),
-    // As their own page is reached (src/policy/client-routes.ts).
-    reachOf(c, { level: "view", area: "clients_care" }),
+    reachOf(c, CLIENT_SEEN),
     reachOf(c, { level: "act", area: "supply_chain" }).then((reached) => placesWithin(c.env.DB, reached)),
   ]);
   const [{ orders, more }, suppliers, consumables, inputs, letterhead, places] = await Promise.all([

@@ -6,9 +6,11 @@ import type { App } from "../../http/context.ts";
 import { errorResponse } from "../../http/errors.ts";
 import { json } from "../../http/openapi.ts";
 import { opsRoute } from "../../http/session-routes.ts";
+import { reachOf } from "../../http/staff-access.ts";
 import { doneReachOf } from "../../http/task-board.ts";
 import { DONE_SHOWN, tasksDone } from "../../domain/ops/tasks-done.ts";
 import { instantsOf } from "../../lib/india-time.ts";
+import { CLIENT_SEEN } from "../../policy/console-routes.ts";
 import { TASK_EXIT_HOWS, TASK_GROUPS } from "../../policy/tasks.ts";
 import { CityAsked } from "../schemas/city.ts";
 import { DaysQuery } from "../schemas/days.ts";
@@ -35,7 +37,10 @@ const DoneTaskSchema = z
       })
       .strict()
       .nullable()
-      .openapi({ description: "The client it was about; null for a task about nobody, or one erased since." }),
+      .openapi({
+        description:
+          "The client it was about; null for a task about nobody, one erased since, or a custom order's to a login that may not see its client.",
+      }),
     erased: z.boolean(),
     detail: z.string().nullable().openapi({ description: "What a task written by hand asks for." }),
     how: z
@@ -113,7 +118,8 @@ export function registerOpsTasksDone(app: App): void {
   app.openapi(doneRoute, async (c) => {
     const { from, to, city, group, how, by } = c.req.valid("query");
     const { since, until } = instantsOf({ from, to });
-    const done = await tasksDone(c.env.DB, await doneReachOf(c, city), { since, until, group, how, by });
+    const [reach, clients] = await Promise.all([doneReachOf(c, city), reachOf(c, CLIENT_SEEN)]);
+    const done = await tasksDone(c.env.DB, reach, clients, { since, until, group, how, by });
     return c.json(
       { ...done, tasks: done.tasks.map(({ mobile, ...task }) => ({ ...task, facts: factsOf(task.facts, mobile) })) },
       200,

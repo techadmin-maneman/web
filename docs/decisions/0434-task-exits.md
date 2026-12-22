@@ -57,7 +57,8 @@ Tasks could not show what was done, by whom.
    nobody is named as the board names it, by its technician or its chat, or "No client" where staff wrote it; a chat that is nobody's keeps the number or account it came from until the
    chat is deleted, a year after it closed (`src/domain/privacy/retention.ts`), or lets the number go,
    as another client takes it or a second number is taken off its client. A technician deleted takes their name and
-   leave from the exits about them.
+   leave from the exits about them. A custom order's task names its client only to a login that may see them, on the
+   board and in Done alike ([0174](0174-custom-orders.md)).
 9. **The client's Timeline** (`src/domain/timeline/timeline.ts`, `apps/ops/src/clients/timeline-words.ts`) shows on
    each closed task line the first exit written between its span's opening and its close: how, and who, "System" for nobody.
 
@@ -130,7 +131,7 @@ no-show or a dispute still to decide, a payment to refund and an open visit. Tho
 Every group but heard_from_missing leaves as 'lapsed' past the lapse days. The look's own exits ('other', 'erased',
 'lapsed', and none for a hidden service call) are proved in `ops/task-exits.test.ts`.
 
-**A call logged on a client's page closes the call tasks it dealt with** (22 December 2026, the owner's ruling): those ticked of recall call, at-risk client, fit not signed, low rating, message not delivered, visit not begun and late for the next visit, only where the call reached them and the caller may act on each (`CALL_TASK_GROUPS`, `src/routes/ops/client-calls.ts`). They leave as "call_logged", and an alert that tells of the same thing, as a visit not begun's does, is put right with them. A lead has no Log a call: their contacts are logged on Follow-up, which asks when to call again. For a client, a patch that is ending also stays a task until a call reaches them. A closing holds only for what the task was about: a recall raised after it, or a visit moved and again not begun, is a task again.
+**A call logged on a client's page closes the call tasks it dealt with** (22 December 2026, the owner's ruling): those ticked of recall call, at-risk client, fit not signed, low rating, message not delivered, visit not begun and late for the next visit, only where the call reached them and the caller may act on each (`CALL_TASK_GROUPS`, `src/routes/ops/client-calls.ts`). They leave as "call_logged", and an alert that tells of the same thing, as a visit not begun's does, is put right with them. A lead has no Log a call: their contacts are logged on Follow-up, which asks when to call again. For a client, a patch that is ending also stays a task until a call reaches them. A call that reached the client also ends Care's task to reply to their chat, whoever logged it: one with Dispatch alone, who may not act on that task, ends it too, since the client has been spoken to. A closing holds only for what the task was about: a recall raised after it, or a visit moved and again not begun, is a task again.
 
 ## Consequences
 

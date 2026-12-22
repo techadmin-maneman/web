@@ -79,6 +79,15 @@ export function technicianOf({ facts }: Pick<Task, "facts">): string | null {
     : null;
 }
 
+/** "CU-0042": a custom order's number. */
+export const customOrderNumber = (number: number): string => `CU-${String(number).padStart(4, "0")}`;
+
+/** A paid custom order's number, which its tasks go by for a reader who may not see its client; null for any other. */
+export const orderCalled = (facts: Task["facts"]): string | null =>
+  facts.group === "custom_order_to_send" || facts.group === "custom_piece_to_fit"
+    ? customOrderNumber(facts.order)
+    : null;
+
 /**
  * What a task with nobody to name is called by: its visit's own day, where what it turns on holds the visit's start,
  * else the day it has waited from.
@@ -87,8 +96,8 @@ export const visitCalled = (facts: Task["facts"], since: string): string =>
   tasks.visit(shortDate(indiaDate("starts_at" in facts ? facts.starts_at : since)));
 
 /**
- * A task's first line: the client's name, or, with no client to name, an erased client's visit, a disputed charge, or
- * the number a chat came from.
+ * A task's first line: the client's name, or, with no client to name, an erased client's visit, a disputed charge, a
+ * custom order's number, or the number a chat came from.
  */
 export function subjectOf(group: Group, task: Task): string {
   if (task.person !== null) return calledOf(task.person.name, task.person.mobile ?? null);
@@ -98,5 +107,5 @@ export function subjectOf(group: Group, task: Task): string {
   if (task.facts.group === "unanswered_chat" || task.facts.group === "lead_chat")
     return nameIn({ person: null, ...task.facts });
   if (isWrittenTask(group)) return tasks.write.noClient;
-  return visitCalled(task.facts, task.since);
+  return orderCalled(task.facts) ?? visitCalled(task.facts, task.since);
 }
