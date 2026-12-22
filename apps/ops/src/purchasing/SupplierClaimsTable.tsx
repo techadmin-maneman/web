@@ -19,9 +19,13 @@ import { OpsLink } from "../frame/Shell.tsx";
 import { booksOf, isOn, standingOf, worthOf } from "./Claims.tsx";
 import { inEachCurrency, leavesSomeOut, standingOnes } from "./totals.ts";
 import type { Claim, SupplierClaims } from "./types.ts";
+import styles from "./purchasing.module.css";
 
 /** The day drafted, a column of its own where there is room, else beneath the claim's number. */
 const DRAFTED = "early";
+
+/** Then why it was made, beneath what it is for, as on Purchasing. */
+const REASON = "second";
 
 function columns(): readonly Column<Claim>[] {
   const [number, , item, reason, status, books, drafted, value] = copy.claims.columns;
@@ -32,6 +36,7 @@ function columns(): readonly Column<Claim>[] {
       label: reason,
       sort: (claim) => copy.claims.reasons[claim.reason],
       choice: (claim) => copy.claims.reasons[claim.reason],
+      givesWay: REASON,
     },
     { label: status, sort: standingOf, choice: standingOf, width: "short" },
     { label: books, sort: booksOf, choice: booksOf },
@@ -65,8 +70,9 @@ function ClaimRow({ claim }: { claim: Claim }) {
       <td>
         {copy.claims.item(claim.name, claim.quantity, claim.piece_code)}
         <CellDetail>{copy.claims.from(copy.number(claim.order_number))}</CellDetail>
+        <CellDetail once={REASON}>{copy.claims.reasons[claim.reason]}</CellDetail>
       </td>
-      <td>{copy.claims.reasons[claim.reason]}</td>
+      <td className={givesWay(REASON)}>{copy.claims.reasons[claim.reason]}</td>
       <td>{standingOf(claim)}</td>
       <td>
         <BooksState books={claim.books} />
@@ -88,7 +94,7 @@ export function SupplierClaimsTable({ claims, labelledBy }: { claims: SupplierCl
       {claims.more && <Note>{firstShown(claims.claims.length)}</Note>}
       <Narrowing view={view} label={copy.claims.find} />
       <TableScroll labelledBy={labelledBy}>
-        <Table>
+        <Table className={styles.claims}>
           <thead>
             <tr>
               <SortHeads view={view} />

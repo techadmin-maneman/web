@@ -540,7 +540,30 @@ test("lists a supplier's claims with In the books a column of its own, narrowed 
     books: "applied" as const,
     books_refused: null,
   };
-  const read = { claims: [refused, synced], more: false, returns: [] } satisfies OpsReply<"/api/supplier-claims">;
+  // The widest a row is: each column at its longest words together.
+  const widest = {
+    ...refused,
+    id: "e2e00000-0000-4000-8000-0000000000d3",
+    number: 1003,
+    reason: "warranty" as const,
+    credit_amount: 1_450_000,
+    books: "bill" as const,
+    books_refused: null,
+  };
+  const withdrawn = {
+    ...widest,
+    id: "e2e00000-0000-4000-8000-0000000000d4",
+    number: 1004,
+    state: "withdrawn" as const,
+    outcome: null,
+    credit_amount: null,
+    books: "none" as const,
+  };
+  const read = {
+    claims: [refused, synced, widest, withdrawn],
+    more: false,
+    returns: [],
+  } satisfies OpsReply<"/api/supplier-claims">;
   await open(page, { "GET /api/supplier-claims": json(read) });
   await page.goto(`/suppliers/${LUMINA_ID}/claims`);
   const table = page.getByRole("region", { name: copy.tabs.claims }).getByRole("table");
