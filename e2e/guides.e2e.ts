@@ -2,7 +2,7 @@
 
 import { expect, test } from "./support.ts";
 import * as guideCopy from "../site/src/content/guides.ts";
-import { guidesFor } from "../site/src/lib/guides.ts";
+import { cityWordsFor, guidesFor } from "../site/src/lib/guides.ts";
 import * as siteCopy from "../site/src/content/site.ts";
 
 /** The guides as a build for anywhere but production shows them, drafts included. */
@@ -11,7 +11,7 @@ const guides = guidesFor("staging");
 test("lists every guide, and each opens with its title, the way back and a way to book", async ({ page }) => {
   await page.goto("/guides");
   await expect(page.getByRole("heading", { level: 1, name: guideCopy.guidesPage.title })).toBeVisible();
-  const [first] = guideCopy.guides;
+  const [first] = guides;
   await expect(page.getByRole("link")).toContainText(guides.map((guide) => guide.title));
   if (first === undefined) return;
 
@@ -21,8 +21,8 @@ test("lists every guide, and each opens with its title, the way back and a way t
   await expect(
     page.getByRole("main").getByRole("link", { name: guideCopy.guidesPage.title, exact: true }),
   ).toHaveAttribute("href", "/guides");
-  // Approved, so no draft tag.
-  await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(0);
+  // A draft wears the tag, and an approved guide none.
+  await expect(page.getByText(siteCopy.placeholderTag, { exact: true })).toHaveCount(first.publish ? 0 : 1);
   for (const section of first.sections)
     await expect(page.getByRole("heading", { level: 2, name: section.heading })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: guideCopy.guidesPage.book })).toHaveAttribute(
@@ -80,7 +80,7 @@ test("a guide answers in short, compares side by side, and opens one question at
     page.getByRole("complementary", { name: guideCopy.guidesPage.inShort }).getByRole("listitem"),
   ).toHaveText([...guide.inShort]);
   for (const row of guide.compare.rows)
-    await expect(page.getByText(row.label).filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByText(row.label, { exact: true }).filter({ visible: true })).toHaveCount(1);
   const [first, second] = guide.questions;
   if (first === undefined || second === undefined) throw new Error("a guide needs two questions");
   await expect(page.getByText(first.a)).toBeVisible();
@@ -128,7 +128,7 @@ async function structuredData(page: import("@playwright/test").Page): Promise<Re
 test("a guide tells search engines it is an article, dated, by the company, with the way back home", async ({
   page,
 }) => {
-  const [first, second] = guideCopy.guides;
+  const [first, second] = guides;
   if (first === undefined || second === undefined) return;
   await page.goto(`/guides/${first.slug}`);
   const data = await structuredData(page);
@@ -156,16 +156,17 @@ test("each city has its full page, linked from /areas, its areas left for the Wo
   await page.goto("/areas");
   const city = "Gurgaon";
   const title = guideCopy.cityPage.title.replace("{city}", city);
+  const words = cityWordsFor("staging", city);
   const cities = page.getByRole("navigation", { name: guideCopy.areasPage.cityPages });
   // Each row names its city, so the Worker leaves out one served nowhere (site/src/worker.ts, UnservedLeftOut).
   await expect(cities.locator("li:not([data-city])")).toHaveCount(0);
   await cities.getByRole("link", { name: title }).click();
   await expect(page).toHaveURL(/\/areas\/gurgaon$/);
-  await expect(page).toHaveTitle(guideCopy.cityPage.pageTitle.replace("{city}", city));
+  await expect(page).toHaveTitle(words?.pageTitle ?? guideCopy.cityPage.pageTitle.replace("{city}", city));
   // A search may call the city by its other name.
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    guideCopy.cityPage.description.replace("{searchCity}", "Gurgaon (Gurugram)"),
+    words?.description ?? guideCopy.cityPage.description.replace("{searchCity}", "Gurgaon (Gurugram)"),
   );
   await expect(page.getByText(guideCopy.cityPage.area.replace("{city}", city), { exact: true })).toBeVisible();
   // Built hidden and empty: the Worker lists the areas served there, and shows them.
