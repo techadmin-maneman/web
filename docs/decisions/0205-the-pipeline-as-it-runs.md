@@ -1,6 +1,6 @@
 # 0205. The pipeline as it runs
 
-- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both. The unit and the browser tests run in five parts and the deployed code's in three, and the browser tests and the smoke take the migrated local D1 from the cache. A weekly report says how long CI takes and what is flaky. Amended 22 December 2026: a Worker test file loads the app only where its tests call it.
+- Status: accepted. Amended 13 December 2026: a pull request's CI waits for its review, and the branch rules require both. The unit and the browser tests run in five parts and the deployed code's in three, and the browser tests and the smoke take the migrated local D1 from the cache. A weekly report says how long CI takes and what is flaky. Amended 22 December 2026: a Worker test file loads the app only where its tests call it, the browser tests' local D1 is made in one go, and the smoke applies the migrations itself, as a release does.
 - Date: 2026-10-15
 - Topic: Platform
 - Supersedes [0006](0006-deployment-pipeline.md), whose amendments over three weeks it brings into one page; 0006 keeps the history of how each part got here
@@ -22,10 +22,10 @@ ADR 0006 set the pipeline on 21 September 2026 and was amended in place eight ti
 - **deployed code on these migrations**, when a migration changed, in three parts on three runners: the base branch's Worker tests on this branch's migrations (`scripts/ci/old-code-on-new-schema.ts`), since that code runs on them until the deploy and after a rollback.
 - **build**: every Worker bundled for every environment without deploying, and production's built pages opened in Chromium (`scripts/ci/production-pages.ts`).
 - **browser tests**, in five parts, every project, and Lighthouse on a runner of its own against each page's budget; Playwright tries a failed test once more, and the nightly run (`nightly-browser.yml`) fails on any test that needed it.
-- **smoke (local)**: the migrated local D1, with nothing left unapplied, the Workers under `wrangler dev`, the smoke suite, and a production-with-stubs Worker that must refuse to start.
+- **smoke (local)**: a local D1 migrated by `wrangler d1 migrations apply`, as a release migrates, with nothing left unapplied and the same database as the browser tests start from, the Workers under `wrangler dev`, the smoke suite, and a production-with-stubs Worker that must refuse to start.
 - **full suite**: passes once every job above passed or was rightly skipped, and fails when the review did not. It is the one job a merge and a deploy look for.
 
-The browser tests and the smoke start from a local D1 with every migration applied (`.github/actions/local-d1`). A run that brings a new migration applies them all to an empty one and keeps the result, before a test writes to it; later runs take it from the cache, where the nightly run on main leaves it for every pull request. Each browser part makes its own builds: one job making them for all five would end later than the parts do, since every part would wait for it.
+The browser tests start from a local D1 with every migration applied (`.github/actions/local-d1`). A run that brings a new migration applies them all to an empty one, with one D1 kept open for them all (`scripts/ci/local-database.ts`), since wrangler's own command starts one for each migration, and keeps the result, before a test writes to it; later runs take it from the cache, where the nightly run on main leaves it for every pull request. Each browser part makes its own builds: one job making them for all five would end later than the parts do, since every part would wait for it.
 
 CI warns past 800 changed lines in files people wrote (`scripts/lib/pr-size.ts`); a pull request is one batch of related work (CONTRIBUTING.md, "Keep it small").
 

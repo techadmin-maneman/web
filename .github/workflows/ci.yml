@@ -424,7 +424,16 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
 
-      - uses: ./.github/actions/local-d1
+      # Applied by the command a release applies them with (deploy-production.yml), and never from a cache, so that command
+      # runs on every migration before production's does.
+      - name: Local secrets
+        run: node scripts/dev/ensure-dev-vars.ts
+      - name: Every migration applied to an empty D1, as a release applies them
+        run: node node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --local --env=""
+      - name: The database the browser tests start from is the same one
+        run: node scripts/ci/local-database.ts --check
+      - name: Marked as local's
+        run: node scripts/release/mark-database.ts local
       - name: Nothing is left unapplied
         run: |
           node node_modules/wrangler/bin/wrangler.js d1 migrations list DB --local --env="" | tee migrations.txt
