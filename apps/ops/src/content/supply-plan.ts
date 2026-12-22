@@ -128,7 +128,10 @@ export const supplyPlan = {
     /** "18%" */
     percent: (value: number) => keptWhole(`${String(value)}%`),
     /** "+4%", "−7%" */
-    bias: (value: number) => keptWhole(value < 0 ? `−${String(-value)}%` : `+${String(value)}%`),
+    bias: (value: number) => {
+      if (value === 0) return "0%";
+      return keptWhole(value < 0 ? `−${String(-value)}%` : `+${String(value)}%`);
+    },
   },
   events: {
     title: "Events that change demand",

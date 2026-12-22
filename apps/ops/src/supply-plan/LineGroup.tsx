@@ -75,10 +75,13 @@ export function LineGroup(props: {
   const { where, lines, columns } = props;
   const { asking, failure, busy, send, ask } = useApproveAll(lines, props.onPlan);
   const mayApprove = useAccess().mayCall("POST /api/supply-plan/lines/{id}/approve");
+  const together = mayApprove && lines.length > 1;
   const head = (
     <div className={classes(styles.groupLine, columns === null && styles.phoneGroup)}>
-      <span className={styles.groupTitle}>{copy.group.title(where, lines.length, costOfAll(lines))}</span>
-      {mayApprove && lines.length > 1 && !asking && (
+      <span className={classes(styles.groupTitle, together && styles.besideButton)}>
+        {copy.group.title(where, lines.length, costOfAll(lines))}
+      </span>
+      {together && !asking && (
         <Button
           icon={ACTION_ICONS.circleCheck}
           variant="outline"
@@ -109,7 +112,7 @@ export function LineGroup(props: {
       <>
         {head}
         {check}
-        {refused}
+        {refused && <div className={styles.phoneRefusal}>{refused}</div>}
         <ListRows label={where} inPanel>
           {props.children}
         </ListRows>

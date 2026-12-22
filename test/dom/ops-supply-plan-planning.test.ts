@@ -48,7 +48,7 @@ const ACCURACY = {
       within_high_percent: 67,
     },
   ],
-  items: [{ consumable_code: "gel", name: "Gel", expected: 3, actual: 0, error_percent: null, bias_percent: null }],
+  items: [{ consumable_code: "gel", name: "Gel", expected: 3, actual: 0, error_percent: 0, bias_percent: 0 }],
 };
 
 let page: HTMLDivElement;
@@ -146,6 +146,7 @@ describe("the forecast and the events calendar", () => {
     expect(forecast?.textContent).toContain(copy.forecast.high("15"));
     expect(forecast?.textContent).toContain("4.3");
     expect(forecast?.textContent).toContain(copy.accuracy.bias(-7));
+    expect(forecast?.textContent).not.toContain("+0%");
     expect(forecast?.textContent).toContain("Gel");
     // Half a bar for a period 50% off: a full one stands for 100%, not for the furthest off.
     expect(forecast?.querySelector("figure rect")?.getAttribute("width")).toBe("50");
