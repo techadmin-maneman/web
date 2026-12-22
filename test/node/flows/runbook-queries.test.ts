@@ -68,10 +68,49 @@ describe("the runbook's rolling back", () => {
   it("gives open runs the version the release before reads, and leaves one it reads already", () => {
     runOf("new", "after", "placed", "a");
     runOf("old", "after", "placed", "b", 1);
+    // A visit moved: its run opens again on the version it has, if the visit is moved back.
+    runOf("moved", "day", "placed", "c");
+    runOf("over", "day", "placed", "d");
+    db.exec("UPDATE flow_runs SET ended_at = '2026-01-02', outcome = 'superseded' WHERE id = 'moved'");
+    db.exec("UPDATE flow_runs SET ended_at = '2026-01-02', outcome = 'done' WHERE id = 'over'");
     db.prepare(statement("UPDATE flow_runs SET step = NULL")).run();
     expect(db.prepare("SELECT id, version, step FROM flow_runs ORDER BY id").all()).toMatchObject([
+      { id: "moved", version: 1, step: null },
       { id: "new", version: 1, step: null },
       { id: "old", version: 1, step: "week" },
+      { id: "over", version: 2, step: "week" },
+    ]);
+  });
+
+  it("leaves nothing of a client erased meanwhile, and all of another's", () => {
+    const people = ["placed", "not_placed"];
+    for (const person of people) {
+      runOf(person, "after", person, person);
+      db.prepare(
+        "INSERT INTO flow_steps_done (run_id, step, kind, state, result, at) VALUES (?1, 'nudge', 'message', 'done', 'sent', '2026-01-01')",
+      ).run(person);
+      db.prepare(
+        `INSERT INTO outbound_messages (id, created_at, person_id, kind, subject_kind, subject_id, state, queued_at, flow_run_id, flow_step)
+         VALUES (?1, '2026-01-01', ?1, 'fit_nudge', 'person', ?1, 'sent', '2026-01-01', ?1, 'nudge')`,
+      ).run(person);
+      db.prepare("INSERT INTO flow_events (id, person_id, event, at) VALUES (?1, ?1, 'visit', '2026-01-01')").run(
+        person,
+      );
+    }
+    db.exec("UPDATE people SET erased_at = '2026-01-02' WHERE id = 'placed'");
+    for (const start of [
+      "DELETE FROM flow_events",
+      "UPDATE outbound_messages SET flow_run_id",
+      "DELETE FROM flow_steps_done",
+      "DELETE FROM flow_runs",
+    ])
+      db.prepare(statement(start)).run();
+    expect(db.prepare("SELECT person_id FROM flow_events").all()).toMatchObject([{ person_id: "not_placed" }]);
+    expect(db.prepare("SELECT run_id FROM flow_steps_done").all()).toMatchObject([{ run_id: "not_placed" }]);
+    expect(db.prepare("SELECT id FROM flow_runs").all()).toMatchObject([{ id: "not_placed" }]);
+    expect(db.prepare("SELECT id, flow_run_id, flow_step FROM outbound_messages ORDER BY id").all()).toMatchObject([
+      { id: "not_placed", flow_run_id: "not_placed", flow_step: "nudge" },
+      { id: "placed", flow_run_id: null, flow_step: null },
     ]);
   });
 

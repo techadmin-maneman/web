@@ -139,14 +139,21 @@ Search again, for each flow, and place who should be:
 ## Rolling back a release of the flows
 
 - **From the release where clients move as things change (ADR 0440) to the one before it.** That one starts everyone on
-  the version before, and passes over a run on a later one, so give those runs its version, straight after the rollback.
-  Nothing goes twice, as both versions call each message's step the same:
+  the version before, and passes over a run on a later one, so give those runs its version, straight after the rollback:
+  the open ones, and those of a visit moved, which open again if it is moved back. Nothing goes twice, as both versions
+  call each message's step the same:
 
   ```sql
   UPDATE flow_runs SET step = NULL, step_since = NULL, step_left = NULL, version = (SELECT MAX(v.version)
     FROM flow_versions v WHERE v.flow_id = flow_runs.flow_id AND v.published_at IS NOT NULL)
-  WHERE ended_at IS NULL AND EXISTS (SELECT 1 FROM flow_versions v WHERE v.flow_id = flow_runs.flow_id
-    AND v.version = flow_runs.version AND v.published_at IS NULL);
+  WHERE (ended_at IS NULL OR outcome = 'superseded') AND EXISTS (SELECT 1 FROM flow_versions v
+    WHERE v.flow_id = flow_runs.flow_id AND v.version = flow_runs.version AND v.published_at IS NULL);
+  ```
+
+  While it is rolled back, an erasure leaves what the flows were told of that client. After each one:
+
+  ```sql
+  DELETE FROM flow_events WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
   ```
 
 - **From the engine (ADR 0439) to the senders before it.** They know of no run, so a client merged meanwhile leaves theirs
@@ -155,6 +162,17 @@ Search again, for each flow, and place who should be:
   ```sql
   UPDATE flow_runs SET person_id = (SELECT p.merged_into FROM people p WHERE p.id = flow_runs.person_id)
   WHERE person_id IN (SELECT id FROM people WHERE merged_into IS NOT NULL);
+  ```
+
+  A client erased meanwhile keeps their runs too, from which nothing is sent. Delete what was told of them, as above, then
+  their runs, in this order:
+
+  ```sql
+  UPDATE outbound_messages SET flow_run_id = NULL, flow_step = NULL WHERE flow_run_id IN (SELECT r.id FROM flow_runs r
+    JOIN people p ON p.id = r.person_id WHERE p.erased_at IS NOT NULL);
+  DELETE FROM flow_steps_done WHERE run_id IN (SELECT r.id FROM flow_runs r
+    JOIN people p ON p.id = r.person_id WHERE p.erased_at IS NOT NULL);
+  DELETE FROM flow_runs WHERE person_id IN (SELECT id FROM people WHERE erased_at IS NOT NULL);
   ```
 
   Then search again for each flow, as above: what came about meanwhile is entered by itself, and what was part-way is not.
