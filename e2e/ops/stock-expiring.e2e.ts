@@ -60,15 +60,23 @@ test("writes off a lot from its row, all that is left of it filled in", async ({
   await expect(drawer).toBeHidden();
   await expect(page.getByRole("status").filter({ hasText: stock.recorded })).toBeVisible();
   await expect(panel.getByText(words.none(STOCK.expiry_warning_days))).toBeVisible();
+  await expect(panel.getByRole("heading", { name: words.title })).toBeFocused();
 });
 
-test("opens a lot's transfer leaving the place it is at, for another", async ({ page }) => {
-  const panel = await openExpiring(page);
+test("sends a lot from its row, that lot and no other, from the place it is at", async ({ page }) => {
+  const panel = await openExpiring(page, { "POST /api/stock/transfers": json(STOCK) });
   await panel.getByRole("button", { name: words.transfer("SV-0930", "Imran Qureshi") }).click();
   const drawer = drawerOf(page);
   await expect(drawer.getByLabel(stock.record.consumable)).toHaveValue("solvent");
   await expect(drawer.getByLabel(stock.record.from, { exact: true })).toHaveValue(IMRAN);
   await expect(drawer.getByLabel(stock.record.to, { exact: true })).toHaveValue("central");
+  await drawer.getByLabel(bottles).fill("1");
+  await drawer.getByLabel(loose).fill("50");
+  await drawer.getByRole("button", { name: stock.record.check }).click();
+  const sent = posted(page, "/api/stock/transfers");
+  await drawer.getByRole("button", { name: review.send }).click();
+  const move = { consumable_code: "solvent", quantity: 150, from: IMRAN, to: "central", lot_id: "lot-2" };
+  expect((await sent).postDataJSON()).toEqual(move);
 });
 
 test("forgets the lot once the place written off at is another", async ({ page }) => {

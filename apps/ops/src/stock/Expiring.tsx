@@ -21,11 +21,12 @@ import { addDays, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
 import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Stock } from "../api.ts";
 import { stock as copy } from "../content/stock.ts";
 import { stockViews } from "../content/stock-views.ts";
 import { useAccess } from "../lib/access.ts";
+import { useHeadingAfter } from "../lib/heading-after.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { useSaid } from "../lib/said.ts";
 import { skuOf } from "./holdings.ts";
@@ -48,6 +49,9 @@ function expiringLots(stock: Stock) {
 
 type ExpiringLot = ReturnType<typeof expiringLots>[number];
 type Act = "transfer" | "write_off";
+
+/** Its row: a lot is listed once at each place that holds it. */
+const rowOf = (lot: ExpiringLot): string => `${lot.id}/${lot.place}`;
 
 /** What the person may do about a lot where it is. */
 function useActs(stock: Stock): (lot: ExpiringLot) => readonly Act[] {
@@ -178,7 +182,7 @@ function DeskTable(drawn: Drawn) {
         </thead>
         <tbody>
           {view.shown.map((lot) => (
-            <LotRow key={`${lot.id}/${lot.place}`} {...drawn} lot={lot} />
+            <LotRow key={rowOf(lot)} {...drawn} lot={lot} />
           ))}
         </tbody>
         <TableTotal view={view} after={1} />
@@ -199,7 +203,7 @@ function PhoneList({ said, view, actsOn, onAct }: Drawn) {
           const [act] = expired ? acts.toReversed() : acts;
           return (
             <ListRow
-              key={`${lot.id}/${lot.place}`}
+              key={rowOf(lot)}
               title={keptWhole(dotsKept(said.item(lot)))}
               meta={keptWhole(
                 dotted(lot.lot_code, said.place(lot), said.left(lot), value === null ? null : roundRupees(value)),
@@ -245,12 +249,14 @@ export function Expiring({ stock, onChanged }: { stock: Stock; onChanged: (next:
   const [acting, setActing] = useState<{ readonly lot: ExpiringLot; readonly act: Act } | null>(null);
   const actsOn = useActs(stock);
   const [said, say] = useSaid();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useHeadingAfter(heading);
   const close = () => {
     setActing(null);
   };
   const others = acting === null ? [] : actsOn(acting.lot).filter((act) => act !== acting.act);
   return (
-    <Panel titleId="stock-expiring" title={words.title}>
+    <Panel titleId="stock-expiring" title={words.title} headingRef={heading}>
       {said !== null && <Toast key={said.nth}>{said.words}</Toast>}
       {expiringLots(stock).length === 0 ? (
         <EmptyState look="panel" line={words.none(stock.expiry_warning_days)} />
@@ -274,6 +280,7 @@ export function Expiring({ stock, onChanged }: { stock: Stock; onChanged: (next:
             onRecorded={(after) => {
               close();
               onChanged(after);
+              if (!expiringLots(after).some((lot) => rowOf(lot) === rowOf(acting.lot))) focusHeading(rowOf(acting.lot));
               say(copy.recorded);
             }}
           />
