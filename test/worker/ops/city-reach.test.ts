@@ -240,6 +240,7 @@ describe("the inventory's writes, from another city", () => {
     [`/api/count-tasks/${TASK}/sign-off`, { note: "Counted twice." }],
     ["/api/stock/counts", { consumable_code: "tape_strips", place_id: STOCKROOM, counted: 38 }],
     ["/api/stock/write-offs", { consumable_code: "tape_strips", place_id: STOCKROOM, quantity: 1, note: "Spilt" }],
+    ["/api/stock/units", { consumable_code: "tape_strips", place_id: STOCKROOM, quantity: 1 }],
     ["/api/stock/transfers", { consumable_code: "tape_strips", quantity: 1, from: STOCKROOM, to: "central" }],
     [
       `/api/clients/${CLIENT}/custom-orders`,
