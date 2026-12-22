@@ -114,6 +114,18 @@ test("tells two technicians of one name apart in the Place list", async ({ page 
   await expect(heldRow(page, "Tape strips").getByRole("cell").nth(0)).toContainText("3 strips");
 });
 
+test("says on a phone too that an item is retired", async ({ page }) => {
+  await open(page, {
+    "GET /api/stock": json({
+      ...STOCK,
+      consumables: STOCK.consumables.map((each) => ({ ...each, retired: each.code === "solvent" })),
+    }),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(onHand(page).getByRole("button", { name: /^Solvent/ })).toContainText(stock.retired);
+  await expect(onHand(page).getByRole("button", { name: /^Tape strips/ })).not.toContainText(stock.retired);
+});
+
 // A kit with none left read Low.
 test("says a place with none left of something it keeps is out, not low", async ({ page }) => {
   const empty = STOCK.holdings.map((each) =>

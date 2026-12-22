@@ -394,6 +394,7 @@ function PhoneList({ view, table, opened }: Drawn) {
                   heldIn(view, group),
                   coming === null ? null : copy.phone.onItsWay(coming),
                   standing(group) || null,
+                  view.by === "item" && group.item.retired ? copy.retired : null,
                   costs !== null && typeof costs === "object" ? roundRupees(valueOf(group.kept, costs.at)) : null,
                 ),
               )}

@@ -70,6 +70,16 @@ test("says beside its title how many counts are still due, a done one not among 
   await expect(page.getByRole("main").getByText(copy.due(0), { exact: true })).toHaveCount(0);
 });
 
+test("reads a phone's row aloud with its day and how it stands", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, {
+    "GET /api/count-tasks": json({ ...BOOK, tasks: [{ ...KIT, due_on: "2020-09-07", state: "recount" }] }),
+  });
+  const row = page.getByRole("button", { name: /Imran Qureshi/ });
+  await expect(row).toHaveAccessibleName(/overdue/);
+  await expect(row).toHaveAccessibleName(new RegExp(copy.states.recount));
+});
+
 test("opens a task and counts it blind", async ({ page }) => {
   const task = {
     task: KIT,
@@ -265,7 +275,7 @@ async function openSignOff(page: Page, extra: Answers = {}) {
     ...extra,
   });
   await chip(page, copy.chips.sign_off).click();
-  await page.getByRole("button", { name: opener("Delhi stockroom", copy.act.sign_off) }).click();
+  await page.getByRole("button", { name: /Delhi stockroom/ }).click();
   return page.getByRole("dialog", { name: copy.heading("Delhi stockroom", copy.classes.weekly) });
 }
 

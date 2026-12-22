@@ -120,7 +120,6 @@ function Listed({ chip, tasks, opener }: { chip: Chip; tasks: readonly CountTask
             title: task.place,
             meta: dotted(whatOf(task), dueWords(task)),
             end: <State task={task} />,
-            label: openWords(task),
             onClick: opener(task.id).onClick,
           })}
         />
