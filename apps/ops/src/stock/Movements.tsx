@@ -12,7 +12,7 @@ import { CellDetail, FIGURE, givesWay, Table, TableScroll } from "@maneman/ui/Ta
 import { Narrowing, SortHeads, TableEnd } from "@maneman/ui/TableTools";
 import { ANY_DAY, someDays, useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { indiaClock, indiaDate, shortDate } from "@maneman/web-kit/dates";
-import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { amountsWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { useState } from "react";
 import type { Stock, StockMovements } from "../api.ts";
 import { firstShown } from "../content/common.ts";
@@ -116,7 +116,7 @@ function PhoneList({ said, view }: Drawn) {
             key={keyOf(movement, index)}
             title={keptWhole(dotsKept(said.item(movement)))}
             meta={dotted(said.when(movement), place, said.why(movement), movement.note, who === place ? null : who)}
-            end={said.change(movement)}
+            end={amountsWhole(said.change(movement))}
             endTone={movement.quantity < 0 ? "error" : "plain"}
           />
         );

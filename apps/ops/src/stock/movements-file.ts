@@ -4,7 +4,7 @@
 // labels, so the file leaves them out.
 
 import type { Sent } from "@maneman/web-kit/api";
-import { skuName, type Sku } from "@maneman/web-kit/figures";
+import { inSkus, skuName, type Sku } from "@maneman/web-kit/figures";
 import { MAX_NOTE } from "@rules/config/consumables.ts";
 import type { paths } from "../api-schema.ts";
 import type { Stock } from "../api.ts";
@@ -74,7 +74,7 @@ export function movementsTemplate(stock: Stock): string {
         itemCode: item.code,
         item: item.name,
         sku: skuName(item),
-        onHand: copy.held(holdingOf(stock, item.code, place.id)?.quantity ?? 0, item),
+        onHand: inSkus(holdingOf(stock, item.code, place.id)?.quantity ?? 0, item),
       };
       return ORDER.map((head) => filled[head] ?? "");
     }),

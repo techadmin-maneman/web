@@ -69,7 +69,7 @@ test("shows each item with how it stands, opening to the places that keep it, an
   await showBy(page, "place");
   await expect(heldRow(page, WAREHOUSE).getByRole("cell").nth(2)).toHaveText("1 below zero");
   await openRow(page, WAREHOUSE);
-  await expect(heldRow(page, "Solvent").getByRole("cell").nth(0)).toContainText("-20 ml");
+  await expect(heldRow(page, "Solvent").getByRole("cell").nth(0)).toContainText("−20 ml");
   await expect(heldRow(page, "Solvent").getByRole("cell").nth(2)).toContainText(stock.belowZero);
   expect(await axeViolations(page)).toEqual([]);
 });
@@ -93,6 +93,38 @@ test("holds an amount in SKUs and its loose unit inside its column on a narrow s
   const cell = heldRow(page, WAREHOUSE).getByRole("cell").first();
   await expect(cell).toContainText("14 bottles + 50 ml");
   expect(await cell.evaluate((each) => each.scrollWidth - each.clientWidth), "spills").toBe(0);
+});
+
+test("keeps an amount in two units, and a place not counted yet, on one line of a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const holdings = STOCK.holdings.map((each) => ({ ...each, quantity: 1450 }));
+  await open(page, { "GET /api/stock": json({ ...STOCK, holdings }) });
+  /** How many lines each of the words found takes, wherever they are drawn. */
+  const linesOf = (words: string) =>
+    page.locator("main").evaluate((main, found) => {
+      const counts: number[] = [];
+      const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const text = (texts.currentNode.textContent ?? "").replaceAll("\u00a0", " ");
+        for (let at = text.indexOf(found); at !== -1; at = text.indexOf(found, at + 1)) {
+          const range = document.createRange();
+          range.setStart(texts.currentNode, at);
+          range.setEnd(texts.currentNode, at + found.length);
+          const tops = [...range.getClientRects()].filter(({ width }) => width > 1).map(({ top }) => Math.round(top));
+          if (tops.length > 0) counts.push(new Set(tops).size);
+        }
+      }
+      return counts;
+    }, words);
+  await onHand(page)
+    .getByRole("button", { name: /^Solvent/ })
+    .click();
+  await expect.poll(async () => (await linesOf("14 bottles + 50 ml")).length).toBeGreaterThan(1);
+  expect(new Set(await linesOf("14 bottles + 50 ml"))).toEqual(new Set([1]));
+
+  await page.goto("/stock/places");
+  await expect.poll(async () => (await linesOf("Not counted yet")).length).toBeGreaterThan(0);
+  expect(new Set(await linesOf("Not counted yet"))).toEqual(new Set([1]));
 });
 
 test("keeps a value in crores inside its column, at a laptop's widths and a tablet's", async ({ page }) => {
@@ -347,7 +379,7 @@ test("lists the latest movements, a job’s use under the technician who recorde
   const movements = page.getByRole("region", { name: stock.movements.title });
   const used = movements.getByRole("row").filter({ hasText: stock.movements.reasons.used });
   await expect(used).toContainText("Tape strips");
-  await expect(used).toContainText("-4 strips");
+  await expect(used).toContainText("−4 strips");
   await expect(used.getByRole("cell").last()).toHaveText("Imran Qureshi");
   const received = movements.getByRole("row").filter({ hasText: stock.movements.reasons.received });
   await expect(received).toContainText("+100");
@@ -385,7 +417,7 @@ test("sorts the movements by a column, and narrows them by a list or a search", 
     "aria-sort",
     "ascending",
   );
-  await expect(rows.nth(1)).toContainText("-4");
+  await expect(rows.nth(1)).toContainText("−4");
   await movements.getByRole("button", { name: stock.movements.columns[3], exact: true }).click();
   await expect(rows.nth(1)).toContainText("+100");
 

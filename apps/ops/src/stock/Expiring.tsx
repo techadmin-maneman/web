@@ -19,7 +19,7 @@ import { VisuallyHidden } from "@maneman/ui/VisuallyHidden";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { addDays, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
-import { dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
+import { amountsWhole, dotsKept, dotted, keptWhole } from "@maneman/web-kit/kept-whole";
 import { roundRupees } from "@maneman/web-kit/money";
 import { useRef, useState } from "react";
 import type { Stock } from "../api.ts";
@@ -205,7 +205,7 @@ function PhoneList({ said, view, actsOn, onAct }: Drawn) {
             <ListRow
               key={rowOf(lot)}
               title={keptWhole(dotsKept(said.item(lot)))}
-              meta={keptWhole(
+              meta={amountsWhole(
                 dotted(lot.lot_code, said.place(lot), said.left(lot), value === null ? null : roundRupees(value)),
               )}
               end={expired ? words.expired : said.day(lot)}

@@ -34,6 +34,7 @@ import {
   skusFor,
 } from "../../../packages/web-kit/figures.ts";
 import {
+  amountsWhole,
   areaWhole,
   dotsKept,
   dotted,
@@ -79,6 +80,13 @@ describe("web-kit figures", () => {
     ]);
     expect([-20, -250, -270].map((amount) => inSkus(amount, BOTTLE))).toEqual(["-20 ml", "-1 bottle", "-270 ml"]);
     expect([1, 12].map((amount) => inSkus(amount, STRIP))).toEqual(["1 strip", "12 strips"]);
+  });
+
+  it("keeps an amount in two units on one line, its plus with both, and no other plus", () => {
+    expect(amountsWhole("3 bottles + 60 ml · Reorder at 5 bottles")).toBe(
+      "3\u00a0bottles\u00a0+\u00a060\u00a0ml · Reorder at 5\u00a0bottles",
+    );
+    expect(amountsWhole("Loss + fit")).toBe("Loss + fit");
   });
 
   it("takes as many SKUs as cover an amount", () => {
