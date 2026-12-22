@@ -298,4 +298,17 @@ describe("the tasks done", () => {
     expect(done.tasks.map((each) => each.person?.name)).toEqual(["Zoya Kapadia"]);
     expect(done.staff).toEqual([NEHA]);
   });
+
+  it("shows a client who moved city where they are now, as the board does, and an erased one where they were", async () => {
+    await env.DB.prepare("UPDATE addresses SET pincode = '122018', city = 'Gurgaon' WHERE person_id = ?1")
+      .bind(ZOYA)
+      .run();
+    const inCity = async (city: string) => doneFor(everyone(), `${WEEK}&city=${city}`);
+
+    expect(await inCity("Delhi")).toMatchObject({ tasks: [], staff: [] });
+    const gurgaon = await inCity("Gurgaon");
+    expect(gurgaon.tasks.map((each) => each.how)).toContain("chat_replied");
+    expect(gurgaon.tasks.map((each) => each.erased)).toContain(true);
+    expect(gurgaon.staff).toEqual([NEHA, PRIYA]);
+  });
 });

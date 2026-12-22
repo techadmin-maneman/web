@@ -47,8 +47,9 @@ Tasks could not show what was done, by whom.
    its exit.
 8. **Tasks' Done view** (`GET /api/tasks/done`, `src/routes/ops/tasks.done.ts`, `src/domain/ops/tasks-done.ts`,
    `apps/ops/src/tasks/DoneTasks.tsx`) lists the exits within the login's areas and places, as `GET /api/tasks` is
-   narrowed (`doneReachOf`, `src/http/task-board.ts`). A task gone before exits were written shows only when, from its
-   span, with how and by as a dash.
+   narrowed (`doneReachOf`, `src/http/task-board.ts`). A client's exits are in the city the board has them in now, so
+   they follow a client who moves; an erased client's, and a task's about nobody, stay in the city kept on the exit. A
+   task gone before exits were written shows only when, from its span, with how and by as a dash.
 9. **The client's Timeline** (`src/domain/timeline/timeline.ts`, `apps/ops/src/clients/timeline-words.ts`) shows on
    each closed task line the first exit written since its span opened: how, and who, "System" for nobody.
 

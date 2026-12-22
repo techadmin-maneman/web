@@ -3,6 +3,7 @@
 // only when.
 
 import type { TaskExitHow, TaskGroup } from "../../policy/tasks.ts";
+import { clientCityOf } from "../clients/places.ts";
 
 /** Each group read, with the cities it is read in: null for everywhere. */
 export type DoneReach = Readonly<Partial<Record<TaskGroup, readonly string[] | null>>>;
@@ -65,9 +66,13 @@ interface Row {
   readonly due: string | null;
 }
 
-/** Within the days, the group's cities and the one group asked; `row` names the table's alias. */
+/**
+ * Within the days, the group's cities and the one group asked; `row` names the table's alias, and `p` its client. A
+ * client is where the board has them now; one erased, or a task about nobody, where the task was as it left.
+ */
 const narrowedSql = (row: string) => `${row}.closed_at >= COALESCE(?2, '') AND (?3 IS NULL OR ${row}.closed_at < ?3)
-    AND (r.type = 'null' OR ${row}.city IN (SELECT value FROM json_each(r.value)))
+    AND (r.type = 'null' OR CASE WHEN p.id IS NULL OR p.erased_at IS NOT NULL THEN ${row}.city ELSE ${clientCityOf("p")} END
+      IN (SELECT value FROM json_each(r.value)))
     AND (?4 IS NULL OR ${row}.task_group = ?4)`;
 
 const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_name, COALESCE(p.erased_at IS NOT NULL, 0) AS erased,
@@ -90,6 +95,7 @@ const DONE = `SELECT e.id AS id, e.task_group, e.person_id, p.name AS person_nam
 
 /** The members of staff who cleared a task within the days and places, for Done's choice of who. */
 const STAFF = `SELECT DISTINCT e.closed_by FROM task_exits e JOIN json_each(?1) r ON r.key = e.task_group
+  LEFT JOIN people p ON p.id = e.person_id
   WHERE ${narrowedSql("e")} AND e.closed_by LIKE '%@%' ORDER BY e.closed_by`;
 
 function byOf(row: Row): DoneBy | null {
