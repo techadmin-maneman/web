@@ -14,7 +14,6 @@ import { ListTotal, Narrowing, SortHeads, TableEnd, TableTotal } from "@maneman/
 import { Toolbar } from "@maneman/ui/Toolbar";
 import { WholeWords } from "@maneman/ui/WholeWords";
 import { classes } from "@maneman/ui/classes";
-import form from "@maneman/ui/forms.module.css";
 import { useTableView, type Column, type TableView } from "@maneman/ui/useTableView";
 import { addDays, indiaDate, listDate } from "@maneman/web-kit/dates";
 import { sumOf } from "@maneman/web-kit/figures";
@@ -416,11 +415,7 @@ function PhoneList({ view, table, opened }: Drawn) {
 /** Items, where each item and its low level is set. The sentence before it ends with it. */
 const noItems = (
   <>
-    {copy.none}{" "}
-    <OpsLink className={form.link} to="/items">
-      {shell.sections.items}
-    </OpsLink>
-    .
+    {copy.none} <OpsLink to="/items">{shell.sections.items}</OpsLink>.
   </>
 );
 
