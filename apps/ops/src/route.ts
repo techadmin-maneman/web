@@ -508,10 +508,6 @@ export function redirectOf(path: string, mayCall: MayCall, hash = "", phone = fa
   return landingPath(mayCall);
 }
 
-/** A supplier's page on the tab named; its items without one. */
-export const supplierPath = (supplierId: string, tab: SupplierTab = SUPPLIER_TABS[0]): string =>
-  `/suppliers/${supplierId}/${tab}`;
-
 /** Each page's name, from content.ts; typed here, so one left unnamed fails the build. */
 export const SECTION_NAMES: Readonly<Record<Page, string>> = shell.sections;
 export const NAV_NAMES: Readonly<Record<NavKey, string>> = shell.nav;

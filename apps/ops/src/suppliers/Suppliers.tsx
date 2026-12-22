@@ -26,7 +26,7 @@ import { PanelLoading, PanelFailed } from "@maneman/ui/States";
 import { countryName } from "./country.ts";
 import { AddSupplier } from "./SupplierForm.tsx";
 import { OpsLink } from "../frame/Shell.tsx";
-import { supplierPath } from "../route.ts";
+import { supplierPath } from "./supplier-path.ts";
 import { suppliersApi, type Suppliers as SupplierList } from "./suppliers-api.ts";
 
 const copy = settings.suppliers;
