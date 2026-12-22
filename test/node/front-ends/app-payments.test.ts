@@ -18,6 +18,7 @@ import {
   entryTitle,
   entryTone,
   entryWhat,
+  openRefundLine,
   paymentsAndCredits,
   refundDestination,
 } from "../../../apps/app/src/payments/entry.ts";
@@ -106,6 +107,31 @@ describe("a payment in the list", () => {
     expect(entryWhat(payment({ visit: null, booking }))).toBe("First fit");
     expect(entryWhat(refund({ visit: null, booking: { ...booking, under_way: false } }))).toBe("First fit");
     expect(entryWhat(payment({ visit: null }))).toBe("Payment");
+  });
+
+  it("is named a hair patch where it paid for one made to order, and so is its refund", () => {
+    expect(entryTitle(payment({ visit: null, custom_order: true }))).toBe("Hair patch");
+    expect(entryMeta(refund({ visit: null, custom_order: true }), 2030)).toBe("14 Sep · Hair patch");
+  });
+});
+
+describe("a refund on its payment's page, while the payment stays paid", () => {
+  const open = (overrides: Record<string, unknown>) =>
+    plain(
+      openRefundLine(
+        { id: "r", date: "2030-09-14", amount: 4_720_000, status: "created", speed: "normal", ...overrides },
+        "2030-09-20",
+      ),
+    );
+
+  it("says how much is on its way and how long it takes", () => {
+    expect(open({})).toBe("Rs. 47,200 processing · 5 to 7 working days");
+    expect(open({ speed: null })).toBe("Rs. 47,200 processing");
+  });
+
+  it("says a refund past its working days is late, and one the bank turned down is delayed", () => {
+    expect(open({ date: "2030-09-02" })).toBe("Rs. 47,200 processing · taking longer than it should");
+    expect(open({ date: "2030-09-02", status: "failed" })).toBe("Rs. 47,200 delayed: we’re on it");
   });
 });
 

@@ -10,10 +10,12 @@ import { visitName } from "../lib/visit.ts";
 
 type PaymentEntry = Extract<Entry, { kind: "payment" }>;
 type PaymentDetail = Extract<EntryDetail, { kind: "payment" }>;
+type OpenRefund = PaymentDetail["open_refunds"][number];
 
 /** The visit's kind, else the kind being booked while there is no visit yet, else only that it was a payment. */
 function paidFor(entry: Entry): string {
   if (entry.kind === "payment" && entry.purpose === "advance") return payments.advance;
+  if (entry.custom_order) return payments.customOrder;
   if (entry.visit !== null) return visitName(entry.visit.type);
   if (entry.booking !== null) return VISIT_TYPES[entry.booking.type];
   return payments.payment;
@@ -111,9 +113,22 @@ const daysFrom = (from: string, to: string) => Math.round((Date.parse(to) - Date
 /** Razorpay's normal refund is 5 to 7 working days: ten days take in any weekend and holiday among them. */
 const REFUND_DAYS = 10;
 
+/** Whether a refund made on a day has outrun its working days. */
+const isPastDue = (refund: { readonly date: string; readonly status: string }, today: string) =>
+  refund.status === "created" && daysFrom(refund.date, today) > REFUND_DAYS;
+
 /** A refund still processing after its working days, which the client should hear is late. */
 export function refundIsLate(entry: Entry, today: string): boolean {
-  return entry.kind === "refund" && entry.status === "created" && daysFrom(entry.date, today) > REFUND_DAYS;
+  return entry.kind === "refund" && isPastDue(entry, today);
+}
+
+/** A refund on its payment's page, beside "Paid": "Rs. 47,200 processing · 5 to 7 working days", or that it is delayed. */
+export function openRefundLine(refund: OpenRefund, today: string): string {
+  const amount = rupees(refund.amount);
+  if (refund.status === "failed") return payments.openRefund.delayed(amount);
+  const takes = refund.speed === null ? undefined : payments.speed[refund.speed];
+  const wait = isPastDue(refund, today) ? payments.openRefund.late : takes;
+  return [payments.openRefund.processing(amount), wait].filter((part) => part !== undefined).join(" · ");
 }
 
 /**

@@ -58,7 +58,7 @@ beforeEach(async () => {
   cookie = `mm_app=${await openSession(env.DB, { kind: "client", subjectId: P1, deviceLabel: null, now: NOW })}`;
 });
 
-async function refund(id: string, paymentId: string, status: "created" | "processed", createdAt: string) {
+async function refund(id: string, paymentId: string, status: "created" | "processed" | "failed", createdAt: string) {
   await env.DB.prepare(
     `INSERT INTO refunds (id, payment_id, razorpay_refund_id, amount, status, speed, created_at, updated_at)
      VALUES (?1, ?2, ?3, 200000, ?4, 'normal', ?5, ?5)`,
@@ -141,6 +141,27 @@ describe("GET /api/payments", () => {
       date: "2026-09-02",
       status: "processed",
       destination: "upi",
+    });
+  });
+
+  // The payment stays paid while a refund is on its way, so its page alone says what is coming back.
+  it("gives a payment's page its refunds on their way or delayed, oldest first, and none that is back", async () => {
+    await payment(PAY_OLD, P1, null, "2026-09-01T06:00:00.000Z");
+    await payment(PAY_NEW, P1, null, "2026-09-02T06:00:00.000Z");
+    const open = (nth: number) => `55555555-5555-4555-8555-55555555555${String(nth)}`;
+    await refund(open(1), PAY_OLD, "failed", "2026-09-12T06:00:00.000Z");
+    await refund(open(2), PAY_OLD, "created", "2026-09-10T06:00:00.000Z");
+    await refund(open(3), PAY_OLD, "processed", "2026-09-09T06:00:00.000Z");
+    expect(await (await get(`/api/payments/${PAY_OLD}`)).json()).toMatchObject({
+      status: "captured",
+      open_refunds: [
+        { id: open(2), date: "2026-09-10", amount: 200000, status: "created", speed: "normal" },
+        { id: open(1), date: "2026-09-12", amount: 200000, status: "failed", speed: "normal" },
+      ],
+    });
+    expect(await (await get(`/api/payments/${PAY_NEW}`)).json()).toMatchObject({
+      open_refunds: [],
+      custom_order: false,
     });
   });
 

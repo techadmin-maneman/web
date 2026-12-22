@@ -59,6 +59,7 @@ const money = {
   }),
   visit: VisitRefSchema,
   booking: BookingRefSchema,
+  custom_order: z.boolean().openapi({ description: "It paid for a hair patch made to order." }),
 };
 
 const PaymentEntrySchema = z
@@ -163,7 +164,21 @@ const CreditLineSchema = z
   .strict()
   .openapi("CreditLine");
 
+const OpenRefundSchema = z
+  .object({
+    id: z.uuid(),
+    date: z.iso.date().openapi({ description: "India's calendar date it was made." }),
+    amount: z.number().int().openapi({ description: "In paise." }),
+    status: z.enum(["created", "failed"]).openapi({ description: "created: on its way; failed: delayed." }),
+    speed: z.union([z.string(), z.null()]).openapi({ description: "normal (5 to 7 working days) or instant." }),
+  })
+  .strict();
+
 const PaymentDetailSchema = PaymentEntrySchema.extend({
+  open_refunds: z.array(OpenRefundSchema).openapi({
+    description:
+      "Its refunds on their way or delayed, oldest first: its own status stays captured until they are back.",
+  }),
   documents: z
     .object({
       invoice: z.union([z.uuid(), z.null()]).openapi({

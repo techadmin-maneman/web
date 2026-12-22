@@ -52634,6 +52634,10 @@ Request body:
       ],
       "description": "What it paid for while there is no visit yet: the booking its hold was making."
     },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -52806,6 +52810,7 @@ Request body:
     "gst_percent",
     "visit",
     "booking",
+    "custom_order",
     "status",
     "method",
     "reference",
@@ -53055,6 +53060,10 @@ Request body:
       ],
       "description": "What it paid for while there is no visit yet: the booking its hold was making."
     },
+    "custom_order": {
+      "type": "boolean",
+      "description": "It paid for a hair patch made to order."
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -53096,6 +53105,7 @@ Request body:
     "gst_percent",
     "visit",
     "booking",
+    "custom_order",
     "status",
     "destination",
     "speed"

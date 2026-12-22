@@ -154,6 +154,7 @@ export const RECORD = {
       gst_percent: 18,
       visit: { id: VISIT_ID, date: "2027-08-22", type: "service" },
       booking: null,
+      custom_order: false,
       status: "captured",
       method: "upi",
       reference: "MM-2027-0841",

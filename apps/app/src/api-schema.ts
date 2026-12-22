@@ -8638,6 +8638,8 @@ export interface components {
                 /** @description Still being booked; false once refunded or let go. */
                 under_way: boolean;
             } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
             /** @enum {string} */
             status: "authorized" | "captured" | "refunded" | "partially_refunded";
             /** @description upi, card, netbanking and so on. */
@@ -8724,6 +8726,8 @@ export interface components {
                 /** @description Still being booked; false once refunded or let go. */
                 under_way: boolean;
             } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
             /** @description Where the money goes back to: the payment's method. */
@@ -8799,6 +8803,8 @@ export interface components {
                 /** @description Still being booked; false once refunded or let go. */
                 under_way: boolean;
             } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
             /** @enum {string} */
             status: "authorized" | "captured" | "refunded" | "partially_refunded";
             /** @description upi, card, netbanking and so on. */
@@ -8843,6 +8849,25 @@ export interface components {
                 /** @description In paise, off the price the client was shown, GST included, as the pay step showed it; null where the visit's price was not yet known. */
                 took_off: number | null;
             } | null;
+            /** @description Its refunds on their way or delayed, oldest first: its own status stays captured until they are back. */
+            open_refunds: {
+                /** Format: uuid */
+                id: string;
+                /**
+                 * Format: date
+                 * @description India's calendar date it was made.
+                 */
+                date: string;
+                /** @description In paise. */
+                amount: number;
+                /**
+                 * @description created: on its way; failed: delayed.
+                 * @enum {string}
+                 */
+                status: "created" | "failed";
+                /** @description normal (5 to 7 working days) or instant. */
+                speed: string | null;
+            }[];
             documents: {
                 /** @description The visit's tax invoice, for GET /api/documents/{id}, once Books has issued it; a custom order's is its fit's, which carries the order. */
                 invoice: string | null;
@@ -8895,6 +8920,8 @@ export interface components {
                 /** @description Still being booked; false once refunded or let go. */
                 under_way: boolean;
             } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
             /** @description Where the money goes back to: the payment's method. */

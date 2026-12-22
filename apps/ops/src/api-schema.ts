@@ -37027,6 +37027,8 @@ export interface components {
                 /** @description Still being booked; false once refunded or let go. */
                 under_way: boolean;
             } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
             /** @enum {string} */
             status: "authorized" | "captured" | "refunded" | "partially_refunded";
             /** @description upi, card, netbanking and so on. */
@@ -37137,6 +37139,8 @@ export interface components {
                 /** @description Still being booked; false once refunded or let go. */
                 under_way: boolean;
             } | null;
+            /** @description It paid for a hair patch made to order. */
+            custom_order: boolean;
             /** @enum {string} */
             status: "created" | "processed" | "failed";
             /** @description Where the money goes back to: the payment's method. */

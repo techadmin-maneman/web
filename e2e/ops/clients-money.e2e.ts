@@ -199,6 +199,7 @@ function severalPayments() {
     gst_percent: null,
     visit: null,
     booking: null,
+    custom_order: false,
     status: "processed" as const,
     destination: null,
     speed: null,
@@ -512,6 +513,7 @@ test("names an advance's payment, with the hair system it is towards", async ({ 
         hair_system: "Natural hair patch",
         visit: null,
         booking: null,
+        custom_order: false,
       },
     ],
   };

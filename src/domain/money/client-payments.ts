@@ -192,6 +192,7 @@ function moneyOf(row: MoneyColumns, orderGst: OrderGst) {
     ...gstSplitOf(row, orderGst),
     visit: visitRefOf(row),
     booking: bookingOf(row),
+    custom_order: orderGst.has(row.razorpay_payment_id),
   };
 }
 
@@ -228,6 +229,18 @@ const refundOf = (row: RefundRow, orderGst: OrderGst) => ({
   destination: row.method,
   speed: row.speed,
 });
+
+/** A payment's refunds still on their way or delayed, oldest first: its own state stays Paid until they are back. */
+async function openRefundsOf(db: D1Database, paymentId: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, created_at, amount, status, speed FROM refunds
+       WHERE payment_id = ?1 AND status IN ('created', 'failed') ORDER BY created_at, id`,
+    )
+    .bind(paymentId)
+    .all<{ id: string; created_at: string; amount: number; status: "created" | "failed"; speed: string | null }>();
+  return results.map(({ created_at: at, ...refund }) => ({ ...refund, date: indiaDate(new Date(at)) }));
+}
 
 /** The no-show notes of the visits these payments paid for. */
 const noShowsOf = (db: D1Database, rows: readonly PaymentRow[], now: Date) =>
@@ -336,7 +349,11 @@ export async function paymentEntry(db: D1Database, personId: string, id: string,
       codes: await codesOf(db, personId, payment.id),
       orderGst,
     };
-    return { ...paymentOf(payment, notes), documents: { invoice, invoice_comes, fitted_on, receipt } };
+    return {
+      ...paymentOf(payment, notes),
+      open_refunds: await openRefundsOf(db, payment.id),
+      documents: { invoice, invoice_comes, fitted_on, receipt },
+    };
   }
   const refund = await db.prepare(`${REFUND_QUERY} AND r.id = ?2`).bind(personId, id).first<RefundRow>();
   return refund === null ? null : refundOf(refund, orderGst);

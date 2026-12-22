@@ -29,6 +29,8 @@ export const payments = {
   lateFeeOf: (what: string) => `${what} · late fee`,
   /** A payment towards a fit not booked yet; its line names the hair system. */
   advance: "Advance",
+  /** A hair patch made to order, in Home's own words for one. */
+  customOrder: "Hair patch",
   /** The visit a payment was for, on its own day: "for 30 Aug". */
   forVisit: (date: string) => keptWhole(`for ${date}`),
   charge: { cancelled: "Late cancellation", moved: "Late move" },
@@ -110,9 +112,15 @@ export const payments = {
     failed: "Refund delayed: we’re on it",
   },
   /** How long a refund takes, beside "Refund processing". */
-  speed: { normal: REFUND_TAKES } as Readonly<Record<string, string>>,
+  speed: { normal: keptWhole(REFUND_TAKES) } as Readonly<Record<string, string>>,
   // A refund still processing after Razorpay's working days, which the client should hear about.
   lateRefund: "Refund processing · taking longer than it should",
+  /** A refund on its payment's page, while the payment itself stays "Paid". */
+  openRefund: {
+    processing: (amount: string) => keptWhole(`${amount} processing`),
+    late: "taking longer than it should",
+    delayed: (amount: string) => keptWhole(`${amount} delayed: we’re on it`),
+  },
   message: "Message us",
   // An entry that is not this client's, or no longer exists.
   notFound: "We couldn’t find this payment.",
