@@ -26,8 +26,8 @@
 
 import { countDifference } from "../../policy/stock.ts";
 import { auditStatement, auditStatementIfWritten, type AuditEntry, type Written, opsEntry } from "../platform/audit.ts";
-import { heldOf, takeOut } from "./stock-leaving.ts";
-import { lotMoves, receivedLotMoves, type ReceivedLot } from "./stock-lots.ts";
+import { heldOf, lotsStillHeld, takeOut } from "./stock-leaving.ts";
+import { lotMoves, receivedLotMoves, type LotTake, type ReceivedLot } from "./stock-lots.ts";
 import { placeById, WAREHOUSE, type Place, type PlaceKind } from "./stock-places.ts";
 import { labelledAs, MAX_LABELLED, newUnits, takenFrom, unitChanges } from "./stock-units.ts";
 import { type Refusal, refusal } from "../../lib/refusal.ts";
@@ -120,7 +120,8 @@ const HELD_THERE = `SELECT COALESCE((SELECT quantity FROM stock_balances
   WHERE consumable_code = ?2 AND place = COALESCE(?12, ?4, '${WAREHOUSE}')), 0)`;
 
 /**
- * A count's row, `id`, written only while the place still holds what the count was worked out from. It answers the
+ * A count's row, `id`, written only while the place still holds what the count was worked out from, and of each lot
+ * what the count takes of it. It answers the
  * row's ID when it is written: D1's count of changes takes in the balance a trigger moves with it.
  */
 function countStatement({
@@ -128,21 +129,24 @@ function countStatement({
   id,
   movement,
   held,
+  takes,
   written,
 }: {
   db: D1Database;
   id: string;
   movement: Movement;
   held: number;
+  takes: readonly LotTake[];
   written: Written;
 }): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO stock_movements (${MOVEMENT_COLUMNS})
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12 WHERE (${HELD_THERE}) = ?13
+         AND ${lotsStillHeld("?14", "?15")}
        RETURNING id`,
     )
-    .bind(...movementValues(id, movement, written), held);
+    .bind(...movementValues(id, movement, written), held, JSON.stringify(takes), movement.place);
 }
 
 export async function consumableExists(db: D1Database, code: string): Promise<boolean> {
@@ -373,7 +377,7 @@ async function writeCount(
         )
       : null;
   const [row] = await db.batch([
-    countStatement({ db, id, movement, held: found.held, written }),
+    countStatement({ db, id, movement, held: found.held, takes, written }),
     auditStatementIfWritten(db, entry("stock.count", input.code, written, detail), written.now, {
       table: "stock_movements",
       id,

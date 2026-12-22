@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { handBack } from "../../../src/domain/inventory/kit.ts";
 import { sendDelivery } from "../../../src/domain/inventory/kit-deliveries.ts";
 import { sendStock } from "../../../src/domain/inventory/stock-transit.ts";
-import { writeOff } from "../../../src/domain/inventory/stock.ts";
+import { count, writeOff } from "../../../src/domain/inventory/stock.ts";
 import { racedBy } from "../booking/raced-db.ts";
 import { markDatabase, NOW } from "../helpers.ts";
 import { IMRAN, JOB, working, type Working } from "../job-fixtures.ts";
@@ -77,6 +77,21 @@ describe("two movements of one lot at once", () => {
     expect(await sendStock(racedMovement(lose("SOON", 60)), named, BY_OPS)).toMatchObject({ ok: true });
     expect(await lots()).toEqual({ LATE: 80, SOON: 0 });
     expect(await lots(IMRAN)).toEqual({ LATE: 20, SOON: 40 });
+  });
+
+  it("counts again where the lots moved but the place holds as much as it did", async () => {
+    const moved = async () => {
+      await lose("SOON", 60)();
+      await job.opsPost("/api/stock/deliveries", {
+        consumable_code: "solvent",
+        quantity: 60,
+        lot_code: "LATE",
+        expires_on: "2027-06-30",
+      });
+    };
+    const counted = { code: "solvent", place: "central", counted: 130, note: null };
+    expect(await count(racedMovement(moved), counted, BY_OPS)).toMatchObject({ ok: true });
+    expect(await lots()).toEqual({ LATE: 130, SOON: 0 });
   });
 
   it("sends a technician's items from the next lot", async () => {
