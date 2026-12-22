@@ -62893,6 +62893,12 @@ Request body:
           "name": {
             "type": "string"
           },
+          "unit": {
+            "type": "string"
+          },
+          "lot_id": {
+            "type": "string"
+          },
           "lot_code": {
             "type": "string"
           },
@@ -62927,6 +62933,8 @@ Request body:
           "place",
           "consumable_code",
           "name",
+          "unit",
+          "lot_id",
           "lot_code",
           "expires_on",
           "quantity",

@@ -39267,6 +39267,8 @@ export interface components {
                 place: string;
                 consumable_code: string;
                 name: string;
+                unit: string;
+                lot_id: string;
                 lot_code: string;
                 /** Format: date */
                 expires_on: string;

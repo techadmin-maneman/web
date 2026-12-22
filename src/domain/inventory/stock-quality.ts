@@ -32,6 +32,7 @@ type FitRow = {
   lot_code: string | null;
   supplier: string | null;
   technician: string | null;
+  technician_id: string | null;
 };
 
 function grouped(rows: readonly FitRow[], nameOf: (row: FitRow) => string | null): FailureGroup[] {
@@ -69,11 +70,15 @@ function byReason(rows: readonly FitRow[], reasons: readonly JobSheetItem[]): Fa
     .sort((a, b) => b.failed - a.failed || a.name.localeCompare(b.name));
 }
 
-/** The labelled pieces fitted since the day, and how many failed, five ways. */
+/**
+ * The labelled pieces fitted since the day, and how many failed, five ways: over the whole business, but for the
+ * technicians, who are named only in the places given (null for every place).
+ */
 export async function failureRates(
   db: D1Database,
   since: string,
   reasons: readonly JobSheetItem[],
+  within: ReadonlySet<Place> | null,
 ): Promise<FailureRates> {
   const { results } = await db
     .prepare(
@@ -81,7 +86,7 @@ export async function failureRates(
          (SELECT s.name FROM receipt_lines rl JOIN po_lines pl ON pl.id = rl.po_line_id
             JOIN purchase_orders o ON o.id = pl.po_id JOIN suppliers s ON s.id = o.supplier_id
           WHERE rl.lot_code = l.lot_code AND pl.consumable_code = l.consumable_code LIMIT 1) AS supplier,
-         t.name AS technician
+         t.name AS technician, t.id AS technician_id
        FROM pieces p JOIN stock_units u ON u.code = p.piece_code JOIN consumables c ON c.code = u.consumable_code
        LEFT JOIN stock_lots l ON l.id = u.lot_id LEFT JOIN appointments a ON a.id = p.appointment_id
        LEFT JOIN technicians t ON t.id = a.technician_id
@@ -89,11 +94,12 @@ export async function failureRates(
     )
     .bind(since)
     .all<FitRow>();
+  const named = (row: FitRow) => within === null || (row.technician_id !== null && within.has(row.technician_id));
   return {
     byCode: grouped(results, (row) => row.name),
     byLot: grouped(results, (row) => (row.lot_code === null ? null : `${row.name} · ${row.lot_code}`)),
     bySupplier: grouped(results, (row) => row.supplier),
-    byTechnician: grouped(results, (row) => row.technician),
+    byTechnician: grouped(results, (row) => (named(row) ? row.technician : null)),
     byReason: byReason(results, reasons),
   };
 }
@@ -103,6 +109,8 @@ export interface LotAtRisk {
   readonly place: string;
   readonly code: string;
   readonly name: string;
+  readonly unit: string;
+  readonly lotId: string;
   readonly lotCode: string;
   readonly expiresOn: string;
   readonly quantity: number;
@@ -124,6 +132,7 @@ type LotRow = {
   quantity: number;
   code: string;
   name: string;
+  unit: string;
   lot_code: string;
   expires_on: string;
   cost: number;
@@ -131,7 +140,7 @@ type LotRow = {
 
 /**
  * Each lot in the places given (null for every place) that will not all be used before it expires at its place's pace
- * since the instant, most value first.
+ * since the instant, most value first; a move is suggested only to one of those places.
  */
 export async function expiryRisk(
   db: D1Database,
@@ -141,7 +150,7 @@ export async function expiryRisk(
   const { held, left } = await readAll(db, {
     held: read<LotRow>(
       db.prepare(
-        `SELECT b.place, b.lot_id, b.quantity, l.consumable_code AS code, c.name, l.lot_code, l.expires_on,
+        `SELECT b.place, b.lot_id, b.quantity, l.consumable_code AS code, c.name, c.unit, l.lot_code, l.expires_on,
          COALESCE(l.landed_cost_paise, c.unit_cost) AS cost
        FROM stock_lot_balances b INDEXED BY stock_lot_balances_held JOIN stock_lots l ON l.id = b.lot_id
        JOIN consumables c ON c.code = l.consumable_code
@@ -171,7 +180,9 @@ export async function expiryRisk(
       perDay(place, code),
       input.today,
     );
-    const busiest = pace.filter((row) => row.code === code && row.place !== place).sort((a, b) => b.left - a.left)[0];
+    const busiest = pace
+      .filter((row) => row.code === code && row.place !== place && (within === null || within.has(row.place)))
+      .sort((a, b) => b.left - a.left)[0];
     for (const lot of group) {
       const quantity = unused.get(lot.lot_id) ?? 0;
       if (quantity === 0) continue;
@@ -182,6 +193,8 @@ export async function expiryRisk(
         place: names.get(place) ?? place,
         code,
         name: lot.name,
+        unit: lot.unit,
+        lotId: lot.lot_id,
         lotCode: lot.lot_code,
         expiresOn: lot.expires_on,
         quantity,

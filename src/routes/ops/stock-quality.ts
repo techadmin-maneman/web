@@ -1,6 +1,7 @@
 // Failure rates and value at risk, behind Access (docs/decisions/0188-failure-rates-and-value-at-risk.md).
 //
-// Failure rates read with Operations VIEW; the value at risk with MANAGE in the caller's places, since it values stock.
+// Failure rates read with Operations VIEW, the same in every place but for the technicians, named in the caller's places
+// alone; the value at risk with MANAGE in the caller's places, since it values stock.
 
 import { opsRoute } from "../../http/session-routes.ts";
 import { z } from "@hono/zod-openapi";
@@ -64,6 +65,8 @@ const riskRoute = opsRoute({
                 place: z.string(),
                 consumable_code: z.string(),
                 name: z.string(),
+                unit: z.string(),
+                lot_id: z.string(),
                 lot_code: z.string(),
                 expires_on: z.iso.date(),
                 quantity: z.number(),
@@ -90,7 +93,9 @@ export function registerOpsStockQuality(app: App): void {
   app.openapi(failuresRoute, async (c) => {
     const since = addDays(indiaDate(c.var.deps.now()), -(await opsInputs(c)).stockQuality.failure_days);
     const sheet = await jobSheet(c.env.DB);
-    const rates = await failureRates(c.env.DB, since, [...sheet.failureReasons.items, ...sheet.failureReasons.retired]);
+    const within = await placesWithin(c.env.DB, await routeReach(c));
+    const reasons = [...sheet.failureReasons.items, ...sheet.failureReasons.retired];
+    const rates = await failureRates(c.env.DB, since, reasons, within);
     return c.json(
       {
         since,
@@ -118,6 +123,8 @@ export function registerOpsStockQuality(app: App): void {
           place: lot.place,
           consumable_code: lot.code,
           name: lot.name,
+          unit: lot.unit,
+          lot_id: lot.lotId,
           lot_code: lot.lotCode,
           expires_on: lot.expiresOn,
           quantity: lot.quantity,

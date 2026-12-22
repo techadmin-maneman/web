@@ -123,7 +123,7 @@ export const ROUTE_NEEDS: Readonly<Record<string, RouteNeed | typeof SIGNED_IN>>
   "POST /api/count-tasks": inOwnPlaces("supply_chain", "act"),
   "GET /api/stock/usage": inOwnPlaces("supply_chain", "manage"),
   "GET /api/recalls": need("supply_chain", "view"),
-  "GET /api/quality/failures": need("supply_chain", "view"),
+  "GET /api/quality/failures": inOwnPlaces("supply_chain", "view"),
   "GET /api/stock/expiry-risk": inOwnPlaces("supply_chain", "manage"),
   "GET /api/recalls/{id}": need("supply_chain", "view"),
   "POST /api/recalls": need("supply_chain", "manage"),
