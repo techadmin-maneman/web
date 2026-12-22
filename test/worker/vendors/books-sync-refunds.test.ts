@@ -1,6 +1,7 @@
 // Payments and refunds recorded in Books, where the pass makes each client's Books customer itself. Every name and
 // number here is made up.
 
+import { aRefund, anAdvance } from "../fixtures/index.ts";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAlertOnce, createResolveAlert } from "../../../src/domain/platform/alerts.ts";
@@ -127,6 +128,29 @@ describe("payments and refunds", () => {
 
       await pass(books, "books-customer-9", later(RECHECK_AFTER_MS * 2));
       expect(books.made.refunds).toHaveLength(1);
+    });
+
+    it.each([
+      { of: "before any fit", fit: null },
+      { of: "of a fit cancelled", fit: VISIT },
+    ])("refunds the client's advance $of from its own payment in Books, set against no invoice", async ({ fit }) => {
+      await env.DB.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?1").bind(VISIT).run();
+      const { payment: advance } = await anAdvance(
+        { person_id: PERSON, fit_id: fit },
+        { captured_at: "2026-09-20T20:00:00.000Z", status: "refunded", refunded_amount: 600_000 },
+      );
+      const back = {
+        payment_id: advance.id ?? "",
+        amount: 600_000,
+        status: "processed",
+        processed_at: NOW.toISOString(),
+      };
+      await aRefund(back);
+      const books = createStubBooks();
+      expect(await pass(books, "books-customer-9")).toEqual(did({ recorded: 1, refunded: 1 }));
+      expect(books.made.refunds).toEqual([expect.objectContaining({ amount: 600_000 })]);
+      expect(books.made.applied).toEqual([]);
+      expect(told).toEqual([]);
     });
 
     it("finds by Razorpay's refund ID a refund Books recorded whose answer never came, rather than recording it twice", async () => {
