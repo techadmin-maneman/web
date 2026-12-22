@@ -1,0 +1,213 @@
+// A task given to someone, and a task closed with why, each in a drawer over the task's own, for every kind of task
+// (apps/ops/src/tasks/TaskActions.tsx). A failed refund's closes only once some of it was sent, for the sum on screen
+// (docs/decisions/0434-task-exits.md). Every name and amount is made up.
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TaskActions } from "../../apps/ops/src/tasks/TaskActions.tsx";
+import { closeWords } from "../../apps/ops/src/tasks/CloseTask.tsx";
+import type { Task } from "../../apps/ops/src/api.ts";
+import { tasks } from "../../apps/ops/src/content.ts";
+import { rupees } from "../../packages/web-kit/money.ts";
+import { CLOSABLE_TASK_GROUPS, TASK_GROUPS, type TaskGroup } from "../../src/policy/tasks.ts";
+import { contractChecked } from "./contract-fetch.ts";
+import { openDialogsAsJsdomCan } from "./dialogs.ts";
+import { answered } from "./render-hook.ts";
+
+const ID = "96000000-0000-4000-8000-000000000071";
+const ANIL = "anil@maneman.in";
+const SUBJECT = "Manoj Iyer";
+const refund = tasks.close.refundLeft;
+
+const REFUND_LEFT = {
+  group: "payment_to_refund",
+  why: "refund_failed",
+  amount: 200_000,
+  payment: "pay_Q2fail",
+  failed: { amount: 500_000, at: "2027-09-16T07:30:00.000Z" },
+  sent: { amount: 300_000, at: "2027-09-20T07:30:00.000Z" },
+} as const;
+
+const taskOf = (facts: Task["facts"]): Task => ({
+  id: ID,
+  person: { id: "22000000-0000-4000-8000-000000000030", name: SUBJECT },
+  facts,
+  detail: null,
+  since: "2027-09-16T07:30:00.000Z",
+  due: "2027-09-17T07:30:00.000Z",
+  owner: null,
+});
+
+/** A task of the group: its drawers read nothing else of its facts, but a refund's. */
+const oneOf = (group: TaskGroup): Task =>
+  taskOf(group === "payment_to_refund" ? REFUND_LEFT : ({ group } as Task["facts"]));
+
+let page: HTMLDivElement;
+let root: Root;
+let sent: { path: string; body: unknown }[];
+let refusal: { status: number; code: string } | null;
+const onOwner = vi.fn();
+const onClosed = vi.fn();
+
+const drawer = () => document.querySelector("dialog");
+const buttonIn = (within: ParentNode | null, text: string) =>
+  [...(within?.querySelectorAll("button") ?? [])].find((each) => each.textContent.trim() === text);
+const opener = (label: string) => buttonIn(page, `${label} · ${SUBJECT}`);
+
+function boxOf<Box extends HTMLElement>(label: string): Box | null {
+  const field = [...document.querySelectorAll("label")].find((each) => each.textContent.trim() === label);
+  return field === undefined ? null : document.querySelector<Box>(`#${CSS.escape(field.htmlFor)}`);
+}
+
+function fill(label: string, value: string) {
+  const box = boxOf<HTMLSelectElement | HTMLTextAreaElement>(label);
+  if (box === null) throw new Error(`no box ${label}`);
+  act(() => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box) as object, "value")?.set?.call(box, value);
+    box.dispatchEvent(new Event(box instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+  });
+}
+
+async function press(button: HTMLButtonElement | undefined) {
+  if (button === undefined) throw new Error("no such button");
+  await act(async () => {
+    button.click();
+    await answered();
+  });
+}
+
+function show(task: Task) {
+  act(() => {
+    root.render(
+      createElement(TaskActions, {
+        key: task.facts.group,
+        ...{ group: task.facts.group, task, subject: SUBJECT, owner: null, me: null, staff: [ANIL] },
+        ...{ mayOwn: true, closable: true, onOwner, onClosed },
+      }),
+    );
+  });
+}
+
+beforeEach(() => {
+  openDialogsAsJsdomCan();
+  sent = [];
+  refusal = null;
+  vi.stubGlobal(
+    "fetch",
+    contractChecked("ops", (url: string, init?: RequestInit) => {
+      const path = new URL(url, "https://ops.maneman.test").pathname;
+      if (path.endsWith("/pieces")) return Promise.resolve(Response.json({ pieces: [], failure_reasons: [] }));
+      const body = JSON.parse(init?.body as string) as { owner?: string };
+      sent.push({ path, body });
+      if (refusal !== null) {
+        const error = { code: refusal.code, request_id: "r" };
+        return Promise.resolve(Response.json({ error }, { status: refusal.status }));
+      }
+      return Promise.resolve(
+        path.endsWith("/close") ? new Response(null, { status: 204 }) : Response.json({ owner: body.owner }),
+      );
+    }),
+  );
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+});
+
+afterEach(() => {
+  act(() => {
+    root.unmount();
+  });
+  page.remove();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe("a task’s own drawers", () => {
+  it.each(TASK_GROUPS)("gives a %s task to someone", async (group) => {
+    show(oneOf(group));
+    await press(opener(tasks.owner.give));
+    expect(drawer()?.textContent).toContain(tasks.owner.title);
+    expect(drawer()?.textContent).toContain(SUBJECT);
+    await press(buttonIn(drawer(), tasks.owner.save));
+    expect(sent).toEqual([{ path: `/api/tasks/${group}/${ID}/owner`, body: { owner: ANIL } }]);
+    expect(onOwner).toHaveBeenCalledWith(ANIL);
+    expect(drawer()).toBeNull();
+  });
+
+  it.each(CLOSABLE_TASK_GROUPS.filter((group) => group !== "payment_to_refund" && group !== "erasure_follow_up"))(
+    "closes a %s task with why",
+    async (group) => {
+      show(oneOf(group));
+      const words = closeWords(group);
+      await press(opener(words.open));
+      expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+      fill(words.label, "  Settled on a call. ");
+      await press(buttonIn(drawer(), tasks.close.confirm));
+      expect(sent).toEqual([{ path: `/api/tasks/${group}/${ID}/close`, body: { reason: "Settled on a call." } }]);
+      expect(onClosed).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("closes an erasure’s leftovers with no words asked", async () => {
+    show(oneOf("erasure_follow_up"));
+    const { open } = tasks.close.erasureFollowUp;
+    await press(opener(open));
+    expect(drawer()?.querySelector("textarea, select")).toBeNull();
+    await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(sent).toEqual([{ path: `/api/tasks/erasure_follow_up/${ID}/close`, body: { reason: open } }]);
+  });
+
+  it("offers no Close on a group that closes only by doing its thing", () => {
+    for (const group of TASK_GROUPS) {
+      show(oneOf(group));
+      const closes = (CLOSABLE_TASK_GROUPS as readonly string[]).includes(group);
+      expect([group, page.querySelectorAll("button").length]).toEqual([group, closes ? 2 : 1]);
+    }
+  });
+});
+
+describe("closing what a failed refund left to send", () => {
+  it("offers no Close while nothing was sent since it failed", () => {
+    show(taskOf({ ...REFUND_LEFT, amount: 500_000, sent: null }));
+    expect(opener(refund.open)).toBeUndefined();
+    expect(opener(tasks.owner.give)).toBeDefined();
+  });
+
+  it("closes it as agreed for less, with the sum that was on screen", async () => {
+    show(taskOf(REFUND_LEFT));
+    await press(opener(refund.open));
+    expect(drawer()?.textContent).toContain(tasks.formSub(SUBJECT, tasks.notSent(rupees(200_000))));
+    expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+    fill(refund.label, refund.agreed);
+    expect(boxOf(refund.ownWords)).toBeNull();
+    await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(sent.map((each) => each.body)).toEqual([{ reason: refund.agreed, left: 200_000 }]);
+    expect(onClosed).toHaveBeenCalledOnce();
+  });
+
+  it("asks for Finance’s own words for any other reason, and keeps them while another is looked at", async () => {
+    show(taskOf(REFUND_LEFT));
+    await press(opener(refund.open));
+    fill(refund.label, "own");
+    expect(buttonIn(drawer(), tasks.close.confirm)?.disabled).toBe(true);
+    fill(refund.ownWords, "Kept for the next visit.");
+    fill(refund.label, refund.agreed);
+    fill(refund.label, "own");
+    await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(sent.map((each) => each.body)).toEqual([{ reason: "Kept for the next visit.", left: 200_000 }]);
+  });
+
+  it.each([
+    [404, "not_found"],
+    [409, "terms_changed"],
+  ])("says it was refunded or closed meanwhile on %i %s", async (status, code) => {
+    refusal = { status, code };
+    show(taskOf(REFUND_LEFT));
+    await press(opener(refund.open));
+    fill(refund.label, refund.agreed);
+    await press(buttonIn(drawer(), tasks.close.confirm));
+    expect(drawer()?.textContent).toContain(refund.errors.not_found);
+    expect(onClosed).not.toHaveBeenCalled();
+  });
+});

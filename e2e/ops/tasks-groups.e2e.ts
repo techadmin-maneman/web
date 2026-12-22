@@ -2,7 +2,7 @@ import type { Route } from "@playwright/test";
 import { expect, outsideContract, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { answer, empty, json, TASKS, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
-import { CLOSABLE, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
+import { CLOSABLE, closing, detail, kindsListed, NO_ALERTS, open, PLAIN, row, STATUTORY } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 import { rolesOf } from "./fixtures/whoami.ts";
 import { LATEST } from "../../packages/ui/words.ts";
@@ -439,18 +439,24 @@ test("lists each payment to refund, why, and what is owed back, and leads to the
             why: "let_go",
             amount: 200000,
             payment: "pay_Q1late",
+            failed: null,
+            sent: null,
           }),
           task("96000000-0000-4000-8000-000000000032", "Manoj Iyer", "refund_failed 3540000 pay_Q2fail", {
             group: "payment_to_refund",
             why: "refund_failed",
             amount: 3540000,
             payment: "pay_Q2fail",
+            failed: { amount: 3540000, at: "2027-09-16T07:30:00.000Z" },
+            sent: null,
           }),
           task("96000000-0000-4000-8000-000000000033", "Rohit Malhotra", "not_fitted 2100000 pay_Q3fit", {
             group: "payment_to_refund",
             why: "not_fitted",
             amount: 2100000,
             payment: "pay_Q3fit",
+            failed: null,
+            sent: null,
           }),
         ],
       },
@@ -745,8 +751,8 @@ test("lists a client's ask for a hair system made to order, and closes it once o
 
   const drawer = await detail(page, "Rohit Malhotra");
   await drawer.getByRole("button", { name: opsCopy.tasks.close.madeToOrder.open }).click();
-  await drawer.getByLabel(opsCopy.tasks.close.madeToOrder.label).fill("Ordered in 9 by 10; fitting booked");
-  await drawer.getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
+  await closing(page).getByLabel(opsCopy.tasks.close.madeToOrder.label).fill("Ordered in 9 by 10; fitting booked");
+  await closing(page).getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
   await expect
     .poll(() => closed)
     .toEqual([

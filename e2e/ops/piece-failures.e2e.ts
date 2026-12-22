@@ -5,7 +5,7 @@ import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { CLIENT, empty, json, keeping, PIECES, type OpsReply } from "./fixtures.ts";
 import { openClient, READ_PIECES } from "./clients-fixtures.ts";
-import { CLOSABLE, detail, NO_ALERTS, open } from "./tasks-fixtures.ts";
+import { CLOSABLE, closing, detail, NO_ALERTS, open } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
 const copy = opsCopy.clients.pieces.failure;
@@ -122,11 +122,11 @@ test("closes a guarantee claim with its hair system at fault, why from the job s
   const drawer = await detail(page, CLIENT.name);
   const words = opsCopy.tasks.close.guaranteeClaim;
   await drawer.getByRole("button", { name: words.open }).click();
-  await drawer.getByLabel(words.label).fill("Refit booked for Thursday.");
-  const fault = drawer.getByLabel(opsCopy.clients.atFault.label);
+  await closing(page).getByLabel(words.label).fill("Refit booked for Thursday.");
+  const fault = closing(page).getByLabel(opsCopy.clients.atFault.label);
   // No is where it starts, so nothing is marked failed unless Care say so.
   await expect(fault).toHaveValue("");
   await fault.selectOption("edges_lifting");
-  await drawer.getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
+  await closing(page).getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
   await expect.poll(() => closed).toEqual([{ reason: "Refit booked for Thursday.", failure_reason: "edges_lifting" }]);
 });

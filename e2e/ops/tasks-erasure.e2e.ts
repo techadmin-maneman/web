@@ -4,7 +4,7 @@
 import { expect, test } from "../support.ts";
 import { axeViolations } from "../a11y.ts";
 import { empty, type OpsReply, LISTED_WHOLE } from "./fixtures.ts";
-import { kindsListed, NO_ALERTS, open } from "./tasks-fixtures.ts";
+import { closing, kindsListed, NO_ALERTS, open } from "./tasks-fixtures.ts";
 import * as opsCopy from "../../apps/ops/src/content.ts";
 
 /** Two erasures Care finish in Zoho: one whose lead is named, and one that never reached Zoho. */
@@ -69,8 +69,9 @@ test("lists an erasure's leftovers in Zoho, naming the lead, and closes one once
   const drawer = page.getByRole("dialog", { name: erased });
   await drawer.getByRole("button", { name: opsCopy.tasks.close.erasureFollowUp.open }).click();
   // Nothing is asked of ops: the person is erased, and no words are kept about them.
-  await expect(drawer.getByRole("textbox")).toHaveCount(0);
-  await drawer.getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
+  await expect(closing(page)).toBeVisible();
+  await expect(closing(page).getByRole("textbox")).toHaveCount(0);
+  await closing(page).getByRole("button", { name: opsCopy.tasks.close.confirm }).click();
   await expect
     .poll(() => closed)
     .toEqual([
