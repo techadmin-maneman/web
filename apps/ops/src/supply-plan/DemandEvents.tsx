@@ -14,11 +14,12 @@ import { Field, Fieldset, Select, TextInput } from "@maneman/ui/Field";
 import { EmptyState } from "@maneman/ui/EmptyState";
 import { columnWidth, type ColumnWidth, FIGURE, Table } from "@maneman/ui/Table";
 import { boxError, type Failure } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { paths } from "../api-schema.ts";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { RowHead } from "@maneman/ui/RowHead";
@@ -222,6 +223,13 @@ export function EventsPanel(props: {
     setFailure(null);
     return true;
   };
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Its row goes, the button with it: the keyboard goes on to the title.
+  const removed = (answer: Answer) => {
+    const gone = answered(copy.removed)(answer);
+    if (gone) goOnFrom(() => heading.current);
+    return gone;
+  };
   const mayRemove = access.mayCall("POST /api/demand-events/{id}/remove");
   // Added in a drawer from the panel's head, as the redesign draws it; it closes once the event is on the list.
   const adding = access.mayCall("POST /api/demand-events") && (
@@ -239,7 +247,7 @@ export function EventsPanel(props: {
     </DrawerButton>
   );
   return (
-    <Panel titleId="plan-events" title={copy.title} actions={adding}>
+    <Panel titleId="plan-events" title={copy.title} actions={adding} headingRef={heading}>
       {demand.events.length === 0 ? (
         <EmptyState look="panel" line={copy.none} />
       ) : (
@@ -255,7 +263,7 @@ export function EventsPanel(props: {
           </thead>
           <tbody>
             {demand.events.map((event) => (
-              <EventRow key={event.id} event={event} mayRemove={mayRemove} onAnswer={answered(copy.removed)} />
+              <EventRow key={event.id} event={event} mayRemove={mayRemove} onAnswer={removed} />
             ))}
           </tbody>
         </Table>

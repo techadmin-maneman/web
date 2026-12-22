@@ -9,6 +9,7 @@ import { CheckPanel } from "@maneman/ui/CheckPanel";
 import { classes } from "@maneman/ui/classes";
 import { ListRows } from "@maneman/ui/ListRow";
 import { Refusal } from "@maneman/ui/Refusal";
+import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useHeldReads } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useState, type ReactNode } from "react";
@@ -74,6 +75,7 @@ export function LineGroup(props: {
 }) {
   const { where, lines, columns } = props;
   const { asking, failure, busy, send, ask } = useApproveAll(lines, props.onPlan);
+  const { opener } = useAskFocus(asking);
   const mayApprove = useAccess().mayCall("POST /api/supply-plan/lines/{id}/approve");
   const together = mayApprove && lines.length > 1;
   const head = (
@@ -83,6 +85,7 @@ export function LineGroup(props: {
       </span>
       {together && !asking && (
         <Button
+          ref={opener}
           icon={ACTION_ICONS.circleCheck}
           variant="outline"
           size="small"

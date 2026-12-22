@@ -627,6 +627,7 @@ test("claims a returned hair patch inside its warranty, and writes off another w
     .click();
   await claim;
   await expect(page.getByRole("region", { name: copy.claims.title })).toContainText("CL-0002");
+  await expect(pieces.getByRole("heading", { name: copy.returns.title })).toBeFocused();
 
   await lateRow.getByRole("button", { name: copy.returns.writeOff }).click();
   // Written off in a drawer beside the list, with why and a photograph.
@@ -640,6 +641,7 @@ test("claims a returned hair patch inside its warranty, and writes off another w
   expect((await writeOff).postDataJSON()).toEqual({ reason: "Torn base", photo_id: PHOTO_ID });
   // With none left, the list is not drawn at all, as the redesign's Purchasing draws neither list empty.
   await expect(pieces).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: copy.claims.title, exact: true })).toBeFocused();
 });
 
 // A refusal is said where it is seen: in the drawer it came from, or above the pieces while no claim is listed.

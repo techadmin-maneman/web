@@ -223,6 +223,7 @@ test("deletes a template once sure", async ({ page }) => {
   await sent;
   await expect(row(page, "Starter kit")).toHaveCount(0);
   await expect(row(page, "Senior kit")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeFocused();
 });
 
 test("issues a template to each technician ticked, no more than the place holds", async ({ page }) => {
@@ -269,6 +270,7 @@ test("issues a template to each technician ticked, no more than the place holds"
   // Nobody waits now, so there is no kit to issue.
   await expect(page.getByText(copy.toIssue(2))).toHaveCount(0);
   await expect(page.getByRole("button", { name: copy.issue("Starter kit") })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2, name: copy.title })).toBeFocused();
 });
 
 test("sends a kit tried again under its own ID, so it is sent once", async ({ page }) => {

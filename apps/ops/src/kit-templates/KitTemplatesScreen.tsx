@@ -12,10 +12,11 @@ import { Toast } from "@maneman/ui/Toast";
 import form from "@maneman/ui/forms.module.css";
 import { useLoad, valueOfLoad } from "@maneman/ui/useLoad";
 import { errorText } from "@maneman/web-kit/refusal";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { kits as copy } from "../content/kits.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
+import { useHeadingAfter } from "../lib/heading-after.ts";
 import { useSaid } from "../lib/said.ts";
 import { IssueKit } from "./IssueKit.tsx";
 import { kitsApi, type Kits } from "./kits-api.ts";
@@ -42,6 +43,7 @@ function OpenedDrawer(props: {
   mayDelete: boolean;
   /** What a write makes of the templates, and what to say of it. */
   onSaved: (kits: Kits | ((now: Kits) => Kits), said: string) => void;
+  onDeleted: (id: string) => void;
   onIssued: (said: string) => void;
   onClose: () => void;
 }) {
@@ -77,6 +79,7 @@ function OpenedDrawer(props: {
                 (now) => ({ ...now, templates: now.templates.filter((each) => each.id !== template.id) }),
                 words.deleted,
               );
+              props.onDeleted(template.id);
             }}
           />
         </div>
@@ -112,6 +115,22 @@ function AddAction({ kits, onAdded }: { kits: Kits; onAdded: (kits: Kits) => voi
   );
 }
 
+/** Where the keyboard goes once a row, or its Issue button, has gone: the list's title. */
+function useTitleAfter(waiting: number) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [issued, setIssued] = useState(false);
+  // The templates are read again once the drawer has closed: with nobody left to issue to, Issue goes only then.
+  const noneLeft = issued && waiting === 0;
+  useEffect(() => {
+    if (noneLeft && document.activeElement === document.body) heading.current?.focus();
+  }, [noneLeft]);
+  const onDeleted = useHeadingAfter(heading);
+  const onIssued = () => {
+    setIssued(true);
+  };
+  return { heading, onDeleted, onIssued };
+}
+
 export function KitTemplatesScreen() {
   const [loaded, retry, setKits] = useLoad(kitsApi.templates);
   const kits = valueOfLoad(loaded);
@@ -119,6 +138,7 @@ export function KitTemplatesScreen() {
   const [said, say] = useSaid();
   const access = useAccess();
   const waiting = kits?.joiners.length ?? 0;
+  const { heading, onDeleted, onIssued } = useTitleAfter(waiting);
   useHeaderSub(waiting === 0 ? undefined : words.toIssue(waiting));
   if (loaded.state === "failed") return <PanelFailed onRetry={retry} requestId={loaded.requestId} />;
   if (kits === null) return <PanelLoading />;
@@ -138,7 +158,7 @@ export function KitTemplatesScreen() {
           }}
         />
       )}
-      <Panel titleId="kit-templates" title={words.title}>
+      <Panel titleId="kit-templates" title={words.title} headingRef={heading}>
         {kits.templates.length === 0 ? (
           <EmptyState look="panel" line={words.none} />
         ) : (
@@ -158,7 +178,9 @@ export function KitTemplatesScreen() {
             opened={opened}
             mayDelete={access.mayCall("DELETE /api/kit-templates/{id}")}
             onSaved={saved}
+            onDeleted={onDeleted}
             onIssued={(what) => {
+              onIssued();
               say(what);
               setOpened(null);
             }}

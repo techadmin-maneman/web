@@ -16,9 +16,10 @@ import { NoValue } from "@maneman/ui/NoValue";
 import { ReadRow } from "@maneman/ui/RecordRows";
 import { FormRefusal } from "@maneman/ui/Refusal";
 import { SubmitButton } from "@maneman/ui/SubmitButton";
+import { useAskFocus } from "@maneman/ui/useAskFocus";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { WholeWords } from "@maneman/ui/WholeWords";
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { useAccess } from "../lib/access.ts";
@@ -65,7 +66,12 @@ function useDecision(onDecided: OnDecided) {
   return { busy, failure, send };
 }
 
-function Reject(props: { readonly line: Line; readonly onDecided: OnDecided; readonly onKeep: () => void }) {
+function Reject(props: {
+  readonly line: Line;
+  readonly box: RefObject<HTMLInputElement | null>;
+  readonly onDecided: OnDecided;
+  readonly onKeep: () => void;
+}) {
   const [reason, setReason] = useState("");
   const { busy, failure, send } = useDecision(props.onDecided);
   const why = reason.trim();
@@ -82,6 +88,7 @@ function Reject(props: { readonly line: Line; readonly onDecided: OnDecided; rea
           {(control) => (
             <TextInput
               {...control}
+              ref={props.box}
               maxLength={200}
               value={reason}
               onChange={(event) => {
@@ -102,7 +109,12 @@ function Reject(props: { readonly line: Line; readonly onDecided: OnDecided; rea
   );
 }
 
-function Approve(props: { readonly line: Line; readonly onDecided: OnDecided; readonly onReject: () => void }) {
+function Approve(props: {
+  readonly line: Line;
+  readonly rejectButton: RefObject<HTMLButtonElement | null>;
+  readonly onDecided: OnDecided;
+  readonly onReject: () => void;
+}) {
   const { line } = props;
   const [typed, setTyped] = useState(String(line.proposed));
   const { busy, failure, send } = useDecision(props.onDecided);
@@ -148,7 +160,14 @@ function Approve(props: { readonly line: Line; readonly onDecided: OnDecided; re
         <SubmitButton icon={ACTION_ICONS.circleCheck} busy={busy} disabled={!sound}>
           {copy.approve}
         </SubmitButton>
-        <Button icon={ACTION_ICONS.circleX} variant="outline" size="small" disabled={busy} onClick={props.onReject}>
+        <Button
+          ref={props.rejectButton}
+          icon={ACTION_ICONS.circleX}
+          variant="outline"
+          size="small"
+          disabled={busy}
+          onClick={props.onReject}
+        >
           {copy.reject}
         </Button>
       </FormActions>
@@ -164,6 +183,7 @@ export function LineDrawer(props: {
 }) {
   const { line, onDecided } = props;
   const [rejecting, setRejecting] = useState(false);
+  const { opener, safe: box } = useAskFocus<HTMLInputElement>(rejecting);
   const mayDecide = useAccess().mayCall("POST /api/supply-plan/lines/{id}/approve") && line.state === "proposed";
   const where = whereOf(line);
   return (
@@ -176,6 +196,7 @@ export function LineDrawer(props: {
       {mayDecide && !rejecting && (
         <Approve
           line={line}
+          rejectButton={opener}
           onDecided={onDecided}
           onReject={() => {
             setRejecting(true);
@@ -185,6 +206,7 @@ export function LineDrawer(props: {
       {mayDecide && rejecting && (
         <Reject
           line={line}
+          box={box}
           onDecided={onDecided}
           onKeep={() => {
             setRejecting(false);

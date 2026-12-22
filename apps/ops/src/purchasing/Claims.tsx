@@ -283,6 +283,12 @@ export function Claims(props: {
       setFailure(null);
     } else setFailure({ code: answer.code, fields: answer.fields });
   };
+  const returnsHeading = useRef<HTMLHeadingElement>(null);
+  // A piece settled leaves its list, and the list goes with its last: the keyboard goes on to the title still there.
+  const settled = (answer: ClaimAnswer, words: string) => {
+    answered(answer, words);
+    if (answer.ok) goOnFrom(() => returnsHeading.current ?? heading.current ?? document.getElementById("content"));
+  };
   const opened = current?.claims.find((each) => each.id === open) ?? null;
   // A link to one claim (from its supplier's page: rowPath("/purchasing", "claim", id)) opens it once loaded.
   const loadedClaims = current !== null;
@@ -335,8 +341,8 @@ export function Claims(props: {
       )}
       {failure !== null && <Refusal className={form.error} said={errorText(copy.errors, failure)} />}
       {current.returns.length > 0 && (
-        <Panel titleId="returned-pieces" title={copy.returns.title}>
-          <ReturnedPieces pieces={current.returns} onAnswer={answered} />
+        <Panel titleId="returned-pieces" title={copy.returns.title} headingRef={returnsHeading}>
+          <ReturnedPieces pieces={current.returns} onAnswer={settled} />
         </Panel>
       )}
     </>

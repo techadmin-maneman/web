@@ -14,7 +14,7 @@ import { RowHead } from "@maneman/ui/RowHead";
 import { columnWidth, FIGURE, Table, TableScroll } from "@maneman/ui/Table";
 import { TextButton } from "@maneman/ui/TextLink";
 import { tables } from "@maneman/ui/words";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { useIsPhone } from "../lib/media.ts";
 import { LineGroup } from "./LineGroup.tsx";
@@ -72,6 +72,7 @@ export function Lines(props: {
   /** Those the search and the city leave, of `total`. */
   readonly lines: readonly Line[];
   readonly total: number;
+  readonly headingRef: RefObject<HTMLHeadingElement | null>;
   readonly onOpen: (id: string) => void;
   readonly onPlan: (plan: Plan, said: string | null) => void;
 }) {
@@ -87,7 +88,12 @@ export function Lines(props: {
       </LineGroup>
     ));
   return (
-    <Panel titleId={id} title={kind === "transfer" ? copy.transfers : copy.orders} count={total}>
+    <Panel
+      titleId={id}
+      title={kind === "transfer" ? copy.transfers : copy.orders}
+      count={total}
+      headingRef={props.headingRef}
+    >
       {lines.length === 0 && <EmptyState look="panel" icon={ACTION_ICONS.search} line={tables.none} />}
       {lines.length > 0 &&
         phone &&

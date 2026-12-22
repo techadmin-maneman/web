@@ -10,6 +10,7 @@ import { answer, changedBy, json, type Answers, type OpsReply } from "./fixtures
 import { supplyPlan as copy } from "../../apps/ops/src/content/supply-plan.ts";
 import { review } from "../../apps/ops/src/content/common.ts";
 import { dotted } from "../../packages/web-kit/kept-whole.ts";
+import { DISMISS } from "../../packages/ui/words.ts";
 import { chooseDays } from "./period.ts";
 
 const LOAN = {
@@ -157,6 +158,7 @@ test("lists each transfer and order with its figures, and approves one at a chan
   await line.getByRole("button", { name: copy.approve }).click();
   expect((await request).postDataJSON()).toEqual({ quantity: 4 });
   await expect(transfers).toHaveCount(0);
+  await expect(page.locator("#content")).toBeFocused();
   await expect((await decided(page)).getByRole("row").filter({ hasText: "Solvent" })).toContainText(
     copy.states.approved,
   );
@@ -193,9 +195,15 @@ test("puts the lines for one place together, and approves them all at the quanti
   await expect(check).toBeFocused();
   expect(await height()).toBe(before);
   expect(approving).toEqual([]);
+  // Gone back from, the keyboard is on the button that asked.
+  const all = transfers.getByRole("button", { name: copy.group.approveAll(2) });
+  await check.getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(all).toBeFocused();
+  await all.click();
   await check.getByRole("button", { name: review.send }).click();
   await expect(page.getByRole("status")).toHaveText(copy.group.approved(2));
   expect(approving).toEqual(["/api/supply-plan/lines/pl-1/approve", "/api/supply-plan/lines/pl-3/approve"]);
+  await expect(page.locator("#content")).toBeFocused();
 });
 
 // A supplier whose lead time runs past the forecast is one the plan orders for blind, so the plan says which.
@@ -217,21 +225,28 @@ test("says a forecast every period of which is over is out of date", async ({ pa
   await expect(forecast).toContainText(copy.forecast.stale("21 Sep"));
 });
 
-test("rejects a line with why", async ({ page }) => {
+test("rejects a line with why, the keyboard on the box, then on the lines left", async ({ page }) => {
+  const TAPE = { ...ORDER, id: "pl-3", consumable_code: "tape_strips", name: "Tape strips" };
   const rejected = {
     ...PLAN,
-    lines: [LOAN, { ...ORDER, state: "rejected" as const, reject_reason: "Bought last week" }],
+    lines: [LOAN, { ...ORDER, state: "rejected" as const, reject_reason: "Bought last week" }, TAPE],
   };
-  const plan = changedBy(PLAN, rejected);
+  const plan = changedBy({ ...PLAN, lines: [LOAN, ORDER, TAPE] }, rejected);
   await open(page, { "GET /api/supply-plan": plan.read, "POST /api/supply-plan/lines/{id}/reject": plan.write });
   const orders = page.getByRole("region", { name: copy.orders });
   await orders.getByRole("button", { name: copy.openLine("Solvent") }).click();
   const line = page.getByRole("dialog", { name: "Solvent" });
-  await line.getByRole("button", { name: copy.reject }).click();
+  const reject = line.getByRole("button", { name: copy.reject });
+  await reject.click();
+  await expect(line.getByLabel(copy.why_label)).toBeFocused();
+  await line.getByRole("button", { name: DISMISS.cancel }).click();
+  await expect(reject).toBeFocused();
+  await reject.click();
   await line.getByLabel(copy.why_label).fill("Bought last week");
   const request = posted(page, "/api/supply-plan/lines/pl-2/reject");
   await line.getByRole("button", { name: copy.confirmReject }).click();
   expect((await request).postDataJSON()).toEqual({ reason: "Bought last week" });
+  await expect(orders.getByRole("heading", { name: copy.orders })).toBeFocused();
   await expect(await decided(page)).toContainText(dotted(copy.states.rejected, "Bought last week"));
 });
 
@@ -285,6 +300,18 @@ test("shows a city’s forecast, and adds an event to the calendar", async ({ pa
   await expect(events).toContainText("Diwali");
   await expect(events).toContainText("Wedding season, early");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("takes an event off, the keyboard on the events left", async ({ page }) => {
+  const diwali = { ...WEDDINGS, id: "ev-2", name: "Diwali" };
+  const calendar = changedBy({ ...CALENDAR, events: [WEDDINGS, diwali] }, { ...CALENDAR, events: [diwali] });
+  await open(page, { "GET /api/demand-events": calendar.read, "POST /api/demand-events/{id}/remove": calendar.write });
+  await turnTo(page, copy.eventsView);
+  const events = page.getByRole("region", { name: copy.events.title });
+  await events.getByRole("button", { name: copy.events.remove(WEDDINGS.name) }).click();
+  await expect(events.getByRole("row").filter({ hasText: WEDDINGS.name })).toHaveCount(0);
+  await expect(events.getByRole("row").filter({ hasText: "Diwali" })).toBeVisible();
+  await expect(events.getByRole("heading", { name: copy.events.title })).toBeFocused();
 });
 
 test("says what an order costs as its quantity is typed, and what was refused in its drawer", async ({ page }) => {

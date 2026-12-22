@@ -17,11 +17,12 @@ import { Toolbar } from "@maneman/ui/Toolbar";
 import { failedRequestId, useLoad, valueOfLoad, type Loaded } from "@maneman/ui/useLoad";
 import { useOneAtATime } from "@maneman/ui/useOneAtATime";
 import { useTableView, type Column } from "@maneman/ui/useTableView";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import form from "@maneman/ui/forms.module.css";
 import { supplyPlan as copy } from "../content/supply-plan.ts";
 import { PageActions, useHeaderSub } from "../frame/PageHead.tsx";
 import { useAccess } from "../lib/access.ts";
+import { goOnFrom } from "../lib/go-on-from.ts";
 import { useSaid } from "../lib/said.ts";
 import { Decided } from "./Decided.tsx";
 import { EventsPanel, type Calendar } from "./DemandEvents.tsx";
@@ -55,6 +56,13 @@ function PlanView({
   readonly onPlan: (plan: Plan, said: string | null) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const transfers = useRef<HTMLHeadingElement>(null);
+  const orders = useRef<HTMLHeadingElement>(null);
+  // A line decided leaves its list, and the list goes with its last: the keyboard goes on to the title still there.
+  const decided = (kind: Line["kind"]) => (now: Plan, said: string | null) => {
+    onPlan(now, said);
+    goOnFrom(() => (kind === "transfer" ? transfers : orders).current ?? document.getElementById("content"));
+  };
   const toDecide = plan.lines.filter(waiting);
   const view = useTableView(toDecide, NARROWED_BY, {
     search: (line) => [line.name, line.from, whereOf(line), line.city].join(" "),
@@ -65,7 +73,7 @@ function PlanView({
     lines: view.matched.filter((line) => line.kind === kind),
     total: toDecide.filter((line) => line.kind === kind).length,
     onOpen: setOpen,
-    onPlan,
+    onPlan: decided(kind),
   });
   const opened = plan.lines.find((line) => line.id === open);
   return (
@@ -85,15 +93,15 @@ function PlanView({
       ) : (
         <Narrowing view={view} label={copy.find} search={copy.find} className={styles.narrowing} />
       )}
-      <Lines {...linesOf("transfer")} />
-      <Lines {...linesOf("order")} />
+      <Lines {...linesOf("transfer")} headingRef={transfers} />
+      <Lines {...linesOf("order")} headingRef={orders} />
       <Decided lines={plan.lines.filter((line) => !waiting(line))} />
       {opened !== undefined && (
         <LineDrawer
           key={opened.id}
           line={opened}
-          onDecided={(decided, said) => {
-            onPlan(decided, said);
+          onDecided={(now, said) => {
+            decided(opened.kind)(now, said);
             setOpen(null);
           }}
           onClose={() => {
