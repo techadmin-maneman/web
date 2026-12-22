@@ -98,13 +98,14 @@ test("a guide's open question leaves the home page's space beneath its answer", 
         const words = document.createRange();
         words.selectNodeContents(answer);
         const row = answer.closest("details")?.getBoundingClientRect().bottom ?? NaN;
-        return Math.round(row - words.getBoundingClientRect().bottom);
+        return row - words.getBoundingClientRect().bottom;
       });
   await page.goto("/");
   const home = await spaceBeneath();
   expect(home).toBeGreaterThan(8);
   await page.goto(`/guides/${guide.slug}`);
-  expect(await spaceBeneath()).toBe(home);
+  // A guide's larger type shifts its last line by part of a pixel.
+  expect(Math.abs((await spaceBeneath()) - home)).toBeLessThan(1);
 });
 
 // A term with a figure in it, or of four words, was left plain beside its neighbours.
