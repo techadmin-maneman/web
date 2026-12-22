@@ -3905,7 +3905,7 @@
     "tests"
    ],
    "check": "automated",
-   "text": "a record opened from its table row in a drawer says every fact the row says, the second lines included (a patch's code, the checks it failed), and labels its note and photo; row and drawer draw them with one part, and the test opens a record that has each fact",
+   "text": "a record opened from its table row in a drawer says what the row says, the second lines included (a patch's code, the checks it failed), but for what its approved drawing leaves out, and labels its note and photo; row and drawer draw them with one part, and the test opens a record that has each fact",
    "source": "FAIL review round 4, PR 17",
    "added": "2026-12-22",
    "ref": "e2e/ops/supplier-claims.e2e.ts",
