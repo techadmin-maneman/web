@@ -256,6 +256,15 @@ describe("why a payment is not yet in Books", () => {
     expect(await booksOf("MM-R-61")).toEqual({ kind: "advance", books: "refused", said: "Invoice is void." });
   });
 
+  it("has no Books customer with an advance once the sync tried to make one and could not; before then, it is the next sync's", async () => {
+    const client = crypto.randomUUID();
+    await aPerson({ id: client, name: "Sanjay Kapoor" });
+    await anAdvance({ person_id: client }, { reference: "MM-R-68" });
+    expect(await booksOf("MM-R-68")).toEqual({ kind: "advance", books: "next_sync", said: null });
+    await env.DB.prepare("UPDATE people SET books_checked_at = ?1 WHERE id = ?2").bind(NOW.toISOString(), client).run();
+    expect(await booksOf("MM-R-68")).toEqual({ kind: "advance", books: "customer", said: null });
+  });
+
   it("is recorded and not applied with a second payment of one advance's link, which no invoice will take", async () => {
     const client = crypto.randomUUID();
     await aPerson({ id: client, name: "Sanjay Kapoor", books_customer_id: "cust-65" });
