@@ -1,0 +1,71 @@
+# 0439. The engine that sends the timed flows
+
+- Status: accepted
+- Date: 2026-12-22
+- Topic: Messages and the CRM
+- Amends [0436](0436-flows-as-data.md): the timed messages are sent from the rows, and waits out of order stop nothing
+  (point 11); where a run stands also says when it need not be read (point 9).
+- Amends [0437](0437-locked-flows.md): the engine asks consent before each message, as its point 7 says.
+- Amends [0319](0319-rules-that-hold-together.md): one more rule is held, the check-in days.
+- Amends [0047](0047-visit-messages.md): the reminders are written by the engine, at the same minutes.
+
+## Context
+
+The flows are rows ([0436](0436-flows-as-data.md)), and nothing sent from them: seven coded senders did, each with its
+own query for who is due. Ops are to edit the flows, and later to have calls placed in them, so one engine has to walk any
+flow. A client must notice nothing as it takes over: the same messages, in the same words, at the same minutes.
+
+## Decision
+
+1. **The engine sends every message that waits for a time:** After the demo, After a fit, After the second service, the
+   two reminders of Visit day, Next service, Credits running out, and Own patch but for its welcome. The coded senders
+   are gone, with no switch between the two.
+2. **A message that goes at once is still written by the write it tells of.** Its flow describes it and the engine never
+   sends it, so each kind of message has one sender.
+3. **A run is one person's way through a flow** (`flow_runs`): the version it started on, what it is about, what it counts
+   from, and the instant its waits count from. The same flow, subject and time counted from is one run, so entering
+   twice does nothing. A run follows the person, never their number.
+4. **A step is done once** (`flow_steps_done`). Its key is the run and the step, whatever kind of step it is, and a
+   message is written only beside the row of its step. Two passes at once write one message.
+5. **Runs start from the records, at each pass, and not from the writes.** So those mid-way when the engine first runs are
+   entered as anyone else is, at most 500 a pass, and the migration enters nobody. A visit moved ends its run and starts
+   another; moved back, the first is opened again with the steps it had done.
+6. **What went before counts, whoever wrote it.** A message of the same kind about the same subject settles its step, and
+   the engine writes the kinds and subjects the coded senders wrote, so the release before sees them as its own.
+7. **Each wait is judged on its own time.** A run is walked from its start at each pass, as the facts stand. A wait that
+   has not come, or a message held back, hides no later wait that counts from the same moment.
+8. **No due time is kept.** It is the run's instant and the wait's length, as its setting stands at the pass, so a setting
+   changed needs no run mended, and one changed for an evening and put back loses nothing. For the same reason a message
+   too late is not noted while its run is open.
+9. **The next service's day is worked out at each pass too,** as the client's cadence may change while the run is open. Its
+   runs cannot be found by the instant they were entered with. One that stands at a later wait has every step before it
+   settled for good, so it is read in full only once that wait has come.
+10. **Each of the cron's jobs keeps its minute and serves its own waits,** at most 20 of each a pass. The evening's lock on
+    tomorrow's visits still comes before the reminders.
+11. **Each kind of step that reaches a person is behind one small interface** (`src/domain/flows/step-kinds.ts`). Before
+    every one, the engine reads whether they are erased, have a number, asked not to be contacted, agreed, and whether the
+    hour has come where they are; the kind answers whether the step goes, is held or is let go.
+12. **A message not agreed to is still written, and skipped as it is sent.** The client's app is told by that row, and what
+    is once a client counts it. Asked not to be contacted holds back the messages about a patch of their own, as before:
+    a client who asked it is still told of their visits. A call will stop there instead.
+13. **A step may wait for a result.** It is begun, with a time by which the run goes on without one. The first result to
+    come is kept; one late, given twice, or for a step not begun changes nothing.
+14. **The check-in days are refused where they cross the review request on day 7:** the first after it, or the second
+    before it. Days already saved so are not refused until the next save, and each check-in goes on its own day.
+
+## Consequences
+
+- **Lengths link to four settings:** the booking days, the check-in days, the credit reminders and the own patch nudge. A
+  length linked to any other has no figure, so its wait never comes: `figuresOf` (`src/domain/flows/timed.ts`) has to
+  learn a new one.
+- A run of Credits running out is told from another by the setting's two days. Once ops type the lengths into the flow,
+  its runs need telling apart by those.
+- Day 7 is the flow's own (`migrations/0314_flows.sql`) and `REVIEW_REQUEST_DAY`, held equal by a test. Once ops may edit
+  that wait, the refusal has to read it from the flow.
+- A flow turned off sends nothing, and one whose version in force cannot be walked sends nothing and tells ops.
+- An evening run of the cron reads about 130 rows more, a fixed figure, for each job's steps and for looks that find nobody
+  (`scripts/lib/usage-budget.ts`).
+- Erasure deletes a person's runs and their steps, and the export holds them.
+- Rolling back needs nothing: the release before reads the messages, and does not know of the two tables.
+- Tests: `test/node/flows/walk.test.ts`, `test/node/flows/flow-times.test.ts`, those in `test/worker/flows/`, and the
+  coded senders' own, their expectations unchanged.
