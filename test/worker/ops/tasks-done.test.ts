@@ -372,7 +372,7 @@ describe("the tasks done", () => {
     expect(named?.facts).toEqual({ group: "lead_to_contact", mobile: "+919810005509" });
   });
 
-  it("gives a Supply chain login no number of a client it names, as its board gives none", async () => {
+  it("gives a Supply chain login neither the name nor the number of a client, as its board gives none", async () => {
     const rohit = { id: ROHIT, name: "Rohit Malhotra" };
     await left(task("replacement_order", "r1", rohit), { how: "done", by: PRIYA, at: "2026-09-21T03:00:00Z" });
     await enforce();
@@ -380,8 +380,8 @@ describe("the tasks done", () => {
 
     const done = await doneFor(opsAs(person("stock@maneman.in")), `${WEEK}&group=replacement_order`);
 
-    expect(done.tasks.map((each) => each.person)).toEqual([rohit]);
-    expect(JSON.stringify(done)).not.toContain("+91");
+    expect(done.tasks.map((each) => each.person)).toEqual([null]);
+    expect(JSON.stringify(done)).not.toMatch(/Rohit|\+91/);
   });
 
   it("gives what a task about nobody named only where it was written by hand; any other goes by its facts", async () => {
